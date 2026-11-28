@@ -28,6 +28,14 @@ describe('themeSpacingPx', () => {
         ['CSS variables `true`, one unit (the bare var())', { spacing: 16, cssVariables: true }, 1, 16],
         ['CSS variables `true`, no unit', { spacing: 16, cssVariables: true }, 0, 0],
         ['CSS variables with a spacing in rem: 0.75 rem = 12 px', { spacing: '0.75rem', cssVariables: true }, 2, 24],
+        ['a spacing in rem without CSS variables: 0.75 rem = 12 px', { spacing: '0.75rem' }, 2, 24],
+        [
+            'a spacing in rem at the theme root size 10 px: 0.75 rem = 7.5 px',
+            { spacing: '0.75rem', typography: { htmlFontSize: 10 } },
+            2,
+            15,
+        ],
+        ['a spacing in px as a string without CSS variables', { spacing: '6px' }, 1.5, 9],
         ['a spacing that does not read as px (em): 8 px a unit', { spacing: (k: number) => `${k}em` }, 2, 16],
     ])('reads %s', (_case, options, units, px) => {
         expect(themeSpacingPx(createTheme(options), units)).toBe(px);

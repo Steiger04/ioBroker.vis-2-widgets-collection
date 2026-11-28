@@ -11,7 +11,9 @@
  * The variable is resolved from the theme's own style sheets, else from the fallback the expression
  * carries (a theme fresh from `createTheme` has one, one a ThemeProvider rebuilt has none). A value
  * set only in the user's own CSS is not seen — no measurement in the document (ADR-0122 addendum
- * 2026-11-27). A spacing that does not read as px at all counts as MUI's standard 8 px a unit.
+ * 2026-11-27). A spacing given as a string without CSS variables (`calc(k * 0.75rem)`) reads the
+ * same way, so a spacing does not jump when the CSS variables are switched. A spacing that does not
+ * read as px at all counts as MUI's standard 8 px a unit.
  * Cached per theme: a theme with CSS variables builds its style sheets to answer.
  */
 import type { Theme } from '@mui/material/styles';
@@ -38,11 +40,13 @@ export function cssLengthPx(value: unknown, rootPx: number): number | undefined 
 }
 
 /**
- * A spacing with CSS variables on: `calc(0.5 * var(--vis2c-spacing))`, or the bare `var(…)` for one
- * unit — with the theme's value as fallback when the theme is fresh from `createTheme`, without once
- * a ThemeProvider has rebuilt it.
+ * A spacing as an expression: with CSS variables on `calc(0.5 * var(--vis2c-spacing))`, or the bare
+ * `var(…)` for one unit — with the theme's value as fallback when the theme is fresh from
+ * `createTheme`, without once a ThemeProvider has rebuilt it; for a spacing given as a string
+ * without CSS variables `calc(0.5 * 0.75rem)`. Groups: factor, variable, fallback, length.
  */
-const CSS_VAR_SPACING = /^\s*(?:calc\(\s*(-?\d*\.?\d+)\s*\*\s*)?var\(\s*(--[\w-]+)\s*(?:,\s*([^()]+?)\s*)?\)\s*\)?\s*$/;
+const SPACING_EXPRESSION =
+    /^\s*(?:calc\(\s*(-?\d*\.?\d+)\s*\*\s*)?(?:var\(\s*(--[\w-]+)\s*(?:,\s*([^()]+?)\s*)?\)|(-?\d*\.?\d+(?:px|rem)))\s*\)?\s*$/;
 
 /** A theme with CSS variables on: it writes its variables' values into style sheets. */
 type CssVarsSheets = { generateStyleSheets?: () => Array<Record<string, unknown>> };
@@ -66,8 +70,9 @@ function cssVarValueOf(theme: Theme, name: string): unknown {
 }
 
 /**
- * A theme spacing in px, if it reads as one: a length ({@link cssLengthPx}) or, with CSS variables
- * on, the variable's value in the theme (its fallback when the theme sets none), times the factor.
+ * A theme spacing in px, if it reads as one: a length ({@link cssLengthPx}), or the unit of a
+ * spacing expression times its factor — the unit a length, or with CSS variables on the variable's
+ * value in the theme (its fallback when the theme sets none).
  *
  * @param theme - The theme.
  * @param units - The spacing units.
@@ -76,11 +81,11 @@ function cssVarValueOf(theme: Theme, name: string): unknown {
 function readSpacingPx(theme: Theme, units: number): number | undefined {
     const rootPx = theme.typography.htmlFontSize ?? 16;
     const value: unknown = theme.spacing(units);
-    const match = typeof value === 'string' ? CSS_VAR_SPACING.exec(value) : null;
+    const match = typeof value === 'string' ? SPACING_EXPRESSION.exec(value) : null;
     if (!match) {
         return cssLengthPx(value, rootPx);
     }
-    const unit = cssLengthPx(cssVarValueOf(theme, match[2]) ?? match[3], rootPx);
+    const unit = cssLengthPx(match[2] === undefined ? match[4] : (cssVarValueOf(theme, match[2]) ?? match[3]), rootPx);
     return unit === undefined ? undefined : unit * (match[1] === undefined ? 1 : parseFloat(match[1]));
 }
 
