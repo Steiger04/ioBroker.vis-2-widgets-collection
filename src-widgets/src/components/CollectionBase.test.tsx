@@ -44,6 +44,7 @@ import type { StyleData } from '../hooks/useData/types';
 import {
     collectionScene,
     installInertResizeObserver,
+    measureElements,
     testScopedMount,
     withContentBox,
     type MountedCollectionBody,
@@ -359,27 +360,7 @@ describe('CollectionBase Content-Box (ADR-0098)', () => {
 
     it('publishes the measured inner paper (BASE-PAPER-1), not the padded box around it', () => {
         // Reports each observed element at its own size: the inner paper differs from BASE-BOX-1.
-        const sizeOf = (target: Element): { width: number; height: number } =>
-            target.classList.contains('BASE-PAPER-1') ? { width: 300.4, height: 89.6 } : { width: 480, height: 120 };
-        vi.stubGlobal(
-            'ResizeObserver',
-            class {
-                private readonly callback: ResizeObserverCallback;
-
-                constructor(callback: ResizeObserverCallback) {
-                    this.callback = callback;
-                }
-
-                observe(target: Element): void {
-                    this.callback([{ target, contentRect: sizeOf(target) } as unknown as ResizeObserverEntry], this);
-                }
-
-                /* eslint-disable class-methods-use-this -- nothing to release */
-                unobserve(): void {}
-                disconnect(): void {}
-                /* eslint-enable class-methods-use-this */
-            },
-        );
+        measureElements({ 'BASE-PAPER-1': { width: 300.4, height: 89.6 } }, { width: 480, height: 120 });
 
         mountBody(FramedProbe, frameScene());
 
@@ -545,18 +526,18 @@ describe('CollectionBase square surfaces against the Theme-Ecken (ADR-0125 no. 8
 });
 
 describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
-    // The preview host is gui-components' Theme('light'): no radius of its own, so the vis-2
-    // radius is MUI's 4 px here. Worked examples of 0.2929 · (corner − 4): 96 → 26.95 px.
-    // An injected 480 × 120 box loses it on both sides: 480 − 53.89 ≈ 426, 120 − 53.89 ≈ 66.
+    // The decision itself is the Rahmen-Geometrie's, table-tested in components/frameGeometry.test;
+    // these cases check the wiring: the frame feeds it what it measures, the theme's spacing and
+    // the declared own padding, publishes its inset with the measured box and pads the
+    // Inhaltsfläche by it. The preview host is gui-components' Theme('light'): no radius of its
+    // own, so the vis-2 radius is MUI's 4 px here. Worked example of 0.2929 · (corner − 4): 96 →
+    // 26.95 px. Unmeasured surfaces count their corners as set.
 
     /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
     const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
 
     /** The Eckeneinzug of a 96 px corner over the 4 px vis-2 radius. */
     const INSET_96 = 26.95;
-
-    /** The Inhaltsfläche as the scene measures it without Theme-Ecken. */
-    const SURFACE = { width: 480, height: 120 };
 
     /** The box the probe last read through useContentBox(). */
     let seen: ContentBox | undefined;
@@ -577,27 +558,31 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
 
     /**
      * Mounts the frame with the probe as its child under the Theme-Ecken (the open Theme Studio's
-     * draft) or none, the scene injecting {@link SURFACE}; `frameSx` is the widget's own `sx`.
+     * draft) or none; `ownPadding` is the padding the widget declares on the Inhaltsfläche.
      */
     const mountInsetFrame = async (
         data: Record<string, unknown>,
         theme: UserTheme | null,
-        { hostAllowsCard = true, frameSx }: { hostAllowsCard?: boolean; frameSx?: Record<string, unknown> } = {},
+        { hostAllowsCard = true, ownPadding }: { hostAllowsCard?: boolean; ownPadding?: number } = {},
     ): Promise<MountedCollectionBody> => {
         setDraftTheme(theme);
         await nextFrame();
         const Frame: FC = () => {
             const { data: styleData } = useData('oid');
-            return createElement(CollectionBase, { data: styleData, sx: frameSx }, createElement(Probe));
+            return createElement(CollectionBase, { data: styleData, ownPadding }, createElement(Probe));
         };
         // The scene mounts without the frame settings: padding 1 (8 px), the standard, stated here.
-        const scene = withContentBox(frameScene({ basePadding: 1, ...data }), SURFACE);
+        const scene = frameScene({ basePadding: 1, ...data });
         return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
     };
 
+    /** The Inhaltsfläche's computed style. */
+    const contentStyle = ({ container }: MountedCollectionBody): CSSStyleDeclaration =>
+        getComputedStyle(container.querySelector('.BASE-PAPER-1')!);
+
     /** The spacing the Inhaltsfläche keeps around the contents, per side in px. */
-    const contentPadding = ({ container }: MountedCollectionBody): number[] => {
-        const style = getComputedStyle(container.querySelector('.BASE-PAPER-1')!);
+    const contentPadding = (frame: MountedCollectionBody): number[] => {
+        const style = contentStyle(frame);
         return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(value =>
             parseFloat(value || '0'),
         );
@@ -608,9 +593,8 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         content: getComputedStyle(container.querySelector('.BASE-PAPER-1')!).borderRadius,
     });
 
-    /** Asserts the published box and its inset per side (two decimals). */
-    const expectBox = (width: number, height: number, inset: [number, number, number, number]): void => {
-        expect(seen).toMatchObject({ width, height });
+    /** Asserts the published inset per side (one decimal). */
+    const expectInset = (inset: [number, number, number, number]): void => {
         const { top, right, bottom, left } = seen!.cornerInset!;
         [top, right, bottom, left].forEach((side, index) => expect(side).toBeCloseTo(inset[index], 1));
     };
@@ -625,74 +609,35 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         await nextFrame();
     });
 
+    it('96/0: publishes the measured box with the Eckeneinzug per side; the Inhaltsfläche keeps it as padding', async () => {
+        // In the browser the inner paper's padding is outside its measured content box.
+        measureElements({ 'BASE-PAPER-1': { width: 426, height: 66 } });
+        const frame = await mountInsetFrame({}, CORNERS_96_0);
+
+        expect(seen).toMatchObject({ width: 426, height: 66 });
+        expectInset([INSET_96, INSET_96, INSET_96, INSET_96]);
+        contentPadding(frame).forEach(side => expect(side).toBeCloseTo(INSET_96, 1));
+    });
+
     it('a small surface counts the corners the browser draws: the padding stays inside the surface', async () => {
         // RadioGroup 400 × 100 in its card, padding 1 (8 px), header 20 px high, no footer: the
         // Rahmenfläche measures 392 × 92, the Inhaltsfläche 376 × 36 (BASE-BOX-1's content area).
         // Inhaltsfläche: f = 36 / 96, drawn radius 36 → 32 · 0.2929 ≈ 9.37 px per side (vis-2 radius 4).
-        // Rahmenfläche: f = 92 / 96, drawn radius 92 → 88 · 0.2929 ≈ 25.77 px; the header and the
-        // padding already hold 28 px on top, the padding 8 px on the other sides → 17.77 px remain.
-        // Box: 376 − 2 · 17.77 ≈ 340, 36 − 9.37 − 17.77 ≈ 9.
-        const sizeOf = (target: Element): { width: number; height: number } => {
-            if (target.classList.contains('BASE-PAPER-0')) {
-                return { width: 392, height: 92 };
-            }
-            if (target.classList.contains('BASE-BOX-1')) {
-                return { width: 376, height: 36 };
-            }
-            if (target.classList.contains('BASE-HEADER')) {
-                return { width: 392, height: 20 };
-            }
-            return { width: 0, height: 0 };
-        };
-        vi.stubGlobal(
-            'ResizeObserver',
-            class {
-                private readonly callback: ResizeObserverCallback;
-
-                constructor(callback: ResizeObserverCallback) {
-                    this.callback = callback;
-                }
-
-                observe(target: Element): void {
-                    this.callback([{ target, contentRect: sizeOf(target) } as unknown as ResizeObserverEntry], this);
-                }
-
-                /* eslint-disable class-methods-use-this -- nothing to release */
-                unobserve(): void {}
-                disconnect(): void {}
-                /* eslint-enable class-methods-use-this */
-            },
-        );
-        setDraftTheme(CORNERS_96_0);
-        await nextFrame();
-        const Frame: FC = () => {
-            const { data: styleData } = useData('oid');
-            return createElement(CollectionBase, { data: styleData }, createElement(Probe));
-        };
-        const frame = mountBody(Frame, withContentBox(frameScene({ basePadding: 1 }), { width: 376, height: 36 }));
-
-        expectBox(340, 9, [9.37, 17.77, 17.77, 17.77]);
-        const [top, , bottom] = contentPadding(frame);
-        expect(top + bottom).toBeLessThan(36);
-    });
-
-    it('96/0: the published Content-Box lies inside the Eckeneinzug, published per side next to it', async () => {
-        await mountInsetFrame({}, CORNERS_96_0);
-
-        expectBox(426, 66, [INSET_96, INSET_96, INSET_96, INSET_96]);
-    });
-
-    it('96/0: the contents lie inside the Eckeneinzug of the Inhaltsfläche', async () => {
+        // Rahmenfläche: f = 92 / 96, drawn radius 92 → 88 · 0.2929 ≈ 25.77 px; the padding holds 8 px
+        // on the sides and below → 17.77 px remain. Box: 376 − 2 · 17.77 ≈ 340, 36 − 9.37 − 17.77 ≈ 9.
+        measureElements({
+            'BASE-PAPER-0': { width: 392, height: 92 },
+            'BASE-BOX-1': { width: 376, height: 36 },
+            'BASE-HEADER': { width: 392, height: 20 },
+            'BASE-PAPER-1': { width: 340, height: 9 },
+            'BASE-FOOTER': { width: 0, height: 0 },
+        });
         const frame = await mountInsetFrame({}, CORNERS_96_0);
 
-        contentPadding(frame).forEach(side => expect(side).toBeCloseTo(INSET_96, 1));
-    });
-
-    it('a single round corner insets only its two sides (a missing corner counts as 4 px)', async () => {
-        await mountInsetFrame({}, { corners: { topLeft: 96 } });
-
-        // 480 − 26.95 ≈ 453, 120 − 26.95 ≈ 93.
-        expectBox(453, 93, [INSET_96, 0, 0, INSET_96]);
+        expect(seen).toMatchObject({ width: 340, height: 9 });
+        expectInset([9.37, 17.77, 17.77, 17.77]);
+        const [top, , bottom] = contentPadding(frame);
+        expect(top + bottom).toBeLessThan(36);
     });
 
     it('corners at the vis-2 radius change nothing', async () => {
@@ -701,24 +646,15 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
             { corners: { topLeft: 4, topRight: 4, bottomRight: 4, bottomLeft: 4 } },
         );
 
-        expect(seen).toStrictEqual(SURFACE);
+        expect(seen).toStrictEqual({ width: undefined, height: undefined });
         expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
     });
 
-    it('padding 0: the square Inhaltsfläche keeps the Eckeneinzug of the round Rahmenfläche', async () => {
-        // Without the header: a header line holds the inset at the top itself (next test).
+    it('padding 0: the Inhaltsfläche is square and keeps the Eckeneinzug of the round Rahmenfläche', async () => {
         const frame = await mountInsetFrame({ basePadding: 0, noHeader: true }, CORNERS_96_0);
 
         expect(radii(frame)).toEqual({ frame: '96px 0px', content: '' });
-        expectBox(426, 66, [INSET_96, INSET_96, INSET_96, INSET_96]);
-    });
-
-    it('padding 0: a header line in its Eckeneinzug holds the Rahmenfläche’s inset at the top', async () => {
-        // The header sits 26.95 px down (its own Eckeneinzug, ADR-0125 no. 5): the contents below it
-        // keep the inset on the other three sides only; 480 − 53.9 ≈ 426, 120 − 26.95 ≈ 93.
-        await mountInsetFrame({ basePadding: 0 }, CORNERS_96_0);
-
-        expectBox(426, 93, [0, INSET_96, INSET_96, INSET_96]);
+        expectInset([INSET_96, INSET_96, INSET_96, INSET_96]);
     });
 
     it('an invisible card (no card, colour, shadow, outline) is not rounded and does not inset', async () => {
@@ -727,7 +663,7 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         });
 
         expect(radii(frame)).toEqual({ frame: '', content: '' });
-        expect(seen).toStrictEqual(SURFACE);
+        expect(seen).toStrictEqual({ width: undefined, height: undefined });
         expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
     });
 
@@ -741,7 +677,6 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         );
 
         expect(radii(frame)).toEqual({ frame: '4px', content: '4px' });
-        expect(seen).toStrictEqual(SURFACE);
     });
 
     it('without the card, an Inhaltsfläche that paints a colour is round and insets', async () => {
@@ -750,21 +685,21 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         });
 
         expect(radii(frame).content).toBe('96px 0px');
-        expectBox(426, 66, [INSET_96, INSET_96, INSET_96, INSET_96]);
+        expectInset([INSET_96, INSET_96, INSET_96, INSET_96]);
     });
 
-    it('without the card, contents on an invisible Inhaltsfläche keep the painted Rahmenfläche’s inset beyond the padding', async () => {
-        // Padding 1 = 8 px already lies between the Rahmenfläche and the contents: 26.95 − 8 = 18.95
-        // per side remain; 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82.
-        const frame = await mountInsetFrame(
-            // Without the header: a header line holds the inset at the top itself.
-            { noCard: true, baseElevation: 0, frameBackground: '#336699', noHeader: true },
-            CORNERS_96_0,
-            { hostAllowsCard: false },
-        );
+    it('a background in the widget’s own sx is what the Inhaltsfläche paints', async () => {
+        // The Dialog's view frame paints its own background on an otherwise invisible Inhaltsfläche.
+        setDraftTheme(CORNERS_96_0);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            return createElement(CollectionBase, { data: styleData, sx: { background: '#aa0000' } });
+        };
+        const scene = frameScene({ basePadding: 1, noCard: true, baseElevation: 0 });
+        const frame = mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard: false } });
 
-        expect(radii(frame)).toEqual({ frame: '96px 0px', content: '' });
-        expectBox(442, 82, [18.95, 18.95, 18.95, 18.95]);
+        expect(radii(frame).content).toBe('96px 0px');
     });
 
     it('with CSS variables on (Theme Studio), the padding still counts towards the inset', async () => {
@@ -776,36 +711,44 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
             { hostAllowsCard: false },
         );
 
-        expectBox(442, 82, [18.95, 18.95, 18.95, 18.95]);
+        expectInset([18.95, 18.95, 18.95, 18.95]);
     });
 
-    it('with CSS variables on, a widget’s own padding still counts towards the inset', async () => {
-        // Own padding 1 = 8 px: 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82, as without CSS variables.
-        await mountInsetFrame({}, { ...CORNERS_96_0, cssVariables: true }, { frameSx: { p: 1 } });
+    it('a declared own padding counts towards the inset: the larger, not the sum', async () => {
+        // Own padding 1 = 8 px (Slider): the contents sit 26.95 px in, not 34.95.
+        const frame = await mountInsetFrame({}, CORNERS_96_0, { ownPadding: 1 });
 
-        expectBox(442, 82, [INSET_96, INSET_96, INSET_96, INSET_96]);
-    });
-
-    it('a widget’s own padding on the Inhaltsfläche counts towards the inset: the larger, not the sum', async () => {
-        // Own padding 1 = 8 px (Slider) is already outside the measured box: 26.95 − 8 = 18.95 more
-        // per side; 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82. The contents sit 26.95 px in, not 34.95.
-        const frame = await mountInsetFrame({}, CORNERS_96_0, { frameSx: { p: 1 } });
-
-        expectBox(442, 82, [INSET_96, INSET_96, INSET_96, INSET_96]);
+        expectInset([INSET_96, INSET_96, INSET_96, INSET_96]);
         contentPadding(frame).forEach(side => expect(side).toBeCloseTo(INSET_96, 1));
     });
 
-    it('squaredCorner: square surfaces, no inset', async () => {
-        await mountInsetFrame({ squaredCorner: true }, CORNERS_96_0);
+    it('a declared own padding larger than the inset stays as it is', async () => {
+        // Own padding 5 = 40 px > 26.95 px: the Inhaltsfläche keeps its own padding.
+        const frame = await mountInsetFrame({}, CORNERS_96_0, { ownPadding: 5 });
 
-        expect(seen).toStrictEqual(SURFACE);
+        expectInset([INSET_96, INSET_96, INSET_96, INSET_96]);
+        expect(contentPadding(frame)).toEqual([40, 40, 40, 40]);
+    });
+
+    it('with CSS variables on, a declared own padding larger than the inset still stays as it is', async () => {
+        // Read as px through the theme's variable: 40 px > 26.95 px, the own padding is not replaced.
+        const frame = await mountInsetFrame({}, { ...CORNERS_96_0, cssVariables: true }, { ownPadding: 5 });
+
+        expect(contentStyle(frame).paddingTop).not.toBe(`${INSET_96}px`);
+        expect(contentPadding(frame)[0]).not.toBeCloseTo(INSET_96, 1);
+    });
+
+    it('without Theme-Ecken a declared own padding pads the Inhaltsfläche as given', async () => {
+        const frame = await mountInsetFrame({}, null, { ownPadding: 2 });
+
+        expect(contentPadding(frame)).toEqual([16, 16, 16, 16]);
     });
 
     it.each([['circle'], ['ellipse']])('the Geometrie form %s keeps its own round clip and no inset', async form => {
         const frame = await mountInsetFrame({ [form]: true }, CORNERS_96_0);
 
         expect(radii(frame).content).toBe('50%');
-        expect(seen).toStrictEqual(SURFACE);
+        expect(seen).toStrictEqual({ width: undefined, height: undefined });
         expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
     });
 });
@@ -821,9 +764,6 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
     const uniform = (value: number): UserTheme => ({
         corners: { topLeft: value, topRight: value, bottomRight: value, bottomLeft: value },
     });
-
-    /** The Inhaltsfläche as the scene measures it without Theme-Ecken. */
-    const SURFACE = { width: 480, height: 120 };
 
     /** The widget's common icon fields: source, size (percent of 24 px) and offsets. */
     const ICON_FIELDS = { icon: 'corner.svg', iconSize: 50, iconXOffset: '5px', iconYOffset: '7px' };
@@ -858,7 +798,7 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
             return createElement(CollectionBase, { data: styleData, oidValue: 42 }, createElement(Probe));
         };
         // The scene mounts without the frame settings: padding 1 (8 px), the standard, stated here.
-        const scene = withContentBox(frameScene({ basePadding: 1, noFooter: false, ...data }), SURFACE);
+        const scene = frameScene({ basePadding: 1, noFooter: false, ...data });
         return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
     };
 
@@ -935,33 +875,13 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
         // (vis-2 radius 4). Header and footer are 20 px high and sit 25.77 px from their edge, so
         // 92 − 45.77 = 46.23 px from the other one — inside the opposite 92 px arc, which reaches
         // 92 − √(92² − 45.77²) ≈ 12.20 px in there.
-        const sizeOf = (target: Element): { width: number; height: number } => {
-            if (target.classList.contains('BASE-PAPER-0')) {
-                return { width: 392, height: 92 };
-            }
-            if (target.classList.contains('BASE-HEADER') || target.classList.contains('BASE-FOOTER')) {
-                return { width: 392, height: 20 };
-            }
-            return { width: 376, height: 0 };
-        };
-        vi.stubGlobal(
-            'ResizeObserver',
-            class {
-                private readonly callback: ResizeObserverCallback;
-
-                constructor(callback: ResizeObserverCallback) {
-                    this.callback = callback;
-                }
-
-                observe(target: Element): void {
-                    this.callback([{ target, contentRect: sizeOf(target) } as unknown as ResizeObserverEntry], this);
-                }
-
-                /* eslint-disable class-methods-use-this -- nothing to release */
-                unobserve(): void {}
-                disconnect(): void {}
-                /* eslint-enable class-methods-use-this */
+        measureElements(
+            {
+                'BASE-PAPER-0': { width: 392, height: 92 },
+                'BASE-HEADER': { width: 392, height: 20 },
+                'BASE-FOOTER': { width: 392, height: 20 },
             },
+            { width: 376, height: 0 },
         );
         try {
             const frame = await mountLinesFrame({}, CORNERS_96_0);
@@ -980,7 +900,7 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
 
             expectPlace(placeOf(frame, 'header'), 26.95, 26.95, 0);
             expectPlace(placeOf(frame, 'footer'), 26.95, 0, 26.95);
-            expect(seen).toStrictEqual(SURFACE);
+            expect(seen).toStrictEqual({ width: undefined, height: undefined });
         },
     );
 

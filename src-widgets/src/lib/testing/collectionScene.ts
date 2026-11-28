@@ -9,8 +9,9 @@
  * while each test keeps its widget data in view: the OID, its object and the state rows. The mount records the context's `setState` (optimistic patch) and `setValue`
  * (backend write) as mocks; the preview context's own are no-ops. It mounts through testHarness,
  * so importing this module sets IS_REACT_ACT_ENVIRONMENT. A scene may carry a Content-Box
- * ({@link withContentBox}): the frame publishes it instead of measuring under the inert
- * ResizeObserver.
+ * ({@link withContentBox}): the frame publishes it as given instead of measuring under the inert
+ * ResizeObserver. A test that needs the frame's own measurements reports them per element class
+ * through one stand-in ResizeObserver ({@link measureElements}).
  */
 import { createElement, type FC } from 'react';
 import { afterEach, vi } from 'vitest';
@@ -38,6 +39,50 @@ export function installInertResizeObserver(): void {
         disconnect(): void {}
     };
     /* eslint-enable class-methods-use-this */
+}
+
+/** A size an element reports to a ResizeObserver, px. */
+export interface MeasuredSize {
+    width: number;
+    height: number;
+}
+
+/**
+ * Replaces the ResizeObserver with one that reports each observed element at once, at the size of
+ * its first class named in `sizes` (e.g. `BASE-PAPER-0`, `BASE-BOX-1`, `BASE-HEADER`), else at
+ * `fallback`; without a fallback every other element stays unmeasured. Undo it with
+ * `vi.unstubAllGlobals()` (e.g. in `afterEach`).
+ *
+ * @param sizes - The content-box size per element class.
+ * @param fallback - The size of every other observed element.
+ */
+export function measureElements(sizes: Record<string, MeasuredSize>, fallback?: MeasuredSize): void {
+    const sizeOf = (target: Element): MeasuredSize | undefined => {
+        const named = [...target.classList].find(name => name in sizes);
+        return named === undefined ? fallback : sizes[named];
+    };
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            private readonly callback: ResizeObserverCallback;
+
+            constructor(callback: ResizeObserverCallback) {
+                this.callback = callback;
+            }
+
+            observe(target: Element): void {
+                const contentRect = sizeOf(target);
+                if (contentRect) {
+                    this.callback([{ target, contentRect } as unknown as ResizeObserverEntry], this);
+                }
+            }
+
+            /* eslint-disable class-methods-use-this -- nothing to release */
+            unobserve(): void {}
+            disconnect(): void {}
+            /* eslint-enable class-methods-use-this */
+        },
+    );
 }
 
 /**
@@ -69,16 +114,17 @@ export const collectionScene = (
 
 /** A preview scene that may carry the Content-Box the frame publishes ({@link withContentBox}). */
 export interface CollectionScene extends PreviewScene {
-    /** Published by CollectionBase instead of its measurement. */
+    /** Published by CollectionBase as it is, instead of its measurement. */
     contentBox?: ContentBox;
 }
 
 /**
- * The same scene with a Content-Box: CollectionBase publishes `contentBox` to the body instead of
- * measuring (the ResizeObserver stays inert for everything else).
+ * The same scene with a Content-Box: CollectionBase publishes `contentBox` to the body as it is,
+ * instead of measuring (the ResizeObserver stays inert for everything else). Under Theme-Ecken it
+ * is the box inside the Eckeneinzug, which it may carry per side (`cornerInset`).
  *
  * @param scene - The preview scene.
- * @param contentBox - The box in px.
+ * @param contentBox - The box in px, optionally with its Eckeneinzug per side.
  */
 export const withContentBox = (scene: PreviewScene, contentBox: ContentBox): CollectionScene => ({
     ...scene,

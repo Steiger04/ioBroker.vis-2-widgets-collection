@@ -29,6 +29,7 @@ import {
 } from '../testing/collectionScene';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
+import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 import type { UserTheme } from '../theme/themeTypes';
 import SizeStages, { type TileStatus } from './SizeStages';
@@ -147,8 +148,8 @@ const standIn = (props: StandIn = {}): FC => {
     };
 };
 
-/** The scene, with a box when given. */
-const scene = (box?: MeasuredBox): ReturnType<typeof collectionScene> => {
+/** The scene, with a box when given — published as it is, its Eckeneinzug per side optional. */
+const scene = (box?: ContentBox): ReturnType<typeof collectionScene> => {
     const plain = collectionScene('size-stages-test', { noHeader: true, noFooter: true }, undefined);
     return box ? withContentBox(plain, box) : plain;
 };
@@ -574,14 +575,17 @@ describe('SizeStages: the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27)', () => 
 describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-0122 Nachtrag 2026-11-28)', () => {
     // The preview host is gui-components' Theme('light'): the vis-2 radius is MUI's 4 px here.
     // Worked example of the Eckeneinzug over it: a 96 px corner → 26.95 px; a 0 px corner → none.
-    // The injected box stands for the measurement without Theme-Ecken: the frame takes its
-    // Eckeneinzug off (339 − 26.95 ≈ 312 with one round corner on a side).
+    // The injected box is the one the frame publishes: inside the Eckeneinzug, which it carries per
+    // side (a 339 px wide widget keeps 339 − 26.95 ≈ 312 with one round corner on a side).
 
     /** One round corner: top left 96 px, the other three square — insets only top and left. */
     const TOP_LEFT_96: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 0, bottomLeft: 0 } };
 
     /** The Eckeneinzug of a 96 px corner over the 4 px vis-2 radius. */
     const INSET_96 = 26.95;
+
+    /** The Eckeneinzug the frame publishes under {@link TOP_LEFT_96}: on top and left only. */
+    const TOP_LEFT_96_INSET = { top: INSET_96, right: 0, bottom: 0, left: INSET_96 };
 
     /** Waits for the draft store's rAF flush and what it re-renders. */
     const nextFrame = (): Promise<void> =>
@@ -621,14 +625,20 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
 
     it('Voll and Einfach: per side the larger of the Eckeneinzug and the Inhaltsabstand, never the sum', async () => {
         await withCorners(TOP_LEFT_96);
-        const { container } = mountBody(standIn({ inset: 1.5 }), scene({ width: 400, height: 300 }));
+        const { container } = mountBody(
+            standIn({ inset: 1.5 }),
+            scene({ width: 373, height: 273, cornerInset: TOP_LEFT_96_INSET }),
+        );
 
         expect(stageIn(container)).toBe('voll');
         // Top and left: 26.95 > 12 — the box lies inside the inset already, nothing more.
         expectSides(sides(container.querySelector('[data-heating-inset]')!), [0, 12, 12, 0]);
 
         // 200 − 26.95 ≈ 173, less 12 = 161: Einfach, with the same spacing.
-        const einfach = mountBody(standIn({ inset: 1.5 }), scene({ width: 200, height: 300 }));
+        const einfach = mountBody(
+            standIn({ inset: 1.5 }),
+            scene({ width: 173, height: 273, cornerInset: TOP_LEFT_96_INSET }),
+        );
         expect(stageIn(einfach.container)).toBe('einfach');
         expectSides(sides(einfach.container.querySelector('[data-heating-inset]')!), [0, 12, 12, 0]);
     });
@@ -637,16 +647,27 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         await withCorners(TOP_LEFT_96);
 
         // The stand-in is Voll from 300 px: 339 − 26.95 ≈ 312, less 12 on the right only = 300.
-        expect(stageIn(mountBody(standIn({ inset: 1.5 }), scene({ width: 339, height: 300 })).container)).toBe('voll');
+        expect(
+            stageIn(
+                mountBody(standIn({ inset: 1.5 }), scene({ width: 312, height: 273, cornerInset: TOP_LEFT_96_INSET }))
+                    .container,
+            ),
+        ).toBe('voll');
         // 338 − 26.95 ≈ 311, less 12 = 299.
-        expect(stageIn(mountBody(standIn({ inset: 1.5 }), scene({ width: 338, height: 300 })).container)).toBe(
-            'einfach',
-        );
+        expect(
+            stageIn(
+                mountBody(standIn({ inset: 1.5 }), scene({ width: 311, height: 273, cornerInset: TOP_LEFT_96_INSET }))
+                    .container,
+            ),
+        ).toBe('einfach');
     });
 
     it('the tile: per side the larger of the Eckeneinzug and half the Inhaltsabstand', async () => {
         await withCorners(TOP_LEFT_96);
-        const { container } = mountBody(standIn({ inset: 2 }), scene({ width: 100, height: 200 }));
+        const { container } = mountBody(
+            standIn({ inset: 2 }),
+            scene({ width: 73, height: 173, cornerInset: TOP_LEFT_96_INSET }),
+        );
 
         expect(stageIn(container)).toBe('mini');
         // Half of 16 px is 8 px: kept on the square right and bottom sides only.

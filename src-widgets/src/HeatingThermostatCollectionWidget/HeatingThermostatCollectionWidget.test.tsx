@@ -1510,21 +1510,26 @@ describe('HeatingThermostatCollectionWidget: the plan counts what the content sh
 
 describe('HeatingThermostatCollectionWidget: Theme-Ecken 96/0 lower the arrangement (ADR-0122 addendum 2026-11-28)', () => {
     // The preview host is gui-components' Theme('light'): vis-2 radius 4 px. The frame keeps the
-    // Eckeneinzug of a 96 px corner, 92 · 0.2929 ≈ 26.95 px, and at 96/0 every side borders one:
-    // the box the plan reads is 53.9 px smaller on both axes than the box the frame measures.
+    // Eckeneinzug of a 96 px corner, 92 · 0.2929 ≈ 26.95 px, and at 96/0 every side borders one
+    // (the Rahmen-Geometrie, components/frameGeometry.test): the box it publishes, and the plan
+    // reads, is 53.9 px smaller on both axes than the frame's surface — rounded like a measurement.
 
     /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
     const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
 
+    /** The Eckeneinzug the frame publishes at 96/0. */
+    const INSET_96_0 = { top: 26.95, right: 26.95, bottom: 26.95, left: 26.95 };
+
     const arrangementOf = (container: HTMLElement): string | null | undefined =>
         container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement');
 
-    /** The Raumthermostat at a frame box `extra` px larger than Groß's least box on both axes. */
-    const beyondGross = async (extra: number): Promise<HTMLElement> => {
+    /** The Raumthermostat in a box the frame publishes at 96/0, `published` px off Groß's least box on both axes. */
+    const beyondGross = async (published: number): Promise<HTMLElement> => {
         const least = vollLeastBox('gross');
         return mount(statusData(), reporting({ soll: 21 }), {
-            width: least.width + extra,
-            height: least.height + extra,
+            width: least.width + published,
+            height: least.height + published,
+            cornerInset: INSET_96_0,
         });
     };
 
@@ -1534,21 +1539,23 @@ describe('HeatingThermostatCollectionWidget: Theme-Ecken 96/0 lower the arrangem
     });
 
     it('draws Groß at its least box without Theme-Ecken, and one arrangement lower under 96/0', async () => {
-        expect(arrangementOf(await beyondGross(0))).toBe('gross');
+        const least = vollLeastBox('gross');
+        expect(arrangementOf(await mount(statusData(), reporting({ soll: 21 }), least))).toBe('gross');
 
         setDraftTheme(CORNERS_96_0);
         await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 
-        expect(arrangementOf(await beyondGross(0))).toBe('mittel');
+        // The same surface under 96/0: 0 − 53.9 → 54 px off the least box.
+        expect(arrangementOf(await beyondGross(-54))).toBe('mittel');
     });
 
     it('keeps Groß under 96/0 once the box holds the Eckeneinzug on both sides, not a pixel before', async () => {
         setDraftTheme(CORNERS_96_0);
         await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 
-        // + 54 px: 54 − 53.9 leaves Groß's least box; + 53 px leaves it 1 px short.
-        expect(arrangementOf(await beyondGross(54))).toBe('gross');
-        expect(arrangementOf(await beyondGross(53))).not.toBe('gross');
+        // A surface + 54 px: 54 − 53.9 leaves Groß's least box; + 53 px leaves it 1 px short.
+        expect(arrangementOf(await beyondGross(0))).toBe('gross');
+        expect(arrangementOf(await beyondGross(-1))).not.toBe('gross');
     });
 });
 

@@ -350,7 +350,11 @@ describe('SelectCollection popup under the Theme-Ecken (ADR-0125 no. 6)', () => 
     const openUnder = async (theme: UserTheme | null): Promise<CSSStyleDeclaration> => {
         setDraftTheme(theme);
         await nextFrame();
-        const { container } = mountSelect(withContentBox(scene(), { width: 480, height: 120 }));
+        // A 480 × 120 widget: at 96/0 the frame publishes the box inside its 26.95 px Eckeneinzug.
+        const box = theme
+            ? { width: 426, height: 66, cornerInset: { top: 26.95, right: 26.95, bottom: 26.95, left: 26.95 } }
+            : { width: 480, height: 120 };
+        const { container } = mountSelect(withContentBox(scene(), box));
         openMenu(container);
         return getComputedStyle(popup('.MuiMenu-paper'));
     };
