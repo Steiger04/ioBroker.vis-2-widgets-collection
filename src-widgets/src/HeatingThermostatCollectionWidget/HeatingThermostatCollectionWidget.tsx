@@ -12,6 +12,7 @@ import { thermostatBindingFields, thermostatValueFields } from '../lib/heating/t
 import { HEATING_SET } from '../lib/heating/heatingSet';
 
 import HeatingThermostatCollection from './HeatingThermostatCollection';
+import { THERMOSTAT_START_SIZE } from './thermostatStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -57,8 +58,8 @@ class HeatingThermostatCollectionWidget extends Generic<WidgetRegistry['tplHeati
                 },
             ],
             visDefaultStyle: {
-                width: '440px',
-                height: '700px',
+                width: `${THERMOSTAT_START_SIZE.width}px`,
+                height: `${THERMOSTAT_START_SIZE.height}px`,
                 position: 'relative',
             },
             visDefaultGrid: { columns: 12 },
