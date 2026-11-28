@@ -271,6 +271,9 @@ const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false 
  */
 export const DIALOG_PARTS_HELD: CornerInset = Object.freeze({ top: 16, right: 8, bottom: 8, left: 8 });
 
+/** The spacing MUI's menu list keeps above and below its entries (the List's 8 px), none at the sides. */
+export const MENU_LIST_HELD: CornerInset = Object.freeze({ top: 8, right: 0, bottom: 8, left: 0 });
+
 /**
  * The Eckeneinzug of a surface in a collection theme — for a surface outside the frame that keeps it
  * itself (a dialog window: the theme leaves dialogs to their own hulls).
