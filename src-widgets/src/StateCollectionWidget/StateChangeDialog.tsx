@@ -44,6 +44,12 @@ import { solidOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
+import {
+    dialogPartsHeld,
+    MUI_DIALOG_PADDING,
+    surfaceCornerInset,
+    surfaceCornerPadding,
+} from '../lib/theme/cornerInset';
 import type { SliderRange } from './stateTrigger';
 
 /**
@@ -181,11 +187,22 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
             fullWidth
             slotProps={{
                 paper: {
-                    sx: {
+                    sx: theme => ({
                         // The shorthand takes a gradient and replaces the dark theme's elevation overlay.
                         background: backgroundColor || undefined,
                         color: bodyTextColor,
-                    },
+                        // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6). What
+                        // they keep counts towards it: the title p 2 above and at the sides, the
+                        // content MUI's 24 px at the sides and 20 px below — at the sides the lesser.
+                        padding: surfaceCornerPadding(
+                            theme,
+                            dialogPartsHeld({
+                                top: parseFloat(theme.spacing(2)),
+                                sides: [parseFloat(theme.spacing(2)), MUI_DIALOG_PADDING.content.inline],
+                                bottom: MUI_DIALOG_PADDING.content.block,
+                            }),
+                        ),
+                    }),
                 },
             }}
         >
@@ -197,12 +214,16 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
             <IconButton
                 aria-label={closeLabel}
                 onClick={closeHandler}
-                sx={theme => ({
-                    position: 'absolute',
-                    right: 8,
-                    top: 8,
-                    color: theme.palette.grey[500],
-                })}
+                sx={theme => {
+                    // Out of the flow, it keeps the inset of its corner; its own offsets act from there.
+                    const inset = surfaceCornerInset(theme);
+                    return {
+                        position: 'absolute',
+                        right: 8 + inset.right,
+                        top: 8 + inset.top,
+                        color: theme.palette.grey[500],
+                    };
+                }}
             >
                 <CloseIcon />
             </IconButton>

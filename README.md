@@ -96,6 +96,8 @@ reads them from there.
 ### **WORK IN PROGRESS**
 
 - (steiger04) vis-2 2.20.5 or newer is required
+- (steiger04) Large corner radii from the Theme Studio no longer cut off widget contents, headers and footers, menus or dialogs; the contents move in from the corners
+- (steiger04) Squared corner and the square content area at padding 0 work again when the Theme Studio sets corner radii
 
 ### 3.3.1 (2026-11-17)
 

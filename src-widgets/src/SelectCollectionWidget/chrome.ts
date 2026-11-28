@@ -20,6 +20,7 @@
 
 import type { WidgetStyleState } from '@iobroker/types-vis-2/visBaseWidget';
 import type { Theme } from '@mui/material';
+import { paperClasses } from '@mui/material/Paper';
 
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
@@ -106,6 +107,12 @@ export interface MenuChromeInput {
     frameBackground: string | null | undefined;
     /** The widget's vis-2 border styles (useStyles `borderStyles`) — the popup takes the widget's frame. */
     borderStyles: WidgetStyleState | undefined;
+    /**
+     * The popup paper's full Eckeneinzug as a CSS padding (ADR-0125 no. 6), `undefined` without one:
+     * the list is unpadded — its selection mark reaches the edge —, so it keeps no spacing that
+     * would count towards the inset, unlike the menus the theme pads.
+     */
+    cornerPadding?: string;
 }
 
 /**
@@ -134,7 +141,7 @@ export interface MenuChrome {
  * @returns The popup's chrome; pass it as `<Select MenuProps={…}>`.
  */
 export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
-    const { width, noCard, frameBackground, borderStyles } = input;
+    const { width, noCard, frameBackground, borderStyles, cornerPadding } = input;
 
     return {
         slotProps: {
@@ -152,6 +159,8 @@ export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
                     }),
                     background: frameBackground || (noCard ? 'transparent' : undefined),
                     ...cleanSx(borderStyles),
+                    // The same selector as the theme's menu padding, so this one wins.
+                    ...(cornerPadding && { [`&.${paperClasses.rounded}`]: { padding: cornerPadding } }),
                 },
             },
             backdrop: {

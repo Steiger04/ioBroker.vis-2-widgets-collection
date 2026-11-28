@@ -5,6 +5,7 @@
  */
 
 import { Box, MenuItem, Select, Stack, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import React, { useCallback, useContext } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
@@ -17,6 +18,7 @@ import SafeImg from '../components/SafeImg';
 import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import { resolveWriteTarget } from '../lib/writeTarget';
+import { surfaceCornerPadding } from '../lib/theme/cornerInset';
 import { buildMenuChrome, buildMenuItemChrome, buildSelectChrome } from './chrome';
 
 import type { SelectChangeEvent } from '@mui/material/Select';
@@ -30,7 +32,7 @@ interface BoundedSelectProps {
     onChange: (event: SelectChangeEvent<string | number>) => void;
     disabled: boolean;
     /** The popup's chrome inputs ({@link buildMenuChrome}); the width comes from the Content-Box. */
-    menuChrome: Omit<MenuChromeInput, 'width'>;
+    menuChrome: Omit<MenuChromeInput, 'width' | 'cornerPadding'>;
     /** The field's chrome inputs ({@link buildSelectChrome}); the width comes from the Content-Box. */
     fieldChrome: Omit<SelectChromeInput, 'width'>;
     /** The menu entries. */
@@ -50,6 +52,8 @@ function BoundedSelect({
     children,
 }: BoundedSelectProps): React.ReactElement {
     const { width } = useContentBox();
+    // The popup's full Eckeneinzug: its list keeps no spacing of its own (ADR-0125 no. 6).
+    const cornerPadding = surfaceCornerPadding(useTheme(), 0);
 
     return (
         <Select
@@ -58,7 +62,7 @@ function BoundedSelect({
             value={value}
             onChange={onChange}
             disabled={disabled}
-            MenuProps={buildMenuChrome({ ...menuChrome, width })}
+            MenuProps={buildMenuChrome({ ...menuChrome, width, cornerPadding })}
             sx={buildSelectChrome({ ...fieldChrome, width })}
         >
             {children}

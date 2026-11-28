@@ -10,10 +10,10 @@
  * 20 px, 4 px between the rows and 6 px between a control and the main value. With CSS variables on
  * (Theme Studio), the spacing is the variable's value in the theme.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { createTheme, ThemeProvider, type ThemeOptions } from '@mui/material';
-import type { FC, ReactElement } from 'react';
+import { act, type FC, type ReactElement } from 'react';
 
 import {
     collectionScene,
@@ -25,6 +25,7 @@ import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages, { themeMeasures, type TileArea } from './SizeStages';
 import type { MeasuredBox } from './stageRule';
+import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 
 installInertResizeObserver();
 
@@ -160,6 +161,38 @@ describe('SizeStages: the tile area inside half the Inhaltsabstand (ADR-0122 Nac
             head: 20,
             rowGap: 8,
             controlGap: 12,
+        });
+    });
+});
+
+describe('SizeStages: the tile area with the Eckeneinzug (ADR-0122 Nachtrag 2026-11-28)', () => {
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('takes half the Inhaltsabstand off only where it reaches beyond the Eckeneinzug', async () => {
+        // Top left 96 px over the host's 4 px vis-2 radius: 26.95 px on top and left, none elsewhere.
+        // The frame takes it off the injected box: 300 − 26.95 ≈ 273, 160 − 26.95 ≈ 133. Half of
+        // 2 units is 8 px, kept on the right and below only: 273 − 8 = 265; 133 − 8 − 20 − 4 = 101.
+        setDraftTheme({ corners: { topLeft: 96, topRight: 0, bottomRight: 0, bottomLeft: 0 } });
+        await nextFrame();
+
+        expect(areaFor({ width: 300, height: 160 }, undefined, 2)).toEqual({
+            width: 265,
+            height: 101,
+            head: 20,
+            rowGap: 4,
+            controlGap: 6,
         });
     });
 });

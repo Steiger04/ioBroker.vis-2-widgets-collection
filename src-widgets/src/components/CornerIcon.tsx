@@ -23,6 +23,11 @@ import SafeImg from './SafeImg';
 interface CornerIconProps {
     /** The icon's style data: the frame's own, or the widget's substitute. */
     data: StyleData;
+    /**
+     * The Eckeneinzug of the top-right corner in px (ADR-0125 no. 5): the icon keeps it on both
+     * axes, its own offsets act from there. 0 (default) without Theme-Ecken.
+     */
+    topRightInset?: number;
 }
 
 /**
@@ -30,9 +35,10 @@ interface CornerIconProps {
  *
  * @param props - Component props.
  * @param props.data - The icon's style data.
+ * @param props.topRightInset - The Eckeneinzug of the top-right corner, px.
  * @returns An `<img>` element, or `null` without an icon or when `noHeaderIcon` is set.
  */
-const CornerIcon = ({ data }: CornerIconProps): React.ReactElement | null => {
+const CornerIcon = ({ data, topRightInset = 0 }: CornerIconProps): React.ReactElement | null => {
     const { widget } = useContext(CollectionContext);
 
     const iconSrc = data.icon;
@@ -45,8 +51,8 @@ const CornerIcon = ({ data }: CornerIconProps): React.ReactElement | null => {
             // sx, no className — as the corner icon has always been styled (CollectionBaseImage).
             style={{
                 position: 'absolute',
-                top: `calc(0px - ${data.iconYOffsetCm})`,
-                right: `calc(0px - ${data.iconXOffsetCm})`,
+                top: `calc(${topRightInset}px - ${data.iconYOffsetCm})`,
+                right: `calc(${topRightInset}px - ${data.iconXOffsetCm})`,
 
                 height: data.iconSizeCm,
 

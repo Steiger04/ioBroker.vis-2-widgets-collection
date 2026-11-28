@@ -37,6 +37,8 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
+import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
+import type { UserTheme } from '../lib/theme/themeTypes';
 import SelectCollection from './SelectCollection';
 import type { PreviewScene } from '../preview/types';
 
@@ -325,5 +327,61 @@ describe('SelectCollection wiring', () => {
             openMenu(measured.container);
             expect(getComputedStyle(popup('.MuiMenu-root')).maxWidth).toBe('480px');
         });
+    });
+});
+
+describe('SelectCollection popup under the Theme-Ecken (ADR-0125 no. 6)', () => {
+    // The preview host is gui-components' Theme('light'): no radius of its own, so the vis-2
+    // radius is MUI's 4 px here. Worked example of 0.2929 · (corner − 4): 96 → 26.95 px.
+
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the select under the Theme-Ecken (the open Theme Studio's draft on the canvas) or none, menu open. */
+    const openUnder = async (theme: UserTheme | null): Promise<CSSStyleDeclaration> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        const { container } = mountSelect(withContentBox(scene(), { width: 480, height: 120 }));
+        openMenu(container);
+        return getComputedStyle(popup('.MuiMenu-paper'));
+    };
+
+    afterEach(async () => {
+        for (const select of mounted.splice(0)) {
+            select.unmount();
+        }
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('keeps the entries — the selection mark included — out of the four corners', async () => {
+        const paperStyle = await openUnder(CORNERS_96_0);
+
+        // At 96/0 every side has one 96 px corner.
+        expect(paperStyle.borderRadius).toBe('96px 0px');
+        for (const side of [
+            paperStyle.paddingTop,
+            paperStyle.paddingRight,
+            paperStyle.paddingBottom,
+            paperStyle.paddingLeft,
+        ]) {
+            expect(parseFloat(side)).toBeCloseTo(26.95, 2);
+        }
+    });
+
+    it('draws as before without Theme-Ecken: no padding, the entries reach the edge', async () => {
+        const paperStyle = await openUnder(null);
+
+        expect(paperStyle.padding).toBe('');
+        expect(paperStyle.paddingTop).toBe('');
     });
 });

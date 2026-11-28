@@ -134,7 +134,7 @@ The AI assistant sets only the data point IDs; the pick does not run then. When 
 
 - **Comfort temperature** `komfort` (default 21) and **setback temperature** `absenk` (default 17): The pills Comfort and Setback write these values to the set point, also outside the data point's limits. An emptied field counts as the default.
 - **Layout** `ansicht`: `voll` (default) allows all size stages, `einfach` caps at the simple stage, see [Layout](#layout).
-- **Content inset** `inhaltsabstand` (default 1.5): the space between the card's edge and the content, all round, in the theme's spacing units (0–4; with the standard theme 1 = 8 px, so 12 px). The full and the simple stage keep all of it, the tile half of it, the Mini dialog all of it again. The frame attribute "Padding", in contrast, lies outside the card. An emptied field counts as the default.
+- **Content inset** `inhaltsabstand` (default 1.5): the space between the card's edge and the content, all round, in the theme's spacing units (0–4; with the standard theme 1 = 8 px, so 12 px). The full and the simple stage keep all of it, the tile half of it, the Mini dialog all of it again. The frame attribute "Padding", in contrast, lies outside the card. With a border radius from the Theme Studio the content inset counts towards the [corner inset](En-Theme-Studio.md#corner-inset) per side: the larger applies, the two never add up. An emptied field counts as the default.
 
 ## Display
 
@@ -189,7 +189,7 @@ Every action writes exactly one data point, through the collection's write chain
 
 ## Size Stages
 
-The widget picks its arrangement by the measured content area, i.e. the area after the frame's header, footer and padding and less the content inset, not by the host's size mode. Until the first measurement the content area stays empty.
+The widget picks its arrangement by the measured content area, i.e. the area after the frame's header, footer and padding and less the content inset (with a border radius in the theme, per side the larger of content inset and corner inset), not by the host's size mode. Until the first measurement the content area stays empty.
 
 ### Stages and Arrangements
 
@@ -202,7 +202,7 @@ The widget picks its arrangement by the measured content area, i.e. the area aft
 | Simple | Compact     | 232 × 112 px      | Name and chip, ± and set point, below it actual or message                                                                                                              |
 | Mini   | Tile        | below             | Name, warning triangle for a fault or notice, set point; ± from 197 × 64 px; footer line with actual from 74 px height, with a message from 84 px, beside ± 197 × 94 px |
 
-The thresholds apply to the standard content without a message; what the content shows in addition, such as a message or the holiday row, raises them (see [Scale](#scale)). With the standard frame the start size 440 × 700 px gives about 416 × 636 px, inside the standard content inset a content area of 392 × 612 px, and so Full, arrangement Large. Card head and hint line stay put; if the middle gets too tight, it scrolls. The set point grows and shrinks with the ring in the ring and with the scale in Wide and Compact; in the tile it fills its row beside ± and above the footer line (see [Scale](#scale)). Transitions and the click ripple are left out when the system asks for reduced motion.
+The thresholds apply to the standard content without a message; what the content shows in addition, such as a message or the holiday row, raises them (see [Scale](#scale)). With the standard frame and no border radius in the theme the start size 440 × 700 px gives about 416 × 636 px, inside the standard content inset a content area of 392 × 612 px, and so Full, arrangement Large. Card head and hint line stay put; if the middle gets too tight, it scrolls. The set point grows and shrinks with the ring in the ring and with the scale in Wide and Compact; in the tile it fills its row beside ± and above the footer line (see [Scale](#scale)). Transitions and the click ripple are left out when the system asks for reduced motion.
 
 ### Scale
 
@@ -223,7 +223,7 @@ Examples with the standard frame and the standard content inset:
 
 In Simple, Wide and Compact draw their parts at a scale: set point, ± and gaps grow with the area up to twice the design, card head and hint line damped. Wide with the operating-mode segment comes first as soon as it fits at the least scale (from 388 × 135 px), even where Compact could draw larger, so enlarging the widget never drops a control. Head block and segment then share the height, and set point and ± grow with the height between them. Elsewhere, of Wide without the segment and Compact the arrangement that can draw larger wins — a flat, wide widget shows Wide, a narrow one Compact. Compact sizes set point and ± by width and height. Below the areas named, ± would be smaller than 40 px; the widget then shows the tile.
 
-The tile follows the same rule: ± appear as soon as they fit at 40 px, then the footer line as soon as its text keeps 11 px (the actual in the theme's text, a message 12 px); ±, set point and footer line then grow with the area, name and open symbol damped. The tile's values apply to the area inside half the content inset.
+The tile follows the same rule: ± appear as soon as they fit at 40 px, then the footer line as soon as its text keeps 11 px (the actual in the theme's text, a message 12 px); ±, set point and footer line then grow with the area, name and open symbol damped. The tile's values apply to the area inside half the content inset, with a border radius in the theme per side inside the larger of half the content inset and the corner inset.
 
 ### Layout
 
@@ -231,7 +231,7 @@ The tile follows the same rule: ± appear as soon as they fit at 40 px, then the
 
 ### Frame and Size Stage
 
-The area after the frame and the content inset counts, without correction. A large padding, header or footer texts, a frame default from the [Theme Studio](En-Theme-Studio.md#widget-frame-section) with a large padding or a large content inset can therefore move the widget one size stage down. Then enlarge the widget or reduce the padding or the content inset. Examples: with the standard content inset a widget narrower than about 408 px shows Medium instead of Large. The narrowest grid section (320 px) shows Medium with a ring of 272 px with the standard content inset, without numbers on the ring.
+The area after the frame and the content inset counts, without correction. A large padding, header or footer texts, a frame default from the [Theme Studio](En-Theme-Studio.md#widget-frame-section) with a large padding, a large content inset or large corners from the Theme Studio's [border radius](En-Theme-Studio.md#corner-inset) can therefore move the widget one size stage down. With a border radius, per side the larger of content inset and corner inset counts, never the sum; corners up to the radius of the vis-2 theme change nothing. Then enlarge the widget or reduce the padding, the content inset or the border radius. Examples without a border radius in the theme: with the standard content inset a widget narrower than about 408 px shows Medium instead of Large. The narrowest grid section (320 px) shows Medium with a ring of 272 px with the standard content inset, without numbers on the ring.
 
 ## Mini Dialog
 
@@ -240,7 +240,7 @@ In the stage Mini the whole tile is a button: a tap, Enter or Space opens the Mi
 - **Layout:** a title line with the type name "Room thermostat" and a close button, below it the content. For screen readers the dialog carries the name as its label, without a name the type name.
 - **Size:** 420 × 700 px, the content inset inside it at the sides and below, at most the screen size minus a margin. In the dialog the same rule by the measured area applies, but without the `ansicht` cap and never below Simple; there is no dialog inside the dialog.
 - **Closing:** close button, Escape or a tap on the backdrop. The focus returns to the tile. If the widget grows out of Mini, an open dialog stays open.
-- **Theme:** The dialog has no collection frame but shows the collection's theme.
+- **Theme:** The dialog has no collection frame but shows the collection's theme. It keeps the four corners from the Theme Studio; title line and content keep the corner inset, the content inset and the title line's own spacing count towards it per side, the larger applies. With large top corners the title line grows taller accordingly; the window keeps its size, what the title line gains comes off the content area.
 - **In the editor:** Mini shows the tile. The vis-2 edit overlay catches clicks; in the editor you open the dialog on a locked widget, otherwise in the runtime view.
 
 ## Colors

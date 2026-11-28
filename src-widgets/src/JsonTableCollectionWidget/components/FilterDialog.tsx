@@ -40,6 +40,7 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
+import { dialogPartsHeld, MUI_DIALOG_PADDING, surfaceCornerPadding } from '../../lib/theme/cornerInset';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {
@@ -188,6 +189,28 @@ function FilterDialog({
             fullScreen={fullScreen}
             aria-labelledby={dialogTitleId}
             aria-describedby={dialogDescriptionId}
+            slotProps={{
+                // Title, fields and actions keep out of the Theme-Ecken (ADR-0125 no. 6); full screen
+                // the window has no corners. What the parts keep counts towards it: the title 16 px
+                // above, title and content 24 px at the sides (MUI), the actions px 3 / pb 2.
+                paper: {
+                    sx: {
+                        padding: surfaceCornerPadding(
+                            theme,
+                            dialogPartsHeld({
+                                top: MUI_DIALOG_PADDING.title.block,
+                                sides: [
+                                    MUI_DIALOG_PADDING.title.inline,
+                                    MUI_DIALOG_PADDING.content.inline,
+                                    parseFloat(theme.spacing(3)),
+                                ],
+                                bottom: parseFloat(theme.spacing(2)),
+                            }),
+                            { paints: true, square: fullScreen },
+                        ),
+                    },
+                },
+            }}
         >
             <DialogTitle id={dialogTitleId}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

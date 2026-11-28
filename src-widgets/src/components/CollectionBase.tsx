@@ -16,6 +16,12 @@
  * (`dangerouslySetInnerHTML`) to support rich text from vis.
  * The inner Paper's measured size is published to the children as the Content-Box
  * ({@link module:hooks/useContentBox}, ADR-0098).
+ *
+ * With Theme-Ecken the contents keep the Eckeneinzug (ADR-0125) as the inner Paper's padding, so
+ * the Content-Box is the area inside it; header and footer and the corner icon move in by it. What
+ * is square and how far everything keeps away is decided next to the frame
+ * ({@link module:components/useFrameCornerInset}); this component lays it out. Without Theme-Ecken
+ * nothing changes.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -34,6 +40,8 @@ import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
+import { keepsAnything, sidesPadding } from '../lib/theme/cornerInset';
+import useFrameCornerInset, { type LinePlace } from './useFrameCornerInset';
 
 /**
  * Props for {@link module:components/CollectionBase.default}.
@@ -107,6 +115,11 @@ function FrameNotice({ text }: { text: string }): JSX.Element {
     );
 }
 
+/** A line's distance from the Rahmenfläche's sides, inside its full width. */
+function linePadding({ left, right }: LinePlace): Record<string, string> {
+    return { boxSizing: 'border-box', paddingLeft: `${left}px`, paddingRight: `${right}px` };
+}
+
 /**
  * Base frame for Collection widgets.
  *
@@ -127,6 +140,10 @@ function CollectionBase({
     const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
     // The inner Paper — the box the children live in; measured as the Content-Box.
     const [contentPaper, setContentPaper] = useState<HTMLDivElement | null>(null);
+    // The Rahmenfläche and its header/footer lines — measured for the Eckeneinzug (ADR-0125).
+    const [framePaper, setFramePaper] = useState<HTMLDivElement | null>(null);
+    const [headerLine, setHeaderLine] = useState<HTMLDivElement | null>(null);
+    const [footerLine, setFooterLine] = useState<HTMLDivElement | null>(null);
 
     // Get context
     const context = useContext(CollectionContext);
@@ -142,11 +159,17 @@ function CollectionBase({
     // Calculate dimensions
     const { width, height } = useSize(containerRef);
 
-    // Content-Box: what the children read through useContentBox() instead of measuring themselves.
-    const contentBox = useMeasuredContentBox(contentPaper);
-
-    // Use signals for reactive updates
-    useSignals();
+    // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
+    const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
+    const contentBackground =
+        bgActive && wrappedContent
+            ? data.background
+            : bgActive
+              ? data.background || 'transparent'
+              : wrappedContent
+                ? undefined
+                : 'transparent';
+    const contentElevation = widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0);
 
     // Extract data
     const oidObject = widget.data.oidObject;
@@ -163,11 +186,36 @@ function CollectionBase({
         return data.footer || String(text ?? '');
     }, [data.footer, data.alias, data.value, oidValue, oidObject?.unit, widget.data.noFooter]);
 
+    // The Eckeneinzug (ADR-0125): square surfaces, the contents' inset, the lines' places and the
+    // corner icon's inset — decided next to the frame, from the surfaces it draws.
+    const { frameSquare, contentSquare, headerPlace, footerPlace, content, iconInset } = useFrameCornerInset({
+        frame: framePaper,
+        slot: containerRef,
+        header: headerLine,
+        footer: footerLine,
+        framePaint: {
+            background: wrappedContent ? frameBackground : frameBackground || 'transparent',
+            elevation: wrappedContent ? 1 : 0,
+            outlined: !!widget.data.outlinedFrame,
+        },
+        contentPaint: { background: contentBackground, elevation: contentElevation, outlined: !!widget.data.outlined },
+        ownSx: sx,
+        settings: widget.data,
+        headerShown: !headerHidden && !!data.header,
+        footerShown: !!footerValue,
+    });
+    const roundForm = !!widget.data.circle || !!widget.data.ellipse;
+
+    // Content-Box: what the children read through useContentBox() instead of measuring themselves —
+    // the area inside the Eckeneinzug, published with it.
+    const contentBox = useMeasuredContentBox(contentPaper, content.inset, content.added);
+    const addsPadding = keepsAnything(content.added);
+
+    // Use signals for reactive updates
+    useSignals();
+
     // Build memoized sx object for outer Paper
     const paper0Sx = useMemo((): SxProps<Theme> | undefined => {
-        // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
-        const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
-
         return cleanSx({
             overflow: 'hidden',
             width: '100%',
@@ -191,7 +239,7 @@ function CollectionBase({
 
             borderColor: !wrappedContent ? frameBackground || borderStyles?.['border-color'] : '',
         });
-    }, [backgroundStyles, borderStyles, data.frameBackground, data.frameBackgroundInherited, wrappedContent]);
+    }, [backgroundStyles, borderStyles, frameBackground, wrappedContent]);
 
     // Build memoized sx object for inner Paper
     const paper1Sx = useMemo((): SxProps<Theme> | undefined => {
@@ -203,31 +251,31 @@ function CollectionBase({
             justifyContent: 'center',
             alignItems: 'center',
 
-            background:
-                bgActive && wrappedContent
-                    ? data.background
-                    : bgActive
-                      ? data.background || 'transparent'
-                      : wrappedContent
-                        ? undefined
-                        : 'transparent',
+            background: contentBackground,
 
             borderColor: !wrappedContent ? data.background || borderStyles?.['border-color'] : '',
 
-            borderRadius: widget.data.circle || widget.data.ellipse ? '50%' : undefined,
+            borderRadius: roundForm ? '50%' : undefined,
 
             ...sx,
+
+            // The Eckeneinzug, the widget's own padding counted towards it — only where it asks for
+            // more than that padding (with Theme-Ecken above the vis-2 radius).
+            ...(addsPadding && {
+                padding: sidesPadding(content.padding),
+            }),
         });
     }, [
         width,
         height,
-        bgActive,
+        contentBackground,
         wrappedContent,
         data.background,
         borderStyles,
-        widget.data.circle,
-        widget.data.ellipse,
+        roundForm,
         sx,
+        content,
+        addsPadding,
     ]);
 
     // Header/footer are `html` fields, rendered declaratively: the lines mount only once the
@@ -258,10 +306,12 @@ function CollectionBase({
     return (
         <Paper
             className="BASE-PAPER-0"
+            ref={setFramePaper}
             // Without the card (own or inherited noCard, embedded) the transparent frame surface casts
             // no shadow; with the card it keeps MUI's default 1 (ADR-0117 addendum, decision 5).
             elevation={wrappedContent ? 1 : 0}
-            square={widget.data.squaredCorner}
+            // Square by the widget's own squaredCorner, and — with Theme-Ecken — when it paints nothing.
+            square={frameSquare}
             variant={widget.data.outlinedFrame ? 'outlined' : 'elevation'}
             sx={paper0Sx}
         >
@@ -269,11 +319,13 @@ function CollectionBase({
                 <>
                     <Box
                         className="BASE-HEADER"
+                        ref={setHeaderLine}
                         sx={{
                             width: !headerHidden ? '100%' : '0%',
                             height: headerHidden ? '0%' : 'auto',
-                            mt: halfPadding,
+                            mt: headerPlace ? `${headerPlace.edge}px` : halfPadding,
                             mb: -halfPadding,
+                            ...(headerPlace && linePadding(headerPlace)),
                         }}
                     >
                         <Typography
@@ -303,24 +355,32 @@ function CollectionBase({
                         <Paper
                             className="BASE-PAPER-1"
                             ref={setContentPaper}
-                            elevation={widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0)}
-                            square={!widget.data.basePadding || widget.data.squaredCorner}
+                            elevation={contentElevation}
+                            square={contentSquare}
                             variant={widget.data.outlined ? 'outlined' : 'elevation'}
                             sx={paper1Sx}
                         >
                             {/* The corner icon is the slot's first element, absolutely positioned
                                 — out of the flow, it leaves the measured Content-Box unchanged. */}
-                            {cornerIcon !== false && <CornerIcon data={cornerIcon ?? data} />}
+                            {cornerIcon !== false && (
+                                <CornerIcon
+                                    data={cornerIcon ?? data}
+                                    topRightInset={iconInset}
+                                />
+                            )}
                             <ContentBoxContext.Provider value={contentBox}>{children}</ContentBoxContext.Provider>
                         </Paper>
                     </Box>
 
                     <Box
+                        className="BASE-FOOTER"
+                        ref={setFooterLine}
                         sx={{
                             width: !widget.data.noFooter ? '100%' : '0%',
                             height: widget.data.noFooter ? '0%' : 'auto',
                             mt: -halfPadding,
-                            mb: halfPadding,
+                            mb: footerPlace ? `${footerPlace.edge}px` : halfPadding,
+                            ...(footerPlace && linePadding(footerPlace)),
                         }}
                     >
                         <Typography
