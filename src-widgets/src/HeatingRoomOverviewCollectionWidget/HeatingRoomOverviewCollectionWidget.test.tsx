@@ -837,6 +837,22 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         expect(entries!.querySelectorAll('[data-heating-compact]')).toHaveLength(7);
     });
 
+    it('keeps the raised ± of every card inside its card: each card is a stacking context of its own', async () => {
+        const voll = await mount(threeEntries(), threeValues());
+        const einfach = await mount(entriesOf(7), threeValues(), {}, START_CONTENT_BOX);
+
+        expect([1, 2, 3].map(n => getComputedStyle(card(voll, n)!).isolation)).toEqual([
+            'isolate',
+            'isolate',
+            'isolate',
+        ]);
+        expect(
+            [...einfach.querySelectorAll<HTMLElement>('[data-heating-compact]')].map(
+                e => getComputedStyle(e).isolation,
+            ),
+        ).toEqual(Array(7).fill('isolate'));
+    });
+
     it('draws a compact card with name, chip, actual temperature and set-point — no ±, the triangle for a Meldung', async () => {
         const data = entriesOf(7, {
             erreichbarkeit1: N.erreichbarkeit,

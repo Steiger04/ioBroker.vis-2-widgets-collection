@@ -128,6 +128,8 @@ export default function EntryCard({
             data-heating-entry={entry}
             sx={{
                 position: 'relative',
+                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
+                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: design.gapUnits,

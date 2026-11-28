@@ -904,6 +904,16 @@ describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-
         expect(rowsOf(container)).toHaveLength(3);
     });
 
+    it('keeps each row’s raised controls inside the row: every row is a stacking context of its own', async () => {
+        const container = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues());
+
+        expect(
+            [...container.querySelectorAll<HTMLElement>('[data-heating-zone-row]')].map(
+                e => getComputedStyle(e).isolation,
+            ),
+        ).toEqual(['isolate', 'isolate', 'isolate']);
+    });
+
     it('draws the tile below Einfach: „k von b“ and „Heizkreise geöffnet“, the triangle for a Meldung', async () => {
         const data = fbzOg({
             batterieSchwach2: P.batterieSchwach,

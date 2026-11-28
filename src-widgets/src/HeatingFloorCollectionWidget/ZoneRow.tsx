@@ -62,6 +62,8 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
             data-heating-zone-row={zone.entry}
             sx={{
                 position: 'relative',
+                // A stacking context of its own: the raised controls (EntrySurface) never show through a widget above.
+                isolation: 'isolate',
                 flex: 'none',
                 height: design.rowHeight,
                 boxSizing: 'border-box',

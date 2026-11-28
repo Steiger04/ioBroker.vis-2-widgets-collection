@@ -84,6 +84,8 @@ export default function CompactEntryCard({
             data-heating-compact=""
             sx={{
                 position: 'relative',
+                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
+                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
