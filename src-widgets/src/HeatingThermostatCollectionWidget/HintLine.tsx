@@ -15,11 +15,11 @@ import type { ReactElement } from 'react';
 
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { HintLineSizes } from './thermostatStages';
-import type { ThermostatHint } from './thermostatStatus';
+import type { ZoneHint } from '../lib/heating/zoneStatus';
 
 /** Props of {@link HintLine}. */
 export interface HintLineProps {
-    hint: ThermostatHint;
+    hint: ZoneHint;
     /** Its sizes, from the plan. */
     sizes: HintLineSizes;
     /** Centred (Voll) or at the start (Einfach, tile). */

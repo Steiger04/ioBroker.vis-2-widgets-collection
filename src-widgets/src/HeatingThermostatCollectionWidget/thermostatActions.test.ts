@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readZone, type StateValues } from '../lib/heating/zoneReading';
 import { thermostatActions, type ThermostatAction, type ThermostatActions } from './thermostatActions';
-import type { ThermostatStatus } from './thermostatStatus';
+import type { ZoneStatus } from '../lib/heating/zoneStatus';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -43,13 +43,13 @@ const setpoint = (object: Record<string, unknown> = {}): WidgetData =>
     bind('soll', SETPOINT, { minValue: 5, maxValue: 30, step: 0.5, ...object });
 
 /** A quiet status: not off, no Boost, no Urlaub, no known mode. */
-const QUIET: Pick<ThermostatStatus, 'off' | 'mode' | 'boosting' | 'holiday'> = { off: false, boosting: false };
+const QUIET: Pick<ZoneStatus, 'off' | 'mode' | 'boosting' | 'holiday'> = { off: false, boosting: false };
 
 /** The actions of a zone. */
 const actionsOf = (
     data: WidgetData,
     values: StateValues = {},
-    status: Partial<Pick<ThermostatStatus, 'off' | 'mode' | 'boosting' | 'holiday'>> = {},
+    status: Partial<Pick<ZoneStatus, 'off' | 'mode' | 'boosting' | 'holiday'>> = {},
     temperatures: { komfort?: unknown; absenk?: unknown } = { komfort: 21, absenk: 17 },
 ): ThermostatActions => thermostatActions(readZone(data, values), { ...QUIET, ...status }, temperatures);
 

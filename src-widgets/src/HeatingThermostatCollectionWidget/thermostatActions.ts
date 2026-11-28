@@ -15,7 +15,7 @@
  *
  * - **Absenk / Komfort** write the widget's temperature into the set-point, also while it has not
  *   reported; lit while the reported set-point equals it.
- * - **Aus** ({@link thermostatOff}) goes through the operating mode's value `aus` where its target
+ * - **Aus** (`lib/heating/zoneOff`) goes through the operating mode's value `aus` where its target
  *   maps it, else through the set-point's real minimum; without either there is no Aus. Lit by the
  *   status's rule of the chip „Aus“.
  * - **Auto / Manuell** write the operating mode's target („Betriebsart setzen“ while bound, else
@@ -35,19 +35,17 @@
  */
 import optionalNumber from '../lib/helper/optionalNumber';
 import { setpointScale, stepDown, stepUp, type SetpointScale } from '../lib/heating/setpointScale';
+import { operatingModeTarget, zoneOff } from '../lib/heating/zoneOff';
 import type { MeaningField, NeutralKey } from '../lib/heating/meaningCatalog';
 import type { DeviceValue } from '../lib/heating/valueMapping';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ThermostatStatus } from './thermostatStatus';
+import type { ZoneStatus } from '../lib/heating/zoneStatus';
 
 /** The Bedeutungen an action of the Raumthermostat writes. */
 export type ActionField = Extract<
     MeaningField,
     'soll' | 'betriebsart' | 'betriebsartSetzen' | 'boost' | 'boostBeenden' | 'urlaub'
 >;
-
-/** The Bedeutungen the operating mode is written into. */
-type OperatingModeField = Extract<ActionField, 'betriebsart' | 'betriebsartSetzen'>;
 
 /** The keys of the pills of Groß. */
 export type PillKey = 'absenk' | 'komfort' | 'aus';
@@ -98,40 +96,7 @@ export interface ThermostatTemperatures {
 }
 
 /** The status the actions light by. */
-export type ActionStatus = Pick<ThermostatStatus, 'off' | 'mode' | 'boosting' | 'holiday'>;
-
-/** How Aus is written. */
-export type ThermostatOff =
-    /** Through the operating mode: write `value` into `field`. */
-    | { readonly kind: 'mode'; readonly field: OperatingModeField; readonly value: DeviceValue }
-    /** Through the set-point: write its real minimum. */
-    | { readonly kind: 'minimum'; readonly value: number };
-
-/**
- * Where the operating mode is written: „Betriebsart setzen“ while bound, else „Betriebsart“ (a bound
- * „Betriebsart setzen“ never falls back, also where it maps a value not).
- */
-const operatingModeTarget = (zone: ZoneReading): OperatingModeField =>
-    zone.meaning('betriebsartSetzen').kind === 'unbound' ? 'betriebsart' : 'betriebsartSetzen';
-
-/**
- * How the Raumthermostat writes Aus: through the operating mode's target where it maps `aus`, else
- * through the set-point's real `common.min` — the one its pick stored (a Hilfs-ID stores the real
- * range only, never an invented 0). The status reads it too (the chip „Aus“ by the minimum).
- *
- * @param zone - The Heizzonen-Lesung of the zone.
- * @returns The way to write Aus; `undefined` when neither the operating mode maps `aus` nor the
- *   set-point has a real minimum.
- */
-export function thermostatOff(zone: ZoneReading): ThermostatOff | undefined {
-    const field = operatingModeTarget(zone);
-    const value = zone.meaning(field).writeValue('aus');
-    if (value !== undefined) {
-        return { kind: 'mode', field, value };
-    }
-    const minimum = zone.meaning('soll').object.minValue;
-    return minimum !== undefined ? { kind: 'minimum', value: minimum } : undefined;
-}
+export type ActionStatus = Pick<ZoneStatus, 'off' | 'mode' | 'boosting' | 'holiday'>;
 
 /**
  * A segment pill where its target is writable and maps the neutral value: a tap writes the first
@@ -222,7 +187,7 @@ export function thermostatActions(
             }
         }
     }
-    const off = thermostatOff(zone);
+    const off = zoneOff(zone);
     const offField = off?.kind === 'mode' ? off.field : 'soll';
     if (off && zone.meaning(offField).writable) {
         pills.push({ key: 'aus', field: offField, value: off.value, active: status.off, locked: false });
