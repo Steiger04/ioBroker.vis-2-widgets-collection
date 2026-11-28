@@ -12,7 +12,17 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { cornerInset, insetPadding, lineInset, sideBySide, type CornerGeometry, type Sides } from './cornerInset';
+import {
+    cornerInset,
+    insetPadding,
+    lineInset,
+    linePlace,
+    sideBySide,
+    type CornerGeometry,
+    type LinePlace,
+    type Sides,
+    type SurfaceShape,
+} from './cornerInset';
 
 /** A rounded surface that paints (the card). */
 const ROUND = { paints: true, square: false } as const;
@@ -274,8 +284,120 @@ describe('lineInset — where a frame line keeps its ends (ADR-0125 no. 5)', () 
         expect(near.left).toBeLessThan(0.01);
     });
 
+    it('a line closer to its edge than the corner’s inset keeps out of the arc as far as it reaches there', () => {
+        // 4 px from the top: the end's corner, moved in by the vis-2 radius's bound 0.2929 · 10 ≈ 2.93
+        // px on both axes, lies on the 92 px arc — 92 − √(92² − (92 − 6.93)²) − 2.93 ≈ 54.04 px. The
+        // opposite arc reaches 92 − √(92² − 24²) ≈ 3.19 px into a line 68 px from the bottom.
+        expectEnds(lineInset(on10(CORNERS_96_0), FRAME_400_100, { top: 4, bottom: 68 }), 54.04, 3.19);
+    });
+
     it('keeps nothing without Theme-Ecken, nor on a surface that paints nothing', () => {
         expectEnds(lineInset(undefined, FRAME_400_100, { top: 4, bottom: 68 }), 0, 0);
         expectEnds(lineInset(on10(CORNERS_96_0), { ...FRAME_400_100, paints: false }, { top: 4, bottom: 68 }), 0, 0);
+    });
+});
+
+describe('linePlace — the Linienlage of a line across a surface (ADR-0125 addendum "lines on flat surfaces")', () => {
+    // The spec's model: vis-2 radius 10, padding 8 (the lines' spacing 4 px), lines 20 px high. A
+    // line drops at most to the Eckeneinzug of its edge's corners; below that it costs height
+    // (drop / surface height), its ends cost width (left + right / surface width).
+
+    /** A rounded surface of the given size. */
+    const surfaceOf = (width: number, height: number): SurfaceShape => ({ ...ROUND, size: { width, height } });
+
+    /** A header: along the top edge, 4 px spacing, 20 px high. */
+    const HEADER = { edge: 'top', spacing: 4, height: 20 } as const;
+
+    /** A footer: along the bottom edge, 4 px spacing, 20 px high. */
+    const FOOTER = { edge: 'bottom', spacing: 4, height: 20 } as const;
+
+    const CORNERS_96_0 = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+
+    /** Asserts a place to one decimal. */
+    const expectPlace = (actual: LinePlace, [edge, left, right]: [number, number, number]): void => {
+        expect(actual.edge).toBeCloseTo(edge, 1);
+        expect(actual.left).toBeCloseTo(left, 1);
+        expect(actual.right).toBeCloseTo(right, 1);
+    };
+
+    // The spec's expectation table (header; the footer mirrored). Flat surfaces: the line rises to
+    // its spacing or near it, its round end keeps further in. Worked example 392 × 192 at 96/0: the
+    // cost's slope 1/192 − reach'/392 vanishes where the arc's slope is 392/192 ≈ 2.04, i.e.
+    // (96 − d)/√(96² − (96 − d)²) = 2.04 → d ≈ 9.79, the line 9.79 − 2.93 ≈ 6.86 px from the top.
+    it.each([
+        ['392 × 92, 96/0', 392, 92, CORNERS_96_0, [4, 54.04, 3.19]],
+        ['392 × 92, 96', 392, 92, all(96), [4, 18.79, 18.79]],
+        ['152 × 92, 96/0', 152, 92, CORNERS_96_0, [7.4, 46.72, 4.18]],
+        ['392 × 192, 96/0', 392, 192, CORNERS_96_0, [6.86, 50.84, 0]],
+    ] as const)('%s: the flat surface raises the header', (_, width, height, corners, place) => {
+        expectPlace(linePlace(on10(corners), surfaceOf(width, height), HEADER), [...place]);
+    });
+
+    it.each([
+        ['292 × 292, 96', 292, 292, all(96), [25.19, 25.19, 25.19]],
+        ['292 × 292, 96/0', 292, 292, CORNERS_96_0, [25.19, 25.19, 0]],
+        ['152 × 292, 96', 152, 292, all(96), [19.33, 19.33, 19.33]],
+        ['152 × 292, 96/0', 152, 292, CORNERS_96_0, [25.19, 25.19, 0]],
+    ] as const)('%s: square and tall surfaces keep the line at the Eckeneinzug on both axes', (_, w, h, c, place) => {
+        // 152 × 292 at 96: the browser scales the corners to 76 px (152 / 192) → 66 · 0.2929 ≈ 19.33.
+        expectPlace(linePlace(on10(c), surfaceOf(w, h), HEADER), [...place]);
+    });
+
+    it('the footer mirrors the header', () => {
+        expectPlace(linePlace(on10(CORNERS_96_0), surfaceOf(392, 92), FOOTER), [4, 3.19, 54.04]);
+    });
+
+    it('without Theme-Ecken, or with corners at the vis-2 radius, the line keeps its spacing and its ends', () => {
+        expectPlace(linePlace(undefined, surfaceOf(392, 92), HEADER), [4, 0, 0]);
+        expectPlace(linePlace(on10(all(10)), surfaceOf(392, 92), HEADER), [4, 0, 0]);
+        expectPlace(linePlace(on10(CORNERS_96_0), { ...surfaceOf(392, 92), paints: false }, HEADER), [4, 0, 0]);
+    });
+
+    it('square corners at the line: it keeps its spacing, its ends only out of the opposite arcs', () => {
+        // Round corners only at the bottom (scaled to 92 px): the header 4 px from the top lies 68 px
+        // from the bottom, where each arc reaches 92 − √(92² − 24²) ≈ 3.19 px in.
+        const bottomRound = { topLeft: 0, topRight: 0, bottomRight: 96, bottomLeft: 96 };
+
+        expectPlace(linePlace(on10(bottomRound), surfaceOf(392, 92), HEADER), [4, 3.19, 3.19]);
+    });
+
+    it('while the surface is not measured the line lies at its deepest place', () => {
+        expectPlace(linePlace(on10(CORNERS_96_0), ROUND, HEADER), [25.19, 25.19, 0]);
+    });
+
+    it('never lies deeper than the Eckeneinzug of its edge’s corners, nor closer to the edge than its spacing', () => {
+        for (const width of [60, 152, 292, 392, 800]) {
+            for (const height of [50, 92, 192, 292]) {
+                for (const corners of [CORNERS_96_0, all(96), all(24), { topLeft: 48, topRight: 12 }]) {
+                    const surface = surfaceOf(width, height);
+                    const place = linePlace(on10(corners), surface, HEADER);
+                    const { topLeft, topRight } = cornerInset(on10(corners), surface).corners;
+
+                    expect(place.edge).toBeGreaterThanOrEqual(4);
+                    expect(place.edge).toBeLessThanOrEqual(Math.max(4, topLeft, topRight) + 1e-9);
+                }
+            }
+        }
+    });
+
+    it('moves continuously with the surface’s size and its corners: small steps, small moves', () => {
+        const steps: LinePlace[] = [];
+        for (let width = 152; width <= 600; width += 0.5) {
+            steps.push(linePlace(on10(CORNERS_96_0), surfaceOf(width, 92), HEADER));
+        }
+        for (let height = 60; height <= 300; height += 0.5) {
+            steps.push(linePlace(on10(all(96)), surfaceOf(392, height), HEADER));
+        }
+        const byRadius: LinePlace[] = [];
+        for (let radius = 10; radius <= 96; radius += 0.25) {
+            byRadius.push(linePlace(on10({ ...CORNERS_96_0, topLeft: radius }), surfaceOf(392, 192), HEADER));
+        }
+
+        for (const series of [steps.slice(0, 897), steps.slice(897), byRadius]) {
+            series.slice(1).forEach((place, index) => {
+                expect(Math.abs(place.edge - series[index].edge)).toBeLessThan(0.5);
+                expect(Math.abs(place.left - series[index].left)).toBeLessThan(1);
+            });
+        }
     });
 });

@@ -869,12 +869,13 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
         expectPlace(placeOf(frame, 'header'), 4, 2.34, 2.34);
     });
 
-    it('400 × 100 at 96/0: each line keeps out of the opposite corner’s arc that reaches its height', async () => {
+    it('400 × 100 at 96/0: each line stays at its half padding, out of every arc at its height', async () => {
         // State 400 × 100 in its card, padding 1: the Rahmenfläche measures 392 × 92, the browser
-        // draws its round corners at 92 px (f = 92 / 96), each insetting 88 · 0.2929 ≈ 25.77 px
-        // (vis-2 radius 4). Header and footer are 20 px high and sit 25.77 px from their edge, so
-        // 92 − 45.77 = 46.23 px from the other one — inside the opposite 92 px arc, which reaches
-        // 92 − √(92² − 45.77²) ≈ 12.20 px in there.
+        // draws its round corners at 92 px (f = 92 / 96; vis-2 radius 4). On the flat surface the
+        // 20 px lines keep their Linienlage at half the padding (ADR-0125 addendum "lines on flat
+        // surfaces"): the round end keeps out of its arc with the vis-2 radius's bound 1.17 px,
+        // 92 − √(92² − (92 − 5.17)²) − 1.17 ≈ 60.42 px; 68 px from the other edge the opposite
+        // 92 px arc reaches 92 − √(92² − 24²) ≈ 3.19 px in.
         measureElements(
             {
                 'BASE-PAPER-0': { width: 392, height: 92 },
@@ -886,8 +887,8 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
         try {
             const frame = await mountLinesFrame({}, CORNERS_96_0);
 
-            expectPlace(placeOf(frame, 'header'), 25.77, 25.77, 12.2);
-            expectPlace(placeOf(frame, 'footer'), 25.77, 12.2, 25.77);
+            expectPlace(placeOf(frame, 'header'), 4, 60.42, 3.19);
+            expectPlace(placeOf(frame, 'footer'), 4, 3.19, 60.42);
         } finally {
             vi.unstubAllGlobals();
         }

@@ -10,7 +10,9 @@
  *
  * The standard frame: a widget 600 × 300 in its card — Rahmenfläche 600 × 300, header and footer
  * 20 px high, the Inhaltsfläche's slot 584 × 200. No corner up to 96 px is scaled down there (each
- * side carries at most 192 px of radius).
+ * side carries at most 192 px of radius). It is twice as wide as high: a line with one round end
+ * (96/0) takes its Linienlage near its edge there, one with two round ends (24 rundum) keeps the
+ * Eckeneinzug on both axes.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -240,14 +242,18 @@ describe('frameGeometry — square and invisible surfaces (ADR-0125 no. 7, 8)', 
     });
 });
 
+/** 96/0 on the standard frame: the lines' Linienlage (see 'the Linienlage on flat surfaces'). */
+const FLAT_HEADER_96_0: [number, number, number] = [8.96, 51.9, 0];
+const FLAT_FOOTER_96_0: [number, number, number] = [8.96, 0, 51.9];
+
 describe('frameGeometry — circle and ellipse keep their own round clip (ADR-0125 no. 9)', () => {
     it.each([['circle'], ['ellipse']])('%s: no inset on the Inhaltsfläche, the lines keep the Rahmenfläche’s', form => {
         const frame = frameOf(CORNERS_96_0, { settings: { basePadding: 1, [form]: true } });
 
         expectSides(frame.content.inset, NONE);
         expect(frame.content.padding).toBeUndefined();
-        expectPlace(frame.header, [26.95, 26.95, 0]);
-        expectPlace(frame.footer, [26.95, 0, 26.95]);
+        expectPlace(frame.header, FLAT_HEADER_96_0);
+        expectPlace(frame.footer, FLAT_FOOTER_96_0);
     });
 
     it('a circle on an invisible Rahmenfläche: the icon stays at its corner', () => {
@@ -261,11 +267,25 @@ describe('frameGeometry — circle and ellipse keep their own round clip (ADR-01
 });
 
 describe('frameGeometry — header and footer (ADR-0125 no. 5)', () => {
-    it('96/0: each line keeps the inset of its round corner on both axes', () => {
-        const frame = frameOf(CORNERS_96_0);
+    it('96/0 on a square Rahmenfläche: each line keeps the inset of its round corner on both axes', () => {
+        const frame = frameOf(CORNERS_96_0, {
+            frame: { size: { width: 300, height: 300 }, paint: CARD },
+            slot: { width: 284, height: 200 },
+        });
 
         expectPlace(frame.header, [26.95, 26.95, 0]);
         expectPlace(frame.footer, [26.95, 0, 26.95]);
+    });
+
+    it('96/0 on the standard frame, twice as wide as high: each line rises, its round end keeps further in', () => {
+        // The cost's slope 1/300 − reach'/600 vanishes where the arc's slope is 2: with the vis-2
+        // radius's bound 0.2929 · 4 ≈ 1.17 px, (96 − d)/√(96² − (96 − d)²) = 2 → 96 − d = 96 · 2/√5 →
+        // d ≈ 10.13, the line 10.13 − 1.17 ≈ 8.96 px from its edge; its end 96 − √(96² − 85.87²) −
+        // 1.17 ≈ 51.90 px in.
+        const frame = frameOf(CORNERS_96_0);
+
+        expectPlace(frame.header, FLAT_HEADER_96_0);
+        expectPlace(frame.footer, FLAT_FOOTER_96_0);
     });
 
     it('24: both lines move in on both axes, the half padding counted, not added', () => {
@@ -286,33 +306,82 @@ describe('frameGeometry — header and footer (ADR-0125 no. 5)', () => {
         expect(frame.footer).toBeUndefined();
     });
 
-    it('400 × 100 at 96/0: each line keeps out of the opposite corner’s arc that reaches its height', () => {
-        // Rahmenfläche 392 × 92: the browser draws its round corners at 92 px (f = 92 / 96), each
-        // insetting 88 · 0.2929 ≈ 25.77 px. The 20 px lines sit 25.77 px from their edge, so
-        // 92 − 45.77 = 46.23 px from the other — inside the opposite 92 px arc, which reaches
-        // 92 − √(92² − 45.77²) ≈ 12.20 px in there.
+    it('400 × 100 at 96/0: each line stays at its half padding, out of every arc that reaches its height', () => {
+        // Rahmenfläche 392 × 92: the browser draws its round corners at 92 px (f = 92 / 96). The flat
+        // surface keeps the 20 px lines 4 px from their edge; their round end keeps out of the 92 px
+        // arc with the vis-2 radius's bound 1.17 px: 92 − √(92² − (92 − 5.17)²) − 1.17 ≈ 60.42 px.
+        // 68 px from the other edge the opposite arc reaches 92 − √(92² − 24²) ≈ 3.19 px in.
         const frame = frameOf(CORNERS_96_0, {
             frame: { size: { width: 392, height: 92 }, paint: CARD },
-            slot: { width: 376, height: 0 },
+            slot: { width: 376, height: 36 },
         });
 
-        expectPlace(frame.header, [25.77, 25.77, 12.2]);
-        expectPlace(frame.footer, [25.77, 12.2, 25.77]);
+        expectPlace(frame.header, [4, 60.42, 3.19]);
+        expectPlace(frame.footer, [4, 3.19, 60.42]);
     });
 
     it('the lines’ drop counts as spacing the contents hold: what lies between Rahmenfläche and slot', () => {
-        // Padding 8 + line 20 + drop (25.77 − 4 = 21.77) = 49.77 px on top and below, 8 px at the
-        // sides: the 92 px Rahmenfläche leaves its Inhaltsfläche no height (ADR-0125 addendum P12).
+        // Square Rahmenfläche 300 × 300 at 96/0: padding 8 + line 20 + drop (26.95 − 4 = 22.95) =
+        // 50.95 px on top and below, 8 px at the sides.
         const { held } = frameOf(CORNERS_96_0, {
-            frame: { size: { width: 392, height: 92 }, paint: CARD },
-            slot: { width: 376, height: 0 },
+            frame: { size: { width: 300, height: 300 }, paint: CARD },
+            slot: { width: 284, height: 182 },
         });
 
-        expectSides(held, [49.77, 8, 49.77, 8]);
+        expectSides(held, [50.95, 8, 50.95, 8]);
     });
 
     it('without Theme-Ecken the slot lies the padding and the lines from the edge', () => {
         expectSides(frameOf(undefined).held, [28, 8, 28, 8]);
+    });
+});
+
+describe('frameGeometry — the Linienlage on flat surfaces (ADR-0125 addendum "lines on flat surfaces")', () => {
+    /** Theme-Ecken over modernDark's 10 px vis-2 radius, the spec's model. */
+    const on10 = (corners: CornerGeometry['corners']): CornerGeometry => ({ corners, baseRadius: 10 });
+
+    /** Widget 400 × 100 with header and footer: Rahmenfläche 392 × 92, the slot as wide as the padding leaves. */
+    const flat = (corners: CornerGeometry['corners']): ReturnType<typeof frameGeometry> =>
+        frameOf(on10(corners), {
+            frame: { size: { width: 392, height: 92 }, paint: CARD },
+            slot: { width: 376, height: 36 },
+        });
+
+    /** The Inhaltsfläche's height: what the spacing held on top and below leaves of the Rahmenfläche. */
+    const contentHeight = ({ held }: ReturnType<typeof frameGeometry>, frameHeight: number): number =>
+        Math.max(0, frameHeight - held.top - held.bottom);
+
+    /** Theme-Ecken 96/0 over the 10 px vis-2 radius. */
+    const C96_0 = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+
+    it('400 × 100 with header and footer at 96/0: the Inhaltsfläche keeps its height', () => {
+        // Without Theme-Ecken: 92 − 2 · (8 + 20) = 36 px. The lines stay at half the padding.
+        expect(contentHeight(flat(C96_0), 92)).toBeCloseTo(36, 0);
+    });
+
+    it('400 × 100 with header and footer at 96: the Inhaltsfläche keeps its height too', () => {
+        // The browser scales the corners to 46 px; the lines stay at half the padding (spec: about 35).
+        expect(contentHeight(flat(all(96)), 92)).toBeCloseTo(36, 0);
+    });
+
+    // The spec's expectation table, Inhaltsfläche and header (distance / left end) after the fix.
+    it.each([
+        ['392 × 92, 96/0', 392, 92, C96_0, 36, [4, 54.04, 3.19]],
+        ['392 × 92, 96', 392, 92, all(96), 36, [4, 18.79, 18.79]],
+        ['152 × 92, 96/0', 152, 92, C96_0, 29.2, [7.4, 46.72, 4.18]],
+        ['392 × 192, 96/0', 392, 192, C96_0, 130.29, [6.86, 50.84, 0]],
+        ['292 × 292, 96', 292, 292, all(96), 193.62, [25.19, 25.19, 25.19]],
+        ['292 × 292, 96/0', 292, 292, C96_0, 193.62, [25.19, 25.19, 0]],
+        ['152 × 292, 96', 152, 292, all(96), 205.34, [19.33, 19.33, 19.33]],
+        ['152 × 292, 96/0', 152, 292, C96_0, 193.62, [25.19, 25.19, 0]],
+    ] as const)('%s: Inhaltsfläche %d px', (_, width, height, corners, content, header) => {
+        const frame = frameOf(on10(corners), {
+            frame: { size: { width, height }, paint: CARD },
+            slot: { width: width - 16, height: content },
+        });
+
+        expect(contentHeight(frame, height)).toBeCloseTo(content, 1);
+        expectPlace(frame.header, [...header]);
     });
 });
 

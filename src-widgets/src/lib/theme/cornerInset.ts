@@ -19,8 +19,8 @@
  * (ADR-0125 no. 3 and 10). The rule forms that itself — {@link cornerInset} returns the total and
  * what the surface adds beyond the held spacing, {@link sideBySide} the same for an inset already
  * decided (the frame's, published with the Content-Box) —, so no caller adds up or subtracts sides.
- * A line across a surface keeps its ends by {@link lineInset}; {@link insetPadding} writes a
- * result as CSS padding.
+ * A line across a surface takes its Linienlage by {@link linePlace} and keeps its ends by
+ * {@link lineInset}; {@link insetPadding} writes a result as CSS padding.
  *
  * The drawn radius counts only where the caller passes the surface's size: CSS scales all four
  * corners down by one factor when the radii on a side add up to more than its length (CSS
@@ -214,6 +214,30 @@ function arcReach(radius: number, distance: number): number {
     return along >= radius ? 0 : radius - Math.sqrt(radius * radius - (radius - along) ** 2);
 }
 
+/**
+ * How far a line's end keeps in from the side so that the arc of `radius` cuts it no more than the
+ * vis-2 radius cuts content at its corner: the end's corner, moved in by the vis-2 radius's own
+ * bound on both axes, lies inside the arc. At the corner's Eckeneinzug that is the Eckeneinzug;
+ * closer to the edge it grows along the arc, further away it falls to 0. Convex in `distance`.
+ */
+function toleratedReach(radius: number, baseRadius: number, distance: number): number {
+    const tolerance = BOUND_FACTOR * baseRadius;
+    return Math.max(0, arcReach(radius, distance + tolerance) - tolerance);
+}
+
+/**
+ * The spacing a line's end keeps from the corner of the drawn `radius` at `distance` from the edge
+ * it rounds: the corner's Eckeneinzug as far as its arc still reaches the line, and closer to the
+ * edge than that inset, as far as the arc asks ({@link toleratedReach}) — the larger of the two, so
+ * a line at or below the Eckeneinzug keeps its ends as before and a line above it never cuts more.
+ */
+function endInset(radius: number, baseRadius: number, distance: number): number {
+    return Math.max(
+        Math.min(insetOfCorner(radius, baseRadius), arcReach(radius, distance)),
+        toleratedReach(radius, baseRadius, distance),
+    );
+}
+
 /** Where a line of text lies on a surface: its distance from the top and from the bottom edge, px. */
 export interface LineGap {
     /** From the top edge to the line's top; absent while unknown (the surface or line not measured). */
@@ -222,13 +246,39 @@ export interface LineGap {
     readonly bottom?: number;
 }
 
+/** The spacing at a line's two ends, px. */
+export interface LineEnds {
+    readonly left: number;
+    readonly right: number;
+}
+
+/**
+ * The spacing at a line's two ends from the drawn corners: each end the larger value of its two
+ * corners, a corner on an edge at an unknown distance not counted.
+ */
+function endsOf(
+    drawn: readonly [number, number, number, number],
+    gap: LineGap,
+    atCorner: (radius: number, distance: number) => number,
+): LineEnds {
+    const [topLeft, topRight, bottomRight, bottomLeft] = drawn;
+    const at = (radius: number, distance: number | undefined): number =>
+        distance === undefined ? 0 : atCorner(radius, distance);
+    return {
+        left: Math.max(at(topLeft, gap.top), at(bottomLeft, gap.bottom)),
+        right: Math.max(at(topRight, gap.top), at(bottomRight, gap.bottom)),
+    };
+}
+
 /**
  * The Eckeneinzug a line of text across a surface keeps at its two ends (the Rahmen-Kopfzeile and
- * -Fußzeile, ADR-0125 no. 5): per corner, the corner's Eckeneinzug as far as its arc — as the
- * browser draws it — still reaches into the line's height, so a corner at the line's own edge
- * keeps its full inset and the arc of an opposite corner counts only where it reaches the line
- * (CSS corner scaling lets one corner span almost the whole side of a small surface). Each end
- * keeps the larger value of its two corners; it falls continuously to 0 as the line leaves an arc.
+ * -Fußzeile, the Mini-Dialog's title line, ADR-0125 no. 5): per corner, the corner's Eckeneinzug as
+ * far as its arc — as the browser draws it — still reaches into the line's height, so a corner at
+ * the line's own edge keeps its full inset and the arc of an opposite corner counts only where it
+ * reaches the line (CSS corner scaling lets one corner span almost the whole side of a small
+ * surface). A line closer to the edge than a corner's inset keeps out of its arc as far as the arc
+ * reaches there, with the tolerance of the vis-2 radius. Each end keeps the larger value of its two
+ * corners; it changes continuously as the line moves.
  *
  * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
  * @param surface - Whether the surface paints, whether it is square, and its size where known.
@@ -236,22 +286,119 @@ export interface LineGap {
  * distance is not counted.
  * @returns The spacing at the line's left and right end, px; 0 on a surface without an inset.
  */
-export function lineInset(
-    geometry: CornerGeometry | undefined,
-    surface: SurfaceShape,
-    gap: LineGap,
-): { left: number; right: number } {
+export function lineInset(geometry: CornerGeometry | undefined, surface: SurfaceShape, gap: LineGap): LineEnds {
     const drawn = drawnRadii(geometry, surface);
     if (!geometry || !drawn) {
         return { left: 0, right: 0 };
     }
+    return endsOf(drawn, gap, (radius, distance) => endInset(radius, geometry.baseRadius, distance));
+}
+
+/** A line across a surface, as the rule needs to know it for its Linienlage. */
+export interface SurfaceLine {
+    /** The edge the line lies along: a header or title line the top, a footer the bottom. */
+    readonly edge: 'top' | 'bottom';
+    /** The distance it keeps from its edge without Theme-Ecken (the frame's half padding), px. */
+    readonly spacing: number;
+    /** Its height in px; absent until measured (the arcs of the opposite edge are not counted then). */
+    readonly height?: number;
+}
+
+/** Where a line lies on a surface: its distance from its edge and the spacing at its two ends, px. */
+export interface LinePlace extends LineEnds {
+    readonly edge: number;
+}
+
+/** The golden section's ratio. */
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+/** Golden-section steps: they narrow the interval to 0.618⁶⁰ ≈ 3·10⁻¹³ of its length. */
+const GOLDEN_STEPS = 60;
+
+/**
+ * Where a convex function takes its minimum on [low, high]: by golden-section search, the bounds
+ * taken where they are no worse — the upper first, so a line whose minimum is its deepest place
+ * keeps that place exactly.
+ */
+function minimumOn(low: number, high: number, cost: (value: number) => number): number {
+    if (high <= low) {
+        return low;
+    }
+    let from = low;
+    let to = high;
+    let inner = to - GOLDEN * (to - from);
+    let outer = from + GOLDEN * (to - from);
+    let innerCost = cost(inner);
+    let outerCost = cost(outer);
+    for (let step = 0; step < GOLDEN_STEPS; step++) {
+        if (innerCost <= outerCost) {
+            to = outer;
+            outer = inner;
+            outerCost = innerCost;
+            inner = to - GOLDEN * (to - from);
+            innerCost = cost(inner);
+        } else {
+            from = inner;
+            inner = outer;
+            innerCost = outerCost;
+            outer = from + GOLDEN * (to - from);
+            outerCost = cost(outer);
+        }
+    }
+    const found = (from + to) / 2;
+    const foundCost = cost(found);
+    if (cost(high) <= foundCost) {
+        return high;
+    }
+    return cost(low) <= foundCost ? low : found;
+}
+
+/**
+ * The Linienlage of a line across a surface (ADR-0125 no. 5 and addendum "lines on flat surfaces"):
+ * the distance from its edge that costs the surface least, counted as a share — the lowering below
+ * its spacing as a share of the surface's height, the spacing at its two ends as a share of its
+ * width —, between its spacing and the Eckeneinzug of the two corners on its edge (the deepest a
+ * line goes). On square and tall surfaces that is the Eckeneinzug on both axes; on flat ones the
+ * line rises towards its edge and its ends keep further in at a round corner. The ends keep out of
+ * every arc at the line's height ({@link lineInset}).
+ *
+ * The cost counts each end by how far the arcs ask at that distance with the vis-2 radius's
+ * tolerance ({@link toleratedReach}): convex in the distance, so the place is unique and moves
+ * continuously with size and corners, with no threshold. The ends returned are the line
+ * operation's at that place.
+ *
+ * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
+ * @param surface - Whether the surface paints, whether it is square, and its size where known;
+ * while the size is unknown the line lies at its deepest place.
+ * @param line - The edge it lies along, its spacing there and its height.
+ * @returns Its distance from its edge and the spacing at its ends, px; without an inset its
+ * spacing and no spacing at the ends.
+ */
+export function linePlace(geometry: CornerGeometry | undefined, surface: SurfaceShape, line: SurfaceLine): LinePlace {
+    const drawn = drawnRadii(geometry, surface);
+    if (!geometry || !drawn) {
+        return { edge: line.spacing, left: 0, right: 0 };
+    }
+    const { baseRadius } = geometry;
     const [topLeft, topRight, bottomRight, bottomLeft] = drawn;
-    const atCorner = (radius: number, distance: number | undefined): number =>
-        distance === undefined ? 0 : Math.min(insetOfCorner(radius, geometry.baseRadius), arcReach(radius, distance));
-    return {
-        left: Math.max(atCorner(topLeft, gap.top), atCorner(bottomLeft, gap.bottom)),
-        right: Math.max(atCorner(topRight, gap.top), atCorner(bottomRight, gap.bottom)),
+    const onEdge = line.edge === 'top' ? [topLeft, topRight] : [bottomLeft, bottomRight];
+    const deepest = Math.max(line.spacing, ...onEdge.map(radius => insetOfCorner(radius, baseRadius)));
+
+    const { size } = surface;
+    const gapAt = (edge: number): LineGap => {
+        const far = size && line.height !== undefined ? size.height - edge - line.height : undefined;
+        return line.edge === 'top' ? { top: edge, bottom: far } : { top: far, bottom: edge };
     };
+
+    let edge = deepest;
+    if (size && size.width > 0 && size.height > 0) {
+        const cost = (distance: number): number => {
+            const ends = endsOf(drawn, gapAt(distance), (radius, at) => toleratedReach(radius, baseRadius, at));
+            return (distance - line.spacing) / size.height + (ends.left + ends.right) / size.width;
+        };
+        edge = minimumOn(line.spacing, deepest, cost);
+    }
+    return { edge, ...lineInset(geometry, surface, gapAt(edge)) };
 }
 
 /**

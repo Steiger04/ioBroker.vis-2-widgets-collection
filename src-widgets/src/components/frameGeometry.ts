@@ -15,9 +15,10 @@
  * - the contents' Eckeneinzug: the Inhaltsfläche's own corners, or the Rahmenfläche's beyond the
  *   spacing between the two (padding, header and footer lines) — the larger per side, the widget's
  *   own padding counted towards it. Circle and ellipse keep their own round clip (no. 9);
- * - where header and footer sit: the inset of their two corners on both axes, their half padding
- *   counted, and out of the opposite corner's arc where it reaches their height (no. 5); how far
- *   they drop below their half padding is spacing the contents hold;
+ * - where header and footer sit: their Linienlage by the rule's line operation — between their half
+ *   padding and the inset of their two corners, at the place that costs the Rahmenfläche least,
+ *   their ends out of every arc at their height (no. 5 and addendum "lines on flat surfaces"); how
+ *   far they drop below their half padding is spacing the contents hold;
  * - the corner icon's inset: the top-right corner's (no. 5).
  *
  * It returns each surface's paint with its squareness, so the frame draws both from one output.
@@ -27,9 +28,10 @@
 import {
     cornerInset,
     insetPadding,
-    lineInset,
+    linePlace,
     sideBySide,
     type CornerGeometry,
+    type LinePlace,
     type Sides,
 } from '../lib/theme/cornerInset';
 import type { BaseFieldsRxData } from '../types/field-definitions/base-fields';
@@ -81,11 +83,7 @@ export interface FrameGeometryInput {
 }
 
 /** Where a frame line keeps its text, px: from the Rahmenfläche's top or bottom edge, and from its sides. */
-export interface LinePlace {
-    readonly edge: number;
-    readonly left: number;
-    readonly right: number;
-}
+export type { LinePlace };
 
 /** A frame surface as drawn: what it paints and whether it is square. */
 export interface FrameSurface {
@@ -146,27 +144,16 @@ function wouldInset(geometry: CornerGeometry | undefined, size: Size | undefined
 }
 
 /**
- * Where a frame line sits within the Eckeneinzug: from its edge by the inset of the two corners
- * there, the half padding it already keeps counted towards it — the larger, never the sum —; from
- * the sides by what the rule asks at its two ends ({@link lineInset}).
+ * A frame line's place as the frame draws it: an empty or hidden line moves nothing, nor does one
+ * the rule leaves at its half padding with nothing at its ends.
  *
- * @param shown - Whether the line shows text; an empty or hidden line moves nothing.
- * @param edgeCorners - The larger inset of the two corners on the line's edge.
- * @param halfPadding - The half padding the line keeps from the edge, px.
- * @param ends - The spacing the line keeps at its left and right end.
- * @param ends.left - At its left end, px.
- * @param ends.right - At its right end, px.
+ * @param shown - Whether the line shows text.
+ * @param place - The line's Linienlage by the rule.
+ * @param halfPadding - The half padding the line keeps from the edge without Theme-Ecken, px.
  * @returns The line's place, or `undefined` where it keeps its place as without Theme-Ecken.
  */
-function linePlace(
-    shown: boolean,
-    edgeCorners: number,
-    halfPadding: number,
-    ends: { left: number; right: number },
-): LinePlace | undefined {
-    return shown && (edgeCorners > halfPadding || ends.left > 0 || ends.right > 0)
-        ? { edge: Math.max(edgeCorners, halfPadding), left: ends.left, right: ends.right }
-        : undefined;
+function framePlace(shown: boolean, place: LinePlace, halfPadding: number): LinePlace | undefined {
+    return shown && (place.edge > halfPadding || place.left > 0 || place.right > 0) ? place : undefined;
 }
 
 /**
@@ -209,27 +196,19 @@ export default function frameGeometry(input: FrameGeometryInput): FrameGeometry 
     const frameCorners = cornerInset(geometry, frameSurface).corners;
     const contentSurface = { paints: contentPaints, square: contentSquare, size: contentSize };
 
-    // The lines' ends keep out of every arc that reaches their height — on a small surface the
-    // browser lets one corner span almost the whole side. The distance to the far edge is known
-    // once the Rahmenfläche and the line are measured.
-    const frameHeight = frameSize?.height;
-    const farGap = (edge: number, line: number | undefined): number | undefined =>
-        frameHeight === undefined || line === undefined ? undefined : frameHeight - edge - line;
-    const headerCorners = Math.max(frameCorners.topLeft, frameCorners.topRight);
-    const footerCorners = Math.max(frameCorners.bottomLeft, frameCorners.bottomRight);
-    const headerEdge = Math.max(headerCorners, halfPaddingPx);
-    const footerEdge = Math.max(footerCorners, halfPaddingPx);
-    const headerPlace = linePlace(
+    // The lines take their Linienlage on the Rahmenfläche: on a flat one they rise towards their
+    // edge and keep their ends further in, so the contents keep their height. Their ends keep out
+    // of every arc that reaches their height — on a small surface the browser lets one corner span
+    // almost the whole side; the far edge counts once the line is measured.
+    const headerPlace = framePlace(
         header.shown,
-        headerCorners,
+        linePlace(geometry, frameSurface, { edge: 'top', spacing: halfPaddingPx, height: header.height }),
         halfPaddingPx,
-        lineInset(geometry, frameSurface, { top: headerEdge, bottom: farGap(headerEdge, header.height) }),
     );
-    const footerPlace = linePlace(
+    const footerPlace = framePlace(
         footer.shown,
-        footerCorners,
+        linePlace(geometry, frameSurface, { edge: 'bottom', spacing: halfPaddingPx, height: footer.height }),
         halfPaddingPx,
-        lineInset(geometry, frameSurface, { top: farGap(footerEdge, footer.height), bottom: footerEdge }),
     );
 
     // Between the Rahmenfläche's edge and the Inhaltsfläche: the padding, plus the header line
