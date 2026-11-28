@@ -680,6 +680,24 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
     });
 
+    it('the Mini-Dialog keeps its window size: what the title line grows by comes off the area', async () => {
+        const height = (element: HTMLElement): number => parseFloat(getComputedStyle(element).height);
+        const plain = openDialog(0);
+        // Without Theme-Ecken: the 56 px title line above the area of the Voll design height.
+        expect(height(plain.title)).toBe(56);
+        const designHeight = height(plain.area);
+        act(() => {
+            document.body.querySelector<HTMLElement>('[role="dialog"] button[aria-label]')!.click();
+        });
+        await withCorners({ corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } });
+
+        const { title, area } = openDialog(0);
+
+        // The title line grows to 76.95 px; the window stays 56 px + the design height.
+        expect(height(title)).toBeCloseTo(76.95, 1);
+        expect(height(title) + height(area)).toBeCloseTo(56 + designHeight, 1);
+    });
+
     it('the Mini-Dialog counts the Inhaltsabstand towards the Eckeneinzug per side, never the sum', async () => {
         await withCorners(TOP_LEFT_96);
         const { title, area } = openDialog(2);

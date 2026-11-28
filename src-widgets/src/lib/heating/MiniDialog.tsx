@@ -113,6 +113,9 @@ export default function MiniDialog({
         left: inset + TITLE_INDENT,
     });
     const areaSpacing = cornerInset(geometry, surface, inset);
+    // What the title line grows by over its own spacing on top comes off the area: the window keeps
+    // its size (the Voll design size, ADR-0122 no. 7), the measured area is what lies inside the inset.
+    const titleGrowth = titleSpacing.top - TITLE_SPACING.top;
 
     return (
         <Dialog
@@ -141,7 +144,7 @@ export default function MiniDialog({
                 sx={{
                     flex: 'none',
                     // What the top gains over the title line's own spacing, the line grows by.
-                    height: TITLE_HEIGHT - TITLE_SPACING.top + titleSpacing.top,
+                    height: TITLE_HEIGHT + titleGrowth,
                     boxSizing: 'border-box',
                     display: 'flex',
                     alignItems: 'center',
@@ -172,7 +175,7 @@ export default function MiniDialog({
                 data-heating-dialog-box=""
                 sx={{
                     flex: '0 1 auto',
-                    height: size.height,
+                    height: size.height - titleGrowth,
                     minHeight: 0,
                     boxSizing: 'border-box',
                     p: `0 ${areaSpacing.right}px ${areaSpacing.bottom}px ${areaSpacing.left}px`,
