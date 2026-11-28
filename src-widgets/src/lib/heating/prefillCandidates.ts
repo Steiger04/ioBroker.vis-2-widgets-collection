@@ -4,84 +4,80 @@
  *
  * @module lib/heating/prefillCandidates
  * @remarks
- * The main pick (`lib/heating/mainPickPrefill`) records, per main field and picked id, the
- * Bedeutungen it left empty because several data points fit, with their candidates. The panel's
- * InfoBox (`lib/heating/prefillNoticeField`) reads them for the widget whose main field holds that
- * id, and only while the Bedeutung is still empty. Keyed by the picked id, not by the widget: vis-2
- * hands a field's `onChange` no widget id (`Attributes/Widget/WidgetField.tsx` `applyValue`). The
- * next pick of the same id replaces the record; nothing survives a reload of the editor. A list
- * editor that renumbers its entries renumbers their records alike ({@link renumberOpenCandidates}).
+ * The main pick (`lib/heating/mainPickPrefill`) records, per main Bedeutung and picked id, the
+ * Bedeutungen it left empty because several data points fit, with their candidates. The records
+ * belong to the picked device, not to an entry number (ADR-0121 Nachtrag 2026-11-29, K4): the key
+ * is the unnumbered main Bedeutung (`soll`) and the id, the entry number only comes in when reading
+ * ({@link stillOpenCandidatesOf} reads the id at the entry's main field). So every renumbering of
+ * the list keeps them — an edit of the list editor as well as a vis-2 undo — and two entries with
+ * the same device read the same record, each filtered by its own empty fields. Keyed by the picked
+ * id, not by the widget: vis-2 hands a field's `onChange` no widget id
+ * (`Attributes/Widget/WidgetField.tsx` `applyValue`). The next pick of the same id replaces the
+ * record; nothing survives a reload of the editor.
  */
+import { meaningKeys } from './meaningCatalog';
+import { boundIdOf } from './zoneReading';
+
 import type { MeaningField } from './meaningCatalog';
+import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** The open Bedeutungen of one pick with their candidates' ids. */
 export type OpenCandidates = Readonly<Partial<Record<MeaningField, readonly string[]>>>;
 
-/** The records, keyed by main field and picked id. */
+/** The records, keyed by main Bedeutung and picked id. */
 const records = new Map<string, OpenCandidates>();
 
 /** Who wants to hear of a new record (the mounted InfoBoxes). */
 const listeners = new Set<() => void>();
 
-const keyOf = (mainField: string, mainId: string): string => `${mainField}\n${mainId}`;
+const keyOf = (main: MeaningField, mainId: string): string => `${main}\n${mainId}`;
 
 /**
  * Records what a main pick left open; a pick without open Bedeutungen removes the record.
  *
- * @param mainField - The main field's stored key (`soll`, `soll3`).
+ * @param main - The main Bedeutung, unnumbered (`soll`).
  * @param mainId - The picked id.
  * @param open - The open Bedeutungen with their candidates.
  */
-export function recordOpenCandidates(mainField: string, mainId: string, open: OpenCandidates): void {
+export function recordOpenCandidates(main: MeaningField, mainId: string, open: OpenCandidates): void {
     if (Object.keys(open).length > 0) {
-        records.set(keyOf(mainField, mainId), open);
+        records.set(keyOf(main, mainId), open);
     } else {
-        records.delete(keyOf(mainField, mainId));
+        records.delete(keyOf(main, mainId));
     }
     listeners.forEach(listener => listener());
 }
 
 /**
- * What the last main pick of `mainId` left open.
+ * What the last pick of the device at the main field of `entry` left open.
  *
- * @param mainField - The main field's stored key.
- * @param mainId - The id the main field holds.
- * @returns The open Bedeutungen; none without a record.
+ * @param data - The widget data.
+ * @param main - The main Bedeutung.
+ * @param entry - The entry number of a list entry (ADR-0121); none for a single-room type.
+ * @returns The record as stored (a stable reference); none without an id or a record.
  */
-export function openCandidatesOf(mainField: string, mainId: unknown): OpenCandidates | undefined {
-    return typeof mainId === 'string' && mainId ? records.get(keyOf(mainField, mainId)) : undefined;
+export function openCandidatesOf(data: WidgetData, main: MeaningField, entry?: number): OpenCandidates | undefined {
+    const mainId = boundIdOf(data, meaningKeys(main, entry).field);
+    return mainId === undefined ? undefined : records.get(keyOf(main, mainId));
 }
 
 /**
- * Renumbers the records of a numbered main field after an edit of its list: the records of entry
- * `old` go to every new position that holds `old` (a clone's copy gets its original's), a removed
- * entry's records are dropped.
+ * The open Bedeutungen of `entry` that are still empty there, with their candidates.
  *
- * @param fieldOf - The main field's stored key of entry n (`soll3`).
- * @param order - Per new position the old entry it holds (`numberedListOrderAfter`).
- * @param count - The number of entries before the edit.
+ * @param data - The widget data.
+ * @param main - The main Bedeutung.
+ * @param entry - The entry number of a list entry; none for a single-room type.
+ * @returns The Bedeutungen in recorded order; none when nothing is open.
  */
-export function renumberOpenCandidates(
-    fieldOf: (entry: number) => string,
-    order: readonly (number | undefined)[],
-    count: number,
-): void {
-    const byEntry = new Map<number, [string, OpenCandidates][]>();
-    for (let entry = 1; entry <= count; entry++) {
-        const prefix = keyOf(fieldOf(entry), '');
-        const own = [...records].filter(([key]) => key.startsWith(prefix));
-        own.forEach(([key]) => records.delete(key));
-        byEntry.set(
-            entry,
-            own.map(([key, open]) => [key.slice(prefix.length), open]),
-        );
-    }
-    order.forEach((old, index) => {
-        for (const [mainId, open] of old === undefined ? [] : (byEntry.get(old) ?? [])) {
-            records.set(keyOf(fieldOf(index + 1), mainId), open);
-        }
-    });
-    listeners.forEach(listener => listener());
+export function stillOpenCandidatesOf(
+    data: WidgetData,
+    main: MeaningField,
+    entry?: number,
+): [MeaningField, readonly string[]][] {
+    const open = openCandidatesOf(data, main, entry) ?? {};
+    return (Object.entries(open) as [MeaningField, readonly string[]][]).filter(
+        ([meaning]) => boundIdOf(data, meaningKeys(meaning, entry).field) === undefined,
+    );
 }
 
 /**

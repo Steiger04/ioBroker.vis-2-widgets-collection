@@ -13,9 +13,9 @@
  * (0.6 em each, a reserve over the digits' ≈ 0.48 em measured on the Raumthermostat's set-point).
  * Pure; no component.
  */
+import { hintLineHeight, type HintLineSizes } from './HintLine';
 import { fittingScale, headScale, leastScale, scaled } from './scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from './SizeStages';
-import { zoneLineHeight, type ZoneLineSizes } from './ZoneLine';
 
 /** The count tile's design measures: the count's font and line, the footer line's sizes. */
 export const COUNT_TILE_DESIGN = {
@@ -25,7 +25,7 @@ export const COUNT_TILE_DESIGN = {
     mainLine: 1.2,
     /** The footer line: the Raumthermostat tile footer's sizes. */
     footer: { font: 12, sign: 14, gapUnits: 0.75, radius: 10, padXUnits: 0.75, padYUnits: 0.25 },
-} as const satisfies { main: number; mainLine: number; footer: ZoneLineSizes };
+} as const satisfies { main: number; mainLine: number; footer: HintLineSizes };
 
 /** The width of one character of the count, in em of its font. */
 const COUNT_EM = 0.6;
@@ -47,7 +47,7 @@ export interface CountTilePlan {
     /** The count's font in px. */
     readonly mainFont: number;
     /** The footer line's sizes; none where it does not fit. */
-    readonly footer: ZoneLineSizes | undefined;
+    readonly footer: HintLineSizes | undefined;
     /** The factor the hull draws its head row at (damped, never below 1). */
     readonly headScale: number;
 }
@@ -81,7 +81,7 @@ function countFits(
     const design = COUNT_TILE_DESIGN;
     const font = design.main * scale;
     const footerHeight = footer
-        ? area.rowGap + zoneLineHeight(scaled(design.footer, scale), input.footer, measures)
+        ? area.rowGap + hintLineHeight(scaled(design.footer, scale), input.footer, measures)
         : 0;
     const height = area.height - area.head * (tileHeadScale(scale) - 1) - footerHeight;
     return input.main.length * COUNT_EM * font <= area.width && design.mainLine * font <= height;

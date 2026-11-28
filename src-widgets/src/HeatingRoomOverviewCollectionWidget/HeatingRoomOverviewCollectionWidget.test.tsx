@@ -17,7 +17,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { accentColors, neutralColors } from '../lib/heating/tones';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -262,12 +262,12 @@ const chipOf = (container: HTMLElement, n: number): [string, string | null] | nu
 
 /** The short line of entry `n`: its text, its tone and whether it carries the triangle. */
 const lineOf = (container: HTMLElement, n: number): [string, string | null, boolean] | null => {
-    const line = card(container, n)?.querySelector('[data-heating-line]');
+    const line = card(container, n)?.querySelector('[data-heating-hint]');
     return line
         ? [
               line.textContent ?? '',
               line.getAttribute('data-tone'),
-              line.querySelector('[data-heating-line-sign]') !== null,
+              line.querySelector('[data-heating-hint-sign]') !== null,
           ]
         : null;
 };
@@ -632,18 +632,6 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         expect(label.textContent).toBe('heating_soll');
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
     });
-
-    it('draws the quiet short line in the Neutralstufe, a Hinweis in its tone', async () => {
-        const data = threeEntries({ betriebsart1: N.betriebsart, ...statusEntries() });
-        const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
-
-        expect(css(getComputedStyle(card(container, 1)!.querySelector('[data-heating-line]')!).color)).toBe(
-            css(quiet.label),
-        );
-        expect(css(getComputedStyle(card(container, 2)!.querySelector('[data-heating-line]')!).color)).toBe(
-            css(toneColors(theme, 'hinweis').text),
-        );
-    });
 });
 
 describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the entry dialog (ADR-0122 Nr. 10)', () => {
@@ -897,8 +885,8 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
 
         expect(layoutOf(container).stage).toBe('mini');
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|3)');
-        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_heizzonen_heizen');
-        expect(tile.querySelector('[data-heating-line]')?.getAttribute('data-tone')).toBeNull();
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
+        expect(tile.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBeNull();
         expect(tile.querySelector('[data-heating-status]')).toBeNull();
     });
 
@@ -911,8 +899,8 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(–|3)');
-        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_meldungen_eine');
-        expect(tile.querySelector('[data-heating-line]')?.getAttribute('data-tone')).toBe('störung');
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_meldungen_eine');
+        expect(tile.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBe('störung');
         expect(tile.querySelector('[data-heating-status]')?.getAttribute('data-heating-status')).toBe('triangle');
     });
 

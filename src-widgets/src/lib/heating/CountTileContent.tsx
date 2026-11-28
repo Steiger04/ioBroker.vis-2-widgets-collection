@@ -7,14 +7,14 @@
  * @remarks
  * A house type hands over the plan its own plan computed, the count's text — „k of n“ heating
  * zones, „k of b“ open circuits — and what the footer line says (a quiet line or a Meldung, as the
- * status rule's short line, `lib/heating/ZoneLine`). The size-stage module draws the hull around it
+ * status rule's short line in the Hinweiszeile, `lib/heating/HintLine`). The size-stage module draws the hull around it
  * (name, open symbol, the triangle for a Meldung). No size of its own: every one is the plan's.
  */
 import { Typography } from '@mui/material';
 
 import { COUNT_TILE_DESIGN, type CountTilePlan } from './countTile';
+import HintLine from './HintLine';
 import type { TileContent } from './SizeStages';
-import ZoneLine from './ZoneLine';
 import type { ZoneHint } from './zoneStatus';
 
 /**
@@ -42,9 +42,10 @@ export function countTileContent(tile: CountTilePlan, main: string, line: ZoneHi
             </Typography>
         ),
         line: tile.footer ? (
-            <ZoneLine
-                line={line}
+            <HintLine
+                hint={line}
                 sizes={tile.footer}
+                align="start"
             />
         ) : undefined,
         headScale: tile.headScale,

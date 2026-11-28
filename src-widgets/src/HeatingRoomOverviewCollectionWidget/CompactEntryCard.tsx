@@ -79,13 +79,13 @@ export default function CompactEntryCard({
     const setpoint = zone.meaning('soll');
 
     return (
-        <Box
+        <EntrySurface
+            name={name}
+            open={open}
+            onOpen={onOpen}
             data-heating-entry={entry}
             data-heating-compact=""
             sx={{
-                position: 'relative',
-                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
-                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -170,11 +170,6 @@ export default function CompactEntryCard({
                     </Typography>
                 </Box>
             </Box>
-            <EntrySurface
-                name={name}
-                open={open}
-                onOpen={onOpen}
-            />
-        </Box>
+        </EntrySurface>
     );
 }

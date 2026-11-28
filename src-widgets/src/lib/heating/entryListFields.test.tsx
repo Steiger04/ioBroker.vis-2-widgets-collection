@@ -62,7 +62,7 @@ import { entryListDeclarationOf } from './entryListShape';
 import { resetEntrySelection } from './entrySelection';
 import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
-import { openCandidatesOf, resetOpenCandidates } from './prefillCandidates';
+import { resetOpenCandidates } from './prefillCandidates';
 import { roomOverviewBindingFields } from './roomOverviewFields';
 
 /** What the list editor hands the ID dialog, as far as the test reads it. */
@@ -427,10 +427,12 @@ describe('list editor — the multi-pick', () => {
         }
     });
 
-    describe('the candidates follow their entry when the list renumbers', () => {
-        /** The InfoBoxes of the detail. */
+    describe('the candidates belong to the picked device, whatever number its entry has (ADR-0121 Nachtrag 2026-11-29, K4)', () => {
+        /** The prefill notices of the detail. */
         const infoBoxes = (container: HTMLElement): string[] =>
-            [...container.querySelectorAll('[data-info-box]')].map(box => box.textContent ?? '');
+            [...container.querySelectorAll('[data-info-box]')]
+                .map(box => box.textContent ?? '')
+                .filter(text => text.includes('t:heating_vorfuellen_mehrdeutig'));
 
         /** Ambiguous as entry 1, neutral as entry 2 (natural id order); entry 1 selected. */
         const pickBoth = async (container: HTMLElement): Promise<void> => {
@@ -439,7 +441,7 @@ describe('list editor — the multi-pick', () => {
             expect(infoBoxes(container)).toHaveLength(1);
         };
 
-        it('moved: the candidates go with the entry to its new number', async () => {
+        it('moved: the entry shows its candidates under its new number', async () => {
             const container = mount({ w1: {} });
             await pickBoth(container);
 
@@ -453,7 +455,7 @@ describe('list editor — the multi-pick', () => {
             expect(infoBoxes(container)).toEqual([]);
         });
 
-        it('cloned: the copy has the candidates of its original', async () => {
+        it('cloned: the copy holds the same device, so it shows the same candidates', async () => {
             const container = mount({ w1: {} });
             await pickBoth(container);
 
@@ -465,7 +467,7 @@ describe('list editor — the multi-pick', () => {
             expect(infoBoxes(container)).toHaveLength(1);
         });
 
-        it('a later entry removed: the candidates keep their entry under its new number', async () => {
+        it('an entry before it removed: the entry shows its candidates under its new number', async () => {
             const container = mount({ w1: { ...THREE, eintragAnzahl: 1 } });
             await confirm(openDialog(container), [AMBIGUOUS_SOLL]);
             expect([stored.w1.soll2, selectedEntry(container)]).toEqual([AMBIGUOUS_SOLL, 2]);
@@ -477,15 +479,79 @@ describe('list editor — the multi-pick', () => {
             expect(infoBoxes(container)).toHaveLength(1);
         });
 
-        it('removed: its candidates go with it', async () => {
+        it('removed: no entry left shows its candidates', async () => {
             const container = mount({ w1: {} });
             await pickBoth(container);
 
             click(button(container, 'heating_eintrag_entfernen'));
 
             expect(stored.w1.soll1).toBe(NEUTRAL_SOLL);
-            expect(openCandidatesOf('soll1', AMBIGUOUS_SOLL)).toBeUndefined();
-            expect(openCandidatesOf('soll2', AMBIGUOUS_SOLL)).toBeUndefined();
+            expect(infoBoxes(container)).toEqual([]);
+        });
+
+        it('renumbered without the list editor (a vis-2 undo): the entry still shows its candidates', async () => {
+            const container = mount({ w1: {} });
+            await pickBoth(container);
+            // The data as an undo hands them back: every key of entries 1 and 2 swapped, no edit of the list.
+            const swappedData = Object.fromEntries(
+                Object.entries(stored.w1).map(([key, value]) => [
+                    key.replace(
+                        /^([a-z]+)([12])(?=[A-Z]|$)/,
+                        (_all, base: string, n: string) => `${base}${n === '1' ? 2 : 1}`,
+                    ),
+                    value,
+                ]),
+            );
+            expect(swappedData.soll2).toBe(AMBIGUOUS_SOLL);
+            handle?.unmount();
+
+            const swapped = mount({ w1: swappedData });
+            click(swapped.querySelector('[data-entry="2"]'));
+
+            expect(infoBoxes(swapped)).toHaveLength(1);
+            expect(infoBoxes(swapped)[0]).toContain('t:heating_fenster');
+        });
+
+        it('two entries with the same device: the same candidates, each filtered by its own empty fields', async () => {
+            const container = mount({ w1: {} });
+            await confirm(openDialog(container), [AMBIGUOUS_SOLL]);
+            handle?.unmount();
+
+            // Entry 2 holds the device with its field empty, entry 3 with its field chosen.
+            const same = mount({
+                w1: {
+                    ...stored.w1,
+                    eintragAnzahl: 3,
+                    soll2: AMBIGUOUS_SOLL,
+                    soll3: AMBIGUOUS_SOLL,
+                    fenster3: 'chosen.0.window',
+                },
+            });
+
+            expect(infoBoxes(same)).toHaveLength(1);
+            click(same.querySelector('[data-entry="2"]'));
+            expect(infoBoxes(same)).toHaveLength(1);
+            expect(infoBoxes(same)[0]).toContain('t:heating_fenster');
+            click(same.querySelector('[data-entry="3"]'));
+            expect(infoBoxes(same)).toEqual([]);
+        });
+
+        it('an adopted candidate (field set) is no longer named', async () => {
+            const container = mount({ w1: {} });
+            await confirm(openDialog(container), [AMBIGUOUS_SOLL]);
+            handle?.unmount();
+
+            const adopted = mount({ w1: { ...stored.w1, fenster1: at(AMBIGUOUS_DEVICE.unresolved.candidates[0]) } });
+
+            expect(infoBoxes(adopted)).toEqual([]);
+        });
+
+        it('stores no candidate in the widget data (ADR-0119)', async () => {
+            const container = mount({ w1: {} });
+            await pickBoth(container);
+            click(button(container, 'heating_eintrag_runter'));
+
+            expect(JSON.stringify(stored.w1)).not.toContain(AMBIGUOUS_DEVICE.unresolved.candidates[0]);
         });
     });
 

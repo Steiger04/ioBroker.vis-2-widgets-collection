@@ -46,9 +46,17 @@ import {
     type KartenkopfSizes,
     type PillSizes,
 } from '../lib/heating/partSizes';
+import { hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+
+/**
+ * The start size of a placed Raumthermostat (ADR-0122 Nr. 9 and its Nachtrag 2026-11-27): in the
+ * standard frame and inside the standard Inhaltsabstand it starts in Voll/Groß. Its style and its
+ * KI-Leitfaden name it (Nachtrag 2026-11-29, pinned by test).
+ */
+export const THERMOSTAT_START_SIZE: MeasuredBox = { width: 440, height: 700 };
 
 /**
  * The drawn sizes the set-point's fit counts with (measured in the browser at the design's 48 px):
@@ -86,7 +94,7 @@ const THERMOSTAT_DESIGN = {
     hint: {
         line: { font: 13, sign: 16, gapUnits: 0.75, padXUnits: 1.25, padYUnits: 0.5, radius: 10 },
         tile: { font: 12, sign: 14, gapUnits: 0.75, padXUnits: 0.75, padYUnits: 0.25, radius: 10 },
-    },
+    } satisfies Record<'line' | 'tile', HintLineSizes>,
     /**
      * The readings bar: value, icon and label fonts, its gaps, the top padding above the line. The
      * label is 12 px (the design canvas: 11.5): with it Groß holds its texts at 11 px down to the
@@ -115,9 +123,6 @@ const THERMOSTAT_DESIGN = {
  * the Maßstab (`ThermostatSizes.actual`).
  */
 export const ACTUAL_VALUE_EM = 1.15;
-
-/** The hint line's sizes. */
-export type HintLineSizes = { readonly [Key in keyof typeof THERMOSTAT_DESIGN.hint.line]: number };
 
 /** The readings bar's sizes. */
 export type ReadingSizes = { readonly [Key in keyof typeof THERMOSTAT_DESIGN.readings]: number };
@@ -231,23 +236,6 @@ const shapeOf = (input: ThermostatShapeInput = {}): ThermostatShape => ({
 });
 
 /**
- * The hint line's height in px as it draws: its text line, with a Meldung also the warning sign and
- * the padding of its surface.
- *
- * @param hint - Its sizes.
- * @param kind - What it shows.
- * @param measures - The theme's measures.
- * @returns The height; 0 without a hint line.
- */
-function hintHeight(hint: HintLineSizes, kind: ThermostatShown['hint'], measures: ThemeMeasures): number {
-    if (kind === 'none') {
-        return 0;
-    }
-    const line = hint.font * measures.textLine;
-    return kind === 'line' ? line : Math.max(line, hint.sign) + 2 * hint.padYUnits * measures.spacing;
-}
-
-/**
  * The actual temperature's line height in px: its value ({@link ACTUAL_VALUE_EM}) in the theme's
  * text line.
  *
@@ -268,7 +256,7 @@ const actualHeight = (size: number, measures: ThemeMeasures): number => size * A
 function lineBelow(sizes: ThermostatSizes, shape: ThermostatShape): number {
     const { measures, shown } = shape;
     if (shown.hint === 'message') {
-        return hintHeight(sizes.hint, 'message', measures);
+        return hintLineHeight(sizes.hint, 'message', measures);
     }
     return shown.actual ? actualHeight(sizes.actual, measures) : 0;
 }
@@ -601,8 +589,8 @@ function partHeights(
             head.chipHeight,
         ),
         headRow: Math.max(nameLine, head.chipHeight),
-        hint: hintHeight(hint, shown.hint, measures),
-        message: hintHeight(hint, shown.hint === 'message' ? 'message' : 'none', measures),
+        hint: hintLineHeight(hint, shown.hint, measures),
+        message: hintLineHeight(hint, shown.hint === 'message' ? 'message' : 'none', measures),
         controls: controls.reduce((sum, height) => sum + height, 0) + Math.max(0, controls.length - 1) * gap,
         gap,
     };

@@ -4,7 +4,7 @@
  * @module HeatingRoomOverviewCollectionWidget/EntryCard
  * @remarks
  * Name and status chip in one row (the Kartenkopf in its row form, the chip by the status rule), the
- * short line (`lib/heating/ZoneLine`), the actual temperature with its unit and the humidity where it
+ * short line (the Hinweiszeile in short form, `lib/heating/HintLine`), the actual temperature with its unit and the humidity where it
  * is bound, and the set-point bar with ± (`lib/heating/StepButton`). Every value reads through the
  * entry's Heizzonen-Lesung: „–“ while bound and not reported, nothing for an unbound Bedeutung —
  * the set-point bar stays and shows „–“ without ± for an entry without `soll{n}`. ± writes only the
@@ -23,13 +23,13 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import EntrySurface, { Raised } from '../lib/heating/EntrySurface';
+import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
-import ZoneLine from '../lib/heating/ZoneLine';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
@@ -124,12 +124,12 @@ export default function EntryCard({
     );
 
     return (
-        <Box
+        <EntrySurface
+            name={name}
+            open={open}
+            onOpen={onOpen}
             data-heating-entry={entry}
             sx={{
-                position: 'relative',
-                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
-                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: design.gapUnits,
@@ -148,9 +148,10 @@ export default function EntryCard({
                 sizes={sizes.cardHead}
             />
             {status.line ? (
-                <ZoneLine
-                    line={status.line}
+                <HintLine
+                    hint={status.line}
                     sizes={sizes.line}
+                    align="start"
                 />
             ) : null}
             {dimmed(
@@ -229,11 +230,6 @@ export default function EntryCard({
                     {stepButton('up')}
                 </Box>,
             )}
-            <EntrySurface
-                name={name}
-                open={open}
-                onOpen={onOpen}
-            />
-        </Box>
+        </EntrySurface>
     );
 }

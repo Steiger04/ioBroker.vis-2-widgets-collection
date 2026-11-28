@@ -121,22 +121,6 @@ const orderAfter = (edit: NumberedListEdit, count: number, max: number): (number
 };
 
 /**
- * The new order of one edit of the list — what else keyed by an entry number (the editor's prefill
- * candidates) renumbers by.
- *
- * @param list - The list.
- * @param data - The widget data; read only.
- * @param edit - The edit.
- * @returns Per new position the old entry it holds (`undefined`: a new, empty entry; a clone's
- *   original stands at two positions); `null` when the edit is refused.
- */
-export const numberedListOrderAfter = (
-    list: NumberedList,
-    data: WidgetData,
-    edit: NumberedListEdit,
-): readonly (number | undefined)[] | null => orderAfter(edit, numberedListCountOf(list, data), list.max);
-
-/**
  * The patch of one edit of the list.
  *
  * @param list - The list.

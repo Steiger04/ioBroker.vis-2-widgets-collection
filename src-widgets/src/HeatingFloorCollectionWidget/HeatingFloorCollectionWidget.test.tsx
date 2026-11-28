@@ -931,7 +931,7 @@ describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-
 
         expect(stageOf(container)).toBe('mini');
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(4|6)');
-        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_heizkreise_geoeffnet');
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizkreise_geoeffnet');
         expect(tile.querySelector('[data-heating-status="triangle"]')).not.toBeNull();
     });
 
