@@ -1,34 +1,41 @@
 /**
- * The Raumthermostat-Inhalt in the Mini-Dialog of a house type (ADR-0122 Nr. 10, Nachtrag K1).
+ * The Raumthermostat-Inhalt in the entry dialog of a house type (ADR-0122 Nr. 10, Nachtrag K1 and
+ * 2026-11-28).
  *
  * @module HeatingThermostatCollectionWidget/ThermostatContent.test
  * @remarks
- * A stand-in house type draws its own Collection frame and opens the content of its entry 3 in the
- * Mini-Dialog. Pinned: the content reads the numbered binding (Kartenkopf and set-point of the
- * entry), draws nothing of the Collection frame, and inside the dialog takes the dialog's stage —
- * never the tile, never a dialog of its own. The dialog's box is fed by a ResizeObserver fake, since
- * happy-dom lays nothing out. The content inside the widget's frame is pinned by the render tests
- * of the widget body.
+ * A stand-in house type draws its own Collection frame and opens the content of its entry 3 through
+ * the entry dialog by the content's dialog description — knowing nothing of its sizes. Pinned: the
+ * content reads the numbered binding (Kartenkopf and set-point of the entry) and the house type's
+ * widget values unnumbered, draws nothing of the Collection frame, keeps the house type's
+ * Inhaltsabstand, and inside the dialog takes the dialog's stage — never the tile, never a dialog of
+ * its own, so over the house type's own Mini-Dialog no third level arises. The dialogs' boxes are
+ * fed by a ResizeObserver fake, since happy-dom lays nothing out. The content inside the widget's
+ * frame is pinned by the render tests of the widget body.
  */
 import { createTheme, ThemeProvider } from '@mui/material';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
-import type { FC } from 'react';
+import { act, useContext, useState, type FC, type ReactNode } from 'react';
 
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
 import CollectionBase from '../components/CollectionBase';
+import { CollectionContext } from '../components/CollectionProvider';
 import { ContentBoxContext } from '../hooks/useContentBox';
 import useData from '../hooks/useData';
+import EntryDialog from '../lib/heating/EntryDialog';
 import MiniDialog from '../lib/heating/MiniDialog';
 import type { MeasuredBox } from '../lib/heating/stageRule';
-import ThermostatContent from './ThermostatContent';
+import ThermostatContent, { thermostatDialog } from './ThermostatContent';
 
-/** The box the ResizeObserver fake reports for the Mini-Dialog's content area. */
+import type { WidgetData } from '@iobroker/types-vis-2';
+
+/** The box the ResizeObserver fake reports for every dialog's content area. */
 let dialogBox: MeasuredBox | undefined;
 
 const nativeResizeObserver = globalThis.ResizeObserver;
 
-/** Reports {@link dialogBox} for the dialog's content area, nothing for anything else. */
+/** Reports {@link dialogBox} for a dialog's content area, nothing for anything else. */
 class DialogBoxObserver {
     readonly #callback: ResizeObserverCallback;
 
@@ -61,37 +68,78 @@ afterEach(() => {
 
 const mountBody = testScopedMount();
 
-/** The house type's data: its frame lines and the numbered binding of entry 3. */
+/**
+ * The house type's data: its frame lines, its widget values and the numbered binding of entry 3.
+ * `ansicht: einfach` caps the house type in the widget, never the dialog (ADR-0122 Nr. 7).
+ */
 const HOUSE_DATA = {
     header: 'Hausübersicht',
     footer: 'Alle Räume',
+    komfort: 22.5,
+    absenk: 16,
+    ansicht: 'einfach',
+    inhaltsabstand: 2,
     bezeichnung3: 'Bad',
     soll3: 'hz.e3.setpoint',
     soll3Object: { _id: 'hz.e3.setpoint', type: 'number', unit: '°C', write: true, minValue: 5, maxValue: 30 },
 };
 
-/** A stand-in house type: its own frame, and the content of entry 3 in the Mini-Dialog. */
-const HouseType: FC = function HouseType() {
-    const { data } = useData('');
-    return (
-        <CollectionBase
-            data={data}
-            cornerIcon={false}
-        >
-            <span data-house-list="">Räume</span>
-            <MiniDialog
-                open
-                onClose={() => {}}
-                title="Raumübersicht"
-                label="Bad"
-                size={{ width: 420, height: 700 }}
-                inset={12}
+/**
+ * A stand-in house type: its own frame and entry 3, which opens the entry dialog; `stacked` lists
+ * the entry in the house type's own open Mini-Dialog instead.
+ *
+ * @param stacked - Whether the entry stands in the house type's Mini-Dialog.
+ * @returns The house type's body.
+ */
+const houseType = (stacked = false): FC =>
+    function HouseType() {
+        const { data } = useData('');
+        const { widget } = useContext(CollectionContext);
+        const [entry, setEntry] = useState<number | undefined>(undefined);
+        const [opener, setOpener] = useState<HTMLElement | null>(null);
+        const list: ReactNode = (
+            <>
+                <button
+                    type="button"
+                    data-entry="3"
+                    onClick={event => {
+                        setOpener(event.currentTarget);
+                        setEntry(3);
+                    }}
+                >
+                    Bad
+                </button>
+                <EntryDialog
+                    description={thermostatDialog}
+                    entry={entry}
+                    opener={opener}
+                    inset={(widget.data as WidgetData).inhaltsabstand}
+                    onClose={() => setEntry(undefined)}
+                />
+            </>
+        );
+        return (
+            <CollectionBase
+                data={data}
+                cornerIcon={false}
             >
-                <ThermostatContent entry={3} />
-            </MiniDialog>
-        </CollectionBase>
-    );
-};
+                {stacked ? (
+                    <MiniDialog
+                        open
+                        onClose={() => {}}
+                        title="Raumübersicht"
+                        label="Haus"
+                        size={{ width: 920, height: 520 }}
+                        inset={12}
+                    >
+                        {list}
+                    </MiniDialog>
+                ) : (
+                    list
+                )}
+            </CollectionBase>
+        );
+    };
 
 /** The house type's scene: its frame measured, entry 3 reporting 19.5 °C. */
 const scene = (): ReturnType<typeof withContentBox> =>
@@ -100,24 +148,66 @@ const scene = (): ReturnType<typeof withContentBox> =>
         height: 200,
     });
 
-/** The open dialogs (portalled into the document body). */
+/** The open dialogs (portalled into the document body), lowest first. */
 const dialogs = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')];
 
-describe('ThermostatContent: entry 3 in the Mini-Dialog of a house type', () => {
-    it("shows the entry's Kartenkopf and set-point in the dialog's Voll stage", () => {
-        dialogBox = { width: 396, height: 636 };
-        mountBody(HouseType, scene());
-        const [dialog] = dialogs();
+/** Mounts the house type and taps its entry 3; returns the entry dialog (the upper one). */
+const openEntry = (stacked = false): { container: HTMLElement; dialog: HTMLElement } => {
+    const { container } = mountBody(houseType(stacked), scene());
+    act(() => {
+        document.body.querySelector<HTMLElement>('[data-entry="3"]')!.click();
+    });
+    return { container, dialog: dialogs().at(-1)! };
+};
 
-        expect(dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+/** The stage drawn in a dialog. */
+const stageIn = (dialog: HTMLElement): string | null | undefined =>
+    dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage');
+
+describe('ThermostatContent: entry 3 in the entry dialog of a house type', () => {
+    it("shows the entry's Kartenkopf and set-point in the dialog's Voll stage", () => {
+        dialogBox = { width: 388, height: 684 };
+        const { dialog } = openEntry();
+
+        expect(stageIn(dialog)).toBe('voll');
         expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('Bad');
         expect(dialog.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.5 °C');
     });
 
+    it('opens in its Voll design size, titled with its type name, labelled with the Bezeichnung', () => {
+        dialogBox = { width: 388, height: 684 };
+        const { dialog } = openEntry();
+
+        expect(getComputedStyle(dialog).width).toBe('420px');
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe('700px');
+        expect(dialog.querySelector('[data-heating-dialog-title]')?.textContent).toBe(
+            'heating_thermostat_collection_widget',
+        );
+        expect(dialog.getAttribute('aria-label')).toBe('Bad');
+    });
+
+    it("keeps the house type's Inhaltsabstand at the sides and below", () => {
+        dialogBox = { width: 388, height: 684 };
+        const { dialog } = openEntry();
+        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+
+        expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
+    });
+
+    it("reads the house type's widget values: Komfort and Absenk in the pills, no `ansicht` cap", () => {
+        dialogBox = { width: 388, height: 684 };
+        const { dialog } = openEntry();
+
+        expect(stageIn(dialog)).toBe('voll');
+        expect([...dialog.querySelectorAll('[data-heating-pill-detail]')].map(element => element.textContent)).toEqual([
+            '16.0 °C',
+            '22.5 °C',
+        ]);
+    });
+
     it('draws nothing of the Collection frame: no frame lines, no frame card', () => {
-        dialogBox = { width: 396, height: 636 };
-        const { container } = mountBody(HouseType, scene());
-        const [dialog] = dialogs();
+        dialogBox = { width: 388, height: 684 };
+        const { container, dialog } = openEntry();
 
         // The house type's own frame stands in the widget.
         expect(container.querySelector('.BASE-HEADER')?.textContent).toBe('Hausübersicht');
@@ -128,13 +218,24 @@ describe('ThermostatContent: entry 3 in the Mini-Dialog of a house type', () => 
 
     it('never draws its tile or a dialog of its own: a Mini-sized dialog box gives Einfach', () => {
         dialogBox = { width: 156, height: 66 };
-        mountBody(HouseType, scene());
+        const { dialog } = openEntry();
 
         expect(dialogs()).toHaveLength(1);
-        const [dialog] = dialogs();
-        expect(dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('einfach');
+        expect(stageIn(dialog)).toBe('einfach');
         expect(dialog.querySelector('[data-heating-tile]')).toBeNull();
         expect(dialog.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.5 °C');
+    });
+});
+
+describe("ThermostatContent: the entry dialog over the house type's own Mini-Dialog", () => {
+    it('lies over it at the second level and opens no third: a Mini-sized box gives Einfach, no tile', () => {
+        dialogBox = { width: 156, height: 66 };
+        const { dialog } = openEntry(true);
+
+        expect(dialogs()).toHaveLength(2);
+        expect(dialog.getAttribute('aria-label')).toBe('Bad');
+        expect(stageIn(dialog)).toBe('einfach');
+        expect(dialog.querySelector('[data-heating-tile]')).toBeNull();
     });
 });
 
