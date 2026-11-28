@@ -484,6 +484,14 @@ describe('StateChangeDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
         [9.19, 9.19, 5.19, 9.19].forEach((expected, index) => expect(sides[index]).toBeCloseTo(expected, 2));
     });
 
+    it('keeps title, list and slider out of the corners with CSS variables on (Theme Studio)', () => {
+        // The title's p 2 reads `calc(2 * var(--vis2c-spacing))` there — still 16 px.
+        mountIn({ ...CORNERS_96_0, cssVariables: true });
+
+        const sides = paddingSides(paper().padding);
+        [9.19, 9.19, 5.19, 9.19].forEach((expected, index) => expect(sides[index]).toBeCloseTo(expected, 2));
+    });
+
     it('keeps the close button out of its corner: its own 8 px offsets act from the inset', () => {
         mountIn(CORNERS_96_0);
 

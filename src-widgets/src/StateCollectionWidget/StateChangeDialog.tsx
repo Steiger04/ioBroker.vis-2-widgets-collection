@@ -50,6 +50,7 @@ import {
     surfaceCornerInset,
     surfaceCornerPadding,
 } from '../lib/theme/cornerInset';
+import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import type { SliderRange } from './stateTrigger';
 
 /**
@@ -197,8 +198,8 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                         padding: surfaceCornerPadding(
                             theme,
                             dialogPartsHeld({
-                                top: parseFloat(theme.spacing(2)),
-                                sides: [parseFloat(theme.spacing(2)), MUI_DIALOG_PADDING.content.inline],
+                                top: themeSpacingPx(theme, 2),
+                                sides: [themeSpacingPx(theme, 2), MUI_DIALOG_PADDING.content.inline],
                                 bottom: MUI_DIALOG_PADDING.content.block,
                             }),
                         ),
