@@ -40,7 +40,7 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
-import { DIALOG_PARTS_HELD, surfaceCornerPadding } from '../../lib/theme/cornerInset';
+import { dialogPartsHeld, MUI_DIALOG_PADDING, surfaceCornerPadding } from '../../lib/theme/cornerInset';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {
@@ -197,12 +197,15 @@ function FilterDialog({
                     sx: {
                         padding: surfaceCornerPadding(
                             theme,
-                            {
-                                top: DIALOG_PARTS_HELD.top,
-                                right: Math.min(24, parseFloat(theme.spacing(3))),
+                            dialogPartsHeld({
+                                top: MUI_DIALOG_PADDING.title.block,
+                                sides: [
+                                    MUI_DIALOG_PADDING.title.inline,
+                                    MUI_DIALOG_PADDING.content.inline,
+                                    parseFloat(theme.spacing(3)),
+                                ],
                                 bottom: parseFloat(theme.spacing(2)),
-                                left: Math.min(24, parseFloat(theme.spacing(3))),
-                            },
+                            }),
                             { paints: true, square: fullScreen },
                         ),
                     },

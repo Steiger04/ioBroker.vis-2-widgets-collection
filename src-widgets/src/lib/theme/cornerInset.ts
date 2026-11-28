@@ -315,11 +315,61 @@ export function cornerInsetBeyond(
 const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false });
 
 /**
- * The spacing MUI's dialog parts keep from the window's edge with their default padding: the title
- * 16 px above (24 px at the sides), the content 24 px at the sides, the actions 8 px — for a dialog
- * of `DialogTitle`, `DialogContent` and `DialogActions`.
+ * MUI's own padding of the dialog parts in px — fixed values, not theme spacing: `DialogTitle` 16 px
+ * above and below and 24 px at the sides, `DialogContent` 20 px above and below and 24 px at the
+ * sides, `DialogActions` 8 px all round.
  */
-export const DIALOG_PARTS_HELD: CornerInset = Object.freeze({ top: 16, right: 8, bottom: 8, left: 8 });
+export const MUI_DIALOG_PADDING = Object.freeze({
+    title: Object.freeze({ block: 16, inline: 24 }),
+    content: Object.freeze({ block: 20, inline: 24 }),
+    actions: 8,
+});
+
+/** What a dialog's parts keep from the window's edge, px. */
+export interface DialogParts {
+    /** The first part above (the title). */
+    readonly top: number;
+    /** Each part at the sides: every part reaches both. */
+    readonly sides: readonly number[];
+    /** The last part below (the actions, or the content of a dialog without them). */
+    readonly bottom: number;
+}
+
+/**
+ * The spacing a dialog's parts keep from the window's edge, per side — what counts towards the
+ * window's Eckeneinzug: above the first part's, below the last part's, at the sides the least of
+ * what the parts keep there.
+ *
+ * @param parts - What the parts keep above, at the sides and below.
+ * @returns The spacing held per side, px.
+ */
+export function dialogPartsHeld(parts: DialogParts): CornerInset {
+    const side = Math.min(...parts.sides);
+    return { top: parts.top, right: side, bottom: parts.bottom, left: side };
+}
+
+/**
+ * The spacing MUI's dialog parts keep from the window's edge with their default padding — for a
+ * dialog of `DialogTitle`, `DialogContent` and `DialogActions`.
+ */
+export const DIALOG_PARTS_HELD: CornerInset = Object.freeze(
+    dialogPartsHeld({
+        top: MUI_DIALOG_PADDING.title.block,
+        sides: [MUI_DIALOG_PADDING.title.inline, MUI_DIALOG_PADDING.content.inline, MUI_DIALOG_PADDING.actions],
+        bottom: MUI_DIALOG_PADDING.actions,
+    }),
+);
+
+/**
+ * The spacing held by a dialog whose title bar and action bar keep `bar` px above and below and
+ * whose content reaches the sides (the configurator modals).
+ *
+ * @param bar - What the title bar keeps above and the action bar below, px.
+ * @returns The spacing held per side, px.
+ */
+export function barDialogHeld(bar: number): CornerInset {
+    return dialogPartsHeld({ top: bar, sides: [0], bottom: bar });
+}
 
 /** The spacing MUI's menu list keeps above and below its entries (the List's 8 px), none at the sides. */
 export const MENU_LIST_HELD: CornerInset = Object.freeze({ top: 8, right: 0, bottom: 8, left: 0 });

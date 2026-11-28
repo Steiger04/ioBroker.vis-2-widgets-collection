@@ -41,7 +41,7 @@ import {
 import { Close as CloseIcon, CloseFullscreen as RestoreIcon, OpenInFull as MaximizeIcon } from '@mui/icons-material';
 
 import Generic from '../Generic';
-import { surfaceCornerPadding } from '../lib/theme/cornerInset';
+import { barDialogHeld, surfaceCornerPadding } from '../lib/theme/cornerInset';
 import { translate } from '../lib/translate';
 import ConfirmDiscardDialog from '../components/ConfirmDiscardDialog';
 import NoticeSnackbar from './components/NoticeSnackbar';
@@ -228,12 +228,7 @@ function EchartsConfigEditorModal({
                             // counts towards it: title and actions py 1.5; the content reaches the sides.
                             padding: surfaceCornerPadding(
                                 paperTheme,
-                                {
-                                    top: parseFloat(paperTheme.spacing(1.5)),
-                                    right: 0,
-                                    bottom: parseFloat(paperTheme.spacing(1.5)),
-                                    left: 0,
-                                },
+                                barDialogHeld(parseFloat(paperTheme.spacing(1.5))),
                                 { paints: true, square: maximized },
                             ),
                             // Smooth the maximize/restore resize (the dialog stays mounted, so no

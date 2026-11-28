@@ -44,7 +44,12 @@ import { solidOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
-import { surfaceCornerInset, surfaceCornerPadding } from '../lib/theme/cornerInset';
+import {
+    dialogPartsHeld,
+    MUI_DIALOG_PADDING,
+    surfaceCornerInset,
+    surfaceCornerPadding,
+} from '../lib/theme/cornerInset';
 import type { SliderRange } from './stateTrigger';
 
 /**
@@ -187,14 +192,16 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                         background: backgroundColor || undefined,
                         color: bodyTextColor,
                         // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6). What
-                        // they keep counts towards it: the title p 2, the content 24 px at the sides
-                        // and 20 px below (MUI).
-                        padding: surfaceCornerPadding(theme, {
-                            top: parseFloat(theme.spacing(2)),
-                            right: Math.min(24, parseFloat(theme.spacing(2))),
-                            bottom: 20,
-                            left: Math.min(24, parseFloat(theme.spacing(2))),
-                        }),
+                        // they keep counts towards it: the title p 2 above and at the sides, the
+                        // content MUI's 24 px at the sides and 20 px below — at the sides the lesser.
+                        padding: surfaceCornerPadding(
+                            theme,
+                            dialogPartsHeld({
+                                top: parseFloat(theme.spacing(2)),
+                                sides: [parseFloat(theme.spacing(2)), MUI_DIALOG_PADDING.content.inline],
+                                bottom: MUI_DIALOG_PADDING.content.block,
+                            }),
+                        ),
                     }),
                 },
             }}
