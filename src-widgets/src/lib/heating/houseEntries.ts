@@ -16,7 +16,7 @@
  */
 import { translate } from '../translate';
 import { entryName } from './entryName';
-import { entryCountOf } from './meaningPick';
+import { entryCountOf } from './entryListShape';
 import { readZone, type StateValues, type ZoneReading } from './zoneReading';
 import { zoneStatus, type ZoneMessage, type ZoneStatus, type ZoneStatusContext } from './zoneStatus';
 import type { KartenkopfChip } from './Kartenkopf';

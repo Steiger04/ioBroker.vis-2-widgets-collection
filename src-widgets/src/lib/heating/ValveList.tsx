@@ -48,7 +48,7 @@ import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
 import { entryName } from './entryName';
 import { VALVE_LIST } from './meaningCatalog';
-import { entryCountOf } from './meaningPick';
+import { entryCountOf } from './entryListShape';
 import MultiIdDialog from './MultiIdDialog';
 import { numberedListCountOf, numberedListPatch, numberedListSignature } from './numberedList';
 import { EditorSlot, ListButton } from './panelParts';

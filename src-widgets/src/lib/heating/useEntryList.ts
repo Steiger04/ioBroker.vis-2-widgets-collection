@@ -12,16 +12,14 @@ import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { entrySelectionKey, useEntrySelection } from './entrySelection';
 import { numberedListCountOf, numberedListSignature } from './numberedList';
 
-import type { MeaningSubset } from './meaningCatalog';
-import type { NumberedList } from './numberedList';
+import type { EntryListDeclaration } from './entryListShape';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
-/** The parameters of one list editor. */
-export interface EntryListSpec {
-    /** The Bedeutungen each entry offers: the detail shows their binding. */
-    readonly subset: MeaningSubset;
-    /** The stored list: counter, limit, the keys of an entry and the references that follow it. */
-    readonly list: NumberedList;
+/**
+ * The parameters of one list editor: the type's list declaration (the detail shows the binding of
+ * its subset) and the editor's options.
+ */
+export interface EntryListSpec extends EntryListDeclaration {
     /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
     readonly unnamedLabel: string;
     /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */

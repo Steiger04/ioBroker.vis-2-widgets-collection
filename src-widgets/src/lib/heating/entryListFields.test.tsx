@@ -58,6 +58,7 @@ import {
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { heatingEntryListFields, type EntryListOptions } from './entryListFields';
+import { entryListDeclarationOf } from './entryListShape';
 import { resetEntrySelection } from './entrySelection';
 import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
@@ -158,7 +159,7 @@ function Host({ widgets: initial, options }: HostProps): React.JSX.Element {
     };
     return (
         <Vis2GroupBody
-            fields={heatingEntryListFields(ROOM_THERMOSTAT, options) as Vis2PanelField[]}
+            fields={heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT), options) as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -755,13 +756,15 @@ describe('list editor — the valves in the detail of an entry', () => {
     it('is on in the Raumübersicht and off in the Fußbodenheizung, whose circuit list assigns the valves', () => {
         const valveFields = (fields: RxWidgetInfoAttributesField[]): RxWidgetInfoAttributesField[] =>
             fields.filter(field => field.name === 'ventilAnzahl');
-        const entryFields = heatingEntryListFields(ROOM_THERMOSTAT, WITH_VALVES).map(field => field.name);
+        const entryFields = heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT), WITH_VALVES).map(
+            field => field.name,
+        );
 
         expect(valveFields(roomOverviewBindingFields())).toEqual([expect.objectContaining({ type: 'custom' })]);
         // Right after the detail hulls, before the hidden base fields.
         expect(entryFields.indexOf('ventilAnzahl')).toBe(entryFields.indexOf('soll') - 1);
         expect(entryFields[entryFields.indexOf('ventilAnzahl') - 1]).toMatch(/^eintrag:/);
         expect(valveFields(floorHeatingBindingFields())).toHaveLength(1);
-        expect(valveFields(heatingEntryListFields(ROOM_THERMOSTAT))).toEqual([]);
+        expect(valveFields(heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT)))).toEqual([]);
     });
 });
