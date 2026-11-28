@@ -89,6 +89,17 @@ export const numberedListSignature = (list: NumberedList, data: WidgetData): str
     return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
 };
 
+/**
+ * Whether the selected widgets hold different lists ({@link numberedListSignature}): the lock of
+ * every edit of the list, as one patch goes into all of them.
+ *
+ * @param list - The list.
+ * @param widgets - The stored data of every selected widget.
+ * @returns `true` while two of them differ.
+ */
+export const numberedListsDiffer = (list: NumberedList, widgets: readonly WidgetData[]): boolean =>
+    widgets.length > 1 && new Set(widgets.map(one => numberedListSignature(list, one))).size > 1;
+
 /** The entries 1…count as old numbers, in order. */
 const identity = (count: number): (number | undefined)[] => Array.from({ length: count }, (_, i) => i + 1);
 

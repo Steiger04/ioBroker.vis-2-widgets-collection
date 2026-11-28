@@ -15,9 +15,8 @@
  *    under a multi-selection vis-2 keeps it (its name is counted once per widget, see
  *    `lib/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
  *    (`lib/heating/EntryDetailField`); hidden without entries;
- * 3. on option ({@link EntryListOptions.valves}) the valve counter `ventilAnzahl`: the flat valve
- *    list filtered to the selected entry's zone (`lib/heating/EntryValveField`); hidden without
- *    entries;
+ * 3. on option ({@link EntryListOptions.valves}) the valve counter `ventilAnzahl`: the valve list
+ *    filtered to the selected entry's zone (`lib/heating/EntryValveField`); hidden without entries;
  * 4. per Bedeutung of the subset its base field, declared once, hidden, as an id field: the host
  *    takes `soll1…soll99` for ids by its digit rule (name minus up to two trailing digits is a
  *    declared id field) and subscribes them. Only the assistant sees them (`describe_widget_type`
@@ -32,7 +31,6 @@ import { guardWidgetData } from '../fieldFactories';
 import { meaningIdField } from './bindingFields';
 import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
 import EntryList from './EntryList';
-import { UNNAMED_ENTRY } from './entryName';
 import EntryValveField from './EntryValveField';
 import { VALVE_LIST } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
@@ -51,8 +49,6 @@ export const ENTRY_DETAIL_PREFIX = 'eintrag:';
 
 /** Options of {@link heatingEntryListFields}. */
 export interface EntryListOptions {
-    /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
-    readonly unnamedLabel?: string;
     /**
      * The detail of an entry lists the valves of its zone (`ventil{m}Zone` = n) and adds to them —
      * the Raumübersicht. Off where another list assigns the valves (the Fußbodenheizung's circuits).
@@ -65,17 +61,16 @@ export interface EntryListOptions {
  *
  * @param declaration - The type's list declaration: the Bedeutungen each entry offers and the list.
  * @param options - See {@link EntryListOptions}.
- * @param options.unnamedLabel - The label of an unnamed entry; „Heating zone n“ by default.
  * @param options.valves - The detail lists the valves of the entry's zone; off by default.
  * @returns The list `eintragAnzahl`, the detail hulls of the selected entry (on option followed by
  *   its valves, `ventilAnzahl`), then the hidden base field of every Bedeutung of the subset.
  */
 export function heatingEntryListFields(
     declaration: EntryListDeclaration,
-    { unnamedLabel = UNNAMED_ENTRY, valves = false }: EntryListOptions = {},
+    { valves = false }: EntryListOptions = {},
 ): RxWidgetInfoAttributesField[] {
     const { subset } = declaration;
-    const spec: EntryListSpec = { ...declaration, unnamedLabel, valves };
+    const spec: EntryListSpec = { ...declaration, valves };
     const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
     return [
         {
