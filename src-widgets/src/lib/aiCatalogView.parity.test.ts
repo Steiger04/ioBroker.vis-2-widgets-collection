@@ -935,51 +935,22 @@ describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
     },
 );
 
-/**
- * Types whose texts exist in en.json only, until the language sync of their delivery stage (a
- * heating stage adds them to en.json ticket by ticket and syncs the other languages once). Each
- * stays checked in en.json; the first check below keeps the list honest.
- */
-const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = [
-    'HeatingRoomOverviewCollectionWidget',
-    'HeatingFloorCollectionWidget',
-];
-
-/**
- * The types a language file is checked for: en.json carries every type's texts.
- *
- * @param file - The language file.
- * @returns The placeable types without those awaiting the language sync, all of them for en.json.
- */
-const languageCheckedTypes = (file: string): readonly WidgetName[] =>
-    file === 'en.json' ? PLACEABLE_TYPES : PLACEABLE_TYPES.filter(name => !AWAITING_LANGUAGE_SYNC.includes(name));
-
 describe('Every language file: what the assistant and the palette read in each interface language', () => {
-    it.each(AWAITING_LANGUAGE_SYNC)('%s still awaits the language sync: some language file lacks its help', name => {
-        const help = infos.get(name)!.visHelp!;
-
-        expect((en as Record<string, string>)[help]).toBeTruthy();
-        expect(LANGUAGE_FILES.filter(file => !(help in readLanguage(file)))).not.toEqual([]);
-    });
-
     describe.each(LANGUAGE_FILES)('%s', file => {
         const translate = translatorOf(readLanguage(file));
 
-        it.each(languageCheckedTypes(file))(
-            '%s: lists a translated help of one sentence and at most 120 characters',
-            name => {
-                const type = catalogType(infos.get(name)!, I18N_PREFIX);
-                const help = listEntry(type, translate).help;
+        it.each(PLACEABLE_TYPES)('%s: lists a translated help of one sentence and at most 120 characters', name => {
+            const type = catalogType(infos.get(name)!, I18N_PREFIX);
+            const help = listEntry(type, translate).help;
 
-                // Translated: a text of the file, not the key the host would show for a miss.
-                expect(help).toBeTruthy();
-                expect(help).not.toBe(type.help);
-                expect(sentencesOf(help!)).toHaveLength(1);
-                expect(lengthOf(help!)).toBeLessThanOrEqual(HELP_MAX_LENGTH);
-            },
-        );
+            // Translated: a text of the file, not the key the host would show for a miss.
+            expect(help).toBeTruthy();
+            expect(help).not.toBe(type.help);
+            expect(sentencesOf(help!)).toHaveLength(1);
+            expect(lengthOf(help!)).toBeLessThanOrEqual(HELP_MAX_LENGTH);
+        });
 
-        it.each(languageCheckedTypes(file))('%s: describes the KI-Leitfaden with the English text', name => {
+        it.each(PLACEABLE_TYPES)('%s: describes the KI-Leitfaden with the English text', name => {
             const guideIn = (language: Translate): string | undefined =>
                 guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX, language))[0]?.label;
 
@@ -1002,7 +973,7 @@ describe('Every language file: what the assistant and the palette read in each i
 
         // Heating types bind through hidden base fields (ADR-0121: the assistant sees only the declared
         // base fields); a label without its key reaches the assistant raw (and the host logs a miss).
-        it.each(languageCheckedTypes(file).filter(name => (heatingWidgets as readonly string[]).includes(name)))(
+        it.each(PLACEABLE_TYPES.filter(name => (heatingWidgets as readonly string[]).includes(name)))(
             '%s: translates the label of every field that has one',
             name => {
                 const info = infos.get(name)!;
