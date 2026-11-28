@@ -18,6 +18,7 @@ import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { addValvePatch, removeValvePatch } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
 import { createTestRoot } from '../lib/testing/testRoots';
@@ -458,6 +459,48 @@ describe('HeatingRoomOverviewCollectionWidget: the status of each entry', () => 
             ['heating_status_heizt', 'heizt'],
             null,
         ]);
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an entry', () => {
+    /** Applies a vis-2 patch as the editor does: `null` deletes the key. */
+    const patched = (data: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> => {
+        const next = { ...data, ...patch };
+        Object.keys(patch)
+            .filter(key => patch[key] === null)
+            .forEach(key => delete next[key]);
+        return next;
+    };
+
+    /** Adds a valve in the detail of entry `zone` and picks `id` for it, as the panel stores them. */
+    const withValve = (data: Record<string, unknown>, zone: number, id: string): Record<string, unknown> => {
+        const added = patched(data, addValvePatch(data, zone));
+        return { ...added, [`ventil${String(added.ventilAnzahl)}`]: id };
+    };
+
+    it('shows „Heizt“, „k heizen“ and „Ventil x %“ from the valves added to each entry', async () => {
+        const data = withValve(withValve(threeEntries(), 2, P.ventil), 1, N.ventil);
+        const container = await mount(data, threeValues({ [P.ventil]: 40, [N.ventil]: 35 }));
+
+        expect(data).toMatchObject({ ventilAnzahl: 2, ventil1Zone: 2, ventil2Zone: 1 });
+        expect([chipOf(container, 1), chipOf(container, 2), chipOf(container, 3)]).toEqual([
+            ['heating_status_heizt', 'heizt'],
+            ['heating_status_heizt', 'heizt'],
+            null,
+        ]);
+        expect(lineOf(container, 2)?.[0]).toContain('heating_kurz_ventil(40 %)');
+        expect(lineOf(container, 1)?.[0]).toContain('heating_kurz_ventil(35 %)');
+        expect(headOf(container).second).toBe('heating_heizzonen(3) · heating_heizen(2)');
+    });
+
+    it('follows a removed valve: the later valve keeps its zone', async () => {
+        const bound = withValve(withValve(threeEntries(), 2, P.ventil), 1, N.ventil);
+        const data = patched(bound, removeValvePatch(bound, 1));
+        const container = await mount(data, threeValues({ [P.ventil]: 40, [N.ventil]: 35 }));
+
+        expect([chipOf(container, 1), chipOf(container, 2)]).toEqual([['heating_status_heizt', 'heizt'], null]);
+        expect(lineOf(container, 2)?.[0] ?? '').not.toContain('heating_kurz_ventil');
+        expect(headOf(container).second).toBe('heating_heizzonen(3) · heating_heizen_eine');
     });
 });
 

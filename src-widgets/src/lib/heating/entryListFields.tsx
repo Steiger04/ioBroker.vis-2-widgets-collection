@@ -15,7 +15,10 @@
  *    under a multi-selection vis-2 keeps it (its name is counted once per widget, see
  *    `lib/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
  *    (`lib/heating/EntryDetailField`); hidden without entries;
- * 3. per Bedeutung of the subset its base field, declared once, hidden, as an id field: the host
+ * 3. on option ({@link EntryListOptions.valves}) the valve counter `ventilAnzahl`: the flat valve
+ *    list filtered to the selected entry's zone (`lib/heating/EntryValveField`); hidden without
+ *    entries;
+ * 4. per Bedeutung of the subset its base field, declared once, hidden, as an id field: the host
  *    takes `soll1…soll99` for ids by its digit rule (name minus up to two trailing digits is a
  *    declared id field) and subscribes them. Only the assistant sees them (`describe_widget_type`
  *    lists hidden fields): their label tells it to leave them empty.
@@ -30,7 +33,8 @@ import { meaningIdField } from './bindingFields';
 import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
 import EntryList from './EntryList';
 import { entryListOf } from './entryListShape';
-import { ENTRY_LIST } from './meaningCatalog';
+import EntryValveField from './EntryValveField';
+import { ENTRY_LIST, VALVE_LIST } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
 
 import type { MeaningSubset } from './meaningCatalog';
@@ -57,6 +61,11 @@ export const zoneCountText = (count: number): string =>
 export interface EntryListOptions {
     /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
     readonly unnamedLabel?: string;
+    /**
+     * The detail of an entry lists the valves of its zone (`ventil{m}Zone` = n) and adds to them —
+     * the Raumübersicht. Off where another list assigns the valves (the Fußbodenheizung's circuits).
+     */
+    readonly valves?: boolean;
 }
 
 /**
@@ -65,12 +74,13 @@ export interface EntryListOptions {
  * @param subset - The Bedeutungen each entry offers.
  * @param options - See {@link EntryListOptions}.
  * @param options.unnamedLabel - The label of an unnamed entry; „Heating zone n“ by default.
- * @returns The list `eintragAnzahl`, the detail hulls of the selected entry, then the hidden base
- *   field of every Bedeutung of the subset.
+ * @param options.valves - The detail lists the valves of the entry's zone; off by default.
+ * @returns The list `eintragAnzahl`, the detail hulls of the selected entry (on option followed by
+ *   its valves, `ventilAnzahl`), then the hidden base field of every Bedeutung of the subset.
  */
 export function heatingEntryListFields(
     subset: MeaningSubset,
-    { unnamedLabel = 'heating_heizzone' }: EntryListOptions = {},
+    { unnamedLabel = 'heating_heizzone', valves = false }: EntryListOptions = {},
 ): RxWidgetInfoAttributesField[] {
     const spec: EntryListSpec = { subset, list: entryListOf(subset), unnamedLabel };
     const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
@@ -108,6 +118,29 @@ export function heatingEntryListFields(
                 />
             )),
         })),
+        ...(valves
+            ? [
+                  {
+                      name: VALVE_LIST.counter,
+                      type: 'custom',
+                      label: VALVE_LIST.listLabel,
+                      noBinding: true,
+                      hidden: noEntries,
+                      // The counter: a whole number within the host's digit rule; anything else reads as
+                      // unset, i.e. no valve (lib/usableWidgetData).
+                      default: 0,
+                      storedValue: { whole: { min: 0, max: VALVE_LIST.max } },
+                      component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+                          <EntryValveField
+                              spec={spec}
+                              data={data}
+                              onDataChange={onDataChange}
+                              props={props}
+                          />
+                      )),
+                  } as ExtendedField,
+              ]
+            : []),
         ...subset.meanings.map(field => ({
             ...meaningIdField(field),
             // Only the assistant reads it: it must not take the base field for entry 1.

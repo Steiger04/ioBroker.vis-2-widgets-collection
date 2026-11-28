@@ -71,14 +71,19 @@ export const valveCountOf = (data: WidgetData): number =>
 
 /**
  * The patch that adds an empty valve after the last one; it clears every leftover key under the
- * new number ({@link valveKeys}).
+ * new number ({@link valveKeys}), except the zone reference when the valve gets one.
  *
  * @param data - The widget data.
+ * @param zone - The entry number the new valve belongs to (house types); none leaves it without.
  * @returns The vis-2 patch (`null` deletes a key).
  */
-export const addValvePatch = (data: WidgetData): WidgetData => {
+export const addValvePatch = (data: WidgetData, zone?: number): WidgetData => {
     const next = valveCountOf(data) + 1;
-    return { [VALVE_LIST.counter]: next, ...Object.fromEntries(allValveKeys(next).map(key => [key, null])) };
+    return {
+        [VALVE_LIST.counter]: next,
+        ...Object.fromEntries(allValveKeys(next).map(key => [key, null])),
+        [valveKeys(next).zone]: zone ?? null,
+    };
 };
 
 /**
