@@ -5,7 +5,8 @@
  * @remarks
  * Name, actual temperature („–“ while bound and not reported, nothing while unbound) and the
  * triangle when the zone has a Meldung. Pressing it selects the zone — pure view state, nothing is
- * written. The buttons wrap and are not aligned under their circuits (ADR-0121 Nachtrag 2026-11-28).
+ * written. The buttons wrap and are not aligned under their circuits (ADR-0121 Nachtrag 2026-11-28);
+ * each is as wide as the plan says (`zoneWidth`), a longer name ends with an ellipsis.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the selected button in the Bedienakzent (border and tint,
  * `aria-pressed`), the others with a Neutralstufe border and the values as Werttext; the triangle
@@ -27,7 +28,7 @@ export interface ZoneButtonProps {
     readonly onSelect: () => void;
     /** The host language. */
     readonly lang: string;
-    /** The sizes of the layout. */
+    /** The sizes of the layout, from the plan. */
     readonly sizes: FloorHeatingSizes;
 }
 
@@ -59,7 +60,9 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
             onClick={onSelect}
             sx={{
                 flex: 'none',
+                width: sizes.zoneWidth,
                 height: design.zoneHeight,
+                justifyContent: 'flex-start',
                 boxSizing: 'border-box',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -78,7 +81,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 component="span"
                 data-heating-zone-name=""
                 noWrap
-                sx={{ fontSize: design.zoneName, fontWeight: 600, color: 'inherit' }}
+                sx={{ flex: '0 1 auto', minWidth: 0, fontSize: design.zoneName, fontWeight: 600, color: 'inherit' }}
             >
                 {zone.name}
             </Typography>
@@ -86,7 +89,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 <Typography
                     component="span"
                     data-heating-zone-actual=""
-                    sx={{ fontSize: design.zoneActual, whiteSpace: 'nowrap', color: 'inherit' }}
+                    sx={{ flex: 'none', fontSize: design.zoneActual, whiteSpace: 'nowrap', color: 'inherit' }}
                 >
                     {actual}
                 </Typography>

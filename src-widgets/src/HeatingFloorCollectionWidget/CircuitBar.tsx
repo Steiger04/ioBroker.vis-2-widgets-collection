@@ -19,7 +19,7 @@ import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { Circuit } from './floorCircuits';
-import type { FloorHeatingSizes } from './floorHeatingSizes';
+import { FLOOR_HEATING_DIMMED_OPACITY, type FloorHeatingSizes } from './floorHeatingSizes';
 
 /** Props of {@link CircuitBar}. */
 export interface CircuitBarProps {
@@ -28,7 +28,7 @@ export interface CircuitBarProps {
     readonly dimmed: boolean;
     /** The host language. */
     readonly lang: string;
-    /** The sizes of the layout. */
+    /** The sizes of the layout, from the plan. */
     readonly sizes: FloorHeatingSizes;
 }
 
@@ -64,7 +64,7 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
                 flexDirection: 'column',
                 alignItems: 'stretch',
                 gap: design.barTextGapUnits,
-                opacity: dimmed ? design.dimmedOpacity : 1,
+                opacity: dimmed ? FLOOR_HEATING_DIMMED_OPACITY : 1,
                 transition: reducedMotion ? 'none' : 'opacity 0.3s',
             }}
         >

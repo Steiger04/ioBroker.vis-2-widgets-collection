@@ -30,7 +30,10 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * and mappings — as the assistant writes it — reads and writes like picked data. Its circuits are
  * the flat valve list with their zone and label; they are shown, never written (the actuator's
  * `LEVEL` is writable, a write would override its control). It starts at its Voll design size plus
- * the standard Inhaltsabstand in px; in a grid section it takes one section column.
+ * the standard Inhaltsabstand in px, where twelve circuits and four zones draw in Voll. In a grid
+ * section it takes the section's whole width (`columns: 'full'`, as the Raumübersicht): Voll needs
+ * about 714 px for twelve circuits, more than one section column (320–500 px) gives; in a single
+ * one it shows what fits there. Its rows come from the start height.
  */
 class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFloorCollectionWidget']> {
     /** The Lese-Naht of the zones: every Bedeutung of the subset for n = 1 … `eintragAnzahl`. */
@@ -67,7 +70,7 @@ class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFlo
                 height: `${FLOOR_HEATING_START_SIZE.height}px`,
                 position: 'relative',
             },
-            visDefaultGrid: { columns: 12 },
+            visDefaultGrid: { columns: 'full' },
             visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-heating-floor.png',
         };
     }
