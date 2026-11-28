@@ -500,6 +500,46 @@ describe('HeatingFloorCollectionWidget: zones and the selected zone', () => {
     });
 });
 
+describe('HeatingFloorCollectionWidget: zones read from raw data (Lese-Naht up to eintragAnzahl)', () => {
+    /** A fourth zone stored beyond the counter of three. */
+    const FOURTH = { soll: 'hz.own.fourth.setpoint', ist: 'hz.own.fourth.actual' };
+    const withFourth = (): Record<string, unknown> =>
+        fbzOg({ bezeichnung4: 'Cellar', soll4: FOURTH.soll, ist4: FOURTH.ist });
+    const read = (): string[] => socket.getObject.mock.calls.map(([id]) => id);
+
+    it('reads the objects of the zones stored without them, up to the counter and nothing beyond', async () => {
+        const container = await mount(withFourth(), zoneValues());
+
+        expect(buttonsOf(container).map(([name]) => name)).toEqual(['Bath', 'Office', 'Kitchen']);
+        expect(read()).toEqual(expect.arrayContaining([N.soll, P.soll, S.soll]));
+        expect(read()).not.toContain(FOURTH.soll);
+        expect(read()).not.toContain(FOURTH.ist);
+    });
+
+    it('writes ± only into the zones up to the counter, never beyond', async () => {
+        const container = await mount(withFourth(), zoneValues());
+
+        for (const zone of zoneButtons(container)) {
+            await press(zone);
+            await press(stepOf(container, 'up'));
+            await debounced();
+        }
+
+        expect(writes()).toEqual([
+            [N.soll, 21.5],
+            [P.soll, 19.5],
+            [S.soll, 23],
+        ]);
+    });
+
+    it('writes nothing while it reads', async () => {
+        await mount(withFourth(), zoneValues());
+
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
+    });
+});
+
 describe('HeatingFloorCollectionWidget: writes only the selected zone’s set-point', () => {
     it('writes ± into the set-point of the selected zone', async () => {
         const container = await mount(fbzOg(), zoneValues());
