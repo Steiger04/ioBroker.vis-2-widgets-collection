@@ -1541,6 +1541,8 @@
     "heating_meldungen": "%s messages",
     "heating_eintraege": "Heating zones",
     "heating_eintrag_hinzufuegen": "Add entry",
+    "heating_eintraege_mehrfach": "Add entries from several data points",
+    "heating_eintraege_mehrfach_titel": "Select data points: one entry each",
     "heating_eintrag_klonen": "Clone entry",
     "heating_eintrag_entfernen": "Remove entry",
     "heating_eintrag_hoch": "Move entry up",

@@ -26,6 +26,17 @@ vi.hoisted(() => {
     };
 });
 
+/** The props of the open ID dialog (the stub of gui-components' `SelectID`); none while closed. */
+const dialog = vi.hoisted(() => ({ props: undefined as SelectIdStubProps | undefined }));
+
+vi.mock('@iobroker/gui-components', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    SelectID: (props: SelectIdStubProps): React.JSX.Element => {
+        dialog.props = props;
+        return <div data-select-id />;
+    },
+}));
+
 import { act, useEffect, useState } from 'react';
 import type React from 'react';
 
@@ -37,12 +48,26 @@ import type {
     WidgetData,
 } from '@iobroker/types-vis-2';
 
-import { HEATING_TEST_PREFIX, heatingTestDevices, NEUTRAL_DEVICE } from '../testing/heatingTestDevices';
+import {
+    AMBIGUOUS_DEVICE,
+    HEATING_TEST_PREFIX,
+    heatingTestDevices,
+    NEUTRAL_DEVICE,
+    STUMP_DEVICE,
+} from '../testing/heatingTestDevices';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { heatingEntryListFields } from './entryListFields';
 import { resetEntrySelection } from './entrySelection';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
+
+/** What the list editor hands the ID dialog, as far as the test reads it. */
+interface SelectIdStubProps {
+    multiSelect?: boolean;
+    customFilter?: unknown;
+    onOk: (selected: string | string[] | undefined, name: string | null) => void;
+    onClose: () => void;
+}
 
 /** The absolute id of a test-device object. */
 const at = (relative: string): string => `${HEATING_TEST_PREFIX}${relative}`;
@@ -190,6 +215,7 @@ const THREE: WidgetData = {
 };
 
 beforeEach(() => {
+    dialog.props = undefined;
     editorFields = {};
     patches = [];
     resetEntrySelection();
@@ -289,6 +315,7 @@ describe('list editor — the list', () => {
 
         for (const key of [
             'heating_eintrag_hinzufuegen',
+            'heating_eintraege_mehrfach',
             'heating_eintrag_klonen',
             'heating_eintrag_entfernen',
             'heating_eintrag_runter',
@@ -308,6 +335,101 @@ describe('list editor — the list', () => {
 
         expect(button(container, 'heating_eintrag_hinzufuegen')?.disabled).toBe(false);
         expect(container.querySelector('[data-info-box]')).toBeNull();
+    });
+});
+
+describe('list editor — the multi-pick', () => {
+    /** Opens the ID dialog of the multi-pick. */
+    const openDialog = (container: HTMLElement): SelectIdStubProps => {
+        click(button(container, 'heating_eintraege_mehrfach'));
+        if (!dialog.props) {
+            throw new Error('no ID dialog');
+        }
+        return dialog.props;
+    };
+
+    /** Confirms the dialog with `ids`, as gui-components does (`onOk`, then `onClose`). */
+    const confirm = async (props: SelectIdStubProps, ids: string[]): Promise<void> => {
+        act(() => {
+            props.onOk(ids, null);
+            props.onClose();
+        });
+        await vi.waitFor(() => expect(patches.length).toBeGreaterThan(0));
+    };
+
+    const NEUTRAL_SOLL = at(NEUTRAL_DEVICE.binding.soll);
+    const AMBIGUOUS_SOLL = at(AMBIGUOUS_DEVICE.soll);
+    const STUMP_SOLL = at(STUMP_DEVICE.binding.soll);
+
+    it('opens a multi-select dialog of number states and closes it', () => {
+        const container = mount({ w1: {} });
+
+        const props = openDialog(container);
+
+        expect(props.multiSelect).toBe(true);
+        expect(props.customFilter).toEqual({ common: { type: ['number'] } });
+        expect(container.ownerDocument.querySelector('[data-select-id]')).not.toBeNull();
+
+        act(() => props.onClose());
+
+        expect(container.ownerDocument.querySelector('[data-select-id]')).toBeNull();
+    });
+
+    it('turns three picked set points into three prefilled entries in one patch', async () => {
+        const container = mount({ w1: {} });
+
+        await confirm(openDialog(container), [STUMP_SOLL, NEUTRAL_SOLL, AMBIGUOUS_SOLL]);
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1.eintragAnzahl).toBe(3);
+        // Natural id order: ambiguous, neutral, stump.
+        expect([stored.w1.soll1, stored.w1.soll2, stored.w1.soll3]).toEqual([AMBIGUOUS_SOLL, NEUTRAL_SOLL, STUMP_SOLL]);
+        expect(stored.w1.soll2Object).toMatchObject({ _id: NEUTRAL_SOLL });
+        expect(stored.w1.luftfeuchte2).toBe(at(NEUTRAL_DEVICE.binding.luftfeuchte));
+        expect(stored.w1.ist3).toBe(at(STUMP_DEVICE.binding.ist));
+        expect(stored.w1.bezeichnung3).toBeTruthy();
+        expect(listed(container)).toHaveLength(3);
+        // The first new entry is selected.
+        expect(selectedEntry(container)).toBe(1);
+    });
+
+    it('appends to an existing list without touching its entries or valves', async () => {
+        const container = mount({ w1: THREE });
+
+        await confirm(openDialog(container), [NEUTRAL_SOLL]);
+
+        expect(patches).toHaveLength(1);
+        const [patch] = patches;
+        expect(Object.keys(patch).filter(key => /^\D+[123](\D|$)/.test(key) || key.startsWith('ventil'))).toEqual([]);
+        expect(stored.w1).toMatchObject({ ...THREE, eintragAnzahl: 4 });
+        expect(stored.w1.soll4).toBe(NEUTRAL_SOLL);
+        expect(stored.w1.luftfeuchte4).toBe(at(NEUTRAL_DEVICE.binding.luftfeuchte));
+        expect(selectedEntry(container)).toBe(4);
+    });
+
+    it('leaves an ambiguous field of an entry empty and names its candidates in the detail', async () => {
+        const container = mount({ w1: {} });
+
+        await confirm(openDialog(container), [NEUTRAL_SOLL, AMBIGUOUS_SOLL]);
+
+        expect(stored.w1.fenster1).toBeUndefined();
+        expect(stored.w1.fenster2).toBe(at(NEUTRAL_DEVICE.binding.fenster));
+        const boxes = [...container.querySelectorAll('[data-info-box]')].map(box => box.textContent ?? '');
+        expect(boxes).toHaveLength(1);
+        expect(boxes[0]).toContain('t:heating_fenster');
+        for (const candidate of AMBIGUOUS_DEVICE.unresolved.candidates) {
+            expect(boxes[0]).toContain(at(candidate));
+        }
+    });
+
+    it('writes nothing when the dialog is cancelled', () => {
+        const container = mount({ w1: THREE });
+        const props = openDialog(container);
+
+        act(() => props.onClose());
+
+        expect(patches).toEqual([]);
+        expect(stored.w1).toEqual(THREE);
     });
 });
 
