@@ -61,6 +61,7 @@ import { heatingEntryListFields, type EntryListOptions } from './entryListFields
 import { resetEntrySelection } from './entrySelection';
 import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
+import { openCandidatesOf, resetOpenCandidates } from './prefillCandidates';
 import { roomOverviewBindingFields } from './roomOverviewFields';
 
 /** What the list editor hands the ID dialog, as far as the test reads it. */
@@ -221,6 +222,7 @@ beforeEach(() => {
     editorFields = {};
     patches = [];
     resetEntrySelection();
+    resetOpenCandidates();
 });
 
 afterEach(() => {
@@ -422,6 +424,68 @@ describe('list editor — the multi-pick', () => {
         for (const candidate of AMBIGUOUS_DEVICE.unresolved.candidates) {
             expect(boxes[0]).toContain(at(candidate));
         }
+    });
+
+    describe('the candidates follow their entry when the list renumbers', () => {
+        /** The InfoBoxes of the detail. */
+        const infoBoxes = (container: HTMLElement): string[] =>
+            [...container.querySelectorAll('[data-info-box]')].map(box => box.textContent ?? '');
+
+        /** Ambiguous as entry 1, neutral as entry 2 (natural id order); entry 1 selected. */
+        const pickBoth = async (container: HTMLElement): Promise<void> => {
+            await confirm(openDialog(container), [NEUTRAL_SOLL, AMBIGUOUS_SOLL]);
+            expect(stored.w1.soll1).toBe(AMBIGUOUS_SOLL);
+            expect(infoBoxes(container)).toHaveLength(1);
+        };
+
+        it('moved: the candidates go with the entry to its new number', async () => {
+            const container = mount({ w1: {} });
+            await pickBoth(container);
+
+            click(button(container, 'heating_eintrag_runter'));
+
+            expect([stored.w1.soll2, selectedEntry(container)]).toEqual([AMBIGUOUS_SOLL, 2]);
+            expect(infoBoxes(container)).toHaveLength(1);
+            expect(infoBoxes(container)[0]).toContain('t:heating_fenster');
+            // The entry now at number 1 (neutral) has none.
+            click(container.querySelector('[data-entry="1"]'));
+            expect(infoBoxes(container)).toEqual([]);
+        });
+
+        it('cloned: the copy has the candidates of its original', async () => {
+            const container = mount({ w1: {} });
+            await pickBoth(container);
+
+            click(button(container, 'heating_eintrag_klonen'));
+
+            expect([stored.w1.soll2, selectedEntry(container)]).toEqual([AMBIGUOUS_SOLL, 2]);
+            expect(infoBoxes(container)).toHaveLength(1);
+            click(container.querySelector('[data-entry="1"]'));
+            expect(infoBoxes(container)).toHaveLength(1);
+        });
+
+        it('a later entry removed: the candidates keep their entry under its new number', async () => {
+            const container = mount({ w1: { ...THREE, eintragAnzahl: 1 } });
+            await confirm(openDialog(container), [AMBIGUOUS_SOLL]);
+            expect([stored.w1.soll2, selectedEntry(container)]).toEqual([AMBIGUOUS_SOLL, 2]);
+
+            click(container.querySelector('[data-entry="1"]'));
+            click(button(container, 'heating_eintrag_entfernen'));
+
+            expect([stored.w1.soll1, selectedEntry(container)]).toEqual([AMBIGUOUS_SOLL, 1]);
+            expect(infoBoxes(container)).toHaveLength(1);
+        });
+
+        it('removed: its candidates go with it', async () => {
+            const container = mount({ w1: {} });
+            await pickBoth(container);
+
+            click(button(container, 'heating_eintrag_entfernen'));
+
+            expect(stored.w1.soll1).toBe(NEUTRAL_SOLL);
+            expect(openCandidatesOf('soll1', AMBIGUOUS_SOLL)).toBeUndefined();
+            expect(openCandidatesOf('soll2', AMBIGUOUS_SOLL)).toBeUndefined();
+        });
     });
 
     it('writes nothing when the dialog is cancelled', () => {

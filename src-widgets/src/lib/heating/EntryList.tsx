@@ -34,12 +34,17 @@ import type React from 'react';
 import { InfoBox } from '../../components/controls';
 import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
 import { translate } from '../translate';
-import { headerKeys, MEANINGS } from './meaningCatalog';
+import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
-import { numberedListPatch, numberedListSelectionAfter } from './numberedList';
+import {
+    numberedListCountOf,
+    numberedListOrderAfter,
+    numberedListPatch,
+    numberedListSelectionAfter,
+} from './numberedList';
 import { ListButton } from './panelParts';
 import { pickedEntriesAsync } from './pickedEntries';
-import { recordOpenCandidates } from './prefillCandidates';
+import { recordOpenCandidates, renumberOpenCandidates } from './prefillCandidates';
 import { useEntryList } from './useEntryList';
 
 import type { NumberedListEdit } from './numberedList';
@@ -91,9 +96,16 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
         differs ? null : numberedListPatch(spec.list, first, edit);
     const run = (edit: NumberedListEdit): void => {
         const patch = patchOf(edit);
-        if (!patch) {
+        const order = numberedListOrderAfter(spec.list, first, edit);
+        if (!patch || !order) {
             return;
         }
+        // The prefill's candidates are keyed by the main field's number: they follow their entry.
+        renumberOpenCandidates(
+            entry => meaningKeys(spec.subset.main, entry).field,
+            order,
+            numberedListCountOf(spec.list, first),
+        );
         onDataChange(patch);
         select(numberedListSelectionAfter(spec.list, edit, patch));
         listRef.current?.focus();
