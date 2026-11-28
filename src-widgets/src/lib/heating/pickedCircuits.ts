@@ -6,14 +6,15 @@
  * @remarks
  * Per id: the add of the circuit list (`CIRCUIT_LIST`, it clears what a former circuit left under
  * the new number — zone and label included), the id, and the object a pick of that circuit's id
- * field stores (`ventil{m}Object`, the shared pick with „real range only“ as in `valveIdField`). No
- * zone and no label: the user states the Kreiszuordnung. The ids come in natural id order
- * (`MultiIdDialog`), so the channels of one actuator become circuits 1…n in channel order.
+ * field stores (`ventil{m}Object`, the shared pick with the valve's pick options
+ * `VALVE_PICK_OPTIONS`, as in `valveIdField`). No zone and no label: the user states the
+ * Kreiszuordnung. The ids come in natural id order (`MultiIdDialog`), so the channels of one
+ * actuator become circuits 1…n in channel order.
  */
 import { applyOidChangeAsync } from '../commonObjectFields';
 import { VALVE_LIST } from './meaningCatalog';
 import { numberedListAppend } from './numberedList';
-import { CIRCUIT_LIST, valveKeys } from './valveListShape';
+import { CIRCUIT_LIST, VALVE_PICK_OPTIONS, valveKeys } from './valveListShape';
 
 import type { Connection } from '@iobroker/gui-components';
 import type { WidgetData } from '@iobroker/types-vis-2';
@@ -52,7 +53,7 @@ export const pickedCircuitsAsync = async (
         added.map(async ({ entry: m, item: id }) => {
             const { field, object } = valveKeys(m);
             const picked: WidgetData = { [field]: id };
-            await applyOidChangeAsync(socket, picked, VALVE_LIST.valueTypes, field, { inventRange: false });
+            await applyOidChangeAsync(socket, picked, VALVE_LIST.valueTypes, field, VALVE_PICK_OPTIONS);
             return [object, picked[object] ?? null] as const;
         }),
     );

@@ -18,7 +18,8 @@ import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
-import { addValvePatch, removeValvePatch } from '../lib/heating/valveListShape';
+import { numberedListPatch } from '../lib/heating/numberedList';
+import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
@@ -504,8 +505,9 @@ describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an 
 
     /** Adds a valve in the detail of entry `zone` and picks `id` for it, as the panel stores them. */
     const withValve = (data: Record<string, unknown>, zone: number, id: string): Record<string, unknown> => {
-        const added = patched(data, addValvePatch(data, zone));
-        return { ...added, [`ventil${String(added.ventilAnzahl)}`]: id };
+        const added = patched(data, numberedListPatch(VALVE_NUMBERED_LIST, data, { kind: 'add' }) ?? {});
+        const m = String(added.ventilAnzahl);
+        return { ...added, [`ventil${m}`]: id, [`ventil${m}Zone`]: zone };
     };
 
     it('shows „Heizt“, „k heizen“ and „Ventil x %“ from the valves added to each entry', async () => {
@@ -525,7 +527,7 @@ describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an 
 
     it('follows a removed valve: the later valve keeps its zone', async () => {
         const bound = withValve(withValve(threeEntries(), 2, P.ventil), 1, N.ventil);
-        const data = patched(bound, removeValvePatch(bound, 1));
+        const data = patched(bound, numberedListPatch(VALVE_NUMBERED_LIST, bound, { kind: 'remove', entry: 1 }) ?? {});
         const container = await mount(data, threeValues({ [P.ventil]: 40, [N.ventil]: 35 }));
 
         expect([chipOf(container, 1), chipOf(container, 2)]).toEqual([['heating_status_heizt', 'heizt'], null]);

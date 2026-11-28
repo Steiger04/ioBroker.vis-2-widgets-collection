@@ -42,7 +42,8 @@ import {
     type DeviceValue,
     type ValueMapping,
 } from './valueMapping';
-import { valveCountOf, valveKeys } from './valveListShape';
+import { numberedListCountOf } from './numberedList';
+import { VALVE_NUMBERED_LIST, valveKeys } from './valveListShape';
 
 import type { OidObjectMeta } from '../../types';
 import type { VisRxWidgetStateValues, WidgetData } from '@iobroker/types-vis-2';
@@ -254,7 +255,7 @@ export interface ValveReading {
  * @returns One reading per counted valve.
  */
 export function readValves(data: WidgetData, values: StateValues): ValveReading[] {
-    return Array.from({ length: valveCountOf(data) }, (_, index) => {
+    return Array.from({ length: numberedListCountOf(VALVE_NUMBERED_LIST, data) }, (_, index) => {
         const m = index + 1;
         const keys = valveKeys(m);
         const id = boundIdOf(data, keys.field);

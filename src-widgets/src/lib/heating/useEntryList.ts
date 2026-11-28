@@ -10,7 +10,7 @@
  */
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { entrySelectionKey, useEntrySelection } from './entrySelection';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf, numberedListSignature } from './numberedList';
 
 import type { MeaningSubset } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
@@ -56,18 +56,6 @@ export interface EntryListState {
     readonly differs: boolean;
 }
 
-/** A list as a comparable text: every key of every entry and every reference. */
-const listSignature = (list: NumberedList, data: WidgetData): string => {
-    const count = numberedListCountOf(list, data);
-    const keys = Array.from({ length: count }, (_, i) => list.keysOf(i + 1)).flat();
-    const { references } = list;
-    if (references) {
-        const referring = numberedListCountOf({ ...list, counter: references.counter }, data);
-        keys.push(references.counter, ...Array.from({ length: referring }, (_, i) => references.keyOf(i + 1)));
-    }
-    return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
-};
-
 /**
  * Reads the entries and the shared selection of one list editor.
  *
@@ -83,6 +71,6 @@ export const useEntryList = ({ spec, data, props }: Omit<EntryListFieldProps, 'o
     const first = widgets[0];
     const count = numberedListCountOf(spec.list, first);
     const [selected, select] = useEntrySelection(entrySelectionKey(spec.list.counter, props), count);
-    const differs = widgets.length > 1 && new Set(widgets.map(one => listSignature(spec.list, one))).size > 1;
+    const differs = widgets.length > 1 && new Set(widgets.map(one => numberedListSignature(spec.list, one))).size > 1;
     return { widgets, first, count, selected, select, differs };
 };

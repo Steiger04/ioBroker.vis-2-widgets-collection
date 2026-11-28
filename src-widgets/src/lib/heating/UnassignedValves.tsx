@@ -6,9 +6,9 @@
  * @remarks
  * Removing an entry leaves its valves stored without zone; no entry's detail shows them and the
  * widget counts them nowhere. This block makes them reachable: shown only while such valves exist,
- * an InfoBox and per valve its id with a remove button (`removeValvePatch`, the later valves move
- * up). The remove is locked while the selected widgets hold different valves or entry lists — one
- * patch goes into all of them.
+ * an InfoBox and per valve its id with a remove button (an edit of the valves' Nummernliste
+ * `VALVE_NUMBERED_LIST`, the later valves move up). The remove is locked while the selected widgets
+ * hold different valves (the list's signature) or entry lists — one patch goes into all of them.
  */
 import { Box } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -19,7 +19,8 @@ import { InfoBox } from '../../components/controls';
 import { translate } from '../translate';
 import { ListButton } from './panelParts';
 import { NO_VALUE } from './readingFormat';
-import { removeValvePatch, unassignedValvesOf, valveKeys, valveListSignature } from './valveListShape';
+import { numberedListPatch, numberedListSignature } from './numberedList';
+import { unassignedValvesOf, VALVE_NUMBERED_LIST, valveKeys } from './valveListShape';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -78,7 +79,7 @@ export default function UnassignedValves({
     if (!valves.length) {
         return null;
     }
-    const differs = locked || new Set(widgets.map(valveListSignature)).size > 1;
+    const differs = locked || new Set(widgets.map(one => numberedListSignature(VALVE_NUMBERED_LIST, one))).size > 1;
     return (
         <Box
             data-unassigned-valves
@@ -110,8 +111,14 @@ export default function UnassignedValves({
                             label={translate('heating_ventil_entfernen')}
                             disabled={differs}
                             onClick={() => {
-                                removedAt.current = index;
-                                onDataChange(removeValvePatch(first, m));
+                                const patch = numberedListPatch(VALVE_NUMBERED_LIST, first, {
+                                    kind: 'remove',
+                                    entry: m,
+                                });
+                                if (patch) {
+                                    removedAt.current = index;
+                                    onDataChange(patch);
+                                }
                             }}
                         >
                             <DeleteIcon />

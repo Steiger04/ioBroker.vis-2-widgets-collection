@@ -1,6 +1,7 @@
 /**
- * A counted list of numbered entries in the widget data and its edits as vis-2 patches (ADR-0121
- * with its Nachtrag 2026-11-28: renumbering, cloning).
+ * A counted list of numbered entries in the widget data — a Nummernliste — its edits as vis-2
+ * patches and its signature (ADR-0121 with its Nachträge 2026-11-28: renumbering, cloning, and
+ * 2026-11-29: one declaration per list, one signature).
  *
  * @module lib/heating/numberedList
  * @remarks
@@ -67,6 +68,26 @@ export const countUnder = (data: WidgetData, counter: string, max: number): numb
  */
 export const numberedListCountOf = (list: NumberedList, data: WidgetData): number =>
     countUnder(data, list.counter, list.max);
+
+/**
+ * The list of one widget as a comparable text: the count, every key of every entry and every
+ * reference — what an edit writes. One patch goes into every selected widget, so a list editor
+ * locks its edits while the selected widgets' signatures differ.
+ *
+ * @param list - The list.
+ * @param data - The widget data.
+ * @returns The text.
+ */
+export const numberedListSignature = (list: NumberedList, data: WidgetData): string => {
+    const count = numberedListCountOf(list, data);
+    const keys = Array.from({ length: count }, (_, i) => list.keysOf(i + 1)).flat();
+    const { references } = list;
+    if (references) {
+        const referring = countUnder(data, references.counter, list.max);
+        keys.push(references.counter, ...Array.from({ length: referring }, (_, i) => references.keyOf(i + 1)));
+    }
+    return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
+};
 
 /** The entries 1…count as old numbers, in order. */
 const identity = (count: number): (number | undefined)[] => Array.from({ length: count }, (_, i) => i + 1);

@@ -10,9 +10,10 @@
  * not mounted (see `components/StateEditor/StateDetailField`), in a component keyed by the valve's
  * name.
  *
- * The buttons are vis-2's group-head buttons (`lib/heating/panelParts`). One patch goes into
- * every selected widget, so add and remove are locked while the selected widgets hold different
- * valve lists; an InfoBox says why.
+ * The buttons are vis-2's group-head buttons (`lib/heating/panelParts`). Add and remove are edits
+ * of the valves' Nummernliste (`VALVE_NUMBERED_LIST`). One patch goes into every selected widget,
+ * so they are locked while the selected widgets hold different valve lists — every key of every
+ * valve, its object and zone reference included (the list's signature); an InfoBox says why.
  *
  * With an entry number (`zone`, the detail of a house type's list entry) the list stays the flat
  * one: it shows only the valves whose zone reference `ventil{m}Zone` is that entry, an added valve
@@ -49,19 +50,16 @@ import { entryName } from './entryName';
 import { VALVE_LIST } from './meaningCatalog';
 import { entryCountOf } from './meaningPick';
 import MultiIdDialog from './MultiIdDialog';
-import { numberedListPatch } from './numberedList';
+import { numberedListCountOf, numberedListPatch, numberedListSignature } from './numberedList';
 import { EditorSlot, ListButton } from './panelParts';
 import { pickedCircuitsAsync } from './pickedCircuits';
 import {
-    addValvePatch,
     CIRCUIT_LIST,
     circuitLabelKey,
     circuitZonePatch,
-    removeValvePatch,
-    valveCountOf,
+    VALVE_NUMBERED_LIST,
     valveIdField,
     valveKeys,
-    valveListSignature,
 } from './valveListShape';
 
 import type { NumberedListEdit } from './numberedList';
@@ -85,13 +83,6 @@ export type ValveListProps = {
     locked?: boolean;
     /** The circuit list of the Fußbodenheizung: label, zone choice, move and multi-pick per circuit. */
     circuits?: boolean;
-};
-
-/** The circuit list of one widget as a comparable text: count and every key of every circuit. */
-const circuitListSignature = (data: WidgetData): string => {
-    const count = valveCountOf(data);
-    const keys = Array.from({ length: count }, (_, i) => CIRCUIT_LIST.keysOf(i + 1)).flat();
-    return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
 };
 
 /** The zones a circuit can be assigned to, in entry order: Bezeichnung, else „Heizzone n“. */
@@ -192,8 +183,10 @@ function ValveList({
 }: ValveListProps): React.JSX.Element {
     const widgets = readSelectedWidgetDatas(data, props);
     const first = widgets[0];
-    const count = valveCountOf(first);
-    const differs = new Set(widgets.map(circuits ? circuitListSignature : valveListSignature)).size > 1;
+    /** The list the edits work on: the circuits carry their label along. */
+    const list = circuits ? CIRCUIT_LIST : VALVE_NUMBERED_LIST;
+    const count = numberedListCountOf(list, first);
+    const differs = new Set(widgets.map(one => numberedListSignature(list, one))).size > 1;
     const Editor = vis2EditorOf(props);
     const shown = Array.from({ length: count }, (_, i) => i + 1).filter(
         m => zone === undefined || optionalNumber(first[valveKeys(m).zone]) === zone,
@@ -226,9 +219,17 @@ function ValveList({
         (removes[Math.min(index, removes.length - 1)] ?? add)?.focus();
     });
 
-    /** The patch of a circuit-list edit; none while locked or refused. */
-    const circuitPatch = (edit: NumberedListEdit): WidgetData | null =>
-        editLocked ? null : numberedListPatch(CIRCUIT_LIST, first, edit);
+    /** The patch of a list edit; none while locked or refused. */
+    const listPatch = (edit: NumberedListEdit): WidgetData | null =>
+        editLocked ? null : numberedListPatch(list, first, edit);
+    /** The patch of a valve add: in an entry's detail the new valve belongs to that entry. */
+    const addInZonePatch = (): WidgetData | null => {
+        const patch = listPatch({ kind: 'add' });
+        if (patch && zone !== undefined) {
+            patch[valveKeys(numberedListCountOf(list, patch)).zone] = zone;
+        }
+        return patch;
+    };
     /** Writes a patch; the focus goes to the list, as a button the edit removes would drop it to `<body>`. */
     const write = (patch: WidgetData | null): void => {
         if (patch) {
@@ -277,15 +278,15 @@ function ValveList({
                     <>
                         <ListButton
                             label={translate('heating_kreis_hoch', String(m))}
-                            disabled={!circuitPatch({ kind: 'move', entry: m, to: m - 1 })}
-                            onClick={() => write(circuitPatch({ kind: 'move', entry: m, to: m - 1 }))}
+                            disabled={!listPatch({ kind: 'move', entry: m, to: m - 1 })}
+                            onClick={() => write(listPatch({ kind: 'move', entry: m, to: m - 1 }))}
                         >
                             <MoveUpIcon />
                         </ListButton>
                         <ListButton
                             label={translate('heating_kreis_runter', String(m))}
-                            disabled={!circuitPatch({ kind: 'move', entry: m, to: m + 1 })}
-                            onClick={() => write(circuitPatch({ kind: 'move', entry: m, to: m + 1 }))}
+                            disabled={!listPatch({ kind: 'move', entry: m, to: m + 1 })}
+                            onClick={() => write(listPatch({ kind: 'move', entry: m, to: m + 1 }))}
                         >
                             <MoveDownIcon />
                         </ListButton>
@@ -296,10 +297,13 @@ function ValveList({
                     disabled={editLocked}
                     onClick={() => {
                         if (circuits) {
-                            write(circuitPatch({ kind: 'remove', entry: m }));
+                            write(listPatch({ kind: 'remove', entry: m }));
                         } else {
-                            removedAt.current = shown.indexOf(m);
-                            onDataChange(removeValvePatch(first, m));
+                            const patch = listPatch({ kind: 'remove', entry: m });
+                            if (patch) {
+                                removedAt.current = shown.indexOf(m);
+                                onDataChange(patch);
+                            }
                         }
                     }}
                 >
@@ -341,7 +345,12 @@ function ValveList({
                 <ListButton
                     label={addLabel}
                     disabled={editLocked || count >= VALVE_LIST.max}
-                    onClick={() => onDataChange(addValvePatch(first, zone))}
+                    onClick={() => {
+                        const patch = addInZonePatch();
+                        if (patch) {
+                            onDataChange(patch);
+                        }
+                    }}
                 >
                     <AddIcon />
                 </ListButton>
@@ -350,7 +359,7 @@ function ValveList({
         );
     }
 
-    const canAdd = !!circuitPatch({ kind: 'add' });
+    const canAdd = !!listPatch({ kind: 'add' });
     return (
         <StateEditorSurface props={props}>
             <Box
@@ -365,7 +374,7 @@ function ValveList({
                     <ListButton
                         label={translate('heating_kreis_hinzufuegen')}
                         disabled={!canAdd}
-                        onClick={() => write(circuitPatch({ kind: 'add' }))}
+                        onClick={() => write(listPatch({ kind: 'add' }))}
                     >
                         <AddIcon />
                     </ListButton>
