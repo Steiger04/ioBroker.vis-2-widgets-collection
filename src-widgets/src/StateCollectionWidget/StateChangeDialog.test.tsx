@@ -493,10 +493,19 @@ describe('StateChangeDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
     });
 
     it('keeps the close button out of its corner: its own 8 px offsets act from the inset', () => {
-        mountIn(CORNERS_96_0);
+        // The top right corner's 25.19 px on both axes, like the frame's corner icon (ADR-0125 no. 5).
+        mountIn({ corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } });
 
         expect(parseFloat(closeButton().top)).toBeCloseTo(33.19, 2);
         expect(parseFloat(closeButton().right)).toBeCloseTo(33.19, 2);
+    });
+
+    it('leaves the close button at its own offsets where its corner is square (96/0)', () => {
+        // The top right corner is 0 px: no arc reaches the button, whatever the top left corner asks for.
+        mountIn(CORNERS_96_0);
+
+        expect(closeButton().top).toBe('8px');
+        expect(closeButton().right).toBe('8px');
     });
 
     it('draws as before without Theme-Ecken', () => {

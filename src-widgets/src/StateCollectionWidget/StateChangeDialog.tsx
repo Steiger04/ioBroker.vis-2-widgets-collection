@@ -45,10 +45,12 @@ import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
 import {
+    cornerGeometryOf,
     dialogPartsHeld,
+    insetPerCorner,
     MUI_DIALOG_PADDING,
-    surfaceCornerInset,
     surfaceCornerPadding,
+    type SurfaceShape,
 } from '../lib/theme/cornerInset';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import type { SliderRange } from './stateTrigger';
@@ -80,6 +82,9 @@ export interface StateChangeDialogProps {
     /** Range bounds and step (default 1); omit to render the state list without a slider. */
     slider?: SliderRange;
 }
+
+/** The dialog window: a rounded surface that paints. */
+const WINDOW_SHAPE: SurfaceShape = { paints: true, square: false };
 
 /**
  * The slider position an OID value stands for.
@@ -216,12 +221,13 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                 aria-label={closeLabel}
                 onClick={closeHandler}
                 sx={theme => {
-                    // Out of the flow, it keeps the inset of its corner; its own offsets act from there.
-                    const inset = surfaceCornerInset(theme);
+                    // Out of the flow, it keeps the inset of its corner on both axes, like the frame's
+                    // corner icon (ADR-0125 no. 5); its own offsets act from there.
+                    const inset = insetPerCorner(cornerGeometryOf(theme), WINDOW_SHAPE).topRight;
                     return {
                         position: 'absolute',
-                        right: 8 + inset.right,
-                        top: 8 + inset.top,
+                        right: 8 + inset,
+                        top: 8 + inset,
                         color: theme.palette.grey[500],
                     };
                 }}
