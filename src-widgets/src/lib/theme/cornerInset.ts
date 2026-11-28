@@ -131,6 +131,35 @@ export function cornerInset(
 }
 
 /**
+ * The inset as a CSS `padding` value (top, right, bottom, left in px).
+ *
+ * @param inset - The inset per side.
+ * @returns The padding, or `undefined` when the inset is 0 on every side (the surface keeps its own).
+ */
+export function cornerInsetPadding(inset: CornerInset): string | undefined {
+    const { top, right, bottom, left } = inset;
+    if (top <= 0 && right <= 0 && bottom <= 0 && left <= 0) {
+        return undefined;
+    }
+    return `${top}px ${right}px ${bottom}px ${left}px`;
+}
+
+/** A rounded surface that paints: a dialog window, a menu. */
+const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false });
+
+/**
+ * The Eckeneinzug of a surface in a collection theme — for a surface outside the frame that keeps it
+ * itself (a dialog window: the theme leaves dialogs to their own hulls).
+ *
+ * @param theme - The collection theme (`useTheme()`, or the `sx` callback's theme).
+ * @param surface - Whether the surface paints and whether it is square; a painted, rounded one by default.
+ * @returns The inset per side; 0 on every side without Theme-Ecken.
+ */
+export function surfaceCornerInset(theme: Theme, surface: SurfaceShape = PAINTED_ROUND): CornerInset {
+    return cornerInset(cornerGeometryOf(theme), surface);
+}
+
+/**
  * The corner geometry of a resolved collection theme.
  *
  * @param theme - The collection theme (`useTheme()` below the CollectionProvider).

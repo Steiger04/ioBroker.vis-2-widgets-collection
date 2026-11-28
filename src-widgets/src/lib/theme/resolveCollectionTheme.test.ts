@@ -455,3 +455,55 @@ describe('resolveCollectionTheme — the corner geometry for the Eckeneinzug (AD
         expect(cornerGeometryOf(theme)?.baseRadius).toBe(6);
     });
 });
+
+describe('resolveCollectionTheme — menus, popovers and option lists keep the Eckeneinzug (ADR-0125 no. 6)', () => {
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0 = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+
+    /** The popover paper's style override where its corners render (MUI marks it `rounded`). */
+    const roundedPopoverPaper = (theme: Theme): Record<string, unknown> | undefined =>
+        (theme.components?.MuiPopover?.styleOverrides?.paper as Record<string, Record<string, unknown>> | undefined)?.[
+            '&.MuiPaper-rounded'
+        ];
+
+    it('pads every popover paper — menus and the Select list are popovers — by the inset of its corners', () => {
+        // 96 over the 10 px vis-2 radius → 86 · 0.2929 ≈ 25.19 px; at 96/0 every side has one 96 corner.
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { corners: CORNERS_96_0 });
+
+        const sides = String(roundedPopoverPaper(theme)?.padding)
+            .split(' ')
+            .map(side => parseFloat(side));
+        expect(sides).toHaveLength(4);
+        sides.forEach(side => expect(side).toBeCloseTo(25.19, 2));
+    });
+
+    it('pads only the sides whose corners ask for it (top left 24 px → top and left 4.10 px)', () => {
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { corners: { topLeft: 24 } });
+
+        const [top, right, bottom, left] = String(roundedPopoverPaper(theme)?.padding)
+            .split(' ')
+            .map(side => parseFloat(side));
+        expect(top).toBeCloseTo(4.1, 2);
+        expect(right).toBe(0);
+        expect(bottom).toBe(0);
+        expect(left).toBeCloseTo(4.1, 2);
+    });
+
+    it('pads nothing without Theme-Ecken, nor with corners at the vis-2 radius', () => {
+        expect(resolveCollectionTheme(buildMui9StyleHost(), {}, {}).components?.MuiPopover).toBeUndefined();
+        const atBase = resolveCollectionTheme(
+            buildMui9StyleHost(),
+            {},
+            { corners: { topLeft: 10, topRight: 10, bottomRight: 10, bottomLeft: 10 } },
+        );
+        expect(roundedPopoverPaper(atBase)).toBeUndefined();
+    });
+
+    it('leaves the dialogs to their own hulls: no dialog paper override', () => {
+        // The Mini-Dialog (a MUI Dialog) keeps its inset in its own hull; the collection's other
+        // dialogs opt in themselves — a theme-wide dialog padding would reach the Mini-Dialog too.
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { corners: CORNERS_96_0 });
+
+        expect(theme.components?.MuiDialog).toBeUndefined();
+    });
+});

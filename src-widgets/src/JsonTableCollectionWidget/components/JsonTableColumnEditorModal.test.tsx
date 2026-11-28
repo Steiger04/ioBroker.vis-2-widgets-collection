@@ -7,12 +7,14 @@
  * working copy and selects the first column; nothing of an abandoned edit stays.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
 import { createTheme } from '@mui/material/styles';
 import type { Connection } from '@iobroker/gui-components';
 
 import JsonTableColumnEditorModal from './JsonTableColumnEditorModal';
 import type { ColumnConfigEntry } from '../types';
 import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { resolveCollectionTheme } from '../../lib/theme/resolveCollectionTheme';
 
 type Props = Parameters<typeof JsonTableColumnEditorModal>[0];
 
@@ -63,5 +65,47 @@ describe('JsonTableColumnEditorModal', () => {
         const handle = mount(true, [column('a')]);
         handle.rerender(props(true, []));
         expect(shows('json_table_no_columns')).toBe(true);
+    });
+});
+
+describe('JsonTableColumnEditorModal under the Theme-Ecken (ADR-0125 no. 6)', () => {
+    // The editor runs in the collection theme; on a 10 px host 0.2929 · (96 − 10) ≈ 25.19 px.
+    const cornered = resolveCollectionTheme(
+        createTheme({ shape: { borderRadius: 10 } }),
+        {},
+        {
+            corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 },
+        },
+    );
+
+    const mountIn = (editorTheme: typeof theme): void => {
+        mounted.push(
+            renderComponent(JsonTableColumnEditorModal, {
+                ...props(true, [column('a')]),
+                theme: editorTheme as unknown as Props['theme'],
+            }),
+        );
+    };
+
+    const paperPaddings = (): string[] =>
+        Array.from(document.body.querySelectorAll('.MuiDialog-paper')).map(paper => getComputedStyle(paper).padding);
+
+    it('keeps the editor window and its reset confirmation out of the four corners', () => {
+        mountIn(cornered);
+        expect(paperPaddings()).toHaveLength(1);
+        expect(parseFloat(paperPaddings()[0])).toBeCloseTo(25.19, 2);
+
+        act(() => {
+            document.body
+                .querySelector('[aria-label="json_table_reset_all"]')
+                ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        expect(paperPaddings()).toHaveLength(2);
+        expect(parseFloat(paperPaddings()[1])).toBeCloseTo(25.19, 2);
+    });
+
+    it('draws as before without Theme-Ecken', () => {
+        mountIn(theme);
+        expect(paperPaddings()).toEqual(['']);
     });
 });

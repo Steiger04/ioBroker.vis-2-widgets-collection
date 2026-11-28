@@ -11,9 +11,12 @@
  * `document` queries instead of the mount container.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act } from 'react';
+import { act, type FC } from 'react';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import type { StateStyleData } from '../hooks/useData/types';
+import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
+import type { UserTheme } from '../lib/theme/themeTypes';
 import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
 import StateChangeDialog, { type StateChangeDialogProps } from './StateChangeDialog';
 
@@ -431,5 +434,66 @@ describe('StateChangeDialog accessibility (ticket 19)', () => {
         expect(document.querySelector('.MuiDialog-root .MuiIconButton-root')?.getAttribute('aria-label')).toBe(
             'Schließen',
         );
+    });
+});
+
+describe('StateChangeDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
+    // On a host with the modernDark radius (10 px): 0.2929 · (96 − 10) ≈ 25.19 px.
+
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
+
+    let handle: RenderComponentHandle<StateChangeDialogProps & { userTheme: UserTheme }> | undefined;
+
+    afterEach(() => {
+        handle?.unmount();
+        handle = undefined;
+    });
+
+    /** The dialog in the collection theme resolved from a 10 px host and the given user theme. */
+    const InTheme: FC<StateChangeDialogProps & { userTheme: UserTheme }> = ({ userTheme, ...props }) => (
+        <ThemeProvider theme={resolveCollectionTheme(createTheme({ shape: { borderRadius: 10 } }), {}, userTheme)}>
+            <StateChangeDialog {...props} />
+        </ThemeProvider>
+    );
+
+    const mountIn = (userTheme: UserTheme): void => {
+        handle = renderComponent<StateChangeDialogProps & { userTheme: UserTheme }>(InTheme, {
+            userTheme,
+            states: rows([0, 'OFF'], [1, 'ON']),
+            closeHandler: vi.fn(),
+            closeLabel: 'close',
+            title: 'Wert ändern',
+            currentValue: 1,
+            onCommit: vi.fn(),
+        });
+    };
+
+    const paper = (): CSSStyleDeclaration => getComputedStyle(document.querySelector('.MuiDialog-paper')!);
+    const closeButton = (): CSSStyleDeclaration =>
+        getComputedStyle(document.querySelector('button[aria-label="close"]')!);
+
+    it('keeps title, list and slider out of the four corners', () => {
+        mountIn(CORNERS_96_0);
+
+        expect(paper().borderRadius).toBe('96px 0px');
+        // Equal on every side, the computed shorthand carries one value.
+        expect(paper().padding.split(' ')).toHaveLength(1);
+        expect(parseFloat(paper().padding)).toBeCloseTo(25.19, 2);
+    });
+
+    it('keeps the close button out of its corner: its own 8 px offsets act from the inset', () => {
+        mountIn(CORNERS_96_0);
+
+        expect(parseFloat(closeButton().top)).toBeCloseTo(33.19, 2);
+        expect(parseFloat(closeButton().right)).toBeCloseTo(33.19, 2);
+    });
+
+    it('draws as before without Theme-Ecken', () => {
+        mountIn({});
+
+        expect(paper().padding).toBe('');
+        expect(closeButton().top).toBe('8px');
+        expect(closeButton().right).toBe('8px');
     });
 });

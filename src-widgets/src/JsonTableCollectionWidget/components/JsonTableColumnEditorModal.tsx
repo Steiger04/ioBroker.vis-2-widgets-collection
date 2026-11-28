@@ -35,6 +35,7 @@ import ColumnList from './ColumnList';
 import ColumnDetailEditor from './ColumnDetailEditor';
 import { tableCapabilities } from '../capabilities';
 import { depthWarningText, readJsonTable } from '../columns';
+import { cornerInsetPadding, surfaceCornerInset } from '../../lib/theme/cornerInset';
 import { translate } from '../../lib/translate';
 import type { ColumnConfigEntry } from '../types';
 import type { CellColorInheritance } from '../utils/cellColors';
@@ -257,10 +258,12 @@ function JsonTableColumnEditorModal({
                 aria-labelledby={dialogTitleId}
                 slotProps={{
                     paper: {
-                        sx: {
+                        sx: theme => ({
                             height: '80vh',
                             maxHeight: '900px',
-                        },
+                            // Title bar and editor keep out of the Theme-Ecken (ADR-0125 no. 6).
+                            padding: cornerInsetPadding(surfaceCornerInset(theme)),
+                        }),
                     },
                 }}
             >

@@ -14,10 +14,11 @@
  * collection CSS variables (own prefix, no `color-scheme`) → `createThemeCached`.
  */
 
+import { paperClasses } from '@mui/material/Paper';
 import { deepmerge } from '@mui/utils';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 
-import { CORNER_GEOMETRY_KEY, type CornerGeometry } from './cornerInset';
+import { CORNER_GEOMETRY_KEY, cornerInset, cornerInsetPadding, type CornerGeometry } from './cornerInset';
 import { createThemeCached } from './createThemeCache';
 import { withDerivedSecondary, withPrimaryAsText } from './derivePalette';
 import type { CornerRadii, UserTheme } from './themeTypes';
@@ -293,17 +294,29 @@ export function resolveCollectionTheme(
     // With the corners goes their geometry for the Eckeneinzug (ADR-0125): the vis-2 radius is the
     // single radius that applies without Theme-Ecken — the host's through the Host-Theme-Grenze
     // (ADR-0078) unless the theme sets its own —, read before the top-left corner replaces it.
+    // Menus, popovers and option lists (every Menu and the Select list render a Popover paper) keep
+    // the Eckeneinzug as the paper's padding (ADR-0125 no. 6) — only where the paper is `rounded`,
+    // the same condition the corners themselves hang on: a square one (or one that paints nothing
+    // and is made square by its caller) keeps neither. Dialogs are left to their own hulls: a
+    // theme-wide dialog padding would reach the Mini-Dialog, which insets inside its hull.
     const corners = getNestedValue<CornerRadii>(merged, 'corners');
     const radiusCss = buildCornerRadiusCss(corners);
-    const withCorners =
-        corners && radiusCss
-            ? deepmerge(merged, {
-                  shape: { borderRadius: corners.topLeft ?? DEFAULT_CORNER_RADIUS },
-                  components: {
-                      MuiPaper: { styleOverrides: { rounded: { borderRadius: radiusCss } } },
-                  },
-                  [CORNER_GEOMETRY_KEY]: { corners, baseRadius: radiusWithoutCorners(merged) } satisfies CornerGeometry,
-              })
-            : merged;
+    const geometry: CornerGeometry | undefined =
+        corners && radiusCss ? { corners, baseRadius: radiusWithoutCorners(merged) } : undefined;
+    const popoverPadding = geometry && cornerInsetPadding(cornerInset(geometry, { paints: true, square: false }));
+    const withCorners = geometry
+        ? deepmerge(merged, {
+              shape: { borderRadius: geometry.corners.topLeft ?? DEFAULT_CORNER_RADIUS },
+              components: {
+                  MuiPaper: { styleOverrides: { rounded: { borderRadius: radiusCss } } },
+                  ...(popoverPadding && {
+                      MuiPopover: {
+                          styleOverrides: { paper: { [`&.${paperClasses.rounded}`]: { padding: popoverPadding } } },
+                      },
+                  }),
+              },
+              [CORNER_GEOMETRY_KEY]: geometry,
+          })
+        : merged;
     return createThemeCached(withCollectionCssVariables(withCorners));
 }
