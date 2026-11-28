@@ -93,15 +93,17 @@ export const valveIdField = (m: number): RxWidgetInfoAttributesField => ({
 export const valveCountOf = (data: WidgetData): number => countUnder(data, VALVE_LIST.counter, VALVE_LIST.max);
 
 /**
- * The valve list of one widget as a comparable text: count and ids — what an add or a remove of a
- * valve depends on (a patch goes into every selected widget).
+ * The valve list of one widget as a comparable text: count and every key of every valve (id,
+ * object, zone reference) — what an add or a remove of a valve writes (a patch goes into every
+ * selected widget).
  *
  * @param data - The widget data.
  * @returns The text.
  */
 export const valveListSignature = (data: WidgetData): string => {
     const count = valveCountOf(data);
-    return JSON.stringify(Array.from({ length: count }, (_, i) => data[valveKeys(i + 1).field] ?? ''));
+    const keys = Array.from({ length: count }, (_, i) => allValveKeys(i + 1)).flat();
+    return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
 };
 
 /**
