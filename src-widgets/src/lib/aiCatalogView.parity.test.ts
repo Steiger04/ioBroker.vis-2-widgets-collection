@@ -38,6 +38,7 @@ import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
 import { roomOverviewLeastBox } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
+import { FLOOR_HEATING_LEAST_HEIGHT } from '../HeatingFloorCollectionWidget/floorHeatingSizes';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -93,6 +94,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     ThemeConfigWizard: 'ThemeWizardButton',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
     HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
+    HeatingFloorCollectionWidget: 'HeatingFloorCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -273,8 +275,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(16);
-        expect(PLACEABLE_WIDGETS).toHaveLength(15);
+        expect(PLACEABLE_TYPES).toHaveLength(17);
+        expect(PLACEABLE_WIDGETS).toHaveLength(16);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -825,7 +827,10 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
  * heating stage adds them to en.json ticket by ticket and syncs the other languages once). Each
  * stays checked in en.json; the first check below keeps the list honest.
  */
-const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = ['HeatingRoomOverviewCollectionWidget'];
+const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = [
+    'HeatingRoomOverviewCollectionWidget',
+    'HeatingFloorCollectionWidget',
+];
 
 /**
  * The types a language file is checked for: en.json carries every type's texts.
@@ -1008,6 +1013,10 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         // The rule reads the box inside the Inhaltsabstand: its standard at the standard 8 px, on both sides.
         px: roomOverviewLeastBox('voll', 3).height + 2 * CONTENT_INSET.standard * 8,
         reason: 'starts in its Voll stage with the six entries of its design in three columns (ADR-0122 Nachtrag 2026-11-28): their least height without scrolling (the whole content at the least Maßstab) inside the standard Inhaltsabstand',
+    },
+    HeatingFloorCollectionWidget: {
+        px: FLOOR_HEATING_LEAST_HEIGHT + 2 * CONTENT_INSET.standard * 8,
+        reason: 'the fixed layout at its design measures: the Kartenkopf (its symbol row), a circuit bar at its least track with value and label, one row of zone buttons and the detail bar with ±, with the gaps between, inside the standard Inhaltsabstand',
     },
 };
 

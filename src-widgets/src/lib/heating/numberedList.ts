@@ -1,0 +1,169 @@
+/**
+ * A counted list of numbered entries in the widget data and its edits as vis-2 patches (ADR-0121
+ * with its Nachtrag 2026-11-28: renumbering, cloning).
+ *
+ * @module lib/heating/numberedList
+ * @remarks
+ * Entry n stores its keys with its number (`soll3`, `soll3Object`, `bezeichnung3`), counted by one
+ * counter. The list knows nothing of a type: it is parameterised by the counter, the limit, the
+ * keys of entry n and, optionally, the keys elsewhere that hold an entry number and must follow it
+ * (the zone reference `ventil{m}Zone` of the valves).
+ *
+ * Every edit is exactly one patch (`null` deletes a key, a missing key keeps its value — the vis-2
+ * custom-field contract): the positions whose entry changes get every key of their new entry, a
+ * key the new entry lacks as a deletion; positions behind the new end lose every key; references
+ * follow their entry, and a reference to a removed entry is deleted.
+ */
+import optionalNumber from '../helper/optionalNumber';
+
+import type { WidgetData } from '@iobroker/types-vis-2';
+
+/** Keys elsewhere in the data that hold an entry number (a valve's zone). */
+export interface NumberedReferences {
+    /** The counter of the referring list. */
+    readonly counter: string;
+    /** The key of reference m (1-based) that holds an entry number. */
+    readonly keyOf: (m: number) => string;
+}
+
+/** A counted list of numbered entries. */
+export interface NumberedList {
+    /** The counter. */
+    readonly counter: string;
+    /** The most entries the list holds. */
+    readonly max: number;
+    /** Every stored key of entry n (1-based), in the same order for every n. */
+    readonly keysOf: (n: number) => readonly string[];
+    /** The references that follow an entry's number. */
+    readonly references?: NumberedReferences;
+}
+
+/** One edit of the list. */
+export type NumberedListEdit =
+    | { readonly kind: 'add' }
+    | { readonly kind: 'remove'; readonly entry: number }
+    | { readonly kind: 'move'; readonly entry: number; readonly to: number }
+    | { readonly kind: 'clone'; readonly entry: number };
+
+/** A count stored under `counter`, as a whole number within 0…max. */
+const countUnder = (data: WidgetData, counter: string, max: number): number =>
+    Math.min(max, Math.max(0, Math.trunc(optionalNumber(data[counter]) ?? 0)));
+
+/**
+ * The number of entries a widget stores: the counter, within 0…max.
+ *
+ * @param list - The list.
+ * @param data - The widget data.
+ * @returns The counted entries.
+ */
+export const numberedListCountOf = (list: NumberedList, data: WidgetData): number =>
+    countUnder(data, list.counter, list.max);
+
+/** The entries 1…count as old numbers, in order. */
+const identity = (count: number): (number | undefined)[] => Array.from({ length: count }, (_, i) => i + 1);
+
+/**
+ * The new order of an edit: per new position the old entry it holds (`undefined`: a new, empty
+ * entry); `null` when the edit is refused.
+ */
+const orderAfter = (edit: NumberedListEdit, count: number, max: number): (number | undefined)[] | null => {
+    const order = identity(count);
+    const exists = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= count;
+    switch (edit.kind) {
+        case 'add':
+            return count < max ? [...order, undefined] : null;
+        case 'remove':
+            return exists(edit.entry) ? order.filter(n => n !== edit.entry) : null;
+        case 'clone':
+            if (!exists(edit.entry) || count >= max) {
+                return null;
+            }
+            order.splice(edit.entry, 0, edit.entry);
+            return order;
+        case 'move':
+            if (!exists(edit.entry) || !exists(edit.to) || edit.to === edit.entry) {
+                return null;
+            }
+            order.splice(edit.entry - 1, 1);
+            order.splice(edit.to - 1, 0, edit.entry);
+            return order;
+    }
+};
+
+/**
+ * The patch of one edit of the list.
+ *
+ * @param list - The list.
+ * @param data - The widget data; read only.
+ * @param edit - The edit.
+ * @returns The vis-2 patch (`null` deletes a key); `null` when the edit is refused (an entry that
+ *   does not exist, a move beyond the list, an add or clone at the limit).
+ */
+export const numberedListPatch = (list: NumberedList, data: WidgetData, edit: NumberedListEdit): WidgetData | null => {
+    const count = numberedListCountOf(list, data);
+    const order = orderAfter(edit, count, list.max);
+    if (!order) {
+        return null;
+    }
+    const patch: WidgetData = { [list.counter]: order.length };
+    order.forEach((old, index) => {
+        const position = index + 1;
+        if (old === position) {
+            return;
+        }
+        const target = list.keysOf(position);
+        const source = old === undefined ? undefined : list.keysOf(old);
+        target.forEach((key, i) => {
+            patch[key] = source ? (data[source[i]] ?? null) : null;
+        });
+    });
+    for (let position = order.length + 1; position <= count; position++) {
+        for (const key of list.keysOf(position)) {
+            patch[key] = null;
+        }
+    }
+    const { references } = list;
+    if (references) {
+        // The first place of an old entry is its own: a clone's copy holds no reference.
+        const numberOf = (old: number): number | undefined => {
+            const index = order.indexOf(old);
+            return index < 0 ? undefined : index + 1;
+        };
+        const referring = countUnder(data, references.counter, Number.MAX_SAFE_INTEGER);
+        for (let m = 1; m <= referring; m++) {
+            const key = references.keyOf(m);
+            const old = optionalNumber(data[key]);
+            if (old === undefined || !Number.isInteger(old) || old < 1 || old > count) {
+                continue;
+            }
+            const next = numberOf(old);
+            if (next !== old) {
+                patch[key] = next ?? null;
+            }
+        }
+    }
+    return patch;
+};
+
+/**
+ * The entry selected after an edit.
+ *
+ * @param list - The list.
+ * @param edit - The edit.
+ * @param patch - Its patch (its counter is the new count).
+ * @returns Add: the new last entry; clone: the copy; remove: the following entry, after the last
+ *   one the previous (`0` without entries); move: the moved entry at its new place.
+ */
+export const numberedListSelectionAfter = (list: NumberedList, edit: NumberedListEdit, patch: WidgetData): number => {
+    const count = numberedListCountOf(list, patch);
+    switch (edit.kind) {
+        case 'add':
+            return count;
+        case 'clone':
+            return edit.entry + 1;
+        case 'remove':
+            return Math.min(edit.entry, count);
+        case 'move':
+            return edit.to;
+    }
+};

@@ -785,6 +785,13 @@ export type HeatingRoomOverviewCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for the Fußbodenheizung (heating family).
+ */
+export type HeatingFloorCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHeatingFloorCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -815,7 +822,8 @@ export type AllCollectionContextProps =
     | InputCollectionContextProps
     | EchartsCollectionContextProps
     | HeatingThermostatCollectionContextProps
-    | HeatingRoomOverviewCollectionContextProps;
+    | HeatingRoomOverviewCollectionContextProps
+    | HeatingFloorCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

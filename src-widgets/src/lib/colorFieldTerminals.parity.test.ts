@@ -83,6 +83,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     ThemeConfigWizard: 'ThemeWizardButton',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
     HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
+    HeatingFloorCollectionWidget: 'HeatingFloorCollection',
 };
 for (const name of widgets) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));

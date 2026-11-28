@@ -178,7 +178,8 @@
         "bundlerType": "module",
         "components": [
           "HeatingThermostatCollectionWidget",
-          "HeatingRoomOverviewCollectionWidget"
+          "HeatingRoomOverviewCollectionWidget",
+          "HeatingFloorCollectionWidget"
         ]
       }
     },

@@ -18,6 +18,7 @@ import CheckboxCollection from '../../CheckboxCollectionWidget/CheckboxCollectio
 import DialogCollection from '../../DialogCollectionWidget/DialogCollection';
 import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
 import GaugeCollection from '../../GaugeCollectionWidget/GaugeCollection';
+import HeatingFloorCollection from '../../HeatingFloorCollectionWidget/HeatingFloorCollection';
 import HeatingRoomOverviewCollection from '../../HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
 import HeatingThermostatCollection from '../../HeatingThermostatCollectionWidget/HeatingThermostatCollection';
 import InputCollection from '../../InputCollectionWidget/InputCollection';
@@ -190,6 +191,29 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
         data: {
             ...CHROME,
             eintragAnzahl: 1,
+            soll1: SETPOINT_OID,
+            soll1Object: {
+                _id: SETPOINT_OID,
+                name: SETPOINT_OID,
+                type: 'number',
+                unit: '°C',
+                write: true,
+                onlyDisplay: false,
+                minValue: 4.5,
+                maxValue: 30.5,
+            },
+        },
+        values: { [`${SETPOINT_OID}.val`]: 21.5 },
+    },
+    HeatingFloorCollectionWidget: {
+        body: HeatingFloorCollection,
+        // One zone (its numbered main Bedeutung `soll1` with the object its pick stores, counted by
+        // `eintragAnzahl`) and one circuit without a valve id, so the type shows its content.
+        data: {
+            ...CHROME,
+            eintragAnzahl: 1,
+            ventilAnzahl: 1,
+            ventil1Zone: 1,
             soll1: SETPOINT_OID,
             soll1Object: {
                 _id: SETPOINT_OID,

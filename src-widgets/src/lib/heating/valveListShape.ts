@@ -7,6 +7,8 @@
  * The keys of one valve are named only here ({@link valveKeys}), its zone reference
  * `ventil{m}Zone` included: the house types store which list entry a valve belongs to (ADR-0121
  * Nachtrag 2026-11-27). The key is read from stage 1 on; a field for it arrives in stage 2.
+ * A circuit of the Fußbodenheizung also carries its label `ventil{m}Bezeichnung`
+ * ({@link circuitLabelKey}, ADR-0121 Nachtrag 2026-11-28; empty reads „Kreis m“).
  */
 import { createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
@@ -34,6 +36,14 @@ export const valveKeys = (m: number): ValveKeys => {
     const field = `${VALVE_LIST.field}${m}`;
     return { field, object: `${field}Object`, zone: `${field}Zone` };
 };
+
+/**
+ * The stored label of circuit `m` (Fußbodenheizung only).
+ *
+ * @param m - The valve number (1-based): the circuit number.
+ * @returns `ventil{m}Bezeichnung`.
+ */
+export const circuitLabelKey = (m: number): string => `${valveKeys(m).field}Bezeichnung`;
 
 /** Every stored key of valve `m`: what moves with it and what goes with its number. */
 const allValveKeys = (m: number): string[] => Object.values(valveKeys(m));

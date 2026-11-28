@@ -27,7 +27,8 @@
  *   ADR-0121 Nachtrag 2026-11-27).
  * - **Valves:** without an entry number every bound valve counts (single-room types); with entry
  *   `n` only the valves whose zone reference (`ventil{m}Zone`) is `n` — a valve without one belongs
- *   to no entry.
+ *   to no entry. Each valve on its own reads through {@link readValves} — a floor distributor's
+ *   circuits, in circuit order.
  */
 import isOidReadOnly from '../helper/isOidReadOnly';
 import optionalNumber from '../helper/optionalNumber';
@@ -233,25 +234,49 @@ function readMeaning(data: WidgetData, values: StateValues, field: MeaningField,
     };
 }
 
-/** The mean of the zone's bound valves that have reported a number. */
-function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): number | null | undefined {
-    const levels: number[] = [];
-    let bound = 0;
-    for (let m = 1; m <= valveCountOf(data); m++) {
+/** What one valve of the flat list says right now. */
+export interface ValveReading {
+    /** The valve number (1-based): the circuit number of a floor distributor. */
+    readonly m: number;
+    /** Whether and what its data point has reported; `unbound` without a valve id. */
+    readonly state: MeaningState;
+    /** Its zone reference (`ventil{m}Zone`): the entry number it belongs to; none without one. */
+    readonly zone: number | undefined;
+    /** The reported level, where it is a finite number. */
+    readonly level: number | undefined;
+}
+
+/**
+ * Reads every valve of the flat list, in valve order — bound or not.
+ *
+ * @param data - The widget data.
+ * @param values - The host's values map.
+ * @returns One reading per counted valve.
+ */
+export function readValves(data: WidgetData, values: StateValues): ValveReading[] {
+    return Array.from({ length: valveCountOf(data) }, (_, index) => {
+        const m = index + 1;
         const keys = valveKeys(m);
         const id = boundIdOf(data, keys.field);
-        if (id === undefined || (entry !== undefined && optionalNumber(data[keys.zone]) !== entry)) {
-            continue;
-        }
-        bound++;
-        const state = readDataPoint(values, id);
-        if (state.kind === 'reported' && isFiniteNumber(state.value)) {
-            levels.push(state.value);
-        }
-    }
-    if (bound === 0) {
+        const state: MeaningState = id === undefined ? { kind: 'unbound' } : readDataPoint(values, id);
+        return {
+            m,
+            state,
+            zone: optionalNumber(data[keys.zone]),
+            level: state.kind === 'reported' && isFiniteNumber(state.value) ? state.value : undefined,
+        };
+    });
+}
+
+/** The mean of the zone's bound valves that have reported a number. */
+function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): number | null | undefined {
+    const bound = readValves(data, values).filter(
+        valve => valve.state.kind !== 'unbound' && (entry === undefined || valve.zone === entry),
+    );
+    if (bound.length === 0) {
         return undefined;
     }
+    const levels = bound.flatMap(({ level }) => (level === undefined ? [] : [level]));
     return levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : null;
 }
 

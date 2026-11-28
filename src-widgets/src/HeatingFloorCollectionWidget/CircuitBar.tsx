@@ -1,0 +1,129 @@
+/**
+ * One circuit of the Fußbodenheizung as a bar (spec „Fußbodenheizung (Typ)“ → Voll).
+ *
+ * @module HeatingFloorCollectionWidget/CircuitBar
+ * @remarks
+ * Value in % above, the track, „Kreis N“ or the circuit's Bezeichnung below. A belegt circuit that
+ * reported fills its track from below by its level; one that has not reported shows „–“ over an
+ * empty track (never 0 %); nicht belegt draws a dashed track with „–“, a circuit without valve id
+ * „–“ over a plain track. Outside the selected zone the bar is dimmed. Only shown, never written.
+ *
+ * Colour (ADR-0124 Nachtrag 2026-11-28): the fill of an open circuit in the tone heizt (its opaque
+ * sign colour — the tinted surface would not stand out from the track), the value as Werttext (the
+ * widget's text colour), track, dashed outline and label in the Neutralstufe.
+ */
+import { Box, Typography, useTheme } from '@mui/material';
+import type { ReactElement } from 'react';
+
+import { useReducedMotion } from '../lib/heating/motion';
+import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
+import { neutralColors, toneColors } from '../lib/heating/tones';
+import type { Circuit } from './floorCircuits';
+import type { FloorHeatingSizes } from './floorHeatingSizes';
+
+/** Props of {@link CircuitBar}. */
+export interface CircuitBarProps {
+    readonly circuit: Circuit;
+    /** Outside the selected zone: drawn dimmed. */
+    readonly dimmed: boolean;
+    /** The host language. */
+    readonly lang: string;
+    /** The sizes of the layout. */
+    readonly sizes: FloorHeatingSizes;
+}
+
+/**
+ * One circuit's bar.
+ *
+ * @param props - Component props, see {@link CircuitBarProps}.
+ * @param props.circuit - The circuit.
+ * @param props.dimmed - Whether it lies outside the selected zone.
+ * @param props.lang - The host language.
+ * @param props.sizes - The sizes of the layout.
+ * @returns The bar.
+ */
+export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarProps): ReactElement {
+    const theme = useTheme();
+    const quiet = neutralColors(theme);
+    const reducedMotion = useReducedMotion();
+    const { design } = sizes;
+    const { state, level } = circuit;
+    const reported = state === 'open' || state === 'closed';
+    const filled = reported || state === 'noValue';
+
+    return (
+        <Box
+            data-heating-circuit={circuit.m}
+            data-state={state}
+            data-heating-circuit-dimmed={dimmed ? '' : undefined}
+            sx={{
+                flex: '1 1 0',
+                minWidth: 0,
+                maxWidth: design.barWidth,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'stretch',
+                gap: design.barTextGapUnits,
+                opacity: dimmed ? design.dimmedOpacity : 1,
+                transition: reducedMotion ? 'none' : 'opacity 0.3s',
+            }}
+        >
+            <Typography
+                component="span"
+                data-heating-circuit-value=""
+                sx={{
+                    fontSize: design.barValue,
+                    lineHeight: `${design.barValueLine}px`,
+                    fontWeight: 600,
+                    textAlign: 'center',
+                    whiteSpace: 'nowrap',
+                }}
+            >
+                {reported && level !== undefined ? formatReading(level, 'percent', lang) : NO_VALUE}
+            </Typography>
+            <Box
+                data-heating-circuit-track=""
+                sx={{
+                    position: 'relative',
+                    flex: 1,
+                    minHeight: design.barTrack,
+                    boxSizing: 'border-box',
+                    overflow: 'hidden',
+                    border: 1,
+                    borderStyle: state === 'unassigned' ? 'dashed' : 'solid',
+                    borderColor: quiet.line,
+                    borderRadius: `${design.barRadius}px`,
+                    ...(state === 'unassigned' ? {} : { bgcolor: quiet.surface }),
+                }}
+            >
+                {filled ? (
+                    <Box
+                        data-heating-circuit-fill=""
+                        style={{ height: `${reported ? Math.min(100, Math.max(0, level ?? 0)) : 0}%` }}
+                        sx={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            bgcolor: toneColors(theme, 'heizt').text,
+                            transition: reducedMotion ? 'none' : 'height 0.3s',
+                        }}
+                    />
+                ) : null}
+            </Box>
+            <Typography
+                component="span"
+                data-heating-circuit-label=""
+                noWrap
+                sx={{
+                    fontSize: design.barLabel,
+                    lineHeight: `${design.barLabelLine}px`,
+                    textAlign: 'center',
+                    color: quiet.label,
+                }}
+            >
+                {circuit.label}
+            </Typography>
+        </Box>
+    );
+}

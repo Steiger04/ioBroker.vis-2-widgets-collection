@@ -19,6 +19,7 @@ import type { EchartsFieldsRxData } from './echarts-fields';
 import type { ThemeOrderFieldsRxData } from './theme-order-fields';
 import type { HeatingThermostatFieldsRxData } from './heating-thermostat-fields';
 import type { HeatingRoomOverviewFieldsRxData } from './heating-room-overview-fields';
+import type { HeatingFloorFieldsRxData } from './heating-floor-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -142,6 +143,9 @@ export interface FieldDefinitions {
 
     /** Raumübersicht field types (numbered list entries, widget values) */
     heatingRoomOverview: HeatingRoomOverviewFieldsRxData;
+
+    /** Fußbodenheizung field types (numbered zones, circuits, widget values) */
+    heatingFloor: HeatingFloorFieldsRxData;
 }
 
 /**

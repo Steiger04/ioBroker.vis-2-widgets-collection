@@ -17,12 +17,12 @@ import type { ReactElement } from 'react';
 import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { useReducedMotion } from '../lib/heating/motion';
-import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
+import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
-import { DIMMED_OPACITY, readingText } from './EntryCard';
+import { DIMMED_OPACITY } from './EntryCard';
 import { ACTUAL_LINE, type RoomOverviewSizes } from './roomOverviewStages';
 
 /** Props of {@link CompactEntryCard}. */

@@ -321,6 +321,7 @@ const FRAME_SETTING_CASES: readonly FrameSettingCase[] = [
             'GaugeCollectionWidget',
             'HeatingThermostatCollectionWidget',
             'HeatingRoomOverviewCollectionWidget',
+            'HeatingFloorCollectionWidget',
         ],
     },
     { key: 'noFooter', standard: false, preset: true, own: false, draft: false, shown: f => !f.footer },
