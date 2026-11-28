@@ -35,15 +35,23 @@ import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
-import { vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
+import { THERMOSTAT_START_SIZE, vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
 import { entryListOf } from './heating/entryListShape';
 import { meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, valveKeys } from './heating/valveListShape';
-import { roomOverviewLeastBox } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
-import { FLOOR_HEATING_START_SHAPE, floorHeatingLeastBox } from '../HeatingFloorCollectionWidget/floorHeatingStages';
+import {
+    ROOM_OVERVIEW_START_SIZE,
+    roomOverviewLeastBox,
+} from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
+import {
+    FLOOR_HEATING_START_SHAPE,
+    FLOOR_HEATING_START_SIZE,
+    floorHeatingLeastBox,
+} from '../HeatingFloorCollectionWidget/floorHeatingStages';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
+import type { MeasuredBox } from './heating/stageRule';
 import { ROLE_TABLE } from './heating/roleTable';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
 import { THEME_PRESETS } from './theme/presets';
@@ -934,6 +942,52 @@ describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
         });
     },
 );
+
+/** The heating types (the second `common.visWidgets` entry). */
+type HeatingType = Extract<WidgetName, (typeof heatingWidgets)[number]>;
+
+/** The start size of each heating type, as its start-size constant states it. */
+const START_SIZES: Readonly<Record<HeatingType, MeasuredBox>> = {
+    HeatingThermostatCollectionWidget: THERMOSTAT_START_SIZE,
+    HeatingRoomOverviewCollectionWidget: ROOM_OVERVIEW_START_SIZE,
+    HeatingFloorCollectionWidget: FLOOR_HEATING_START_SIZE,
+};
+
+/** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
+const START_SIZE_PHRASE = /start size of (\d+) × (\d+) px/g;
+
+/** The start sizes a guide names, in the order it names them. */
+const startSizesIn = (guide: string): MeasuredBox[] =>
+    [...guide.matchAll(START_SIZE_PHRASE)].map(match => ({ width: Number(match[1]), height: Number(match[2]) }));
+
+describe('the start size in the KI-Leitfaden of every heating type (ADR-0122 Nachtrag 2026-11-29)', () => {
+    it('covers every heating type', () => {
+        expect(Object.keys(START_SIZES).sort()).toEqual([...heatingWidgets].sort());
+    });
+
+    describe.each(Object.keys(START_SIZES) as HeatingType[])('%s', name => {
+        const guide = (): string => guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+
+        it('names its start size once, width × height in px as its constant states it', () => {
+            expect(startSizesIn(guide())).toEqual([START_SIZES[name]]);
+        });
+
+        it('turns red when the text and the constant part: a drifted text, a drifted constant', () => {
+            const size = START_SIZES[name];
+            const drifted = guide().replace(`${size.width} × ${size.height}`, `${size.width + 8} × ${size.height}`);
+
+            expect(drifted).not.toBe(guide());
+            expect(startSizesIn(drifted)).not.toEqual([size]);
+            expect(startSizesIn(guide())).not.toEqual([{ ...size, height: size.height + 8 }]);
+        });
+
+        it('starts at that size where the assistant inserts it without a size of its own', () => {
+            const { width, height } = START_SIZES[name];
+
+            expect(infos.get(name)!.visDefaultStyle).toMatchObject({ width: `${width}px`, height: `${height}px` });
+        });
+    });
+});
 
 describe('Every language file: what the assistant and the palette read in each interface language', () => {
     describe.each(LANGUAGE_FILES)('%s', file => {

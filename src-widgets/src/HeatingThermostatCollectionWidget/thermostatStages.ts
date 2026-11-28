@@ -51,6 +51,13 @@ import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../l
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /**
+ * The start size of a placed Raumthermostat (ADR-0122 Nr. 9 and its Nachtrag 2026-11-27): in the
+ * standard frame and inside the standard Inhaltsabstand it starts in Voll/Groß. Its style and its
+ * KI-Leitfaden name it (Nachtrag 2026-11-29, pinned by test).
+ */
+export const THERMOSTAT_START_SIZE: MeasuredBox = { width: 440, height: 700 };
+
+/**
  * The drawn sizes the set-point's fit counts with (measured in the browser at the design's 48 px):
  * „21,0 °C“ is 161 px wide (≈ 3.35 px per px of font; 3.6 keeps a reserve for wider digits, °F and
  * other theme fonts), its line 1.2 × the font. The tile's set-point is 32 px — the hull's head row
