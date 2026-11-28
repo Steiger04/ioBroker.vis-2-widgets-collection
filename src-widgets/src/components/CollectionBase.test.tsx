@@ -767,6 +767,25 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         expectBox(442, 82, [18.95, 18.95, 18.95, 18.95]);
     });
 
+    it('with CSS variables on (Theme Studio), the padding still counts towards the inset', async () => {
+        // The theme answers `var(--vis2c-spacing)` for the padding; its 8 px still lie between the
+        // Rahmenfläche and the contents: 26.95 − 8 = 18.95 per side, as without CSS variables.
+        await mountInsetFrame(
+            { noCard: true, baseElevation: 0, frameBackground: '#336699', noHeader: true },
+            { ...CORNERS_96_0, cssVariables: true },
+            { hostAllowsCard: false },
+        );
+
+        expectBox(442, 82, [18.95, 18.95, 18.95, 18.95]);
+    });
+
+    it('with CSS variables on, a widget’s own padding still counts towards the inset', async () => {
+        // Own padding 1 = 8 px: 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82, as without CSS variables.
+        await mountInsetFrame({}, { ...CORNERS_96_0, cssVariables: true }, { frameSx: { p: 1 } });
+
+        expectBox(442, 82, [INSET_96, INSET_96, INSET_96, INSET_96]);
+    });
+
     it('a widget’s own padding on the Inhaltsfläche counts towards the inset: the larger, not the sum', async () => {
         // Own padding 1 = 8 px (Slider) is already outside the measured box: 26.95 − 8 = 18.95 more
         // per side; 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82. The contents sit 26.95 px in, not 34.95.

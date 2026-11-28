@@ -36,6 +36,7 @@ import {
     type CornerGeometry,
     type Sides,
 } from '../lib/theme/cornerInset';
+import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import { isPlainObject } from '../lib/theme/themeUtils';
 import type { BaseFieldsRxData } from '../types/field-definitions/base-fields';
 
@@ -195,8 +196,8 @@ export default function useFrameCornerInset(input: FrameCornerInsetInput): Frame
     // spacing the contents keep.
     const own = isPlainObject(ownSx) ? ownSx : undefined;
     const ownBackground: unknown = own && 'background' in own ? own.background : contentPaint.background;
-    const ownPaddingPx = parseFloat(theme.spacing(Number(own?.p ?? own?.padding ?? 0) || 0)) || 0;
-    const basePaddingPx = parseFloat(theme.spacing(optionalNumber(settings.basePadding) ?? 0)) || 0;
+    const ownPaddingPx = themeSpacingPx(theme, Number(own?.p ?? own?.padding ?? 0) || 0);
+    const basePaddingPx = themeSpacingPx(theme, optionalNumber(settings.basePadding) ?? 0);
     const halfPaddingPx = basePaddingPx / 2;
 
     // Whether each surface paints anything — it matters only where Theme-Ecken inset: an invisible
