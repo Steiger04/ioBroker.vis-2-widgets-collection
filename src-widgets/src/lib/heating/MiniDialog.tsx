@@ -25,7 +25,14 @@ import { createContext, useMemo, useState, type ReactElement, type ReactNode } f
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
 import useElementDimensions from '../../hooks/useElementDimensions';
-import { cornerGeometryOf, cornerInset, linePlace, sideBySide, type SurfaceShape } from '../theme/cornerInset';
+import {
+    PAINTED_ROUNDED_SURFACE,
+    cornerGeometryOf,
+    cornerInset,
+    linePlace,
+    sideBySide,
+    type SurfaceShape,
+} from '../theme/cornerInset';
 import { translate } from '../translate';
 import { useReducedMotion } from './motion';
 import { measuredBoxOf, type MeasuredBox } from './stageRule';
@@ -110,7 +117,7 @@ export default function MiniDialog({
     // area lies below the title line: only its sides and bottom meet the paper's edge.
     const geometry = cornerGeometryOf(theme);
     // The paper paints (colour and shadow) and keeps its four Theme-Ecken (ADR-0125 no. 6).
-    const surface: SurfaceShape = { paints: true, square: false, size: paperSize };
+    const surface: SurfaceShape = { ...PAINTED_ROUNDED_SURFACE, size: paperSize };
     const areaInset = cornerInset(geometry, surface, inset);
     const areaSpacing = areaInset.total;
     // The title line is a line across the paper, as the frame's header is (ADR-0125 review addendum

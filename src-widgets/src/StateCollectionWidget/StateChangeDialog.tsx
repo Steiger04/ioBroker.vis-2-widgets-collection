@@ -45,7 +45,13 @@ import { solidOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
-import { cornerGeometryOf, cornerInset, insetPadding, type Sides, type SurfaceShape } from '../lib/theme/cornerInset';
+import {
+    PAINTED_ROUNDED_SURFACE,
+    cornerGeometryOf,
+    cornerInset,
+    insetPadding,
+    type Sides,
+} from '../lib/theme/cornerInset';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import type { SliderRange } from './stateTrigger';
 
@@ -76,9 +82,6 @@ export interface StateChangeDialogProps {
     /** Range bounds and step (default 1); omit to render the state list without a slider. */
     slider?: SliderRange;
 }
-
-/** The dialog window: a rounded surface that paints. */
-const WINDOW_SHAPE: SurfaceShape = { paints: true, square: false };
 
 /**
  * What the dialog's parts keep from the window's edge — their `sx` and the window's held spacing
@@ -219,7 +222,7 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                         // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6); what
                         // the parts keep counts towards it.
                         padding: insetPadding(
-                            cornerInset(cornerGeometryOf(theme), WINDOW_SHAPE, partsHeld(theme)).beyond,
+                            cornerInset(cornerGeometryOf(theme), PAINTED_ROUNDED_SURFACE, partsHeld(theme)).beyond,
                         ),
                     }),
                 },
@@ -236,7 +239,7 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                 sx={theme => {
                     // Out of the flow, it keeps the inset of its corner on both axes, like the frame's
                     // corner icon (ADR-0125 no. 5); its own offsets act from there.
-                    const inset = cornerInset(cornerGeometryOf(theme), WINDOW_SHAPE).corners.topRight;
+                    const inset = cornerInset(cornerGeometryOf(theme), PAINTED_ROUNDED_SURFACE).corners.topRight;
                     return {
                         position: 'absolute',
                         right: 8 + inset,

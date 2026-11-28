@@ -81,6 +81,12 @@ export interface SurfaceShape {
     readonly size?: { readonly width: number; readonly height: number };
 }
 
+/**
+ * A surface that paints and keeps its Theme-Ecken — a menu, popover or dialog window; add its
+ * `size` where known.
+ */
+export const PAINTED_ROUNDED_SURFACE: SurfaceShape = { paints: true, square: false };
+
 /** The total spacing per side and what it keeps beyond the spacing already held. */
 export interface HeldInset {
     /** Per side the larger of the inset and the held spacing — never the sum (px). */

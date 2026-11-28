@@ -19,7 +19,14 @@ import { paperClasses } from '@mui/material/Paper';
 import { deepmerge } from '@mui/utils';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 
-import { CORNER_GEOMETRY_KEY, cornerInset, insetPadding, type CornerGeometry, type Sides } from './cornerInset';
+import {
+    CORNER_GEOMETRY_KEY,
+    PAINTED_ROUNDED_SURFACE,
+    cornerInset,
+    insetPadding,
+    type CornerGeometry,
+    type Sides,
+} from './cornerInset';
 import { createThemeCached } from './createThemeCache';
 import { withDerivedSecondary, withPrimaryAsText } from './derivePalette';
 import type { CornerRadii, UserTheme } from './themeTypes';
@@ -310,13 +317,12 @@ export function resolveCollectionTheme(
     const radiusCss = buildCornerRadiusCss(corners);
     const geometry: CornerGeometry | undefined =
         corners && radiusCss ? { corners, baseRadius: radiusWithoutCorners(merged) } : undefined;
-    const popoverPadding = geometry && insetPadding(cornerInset(geometry, { paints: true, square: false }).total);
+    const popoverPadding = geometry && insetPadding(cornerInset(geometry, PAINTED_ROUNDED_SURFACE).total);
     // A Menu's list keeps MUI's own spacing above and below its entries: it counts towards the
     // inset, the larger of the two applies, never the sum (a menu that drops it, as the Select
     // list does, takes the full inset itself).
     const menuPadding =
-        geometry &&
-        (insetPadding(cornerInset(geometry, { paints: true, square: false }, MENU_LIST_HELD).beyond) ?? '0px');
+        geometry && (insetPadding(cornerInset(geometry, PAINTED_ROUNDED_SURFACE, MENU_LIST_HELD).beyond) ?? '0px');
     const withCorners = geometry
         ? deepmerge(merged, {
               shape: { borderRadius: geometry.corners.topLeft ?? DEFAULT_CORNER_RADIUS },

@@ -26,6 +26,7 @@
  */
 
 import {
+    PAINTED_ROUNDED_SURFACE,
     cornerInset,
     insetPadding,
     linePlace,
@@ -140,7 +141,7 @@ function surfacePaints(paint: SurfacePaint): boolean {
  * browser draws it, above the vis-2 radius. False without Theme-Ecken.
  */
 function wouldInset(geometry: CornerGeometry | undefined, size: Size | undefined): boolean {
-    return insetPadding(cornerInset(geometry, { paints: true, square: false, size }).total) !== undefined;
+    return insetPadding(cornerInset(geometry, { ...PAINTED_ROUNDED_SURFACE, size }).total) !== undefined;
 }
 
 /**
