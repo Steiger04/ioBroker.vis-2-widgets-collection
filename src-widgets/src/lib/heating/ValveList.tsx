@@ -10,11 +10,11 @@
  * not mounted (see `components/StateEditor/StateDetailField`), in a component keyed by the valve's
  * name.
  *
- * The buttons copy vis-2's group-head buttons (24 × 24 small `IconButton` with a tooltip, as the
- * Zustandseditor's toolbar). One patch goes into every selected widget, so add and remove are
- * locked while the selected widgets hold different valve lists; an InfoBox says why.
+ * The buttons are vis-2's group-head buttons (`lib/heating/panelParts`). One patch goes into
+ * every selected widget, so add and remove are locked while the selected widgets hold different
+ * valve lists; an InfoBox says why.
  */
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import type React from 'react';
@@ -24,13 +24,10 @@ import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import { translate } from '../translate';
 import { VALVE_LIST } from './meaningCatalog';
+import { EditorSlot, ListButton } from './panelParts';
 import { addValvePatch, removeValvePatch, valveCountOf, valveIdField, valveKeys } from './valveListShape';
 
-import type { Vis2Editor, Vis2EditorProps } from '../../components/StateEditor/StateDetailField';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
-
-/** vis-2's group-head button box (`styles.groupButton`). */
-const GROUP_BUTTON_SIZE = { width: 24, height: 24 } as const;
 
 /** Props of {@link ValveList}: what vis-2 hands the custom field. */
 export type ValveListProps = {
@@ -41,62 +38,6 @@ export type ValveListProps = {
     /** The vis-2 editor context. */
     props: RxWidgetInfoCustomComponentProperties;
 };
-
-/**
- * Calls vis-2's Editor (called, not mounted).
- *
- * @param props The Editor and what it renders.
- * @param props.Editor vis-2's Editor of the current render.
- * @returns The vis-2 field element.
- */
-function EditorSlot({ Editor, ...editorProps }: Vis2EditorProps & { Editor: Vis2Editor }): React.ReactNode {
-    return Editor(editorProps);
-}
-
-/**
- * One button as vis-2 draws a group-head button.
- *
- * @param props The button props.
- * @param props.label The translated tooltip and accessible name.
- * @param props.disabled The action is locked.
- * @param props.onClick Runs the action.
- * @param props.children The icon.
- * @returns The button with its tooltip; the span keeps the tooltip on a disabled button.
- */
-function ListButton({
-    label,
-    disabled,
-    onClick,
-    children,
-}: {
-    label: string;
-    disabled: boolean;
-    onClick: () => void;
-    children: React.ReactNode;
-}): React.JSX.Element {
-    return (
-        <Tooltip
-            title={label}
-            describeChild
-            slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
-        >
-            <Box
-                component="span"
-                sx={{ display: 'inline-flex' }}
-            >
-                <IconButton
-                    aria-label={label}
-                    size="small"
-                    sx={GROUP_BUTTON_SIZE}
-                    disabled={disabled}
-                    onClick={onClick}
-                >
-                    {children}
-                </IconButton>
-            </Box>
-        </Tooltip>
-    );
-}
 
 /** The valve list of one widget as a comparable text: count and ids. */
 const valveListSignature = (data: WidgetData): string => {

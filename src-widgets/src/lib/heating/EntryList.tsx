@@ -1,0 +1,186 @@
+/**
+ * The value cell of a house type's entry list (`eintragAnzahl`): the edits as group-head buttons,
+ * then every entry as one selectable row (ADR-0121 Nachtrag 2026-11-28, the Zustandseditor
+ * pattern of ADR-0104).
+ *
+ * @module lib/heating/EntryList
+ * @remarks
+ * - **Edits:** add, clone, remove, up, down — each exactly one patch of the numbered list
+ *   (`lib/heating/numberedList`), computed from the first selected widget; the selection follows
+ *   the edit. vis-2 turns the patch into one history step.
+ * - **Selection:** a click or ↑/↓ on the focused list changes only the shared selection
+ *   (`lib/heating/entrySelection`) — no `onDataChange`, so vis-2 does not recalculate; the detail
+ *   fields below follow. Every edit hands the focus back to the list: vis-2 deletes the selected
+ *   widget on Delete while the focus is on `<body>`, where a button the edit disables drops it.
+ * - **Multi-selection:** one patch goes into every selected widget, so every edit is locked while
+ *   the selected widgets hold different lists; an InfoBox says why.
+ *
+ * Editor chrome: the vis-2 host theme and its type size (`StateEditorSurface`).
+ */
+import { Box } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import MoveDownIcon from '@mui/icons-material/ArrowDownward';
+import MoveUpIcon from '@mui/icons-material/ArrowUpward';
+import CloneIcon from '@mui/icons-material/ContentCopy';
+import DeleteIcon from '@mui/icons-material/Delete';
+import { useLayoutEffect, useRef } from 'react';
+import type React from 'react';
+
+import { InfoBox } from '../../components/controls';
+import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
+import { translate } from '../translate';
+import { headerKeys } from './meaningCatalog';
+import { numberedListPatch, numberedListSelectionAfter } from './numberedList';
+import { ListButton } from './panelParts';
+import { useEntryList } from './useEntryList';
+
+import type { NumberedListEdit } from './numberedList';
+import type { EntryListFieldProps } from './useEntryList';
+import type { WidgetData } from '@iobroker/types-vis-2';
+
+/** The list shows this many rows and scrolls beyond. */
+const VISIBLE_ROWS = 8;
+
+/**
+ * The name of an entry as the list shows it: its Bezeichnung, else the unnamed label with its
+ * number.
+ */
+const entryName = (data: WidgetData, entry: number, unnamedLabel: string): string => {
+    const name = data[headerKeys(entry).name];
+    return typeof name === 'string' && name ? name : translate(unnamedLabel, String(entry));
+};
+
+/**
+ * Renders the entry list.
+ *
+ * @param fieldProps - See {@link EntryListFieldProps}.
+ * @returns The buttons, the entries and, under different lists, the InfoBox.
+ */
+function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
+    const { spec, onDataChange, props } = fieldProps;
+    const { first, count, selected, select, differs } = useEntryList(fieldProps);
+    const listRef = useRef<HTMLDivElement>(null);
+    // Keeps the selected entry in view (an added entry is the last one); rows are one row height.
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        if (!list || selected < 1) {
+            return;
+        }
+        const top = (selected - 1) * STATE_EDITOR_ROW_HEIGHT;
+        const bottom = top + STATE_EDITOR_ROW_HEIGHT;
+        if (top < list.scrollTop) {
+            list.scrollTop = top;
+        } else if (bottom > list.scrollTop + list.clientHeight) {
+            list.scrollTop = bottom - list.clientHeight;
+        }
+    }, [selected, count]);
+
+    /** Whether an edit is offered: lists agree and the edit has a patch. */
+    const patchOf = (edit: NumberedListEdit): WidgetData | null =>
+        differs ? null : numberedListPatch(spec.list, first, edit);
+    const run = (edit: NumberedListEdit): void => {
+        const patch = patchOf(edit);
+        if (!patch) {
+            return;
+        }
+        onDataChange(patch);
+        select(numberedListSelectionAfter(spec.list, edit, patch));
+        listRef.current?.focus();
+    };
+    const onKeyDown = (event: React.KeyboardEvent): void => {
+        const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+        if (step && selected + step >= 1 && selected + step <= count) {
+            event.preventDefault();
+            select(selected + step);
+        }
+    };
+    const buttons: [string, NumberedListEdit, React.ReactNode][] = [
+        ['heating_eintrag_hinzufuegen', { kind: 'add' }, <AddIcon key="add" />],
+        ['heating_eintrag_klonen', { kind: 'clone', entry: selected }, <CloneIcon key="clone" />],
+        ['heating_eintrag_entfernen', { kind: 'remove', entry: selected }, <DeleteIcon key="remove" />],
+        ['heating_eintrag_hoch', { kind: 'move', entry: selected, to: selected - 1 }, <MoveUpIcon key="up" />],
+        ['heating_eintrag_runter', { kind: 'move', entry: selected, to: selected + 1 }, <MoveDownIcon key="down" />],
+    ];
+
+    return (
+        <StateEditorSurface props={props}>
+            <Box data-entry-list>
+                <Box sx={{ display: 'flex' }}>
+                    {buttons.map(([label, edit, icon]) => (
+                        <ListButton
+                            key={label}
+                            label={translate(label)}
+                            disabled={!patchOf(edit)}
+                            onClick={() => run(edit)}
+                        >
+                            {icon}
+                        </ListButton>
+                    ))}
+                </Box>
+                {count > 0 && (
+                    <Box
+                        ref={listRef}
+                        role="listbox"
+                        aria-label={translate('heating_eintraege')}
+                        aria-activedescendant={selected > 0 ? `heating-entry-${selected}` : undefined}
+                        tabIndex={0}
+                        onKeyDown={onKeyDown}
+                        sx={{
+                            maxHeight: VISIBLE_ROWS * STATE_EDITOR_ROW_HEIGHT,
+                            overflowY: 'auto',
+                            border: 1,
+                            borderColor: 'divider',
+                            borderRadius: 1,
+                            outline: 'none',
+                            '&:focus-visible': { borderColor: 'primary.main' },
+                        }}
+                    >
+                        {Array.from({ length: count }, (_, i) => {
+                            const entry = i + 1;
+                            const isSelected = entry === selected;
+                            return (
+                                <Box
+                                    key={entry}
+                                    id={`heating-entry-${entry}`}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    data-entry={entry}
+                                    onClick={() => select(entry)}
+                                    sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: '24px minmax(0, 1fr)',
+                                        alignItems: 'center',
+                                        columnGap: 0.75,
+                                        height: STATE_EDITOR_ROW_HEIGHT,
+                                        pr: 0.5,
+                                        cursor: 'pointer',
+                                        borderLeft: 2,
+                                        borderLeftColor: isSelected ? 'primary.main' : 'transparent',
+                                        bgcolor: isSelected ? 'action.selected' : undefined,
+                                        '&:hover': { bgcolor: isSelected ? 'action.selected' : 'action.hover' },
+                                    }}
+                                >
+                                    <Box
+                                        component="span"
+                                        sx={{ textAlign: 'right', color: 'text.secondary' }}
+                                    >
+                                        {entry}
+                                    </Box>
+                                    <Box
+                                        component="span"
+                                        sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                    >
+                                        {entryName(first, entry, spec.unnamedLabel)}
+                                    </Box>
+                                </Box>
+                            );
+                        })}
+                    </Box>
+                )}
+                {differs && <InfoBox text={translate('heating_eintraege_verschieden')} />}
+            </Box>
+        </StateEditorSurface>
+    );
+}
+
+export default EntryList;

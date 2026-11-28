@@ -12,16 +12,16 @@
  * has not reported, and the colour rule of the cards.
  */
 import { act, type ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
-import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
 import { createTestRoot } from '../lib/testing/testRoots';
+import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
@@ -60,7 +60,40 @@ vi.hoisted(() => {
     };
 });
 
-installInertResizeObserver();
+/** The box the ResizeObserver fake reports for an entry dialog's content area; none by default. */
+let dialogBox: MeasuredBox | undefined;
+
+const nativeResizeObserver = globalThis.ResizeObserver;
+
+/**
+ * Reports {@link dialogBox} for a dialog's content area and nothing for anything else — inert for
+ * the frame, whose Content-Box the tests inject (happy-dom lays nothing out).
+ */
+class DialogBoxObserver {
+    readonly #callback: ResizeObserverCallback;
+
+    constructor(callback: ResizeObserverCallback) {
+        this.#callback = callback;
+    }
+
+    observe(element: Element): void {
+        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
+            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
+        }
+    }
+
+    // eslint-disable-next-line class-methods-use-this -- nothing to stop
+    unobserve(): void {}
+
+    // eslint-disable-next-line class-methods-use-this -- nothing to stop
+    disconnect(): void {}
+}
+
+globalThis.ResizeObserver = DialogBoxObserver;
+
+afterAll(() => {
+    globalThis.ResizeObserver = nativeResizeObserver;
+});
 
 /** Where the test devices live in these tests. */
 const PREFIX = 'hz.';
@@ -101,6 +134,7 @@ type WidgetInstance = {
 const unmounts: (() => void)[] = [];
 
 afterEach(() => {
+    dialogBox = undefined;
     unmounts.splice(0).forEach(unmount => unmount());
     socket.setState.mockClear();
     socket.setObject.mockClear();
@@ -532,5 +566,122 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         expect(css(getComputedStyle(card(container, 2)!.querySelector('[data-heating-line]')!).color)).toBe(
             css(toneColors(theme, 'hinweis').text),
         );
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the entry dialog (ADR-0122 Nr. 10)', () => {
+    /** The Raumthermostat's Voll design size inside the dialog's Inhaltsabstand: Groß with pills. */
+    const GROSS_BOX = { width: 388, height: 684 };
+
+    /** Entry 2 with its operating mode; Komfort at entry 2's set-point (19 °C), so its pill lights. */
+    const dialogEntries = (): Record<string, unknown> => threeEntries({ betriebsart2: P.betriebsart, komfort: 19 });
+
+    /** The open dialogs (portalled into the document body), lowest first. */
+    const dialogs = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')];
+
+    /** The tap surface of entry `n`: one button over its card. */
+    const surfaceOf = (container: HTMLElement, n: number): HTMLButtonElement | null =>
+        card(container, n)?.querySelector<HTMLButtonElement>('[data-heating-entry-open]') ?? null;
+
+    it("opens entry 2's Raumthermostat on a tap on card 2: set-point, pills and operating mode from the `…2` fields", async () => {
+        dialogBox = GROSS_BOX;
+        const container = await mount(dialogEntries(), threeValues({ [P.betriebsart]: 1 }));
+
+        await press(surfaceOf(container, 2));
+
+        expect(dialogs()).toHaveLength(1);
+        const [dialog] = dialogs();
+        expect(dialog.getAttribute('aria-label')).toBe('Office');
+        expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('Office');
+        expect(dialog.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.0 °C');
+        expect(
+            [...dialog.querySelectorAll('[data-heating-slot="pills"] [data-heating-pill][aria-pressed="true"]')].map(
+                element => element.getAttribute('data-heating-pill'),
+            ),
+        ).toEqual(['komfort']);
+        expect(dialog.querySelector('[data-heating-slot="hint"] [data-heating-hint]')?.textContent).toBe(
+            'heating_hinweis_manuell',
+        );
+    });
+
+    it('writes the set-point on a tap on ± and opens no dialog — also not on a locked ±', async () => {
+        dialogBox = GROSS_BOX;
+        const container = await mount(dialogEntries(), threeValues());
+
+        await press(stepOf(container, 2, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[P.soll, 19.5]]);
+        expect(dialogs()).toHaveLength(0);
+        // ± are buttons of their own beside the card's surface, never inside it.
+        expect(surfaceOf(container, 2)!.contains(stepOf(container, 2, 'up'))).toBe(false);
+
+        const locked = await mount(dialogEntries(), { ...threeValues(), [`${P.soll}.q`]: 0x20 });
+        const step = stepOf(locked, 2, 'down')!;
+        expect(step.disabled).toBe(true);
+        // A disabled ± lets the tap through to what lies under it: its raised holder, not the surface.
+        await press(step.parentElement);
+        expect(dialogs()).toHaveLength(0);
+    });
+
+    it('is a native button named by the Bezeichnung: focusable, Enter and Space by the platform', async () => {
+        const container = await mount(dialogEntries(), threeValues());
+        const surface = surfaceOf(container, 2)!;
+
+        expect(surface.tagName).toBe('BUTTON');
+        expect(surface.getAttribute('type')).toBe('button');
+        expect(surface.getAttribute('aria-label')).toBe('Office');
+        expect(surface.getAttribute('aria-haspopup')).toBe('dialog');
+        act(() => surface.focus());
+        expect(document.activeElement).toBe(surface);
+        expect(surfaceOf(container, 1)!.getAttribute('aria-label')).toBe('Bath');
+    });
+
+    it('names a card without a Bezeichnung by its number', async () => {
+        const container = await mount(threeEntries({ bezeichnung2: '' }), threeValues());
+
+        expect(surfaceOf(container, 2)!.getAttribute('aria-label')).toBe('heating_heizzone(2)');
+    });
+
+    it('closes on Escape and returns the focus to the card', async () => {
+        dialogBox = GROSS_BOX;
+        const container = await mount(dialogEntries(), threeValues());
+        const surface = surfaceOf(container, 2)!;
+        act(() => surface.focus());
+        await press(surface);
+        expect(surface.getAttribute('aria-expanded')).toBe('true');
+        expect(document.activeElement).not.toBe(surface);
+
+        await act(() => {
+            dialogs()[0].dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            return Promise.resolve();
+        });
+        // The dialog's exit transition.
+        await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+
+        expect(dialogs()).toHaveLength(0);
+        expect(document.activeElement).toBe(surface);
+        expect(surface.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('writes `soll2` on ± in the dialog of entry 2, not `soll`', async () => {
+        dialogBox = GROSS_BOX;
+        const container = await mount({ ...dialogEntries(), soll: N.soll }, threeValues());
+        await press(surfaceOf(container, 2));
+
+        await press(dialogs()[0].querySelector<HTMLElement>('[data-heating-step="up"]'));
+        await debounced();
+
+        expect(writes()).toEqual([[P.soll, 19.5]]);
+    });
+
+    it("keeps the Raumübersicht's Inhaltsabstand around the content", async () => {
+        dialogBox = GROSS_BOX;
+        const container = await mount({ ...dialogEntries(), inhaltsabstand: 2 }, threeValues());
+        await press(surfaceOf(container, 2));
+        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+
+        expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
     });
 });

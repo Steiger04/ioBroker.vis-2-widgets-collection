@@ -7,8 +7,8 @@
  * @remarks
  * - Unnumbered `bezeichnung` and `unterzeile` name the widget itself in its Kartenkopf; a zone's
  *   name is `bezeichnung{n}`.
- * - The zones come from the entry list (`lib/heating/entryListFields`): the counter `eintragAnzahl`
- *   and the hidden base fields of the room-thermostat subset.
+ * - The zones come from the list editor (`lib/heating/entryListFields`): the list `eintragAnzahl`,
+ *   the detail of the selected zone and the hidden base fields of the room-thermostat subset.
  * - The circuits are the flat valve list `ventil{m}` with `ventil{m}Object`, their zone
  *   `ventil{m}Zone` and their label `ventil{m}Bezeichnung` (empty reads „Kreis m“), counted by
  *   `ventilAnzahl`; the hidden base field `ventil` makes the host subscribe them. For now the

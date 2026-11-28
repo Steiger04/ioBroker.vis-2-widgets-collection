@@ -11,6 +11,9 @@
  * entry's `soll{n}` (`lib/heating/setpointSteps`), locked while it has not reported. An unreachable
  * device draws its values dimmed and stays operable.
  *
+ * A tap on the card, or Enter and Space on it, opens the entry in the entry dialog
+ * (`lib/heating/EntrySurface`, ADR-0122 Nr. 10); ± stand above that surface and open nothing.
+ *
  * Colour (ADR-0124 Nachtrag 2026-11-28): ± in the Bedienakzent, names and values as Werttext (the
  * widget's text colour), labels and the card's border in the Neutralstufe; no state colour on the
  * border, no dots. The card is no Collection surface: its corners follow the rule of the pills.
@@ -19,6 +22,7 @@ import WaterDropOutlined from '@mui/icons-material/WaterDropOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
+import EntrySurface, { Raised } from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
@@ -48,6 +52,10 @@ export interface EntryCardProps {
     lang: string;
     /** The sizes of the raster. */
     sizes: RoomOverviewSizes;
+    /** Whether the entry's dialog is open. */
+    open: boolean;
+    /** Opens the entry's dialog; the focus returns to `opener` on closing. */
+    onOpen: (opener: HTMLElement) => void;
 }
 
 /**
@@ -60,9 +68,20 @@ export interface EntryCardProps {
  * @param props.status - The entry's status.
  * @param props.lang - The host language.
  * @param props.sizes - The sizes of the raster.
+ * @param props.open - Whether the entry's dialog is open.
+ * @param props.onOpen - Opens the entry's dialog.
  * @returns The card.
  */
-export default function EntryCard({ entry, name, zone, status, lang, sizes }: EntryCardProps): ReactElement {
+export default function EntryCard({
+    entry,
+    name,
+    zone,
+    status,
+    lang,
+    sizes,
+    open,
+    onOpen,
+}: EntryCardProps): ReactElement {
     const theme = useTheme();
     const quiet = neutralColors(theme);
     const reducedMotion = useReducedMotion();
@@ -77,13 +96,15 @@ export default function EntryCard({ entry, name, zone, status, lang, sizes }: En
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
-            <StepButton
-                direction={direction}
-                size={design.step}
-                iconSize={design.stepIcon}
-                disabled={steps[direction].locked}
-                onClick={() => step(direction)}
-            />
+            <Raised>
+                <StepButton
+                    direction={direction}
+                    size={design.step}
+                    iconSize={design.stepIcon}
+                    disabled={steps[direction].locked}
+                    onClick={() => step(direction)}
+                />
+            </Raised>
         ) : null;
 
     // An unreachable device draws its values dimmed and stays operable (no pointer or focus change).
@@ -106,6 +127,7 @@ export default function EntryCard({ entry, name, zone, status, lang, sizes }: En
         <Box
             data-heating-entry={entry}
             sx={{
+                position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: design.cardGapUnits,
@@ -196,6 +218,11 @@ export default function EntryCard({ entry, name, zone, status, lang, sizes }: En
                     {stepButton('up')}
                 </Box>,
             )}
+            <EntrySurface
+                name={name}
+                open={open}
+                onOpen={onOpen}
+            />
         </Box>
     );
 }
