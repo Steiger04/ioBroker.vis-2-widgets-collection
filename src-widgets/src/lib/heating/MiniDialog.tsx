@@ -38,9 +38,6 @@ const TITLE_HEIGHT = 56;
 /** The title line's own spacing above and at the right of the close button, in px (the design's). */
 const TITLE_SPACING = { top: 6, right: 8 } as const;
 
-/** The dialog's paper: it paints (colour and shadow) and keeps its four Theme-Ecken (ADR-0125 no. 6). */
-const DIALOG_SURFACE: SurfaceShape = { paints: true, square: false };
-
 /** How far the title text stands in from the content area's edge, in px (the design's). */
 const TITLE_INDENT = 12;
 
@@ -99,18 +96,23 @@ export default function MiniDialog({
     // here, not through the frame's seam: an injected frame box stands for the widget, not the dialog.
     const { width, height } = useElementDimensions(area);
     const box = useMemo<ContentBox>(() => ({ width, height }), [width, height]);
+    // The paper's size: on a small screen the browser scales its corners down to fit, the inset follows.
+    const [paper, setPaper] = useState<HTMLElement | null>(null);
+    const paperSize = measuredBoxOf(useElementDimensions(paper));
 
     // The hull keeps title line and content out of its Theme-Ecken by the Eckeneinzug — the same rule
     // and source as the frame; the spacing each keeps already counts towards it, never the sum. The
     // area lies below the title line: only its sides and bottom meet the paper's edge.
     const geometry = cornerGeometryOf(theme);
-    const titleSpacing = cornerInset(geometry, DIALOG_SURFACE, {
+    // The paper paints (colour and shadow) and keeps its four Theme-Ecken (ADR-0125 no. 6).
+    const surface: SurfaceShape = { paints: true, square: false, size: paperSize };
+    const titleSpacing = cornerInset(geometry, surface, {
         top: TITLE_SPACING.top,
         right: TITLE_SPACING.right,
         bottom: 0,
         left: inset + TITLE_INDENT,
     });
-    const areaSpacing = cornerInset(geometry, DIALOG_SURFACE, inset);
+    const areaSpacing = cornerInset(geometry, surface, inset);
 
     return (
         <Dialog
@@ -121,6 +123,7 @@ export default function MiniDialog({
             transitionDuration={reducedMotion ? 0 : undefined}
             slotProps={{
                 paper: {
+                    ref: setPaper,
                     'aria-label': label,
                     // The title line names the type; the Bezeichnung labels the dialog (ADR-0123 Nr. 6).
                     'aria-labelledby': undefined,

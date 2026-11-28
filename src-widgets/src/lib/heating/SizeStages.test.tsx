@@ -37,9 +37,12 @@ import type { MeasuredBox, SizeStage } from './stageRule';
 /** The box the ResizeObserver fake reports for the Mini-Dialog's content area; `undefined` reports nothing. */
 let dialogBox: MeasuredBox | undefined;
 
+/** The size the ResizeObserver fake reports for the Mini-Dialog's paper; `undefined` reports nothing. */
+let dialogPaper: MeasuredBox | undefined;
+
 const nativeResizeObserver = globalThis.ResizeObserver;
 
-/** Reports {@link dialogBox} for the dialog's content area, nothing for anything else. */
+/** Reports {@link dialogBox} for the dialog's content area, {@link dialogPaper} for its paper, nothing else. */
 class DialogBoxObserver {
     readonly #callback: ResizeObserverCallback;
 
@@ -50,6 +53,9 @@ class DialogBoxObserver {
     observe(element: Element): void {
         if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
             this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
+        }
+        if (dialogPaper && element.getAttribute('role') === 'dialog') {
+            this.#callback([{ contentRect: dialogPaper } as unknown as ResizeObserverEntry], this);
         }
     }
 
@@ -608,6 +614,7 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
 
     afterEach(async () => {
         dialogBox = undefined;
+        dialogPaper = undefined;
         clearDraftTheme();
         await nextFrame();
     });
@@ -681,5 +688,15 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         expectSides(sides(title), [INSET_96, 8, 0, 28]);
         expect(parseFloat(getComputedStyle(title).height)).toBeCloseTo(76.95, 1);
         expectSides(sides(area), [0, 16, 16, INSET_96]);
+    });
+
+    it('a small Mini-Dialog counts the corners as the browser scales them down to fit its paper', async () => {
+        await withCorners({ corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } });
+        // A 200 × 150 paper scales its 96 px corners by 150 / 192: 75 px drawn, inset 0.2929 · (75 − 4) ≈ 20.8.
+        dialogPaper = { width: 200, height: 150 };
+        const { title, area } = openDialog(0);
+
+        expectSides(sides(title), [20.8, 20.8, 0, 20.8]);
+        expectSides(sides(area), [0, 20.8, 20.8, 20.8]);
     });
 });
