@@ -621,6 +621,49 @@ describe('list editor — the valves in the detail of an entry', () => {
         expect(valveRows(container)).toEqual(['ventil2']);
     });
 
+    describe('the focus stays in the list editor when a valve is removed', () => {
+        /** The remove buttons of the entry's valves, in order. */
+        const removeButtons = (container: HTMLElement): HTMLButtonElement[] => [
+            ...container.querySelectorAll<HTMLButtonElement>(
+                '[data-valve-list] button[aria-label="t:heating_ventil_entfernen"]',
+            ),
+        ];
+
+        it('on the following valve’s remove, else the previous one’s, else on „Ventil hinzufügen“', () => {
+            const container = mount(
+                { w1: { ...THREE, ventilAnzahl: 3, ventil3: 'valve.3', ventil3Zone: 2 } },
+                WITH_VALVES,
+            );
+            click(container.querySelector('[data-entry="2"]'));
+            click(button(container, 'heating_ventil_hinzufuegen'));
+            expect(valveRows(container)).toEqual(['ventil1', 'ventil3', 'ventil4']);
+
+            // The first of three: the following one, now in its place.
+            click(removeButtons(container)[0]);
+            expect(valveRows(container)).toEqual(['ventil2', 'ventil3']);
+            expect(document.activeElement).toBe(removeButtons(container)[0]);
+
+            // The last: the previous one.
+            click(removeButtons(container)[1]);
+            expect(valveRows(container)).toEqual(['ventil2']);
+            expect(document.activeElement).toBe(removeButtons(container)[0]);
+
+            // None left: the add.
+            click(removeButtons(container)[0]);
+            expect(valveRows(container)).toEqual([]);
+            expect(document.activeElement).toBe(button(container, 'heating_ventil_hinzufuegen'));
+        });
+
+        it('on the entry list when the last valve without a zone is removed', () => {
+            const container = mount({ w1: { ...THREE, ventil2Zone: 9 } }, WITH_VALVES);
+
+            click(container.querySelector('[data-unassigned-valves] button[aria-label="t:heating_ventil_entfernen"]'));
+
+            expect(container.querySelector('[data-unassigned-valves]')).toBeNull();
+            expect(document.activeElement).toBe(container.querySelector('[role="listbox"]'));
+        });
+    });
+
     it('locks the valves while the selected widgets hold different lists', () => {
         const container = mount({ w1: THREE, w2: { ...THREE, ventil2Zone: 1 } }, WITH_VALVES);
         click(container.querySelector('[data-entry="2"]'));

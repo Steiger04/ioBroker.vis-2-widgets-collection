@@ -253,6 +253,7 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
                         entries={count}
                         locked={differs}
                         onDataChange={onDataChange}
+                        onEmptied={() => listRef.current?.focus()}
                     />
                 )}
             </Box>

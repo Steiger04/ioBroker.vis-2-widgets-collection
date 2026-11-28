@@ -356,6 +356,14 @@ describe('circuit list — add, move and remove', () => {
         expect(button(container, 'heating_kreis_runter', 1)?.disabled).toBe(false);
     });
 
+    it('keeps the focus in the list editor when the last circuit is removed', () => {
+        const container = mount({ w1: THREE });
+
+        click(button(container, 'heating_kreis_entfernen', 3));
+
+        expect(container.querySelector('[data-circuit-list]')?.contains(document.activeElement)).toBe(true);
+    });
+
     it('removes a circuit: the later circuits move up with label and zone, in one patch', () => {
         const container = mount({ w1: THREE });
 

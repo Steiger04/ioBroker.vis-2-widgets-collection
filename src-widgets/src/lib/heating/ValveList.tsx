@@ -36,7 +36,7 @@ import MoveDownIcon from '@mui/icons-material/ArrowDownward';
 import MoveUpIcon from '@mui/icons-material/ArrowUpward';
 import DeleteIcon from '@mui/icons-material/Delete';
 import MultiPickIcon from '@mui/icons-material/PlaylistAdd';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 
 import { InfoBox } from '../../components/controls';
@@ -209,6 +209,26 @@ function ValveList({
     const pickRunning = useRef(false);
     const zones = circuits ? zoneNamesOf(first) : [];
     const editLocked = locked || differs;
+    const removeLabel = translate(circuits ? 'heating_kreis_entfernen' : 'heating_ventil_entfernen');
+    const addLabel = translate('heating_ventil_hinzufuegen');
+    /** The valve list's element (without circuits): a remove hands the focus to a button in it. */
+    const valveListRef = useRef<HTMLDivElement>(null);
+    /** The place in the shown valves of the one just removed, until the focus has moved. */
+    const removedAt = useRef<number | undefined>(undefined);
+    // After a remove the focus goes to the following valve's remove, else the previous one's, else
+    // to the add — a removed button would drop it to `<body>`, where vis-2 deletes the widget on Delete.
+    useLayoutEffect(() => {
+        const list = valveListRef.current;
+        const index = removedAt.current;
+        if (index === undefined || !list) {
+            return;
+        }
+        removedAt.current = undefined;
+        const buttons = [...list.querySelectorAll<HTMLButtonElement>('button')];
+        const removes = buttons.filter(button => button.getAttribute('aria-label') === removeLabel);
+        const add = buttons.find(button => button.getAttribute('aria-label') === addLabel);
+        (removes[Math.min(index, removes.length - 1)] ?? add)?.focus();
+    });
 
     /** The patch of a circuit-list edit; none while locked or refused. */
     const circuitPatch = (edit: NumberedListEdit): WidgetData | null =>
@@ -232,7 +252,6 @@ function ValveList({
         }
     };
 
-    const removeLabel = translate(circuits ? 'heating_kreis_entfernen' : 'heating_ventil_entfernen');
     const rows = shown.map(m => (
         <Box
             key={valveKeys(m).field}
@@ -279,11 +298,14 @@ function ValveList({
                 <ListButton
                     label={circuits ? translate('heating_kreis_entfernen', String(m)) : removeLabel}
                     disabled={editLocked}
-                    onClick={() =>
-                        circuits
-                            ? write(circuitPatch({ kind: 'remove', entry: m }))
-                            : onDataChange(removeValvePatch(first, m))
-                    }
+                    onClick={() => {
+                        if (circuits) {
+                            write(circuitPatch({ kind: 'remove', entry: m }));
+                        } else {
+                            removedAt.current = shown.indexOf(m);
+                            onDataChange(removeValvePatch(first, m));
+                        }
+                    }}
                 >
                     <DeleteIcon />
                 </ListButton>
@@ -315,10 +337,13 @@ function ValveList({
 
     if (!circuits) {
         return (
-            <Box data-valve-list>
+            <Box
+                data-valve-list
+                ref={valveListRef}
+            >
                 {rows}
                 <ListButton
-                    label={translate('heating_ventil_hinzufuegen')}
+                    label={addLabel}
                     disabled={editLocked || count >= VALVE_LIST.max}
                     onClick={() => onDataChange(addValvePatch(first, zone))}
                 >

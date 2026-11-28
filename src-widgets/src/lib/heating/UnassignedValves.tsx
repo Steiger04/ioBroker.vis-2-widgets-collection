@@ -12,6 +12,7 @@
  */
 import { Box } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { useLayoutEffect, useRef } from 'react';
 import type React from 'react';
 
 import { InfoBox } from '../../components/controls';
@@ -32,6 +33,8 @@ export interface UnassignedValvesProps {
     readonly locked: boolean;
     /** Writes one patch into every selected widget (`null` deletes a key). */
     readonly onDataChange: (patch: WidgetData) => void;
+    /** The last valve without a zone is removed: the block goes, the caller takes the focus. */
+    readonly onEmptied: () => void;
 }
 
 /**
@@ -42,6 +45,7 @@ export interface UnassignedValvesProps {
  * @param props.entries - The number of list entries.
  * @param props.locked - The entry lists differ.
  * @param props.onDataChange - Writes a patch.
+ * @param props.onEmptied - Takes the focus when the last valve is removed.
  * @returns The block; nothing while every valve has a zone.
  */
 export default function UnassignedValves({
@@ -49,9 +53,28 @@ export default function UnassignedValves({
     entries,
     locked,
     onDataChange,
+    onEmptied,
 }: UnassignedValvesProps): React.JSX.Element | null {
     const first = widgets[0];
     const valves = unassignedValvesOf(first, entries);
+    const blockRef = useRef<HTMLDivElement>(null);
+    /** The place of the valve just removed, until the focus has moved. */
+    const removedAt = useRef<number | undefined>(undefined);
+    // After a remove the focus goes to the following valve's remove, else the previous one's, else
+    // to the caller — a removed button would drop it to `<body>`.
+    useLayoutEffect(() => {
+        const index = removedAt.current;
+        if (index === undefined) {
+            return;
+        }
+        removedAt.current = undefined;
+        const removes = [...(blockRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+        if (removes.length) {
+            removes[Math.min(index, removes.length - 1)].focus();
+        } else {
+            onEmptied();
+        }
+    });
     if (!valves.length) {
         return null;
     }
@@ -59,10 +82,11 @@ export default function UnassignedValves({
     return (
         <Box
             data-unassigned-valves
+            ref={blockRef}
             sx={{ mt: 1 }}
         >
             <InfoBox text={translate('heating_ventile_ohne_zone')} />
-            {valves.map(m => {
+            {valves.map((m, index) => {
                 const id = first[valveKeys(m).field];
                 return (
                     <Box
@@ -85,7 +109,10 @@ export default function UnassignedValves({
                         <ListButton
                             label={translate('heating_ventil_entfernen')}
                             disabled={differs}
-                            onClick={() => onDataChange(removeValvePatch(first, m))}
+                            onClick={() => {
+                                removedAt.current = index;
+                                onDataChange(removeValvePatch(first, m));
+                            }}
                         >
                             <DeleteIcon />
                         </ListButton>
