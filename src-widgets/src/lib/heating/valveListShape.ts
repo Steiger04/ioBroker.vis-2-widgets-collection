@@ -14,6 +14,7 @@ import { createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
 import { VALVE_LIST } from './meaningCatalog';
 
+import type { NumberedList } from './numberedList';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
 /** The stored keys of one valve. */
@@ -47,6 +48,28 @@ export const circuitLabelKey = (m: number): string => `${valveKeys(m).field}Beze
 
 /** Every stored key of valve `m`: what moves with it and what goes with its number. */
 const allValveKeys = (m: number): string[] => Object.values(valveKeys(m));
+
+/**
+ * The circuits of the Fußbodenheizung as a numbered list: the valves with every key of theirs
+ * ({@link valveKeys}) plus the circuit's label ({@link circuitLabelKey}), so an add, a move and a
+ * remove carry the label and the zone along. Its order is the circuit number.
+ */
+export const CIRCUIT_LIST: NumberedList = {
+    counter: VALVE_LIST.counter,
+    max: VALVE_LIST.max,
+    keysOf: m => [...allValveKeys(m), circuitLabelKey(m)],
+};
+
+/**
+ * The patch that assigns circuit `m` to a zone.
+ *
+ * @param m - The circuit number (1-based).
+ * @param zone - The entry number of the zone; none: „nicht belegt“, the reference is deleted.
+ * @returns The vis-2 patch (`null` deletes a key).
+ */
+export const circuitZonePatch = (m: number, zone: number | undefined): WidgetData => ({
+    [valveKeys(m).zone]: zone ?? null,
+});
 
 /**
  * The id field of valve `m`: the shared pick under the numbered name, a Hilfs-ID with „real range
