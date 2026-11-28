@@ -44,7 +44,7 @@ import { useContext, useEffect, useRef, useState, type ReactElement, type ReactN
 
 import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
-import { cssLengthPx, themeSpacingPx } from '../theme/themeSpacing';
+import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
@@ -97,7 +97,7 @@ const headFontSize = (theme: Theme, factor: number): { fontSize?: string } => {
         return {};
     }
     const size = theme.typography.body2.fontSize;
-    const px = cssLengthPx(size, theme.typography.htmlFontSize ?? 16);
+    const px = cssLengthPx(size, rootFontPx(theme));
     return { fontSize: px === undefined ? `calc(${size} * ${factor})` : `${px * factor}px` };
 };
 
@@ -133,7 +133,7 @@ export function tileHullMeasures(theme: Theme): TileHullMeasures {
     if (cached) {
         return cached;
     }
-    const rootPx = theme.typography.htmlFontSize ?? 16;
+    const rootPx = rootFontPx(theme);
     const { fontSize, lineHeight } = theme.typography.body2;
     const fontPx = cssLengthPx(fontSize, rootPx);
     const linePx =
@@ -183,7 +183,7 @@ export function themeMeasures(theme: Theme): ThemeMeasures {
     if (cached) {
         return cached;
     }
-    const rootPx = theme.typography.htmlFontSize ?? 16;
+    const rootPx = rootFontPx(theme);
     const { fontSize, lineHeight } = theme.typography.body1;
     const standard = STANDARD_THEME_MEASURES;
     const measures: ThemeMeasures = {

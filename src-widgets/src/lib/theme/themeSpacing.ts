@@ -22,6 +22,17 @@ import type { Theme } from '@mui/material/styles';
 const STANDARD_SPACING_PX = 8;
 
 /**
+ * The px of one rem in the theme: its root font size (`typography.htmlFontSize`), else the browser's
+ * standard 16 px.
+ *
+ * @param theme - The theme.
+ * @returns The px of one rem.
+ */
+export function rootFontPx(theme: Theme): number {
+    return theme.typography.htmlFontSize ?? 16;
+}
+
+/**
  * A CSS length in px, if it reads as one: a number, `…px`, or `…rem` at the theme's root size.
  *
  * @param value - The CSS value.
@@ -79,7 +90,7 @@ function cssVarValueOf(theme: Theme, name: string): unknown {
  * @returns The px, or `undefined`.
  */
 function readSpacingPx(theme: Theme, units: number): number | undefined {
-    const rootPx = theme.typography.htmlFontSize ?? 16;
+    const rootPx = rootFontPx(theme);
     const value: unknown = theme.spacing(units);
     const match = typeof value === 'string' ? SPACING_EXPRESSION.exec(value) : null;
     if (!match) {
