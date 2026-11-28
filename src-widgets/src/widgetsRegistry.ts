@@ -39,7 +39,11 @@ export const collectionWidgets = [
 ] as const;
 
 // Modules exposed as vis-2 components of the heating set, same path convention.
-export const heatingWidgets = ['HeatingThermostatCollectionWidget', 'HeatingRoomOverviewCollectionWidget'] as const;
+export const heatingWidgets = [
+    'HeatingThermostatCollectionWidget',
+    'HeatingRoomOverviewCollectionWidget',
+    'HeatingFloorCollectionWidget',
+] as const;
 
 // Every module exposed as a vis-2 component: the collection set, then the heating set.
 export const widgets = [...collectionWidgets, ...heatingWidgets] as const;

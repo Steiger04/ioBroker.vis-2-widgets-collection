@@ -39,6 +39,7 @@ import { vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatSta
 import { CONTENT_INSET } from './heating/contentInset';
 import { KARTENKOPF_DESIGN } from './heating/partSizes';
 import { ROOM_OVERVIEW_DESIGN } from '../HeatingRoomOverviewCollectionWidget/roomOverviewSizes';
+import { FLOOR_HEATING_LEAST_HEIGHT } from '../HeatingFloorCollectionWidget/floorHeatingSizes';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -94,6 +95,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     ThemeConfigWizard: 'ThemeWizardButton',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
     HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
+    HeatingFloorCollectionWidget: 'HeatingFloorCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -274,8 +276,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(16);
-        expect(PLACEABLE_WIDGETS).toHaveLength(15);
+        expect(PLACEABLE_TYPES).toHaveLength(17);
+        expect(PLACEABLE_WIDGETS).toHaveLength(16);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -826,7 +828,10 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
  * heating stage adds them to en.json ticket by ticket and syncs the other languages once). Each
  * stays checked in en.json; the first check below keeps the list honest.
  */
-const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = ['HeatingRoomOverviewCollectionWidget'];
+const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = [
+    'HeatingRoomOverviewCollectionWidget',
+    'HeatingFloorCollectionWidget',
+];
 
 /**
  * The types a language file is checked for: en.json carries every type's texts.
@@ -1012,6 +1017,10 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
             ROOM_OVERVIEW_DESIGN.cardHeight +
             2 * CONTENT_INSET.standard * 8,
         reason: 'the fixed raster at its design measures: the Kartenkopf (its symbol row), one row of entry cards (the rest scrolls) and the gap between them, inside the standard Inhaltsabstand',
+    },
+    HeatingFloorCollectionWidget: {
+        px: FLOOR_HEATING_LEAST_HEIGHT + 2 * CONTENT_INSET.standard * 8,
+        reason: 'the fixed layout at its design measures: the Kartenkopf (its symbol row), a circuit bar at its least track with value and label, one row of zone buttons and the detail bar with ±, with the gaps between, inside the standard Inhaltsabstand',
     },
 };
 

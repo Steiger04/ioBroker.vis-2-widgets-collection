@@ -173,6 +173,15 @@ export interface WidgetFieldMappings {
     tplHeatingRoomOverviewCollectionWidget: ['base', 'common', 'commonObject', 'heatingRoomOverview'];
 
     /**
+     * Fußbodenheizung - the heating house type of a floor distributor's circuits and zones (ADR-0118,
+     * ADR-0121)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only, as with the Raumübersicht.
+     */
+    tplHeatingFloorCollectionWidget: ['base', 'common', 'commonObject', 'heatingFloor'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

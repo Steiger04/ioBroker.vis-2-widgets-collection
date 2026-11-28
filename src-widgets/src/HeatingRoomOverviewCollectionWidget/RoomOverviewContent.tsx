@@ -4,11 +4,11 @@
  *
  * @module HeatingRoomOverviewCollectionWidget/RoomOverviewContent
  * @remarks
- * - Entries n = 1 … `eintragAnzahl`, each read through its own Heizzonen-Lesung
- *   (`lib/heating/zoneReading`, bound to n) and the shared status rule (`lib/heating/zoneStatus`).
+ * - Entries n = 1 … `eintragAnzahl`, read by the house types' shared reading
+ *   (`lib/heating/houseEntries`: the Heizzonen-Lesung bound to n and the shared status rule).
  * - The Kartenkopf (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
- *   name; as second line the Unterzeile and the Zusammenfassung; the Meldungs-Chip
- *   (`roomOverviewSummary`); the fixed type symbol.
+ *   name; as second line the Unterzeile and the Zusammenfassung (`roomOverviewSummary`); the
+ *   Meldungs-Chip (`lib/heating/houseEntries`); the fixed type symbol.
  * - The entries as cards (`EntryCard`) in a fixed raster that scrolls; arrangements and Maßstab
  *   are not part of it yet.
  * - The entry dialog (`lib/heating/EntryDialog`, ADR-0122 Nr. 10): a tap on a card opens the
@@ -26,18 +26,16 @@ import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
+import { messageChip, readHouseEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import { entryCountOf } from '../lib/heating/meaningPick';
 import SizeStages from '../lib/heating/SizeStages';
-import { readZone } from '../lib/heating/zoneReading';
-import { zoneStatus } from '../lib/heating/zoneStatus';
 import type { SizeStage } from '../lib/heating/stageRule';
 import { translate } from '../lib/translate';
 import EntryDialog from '../lib/heating/EntryDialog';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
 import EntryCard from './EntryCard';
-import { messageChip, roomOverviewSummary, summaryText } from './roomOverviewSummary';
+import { roomOverviewSummary, summaryText } from './roomOverviewSummary';
 import { ROOM_OVERVIEW_FULL_SIZE, roomOverviewSizes } from './roomOverviewSizes';
 import type { HeatingRoomOverviewCollectionContextProps } from '../types';
 
@@ -76,17 +74,7 @@ export default function RoomOverviewContent(): ReactElement {
         setDialogEntry(entry);
     };
     const now = useClock(counting);
-    const entries = Array.from({ length: entryCountOf(data) }, (_, index) => {
-        const entry = index + 1;
-        const zone = readZone(data, values, entry);
-        const name = data[headerKeys(entry).name];
-        return {
-            entry,
-            name: typeof name === 'string' && name ? name : translate('heating_heizzone', String(entry)),
-            zone,
-            status: zoneStatus(zone, { now, lang }),
-        };
-    });
+    const entries = readHouseEntries(data, values, { now, lang });
     const anyCounting = entries.some(({ status }) => status.counting);
     if (anyCounting !== counting) {
         setCounting(anyCounting);
