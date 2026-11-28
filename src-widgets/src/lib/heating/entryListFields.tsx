@@ -1,36 +1,48 @@
 /**
- * The list entries of a house type in the attribute panel: the counter and the hidden base fields of
- * the numbered binding (ADR-0121 with its Nachtrag 2026-11-28).
+ * The list editor of a house type in the attribute panel: the entry list, the detail of the selected
+ * entry and the hidden base fields of the numbered binding (ADR-0121 with its Nachtrag 2026-11-28,
+ * the Zustandseditor pattern of ADR-0104).
  *
  * @module lib/heating/entryListFields
  * @remarks
  * Entry n stores the binding of a subset with its number before every suffix (`soll3`,
  * `soll3Object`, `betriebsart3Zuordnung`, `bezeichnung3`), counted by `eintragAnzahl`
- * (`ENTRY_LIST`). Two kinds of fields:
- * 1. the counter `eintragAnzahl`, a data-bearing custom field (whole number 0…99, default 0): for now
- *    it states the number of entries; the list editor takes its place;
- * 2. per Bedeutung of the subset its base field, declared once, hidden, as an id field: the host
+ * (`ENTRY_LIST`, shape in `lib/heating/entryListShape`). Three kinds of fields:
+ * 1. the counter `eintragAnzahl`, a data-bearing custom field (whole number 0…99, default 0): the
+ *    entry list with its edits (`lib/heating/EntryList`). The group must own a data key, so vis-2
+ *    renders its body (`hasValues`);
+ * 2. per data field of the binding building block a hull named `eintrag:<field>` — no data key, so
+ *    under a multi-selection vis-2 keeps it (its name is counted once per widget, see
+ *    `lib/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
+ *    (`lib/heating/EntryDetailField`); hidden without entries;
+ * 3. per Bedeutung of the subset its base field, declared once, hidden, as an id field: the host
  *    takes `soll1…soll99` for ids by its digit rule (name minus up to two trailing digits is a
  *    declared id field) and subscribes them. Only the assistant sees them (`describe_widget_type`
  *    lists hidden fields): their label tells it to leave them empty.
  *
- * A widget reads the numbered fields up to the counter through the Lese-Naht
- * (`numberedMeaningPickFields`), not through these declarations.
+ * The editor knows the subset as a parameter, not the type. A widget reads the numbered fields up
+ * to the counter through the Lese-Naht (`numberedMeaningPickFields`), not through these
+ * declarations.
  */
-import { Typography } from '@mui/material';
-
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { meaningIdField } from './bindingFields';
+import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
+import EntryList from './EntryList';
+import { entryListOf } from './entryListShape';
 import { ENTRY_LIST } from './meaningCatalog';
-import { entryCountOf } from './meaningPick';
+import { numberedListCountOf } from './numberedList';
 
 import type { MeaningSubset } from './meaningCatalog';
+import type { EntryListSpec } from './useEntryList';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
-import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
 /** The label of every hidden base field: read only by the assistant. */
 const BASE_LABEL = 'heating_basis_leer';
+
+/** The name prefix of the detail hulls: no data key starts with it. */
+export const ENTRY_DETAIL_PREFIX = 'eintrag:';
 
 /**
  * The number of list entries in words: „1 heating zone“, „3 heating zones“.
@@ -41,13 +53,27 @@ const BASE_LABEL = 'heating_basis_leer';
 export const zoneCountText = (count: number): string =>
     count === 1 ? translate('heating_heizzonen_eine') : translate('heating_heizzonen', String(count));
 
+/** Options of {@link heatingEntryListFields}. */
+export interface EntryListOptions {
+    /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
+    readonly unnamedLabel?: string;
+}
+
 /**
  * Builds the entry fields of a house type.
  *
  * @param subset - The Bedeutungen each entry offers.
- * @returns The counter `eintragAnzahl`, then the hidden base field of every Bedeutung of the subset.
+ * @param options - See {@link EntryListOptions}.
+ * @param options.unnamedLabel - The label of an unnamed entry; „Heating zone n“ by default.
+ * @returns The list `eintragAnzahl`, the detail hulls of the selected entry, then the hidden base
+ *   field of every Bedeutung of the subset.
  */
-export function heatingEntryListFields(subset: MeaningSubset): RxWidgetInfoAttributesField[] {
+export function heatingEntryListFields(
+    subset: MeaningSubset,
+    { unnamedLabel = 'heating_heizzone' }: EntryListOptions = {},
+): RxWidgetInfoAttributesField[] {
+    const spec: EntryListSpec = { subset, list: entryListOf(subset), unnamedLabel };
+    const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
     return [
         {
             name: ENTRY_LIST.counter,
@@ -57,15 +83,31 @@ export function heatingEntryListFields(subset: MeaningSubset): RxWidgetInfoAttri
             // A whole number within the host's digit rule; anything else reads as unset, i.e. no entry.
             default: 0,
             storedValue: { whole: { min: 0, max: ENTRY_LIST.max } },
-            component: guardWidgetData((_field: unknown, data) => (
-                <Typography
-                    variant="body2"
-                    data-heating-entry-count=""
-                >
-                    {zoneCountText(entryCountOf(data))}
-                </Typography>
+            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+                <EntryList
+                    spec={spec}
+                    data={data}
+                    onDataChange={onDataChange}
+                    props={props}
+                />
             )),
         } as ExtendedField,
+        ...entryDetailGroups(subset).map(([lead], group) => ({
+            name: `${ENTRY_DETAIL_PREFIX}${lead.name}`,
+            type: 'custom' as const,
+            label: (lead as { label?: string }).label ?? '',
+            noBinding: true,
+            hidden: noEntries,
+            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+                <EntryDetailField
+                    spec={spec}
+                    group={group}
+                    data={data}
+                    onDataChange={onDataChange}
+                    props={props}
+                />
+            )),
+        })),
         ...subset.meanings.map(field => ({
             ...meaningIdField(field),
             // Only the assistant reads it: it must not take the base field for entry 1.

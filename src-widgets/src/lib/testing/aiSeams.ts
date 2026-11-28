@@ -87,6 +87,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         reason: 'heating Wertezuordnung: stored as <bedeutung>Zuordnung (an object, ADR-0120), no default, so a missing one stays unmapped',
     },
     {
+        name: 'eintrag:',
+        reason: 'heating list editor detail: renders a binding field of the selected entry, stored as <field>{n} (ADR-0121)',
+    },
+    {
         name: 'vorfuellen:',
         reason: 'heating prefill notice: names the candidates of an ambiguous Bedeutung from the editor session, stores nothing (ADR-0119)',
     },
