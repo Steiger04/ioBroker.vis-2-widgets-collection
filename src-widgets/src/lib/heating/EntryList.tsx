@@ -36,7 +36,8 @@ import type React from 'react';
 import { InfoBox } from '../../components/controls';
 import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
 import { translate } from '../translate';
-import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';
+import { entryName } from './entryName';
+import { MEANINGS, meaningKeys } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
 import {
     numberedListCountOf,
@@ -56,15 +57,6 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** The list shows this many rows and scrolls beyond. */
 const VISIBLE_ROWS = 8;
-
-/**
- * The name of an entry as the list shows it: its Bezeichnung, else the unnamed label with its
- * number.
- */
-const entryName = (data: WidgetData, entry: number, unnamedLabel: string): string => {
-    const name = data[headerKeys(entry).name];
-    return typeof name === 'string' && name ? name : translate(unnamedLabel, String(entry));
-};
 
 /**
  * Renders the entry list.

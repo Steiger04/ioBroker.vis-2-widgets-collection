@@ -45,7 +45,8 @@ import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/St
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
-import { ENTRY_LIST, headerKeys, VALVE_LIST } from './meaningCatalog';
+import { entryName } from './entryName';
+import { ENTRY_LIST, VALVE_LIST } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
 import { numberedListCountOf, numberedListPatch } from './numberedList';
 import { EditorSlot, ListButton } from './panelParts';
@@ -97,10 +98,7 @@ const ZONE_COUNT = { counter: ENTRY_LIST.counter, max: ENTRY_LIST.max, keysOf: (
 
 /** The zones a circuit can be assigned to, in entry order: Bezeichnung, else „Heizzone n“. */
 const zoneNamesOf = (data: WidgetData): string[] =>
-    Array.from({ length: numberedListCountOf(ZONE_COUNT, data) }, (_, i) => {
-        const name = data[headerKeys(i + 1).name];
-        return typeof name === 'string' && name ? name : translate('heating_heizzone', String(i + 1));
-    });
+    Array.from({ length: numberedListCountOf(ZONE_COUNT, data) }, (_, i) => entryName(data, i + 1));
 
 /**
  * The native text field of circuit `m`'s label.

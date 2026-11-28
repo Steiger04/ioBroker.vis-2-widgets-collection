@@ -15,7 +15,7 @@
  * Counted from what the entries report, never stored. Pure; no component.
  */
 import { translate } from '../translate';
-import { headerKeys } from './meaningCatalog';
+import { entryName } from './entryName';
 import { entryCountOf } from './meaningPick';
 import { readZone, type StateValues, type ZoneReading } from './zoneReading';
 import { zoneStatus, type ZoneMessage, type ZoneStatus, type ZoneStatusContext } from './zoneStatus';
@@ -47,10 +47,9 @@ export function readHouseEntries(data: WidgetData, values: StateValues, context:
     return Array.from({ length: entryCountOf(data) }, (_, index) => {
         const entry = index + 1;
         const zone = readZone(data, values, entry);
-        const name = data[headerKeys(entry).name];
         return {
             entry,
-            name: typeof name === 'string' && name ? name : translate('heating_heizzone', String(entry)),
+            name: entryName(data, entry),
             zone,
             status: zoneStatus(zone, context),
         };

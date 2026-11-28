@@ -33,6 +33,7 @@ import { meaningIdField } from './bindingFields';
 import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
 import EntryList from './EntryList';
 import { entryListOf } from './entryListShape';
+import { UNNAMED_ENTRY } from './entryName';
 import EntryValveField from './EntryValveField';
 import { ENTRY_LIST, VALVE_LIST } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
@@ -80,7 +81,7 @@ export interface EntryListOptions {
  */
 export function heatingEntryListFields(
     subset: MeaningSubset,
-    { unnamedLabel = 'heating_heizzone', valves = false }: EntryListOptions = {},
+    { unnamedLabel = UNNAMED_ENTRY, valves = false }: EntryListOptions = {},
 ): RxWidgetInfoAttributesField[] {
     const spec: EntryListSpec = { subset, list: entryListOf(subset), unnamedLabel, valves };
     const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
