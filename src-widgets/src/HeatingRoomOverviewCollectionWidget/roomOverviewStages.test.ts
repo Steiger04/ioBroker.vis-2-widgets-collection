@@ -1,0 +1,196 @@
+/**
+ * The Raumübersicht's size-stage rule and arrangement plan at their interface (ADR-0122 Nachtrag
+ * „Maßstab und Anordnungswahl“, Nachtrag 2026-11-28 „Haus-Typen“).
+ *
+ * @module HeatingRoomOverviewCollectionWidget/roomOverviewStages.test
+ * @remarks
+ * Worked at the design (standard theme: 8 px spacing, 1.5 text line) with the standard content: six
+ * entries, each with its status chip, a quiet short line, actual temperature and humidity; the
+ * Kartenkopf with its second line and no Meldungs-Chip.
+ * - Entry card (Voll) at Maßstab 1: padding 2 × 12, head row 27 (chip at 0.9 of the Kartenkopf's 30),
+ *   short line 18.75, actual 33.6, set-point bar 40 (±), three gaps of 6 — 161.35 px high; wide the
+ *   set-point bar: 2 × 40 + 2 × 8 + „Soll“ 4.5 em × 12 + 6 + „21,0 °C“ 3.6 em × 16 = 213.6, with the
+ *   padding 237.6 px.
+ * - Kartenkopf (Voll): max(symbol 44, 24.7 + 2 + 18.75) = 45.45 px; 12 px between it, the raster
+ *   and the cards.
+ * - Voll's least Maßstab is 1: its ± are 40 px at the design. Six entries in three columns need
+ *   3 × 237.6 + 2 × 12 = 736.8 × 45.45 + 12 + 2 × 161.35 + 12 = 392.15 px there.
+ * - Einfach's least Maßstab is 0.9424: the card chip's 11.25 px, damped, keeps 11 px. Its compact
+ *   card there is 223.3 × 81.8 px, its Kartenkopf row 24.15 px high, with the gap of 11.3 px —
+ *   one row needs 223.3 × 117.3 px.
+ * The start-size test derives the box from the outer 944 × 544 px with the grid test's frame
+ * arithmetic (card inset 8, header and footer flat at 20 each, base padding 2 × 8) and the standard
+ * Inhaltsabstand of 12 px on every side.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
+import { tileArea } from '../lib/heating/SizeStages';
+import {
+    ROOM_OVERVIEW_START_SIZE,
+    roomOverviewLeastBox,
+    roomOverviewPlan,
+    roomOverviewStage,
+    type RoomOverviewShapeInput,
+    type RoomOverviewStagePlan,
+} from './roomOverviewStages';
+
+/** The standard content with `entries` entries. */
+const withEntries = (entries: number): RoomOverviewShapeInput => ({ shown: { entries } });
+
+/** The Content-Box of an outer size in the standard frame, inside the standard Inhaltsabstand. */
+const contentOf = (width: number, height: number): { width: number; height: number } => ({
+    width: width - 8 - 2 * 8 - 2 * 12,
+    height: height - 8 - 2 * 20 - 2 * 8 - 2 * 12,
+});
+
+/** The drawn stage's plan for a box. */
+const planOf = (width: number, height: number, input: RoomOverviewShapeInput = {}): RoomOverviewStagePlan => {
+    const stage = roomOverviewStage({ width, height }, input);
+    if (stage === 'mini') {
+        throw new Error('no drawn stage');
+    }
+    return roomOverviewPlan(stage, { width, height }, input);
+};
+
+describe('Startgröße: the standard configuration starts in Voll (ADR-0122 Nachtrag 2026-11-28)', () => {
+    it('starts at the Voll design 920 × 520 px plus the standard Inhaltsabstand: 944 × 544 px', () => {
+        expect(ROOM_OVERVIEW_START_SIZE).toEqual({ width: 944, height: 544 });
+    });
+
+    it('reaches Voll with six entries in three columns from the start size (896 × 456 px inside)', () => {
+        const box = contentOf(944, 544);
+
+        expect(box).toEqual({ width: 896, height: 456 });
+        expect(roomOverviewStage(box, withEntries(6))).toBe('voll');
+        // Height binds: 255.2 s + 136.95 headScale(s) ≤ 456 up to s ≈ 1.21 (the width allows 1.216).
+        expect(planOf(box.width, box.height, withEntries(6))).toMatchObject({
+            arrangement: 'voll',
+            columns: 3,
+            sizes: { scale: expect.closeTo(1.21, 2) },
+        });
+    });
+
+    it('falls to Einfach with a seventh entry: three rows no longer fit without scrolling', () => {
+        const box = contentOf(944, 544);
+
+        expect(roomOverviewStage(box, withEntries(7))).toBe('einfach');
+    });
+});
+
+describe('Größenstufen: Voll while all entries fit without scrolling at the least Maßstab', () => {
+    it('names the least box of six entries in three columns: 737 × 393 px', () => {
+        expect(roomOverviewLeastBox('voll', 3, withEntries(6))).toEqual({ width: 737, height: 393 });
+    });
+
+    it.each([
+        ['Voll at the least box', 737, 393, 'voll'],
+        ['not Voll one px too narrow', 736, 393, 'einfach'],
+        ['not Voll one px too low', 737, 392, 'einfach'],
+    ])('%s (%i × %i px)', (_case, width, height, stage) => {
+        expect(roomOverviewStage({ width, height }, withEntries(6))).toBe(stage);
+    });
+
+    it('draws Voll at its least box with ± of 40 px and no text below 11 px', () => {
+        const { sizes } = planOf(737, 393, withEntries(6));
+        const texts = [
+            sizes.head.name,
+            sizes.head.second,
+            sizes.cardHead.name,
+            sizes.cardHead.chipFont,
+            sizes.line.font,
+            sizes.card.setpointLabel,
+            sizes.card.setpointValue,
+            sizes.card.humidity,
+            sizes.card.actual,
+        ];
+
+        expect(sizes.card.step).toBeGreaterThanOrEqual(SCALE_BOUNDS.minControl);
+        expect(Math.min(...texts)).toBeGreaterThanOrEqual(SCALE_BOUNDS.minText);
+    });
+
+    it('draws at most at Maßstab 2.0: ± 80 px in a very large box', () => {
+        expect(planOf(3000, 3000, withEntries(6))).toMatchObject({ sizes: { scale: 2, card: { step: 80 } } });
+    });
+});
+
+describe('Anordnungen: the column count with the largest Maßstab', () => {
+    it.each([
+        // Three columns: height-bound at ≈ 1.21; two (three rows) do not fit at the least Maßstab.
+        ['three in a wide, low box', 1600, 456, 3],
+        // Three columns need 736.8 px at the least; two draw at 600 / 487.2 = 1.231.
+        ['two in a medium box', 600, 700, 2],
+        // Two columns draw at 520 / 487.2 = 1.067; one at ≈ 1.244 (height-bound, six rows).
+        ['one in a tall, narrow box', 520, 1300, 1],
+    ])('%s (%i × %i px)', (_case, width, height, columns) => {
+        expect(planOf(width, height, withEntries(6))).toMatchObject({ arrangement: 'voll', columns });
+    });
+
+    it('never draws more columns than entries', () => {
+        expect(planOf(1600, 456, withEntries(2))).toMatchObject({ arrangement: 'voll', columns: 2 });
+        expect(planOf(1600, 456, withEntries(1))).toMatchObject({ arrangement: 'voll', columns: 1 });
+    });
+
+    it('takes the larger column count on a tie: both at Maßstab 2.0', () => {
+        expect(planOf(3000, 3000, withEntries(6))).toMatchObject({ columns: 3 });
+    });
+});
+
+describe('Einfach: compact cards that scroll, while the Kartenkopf and one row fit', () => {
+    it('names the least box of one row: 224 × 118 px', () => {
+        expect(roomOverviewLeastBox('einfach', 1, withEntries(9))).toEqual({ width: 224, height: 118 });
+    });
+
+    it.each([
+        ['Einfach at the least box', 224, 118, 'einfach'],
+        ['the tile one px too narrow', 223, 118, 'mini'],
+        ['the tile one px too low', 224, 117, 'mini'],
+    ])('%s (%i × %i px)', (_case, width, height, stage) => {
+        expect(roomOverviewStage({ width, height }, withEntries(9))).toBe(stage);
+    });
+
+    it.each([
+        // Three compact cards need 3 × 223.3 + 2 × 11.3 = 692.4 px at the least Maßstab.
+        ['three in 700 px', 700, 3],
+        // Two need 2 × 223.3 + 11.3 = 457.8 px.
+        ['two in 460 px', 460, 2],
+        ['one in 450 px', 450, 1],
+    ])('shows as many columns as hold at the least Maßstab: %s', (_case, width, columns) => {
+        expect(roomOverviewPlan('einfach', { width, height: 300 }, withEntries(9))).toMatchObject({
+            arrangement: 'einfach',
+            columns,
+        });
+    });
+
+    it('draws its compact cards with no text below 11 px at its least box', () => {
+        const { sizes } = roomOverviewPlan('einfach', { width: 224, height: 118 }, withEntries(9));
+        const texts = [
+            sizes.head.name,
+            sizes.cardHead.name,
+            sizes.cardHead.chipFont,
+            sizes.compact.actual,
+            sizes.compact.setpointLabel,
+            sizes.compact.setpointValue,
+        ];
+
+        expect(Math.min(...texts)).toBeGreaterThanOrEqual(SCALE_BOUNDS.minText);
+    });
+
+    it('keeps the least Maßstab in a box too small for it (the dialog floors at Einfach)', () => {
+        expect(roomOverviewPlan('einfach', { width: 120, height: 80 }, withEntries(9))).toMatchObject({
+            columns: 1,
+            sizes: { scale: expect.closeTo(0.9424, 3) },
+        });
+    });
+});
+
+describe('Kachel: „k of n“ and its footer line', () => {
+    it('hands the tile the count and the footer from the content', () => {
+        const plan = roomOverviewPlan('mini', tileArea({ width: 200, height: 120 }), {
+            shown: { entries: 6, tileMain: '2 of 6', tileFooter: 'line' },
+        });
+
+        expect(plan).toMatchObject({ arrangement: 'mini', tile: { footer: { font: expect.any(Number) } } });
+        expect(plan.tile.scale).toBeGreaterThan(1.5);
+    });
+});

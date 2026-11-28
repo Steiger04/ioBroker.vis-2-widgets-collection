@@ -1543,6 +1543,8 @@
     "heating_heizen": "%s heating",
     "heating_meldungen_eine": "1 message",
     "heating_meldungen": "%s messages",
+    "heating_k_von_n": "%s of %s",
+    "heating_heizzonen_heizen": "heating zones heating",
     "heating_eintraege": "Heating zones",
     "heating_eintrag_hinzufuegen": "Add entry",
     "heating_eintraege_mehrfach": "Add entries from several data points",
