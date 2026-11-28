@@ -215,11 +215,12 @@ describe('resolveCollectionTheme — the effective colour', () => {
         expect(theme.shape.borderRadius).toBe(6);
     });
 
-    it('injects per-corner radii into the surface components', () => {
+    it('injects per-corner radii into the rounded surfaces (a square one stays square, ADR-0125 no. 8)', () => {
         const user: UserTheme = { corners: { topLeft: 4, topRight: 8, bottomRight: 12, bottomLeft: 16 } };
         const theme = resolveCollectionTheme(host(), {}, user);
-        const paperRoot = (theme.components?.MuiPaper?.styleOverrides as { root: { borderRadius: string } }).root;
-        expect(paperRoot.borderRadius).toBe('4px 8px 12px 16px');
+        const paper = theme.components?.MuiPaper?.styleOverrides as Record<string, { borderRadius?: string }>;
+        expect(paper.rounded.borderRadius).toBe('4px 8px 12px 16px');
+        expect(paper.root?.borderRadius).toBeUndefined();
         expect(theme.shape.borderRadius).toBe(4);
     });
 

@@ -12,7 +12,8 @@
  * `cornerIcon={false}`, `noHeaderIcon` and an invalid type. The frame publishes its Content-Box (ADR-0098) to its children: the injected
  * box of the test scene, else the measured inner paper (BASE-PAPER-1); `undefined` until the
  * first measurement and outside the frame. A widget's own notice takes the form of the OID hint,
- * which wins over it.
+ * which wins over it. A square surface — the widget's own `squaredCorner`, the Inhaltsfläche without
+ * padding — stays square against the Theme-Ecken (ADR-0125 no. 8).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,6 +46,8 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import type { PreviewScene } from '../preview/types';
+import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
+import type { UserTheme } from '../lib/theme/themeTypes';
 
 installInertResizeObserver();
 
@@ -473,5 +476,67 @@ describe('CollectionBase content background (ADR-0004, ticket 12)', () => {
 
     it.each([true, false])('an explicit value paints as set (card: %s)', hostAllowsCard => {
         expect(contentBackground(mountBackgroundFrame({ background: '#aa0000' }, hostAllowsCard))).toBe('#aa0000');
+    });
+});
+
+describe('CollectionBase square surfaces against the Theme-Ecken (ADR-0125 no. 8)', () => {
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the frame under the Theme-Ecken (put on the canvas as the open Theme Studio's draft) or none. */
+    const mountCorneredFrame = async (
+        data: Record<string, unknown>,
+        theme: UserTheme | null,
+    ): Promise<MountedCollectionBody> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        return mountFrame(data);
+    };
+
+    /** The corner radii the Rahmenfläche (BASE-PAPER-0) and the Inhaltsfläche (BASE-PAPER-1) are drawn with. */
+    const radii = ({ container }: MountedCollectionBody): { frame: string; content: string } => ({
+        frame: getComputedStyle(container.querySelector('.BASE-PAPER-0')!).borderRadius,
+        content: getComputedStyle(container.querySelector('.BASE-PAPER-1')!).borderRadius,
+    });
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('with Theme-Ecken 96/0, the widget’s own squaredCorner squares the Rahmenfläche and the Inhaltsfläche', async () => {
+        const frame = await mountCorneredFrame({ squaredCorner: true }, CORNERS_96_0);
+
+        expect(radii(frame)).toEqual({ frame: '', content: '' });
+    });
+
+    it('with Theme-Ecken 96/0 and padding 0, the Inhaltsfläche is square and the Rahmenfläche stays round', async () => {
+        const frame = await mountCorneredFrame({ basePadding: 0 }, CORNERS_96_0);
+
+        expect(radii(frame)).toEqual({ frame: '96px 0px', content: '' });
+    });
+
+    it('with Theme-Ecken 96/0 and neither, both surfaces carry the Theme-Ecken', async () => {
+        const frame = await mountCorneredFrame({ basePadding: 8 }, CORNERS_96_0);
+
+        expect(radii(frame)).toEqual({ frame: '96px 0px', content: '96px 0px' });
+    });
+
+    it.each([
+        ['squaredCorner', { squaredCorner: true }, { frame: '', content: '' }],
+        ['padding 0', { basePadding: 0 }, { frame: '4px', content: '' }],
+    ])('without Theme-Ecken, %s draws as before', async (_case, data, expected) => {
+        const frame = await mountCorneredFrame(data, null);
+
+        expect(radii(frame)).toEqual(expected);
     });
 });

@@ -270,17 +270,18 @@ export function resolveCollectionTheme(
     const hostPrimary = getNestedValue<string>(hostSanitized, 'palette.primary.main');
     const userThemeWithDerived = withPrimaryAsText(withDerivedSecondary(withoutUnusableColors(userTheme)), hostPrimary);
     const merged = deepmerge(deepmerge(hostSanitized, overrides ?? {}), userThemeWithDerived);
-    // Per-corner border radius on widget surfaces (MuiPaper/MuiCard). MUI's
-    // shape.borderRadius is single-valued, so inject a 4-value CSS string
-    // (and a representative single value for non-surface components).
+    // Per-corner border radius on widget surfaces (every Paper, the Card included: it renders
+    // one). MUI's shape.borderRadius is single-valued, so inject a 4-value CSS string (and a
+    // representative single value for non-surface components). It sits on the Paper's `rounded`
+    // slot, which MUI applies only without `square`: a square surface stays square against the
+    // Theme-Ecken (ADR-0125 no. 8) — on `root` the override outranked `square`.
     const corners = getNestedValue<CornerRadii>(merged, 'corners');
     const radiusCss = buildCornerRadiusCss(corners);
     const withCorners = radiusCss
         ? deepmerge(merged, {
               shape: { borderRadius: corners?.topLeft ?? DEFAULT_CORNER_RADIUS },
               components: {
-                  MuiPaper: { styleOverrides: { root: { borderRadius: radiusCss } } },
-                  MuiCard: { styleOverrides: { root: { borderRadius: radiusCss } } },
+                  MuiPaper: { styleOverrides: { rounded: { borderRadius: radiusCss } } },
               },
           })
         : merged;
