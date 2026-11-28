@@ -15,6 +15,11 @@
  * continuously from there. Each side keeps the larger inset of its two corners — the contents
  * stay one rectangle. Spacing already held on a side counts towards it: the larger of the two
  * applies, never the sum.
+ *
+ * On a surface of known size the rule counts the radius the browser actually draws: CSS scales all
+ * four corners down by one factor when the radii on a side add up to more than its length
+ * (CSS Backgrounds 3, "corner overlap"). The inset never exceeds what that arc needs, so it never
+ * asks for more padding than the surface has.
  */
 
 import type { Theme } from '@mui/material/styles';
@@ -55,14 +60,38 @@ export interface SurfaceShape {
     readonly paints: boolean;
     /** Whether the surface is square (`squaredCorner`, the Inhaltsfläche without padding). */
     readonly square: boolean;
+    /**
+     * The surface's size in px, where known: its corners are counted as the browser scales them
+     * down to fit. Absent (not measured yet): the corners count as set.
+     */
+    readonly size?: { readonly width: number; readonly height: number };
 }
 
 /** No inset on any side. */
 export const NO_CORNER_INSET: CornerInset = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
 
-/** The inset one corner of `radius` asks for above the vis-2 radius; never negative. */
-function insetOfCorner(radius: number | undefined, baseRadius: number): number {
-    return Math.max(0, BOUND_FACTOR * ((radius ?? DEFAULT_CORNER_RADIUS) - baseRadius));
+/** The inset one corner of the drawn `radius` asks for above the vis-2 radius; never negative. */
+function insetOfCorner(radius: number, baseRadius: number): number {
+    return Math.max(0, BOUND_FACTOR * (radius - baseRadius));
+}
+
+/**
+ * The factor CSS scales every corner of a surface by so that no side carries more radius than its
+ * length (CSS Backgrounds 3, "corner overlap"); 1 when they fit or the size is unknown.
+ */
+function cornerScale(radii: readonly [number, number, number, number], size: SurfaceShape['size']): number {
+    if (!size) {
+        return 1;
+    }
+    const [topLeft, topRight, bottomRight, bottomLeft] = radii;
+    const fit = (length: number, sum: number): number => (sum > 0 ? length / sum : Infinity);
+    return Math.min(
+        1,
+        fit(size.width, topLeft + topRight),
+        fit(size.width, bottomLeft + bottomRight),
+        fit(size.height, topLeft + bottomLeft),
+        fit(size.height, topRight + bottomRight),
+    );
 }
 
 /** Spacing held per side, from one value for all sides or one per side. */
@@ -88,10 +117,11 @@ export function cornerInset(
         return held === 0 ? NO_CORNER_INSET : { ...kept };
     }
     const { corners, baseRadius } = geometry;
-    const topLeft = insetOfCorner(corners.topLeft, baseRadius);
-    const topRight = insetOfCorner(corners.topRight, baseRadius);
-    const bottomRight = insetOfCorner(corners.bottomRight, baseRadius);
-    const bottomLeft = insetOfCorner(corners.bottomLeft, baseRadius);
+    const radii = [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map(
+        radius => radius ?? DEFAULT_CORNER_RADIUS,
+    ) as [number, number, number, number];
+    const scale = cornerScale(radii, surface.size);
+    const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => insetOfCorner(radius * scale, baseRadius));
     return {
         top: Math.max(topLeft, topRight, kept.top),
         right: Math.max(topRight, bottomRight, kept.right),
