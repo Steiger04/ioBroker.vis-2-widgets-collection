@@ -18,13 +18,17 @@
  * symbol stands without a surface in the Bedienakzent's line colour (ADR-0124 Nachtrag 2026-11-27,
  * Nachtrag 2). An empty name or second line shows no line. The frame's
  * `noHeader` never reaches it; the Mini tile has its own head (ADR-0122).
+ *
+ * Its space need sits beside it (ADR-0123 Nachtrag 2026-11-29 K3): {@link kartenkopfNeed} counts what
+ * it shows — symbol, second line, the chips' texts — at its sizes, as it draws; every type's plan
+ * takes the Kartenkopf's width and height from there.
  */
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import MessageSign from './MessageSign';
 import { accentColors, neutralColors, toneColors, type HeatingTone } from './tones';
-import type { KartenkopfSizes } from './partSizes';
+import { textWidth, type KartenkopfSizes } from './partSizes';
 
 /** The form of the Kartenkopf. */
 export type KartenkopfForm = 'zeile' | 'gestapelt';
@@ -51,6 +55,85 @@ export interface KartenkopfProps {
     symbol?: ReactNode;
     /** Its sizes, from the type's plan. */
     sizes: KartenkopfSizes;
+}
+
+/**
+ * What the name keeps before its ellipsis, in em of its font: the one name reserve of the family.
+ * The Raumthermostat's results bound it: its stacked head is as wide as a chip not known while
+ * planning ({@link UNKNOWN_CHIP_EM}), so any reserve up to 140 / 19 ≈ 7.4 em keeps them; 4 em is the
+ * Raumübersicht's former reserve, with which its start size keeps three columns.
+ */
+const NAME_RESERVE_EM = 4;
+
+/**
+ * The whole width of a chip whose text is not known while planning, in em of its font: the
+ * Raumthermostat's stacked head column at the design (140 px of 12.5 px — the status chip
+ * „Nicht erreichbar“ with its triangle and padding at the standard spacing), so its plan stays exact.
+ */
+const UNKNOWN_CHIP_EM = 11.2;
+
+/** A chip's text as the plan knows it: `null` while it is not known (the chip takes {@link UNKNOWN_CHIP_EM}). */
+export type KartenkopfChipText = string | null;
+
+/** What the Kartenkopf shows, as its need counts it. */
+export interface KartenkopfShown {
+    /** Row or stacked. */
+    readonly form: KartenkopfForm;
+    /** The type symbol. */
+    readonly symbol?: boolean;
+    /** The second line. */
+    readonly secondLine?: boolean;
+    /** The chips' texts, in order. */
+    readonly chips: readonly KartenkopfChipText[];
+}
+
+/**
+ * The Kartenkopf's need as it draws (ADR-0123 Nachtrag 2026-11-29 K3): the name keeps its reserve
+ * ({@link NAME_RESERVE_EM}) and the second line ends with an ellipsis beside it, the chips keep their
+ * width — each its text (estimated by its characters), padding and a triangle's room, one unit apart.
+ * In the row form symbol, lines and chips stand side by side a gap apart, as high as the highest; in
+ * the stacked form below one another, as wide as the widest.
+ *
+ * @param sizes - Its sizes, from the type's plan.
+ * @param shown - What it shows.
+ * @param measures - The theme's measures.
+ * @param measures.spacing - One spacing unit in px.
+ * @param measures.textLine - The text's line height as a factor of its font.
+ * @returns Its width and height in px.
+ */
+export function kartenkopfNeed(
+    sizes: KartenkopfSizes,
+    shown: KartenkopfShown,
+    measures: { readonly spacing: number; readonly textLine: number },
+): { readonly width: number; readonly height: number } {
+    const { spacing, textLine } = measures;
+    const chip = (text: KartenkopfChipText): number =>
+        text === null
+            ? UNKNOWN_CHIP_EM * sizes.chipFont
+            : textWidth(text.length, sizes.chipFont) +
+              2 * sizes.chipPadUnits * spacing +
+              sizes.chipMarkWidth +
+              sizes.chipGap;
+    const chips = shown.chips.reduce(
+        (sum, text, index) => sum + (index ? sizes.chipRowGapUnits * spacing : 0) + chip(text),
+        0,
+    );
+    const name = NAME_RESERVE_EM * sizes.name;
+    const lines = sizes.nameLine + (shown.secondLine ? sizes.textGapUnits * spacing + sizes.second * textLine : 0);
+    const symbol = shown.symbol ? sizes.symbol : 0;
+    const chipHeight = shown.chips.length ? sizes.chipHeight : 0;
+    if (shown.form === 'gestapelt') {
+        const gap = sizes.stackGapUnits * spacing;
+        return {
+            width: Math.max(symbol, name, chips),
+            height: (symbol ? symbol + gap : 0) + lines + (chipHeight ? gap + chipHeight : 0),
+        };
+    }
+    const gap = sizes.rowGapUnits * spacing;
+    return {
+        width: (symbol ? symbol + gap : 0) + name + (chips ? gap + chips : 0),
+        height: Math.max(symbol, lines, chipHeight),
+    };
 }
 
 /**

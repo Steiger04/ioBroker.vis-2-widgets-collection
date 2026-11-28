@@ -18,10 +18,17 @@
  * - Einfach's least Maßstab is 0.9424: the card chip's 11.25 px, damped, keeps 11 px. Its compact
  *   card there is 223.3 × 81.8 px, its Kartenkopf row 24.15 px high, with the gap of 11.3 px —
  *   one row needs 223.3 × 117.3 px.
+ * - The chips count from their texts (0.6 em per character): the status chip's text is not known in
+ *   the standard content (140 px at the Kartenkopf's design, 126 at the card head's 0.9). „Nicht
+ *   erreichbar“ takes 16 × 0.6 × 11.25 + 2 × 1.5 × 0.9 × 8 + 8.1 + 6.3 = 144 px, so the head row
+ *   needs 4 em × 17.1 + 10.8 + 144 = 223.2 px and the card 247.2 px; without any chip the head row is
+ *   its name line, 22.23 px.
  * The start-size test derives the box from the outer 944 × 544 px with the grid test's frame
  * arithmetic (card inset 8, header and footer flat at 20 each, base padding 2 × 8) and the standard
  * Inhaltsabstand of 12 px on every side.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
@@ -75,6 +82,58 @@ describe('Startgröße: the standard configuration starts in Voll (ADR-0122 Nach
         const box = contentOf(944, 544);
 
         expect(roomOverviewStage(box, withEntries(7))).toBe('einfach');
+    });
+});
+
+describe('Startgröße in every interface language: the chips the plan counts from their texts', () => {
+    const I18N_DIR = resolve(process.cwd(), 'src', 'i18n');
+    const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));
+    const STATUS_KEYS = [
+        'heating_status_unerreichbar',
+        'heating_status_fenster',
+        'heating_status_aus',
+        'heating_status_boost_rest',
+        'heating_status_urlaub',
+        'heating_status_heizt',
+        'heating_status_haelt',
+    ];
+
+    it('reads all eleven language files', () => {
+        expect(LANGUAGES).toHaveLength(11);
+    });
+
+    it.each(LANGUAGES)('%s: reaches Voll in three columns with the longest status chip and „6 Meldungen“', file => {
+        const words = JSON.parse(readFileSync(resolve(I18N_DIR, file), 'utf8')) as Record<string, string>;
+        // A Boost's remaining time at its longest: hours, minutes and seconds.
+        const status = STATUS_KEYS.map(key => words[key].replace('%s', '10:00:00'));
+        const longest = status.reduce((a, b) => (b.length > a.length ? b : a));
+        const input: RoomOverviewShapeInput = {
+            shown: { entries: 6, headChips: [words.heating_meldungen.replace('%s', '6')], cardChips: [longest] },
+        };
+
+        expect(planOf(896, 456, input)).toMatchObject({ arrangement: 'voll', columns: 3 });
+    });
+});
+
+describe('Kartenkopf-Bedarf: the card head row counts the widest chip text the entries show', () => {
+    it.each<[string, readonly (string | null)[], { width: number; height: number }]>([
+        ['a chip not known while planning (the standard)', [null], { width: 737, height: 393 }],
+        ['„Heizt“: the set-point bar stays wider', ['Heizt'], { width: 737, height: 393 }],
+        [
+            '„Nicht erreichbar“ beside „Heizt“: 3 × 247.2 + 2 × 12',
+            ['Heizt', 'Nicht erreichbar'],
+            { width: 766, height: 393 },
+        ],
+        ['no chip: the head row is its name line, 2 × 4.77 px lower', [], { width: 737, height: 383 }],
+    ])('names the least box of six entries in three columns with %s', (_case, cardChips, box) => {
+        expect(roomOverviewLeastBox('voll', 3, { shown: { cardChips } })).toEqual(box);
+    });
+
+    it('holds Voll from 766 × 393 px with „Nicht erreichbar“, one px narrower Einfach', () => {
+        const input: RoomOverviewShapeInput = { shown: { cardChips: ['Nicht erreichbar'] } };
+
+        expect(roomOverviewStage({ width: 766, height: 393 }, input)).toBe('voll');
+        expect(roomOverviewStage({ width: 765, height: 393 }, input)).toBe('einfach');
     });
 });
 
