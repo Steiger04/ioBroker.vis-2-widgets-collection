@@ -82,6 +82,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     EchartsCollectionWidget: 'EchartsCollection',
     ThemeConfigWizard: 'ThemeWizardButton',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
+    HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
 };
 for (const name of widgets) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));

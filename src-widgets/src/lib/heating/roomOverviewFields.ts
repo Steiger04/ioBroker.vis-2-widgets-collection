@@ -1,0 +1,47 @@
+/**
+ * The field module of the Raumübersicht: its entries (the room-thermostat subset, numbered per
+ * entry), its own Kartenkopf name and its widget values (ADR-0121 Nachtrag 2026-11-28, ADR-0123
+ * Nachtrag 2026-11-28).
+ *
+ * @module lib/heating/roomOverviewFields
+ * @remarks
+ * - Unnumbered `bezeichnung` and `unterzeile` name the widget itself in its Kartenkopf; an entry's
+ *   name is `bezeichnung{n}`.
+ * - The entries come from the entry list (`lib/heating/entryListFields`): the counter
+ *   `eintragAnzahl` and the hidden base fields of the room-thermostat subset.
+ * - The valves are the flat list `ventil{m}` with their zone `ventil{m}Zone`; here only the hidden
+ *   base field `ventil` is declared, so the host subscribes them.
+ * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every entry
+ *   and its dialog.
+ */
+import { heatingEntryListFields } from './entryListFields';
+import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
+import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+import { heatingValveBaseField } from './valveListFields';
+
+import type { ExtendedField } from '../../types/field-definitions/extended-field';
+import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/**
+ * The binding fields of the Raumübersicht.
+ *
+ * @returns Bezeichnung, Unterzeile, the entries and the hidden valve base field.
+ */
+export function roomOverviewBindingFields(): RxWidgetInfoAttributesField[] {
+    const header = headerKeys();
+    return [
+        { name: header.name, type: 'text', label: 'heating_bezeichnung' },
+        { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
+        ...heatingEntryListFields(ROOM_THERMOSTAT),
+        heatingValveBaseField(),
+    ];
+}
+
+/**
+ * The widget values of the Raumübersicht.
+ *
+ * @returns `komfort` (21), `absenk` (17), `ansicht` (`voll`) and `inhaltsabstand` (1.5).
+ */
+export function roomOverviewValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
+    return [...heatingTemperatureFields(), heatingViewField(), heatingContentInsetField()];
+}

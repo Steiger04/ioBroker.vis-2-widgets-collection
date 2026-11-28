@@ -37,6 +37,8 @@ import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
+import { KARTENKOPF_DESIGN } from './heating/partSizes';
+import { ROOM_OVERVIEW_DESIGN } from '../HeatingRoomOverviewCollectionWidget/roomOverviewSizes';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -57,6 +59,7 @@ import {
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from './testing/heatingTestDevices';
 import { fieldDefaultOf } from './testing/widgetReading';
 import { I18N_PREFIX } from './translate';
+import { heatingWidgets } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -90,6 +93,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     EchartsCollectionWidget: 'EchartsCollection',
     ThemeConfigWizard: 'ThemeWizardButton',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
+    HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -270,8 +274,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(15);
-        expect(PLACEABLE_WIDGETS).toHaveLength(14);
+        expect(PLACEABLE_TYPES).toHaveLength(16);
+        expect(PLACEABLE_WIDGETS).toHaveLength(15);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -817,22 +821,48 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
     });
 });
 
+/**
+ * Types whose texts exist in en.json only, until the language sync of their delivery stage (a
+ * heating stage adds them to en.json ticket by ticket and syncs the other languages once). Each
+ * stays checked in en.json; the first check below keeps the list honest.
+ */
+const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = ['HeatingRoomOverviewCollectionWidget'];
+
+/**
+ * The types a language file is checked for: en.json carries every type's texts.
+ *
+ * @param file - The language file.
+ * @returns The placeable types without those awaiting the language sync, all of them for en.json.
+ */
+const languageCheckedTypes = (file: string): readonly WidgetName[] =>
+    file === 'en.json' ? PLACEABLE_TYPES : PLACEABLE_TYPES.filter(name => !AWAITING_LANGUAGE_SYNC.includes(name));
+
 describe('Every language file: what the assistant and the palette read in each interface language', () => {
+    it.each(AWAITING_LANGUAGE_SYNC)('%s still awaits the language sync: some language file lacks its help', name => {
+        const help = infos.get(name)!.visHelp!;
+
+        expect((en as Record<string, string>)[help]).toBeTruthy();
+        expect(LANGUAGE_FILES.filter(file => !(help in readLanguage(file)))).not.toEqual([]);
+    });
+
     describe.each(LANGUAGE_FILES)('%s', file => {
         const translate = translatorOf(readLanguage(file));
 
-        it.each(PLACEABLE_TYPES)('%s: lists a translated help of one sentence and at most 120 characters', name => {
-            const type = catalogType(infos.get(name)!, I18N_PREFIX);
-            const help = listEntry(type, translate).help;
+        it.each(languageCheckedTypes(file))(
+            '%s: lists a translated help of one sentence and at most 120 characters',
+            name => {
+                const type = catalogType(infos.get(name)!, I18N_PREFIX);
+                const help = listEntry(type, translate).help;
 
-            // Translated: a text of the file, not the key the host would show for a miss.
-            expect(help).toBeTruthy();
-            expect(help).not.toBe(type.help);
-            expect(sentencesOf(help!)).toHaveLength(1);
-            expect(lengthOf(help!)).toBeLessThanOrEqual(HELP_MAX_LENGTH);
-        });
+                // Translated: a text of the file, not the key the host would show for a miss.
+                expect(help).toBeTruthy();
+                expect(help).not.toBe(type.help);
+                expect(sentencesOf(help!)).toHaveLength(1);
+                expect(lengthOf(help!)).toBeLessThanOrEqual(HELP_MAX_LENGTH);
+            },
+        );
 
-        it.each(PLACEABLE_TYPES)('%s: describes the KI-Leitfaden with the English text', name => {
+        it.each(languageCheckedTypes(file))('%s: describes the KI-Leitfaden with the English text', name => {
             const guideIn = (language: Translate): string | undefined =>
                 guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX, language))[0]?.label;
 
@@ -855,7 +885,7 @@ describe('Every language file: what the assistant and the palette read in each i
 
         // Heating types bind through hidden base fields (ADR-0121: the assistant sees only the declared
         // base fields); a label without its key reaches the assistant raw (and the host logs a miss).
-        it.each(['HeatingThermostatCollectionWidget'] as WidgetName[])(
+        it.each(languageCheckedTypes(file).filter(name => (heatingWidgets as readonly string[]).includes(name)))(
             '%s: translates the label of every field that has one',
             name => {
                 const info = infos.get(name)!;
@@ -974,6 +1004,14 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         // in spacing units at the standard 8 px, on both sides.
         px: vollLeastBox('gross').height + 2 * CONTENT_INSET.standard * 8,
         reason: "starts in its Voll stage, arrangement Groß as in the design (ADR-0122 Nr. 9): Groß's least height (its whole content at the least Maßstab) inside the standard Inhaltsabstand",
+    },
+    HeatingRoomOverviewCollectionWidget: {
+        px:
+            KARTENKOPF_DESIGN.symbol +
+            ROOM_OVERVIEW_DESIGN.gapUnits * 8 +
+            ROOM_OVERVIEW_DESIGN.cardHeight +
+            2 * CONTENT_INSET.standard * 8,
+        reason: 'the fixed raster at its design measures: the Kartenkopf (its symbol row), one row of entry cards (the rest scrolls) and the gap between them, inside the standard Inhaltsabstand',
     },
 };
 

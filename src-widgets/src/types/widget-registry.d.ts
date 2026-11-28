@@ -164,6 +164,15 @@ export interface WidgetFieldMappings {
     tplHeatingThermostatCollectionWidget: ['base', 'common', 'commonObject', 'heatingThermostat'];
 
     /**
+     * Raumübersicht - the heating house type of every Heizzone (ADR-0118, ADR-0121)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only, as with the Raumthermostat: an entry's main
+     * Bedeutung is `soll{n}`, not `oid`; its objects are typed by the `${string}Object` index.
+     */
+    tplHeatingRoomOverviewCollectionWidget: ['base', 'common', 'commonObject', 'heatingRoomOverview'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

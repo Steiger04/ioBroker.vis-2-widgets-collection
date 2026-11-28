@@ -1,0 +1,536 @@
+/**
+ * The Raumübersicht at the widget seam: an instance of its class rendered from raw data with a fake
+ * socket and values carrying `.q` and `.lc`, as vis-2 renders it (Naht 2 of the AI integration).
+ *
+ * @module HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollectionWidget.test
+ * @remarks
+ * The frame publishes the injected Content-Box (the scene's test seam). Objects come from the heating
+ * test devices behind the socket: an entry stored with its ids only reads its objects and mappings
+ * the way the pick would store them, up to `eintragAnzahl` (the Lese-Naht for numbered fields).
+ * Pinned here: the notice without entries, the reading and the ± write per entry, the status of each
+ * entry (chip, short line, triangle, tone), the Zusammenfassung and the Meldungs-Chip, „–“ for what
+ * has not reported, and the colour rule of the cards.
+ */
+import { act, type ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Theme } from '@iobroker/gui-components';
+
+import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
+import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
+import { installInertResizeObserver } from '../lib/testing/collectionScene';
+import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
+import { createTestRoot } from '../lib/testing/testRoots';
+import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
+
+// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
+// reads `this` like the host's and returns the key, with its arguments in brackets.
+vi.hoisted(() => {
+    (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
+        static getI18nPrefix(): string {
+            return '';
+        }
+
+        static t(key: string, ...args: string[]): string {
+            void this.getI18nPrefix;
+            return args.length ? `${key}(${args.join('|')})` : key;
+        }
+
+        props: unknown;
+
+        state: unknown = {};
+
+        constructor(props: unknown) {
+            this.props = props;
+        }
+
+        // eslint-disable-next-line class-methods-use-this
+        renderWidgetBody(): null {
+            return null;
+        }
+
+        // eslint-disable-next-line class-methods-use-this
+        isSignalVisible(): boolean {
+            return false;
+        }
+
+        // eslint-disable-next-line class-methods-use-this
+        setState(): void {}
+    };
+});
+
+installInertResizeObserver();
+
+/** Where the test devices live in these tests. */
+const PREFIX = 'hz.';
+
+/** The test devices: objects behind the socket, states as the host's values. */
+const DEVICES = heatingTestDevices(PREFIX);
+
+/** The Bedeutungen of the three devices the entries bind: neutral, neutral pair and stump. */
+const N = Object.fromEntries(
+    Object.entries(NEUTRAL_DEVICE.binding).map(([meaning, id]) => [meaning, `${PREFIX}${id}`]),
+) as Record<string, string>;
+const P = Object.fromEntries(
+    Object.entries(NEUTRAL_DEVICE.binding).map(([meaning, id]) => [
+        meaning,
+        `${PREFIX}neutral-pair${id.slice(NEUTRAL_DEVICE.id.length)}`,
+    ]),
+) as Record<string, string>;
+const S = { soll: `${PREFIX}${STUMP_DEVICE.binding.soll}`, ist: `${PREFIX}${STUMP_DEVICE.binding.ist}` };
+
+/** A Content-Box in which the fixed raster holds three entries. */
+const START_BOX: ContentBox = { width: 920, height: 520 };
+
+/** The fake socket: objects from the test devices; every write is recorded. */
+const socket = {
+    getState: (): Promise<null> => Promise.resolve(null),
+    subscribeState: (): Promise<void> => Promise.resolve(),
+    unsubscribeState: (): void => undefined,
+    getObject: vi.fn((id: string): Promise<unknown> => Promise.resolve(DEVICES.objects[id])),
+    setState: vi.fn((): Promise<void> => Promise.resolve()),
+    setObject: vi.fn((): Promise<void> => Promise.resolve()),
+};
+
+type WidgetInstance = {
+    state: unknown;
+    renderWidgetBody: (props: unknown) => ReactElement;
+};
+
+const unmounts: (() => void)[] = [];
+
+afterEach(() => {
+    unmounts.splice(0).forEach(unmount => unmount());
+    socket.setState.mockClear();
+    socket.setObject.mockClear();
+    socket.getObject.mockClear();
+});
+
+/**
+ * Mounts the Raumübersicht the way vis-2 renders it, inside a frame that publishes `box`.
+ *
+ * @param data - The stored data (`rxData` and `props.widget.data`).
+ * @param values - The subscribed state values (`<id>.val/.ack/.ts/.lc/.q`).
+ * @param style - The widget's vis-2 style (`CSS Font & Text`, e.g. `color`).
+ * @returns The container.
+ */
+async function mount(
+    data: Record<string, unknown>,
+    values: Record<string, unknown>,
+    style: Record<string, unknown> = {},
+): Promise<HTMLElement> {
+    data = Object.hasOwn(data, 'inhaltsabstand') ? data : { ...data, inhaltsabstand: 0 };
+    const instance = new (HeatingRoomOverviewCollectionWidget as unknown as new (props: unknown) => WidgetInstance)({
+        context: { socket, themeType: 'light', lang: 'en', theme: Theme('light') },
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createTestRoot(container);
+    instance.state = { rxData: data, rxStyle: style, values, editMode: false };
+    await act(() => {
+        root.render(
+            <InjectedContentBoxContext.Provider value={START_BOX}>
+                {instance.renderWidgetBody({
+                    id: 'preview-heating-room-overview',
+                    widget: { data, style },
+                    style,
+                    refService: { current: null },
+                })}
+            </InjectedContentBoxContext.Provider>,
+        );
+        return Promise.resolve();
+    });
+    // A macrotask: the object reads of the entries stored without their objects resolve.
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+    unmounts.push(() => {
+        act(() => root.unmount());
+        container.remove();
+    });
+    return container;
+}
+
+/** The values of every test device as the host spreads them. */
+const allValues = (): Record<string, unknown> => valuesOf(DEVICES.states);
+
+/** All values, with the given ids reporting `val` (q = 0). */
+const reporting = (reports: Record<string, unknown>, base = allValues()): Record<string, unknown> => ({
+    ...base,
+    ...Object.fromEntries(
+        Object.entries(reports).flatMap(([id, val]) => [
+            [`${id}.val`, val],
+            [`${id}.q`, 0],
+        ]),
+    ),
+});
+
+/** Three entries as the assistant writes them: ids and names only, no objects, no mappings. */
+const threeEntries = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    eintragAnzahl: 3,
+    bezeichnung1: 'Bath',
+    soll1: N.soll,
+    ist1: N.ist,
+    bezeichnung2: 'Office',
+    soll2: P.soll,
+    ist2: P.ist,
+    bezeichnung3: 'Kitchen',
+    soll3: S.soll,
+    ist3: S.ist,
+    ...extra,
+});
+
+/** The set-points the three entries report: 21, 19 and 22.5 °C. */
+const threeValues = (reports: Record<string, unknown> = {}): Record<string, unknown> =>
+    reporting({ [P.soll]: 19, [S.soll]: 22.5, ...reports });
+
+/** The card of entry `n`. */
+const card = (container: HTMLElement, n: number): HTMLElement | null =>
+    container.querySelector<HTMLElement>(`[data-heating-entry="${n}"]`);
+
+/** The entries shown, by their numbers. */
+const entriesOf = (container: HTMLElement): string[] =>
+    [...container.querySelectorAll('[data-heating-entry]')].map(element => element.getAttribute('data-heating-entry')!);
+
+/** The text of a part of entry `n`; `null` when it is not there. */
+const textIn = (container: HTMLElement, n: number, selector: string): string | null =>
+    card(container, n)?.querySelector(selector)?.textContent ?? null;
+
+/** The ± button of entry `n`. */
+const stepOf = (container: HTMLElement, n: number, direction: 'down' | 'up'): HTMLButtonElement | null =>
+    card(container, n)?.querySelector<HTMLButtonElement>(`[data-heating-step="${direction}"]`) ?? null;
+
+/** The states written through the socket, as `[id, value]`. */
+const writes = (): [string, unknown][] =>
+    (socket.setState.mock.calls as unknown as [string, unknown][]).map(([id, value]) => [id, value]);
+
+/** Clicks a control. */
+const press = async (control: HTMLElement | null): Promise<void> => {
+    expect(control).not.toBeNull();
+    await act(() => {
+        control!.click();
+        return Promise.resolve();
+    });
+};
+
+/** Waits past the debounce of a set-point step. */
+const debounced = (): Promise<void> => act(() => new Promise<void>(resolve => setTimeout(resolve, 350)));
+
+/** The chip of entry `n`: its text and tone; `null` without a chip. */
+const chipOf = (container: HTMLElement, n: number): [string, string | null] | null => {
+    const chip = card(container, n)?.querySelector('[data-heating-chip]');
+    return chip ? [chip.textContent ?? '', chip.getAttribute('data-tone')] : null;
+};
+
+/** The short line of entry `n`: its text, its tone and whether it carries the triangle. */
+const lineOf = (container: HTMLElement, n: number): [string, string | null, boolean] | null => {
+    const line = card(container, n)?.querySelector('[data-heating-line]');
+    return line
+        ? [
+              line.textContent ?? '',
+              line.getAttribute('data-tone'),
+              line.querySelector('[data-heating-line-sign]') !== null,
+          ]
+        : null;
+};
+
+/** The Kartenkopf of the widget: name, Zusammenfassung and chips as [text, tone]. */
+const headOf = (container: HTMLElement): { name: string; second: string; chips: [string, string | null][] } => {
+    const head = container.querySelector('[data-heating-region="head"]')!;
+    return {
+        name: head.querySelector('[data-heating-head-name]')?.textContent ?? '',
+        second: head.querySelector('[data-heating-head-second]')?.textContent ?? '',
+        chips: [...head.querySelectorAll('[data-heating-chip]')].map(chip => [
+            chip.textContent ?? '',
+            chip.getAttribute('data-tone'),
+        ]),
+    };
+};
+
+describe('HeatingRoomOverviewCollectionWidget: without entries', () => {
+    it.each([
+        ['no data', {}],
+        ['a counter of 0', { eintragAnzahl: 0 }],
+        ['a broken counter', { eintragAnzahl: 'many' }],
+        ['bindings beyond the counter', { eintragAnzahl: 0, soll1: N.soll }],
+    ])('shows its own notice with %s, never the frame’s OID hint', async (_case, data) => {
+        const container = await mount(data, allValues());
+        const html = container.innerHTML;
+
+        expect(html).toContain('heating_notice_add_zones');
+        expect(html).not.toContain('collection_base_select_oid');
+        expect(html).not.toContain('collection_base_invalid_type');
+        expect(entriesOf(container)).toEqual([]);
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: entries read from raw data (Lese-Naht up to eintragAnzahl)', () => {
+    it('reads three entries without objects and mappings, by their numbers', async () => {
+        const container = await mount(threeEntries(), threeValues());
+
+        expect(entriesOf(container)).toEqual(['1', '2', '3']);
+        expect([1, 2, 3].map(n => textIn(container, n, '[data-heating-head-name]'))).toEqual([
+            'Bath',
+            'Office',
+            'Kitchen',
+        ]);
+        expect([1, 2, 3].map(n => textIn(container, n, '[data-heating-setpoint]'))).toEqual([
+            '21.0 °C',
+            '19.0 °C',
+            '22.5 °C',
+        ]);
+        expect([1, 2, 3].map(n => textIn(container, n, '[data-heating-entry-actual]'))).toEqual([
+            '20.5 °C',
+            '20.5 °C',
+            '20.5 °C',
+        ]);
+    });
+
+    it('writes ± into the set-point of the entry tapped, one step, nothing else', async () => {
+        const container = await mount(threeEntries(), threeValues());
+
+        await press(stepOf(container, 2, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[P.soll, 19.5]]);
+
+        socket.setState.mockClear();
+        await press(stepOf(container, 3, 'down'));
+        await debounced();
+        expect(writes()).toEqual([[S.soll, 22]]);
+    });
+
+    it('reads nothing beyond the counter', async () => {
+        const fourth = 'hz.own.fourth.setpoint';
+        const container = await mount(threeEntries({ soll4: fourth, bezeichnung4: 'Cellar' }), threeValues());
+
+        expect(entriesOf(container)).toEqual(['1', '2', '3']);
+        expect(socket.getObject.mock.calls.map(([id]) => id)).not.toContain(fourth);
+    });
+
+    it('derives the operating mode’s mapping from its object: the quiet short line with the zone’s valve', async () => {
+        const data = threeEntries({
+            betriebsart1: N.betriebsart,
+            ventilAnzahl: 1,
+            ventil1: N.ventil,
+            ventil1Zone: 1,
+        });
+        const container = await mount(data, threeValues({ [N.betriebsart]: 1 }));
+
+        expect(lineOf(container, 1)).toEqual(['heating_neutral_manuell · heating_kurz_ventil(35 %)', null, false]);
+    });
+
+    it('writes nothing while it reads', async () => {
+        await mount(threeEntries(), threeValues());
+
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
+    });
+
+    it('names an entry without a Bezeichnung by its number', async () => {
+        const container = await mount(threeEntries({ bezeichnung2: '' }), threeValues());
+
+        expect(textIn(container, 2, '[data-heating-head-name]')).toBe('heating_heizzone(2)');
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: „–“ and no control', () => {
+    it('shows „–“ and no ± for an entry without a set-point', async () => {
+        const container = await mount(threeEntries({ soll2: undefined }), threeValues());
+
+        expect(textIn(container, 2, '[data-heating-setpoint]')).toBe('–');
+        expect([stepOf(container, 2, 'down'), stepOf(container, 2, 'up')]).toEqual([null, null]);
+        expect(container.innerHTML).not.toContain('heating_notice_add_zones');
+    });
+
+    it('shows „–“ and locks ± while the set-point has not reported (q = 0x20)', async () => {
+        const container = await mount(threeEntries(), { ...threeValues(), [`${P.soll}.q`]: 0x20 });
+
+        expect(textIn(container, 2, '[data-heating-setpoint]')).toBe('–');
+        expect([stepOf(container, 2, 'down')?.disabled, stepOf(container, 2, 'up')?.disabled]).toEqual([true, true]);
+        await press(stepOf(container, 1, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[N.soll, 21.5]]);
+    });
+
+    it('shows „–“ for an actual temperature that has not reported, nothing for an unbound one', async () => {
+        const container = await mount(threeEntries({ ist3: undefined }), {
+            ...threeValues(),
+            [`${P.ist}.q`]: 0x20,
+        });
+
+        expect(textIn(container, 2, '[data-heating-entry-actual]')).toBe('–');
+        expect(card(container, 3)?.querySelector('[data-heating-entry-actual]')).toBeNull();
+    });
+
+    it('shows the humidity only where it is bound', async () => {
+        const container = await mount(threeEntries({ luftfeuchte1: N.luftfeuchte }), threeValues());
+
+        expect(textIn(container, 1, '[data-heating-entry-humidity]')).toBe('48 %');
+        expect(card(container, 2)?.querySelector('[data-heating-entry-humidity]')).toBeNull();
+    });
+});
+
+/** Entry 1 and 2 with their maintenance and window Bedeutungen bound, each with its mapping. */
+const statusEntries = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+    threeEntries({
+        erreichbarkeit1: N.erreichbarkeit,
+        erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+        batterieSchwach1: N.batterieSchwach,
+        batterieSchwach1Zuordnung: { schwach: [true], ok: [false] },
+        fenster1: N.fenster,
+        fenster1Zuordnung: { zu: [0], offen: [1, 2] },
+        batterieSchwach2: P.batterieSchwach,
+        batterieSchwach2Zuordnung: { schwach: [true], ok: [false] },
+        ...extra,
+    });
+
+describe('HeatingRoomOverviewCollectionWidget: the status of each entry', () => {
+    it('shows an unreachable entry as Störung: chip, toned short line with the triangle, dimmed and operable', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.erreichbarkeit]: false }));
+
+        expect(chipOf(container, 1)).toEqual(['heating_status_unerreichbar', 'störung']);
+        expect(lineOf(container, 1)?.slice(1)).toEqual(['störung', true]);
+        expect(lineOf(container, 1)?.[0]).toMatch(/^heating_hinweis_keine_verbindung_seit\(/);
+        expect(card(container, 1)?.querySelector('[data-heating-dimmed]')).not.toBeNull();
+        expect(card(container, 2)?.querySelector('[data-heating-dimmed]')).toBeNull();
+
+        await press(stepOf(container, 1, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[N.soll, 21.5]]);
+    });
+
+    it('shows a low battery as Hinweis in the short line and leaves the chip alone', async () => {
+        const data = statusEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
+        const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
+
+        expect(lineOf(container, 2)).toEqual(['heating_kurz_batterie_schwach', 'hinweis', true]);
+        expect(chipOf(container, 2)).toEqual(['heating_status_heizt', 'heizt']);
+    });
+
+    it('shows an open window kühl in the chip, not as a Meldung', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.fenster]: 2 }));
+
+        expect(chipOf(container, 1)).toEqual(['heating_status_fenster', 'kühl']);
+        expect(lineOf(container, 1)).toEqual(['heating_hinweis_fenster_soll(21.0 °C)', null, false]);
+    });
+
+    it('says „Heizt“ only from a valve of the entry’s own zone', async () => {
+        const data = threeEntries({ ventilAnzahl: 2, ventil1: N.ventil, ventil1Zone: 2, ventil2: P.ventil });
+        const container = await mount(data, threeValues());
+
+        expect([chipOf(container, 1), chipOf(container, 2), chipOf(container, 3)]).toEqual([
+            null,
+            ['heating_status_heizt', 'heizt'],
+            null,
+        ]);
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: Kartenkopf with Zusammenfassung and Meldungs-Chip', () => {
+    it('names the type without a Bezeichnung, else the Bezeichnung, with the Unterzeile before the Zusammenfassung', async () => {
+        expect(headOf(await mount(threeEntries(), threeValues())).name).toBe('heating_room_overview_collection_widget');
+
+        const named = headOf(
+            await mount(threeEntries({ bezeichnung: 'House', unterzeile: 'Ground floor' }), threeValues()),
+        );
+        expect([named.name, named.second]).toEqual(['House', 'Ground floor · heating_heizzonen(3)']);
+    });
+
+    it('counts the zones, and those heating only from their valves', async () => {
+        const noValve = headOf(await mount(threeEntries(), threeValues()));
+        expect(noValve.second).toBe('heating_heizzonen(3)');
+
+        const data = threeEntries({
+            ventilAnzahl: 3,
+            ventil1: N.ventil,
+            ventil1Zone: 1,
+            ventil2: P.ventil,
+            ventil2Zone: 2,
+            ventil3: `${PREFIX}${STUMP_DEVICE.id}.none`,
+            ventil3Zone: 3,
+        });
+        expect(headOf(await mount(data, threeValues())).second).toBe('heating_heizzonen(3) · heating_heizen(2)');
+        expect(headOf(await mount(data, threeValues({ [P.ventil]: 0 }))).second).toBe(
+            'heating_heizzonen(3) · heating_heizen_eine',
+        );
+        expect(headOf(await mount(data, threeValues({ [N.ventil]: 0, [P.ventil]: 0 }))).second).toBe(
+            'heating_heizzonen(3) · heating_heizen(0)',
+        );
+    });
+
+    it('counts the Meldungen: störung with one Störung, hinweis with Hinweise only, no chip without', async () => {
+        const both = await mount(
+            statusEntries(),
+            threeValues({ [N.erreichbarkeit]: false, [P.batterieSchwach]: true }),
+        );
+        expect(headOf(both).chips).toEqual([['heating_meldungen(2)', 'störung']]);
+
+        const hint = await mount(statusEntries(), threeValues({ [P.batterieSchwach]: true }));
+        expect(headOf(hint).chips).toEqual([['heating_meldungen_eine', 'hinweis']]);
+
+        expect(headOf(await mount(statusEntries(), threeValues())).chips).toEqual([]);
+    });
+
+    it('names one zone in the singular', async () => {
+        expect(headOf(await mount({ ...threeEntries(), eintragAnzahl: 1 }, threeValues())).second).toBe(
+            'heating_heizzonen_eine',
+        );
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-11-28)', () => {
+    const theme = resolveCollectionTheme(Theme('light'), undefined, {});
+    const accent = accentColors(theme);
+    const quiet = neutralColors(theme);
+    /** A colour as the browser writes it, without spaces. */
+    const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+
+    it('fills ± with the accent surface, their signs in the accent text', async () => {
+        const container = await mount(threeEntries(), threeValues());
+        const looks = [stepOf(container, 1, 'up')!, stepOf(container, 1, 'down')!].map(element => [
+            css(getComputedStyle(element).backgroundColor),
+            css(getComputedStyle(element).color),
+        ]);
+
+        expect(looks).toEqual([
+            [css(accent.surface), css(accent.text)],
+            [css(accent.surface), css(accent.text)],
+        ]);
+    });
+
+    it('draws the card border in the Neutralstufe, also with a window open, and no dot', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.fenster]: 2 }));
+        const borders = [1, 2].map(n => css(getComputedStyle(card(container, n)!).borderTopColor));
+
+        expect(borders).toEqual([css(quiet.line), css(quiet.line)]);
+        expect(container.querySelector('[data-heating-chip-sign="dot"]')).toBeNull();
+    });
+
+    it('draws the Kartenkopf symbol in the accent line', async () => {
+        const container = await mount(threeEntries(), threeValues());
+        const symbol = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-head-symbol]');
+
+        expect(css(getComputedStyle(symbol!).color)).toBe(css(accent.line));
+    });
+
+    it('paints the values in the vis-2 text colour and keeps the label „Soll“ in the Neutralstufe', async () => {
+        const container = await mount(threeEntries(), threeValues(), { color: 'rgb(213, 21, 21)' });
+        const setpoint = card(container, 1)!.querySelector('[data-heating-setpoint]')!;
+        const label = card(container, 1)!.querySelector('[data-heating-setpoint-label]')!;
+
+        expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
+        expect(label.textContent).toBe('heating_soll');
+        expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
+    });
+
+    it('draws the quiet short line in the Neutralstufe, a Hinweis in its tone', async () => {
+        const data = threeEntries({ betriebsart1: N.betriebsart, ...statusEntries() });
+        const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
+
+        expect(css(getComputedStyle(card(container, 1)!.querySelector('[data-heating-line]')!).color)).toBe(
+            css(quiet.label),
+        );
+        expect(css(getComputedStyle(card(container, 2)!.querySelector('[data-heating-line]')!).color)).toBe(
+            css(toneColors(theme, 'hinweis').text),
+        );
+    });
+});

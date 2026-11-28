@@ -65,6 +65,8 @@ import {
     type WidgetFixture,
 } from './testing/widgetFixtures';
 import { heatingWidgets } from '../widgetsRegistry';
+import { meaningIdField } from './heating/bindingFields';
+import { ENTRY_LIST, MEANINGS, type MeaningField } from './heating/meaningCatalog';
 import {
     AXIS_KINDS,
     CHART_CONFIG_KINDS,
@@ -1756,8 +1758,26 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             idName: string,
             id = FIXTURES[name]!.data[idName],
         ): Record<string, unknown> => {
-            const { colorLightType } = FIXTURES[name]!.data;
-            return { ...CHROME, [idName]: id, ...(colorLightType ? { colorLightType } : {}) };
+            const { colorLightType, [ENTRY_LIST.counter]: entryCount } = FIXTURES[name]!.data;
+            return {
+                ...CHROME,
+                [idName]: id,
+                ...(colorLightType ? { colorLightType } : {}),
+                // A list type reads its numbered Bedeutungen up to its counter (ADR-0121).
+                ...(entryCount !== undefined ? { [ENTRY_LIST.counter]: entryCount } : {}),
+            };
+        };
+
+        /**
+         * The id field of a numbered Bedeutung (`soll1`): a list type declares only its hidden base
+         * field, its entry's own field is the numbered one (ADR-0121).
+         *
+         * @param idName - The numbered key.
+         * @returns The numbered field, or `undefined` for any other key.
+         */
+        const numberedMeaningField = (idName: string): RxWidgetInfoAttributesField | undefined => {
+            const [, base, entry] = /^(\D+)(\d+)$/.exec(idName) ?? [];
+            return base && base in MEANINGS ? meaningIdField(base as MeaningField, Number(entry)) : undefined;
         };
 
         /**
@@ -1770,9 +1790,10 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             idName: string,
             data: Record<string, unknown>,
         ): Promise<Record<string, unknown>> => {
-            const field = (widget.getWidgetInfo().visAttrs ?? [])
+            const field = ((widget.getWidgetInfo().visAttrs ?? [])
                 .flatMap(group => group.fields ?? [])
-                .find(candidate => candidate.name === idName) as RxWidgetInfoAttributesField & {
+                .find(candidate => candidate.name === idName) ??
+                numberedMeaningField(idName)) as RxWidgetInfoAttributesField & {
                 onChange?: RxWidgetInfoFieldChangeHandler;
                 allowedTypes: readonly AllowedType[];
             };
