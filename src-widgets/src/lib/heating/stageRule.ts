@@ -28,6 +28,17 @@ export interface MeasuredBox {
 }
 
 /**
+ * Whether a box holds a need: both of its sizes reach the need's.
+ *
+ * @param box - The box.
+ * @returns The test of a need against the box.
+ */
+export const boxHolds =
+    (box: MeasuredBox) =>
+    (need: MeasuredBox): boolean =>
+        need.width <= box.width && need.height <= box.height;
+
+/**
  * A type's size-stage rule: pure, from the measured box and the type's own data (e.g. its entry
  * count) to the stage the box allows.
  */

@@ -40,6 +40,34 @@ export const KARTENKOPF_DESIGN = {
 /** The Kartenkopf's sizes. */
 export type KartenkopfSizes = { readonly [Key in keyof typeof KARTENKOPF_DESIGN]: number };
 
+/** The Kartenkopf's texts at the design, which follow the Maßstab damped: name, second line, chip. */
+export const KARTENKOPF_DAMPED_TEXTS = [
+    KARTENKOPF_DESIGN.name,
+    KARTENKOPF_DESIGN.second,
+    KARTENKOPF_DESIGN.chipFont,
+] as const;
+
+/**
+ * The width the Kartenkopf's chips take in a row: each its text, padding and a triangle's room,
+ * with the gap between them.
+ *
+ * @param head - The Kartenkopf's sizes.
+ * @param textWidths - The width of each chip's text in px, in order.
+ * @param spacing - One spacing unit in px.
+ * @returns The width in px; 0 without a chip.
+ */
+export const kartenkopfChipsWidth = (head: KartenkopfSizes, textWidths: readonly number[], spacing: number): number =>
+    textWidths.reduce(
+        (sum, text, index) =>
+            sum +
+            (index ? head.chipRowGapUnits * spacing : 0) +
+            text +
+            2 * head.chipPadUnits * spacing +
+            head.chipMarkWidth +
+            head.chipGap,
+        0,
+    );
+
 /** The pill row's design measures. */
 export const PILL_DESIGN = {
     /** A pill's height and font. */
