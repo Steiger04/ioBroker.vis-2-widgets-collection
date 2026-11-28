@@ -10,6 +10,10 @@
  * derivation; a missing object, a type the field does not take and a socket error read as no usable
  * object (a missing or unreadable channel as none: the derivation reads it as missing). A result
  * stays with its field and id, so a changed id neither loses nor mixes up a read still running.
+ * A class that builds id fields from its data (`dataPickFieldsOf`, a list type's numbered fields up
+ * to its counter) reads them besides its declared ones; they count by their names, so the same
+ * names in new data — the host hands out new, content-equal data on an editor move — keep the
+ * reading, and a grown counter reads only the new fields.
  * Nothing is written: no widget data, no state. Data whose id fields all carry their own object,
  * none with its own derivation leaving a key unset, reads no object; with no unset key that has a
  * default it comes back unchanged.
@@ -49,12 +53,22 @@ export default function usePickedWidgetData<T extends object>(
     reading: WidgetDataReading | undefined,
     socket: Connection,
 ): T {
-    const fields = reading?.oidPickFields;
+    const declared = reading?.oidPickFields ?? NO_FIELDS;
+    const fromData = reading?.dataPickFieldsOf;
     const defaults = reading?.defaults ?? NO_FIELD_DEFAULTS;
     const [loaded, setLoaded] = useState<ReadonlyMap<string, PickedObject | null>>(() => new Map());
     const running = useRef(new Set<string>());
 
-    const awaited = useMemo(() => awaitedObjectsOf(data as WidgetData, fields ?? NO_FIELDS), [data, fields]);
+    // The fields built from the data, keyed by their names: a field's name stands for its reading.
+    const built = useMemo(() => fromData?.(data as WidgetData) ?? NO_FIELDS, [fromData, data]);
+    const builtKey = built.map(field => field.name).join('\n');
+    const fields = useMemo(
+        () => (built.length ? [...declared, ...built] : declared),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [declared, builtKey],
+    );
+
+    const awaited = useMemo(() => awaitedObjectsOf(data as WidgetData, fields), [data, fields]);
 
     useEffect(() => {
         for (const awaitedObject of awaited) {

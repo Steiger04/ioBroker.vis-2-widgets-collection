@@ -12,7 +12,9 @@
  * - the entry of the widget data into the `CollectionContext`: the Lese-Naht (ADR-0114, ADR-0117)
  *   reads it in four stages, from the field definitions of the widget's own `getWidgetInfo()`:
  *   1. the Rückfall-Regel (`lib/usableWidgetData`), here;
- *   2. the editor's OID pick for an id field without its object (`lib/pickedWidgetData`);
+ *   2. the editor's OID pick for an id field without its object (`lib/pickedWidgetData`): the
+ *      declared id fields, and those a class builds from its data (`dataPickFieldsOf`, a list
+ *      type's numbered fields up to its counter, ADR-0121 Nachtrag 2026-11-28);
  *   3. the palette's default for an unset key (`lib/fieldDefaults`);
  *   4. the Rahmenvorgabe of the Leinwand-Theme, else the built-in standard, for an unset frame
  *      setting the widget offers (`lib/widgetFrame`).
@@ -32,12 +34,16 @@ import { fieldDefaultsOf } from './lib/fieldDefaults';
 import { widgetFrameKeysOf } from './lib/widgetFrame';
 
 import type { FieldRules } from './lib/usableWidgetData';
-import type { WidgetDataReading } from './lib/pickedWidgetData';
+import type { DataPickFields, WidgetDataReading } from './lib/pickedWidgetData';
 import type { WidgetFrameKey } from './lib/widgetFrame';
 import type { CollectionContextProps } from './types';
 
-/** A widget class as far as its field rules are concerned: its static declaration. */
-type WidgetClass = { getWidgetInfo(): RxWidgetInfo };
+/**
+ * A widget class as far as its field rules are concerned: its static declaration, and the id
+ * fields it builds from its data (a list type's numbered fields up to its counter, ADR-0121
+ * Nachtrag 2026-11-28), if it builds any.
+ */
+type WidgetClass = { getWidgetInfo(): RxWidgetInfo; dataPickFieldsOf?: DataPickFields };
 
 /** What the widget data's entry reads from a widget class's fields. */
 interface FieldReading {
@@ -62,6 +68,7 @@ const fieldReadingOf = (widgetClass: WidgetClass): FieldReading => {
             reading: {
                 oidPickFields: oidPickFieldsOf(visAttrs),
                 defaults: fieldDefaultsOf(visAttrs),
+                ...(widgetClass.dataPickFieldsOf ? { dataPickFieldsOf: widgetClass.dataPickFieldsOf } : {}),
             },
             frameKeys: widgetFrameKeysOf(visAttrs),
         };
