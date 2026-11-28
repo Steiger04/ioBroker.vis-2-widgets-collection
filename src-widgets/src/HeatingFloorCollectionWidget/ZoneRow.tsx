@@ -116,6 +116,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                 }}
             >
                 <Box
+                    // Inline style, not sx: the fill is continuous and emotion would mint a class per value
                     style={{ width: `${reported ? Math.min(100, Math.max(0, mean)) : 0}%` }}
                     sx={{
                         position: 'absolute',

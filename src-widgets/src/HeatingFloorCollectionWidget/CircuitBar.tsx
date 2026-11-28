@@ -99,6 +99,7 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
                 {filled ? (
                     <Box
                         data-heating-circuit-fill=""
+                        // Inline style, not sx: the fill is continuous and emotion would mint a class per value
                         style={{ height: `${reported ? Math.min(100, Math.max(0, level ?? 0)) : 0}%` }}
                         sx={{
                             position: 'absolute',
