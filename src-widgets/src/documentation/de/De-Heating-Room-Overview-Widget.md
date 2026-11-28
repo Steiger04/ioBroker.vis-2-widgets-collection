@@ -80,7 +80,7 @@ Jede Karte liest ihre Heizzone wie der Raumthermostat:
 
 - **Name und Status-Chip:** der Name ist `bezeichnung{n}`, sonst „Heizzone n“. Der Chip folgt dem Vorrang des Raumthermostats, siehe [Status-Chip](De-Heating-Thermostat-Widget.md#status-chip): „Heizt“ nur aus einem gemeldeten Ventil über 0, mit Ventil bei 0 „Hält“.
 - **Kurzzeile:** die [Hinweiszeile](De-Heating-Thermostat-Widget.md#hinweiszeile) des Raumthermostats in Kurzform, mit demselben Vorrang. Eine schwache Batterie heißt dort „Batterie schwach“ und steht als Hinweis mit Dreieck in der Zeile, der Chip bleibt. Im ruhigen Fall steht „Betriebsart · Ventil x %“, z. B. „Auto · Ventil 35 %“; ein ungebundener Teil entfällt, ein gebundener ohne Meldung zeigt „–“.
-- **Werte:** die Ist-Temperatur groß mit Einheit, die Luftfeuchte, wenn gebunden, und die Soll-Leiste mit −, „Soll“ samt Wert und +.
+- **Werte:** die Ist-Temperatur groß mit Einheit, die Luftfeuchte, wenn gebunden, und die Soll-Leiste mit −, „Sollwert“ samt Wert und +.
 - **Noch nicht gemeldet:** Ein gebundener Wert ohne Meldung zeigt „–“. Ein Eintrag ohne gebundenen Sollwert zeigt in der Soll-Leiste „–“ und keine ±.
 - **Nicht erreichbar:** Die Werte der Karte erscheinen gedimmt, die Karte bleibt bedienbar, die Kurzzeile nennt den Zeitpunkt („Kein Funkkontakt seit 13:52“).
 
@@ -138,7 +138,7 @@ Die Raumübersicht hat keine eigenen Farbfelder; sie folgt der Farbregel der Hei
 
 - **Bedienakzent** (Primärfarbe): die ± und das Symbol im Kartenkopf. Das Öffnen-Symbol der Kachel bleibt gedämpft.
 - **Textfarbe des Widgets:** Namen, Ist, Soll und Luftfeuchte.
-- **Neutralstufe:** Beschriftungen wie „Soll“, die Ränder der Karten, die ruhige Kurzzeile und neutrale Chips ohne Kapsel.
+- **Neutralstufe:** Beschriftungen wie „Sollwert“, die Ränder der Karten, die ruhige Kurzzeile und neutrale Chips ohne Kapsel.
 - **Färbungen nur für Zustände:** „Heizt“ und „Boost“ in der Warnfarbe, „Fenster offen“ in der Infofarbe, Störung und Hinweis in der Fehlerfarbe (Meldungs-Chip, Kurzzeile, Warndreieck).
 - **Keine Punkte** und kein Zustand am Kartenrand, auch nicht bei offenem Fenster. Die Karten sind keine Collection-Flächen; ihre Ecken folgen der Regel der Pills des Raumthermostats.
 

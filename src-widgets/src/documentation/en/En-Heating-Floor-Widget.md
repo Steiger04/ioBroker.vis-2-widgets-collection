@@ -26,7 +26,7 @@ Its own settings sit in two groups: the binding (name and sub-line of the widget
 The heating zones are entries of the list editor, exactly as in the room overview: add, multi-pick of the set point data points, clone, remove and move, below it the detail of the selected entry with prefill, value mapping, name and sub-line. Each heating zone n is stored with its number before any suffix (`soll1`, `soll1Object`, `bezeichnung1` …), counted in `eintragAnzahl`. See the room overview's [List editor](En-Heating-Room-Overview-Widget.md#list-editor).
 
 - **No valves in the detail:** Which circuits a heating zone heats is set in the circuit list, not in the heating zone's detail.
-- **Renumbering:** If you remove or move a heating zone, the zone reference of each circuit follows. The circuits of a removed heating zone become "not assigned". Clone copies a heating zone without circuits.
+- **Renumbering:** If you remove or move a heating zone, the zone reference of each circuit follows. The circuits of a removed heating zone become "Not assigned". Clone copies a heating zone without circuits.
 - **Order:** The order of the list is the order of the zone buttons.
 
 ## Circuit List
@@ -34,11 +34,11 @@ The heating zones are entries of the list editor, exactly as in the room overvie
 The field **Heating circuits** lists all circuits of the distributor. The order is the circuit number: the first entry is circuit 1. Per circuit there are two rows:
 
 - **Circuit number, valve pick, up, down and remove:** The pick chooses the data point of the valve opening, e.g. `LEVEL` of a floor heating actuator; up and down change the circuit number.
-- **Label and zone:** The label is free, empty the circuit is called "Circuit m". The zone choice offers "not assigned" first, then the heating zones by their name or "Heating zone n".
+- **Label and zone:** The label is free, empty the circuit is called "Circuit m". The zone choice offers "Not assigned" first, then the heating zones by their name or "Heating zone n".
 
 Below sit **Add circuit** and the circuits' **multi-pick**: it appends several valve data points at once as new circuits, in natural ID order (for a twelve-channel actuator channel 1 to 12), and stores per circuit the data point with its object, like a pick by hand. Zone and label stay empty; circuits are never prefilled. What would go beyond 99 circuits is dropped.
 
-The circuits are stored as a flat valve list: `ventil{m}` with `ventil{m}Object`, the heating zone in `ventil{m}Zone` (missing for "not assigned"), the label in `ventil{m}Bezeichnung` and the count in `ventilAnzahl`. Move and remove take label and zone along. A heating zone can have any number of circuits, also non-adjacent ones such as circuits 8 and 12. A zone reference to a heating zone that does not exist counts as "not assigned".
+The circuits are stored as a flat valve list: `ventil{m}` with `ventil{m}Object`, the heating zone in `ventil{m}Zone` (missing for "Not assigned"), the label in `ventil{m}Bezeichnung` and the count in `ventilAnzahl`. Move and remove take label and zone along. A heating zone can have any number of circuits, also non-adjacent ones such as circuits 8 and 12. A zone reference to a heating zone that does not exist counts as "Not assigned".
 
 If several floor heatings with different circuit lists are selected (count or a key of a circuit including zone and label), all actions, valve pick, label and zone choice are locked; a notice box names the reason. For the list of heating zones the same applies as in the [room overview](En-Heating-Room-Overview-Widget.md#several-widgets).
 

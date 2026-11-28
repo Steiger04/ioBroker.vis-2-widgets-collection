@@ -26,7 +26,7 @@ Eigene Einstellungen stehen in zwei Gruppen: der Bindung (Bezeichnung und Unterz
 Die Heizzonen sind Einträge des Listen-Editors, genau wie in der Raumübersicht: Hinzufügen, Mehrfach-Pick der Sollwert-Datenpunkte, Klonen, Entfernen und Verschieben, darunter das Detail des gewählten Eintrags mit Vorfüllen, Wertezuordnung, Bezeichnung und Unterzeile. Gespeichert wird jede Heizzone n mit ihrer Nummer vor jedem Suffix (`soll1`, `soll1Object`, `bezeichnung1` …), gezählt in `eintragAnzahl`. Siehe [Listen-Editor](De-Heating-Room-Overview-Widget.md#listen-editor) der Raumübersicht.
 
 - **Keine Ventile im Detail:** Welche Kreise eine Heizzone heizt, legst du in der Kreisliste fest, nicht im Detail der Heizzone.
-- **Umnummerieren:** Entfernst oder verschiebst du eine Heizzone, folgt der Zonenbezug jedes Kreises. Die Kreise einer entfernten Heizzone werden „nicht belegt“. Klonen kopiert eine Heizzone ohne Kreise.
+- **Umnummerieren:** Entfernst oder verschiebst du eine Heizzone, folgt der Zonenbezug jedes Kreises. Die Kreise einer entfernten Heizzone werden „Nicht belegt“. Klonen kopiert eine Heizzone ohne Kreise.
 - **Reihenfolge:** Die Reihenfolge der Liste ist die Reihenfolge der Zonen-Knöpfe.
 
 ## Kreisliste
@@ -34,11 +34,11 @@ Die Heizzonen sind Einträge des Listen-Editors, genau wie in der Raumübersicht
 Das Feld **Heizkreise** listet alle Kreise des Verteilers. Die Reihenfolge ist die Kreisnummer: Der erste Eintrag ist Kreis 1. Je Kreis stehen zwei Zeilen:
 
 - **Kreisnummer, Ventil-Pick, Hoch, Runter und Entfernen:** Der Pick wählt den Datenpunkt der Ventilöffnung, z. B. `LEVEL` eines Fußbodenaktors; Hoch und Runter ändern die Kreisnummer.
-- **Bezeichnung und Zone:** Die Bezeichnung ist frei, leer heißt der Kreis „Kreis m“. Die Zonenwahl bietet zuerst „nicht belegt“, dann die Heizzonen mit ihrer Bezeichnung bzw. „Heizzone n“.
+- **Bezeichnung und Zone:** Die Bezeichnung ist frei, leer heißt der Kreis „Kreis m“. Die Zonenwahl bietet zuerst „Nicht belegt“, dann die Heizzonen mit ihrer Bezeichnung bzw. „Heizzone n“.
 
-Darunter stehen **Kreis hinzufügen** und der **Mehrfach-Pick** der Kreise: Er hängt mehrere Ventil-Datenpunkte auf einmal als neue Kreise an, in natürlicher ID-Reihenfolge (bei einem zwölfkanaligen Aktor Kanal 1 bis 12), und speichert je Kreis den Datenpunkt samt Objekt, wie ein Pick von Hand. Zone und Bezeichnung bleiben leer; Kreise werden nie vorgefüllt. Was über 99 Kreise hinausginge, entfällt.
+Darunter stehen **Heizkreis hinzufügen** und der **Mehrfach-Pick** der Kreise: Er hängt mehrere Ventil-Datenpunkte auf einmal als neue Kreise an, in natürlicher ID-Reihenfolge (bei einem zwölfkanaligen Aktor Kanal 1 bis 12), und speichert je Kreis den Datenpunkt samt Objekt, wie ein Pick von Hand. Zone und Bezeichnung bleiben leer; Kreise werden nie vorgefüllt. Was über 99 Kreise hinausginge, entfällt.
 
-Gespeichert werden die Kreise als flache Ventilliste: `ventil{m}` samt `ventil{m}Object`, die Heizzone in `ventil{m}Zone` (fehlt bei „nicht belegt“), die Bezeichnung in `ventil{m}Bezeichnung` und die Anzahl in `ventilAnzahl`. Verschieben und Entfernen nehmen Bezeichnung und Zone mit. Eine Heizzone kann beliebig viele Kreise haben, auch nicht benachbarte wie Kreis 8 und 12. Ein Zonenbezug auf eine Heizzone, die es nicht gibt, gilt als „nicht belegt“.
+Gespeichert werden die Kreise als flache Ventilliste: `ventil{m}` samt `ventil{m}Object`, die Heizzone in `ventil{m}Zone` (fehlt bei „Nicht belegt“), die Bezeichnung in `ventil{m}Bezeichnung` und die Anzahl in `ventilAnzahl`. Verschieben und Entfernen nehmen Bezeichnung und Zone mit. Eine Heizzone kann beliebig viele Kreise haben, auch nicht benachbarte wie Kreis 8 und 12. Ein Zonenbezug auf eine Heizzone, die es nicht gibt, gilt als „Nicht belegt“.
 
 Sind mehrere Fußbodenheizungen mit verschiedenen Kreislisten ausgewählt (Anzahl oder ein Schlüssel eines Kreises samt Zone und Bezeichnung), sind alle Aktionen, Ventil-Pick, Bezeichnung und Zonenwahl gesperrt; eine Hinweisbox nennt den Grund. Für die Liste der Heizzonen gilt dasselbe wie in der [Raumübersicht](De-Heating-Room-Overview-Widget.md#mehrere-widgets).
 
@@ -56,7 +56,7 @@ Die Widget-Werte gelten für alle Heizzonen und auch in deren Eintrags-Dialog, w
 
 - **Name:** die Bezeichnung des Widgets, ohne sie der Typname „Fußbodenheizung“.
 - **Zweite Zeile** (nur in Voll, mit dem Symbol des Typs): die Unterzeile des Widgets und „12 Heizkreise · 8 belegt“. Belegt ist ein Kreis mit einer vorhandenen Heizzone.
-- **Chip „k von b Kreisen geöffnet“:** k zählt die belegten Kreise, die eine Öffnung über 0 gemeldet haben, b die belegten Kreise. Er trägt die Färbung heizt bei k > 0, sonst ist er neutral ohne Kapsel. Solange kein belegter Kreis einen Wert gemeldet hat, entfällt er.
+- **Chip „k von b Kreisen offen“:** k zählt die belegten Kreise, die eine Öffnung über 0 gemeldet haben, b die belegten Kreise. Er trägt die Färbung heizt bei k > 0, sonst ist er neutral ohne Kapsel. Solange kein belegter Kreis einen Wert gemeldet hat, entfällt er.
 - **Meldungs-Chip** „n Meldungen“ wie in der Raumübersicht, sobald eine Heizzone eine Meldung hat.
 
 ### Kreise
@@ -95,11 +95,11 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 | ------- | ----------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Voll    | Verteiler   | Balken, alle Reihen der Zonen-Knöpfe und die Detailleiste beim kleinsten Maßstab passen | Kartenkopf mit Symbol und zweiter Zeile, Balkenreihe, Zonen-Knöpfe, Detailleiste              |
 | Einfach | Zonenzeilen | Kartenkopf als Zeile und eine Zonenzeile beim kleinsten Maßstab passen                  | Kartenkopf als Zeile (Name und Chips), darunter je Heizzone eine Zeile in einem Scrollbereich |
-| Mini    | Kachel      | darunter                                                                                | „k von b“, Fußzeile „Heizkreise geöffnet“, Warndreieck bei einer Meldung                      |
+| Mini    | Kachel      | darunter                                                                                | „k von b“, Fußzeile „Heizkreise offen“, Warndreieck bei einer Meldung                         |
 
 - **Voll:** Jeder Balken ist so breit, wie die längste Standard-Beschriftung („Kreis 12“) in der Sprache von vis-2 braucht; eine eigene Bezeichnung endet mit Auslassung. Die Balken füllen die Höhe, die die übrigen Teile lassen. Das Widget zeichnet beim größten Maßstab, den seine Fläche erlaubt.
 - **Zonenzeile:** Name (mit Warndreieck bei einer Meldung), ein waagerechter Balken des Ventil-Mittels in der Färbung heizt und das Mittel in %, „–“ ohne Meldung oder ohne Ventil. Keine ±; ein Tipp oder Enter bzw. Leertaste öffnet den Eintrags-Dialog. Passen alle Zeilen, wachsen sie mit dem Maßstab, sonst scrollen sie beim kleinsten Maßstab.
-- **Kachel:** „k von b“ geöffnete Kreise, ohne gemeldeten Kreis „– von b“; die Fußzeile erscheint, wo sie 11 px behält. Die ganze Kachel ist ein Knopf und öffnet den Mini-Dialog.
+- **Kachel:** „k von b“ offene Kreise, ohne gemeldeten Kreis „– von b“; die Fußzeile erscheint, wo sie 11 px behält. Die ganze Kachel ist ein Knopf und öffnet den Mini-Dialog.
 - **Beispiele** (Inhaltsfläche nach Rahmen und Standard-Inhaltsabstand): Zwölf Kreise und vier Heizzonen zeigen Voll ab etwa 715 × 307 px mit der Beschriftung „Kreis 12“, mit „Circuit 12“ (Englisch) ab etwa 873 px Breite; acht Heizzonen brauchen eine zweite Reihe Zonen-Knöpfe und etwa 47 px mehr Höhe. Einfach gilt ab etwa 170 × 61 px; jeder Chip im Kartenkopf verbreitert diese Schwelle um seine Textlänge. Die Startgröße ergibt 896 × 436 px und damit Voll.
 
 ### Ansicht
@@ -121,7 +121,7 @@ Die Fußbodenheizung hat keine eigenen Farbfelder; sie folgt der Farbregel der H
 - **Bedienakzent** (Primärfarbe): die ±, der gewählte Zonen-Knopf und das Symbol im Kartenkopf.
 - **Textfarbe des Widgets:** Namen, Ist, Soll und die %-Werte.
 - **Neutralstufe:** Beschriftungen, die Spur der Balken, der gestrichelte nicht belegte Kreis, die Ränder von Knöpfen und Detailleiste, das Öffnen-Symbol der Detailleiste und der Kachel.
-- **Färbung heizt** (Warnfarbe): nur die Füllung eines geöffneten Kreises, der Balken der Zonenzeile und der Chip „k von b Kreisen geöffnet“ bei k > 0; Meldungen in der Fehlerfarbe mit Warndreieck.
+- **Färbung heizt** (Warnfarbe): nur die Füllung eines geöffneten Kreises, der Balken der Zonenzeile und der Chip „k von b Kreisen offen“ bei k > 0; Meldungen in der Fehlerfarbe mit Warndreieck.
 - **Keine Punkte.** Zonen-Knöpfe und Detailleiste sind keine Collection-Flächen; ihre Ecken folgen der Regel der Pills des Raumthermostats.
 
 ## Rahmen und ausgeblendete Felder
