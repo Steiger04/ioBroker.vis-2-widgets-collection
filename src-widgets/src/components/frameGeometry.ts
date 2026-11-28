@@ -83,9 +83,6 @@ export interface FrameGeometryInput {
     readonly settings: Pick<BaseFieldsRxData, 'basePadding' | 'squaredCorner' | 'square' | 'circle' | 'ellipse'>;
 }
 
-/** Where a frame line keeps its text, px: from the Rahmenfläche's top or bottom edge, and from its sides. */
-export type { LinePlace };
-
 /** A frame surface as drawn: what it paints and whether it is square. */
 export interface FrameSurface {
     readonly paint: SurfacePaint;
@@ -177,8 +174,7 @@ export default function frameGeometry(input: FrameGeometryInput): FrameGeometry 
     const frameSize = input.frame.size;
 
     const ownPaddingPx = input.content.ownPaddingPx ?? 0;
-    const basePaddingPx = paddingPx;
-    const halfPaddingPx = basePaddingPx / 2;
+    const halfPaddingPx = paddingPx / 2;
 
     // Whether each surface paints anything — it matters only where Theme-Ecken inset: an invisible
     // surface is not rounded then (no. 7); at or below the vis-2 radius it keeps the rounding it has
@@ -218,10 +214,10 @@ export default function frameGeometry(input: FrameGeometryInput): FrameGeometry 
     const headerDrop = headerPlace ? headerPlace.edge - halfPaddingPx : 0;
     const footerRise = footerPlace ? footerPlace.edge - halfPaddingPx : 0;
     const held: Sides = {
-        top: basePaddingPx + (header.height ?? 0) + headerDrop,
-        right: basePaddingPx,
-        bottom: basePaddingPx + (footer.height ?? 0) + footerRise,
-        left: basePaddingPx,
+        top: paddingPx + (header.height ?? 0) + headerDrop,
+        right: paddingPx,
+        bottom: paddingPx + (footer.height ?? 0) + footerRise,
+        left: paddingPx,
     };
 
     // The contents' Eckeneinzug: the Inhaltsfläche's own corners, or the Rahmenfläche's beyond the

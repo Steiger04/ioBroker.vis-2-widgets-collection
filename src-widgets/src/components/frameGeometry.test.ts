@@ -17,8 +17,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import frameGeometry, { type FrameGeometryInput, type LinePlace, type SurfacePaint } from './frameGeometry';
-import type { CornerGeometry, Sides } from '../lib/theme/cornerInset';
+import frameGeometry, { type FrameGeometryInput, type SurfacePaint } from './frameGeometry';
+import type { CornerGeometry, LinePlace, Sides } from '../lib/theme/cornerInset';
 
 /** Theme-Ecken over the preview host's 4 px vis-2 radius. */
 const on4 = (corners: CornerGeometry['corners']): CornerGeometry => ({ corners, baseRadius: 4 });

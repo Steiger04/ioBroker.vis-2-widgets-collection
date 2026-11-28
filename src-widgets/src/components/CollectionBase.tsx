@@ -41,9 +41,9 @@ import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
-import { insetPadding } from '../lib/theme/cornerInset';
+import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
 import { isPlainObject } from '../lib/theme/themeUtils';
-import type { LinePlace, SurfacePaint } from './frameGeometry';
+import type { SurfacePaint } from './frameGeometry';
 import useFrameGeometry from './useFrameGeometry';
 
 /**
