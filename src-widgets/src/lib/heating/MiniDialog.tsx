@@ -9,8 +9,9 @@
  * (ADR-0098: a widget part without the frame measures itself), so the content reads one hook; before
  * the first measurement it shows nothing. The hull keeps the collection theme's four Theme-Ecken and
  * holds title line and content out of them by the Eckeneinzug (ADR-0125 no. 6, ADR-0122 addendum
- * 2026-11-28, no. 3), so the measured area lies inside it; the title line keeps its ends by the
- * rule's line operation, as the frame's header does (ADR-0125 review addendum no. 8). Inside, {@link InMiniDialogContext} tells the size-stage
+ * 2026-11-28, no. 3), so the measured area lies inside it; the title line takes its Linienlage by
+ * the rule's line operation, as the frame's header does (ADR-0125 review addendum no. 8, addendum
+ * "lines on flat surfaces"). Inside, {@link InMiniDialogContext} tells the size-stage
  * module that it draws in the dialog: no `ansicht` cap, never below Einfach, no dialog of its own.
  *
  * The dialog is a MUI `Dialog`: focus trap, Escape and backdrop close come with it, and its portal
@@ -24,7 +25,7 @@ import { createContext, useMemo, useState, type ReactElement, type ReactNode } f
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
 import useElementDimensions from '../../hooks/useElementDimensions';
-import { cornerGeometryOf, cornerInset, lineInset, sideBySide, type SurfaceShape } from '../theme/cornerInset';
+import { cornerGeometryOf, cornerInset, linePlace, sideBySide, type SurfaceShape } from '../theme/cornerInset';
 import { translate } from '../translate';
 import { useReducedMotion } from './motion';
 import { measuredBoxOf, type MeasuredBox } from './stageRule';
@@ -113,17 +114,12 @@ export default function MiniDialog({
     const areaInset = cornerInset(geometry, surface, inset);
     const areaSpacing = areaInset.total;
     // The title line is a line across the paper, as the frame's header is (ADR-0125 review addendum
-    // no. 8): from the top edge by the inset of the two corners there, its own spacing counted towards
-    // it; at its ends only as far as an arc reaches its height (the rule's line operation). The
-    // distance to the bottom edge is known once the paper is measured.
-    const { corners } = areaInset;
-    const titleTop = Math.max(corners.topLeft, corners.topRight, TITLE_SPACING.top);
-    const titleEnds = lineInset(geometry, surface, {
-        top: titleTop,
-        bottom: paperSize && paperSize.height - titleTop - TITLE_ROW,
-    });
+    // no. 8): it takes its Linienlage by the rule's line operation — between its own spacing on top
+    // and the inset of the two corners there, at the place that costs the paper least, its ends out
+    // of every arc at its height. Until the paper is measured it lies at that inset.
+    const titleLine = linePlace(geometry, surface, { edge: 'top', spacing: TITLE_SPACING.top, height: TITLE_ROW });
     const titleSpacing = sideBySide(
-        { top: titleTop, right: titleEnds.right, bottom: 0, left: titleEnds.left },
+        { top: titleLine.edge, right: titleLine.right, bottom: 0, left: titleLine.left },
         { top: TITLE_SPACING.top, right: TITLE_SPACING.right, bottom: 0, left: inset + TITLE_INDENT },
     ).total;
     // What the title line grows by over its own spacing on top comes off the area: the window keeps

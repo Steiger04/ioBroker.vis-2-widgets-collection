@@ -754,6 +754,21 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
     });
 
+    it('on a flat paper the title line takes its Linienlage: it rises, its round end keeps further in', async () => {
+        await withCorners({ corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } });
+        // A 700 × 350 paper (a low screen), twice as wide as high: the cost's slope 1/350 − reach'/700
+        // vanishes where the 96 px arc's slope is 2. With the vis-2 radius's bound 0.2929 · 4 ≈ 1.17
+        // px: 96 − d = 96 · 2/√5 → d ≈ 10.13, the line 8.96 px from the top (above its 26.95 px
+        // Eckeneinzug, below its own 6 px); its round end 96 − √(96² − 85.87²) − 1.17 ≈ 51.90 px in.
+        dialogPaper = { width: 700, height: 350 };
+        const { title, area } = openDialog(0);
+
+        expectSides(sides(title), [8.96, 8, 0, 51.9]);
+        expect(parseFloat(getComputedStyle(title).height)).toBeCloseTo(58.96, 1);
+        // The area keeps out of the corners as before.
+        expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
+    });
+
     it('a small Mini-Dialog counts the corners as the browser scales them down to fit its paper', async () => {
         await withCorners({ corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } });
         // A 200 × 150 paper scales its 96 px corners by 150 / 192: 75 px drawn, inset 0.2929 · (75 − 4) ≈ 20.8.
