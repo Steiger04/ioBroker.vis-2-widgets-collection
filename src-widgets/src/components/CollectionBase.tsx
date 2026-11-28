@@ -40,7 +40,7 @@ import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
-import { keepsAnything, sidesPadding } from '../lib/theme/cornerInset';
+import { insetPadding } from '../lib/theme/cornerInset';
 import useFrameCornerInset, { type LinePlace } from './useFrameCornerInset';
 
 /**
@@ -209,7 +209,9 @@ function CollectionBase({
     // Content-Box: what the children read through useContentBox() instead of measuring themselves —
     // the area inside the Eckeneinzug, published with it.
     const contentBox = useMeasuredContentBox(contentPaper, content.inset, content.added);
-    const addsPadding = keepsAnything(content.added);
+    // The Eckeneinzug's padding, the widget's own counted towards it — only where it asks for more
+    // than that padding (with Theme-Ecken above the vis-2 radius).
+    const contentPadding = insetPadding(content.added) && insetPadding(content.padding);
 
     // Use signals for reactive updates
     useSignals();
@@ -259,11 +261,7 @@ function CollectionBase({
 
             ...sx,
 
-            // The Eckeneinzug, the widget's own padding counted towards it — only where it asks for
-            // more than that padding (with Theme-Ecken above the vis-2 radius).
-            ...(addsPadding && {
-                padding: sidesPadding(content.padding),
-            }),
+            ...(contentPadding && { padding: contentPadding }),
         });
     }, [
         width,
@@ -274,8 +272,7 @@ function CollectionBase({
         borderStyles,
         roundForm,
         sx,
-        content,
-        addsPadding,
+        contentPadding,
     ]);
 
     // Header/footer are `html` fields, rendered declaratively: the lines mount only once the

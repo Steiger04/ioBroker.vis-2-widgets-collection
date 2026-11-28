@@ -19,14 +19,7 @@ import { paperClasses } from '@mui/material/Paper';
 import { deepmerge } from '@mui/utils';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 
-import {
-    CORNER_GEOMETRY_KEY,
-    cornerInset,
-    cornerInsetBeyond,
-    cornerInsetPadding,
-    MENU_LIST_HELD,
-    type CornerGeometry,
-} from './cornerInset';
+import { CORNER_GEOMETRY_KEY, cornerInset, insetPadding, type CornerGeometry, type Sides } from './cornerInset';
 import { createThemeCached } from './createThemeCache';
 import { withDerivedSecondary, withPrimaryAsText } from './derivePalette';
 import type { CornerRadii, UserTheme } from './themeTypes';
@@ -260,6 +253,12 @@ function withoutReplacedHostNeutrals(host: ThemeOptions, userTheme: UserTheme): 
     return { ...host, palette: cleaned };
 }
 
+/**
+ * The spacing MUI's menu list keeps above and below its entries (the List's 8 px), none at the
+ * sides — it counts towards the Eckeneinzug of the Menu override below.
+ */
+const MENU_LIST_HELD: Sides = Object.freeze({ top: 8, right: 0, bottom: 8, left: 0 });
+
 /** MUI's default `shape.borderRadius`, for a theme chain that sets none. */
 const MUI_DEFAULT_RADIUS = 4;
 
@@ -311,13 +310,13 @@ export function resolveCollectionTheme(
     const radiusCss = buildCornerRadiusCss(corners);
     const geometry: CornerGeometry | undefined =
         corners && radiusCss ? { corners, baseRadius: radiusWithoutCorners(merged) } : undefined;
-    const popoverPadding = geometry && cornerInsetPadding(cornerInset(geometry, { paints: true, square: false }));
+    const popoverPadding = geometry && insetPadding(cornerInset(geometry, { paints: true, square: false }).total);
     // A Menu's list keeps MUI's own spacing above and below its entries: it counts towards the
     // inset, the larger of the two applies, never the sum (a menu that drops it, as the Select
     // list does, takes the full inset itself).
     const menuPadding =
         geometry &&
-        (cornerInsetPadding(cornerInsetBeyond(geometry, { paints: true, square: false }, MENU_LIST_HELD)) ?? '0px');
+        (insetPadding(cornerInset(geometry, { paints: true, square: false }, MENU_LIST_HELD).beyond) ?? '0px');
     const withCorners = geometry
         ? deepmerge(merged, {
               shape: { borderRadius: geometry.corners.topLeft ?? DEFAULT_CORNER_RADIUS },

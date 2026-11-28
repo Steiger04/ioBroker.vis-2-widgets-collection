@@ -43,7 +43,7 @@ import { Box, ButtonBase, Typography, useTheme, type Theme } from '@mui/material
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import useContentBox from '../../hooks/useContentBox';
-import { NO_CORNER_INSET, sidesBeyond, sidesPadding, type Sides } from '../theme/cornerInset';
+import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
@@ -349,7 +349,7 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
                 height: '100%',
                 boxSizing: 'border-box',
                 // The button below covers the padding as well: the whole card stays one button.
-                p: sidesPadding(inset),
+                p: insetPadding(inset) ?? 0,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -466,9 +466,9 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     // What the Inhaltsabstand keeps beyond the box per side: the box lies inside the frame's
     // Eckeneinzug already (ADR-0125), and the two count side by side — the larger keeps the content
     // off the card's edge, they never add up (ADR-0122 addendum 2026-11-28, no. 2).
-    const frameInset = contentBox.cornerInset ?? NO_CORNER_INSET;
-    const stageSides = sidesBeyond(ownInset, frameInset);
-    const tileSides = sidesBeyond(ownInset / 2, frameInset);
+    const frameInset = contentBox.cornerInset ?? 0;
+    const stageSides = sideBySide(ownInset, frameInset).beyond;
+    const tileSides = sideBySide(ownInset / 2, frameInset).beyond;
     const content = insideSides(box, stageSides);
     const stage = inDialog ? dialogStage(rule(box, data)) : cappedStage(rule(content, data), ansicht);
 
@@ -501,7 +501,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                         minWidth: 0,
                         minHeight: 0,
                         boxSizing: 'border-box',
-                        p: sidesPadding(stageSides),
+                        p: insetPadding(stageSides) ?? 0,
                     }}
                 >
                     {renderStage(stage, content)}

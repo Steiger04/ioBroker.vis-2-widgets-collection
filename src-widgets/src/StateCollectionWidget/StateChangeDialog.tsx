@@ -45,15 +45,7 @@ import { solidOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
-import {
-    cornerGeometryOf,
-    dialogPartsHeld,
-    insetPerCorner,
-    MUI_DIALOG_PADDING,
-    surfaceCornerPadding,
-    type Sides,
-    type SurfaceShape,
-} from '../lib/theme/cornerInset';
+import { cornerGeometryOf, cornerInset, insetPadding, type Sides, type SurfaceShape } from '../lib/theme/cornerInset';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import type { SliderRange } from './stateTrigger';
 
@@ -96,8 +88,8 @@ const WINDOW_SHAPE: SurfaceShape = { paints: true, square: false };
 const PART_SPACING = {
     /** The title's padding on every side, in theme spacing units. */
     titleUnits: 2,
-    /** The content's padding, px: MUI's own, written out at the sides and below. */
-    content: MUI_DIALOG_PADDING.content,
+    /** The content's padding, px: MUI's own (`DialogContent`), written out at the sides and below. */
+    content: { block: 20, inline: 24 },
 } as const;
 
 /**
@@ -109,11 +101,8 @@ const PART_SPACING = {
  */
 function partsHeld(theme: Theme): Sides {
     const title = themeSpacingPx(theme, PART_SPACING.titleUnits);
-    return dialogPartsHeld({
-        top: title,
-        sides: [title, PART_SPACING.content.inline],
-        bottom: PART_SPACING.content.block,
-    });
+    const side = Math.min(title, PART_SPACING.content.inline);
+    return { top: title, right: side, bottom: PART_SPACING.content.block, left: side };
 }
 
 /**
@@ -229,7 +218,9 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                         color: bodyTextColor,
                         // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6); what
                         // the parts keep counts towards it.
-                        padding: surfaceCornerPadding(theme, partsHeld(theme)),
+                        padding: insetPadding(
+                            cornerInset(cornerGeometryOf(theme), WINDOW_SHAPE, partsHeld(theme)).beyond,
+                        ),
                     }),
                 },
             }}
@@ -245,7 +236,7 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                 sx={theme => {
                     // Out of the flow, it keeps the inset of its corner on both axes, like the frame's
                     // corner icon (ADR-0125 no. 5); its own offsets act from there.
-                    const inset = insetPerCorner(cornerGeometryOf(theme), WINDOW_SHAPE).topRight;
+                    const inset = cornerInset(cornerGeometryOf(theme), WINDOW_SHAPE).corners.topRight;
                     return {
                         position: 'absolute',
                         right: 8 + inset,

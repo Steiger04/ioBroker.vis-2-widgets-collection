@@ -18,7 +18,7 @@
 
 import { createContext, useContext, useMemo } from 'react';
 import useElementDimensions from './useElementDimensions';
-import { keepsAnything, type Sides } from '../lib/theme/cornerInset';
+import { insetPadding, type Sides } from '../lib/theme/cornerInset';
 
 /** The Content-Box in px (rounded); `undefined` until measured. */
 export interface ContentBox {
@@ -66,7 +66,8 @@ export function useMeasuredContentBox(element: HTMLElement | null, inset: Sides,
     const { width, height } = useElementDimensions(injected ? null : element);
 
     return useMemo(() => {
-        if (!keepsAnything(inset)) {
+        // No Eckeneinzug on any side: the box as measured, nothing to publish next to it.
+        if (insetPadding(inset) === undefined) {
             return injected ?? { width, height };
         }
         if (!injected) {

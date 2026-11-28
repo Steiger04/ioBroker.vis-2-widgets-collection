@@ -27,12 +27,9 @@ import optionalNumber from '../lib/helper/optionalNumber';
 import {
     cornerGeometryOf,
     cornerInset,
-    insetPerCorner,
-    keepsAnything,
+    insetPadding,
     lineInset,
-    NO_CORNER_INSET,
-    sidesAtLeast,
-    sidesBeyond,
+    sideBySide,
     type CornerGeometry,
     type Sides,
 } from '../lib/theme/cornerInset';
@@ -110,8 +107,11 @@ export interface FrameCornerInset {
     iconInset: number;
 }
 
+/** No spacing on any side. */
+const NO_SIDES: Sides = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+
 /** No Eckeneinzug: the Inhaltsfläche keeps the widget's own padding as it is. */
-const NO_CONTENT_INSET: ContentInset = { inset: NO_CORNER_INSET, padding: NO_CORNER_INSET, added: NO_CORNER_INSET };
+const NO_CONTENT_INSET: ContentInset = { inset: NO_SIDES, padding: NO_SIDES, added: NO_SIDES };
 
 /**
  * Whether a frame surface paints anything (ADR-0125 no. 7): a colour, a shadow or an outline.
@@ -131,7 +131,7 @@ function wouldInset(
     geometry: CornerGeometry | undefined,
     size: { width: number; height: number } | undefined,
 ): boolean {
-    return keepsAnything(insetPerCorner(geometry, { paints: true, square: false, size }));
+    return insetPadding(cornerInset(geometry, { paints: true, square: false, size }).total) !== undefined;
 }
 
 /** A measured size, or `undefined` while either side is unknown. */
@@ -218,7 +218,7 @@ export default function useFrameCornerInset(input: FrameCornerInsetInput): Frame
         () => ({ paints: framePaints, square: frameSquare, size: sizeOf(frameWidth, frameHeight) }),
         [framePaints, frameSquare, frameWidth, frameHeight],
     );
-    const frameCorners = useMemo(() => insetPerCorner(geometry, frameSurface), [geometry, frameSurface]);
+    const frameCorners = useMemo(() => cornerInset(geometry, frameSurface).corners, [geometry, frameSurface]);
 
     // The lines' ends keep out of every arc that reaches their height — on a small surface the
     // browser lets one corner span almost the whole side. The distance to the far edge is known
@@ -263,14 +263,15 @@ export default function useFrameCornerInset(input: FrameCornerInsetInput): Frame
             bottom: basePaddingPx + footerHeight + footerRise,
             left: basePaddingPx,
         };
-        const fromFrame = sidesBeyond(cornerInset(geometry, frameSurface, held), held);
+        const fromFrame = cornerInset(geometry, frameSurface, held).beyond;
         const inset = cornerInset(
             geometry,
             { paints: contentPaints, square: contentSquare, size: sizeOf(contentWidth, contentHeight) },
             fromFrame,
-        );
-        const padding = sidesAtLeast(inset, ownPaddingPx);
-        return { inset, padding, added: sidesBeyond(padding, ownPaddingPx) };
+        ).total;
+        // The widget's own padding counts towards the inset side by side.
+        const { total: padding, beyond: added } = sideBySide(inset, ownPaddingPx);
+        return { inset, padding, added };
     }, [
         geometry,
         roundForm,
@@ -298,11 +299,11 @@ export default function useFrameCornerInset(input: FrameCornerInsetInput): Frame
         if (roundForm) {
             return 0;
         }
-        return insetPerCorner(geometry, {
+        return cornerInset(geometry, {
             paints: contentPaints,
             square: contentSquare,
             size: sizeOf(contentWidth, contentHeight),
-        }).topRight;
+        }).corners.topRight;
     }, [
         framePaints,
         frameSquare,

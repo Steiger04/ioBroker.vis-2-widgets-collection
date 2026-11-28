@@ -13,13 +13,19 @@
  * counted only above the vis-2 radius: what the vis-2 radius cuts off without Theme-Ecken is the
  * tolerance at every radius, so corners at (or below) it inset nothing, and the inset grows
  * continuously from there. Each side keeps the larger inset of its two corners — the contents
- * stay one rectangle. Spacing already held on a side counts towards it: the larger of the two
- * applies, never the sum.
+ * stay one rectangle.
  *
- * On a surface of known size the rule counts the radius the browser actually draws: CSS scales all
- * four corners down by one factor when the radii on a side add up to more than its length
- * (CSS Backgrounds 3, "corner overlap"). The inset never exceeds what that arc needs, so it never
- * asks for more padding than the surface has.
+ * Spacing already held on a side counts towards it: the larger of the two applies, never the sum
+ * (ADR-0125 no. 3 and 10). The rule forms that itself — {@link cornerInset} returns the total and
+ * what the surface adds beyond the held spacing, {@link sideBySide} the same for an inset already
+ * decided (the frame's, published with the Content-Box) —, so no caller adds up or subtracts sides.
+ * A line across a surface keeps its ends by {@link lineInset}; {@link insetPadding} writes a
+ * result as CSS padding.
+ *
+ * The drawn radius counts only where the caller passes the surface's size: CSS scales all four
+ * corners down by one factor when the radii on a side add up to more than its length (CSS
+ * Backgrounds 3, "corner overlap"), and the inset never exceeds what that arc needs, so it never
+ * asks for more padding than the surface has. Without a size the corners count as set.
  */
 
 import type { Theme } from '@mui/material/styles';
@@ -75,8 +81,19 @@ export interface SurfaceShape {
     readonly size?: { readonly width: number; readonly height: number };
 }
 
-/** No inset on any side. */
-export const NO_CORNER_INSET: Sides = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+/** The total spacing per side and what it keeps beyond the spacing already held. */
+export interface HeldInset {
+    /** Per side the larger of the inset and the held spacing — never the sum (px). */
+    readonly total: Sides;
+    /** Per side what {@link HeldInset.total} keeps beyond the held spacing, never negative (px). */
+    readonly beyond: Sides;
+}
+
+/** A surface's Eckeneinzug: per corner, and per side with the held spacing counted. */
+export interface CornerInset extends HeldInset {
+    /** The inset each corner asks for — for what lies at one corner only (the corner icon, a close button). */
+    readonly corners: PerCorner;
+}
 
 /** No inset at any corner. */
 const NO_INSET_PER_CORNER: PerCorner = Object.freeze({ topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 });
@@ -105,81 +122,60 @@ function cornerScale(radii: readonly [number, number, number, number], size: Sur
     );
 }
 
-/**
- * A spacing per side from one value for all sides, or the per-side spacing as it is.
- *
- * @param spacing - One value for every side, or one per side (px).
- * @returns The spacing per side.
- */
+/** A spacing per side from one value for all sides, or the per-side spacing as it is. */
 function sidesOf(spacing: number | Sides): Sides {
     return typeof spacing === 'number' ? { top: spacing, right: spacing, bottom: spacing, left: spacing } : spacing;
 }
 
+/** Whether a spacing per side keeps anything at all. */
+function keepsAnything(spacing: Sides): boolean {
+    return Object.values(spacing).some(value => value > 0);
+}
+
 /**
- * Per side what `spacing` keeps beyond `held`, never negative — what a surface adds to spacing its
- * contents keep already.
+ * An inset already decided next to the spacing held there: per side the larger of the two applies,
+ * never the sum (ADR-0125 no. 10) — for an inset that does not come from the corners here, e.g. the
+ * Inhaltsabstand next to the frame's Eckeneinzug the Content-Box lies inside.
  *
- * @param spacing - The spacing per side (px).
+ * @param spacing - The spacing per side, or one value for every side (px).
  * @param held - The spacing already kept, for every side or per side (px).
- * @returns Per side `spacing − held`, at least 0.
+ * @returns The total per side and what `spacing` adds beyond `held`.
  */
-export function sidesBeyond(spacing: number | Sides, held: number | Sides): Sides {
+export function sideBySide(spacing: number | Sides, held: number | Sides): HeldInset {
     const wanted = sidesOf(spacing);
     const kept = sidesOf(held);
-    return {
-        top: Math.max(0, wanted.top - kept.top),
-        right: Math.max(0, wanted.right - kept.right),
-        bottom: Math.max(0, wanted.bottom - kept.bottom),
-        left: Math.max(0, wanted.left - kept.left),
+    const total = {
+        top: Math.max(wanted.top, kept.top),
+        right: Math.max(wanted.right, kept.right),
+        bottom: Math.max(wanted.bottom, kept.bottom),
+        left: Math.max(wanted.left, kept.left),
     };
-}
-
-/**
- * Per side the larger of two spacings — they count side by side, never as the sum.
- *
- * @param spacing - The spacing per side (px).
- * @param held - The other spacing, for every side or per side (px).
- * @returns Per side the larger of the two.
- */
-export function sidesAtLeast(spacing: Sides, held: number | Sides): Sides {
-    const kept = sidesOf(held);
     return {
-        top: Math.max(spacing.top, kept.top),
-        right: Math.max(spacing.right, kept.right),
-        bottom: Math.max(spacing.bottom, kept.bottom),
-        left: Math.max(spacing.left, kept.left),
+        total,
+        beyond: {
+            top: total.top - kept.top,
+            right: total.right - kept.right,
+            bottom: total.bottom - kept.bottom,
+            left: total.left - kept.left,
+        },
     };
-}
-
-/**
- * Whether a spacing — per side or per corner — keeps anything at all.
- *
- * @param spacing - The spacing per side or per corner (px).
- * @returns Whether any value is above 0.
- */
-export function keepsAnything(spacing: Sides | PerCorner): boolean {
-    return Object.values(spacing).some(value => value > 0);
 }
 
 /**
  * A spacing per side as a CSS `padding` value (top, right, bottom, left in px).
  *
- * @param spacing - The spacing per side.
- * @returns The padding, all four sides written out.
+ * @param spacing - The spacing per side, e.g. a {@link HeldInset}'s total or beyond.
+ * @returns The padding, all four sides written out; `undefined` where it is 0 on every side (the
+ * surface keeps its own).
  */
-export function sidesPadding(spacing: Sides): string {
-    return `${spacing.top}px ${spacing.right}px ${spacing.bottom}px ${spacing.left}px`;
+export function insetPadding(spacing: Sides): string | undefined {
+    return keepsAnything(spacing)
+        ? `${spacing.top}px ${spacing.right}px ${spacing.bottom}px ${spacing.left}px`
+        : undefined;
 }
 
-/**
- * The Eckeneinzug of a surface per corner — for what lies at one corner only (the Rahmen-Kopfzeile
- * at the top two, the corner icon at the top right, ADR-0125 no. 5).
- *
- * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
- * @param surface - Whether the surface paints, whether it is square, and its size where known.
- * @returns The inset each corner asks for, in px; 0 at every corner of a surface without one.
- */
-export function insetPerCorner(geometry: CornerGeometry | undefined, surface: SurfaceShape): PerCorner {
+/** The inset each corner of the surface asks for, px; 0 at every corner of a surface without one. */
+function insetPerCorner(geometry: CornerGeometry | undefined, surface: SurfaceShape): PerCorner {
     const drawn = drawnRadii(geometry, surface);
     if (!geometry || !drawn) {
         return NO_INSET_PER_CORNER;
@@ -259,124 +255,32 @@ export function lineInset(
 }
 
 /**
- * The Eckeneinzug of a surface per side, with the spacing it already holds counted towards it.
+ * The Eckeneinzug of a surface: per corner, and per side with the spacing it already holds counted
+ * towards it — the total, and what the surface adds beyond the held spacing.
  *
  * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
- * @param surface - Whether the surface paints and whether it is square.
- * @param held - Spacing already kept from the surface's edge (px), for all sides or per side.
- * @returns Per side the larger of the Eckeneinzug and the held spacing, in px.
+ * @param surface - Whether the surface paints, whether it is square, and its size where known (the
+ * drawn radius counts only with it).
+ * @param held - Spacing already kept from the surface's edge (px), for all sides or per side: a
+ * dialog's parts, a menu list's own spacing, the frame's padding and lines.
+ * @returns The inset per corner; per side the larger of the corners' inset and the held spacing
+ * (`total`) and what that keeps beyond the held spacing (`beyond`). Without an inset (no Theme-Ecken,
+ * paints nothing, square) every corner is 0 and the total is the held spacing.
  */
 export function cornerInset(
     geometry: CornerGeometry | undefined,
     surface: SurfaceShape,
     held: number | Sides = 0,
-): Sides {
-    if (!geometry || !surface.paints || surface.square) {
-        return held === 0 ? NO_CORNER_INSET : { ...sidesOf(held) };
-    }
-    const { topLeft, topRight, bottomRight, bottomLeft } = insetPerCorner(geometry, surface);
+): CornerInset {
+    const corners = insetPerCorner(geometry, surface);
+    const { topLeft, topRight, bottomRight, bottomLeft } = corners;
     const ofCorners = {
         top: Math.max(topLeft, topRight),
         right: Math.max(topRight, bottomRight),
         bottom: Math.max(bottomRight, bottomLeft),
         left: Math.max(bottomLeft, topLeft),
     };
-    return sidesAtLeast(ofCorners, held);
-}
-
-/**
- * The inset as a CSS `padding` value (top, right, bottom, left in px).
- *
- * @param inset - The inset per side.
- * @returns The padding, or `undefined` when the inset is 0 on every side (the surface keeps its own).
- */
-export function cornerInsetPadding(inset: Sides): string | undefined {
-    return keepsAnything(inset) ? sidesPadding(inset) : undefined;
-}
-
-/**
- * What a surface adds to the spacing its contents already keep, per side: the Eckeneinzug less that
- * spacing, never negative — the larger of the two applies, never the sum.
- *
- * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
- * @param surface - Whether the surface paints and whether it is square.
- * @param held - Spacing the contents keep from the surface's edge (px), for all sides or per side.
- * @returns The padding the surface adds per side, in px.
- */
-export function cornerInsetBeyond(
-    geometry: CornerGeometry | undefined,
-    surface: SurfaceShape,
-    held: number | Sides,
-): Sides {
-    return sidesBeyond(cornerInset(geometry, surface, held), held);
-}
-
-/** A rounded surface that paints: a dialog window, a menu. */
-const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false });
-
-/**
- * MUI's own padding of the dialog parts in px — fixed values, not theme spacing: `DialogTitle` 16 px
- * above and below and 24 px at the sides, `DialogContent` 20 px above and below and 24 px at the
- * sides.
- */
-export const MUI_DIALOG_PADDING = Object.freeze({
-    title: Object.freeze({ block: 16, inline: 24 }),
-    content: Object.freeze({ block: 20, inline: 24 }),
-});
-
-/** What a dialog's parts keep from the window's edge, px. */
-export interface DialogParts {
-    /** The first part above (the title). */
-    readonly top: number;
-    /** Each part at the sides: every part reaches both. */
-    readonly sides: readonly number[];
-    /** The last part below (the actions, or the content of a dialog without them). */
-    readonly bottom: number;
-}
-
-/**
- * The spacing a dialog's parts keep from the window's edge, per side — what counts towards the
- * window's Eckeneinzug: above the first part's, below the last part's, at the sides the least of
- * what the parts keep there.
- *
- * @param parts - What the parts keep above, at the sides and below.
- * @returns The spacing held per side, px.
- */
-export function dialogPartsHeld(parts: DialogParts): Sides {
-    const side = Math.min(...parts.sides);
-    return { top: parts.top, right: side, bottom: parts.bottom, left: side };
-}
-
-/** The spacing MUI's menu list keeps above and below its entries (the List's 8 px), none at the sides. */
-export const MENU_LIST_HELD: Sides = Object.freeze({ top: 8, right: 0, bottom: 8, left: 0 });
-
-/**
- * The Eckeneinzug of a surface in a collection theme — for a surface outside the frame that keeps it
- * itself (a dialog window: the theme leaves dialogs to their own hulls).
- *
- * @param theme - The collection theme (`useTheme()`, or the `sx` callback's theme).
- * @param surface - Whether the surface paints and whether it is square; a painted, rounded one by default.
- * @returns The inset per side; 0 on every side without Theme-Ecken.
- */
-export function surfaceCornerInset(theme: Theme, surface: SurfaceShape = PAINTED_ROUND): Sides {
-    return cornerInset(cornerGeometryOf(theme), surface);
-}
-
-/**
- * The padding a surface in a collection theme adds for the Eckeneinzug, counting the spacing its
- * contents already keep (a dialog's title, content and actions; a part that reaches the edge keeps 0).
- *
- * @param theme - The collection theme (`useTheme()`, or the `sx` callback's theme).
- * @param held - Spacing the contents keep from the surface's edge (px), for all sides or per side.
- * @param surface - Whether the surface paints and whether it is square; a painted, rounded one by default.
- * @returns The CSS padding, or `undefined` where it adds nothing (always without Theme-Ecken).
- */
-export function surfaceCornerPadding(
-    theme: Theme,
-    held: number | Sides,
-    surface: SurfaceShape = PAINTED_ROUND,
-): string | undefined {
-    return cornerInsetPadding(cornerInsetBeyond(cornerGeometryOf(theme), surface, held));
+    return { corners, ...sideBySide(ofCorners, held) };
 }
 
 /**

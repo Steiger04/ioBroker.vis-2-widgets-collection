@@ -41,7 +41,7 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
-import { dialogPartsHeld, MUI_DIALOG_PADDING, surfaceCornerPadding, type Sides } from '../../lib/theme/cornerInset';
+import { cornerGeometryOf, cornerInset, insetPadding, type Sides } from '../../lib/theme/cornerInset';
 import { themeSpacingPx } from '../../lib/theme/themeSpacing';
 
 /** Props for the FilterDialog component */
@@ -78,10 +78,10 @@ const inputKindOf = (type: EffectiveType): InputKind =>
  * "closing architecture review" no. 6).
  */
 const PART_SPACING = {
-    /** The title's padding above and below and at the sides, px: MUI's own, written out. */
-    title: MUI_DIALOG_PADDING.title,
-    /** The content's padding at the sides, px: MUI's own, written out. */
-    contentInline: MUI_DIALOG_PADDING.content.inline,
+    /** The title's padding above and below and at the sides, px: MUI's own (`DialogTitle`), written out. */
+    title: { block: 16, inline: 24 },
+    /** The content's padding at the sides, px: MUI's own (`DialogContent`), written out. */
+    contentInline: 24,
     /** The actions' padding at the sides and below, in theme spacing units. */
     actionsUnits: { inline: 3, bottom: 2 },
 } as const;
@@ -95,15 +95,17 @@ const PART_SPACING = {
  * @returns The spacing held per side, px.
  */
 function partsHeld(theme: Theme): Sides {
-    return dialogPartsHeld({
+    const side = Math.min(
+        PART_SPACING.title.inline,
+        PART_SPACING.contentInline,
+        themeSpacingPx(theme, PART_SPACING.actionsUnits.inline),
+    );
+    return {
         top: PART_SPACING.title.block,
-        sides: [
-            PART_SPACING.title.inline,
-            PART_SPACING.contentInline,
-            themeSpacingPx(theme, PART_SPACING.actionsUnits.inline),
-        ],
+        right: side,
         bottom: themeSpacingPx(theme, PART_SPACING.actionsUnits.bottom),
-    });
+        left: side,
+    };
 }
 
 /**
@@ -230,7 +232,10 @@ function FilterDialog({
                 // the window has no corners. What the parts keep counts towards it.
                 paper: {
                     sx: {
-                        padding: surfaceCornerPadding(theme, partsHeld(theme), { paints: true, square: fullScreen }),
+                        padding: insetPadding(
+                            cornerInset(cornerGeometryOf(theme), { paints: true, square: fullScreen }, partsHeld(theme))
+                                .beyond,
+                        ),
                     },
                 },
             }}

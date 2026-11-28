@@ -111,8 +111,8 @@ export default function MiniDialog({
         right: TITLE_SPACING.right,
         bottom: 0,
         left: inset + TITLE_INDENT,
-    });
-    const areaSpacing = cornerInset(geometry, surface, inset);
+    }).total;
+    const areaSpacing = cornerInset(geometry, surface, inset).total;
     // What the title line grows by over its own spacing on top comes off the area: the window keeps
     // its size (the Voll design size, ADR-0122 no. 7), the measured area is what lies inside the inset.
     const titleGrowth = titleSpacing.top - TITLE_SPACING.top;

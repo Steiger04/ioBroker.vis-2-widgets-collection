@@ -18,7 +18,7 @@ import SafeImg from '../components/SafeImg';
 import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import { resolveWriteTarget } from '../lib/writeTarget';
-import { surfaceCornerPadding } from '../lib/theme/cornerInset';
+import { cornerGeometryOf, cornerInset, insetPadding } from '../lib/theme/cornerInset';
 import { buildMenuChrome, buildMenuItemChrome, buildSelectChrome } from './chrome';
 
 import type { SelectChangeEvent } from '@mui/material/Select';
@@ -53,7 +53,9 @@ function BoundedSelect({
 }: BoundedSelectProps): React.ReactElement {
     const { width } = useContentBox();
     // The popup's full Eckeneinzug: its list keeps no spacing of its own (ADR-0125 no. 6).
-    const cornerPadding = surfaceCornerPadding(useTheme(), 0);
+    const cornerPadding = insetPadding(
+        cornerInset(cornerGeometryOf(useTheme()), { paints: true, square: false }).total,
+    );
 
     return (
         <Select

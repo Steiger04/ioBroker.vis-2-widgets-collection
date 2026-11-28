@@ -12,15 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-    cornerInset,
-    cornerInsetBeyond,
-    cornerInsetPadding,
-    insetPerCorner,
-    lineInset,
-    type CornerGeometry,
-    type Sides,
-} from './cornerInset';
+import { cornerInset, insetPadding, lineInset, sideBySide, type CornerGeometry, type Sides } from './cornerInset';
 
 /** A rounded surface that paints (the card). */
 const ROUND = { paints: true, square: false } as const;
@@ -45,54 +37,59 @@ const expectSides = (actual: Sides, expected: Sides): void => {
 
 const NONE: Sides = { top: 0, right: 0, bottom: 0, left: 0 };
 
-describe('cornerInset (ADR-0125)', () => {
+describe('cornerInset — the total inset per side (ADR-0125)', () => {
     it('is 0 on every side without Theme-Ecken', () => {
-        expect(cornerInset(undefined, ROUND)).toStrictEqual(NONE);
+        expect(cornerInset(undefined, ROUND).total).toStrictEqual(NONE);
     });
 
     it('is 0 with the corners at the vis-2 radius, and below it', () => {
-        expectSides(cornerInset(on10(all(10)), ROUND), NONE);
-        expectSides(cornerInset(on10(all(4)), ROUND), NONE);
+        expectSides(cornerInset(on10(all(10)), ROUND).total, NONE);
+        expectSides(cornerInset(on10(all(4)), ROUND).total, NONE);
     });
 
     it('counts a missing single corner as 4 px — no inset on its sides', () => {
         // Only the top-left corner is set: the other three count as 4 px, under the vis-2 radius.
-        expectSides(cornerInset(on10({ topLeft: 96 }), ROUND), { top: 25.19, right: 0, bottom: 0, left: 25.19 });
-        expectSides(cornerInset({ corners: {}, baseRadius: 4 }, ROUND), NONE);
+        expectSides(cornerInset(on10({ topLeft: 96 }), ROUND).total, { top: 25.19, right: 0, bottom: 0, left: 25.19 });
+        expectSides(cornerInset({ corners: {}, baseRadius: 4 }, ROUND).total, NONE);
     });
 
     it('insets 24 px corners by the part above the vis-2 radius', () => {
-        expectSides(cornerInset(on10(all(24)), ROUND), { top: 4.1, right: 4.1, bottom: 4.1, left: 4.1 });
+        expectSides(cornerInset(on10(all(24)), ROUND).total, { top: 4.1, right: 4.1, bottom: 4.1, left: 4.1 });
     });
 
     it('insets 96 px corners by about 25 px over a 10 px vis-2 radius', () => {
-        expectSides(cornerInset(on10(all(96)), ROUND), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+        expectSides(cornerInset(on10(all(96)), ROUND).total, { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
     });
 
     it('96/0: every side borders one round corner and keeps its inset', () => {
         const corners = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
 
-        expectSides(cornerInset(on10(corners), ROUND), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+        expectSides(cornerInset(on10(corners), ROUND).total, { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
     });
 
     it('insets only the sides of round corners, each side the larger of its two corners', () => {
         const corners = { topLeft: 96, topRight: 24, bottomRight: 0, bottomLeft: 0 };
 
-        expectSides(cornerInset(on10(corners), ROUND), { top: 25.19, right: 4.1, bottom: 0, left: 25.19 });
+        expectSides(cornerInset(on10(corners), ROUND).total, { top: 25.19, right: 4.1, bottom: 0, left: 25.19 });
     });
 
     it('is 0 on a surface that paints nothing', () => {
-        expect(cornerInset(on10(all(96)), { paints: false, square: false })).toStrictEqual(NONE);
+        expect(cornerInset(on10(all(96)), { paints: false, square: false }).total).toStrictEqual(NONE);
     });
 
     it('is 0 on a square surface', () => {
-        expect(cornerInset(on10(all(96)), { paints: true, square: true })).toStrictEqual(NONE);
+        expect(cornerInset(on10(all(96)), { paints: true, square: true }).total).toStrictEqual(NONE);
     });
 
     it('counts spacing already held there: the larger of the two, never the sum', () => {
-        expectSides(cornerInset(on10(all(96)), ROUND, 8), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
-        expectSides(cornerInset(on10(all(96)), ROUND, 30), { top: 30, right: 30, bottom: 30, left: 30 });
-        expectSides(cornerInset(on10({ topLeft: 96 }), ROUND, { top: 0, right: 12, bottom: 0, left: 40 }), {
+        expectSides(cornerInset(on10(all(96)), ROUND, 8).total, {
+            top: 25.19,
+            right: 25.19,
+            bottom: 25.19,
+            left: 25.19,
+        });
+        expectSides(cornerInset(on10(all(96)), ROUND, 30).total, { top: 30, right: 30, bottom: 30, left: 30 });
+        expectSides(cornerInset(on10({ topLeft: 96 }), ROUND, { top: 0, right: 12, bottom: 0, left: 40 }).total, {
             top: 25.19,
             right: 12,
             bottom: 0,
@@ -101,31 +98,36 @@ describe('cornerInset (ADR-0125)', () => {
     });
 
     it('holds spacing on a surface without an inset as it is', () => {
-        expect(cornerInset(undefined, ROUND, 8)).toStrictEqual({ top: 8, right: 8, bottom: 8, left: 8 });
+        expect(cornerInset(undefined, ROUND, 8).total).toStrictEqual({ top: 8, right: 8, bottom: 8, left: 8 });
     });
 
     it('counts the radius the browser draws on a small surface (CSS corner scaling)', () => {
         const corners = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
         const surface = { ...ROUND, size: { width: 376, height: 36 } };
 
-        expectSides(cornerInset(on10(corners), surface), { top: 7.62, right: 7.62, bottom: 7.62, left: 7.62 });
+        expectSides(cornerInset(on10(corners), surface).total, { top: 7.62, right: 7.62, bottom: 7.62, left: 7.62 });
     });
 
     it('a surface large enough for its corners keeps the full inset', () => {
         const surface = { ...ROUND, size: { width: 480, height: 192 } };
 
-        expectSides(cornerInset(on10(all(96)), surface), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+        expectSides(cornerInset(on10(all(96)), surface).total, {
+            top: 25.19,
+            right: 25.19,
+            bottom: 25.19,
+            left: 25.19,
+        });
     });
 
     it('never asks for more padding than the surface has', () => {
         // 96 all round on 40 × 40: f = 40 / 192, drawn radius 20 → 10 · 0.2929 ≈ 2.93 px.
-        const inset = cornerInset(on10(all(96)), { ...ROUND, size: { width: 40, height: 40 } });
+        const inset = cornerInset(on10(all(96)), { ...ROUND, size: { width: 40, height: 40 } }).total;
 
         expectSides(inset, { top: 2.93, right: 2.93, bottom: 2.93, left: 2.93 });
     });
 
     it('grows continuously: no jump between small steps of the corner', () => {
-        const at = (radius: number): number => cornerInset(on10(all(radius)), ROUND).top;
+        const at = (radius: number): number => cornerInset(on10(all(radius)), ROUND).total.top;
 
         // Just above the vis-2 radius it starts from 0, not from a threshold.
         expect(at(10.5)).toBeCloseTo(0.15, 2);
@@ -135,9 +137,9 @@ describe('cornerInset (ADR-0125)', () => {
     });
 });
 
-describe('insetPerCorner — the inset per corner (ADR-0125 no. 5)', () => {
+describe('cornerInset — the inset per corner (ADR-0125 no. 5)', () => {
     it('gives each corner its own inset: 96/0 insets only the round corners', () => {
-        const corners = insetPerCorner(on10({ topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }), ROUND);
+        const { corners } = cornerInset(on10({ topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }), ROUND);
 
         expect(corners.topLeft).toBeCloseTo(25.19, 2);
         expect(corners.topRight).toBe(0);
@@ -146,7 +148,7 @@ describe('insetPerCorner — the inset per corner (ADR-0125 no. 5)', () => {
     });
 
     it('counts the radius the browser draws on a small surface', () => {
-        const corners = insetPerCorner(on10({ topLeft: 0, topRight: 96, bottomRight: 0, bottomLeft: 96 }), {
+        const { corners } = cornerInset(on10({ topLeft: 0, topRight: 96, bottomRight: 0, bottomLeft: 96 }), {
             ...ROUND,
             size: { width: 376, height: 36 },
         });
@@ -160,7 +162,7 @@ describe('insetPerCorner — the inset per corner (ADR-0125 no. 5)', () => {
         ['on a surface that paints nothing', on10(all(96)), { paints: false, square: false }],
         ['on a square surface', on10(all(96)), { paints: true, square: true }],
     ])('is 0 at every corner %s', (_case, geometry, surface) => {
-        expect(insetPerCorner(geometry, surface)).toStrictEqual({
+        expect(cornerInset(geometry, surface).corners).toStrictEqual({
             topLeft: 0,
             topRight: 0,
             bottomRight: 0,
@@ -169,20 +171,20 @@ describe('insetPerCorner — the inset per corner (ADR-0125 no. 5)', () => {
     });
 });
 
-describe('cornerInsetPadding (ADR-0125)', () => {
+describe('insetPadding (ADR-0125)', () => {
     it('writes the inset as a CSS padding, top right bottom left', () => {
-        expect(cornerInsetPadding({ top: 25.5, right: 0, bottom: 4, left: 1 })).toBe('25.5px 0px 4px 1px');
+        expect(insetPadding({ top: 25.5, right: 0, bottom: 4, left: 1 })).toBe('25.5px 0px 4px 1px');
     });
 
     it('is undefined without any inset, so the surface keeps its own padding', () => {
-        expect(cornerInsetPadding(NONE)).toBeUndefined();
+        expect(insetPadding(NONE)).toBeUndefined();
     });
 });
 
-describe('cornerInsetBeyond (ADR-0125)', () => {
+describe('cornerInset — what a surface adds beyond held spacing (ADR-0125 no. 3)', () => {
     it('adds per side only what the inset asks beyond the spacing the contents keep — never the sum', () => {
         // 96 over 10 → 25.19 px; kept 16 at the top, 8 elsewhere (MUI's dialog title and actions).
-        expectSides(cornerInsetBeyond(on10(all(96)), ROUND, { top: 16, right: 8, bottom: 8, left: 8 }), {
+        expectSides(cornerInset(on10(all(96)), ROUND, { top: 16, right: 8, bottom: 8, left: 8 }).beyond, {
             top: 9.19,
             right: 17.19,
             bottom: 17.19,
@@ -191,9 +193,40 @@ describe('cornerInsetBeyond (ADR-0125)', () => {
     });
 
     it('adds nothing where the contents keep more than the inset, and nothing without Theme-Ecken', () => {
-        expectSides(cornerInsetBeyond(on10(all(96)), ROUND, 30), NONE);
-        expectSides(cornerInsetBeyond(undefined, ROUND, 8), NONE);
-        expectSides(cornerInsetBeyond(on10(all(96)), { paints: true, square: true }, 8), NONE);
+        expectSides(cornerInset(on10(all(96)), ROUND, 30).beyond, NONE);
+        expectSides(cornerInset(undefined, ROUND, 8).beyond, NONE);
+        expectSides(cornerInset(on10(all(96)), { paints: true, square: true }, 8).beyond, NONE);
+    });
+
+    it('held spacing plus what the surface adds is the total on every side', () => {
+        // 96 top left only, kept 0 / 12 / 0 / 40: total 25.19 / 12 / 0 / 40, added 25.19 / 0 / 0 / 0.
+        const held = { top: 0, right: 12, bottom: 0, left: 40 };
+        const { total, beyond } = cornerInset(on10({ topLeft: 96 }), ROUND, held);
+
+        expectSides(beyond, { top: 25.19, right: 0, bottom: 0, left: 0 });
+        expectSides(total, { top: 25.19, right: 12, bottom: 0, left: 40 });
+    });
+});
+
+describe('sideBySide — an inset already decided next to held spacing (ADR-0125 no. 10)', () => {
+    it('the larger of the two applies per side, never the sum', () => {
+        // The Inhaltsabstand 16 next to a frame inset of 25.19 / 0 / 4.1 / 30.
+        const { total, beyond } = sideBySide(16, { top: 25.19, right: 0, bottom: 4.1, left: 30 });
+
+        expectSides(total, { top: 25.19, right: 16, bottom: 16, left: 30 });
+        expectSides(beyond, { top: 0, right: 16, bottom: 11.9, left: 0 });
+    });
+
+    it('a spacing per side against one value for all sides', () => {
+        const { total, beyond } = sideBySide({ top: 25.19, right: 4.1, bottom: 0, left: 8 }, 8);
+
+        expectSides(total, { top: 25.19, right: 8, bottom: 8, left: 8 });
+        expectSides(beyond, { top: 17.19, right: 0, bottom: 0, left: 0 });
+    });
+
+    it('adds nothing next to no held spacing beyond the spacing itself', () => {
+        expectSides(sideBySide(0, 0).beyond, NONE);
+        expectSides(sideBySide(12, 0).beyond, { top: 12, right: 12, bottom: 12, left: 12 });
     });
 });
 
