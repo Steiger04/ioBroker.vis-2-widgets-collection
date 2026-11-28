@@ -12,9 +12,17 @@
  *   (`lib/heating/houseEntries`).
  */
 import { translate } from '../lib/translate';
-import { zoneCountText } from '../lib/heating/entryListFields';
 import { zoneMessages, type ZoneMessages } from '../lib/heating/houseEntries';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
+
+/**
+ * The number of list entries in words: „1 heating zone“, „3 heating zones“.
+ *
+ * @param count - The number of entries.
+ * @returns The translated text.
+ */
+const zoneCountText = (count: number): string =>
+    count === 1 ? translate('heating_heizzonen_eine') : translate('heating_heizzonen', String(count));
 
 /** What one entry contributes. */
 export interface EntryReport {

@@ -18,13 +18,21 @@
  * k > 0, else neutral) — k from reported levels only: while no belegt circuit has reported, the
  * chip is left out, it would claim what nothing reported. Counted, never stored. Pure; no component.
  */
-import { circuitCountText } from '../lib/heating/floorHeatingFields';
 import { readValves, type StateValues } from '../lib/heating/zoneReading';
 import { circuitLabelKey } from '../lib/heating/valveListShape';
 import { translate } from '../lib/translate';
 import type { KartenkopfChip } from '../lib/heating/Kartenkopf';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
+
+/**
+ * The number of circuits in words: „1 heating circuit“, „12 heating circuits“.
+ *
+ * @param count - The number of circuits.
+ * @returns The translated text.
+ */
+const circuitCountText = (count: number): string =>
+    count === 1 ? translate('heating_heizkreise_eine') : translate('heating_heizkreise', String(count));
 
 /** What a circuit shows. */
 export type CircuitState = 'noValve' | 'unassigned' | 'noValue' | 'open' | 'closed';

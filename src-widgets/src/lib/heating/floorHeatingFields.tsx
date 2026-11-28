@@ -18,7 +18,6 @@
  * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every zone
  *   and its dialog.
  */
-import { translate } from '../translate';
 import { heatingEntryListFields } from './entryListFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
@@ -27,15 +26,6 @@ import ValveList from './ValveList';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
-
-/**
- * The number of circuits in words: „1 heating circuit“, „12 heating circuits“.
- *
- * @param count - The number of circuits.
- * @returns The translated text.
- */
-export const circuitCountText = (count: number): string =>
-    count === 1 ? translate('heating_heizkreise_eine') : translate('heating_heizkreise', String(count));
 
 /**
  * The binding fields of the Fußbodenheizung.

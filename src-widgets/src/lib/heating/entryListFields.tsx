@@ -28,7 +28,6 @@
  * declarations.
  */
 import { guardWidgetData } from '../fieldFactories';
-import { translate } from '../translate';
 import { meaningIdField } from './bindingFields';
 import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
 import EntryList from './EntryList';
@@ -49,15 +48,6 @@ const BASE_LABEL = 'heating_basis_leer';
 
 /** The name prefix of the detail hulls: no data key starts with it. */
 export const ENTRY_DETAIL_PREFIX = 'eintrag:';
-
-/**
- * The number of list entries in words: „1 heating zone“, „3 heating zones“.
- *
- * @param count - The number of entries.
- * @returns The translated text.
- */
-export const zoneCountText = (count: number): string =>
-    count === 1 ? translate('heating_heizzonen_eine') : translate('heating_heizzonen', String(count));
 
 /** Options of {@link heatingEntryListFields}. */
 export interface EntryListOptions {
