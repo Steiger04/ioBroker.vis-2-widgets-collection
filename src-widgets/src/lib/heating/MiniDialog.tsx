@@ -7,7 +7,9 @@
  * No Collection frame: a title line (the translated type name, the close button) above the content
  * area. The area is measured here and published through the same `ContentBoxContext` the frame uses
  * (ADR-0098: a widget part without the frame measures itself), so the content reads one hook; before
- * the first measurement it shows nothing. Inside, {@link InMiniDialogContext} tells the size-stage
+ * the first measurement it shows nothing. The hull keeps the collection theme's four Theme-Ecken and
+ * holds title line and content out of them by the Eckeneinzug (ADR-0125 no. 6, ADR-0122 Nachtrag
+ * 2026-11-28 Nr. 3), so the measured area lies inside it. Inside, {@link InMiniDialogContext} tells the size-stage
  * module that it draws in the dialog: no `ansicht` cap, never below Einfach, no dialog of its own.
  *
  * The dialog is a MUI `Dialog`: focus trap, Escape and backdrop close come with it, and its portal
@@ -21,6 +23,7 @@ import { createContext, useMemo, useState, type ReactElement, type ReactNode } f
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
 import useElementDimensions from '../../hooks/useElementDimensions';
+import { cornerGeometryOf, cornerInset, type SurfaceShape } from '../theme/cornerInset';
 import { translate } from '../translate';
 import { useReducedMotion } from './motion';
 import { measuredBoxOf, type MeasuredBox } from './stageRule';
@@ -31,6 +34,9 @@ export const InMiniDialogContext = createContext(false);
 
 /** Height of the title line in px (the design's). */
 const TITLE_HEIGHT = 56;
+
+/** The title line's own spacing above and at the right of the close button, in px (the design's). */
+const TITLE_SPACING = { top: 6, right: 8 } as const;
 
 /** How far the title text stands in from the content area's edge, in px (the design's). */
 const TITLE_INDENT = 12;
@@ -52,7 +58,8 @@ export interface MiniDialogProps {
     size: MeasuredBox;
     /**
      * The content area's inner spacing in px, at the sides and below: the type's Inhaltsabstand
-     * (ADR-0122 Nachtrag 2026-11-27), so the dialog keeps the same space as the widget.
+     * (ADR-0122 Nachtrag 2026-11-27), so the dialog keeps the same space as the widget. It counts
+     * towards the hull's Eckeneinzug per side — the larger of the two applies.
      */
     inset: number;
     /** The content, drawn once the area is measured. */
@@ -82,10 +89,30 @@ export default function MiniDialog({
     children,
 }: MiniDialogProps): ReactElement {
     const reducedMotion = useReducedMotion();
-    const quiet = neutralColors(useTheme());
+    const theme = useTheme();
+    const quiet = neutralColors(theme);
     const [area, setArea] = useState<HTMLElement | null>(null);
+    // The area's content box: inside its padding, so inside the Eckeneinzug (ADR-0125 no. 6). Measured
+    // here, not through the frame's seam: an injected frame box stands for the widget, not the dialog.
     const { width, height } = useElementDimensions(area);
     const box = useMemo<ContentBox>(() => ({ width, height }), [width, height]);
+    // The paper's size: on a small screen the browser scales its corners down to fit, the inset follows.
+    const [paper, setPaper] = useState<HTMLElement | null>(null);
+    const paperSize = measuredBoxOf(useElementDimensions(paper));
+
+    // The hull keeps title line and content out of its Theme-Ecken by the Eckeneinzug — the same rule
+    // and source as the frame; the spacing each keeps already counts towards it, never the sum. The
+    // area lies below the title line: only its sides and bottom meet the paper's edge.
+    const geometry = cornerGeometryOf(theme);
+    // The paper paints (colour and shadow) and keeps its four Theme-Ecken (ADR-0125 no. 6).
+    const surface: SurfaceShape = { paints: true, square: false, size: paperSize };
+    const titleSpacing = cornerInset(geometry, surface, {
+        top: TITLE_SPACING.top,
+        right: TITLE_SPACING.right,
+        bottom: 0,
+        left: inset + TITLE_INDENT,
+    });
+    const areaSpacing = cornerInset(geometry, surface, inset);
 
     return (
         <Dialog
@@ -96,6 +123,7 @@ export default function MiniDialog({
             transitionDuration={reducedMotion ? 0 : undefined}
             slotProps={{
                 paper: {
+                    ref: setPaper,
                     'aria-label': label,
                     // The title line names the type; the Bezeichnung labels the dialog (ADR-0123 Nr. 6).
                     'aria-labelledby': undefined,
@@ -112,13 +140,14 @@ export default function MiniDialog({
             <Box
                 sx={{
                     flex: 'none',
-                    height: TITLE_HEIGHT,
+                    // What the top gains over the title line's own spacing, the line grows by.
+                    height: TITLE_HEIGHT - TITLE_SPACING.top + titleSpacing.top,
                     boxSizing: 'border-box',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 1,
-                    p: `6px 8px 0 ${inset + TITLE_INDENT}px`,
+                    p: `${titleSpacing.top}px ${titleSpacing.right}px 0 ${titleSpacing.left}px`,
                 }}
             >
                 <Typography
@@ -146,7 +175,7 @@ export default function MiniDialog({
                     height: size.height,
                     minHeight: 0,
                     boxSizing: 'border-box',
-                    p: `0 ${inset}px ${inset}px`,
+                    p: `0 ${areaSpacing.right}px ${areaSpacing.bottom}px ${areaSpacing.left}px`,
                     overflow: 'hidden',
                 }}
             >

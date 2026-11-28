@@ -21,7 +21,9 @@
  * - the `ansicht` cap: the effective stage is the lower of the box's stage and `ansicht` (Nr. 2);
  * - the Inhaltsabstand (`inset`, Nachtrag 2026-11-27): the type's inner spacing in the theme's
  *   spacing units, kept all round Voll and Einfach, half of it in the tile, all of it in the
- *   Mini-Dialog; the rule reads the box without it, so a large one lowers the stage;
+ *   Mini-Dialog; the rule reads the box without it, so a large one lowers the stage. With Theme-Ecken
+ *   it counts towards the Eckeneinzug per side (ADR-0122 Nachtrag 2026-11-28): the box lies inside
+ *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off;
  * - the tile hull and its measures (a `body2` head row, gaps in spacing units — the area's
  *   arithmetic reads them from the theme it draws in): the whole surface is one button (keyboard by
  *   the platform), the name, the open symbol and the status sign — the warning triangle in the
@@ -41,6 +43,7 @@ import { Box, ButtonBase, Typography, useTheme, type Theme } from '@mui/material
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import useContentBox from '../../hooks/useContentBox';
+import { NO_CORNER_INSET, type CornerInset } from '../theme/cornerInset';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
@@ -187,11 +190,31 @@ export function contentInsetPx(theme: Theme, stored: unknown): number {
     return px;
 }
 
-/** The box inside an inset on every side (never below 0). */
-const insideInset = (box: MeasuredBox, inset: number): MeasuredBox => ({
-    width: Math.max(0, box.width - 2 * inset),
-    height: Math.max(0, box.height - 2 * inset),
+/**
+ * What the Inhaltsabstand keeps beyond the box per side: the box lies inside the frame's Eckeneinzug
+ * already (ADR-0125), and the two count side by side — on each side the larger of them keeps the
+ * content off the card's edge, they never add up (ADR-0122 Nachtrag 2026-11-28 Nr. 2).
+ *
+ * @param spacing - The Inhaltsabstand in px (half of it in the tile).
+ * @param inset - The Eckeneinzug per side the frame publishes next to the box; none without one.
+ * @returns The spacing per side the content keeps inside the box, never negative.
+ */
+const beyondInset = (spacing: number, inset: CornerInset = NO_CORNER_INSET): CornerInset => ({
+    top: Math.max(0, spacing - inset.top),
+    right: Math.max(0, spacing - inset.right),
+    bottom: Math.max(0, spacing - inset.bottom),
+    left: Math.max(0, spacing - inset.left),
 });
+
+/** The box inside a spacing per side (never below 0). */
+const insideSides = (box: MeasuredBox, { top, right, bottom, left }: CornerInset): MeasuredBox => ({
+    width: Math.max(0, box.width - left - right),
+    height: Math.max(0, box.height - top - bottom),
+});
+
+/** A spacing per side as CSS padding: one value while all sides keep the same. */
+const paddingOf = ({ top, right, bottom, left }: CornerInset): string =>
+    top === right && right === bottom && bottom === left ? `${top}px` : `${top}px ${right}px ${bottom}px ${left}px`;
 
 /** The hull's measures per theme: a theme with CSS variables builds its style sheets to answer. */
 const tileHullCache = new WeakMap<Theme, TileHullMeasures>();
@@ -384,8 +407,8 @@ interface TileProps {
     name: string | undefined;
     typeName: string;
     status: TileStatus;
-    /** The tile's inner spacing in px (half the Inhaltsabstand). */
-    inset: number;
+    /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
+    inset: CornerInset;
     open: boolean;
     onOpen: () => void;
     buttonRef: Ref<HTMLButtonElement>;
@@ -399,7 +422,7 @@ interface TileProps {
  * @param props.name - The Bezeichnung.
  * @param props.typeName - The translated type name.
  * @param props.status - The type's status.
- * @param props.inset - The tile's inner spacing in px.
+ * @param props.inset - The tile's inner spacing per side in px.
  * @param props.open - Whether the dialog is open.
  * @param props.onOpen - Opens the dialog.
  * @param props.buttonRef - The tile's button, where the focus returns when the dialog closes.
@@ -424,7 +447,7 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
                 height: '100%',
                 boxSizing: 'border-box',
                 // The button below covers the padding as well: the whole card stays one button.
-                p: `${inset}px`,
+                p: paddingOf(inset),
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -511,7 +534,8 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
  */
 export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, fullSize } = props;
-    const box = measuredBoxOf(useContentBox());
+    const contentBox = useContentBox();
+    const box = measuredBoxOf(contentBox);
     const theme = useTheme();
     const inDialog = useContext(InMiniDialogContext);
     // Above the stages: an open dialog stays open when the widget grows out of Mini (Nr. 7).
@@ -532,10 +556,14 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         return null;
     }
 
-    // The Mini-Dialog keeps the Inhaltsabstand around its area already; inside it counts none.
+    // The Mini-Dialog keeps the Inhaltsabstand around its area already; inside it counts none. In the
+    // widget it counts towards the frame's Eckeneinzug per side: full around Voll and Einfach, half in
+    // the tile.
     const insetPx = contentInsetPx(theme, inset);
     const ownInset = inDialog ? 0 : insetPx;
-    const content = insideInset(box, ownInset);
+    const stageSides = beyondInset(ownInset, contentBox.inset);
+    const tileSides = beyondInset(ownInset / 2, contentBox.inset);
+    const content = insideSides(box, stageSides);
     const stage = inDialog ? dialogStage(rule(box, data)) : cappedStage(rule(content, data), ansicht);
 
     return (
@@ -547,11 +575,11 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         >
             {stage === 'mini' ? (
                 <Tile
-                    content={renderTile(tileArea(insideInset(box, ownInset / 2), tileHullMeasures(theme)))}
+                    content={renderTile(tileArea(insideSides(box, tileSides), tileHullMeasures(theme)))}
                     name={name}
                     typeName={typeName}
                     status={status}
-                    inset={ownInset / 2}
+                    inset={tileSides}
                     open={open}
                     onOpen={() => setOpen(true)}
                     buttonRef={tileButton}
@@ -567,7 +595,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                         minWidth: 0,
                         minHeight: 0,
                         boxSizing: 'border-box',
-                        p: `${ownInset}px`,
+                        p: paddingOf(stageSides),
                     }}
                 >
                     {renderStage(stage, content)}
