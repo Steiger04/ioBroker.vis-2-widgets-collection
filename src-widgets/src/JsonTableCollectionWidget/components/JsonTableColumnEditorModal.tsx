@@ -35,7 +35,6 @@ import ColumnList from './ColumnList';
 import ColumnDetailEditor from './ColumnDetailEditor';
 import { tableCapabilities } from '../capabilities';
 import { depthWarningText, readJsonTable } from '../columns';
-import { barDialogHeld, surfaceCornerPadding } from '../../lib/theme/cornerInset';
 import { translate } from '../../lib/translate';
 import type { ColumnConfigEntry } from '../types';
 import type { CellColorInheritance } from '../utils/cellColors';
@@ -258,14 +257,10 @@ function JsonTableColumnEditorModal({
                 aria-labelledby={dialogTitleId}
                 slotProps={{
                     paper: {
-                        sx: theme => ({
+                        sx: {
                             height: '80vh',
                             maxHeight: '900px',
-                            // Title bar and editor keep out of the Theme-Ecken (ADR-0125 no. 6). What
-                            // they keep counts towards it: title and actions py 1.5; the content
-                            // reaches the sides.
-                            padding: surfaceCornerPadding(theme, barDialogHeld(parseFloat(theme.spacing(1.5)))),
-                        }),
+                        },
                     },
                 }}
             >
