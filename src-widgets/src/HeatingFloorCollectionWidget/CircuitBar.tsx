@@ -19,7 +19,7 @@ import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { Circuit } from './floorCircuits';
-import { FLOOR_HEATING_DIMMED_OPACITY, type FloorHeatingSizes } from './floorHeatingSizes';
+import { FLOOR_HEATING_DIMMED_OPACITY, type FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link CircuitBar}. */
 export interface CircuitBarProps {

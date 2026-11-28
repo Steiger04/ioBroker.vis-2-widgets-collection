@@ -26,7 +26,7 @@ import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
-import type { FloorHeatingSizes } from './floorHeatingSizes';
+import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneDetail}. */
 export interface ZoneDetailProps {

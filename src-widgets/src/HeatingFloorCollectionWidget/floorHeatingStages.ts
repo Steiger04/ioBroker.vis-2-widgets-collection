@@ -2,7 +2,7 @@
  * The sizes of the Fußbodenheizung: its size rule, its arrangements and the arrangement plan of a
  * box (ADR-0122 Nr. 1, Nachtrag K7, Nachtrag „Maßstab und Anordnungswahl“, Nachtrag 2026-11-28).
  *
- * @module HeatingFloorCollectionWidget/floorHeatingSizes
+ * @module HeatingFloorCollectionWidget/floorHeatingStages
  * @remarks
  * The one place the type's sizes come from; no part sets a size of its own. The thresholds follow
  * from the content's need at the least Maßstab (Nr. 6), not from the design's outer sizes; the rule

@@ -41,7 +41,7 @@ import { entryListOf } from './heating/entryListShape';
 import { meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, valveKeys } from './heating/valveListShape';
 import { roomOverviewLeastBox } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
-import { FLOOR_HEATING_START_SHAPE, floorHeatingLeastBox } from '../HeatingFloorCollectionWidget/floorHeatingSizes';
+import { FLOOR_HEATING_START_SHAPE, floorHeatingLeastBox } from '../HeatingFloorCollectionWidget/floorHeatingStages';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import { ROLE_TABLE } from './heating/roleTable';

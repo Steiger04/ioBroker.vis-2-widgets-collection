@@ -19,7 +19,7 @@ import { useReducedMotion } from '../lib/heating/motion';
 import { readingText } from '../lib/heating/readingFormat';
 import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
-import type { FloorHeatingSizes } from './floorHeatingSizes';
+import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneButton}. */
 export interface ZoneButtonProps {

@@ -2,7 +2,7 @@
  * The Fußbodenheizung's size rule and arrangement plan at their interface (ADR-0122 Nachtrag „Maßstab
  * und Anordnungswahl“, Nachtrag 2026-11-28).
  *
- * @module HeatingFloorCollectionWidget/floorHeatingSizes.plan.test
+ * @module HeatingFloorCollectionWidget/floorHeatingStages.plan.test
  * @remarks
  * One pure function from the stage, the box and what the content shows (circuits, zones, chips) to
  * the Maßstab and the sizes of every part. The thresholds follow from the content's need at the
@@ -35,7 +35,7 @@ import {
     floorHeatingPlan,
     floorHeatingStage,
     type FloorHeatingShapeInput,
-} from './floorHeatingSizes';
+} from './floorHeatingStages';
 
 /** The card's inset, the frame's header and footer line flat at 20 px each, the base padding on both sides. */
 const contentBoxOf = (width: number, height: number): { width: number; height: number } => ({

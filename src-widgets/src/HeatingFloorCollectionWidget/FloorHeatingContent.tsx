@@ -13,7 +13,7 @@
  *   In Voll as a row with the fixed type symbol and as second line the Unterzeile and „n Heizkreise
  *   · b belegt“; in Einfach a row of name and chips that stands above the scrolling zone rows.
  * - The size stages (`lib/heating/SizeStages`) measure the box and keep the Inhaltsabstand and the
- *   Eckeneinzug; the type's rule and plan (`floorHeatingSizes`) choose the stage and size every
+ *   Eckeneinzug; the type's rule and plan (`floorHeatingStages`) choose the stage and size every
  *   part. Voll: bars, zone buttons and the detail bar; Einfach: one row per zone (`ZoneRow`); Mini:
  *   the house types' count tile (`lib/heating/CountTileContent`) with „k von b“ and „Heizkreise
  *   geöffnet“ — the triangle for a Meldung is the size-stage module's.
@@ -51,7 +51,7 @@ import {
     floorHeatingStage,
     type FloorHeatingShapeInput,
     type FloorHeatingSizes,
-} from './floorHeatingSizes';
+} from './floorHeatingStages';
 import ZoneButton from './ZoneButton';
 import ZoneDetail from './ZoneDetail';
 import ZoneRow from './ZoneRow';

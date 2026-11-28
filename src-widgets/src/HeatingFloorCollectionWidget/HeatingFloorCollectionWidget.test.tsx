@@ -136,7 +136,7 @@ const level = (m: number): string => `${PREFIX}${ANLAGE_FALMOT.id}.${m}.LEVEL`;
  * A Content-Box in which Voll holds twelve circuits. The host stand-in translates „Kreis 12“ as
  * `heating_kreis(12)` — 17 characters, where „Circuit 12“ has 10 —, and the plan sizes a bar by its
  * longest label, so Voll needs 1427.07 px here; that the start size reaches Voll with the real labels
- * is pinned in `floorHeatingSizes.plan.test`. The tests store no Inhaltsabstand unless they say so,
+ * is pinned in `floorHeatingStages.plan.test`. The tests store no Inhaltsabstand unless they say so,
  * so the box is the content's.
  */
 const START_BOX: ContentBox = { width: 1500, height: 600 };

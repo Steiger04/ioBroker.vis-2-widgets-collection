@@ -15,7 +15,7 @@ import { ENTRY_LIST, ROOM_THERMOSTAT } from '../lib/heating/meaningCatalog';
 import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
 
 import HeatingFloorCollection from './HeatingFloorCollection';
-import { FLOOR_HEATING_START_SIZE } from './floorHeatingSizes';
+import { FLOOR_HEATING_START_SIZE } from './floorHeatingStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 

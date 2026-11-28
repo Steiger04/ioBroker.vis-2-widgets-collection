@@ -21,7 +21,7 @@ import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
-import type { FloorHeatingSizes } from './floorHeatingSizes';
+import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneRow}. */
 export interface ZoneRowProps {
