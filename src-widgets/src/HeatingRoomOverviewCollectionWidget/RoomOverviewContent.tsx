@@ -101,8 +101,8 @@ export default function RoomOverviewContent(): ReactElement {
         shown: {
             entries: entries.length,
             secondLine: secondLine !== '',
-            headChip: chip !== undefined,
-            cardChip: entries.some(({ status }) => status.chip !== undefined || status.hint?.message !== undefined),
+            headChips: chips.map(({ text }) => text),
+            cardChips: entries.flatMap(({ status }) => (status.chip ? [status.chip.text] : [])),
             line: entries.some(({ status }) => status.line?.message)
                 ? 'message'
                 : entries.some(({ status }) => status.line)

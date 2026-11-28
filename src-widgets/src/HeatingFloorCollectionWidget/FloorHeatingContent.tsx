@@ -113,7 +113,7 @@ export default function FloorHeatingContent(): ReactElement {
         circuits: circuits.length,
         zones: zones.length,
         labelChars: translate('heating_kreis', String(circuits.length)).length,
-        chips: chips.map(({ text }) => text.length),
+        chips: chips.map(({ text }) => text),
         tileMain,
         measures: themeMeasures(theme),
     };
