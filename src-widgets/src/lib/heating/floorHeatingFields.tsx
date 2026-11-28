@@ -12,7 +12,7 @@
  * - The circuits are the flat valve list `ventil{m}` with `ventil{m}Object`, their zone
  *   `ventil{m}Zone` and their label `ventil{m}Bezeichnung` (empty reads „Kreis m“), counted by
  *   `ventilAnzahl`; the hidden base field `ventil` makes the host subscribe them. The counter is
- *   the circuit list (`lib/heating/ValveList` with `circuits`): per circuit the valve pick, its label
+ *   the circuit list (`lib/heating/CircuitList`): per circuit the valve pick, its label
  *   and its zone, moved and removed with both, appended by a multi-pick without prefill (ADR-0119).
  *   A zone's detail shows no valves of its own: the circuit list assigns them.
  * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every zone
@@ -23,7 +23,7 @@ import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
 import { heatingValveBaseField, valveCounterField } from './valveListFields';
-import ValveList from './ValveList';
+import CircuitList from './CircuitList';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -48,11 +48,10 @@ export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
         ...heatingEntryListFields(FLOOR_HEATING_ENTRIES),
         heatingValveBaseField(),
         valveCounterField('heating_heizkreise_feld', (data, onDataChange, props) => (
-            <ValveList
+            <CircuitList
                 data={data}
                 onDataChange={onDataChange}
                 props={props}
-                circuits
             />
         )),
     ];

@@ -10,7 +10,7 @@
  */
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { entrySelectionKey, useEntrySelection } from './entrySelection';
-import { numberedListCountOf, numberedListSignature } from './numberedList';
+import { numberedListCountOf, numberedListsDiffer } from './numberedList';
 
 import type { EntryListDeclaration } from './entryListShape';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
@@ -20,8 +20,6 @@ import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroke
  * its subset) and the editor's options.
  */
 export interface EntryListSpec extends EntryListDeclaration {
-    /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
-    readonly unnamedLabel: string;
     /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */
     readonly valves: boolean;
 }
@@ -69,6 +67,6 @@ export const useEntryList = ({ spec, data, props }: Omit<EntryListFieldProps, 'o
     const first = widgets[0];
     const count = numberedListCountOf(spec.list, first);
     const [selected, select] = useEntrySelection(entrySelectionKey(spec.list.counter, props), count);
-    const differs = widgets.length > 1 && new Set(widgets.map(one => numberedListSignature(spec.list, one))).size > 1;
+    const differs = numberedListsDiffer(spec.list, widgets);
     return { widgets, first, count, selected, select, differs };
 };
