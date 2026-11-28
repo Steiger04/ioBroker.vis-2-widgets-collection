@@ -24,8 +24,12 @@ import { LinearGauge, RadialGauge } from 'canvas-gauges';
 
 import type { GaugeOptions } from 'canvas-gauges';
 
-/** Gauges smaller than this (in either dimension) are neither drawn nor updated. */
+/** Gauges smaller than this (in either dimension) are neither drawn, updated nor shown. */
 const MIN_RENDER_SIZE = 30;
+
+/** Whether the options are large enough to draw — below that the canvas keeps a stale size. */
+const isDrawable = (options: GaugeOptions): boolean =>
+    (options.width ?? 0) > MIN_RENDER_SIZE && (options.height ?? 0) > MIN_RENDER_SIZE;
 
 /** Props for {@link module:widgets/Gauge.default}. */
 interface GaugeAdapterProps {
@@ -73,7 +77,7 @@ const Gauge = ({ options }: GaugeAdapterProps): React.JSX.Element => {
         if (!gauge) {
             return;
         }
-        if ((options.width ?? 0) <= MIN_RENDER_SIZE || (options.height ?? 0) <= MIN_RENDER_SIZE) {
+        if (!isDrawable(options)) {
             return;
         }
         const signature = JSON.stringify(options);
@@ -97,12 +101,16 @@ const Gauge = ({ options }: GaugeAdapterProps): React.JSX.Element => {
         [],
     );
 
+    // Below the minimum size the instance is not updated, so its canvas still has the size of
+    // the last applied options — or the HTML default 300 × 150 when it was created before the
+    // frame measured its box. Shown, it would paint beyond the frame; hidden, nothing does.
     return (
         <canvas
             id={canvasId}
             ref={canvasRef}
             style={{
                 position: 'absolute',
+                display: isDrawable(options) ? undefined : 'none',
             }}
         />
     );

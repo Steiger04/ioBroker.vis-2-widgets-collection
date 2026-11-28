@@ -26,6 +26,7 @@ const fakes = vi.hoisted(() => {
             this.kind = kind;
             this.options = { ...options };
             FakeGauge.instances.push(this);
+            this.sizeCanvas();
         }
         draw(): this {
             return this;
@@ -33,6 +34,28 @@ const fakes = vi.hoisted(() => {
         update(options: Record<string, unknown>): void {
             this.updates.push(options);
             Object.assign(this.options, options);
+            this.sizeCanvas();
+        }
+        /**
+         * Sizes the canvas like canvas-gauges' SmartCanvas (constructor and update()): attributes
+         * and inline size follow the option size; a non-positive size is rejected by the canvas,
+         * which keeps its previous size — the HTML default 300 × 150 on a fresh one.
+         */
+        sizeCanvas(): void {
+            const canvas = this.options.renderTo;
+            const width = Number(this.options.width);
+            const height = Number(this.options.height);
+            if (!(canvas instanceof HTMLCanvasElement)) {
+                return;
+            }
+            if (width > 0) {
+                canvas.width = width;
+                canvas.style.width = `${width}px`;
+            }
+            if (height > 0) {
+                canvas.height = height;
+                canvas.style.height = `${height}px`;
+            }
         }
         destroy(): void {
             this.destroyed++;
@@ -68,6 +91,28 @@ const baseOptions = (overrides: Partial<GaugeOptions> = {}): GaugeOptions => ({
 beforeEach(() => {
     fakes.FakeGauge.reset();
 });
+
+/**
+ * The size the canvas shows on screen, `null` while it is not shown — inline size first, else
+ * its bitmap size (a canvas without CSS size is laid out at its attribute size).
+ */
+function paintedSize(canvas: HTMLCanvasElement): { width: number; height: number } | null {
+    if (canvas.hidden || canvas.style.display === 'none' || canvas.style.visibility === 'hidden') {
+        return null;
+    }
+    return {
+        width: parseFloat(canvas.style.width) || canvas.width,
+        height: parseFloat(canvas.style.height) || canvas.height,
+    };
+}
+
+/** Whether a painted size shows nothing beyond the option size (the frame's box minus padding). */
+function staysInsideBox(
+    painted: { width: number; height: number } | null,
+    box: { width: number; height: number },
+): boolean {
+    return painted === null || (painted.width <= Math.max(box.width, 0) && painted.height <= Math.max(box.height, 0));
+}
 
 describe('Gauge Canvas-Adapter', () => {
     it('mounts the gauge class selected by gaugeType and hands over the canvas', () => {
@@ -159,6 +204,28 @@ describe('Gauge Canvas-Adapter', () => {
         handle.rerender({ options: baseOptions({ value: 9 }) });
         expect(instance.updates).toHaveLength(2);
         expect(instance.value).toBe(9);
+        handle.unmount();
+    });
+
+    it('shows no canvas beyond its box while the box stays below the minimum render size', () => {
+        // Default gauge (100 px high, header and footer, padding 8): the frame measures 376 × 36,
+        // the options carry 368 × 28. Before the first measurement the box is 0 × 0 (−8 × −8).
+        const handle = renderComponent(Gauge, { options: baseOptions({ gaugeType: 'linear', width: -8, height: -8 }) });
+        handle.rerender({ options: baseOptions({ gaugeType: 'linear', width: 368, height: 28 }) });
+        const canvas = handle.container.querySelector('canvas')!;
+        expect(paintedSize(canvas), 'canvas shown beyond its 368 × 28 box').toSatisfy(painted =>
+            staysInsideBox(painted as ReturnType<typeof paintedSize>, { width: 368, height: 28 }),
+        );
+        handle.unmount();
+    });
+
+    it('leaves no stale canvas beyond its box after shrinking below the minimum render size', () => {
+        const handle = renderComponent(Gauge, { options: baseOptions({ width: 268, height: 228 }) });
+        handle.rerender({ options: baseOptions({ width: 128, height: -8 }) });
+        const canvas = handle.container.querySelector('canvas')!;
+        expect(paintedSize(canvas), 'canvas shown beyond its 128 × −8 box').toSatisfy(painted =>
+            staysInsideBox(painted as ReturnType<typeof paintedSize>, { width: 128, height: -8 }),
+        );
         handle.unmount();
     });
 
