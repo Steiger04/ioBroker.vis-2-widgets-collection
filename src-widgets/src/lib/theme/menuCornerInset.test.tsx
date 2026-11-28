@@ -75,3 +75,22 @@ describe('Menu under the Theme-Ecken (ADR-0125 no. 6)', () => {
         expect(spacingAround(openMenu({}))).toEqual([8, 0, 8, 0]);
     });
 });
+
+describe('a long Menu under the Theme-Ecken scrolls inside the inset (ADR-0125 no. 6)', () => {
+    it('with an inset the paper keeps still and the list scrolls inside its padding', () => {
+        const { paper, list } = openMenu(CORNERS_96_0);
+
+        expect(getComputedStyle(paper).overflowY).toBe('hidden');
+        expect(getComputedStyle(list).overflowY).toBe('auto');
+        // The list is the flex item that shrinks to the paper's height and scrolls.
+        expect(getComputedStyle(paper).display).toBe('flex');
+        expect(parseFloat(getComputedStyle(list).minHeight)).toBe(0);
+    });
+
+    it('scrolls as before without Theme-Ecken: the paper itself', () => {
+        const { paper, list } = openMenu({});
+
+        expect(getComputedStyle(paper).overflowY).toBe('auto');
+        expect(getComputedStyle(list).overflowY).not.toBe('auto');
+    });
+});

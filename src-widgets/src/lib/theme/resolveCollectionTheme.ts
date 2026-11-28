@@ -14,6 +14,7 @@
  * collection CSS variables (own prefix, no `color-scheme`) → `createThemeCached`.
  */
 
+import { menuClasses } from '@mui/material/Menu';
 import { paperClasses } from '@mui/material/Paper';
 import { deepmerge } from '@mui/utils';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
@@ -327,7 +328,20 @@ export function resolveCollectionTheme(
                           styleOverrides: { paper: { [`&.${paperClasses.rounded}`]: { padding: popoverPadding } } },
                       },
                       MuiMenu: {
-                          styleOverrides: { paper: { [`&.${paperClasses.rounded}`]: { padding: menuPadding } } },
+                          styleOverrides: {
+                              paper: {
+                                  [`&.${paperClasses.rounded}`]: {
+                                      padding: menuPadding,
+                                      // The paper keeps still and its list scrolls inside the padding:
+                                      // scrolled entries never pass through the corners.
+                                      overflowX: 'hidden',
+                                      overflowY: 'hidden',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      [`& .${menuClasses.list}`]: { overflowY: 'auto', minHeight: 0 },
+                                  },
+                              },
+                          },
                       },
                   }),
               },
