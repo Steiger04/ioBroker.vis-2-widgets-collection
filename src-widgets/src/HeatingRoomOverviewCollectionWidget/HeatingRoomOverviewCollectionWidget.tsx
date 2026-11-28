@@ -14,7 +14,7 @@ import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
 import { roomOverviewBindingFields, roomOverviewValueFields } from '../lib/heating/roomOverviewFields';
 
 import HeatingRoomOverviewCollection from './HeatingRoomOverviewCollection';
-import { ROOM_OVERVIEW_START_SIZE } from './roomOverviewSizes';
+import { ROOM_OVERVIEW_START_SIZE } from './roomOverviewStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -27,9 +27,12 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * counted by `eintragAnzahl` (ADR-0121 Nachtrag 2026-11-28): the class reads them up to the counter
  * through the Lese-Naht ({@link HeatingRoomOverviewCollectionWidget.dataPickFieldsOf}), so data
  * without objects and mappings — as the assistant writes it — reads and writes like picked data.
- * It starts at its Voll design size plus the standard Inhaltsabstand in px; in a grid section it
- * takes one section column (no `visDefaultGrid.rows`: the assistant inserts with `visDefaultStyle`
- * only).
+ * It starts at its Voll design size plus the standard Inhaltsabstand in px, where six entries draw in
+ * three columns. In a grid section it takes the section's whole width (`columns: 'full'`): the host
+ * gives a section 12 columns per section column it spans and caps a widget's columns at that, so
+ * only a section spanning several section columns (each 320–500 px) gives it room for more than one
+ * card column in Voll; in a single one it shows what fits there. Its rows come from the start
+ * height (no `visDefaultGrid.rows`: the assistant inserts with `visDefaultStyle` only).
  */
 class HeatingRoomOverviewCollectionWidget extends Generic<WidgetRegistry['tplHeatingRoomOverviewCollectionWidget']> {
     /** The Lese-Naht of the entries: every Bedeutung of the subset for n = 1 … `eintragAnzahl`. */
@@ -69,7 +72,7 @@ class HeatingRoomOverviewCollectionWidget extends Generic<WidgetRegistry['tplHea
                 height: `${ROOM_OVERVIEW_START_SIZE.height}px`,
                 position: 'relative',
             },
-            visDefaultGrid: { columns: 12 },
+            visDefaultGrid: { columns: 'full' },
             visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-heating-room-overview.png',
         };
     }

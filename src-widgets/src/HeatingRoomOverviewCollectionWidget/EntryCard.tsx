@@ -33,10 +33,10 @@ import ZoneLine from '../lib/heating/ZoneLine';
 import { translate } from '../lib/translate';
 import type { MeaningReading, ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
-import type { RoomOverviewSizes } from './roomOverviewSizes';
+import { ACTUAL_LINE, type RoomOverviewSizes } from './roomOverviewStages';
 
 /** The opacity of an unreachable device's values (the design's dimming, as the Raumthermostat's). */
-const DIMMED_OPACITY = 0.4;
+export const DIMMED_OPACITY = 0.4;
 
 /** Props of {@link EntryCard}. */
 export interface EntryCardProps {
@@ -50,7 +50,7 @@ export interface EntryCardProps {
     status: ZoneStatus;
     /** The host language. */
     lang: string;
-    /** The sizes of the raster. */
+    /** The sizes the plan names. */
     sizes: RoomOverviewSizes;
     /** Whether the entry's dialog is open. */
     open: boolean;
@@ -67,7 +67,7 @@ export interface EntryCardProps {
  * @param lang - The host language.
  * @returns The text; `undefined` while unbound.
  */
-const readingText = (reading: MeaningReading, kind: ReadingKind, lang: string): string | undefined => {
+export const readingText = (reading: MeaningReading, kind: ReadingKind, lang: string): string | undefined => {
     if (reading.kind === 'unbound') {
         return undefined;
     }
@@ -83,7 +83,7 @@ const readingText = (reading: MeaningReading, kind: ReadingKind, lang: string): 
  * @param props.zone - The entry's Heizzonen-Lesung.
  * @param props.status - The entry's status.
  * @param props.lang - The host language.
- * @param props.sizes - The sizes of the raster.
+ * @param props.sizes - The sizes the plan names.
  * @param props.open - Whether the entry's dialog is open.
  * @param props.onOpen - Opens the entry's dialog.
  * @returns The card.
@@ -101,7 +101,7 @@ export default function EntryCard({
     const theme = useTheme();
     const quiet = neutralColors(theme);
     const reducedMotion = useReducedMotion();
-    const { design } = sizes;
+    const { card: design } = sizes;
 
     const setpoint = zone.meaning('soll');
     const steps = setpointSteps(zone);
@@ -146,14 +146,13 @@ export default function EntryCard({
                 position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: design.cardGapUnits,
+                gap: design.gapUnits,
                 minWidth: 0,
-                minHeight: design.cardHeight,
                 boxSizing: 'border-box',
-                p: design.cardPadUnits,
+                p: design.padUnits,
                 border: 1,
                 borderColor: quiet.line,
-                borderRadius: `${design.cardRadius}px`,
+                borderRadius: `${design.radius}px`,
             }}
         >
             <Kartenkopf
@@ -175,7 +174,12 @@ export default function EntryCard({
                             <Typography
                                 component="span"
                                 data-heating-entry-actual=""
-                                sx={{ fontSize: design.actual, fontWeight: 500, lineHeight: 1.2, whiteSpace: 'nowrap' }}
+                                sx={{
+                                    fontSize: design.actual,
+                                    fontWeight: 500,
+                                    lineHeight: ACTUAL_LINE,
+                                    whiteSpace: 'nowrap',
+                                }}
                             >
                                 {actual}
                             </Typography>
@@ -183,7 +187,12 @@ export default function EntryCard({
                         {humidity !== undefined ? (
                             <Box
                                 component="span"
-                                sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}
+                                sx={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: design.humidityGapUnits,
+                                    ml: 'auto',
+                                }}
                             >
                                 <WaterDropOutlined
                                     aria-label={translate('heating_messwert_luftfeuchte')}
@@ -213,7 +222,7 @@ export default function EntryCard({
                     }}
                 >
                     {stepButton('down')}
-                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.setpointGapUnits, minWidth: 0 }}>
                         <Typography
                             component="span"
                             data-heating-setpoint-label=""

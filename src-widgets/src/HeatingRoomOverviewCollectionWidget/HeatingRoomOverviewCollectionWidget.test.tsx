@@ -113,7 +113,7 @@ const P = Object.fromEntries(
 ) as Record<string, string>;
 const S = { soll: `${PREFIX}${STUMP_DEVICE.binding.soll}`, ist: `${PREFIX}${STUMP_DEVICE.binding.ist}` };
 
-/** A Content-Box in which the fixed raster holds three entries. */
+/** A Content-Box in which three entries draw in Voll, three columns. */
 const START_BOX: ContentBox = { width: 920, height: 520 };
 
 /** The fake socket: objects from the test devices; every write is recorded. */
@@ -147,12 +147,14 @@ afterEach(() => {
  * @param data - The stored data (`rxData` and `props.widget.data`).
  * @param values - The subscribed state values (`<id>.val/.ack/.ts/.lc/.q`).
  * @param style - The widget's vis-2 style (`CSS Font & Text`, e.g. `color`).
+ * @param box - The Content-Box the frame publishes.
  * @returns The container.
  */
 async function mount(
     data: Record<string, unknown>,
     values: Record<string, unknown>,
     style: Record<string, unknown> = {},
+    box: ContentBox = START_BOX,
 ): Promise<HTMLElement> {
     data = Object.hasOwn(data, 'inhaltsabstand') ? data : { ...data, inhaltsabstand: 0 };
     const instance = new (HeatingRoomOverviewCollectionWidget as unknown as new (props: unknown) => WidgetInstance)({
@@ -164,7 +166,7 @@ async function mount(
     instance.state = { rxData: data, rxStyle: style, values, editMode: false };
     await act(() => {
         root.render(
-            <InjectedContentBoxContext.Provider value={START_BOX}>
+            <InjectedContentBoxContext.Provider value={box}>
                 {instance.renderWidgetBody({
                     id: 'preview-heating-room-overview',
                     widget: { data, style },
@@ -683,5 +685,171 @@ describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the ent
         const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-heating-dialog-box]')!);
 
         expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (ADR-0122 Nachtrag 2026-11-28)', () => {
+    /** The frame's Content-Box of the start size 944 × 544 px: 896 × 456 px inside the standard Inhaltsabstand. */
+    const START_CONTENT_BOX: ContentBox = { width: 920, height: 480 };
+
+    /** `count` entries on the three devices in turn, the standard Inhaltsabstand. */
+    const entriesOf = (count: number, extra: Record<string, unknown> = {}): Record<string, unknown> => {
+        const devices = [N, P, S];
+        return {
+            eintragAnzahl: count,
+            inhaltsabstand: 1.5,
+            ...Object.fromEntries(
+                Array.from({ length: count }, (_, index) => {
+                    const device = devices[index % 3];
+                    return [
+                        [`bezeichnung${index + 1}`, `Room ${index + 1}`],
+                        [`soll${index + 1}`, device.soll],
+                        [`ist${index + 1}`, device.ist],
+                    ];
+                }).flat(),
+            ),
+            ...extra,
+        };
+    };
+
+    /** The drawn stage, the column count and the entries region. */
+    const layoutOf = (
+        container: HTMLElement,
+    ): { stage: string | null; columns: string | null; entries: HTMLElement | null } => ({
+        stage: container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null,
+        columns: container.querySelector('[data-heating-columns]')?.getAttribute('data-heating-columns') ?? null,
+        entries: container.querySelector<HTMLElement>('[data-heating-region="entries"]'),
+    });
+
+    /** The open dialogs (portalled into the document body), lowest first. */
+    const dialogs = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')];
+
+    /**
+     * A box below Einfach's least height (118 px) that holds the tile's footer: wide, as the test's
+     * translations are the keys — the count „heating_k_von_n(1|3)“ needs 20 characters.
+     */
+    const TILE_BOX: ContentBox = { width: 700, height: 110 };
+
+    it('draws the six entries of the start size in three columns, without a scroll area', async () => {
+        const container = await mount(entriesOf(6), threeValues(), {}, START_CONTENT_BOX);
+        const { stage, columns, entries } = layoutOf(container);
+
+        expect([stage, columns]).toEqual(['voll', '3']);
+        expect(entries!.querySelectorAll('[data-heating-entry]')).toHaveLength(6);
+        expect(entries!.hasAttribute('data-heating-scroll')).toBe(false);
+        expect(getComputedStyle(entries!).overflow).toBe('hidden');
+        expect(container.querySelector('[data-heating-head-symbol]')).not.toBeNull();
+    });
+
+    it('falls to Einfach with a seventh entry: compact cards scroll below the standing Kartenkopf', async () => {
+        const data = entriesOf(7, {
+            erreichbarkeit1: N.erreichbarkeit,
+            erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+        });
+        const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, START_CONTENT_BOX);
+        const { stage, entries } = layoutOf(container);
+        const head = container.querySelector<HTMLElement>('[data-heating-region="head"]')!;
+
+        expect(stage).toBe('einfach');
+        expect(entries!.hasAttribute('data-heating-scroll')).toBe(true);
+        expect(getComputedStyle(entries!).overflow).toBe('auto');
+        // The Kartenkopf stands outside the scroll area: a row of name and Meldungs-Chip, no symbol.
+        expect(entries!.contains(head)).toBe(false);
+        expect(headOf(container)).toEqual({
+            name: 'heating_room_overview_collection_widget',
+            second: '',
+            chips: [['heating_meldungen_eine', 'störung']],
+        });
+        expect(head.querySelector('[data-heating-head-symbol]')).toBeNull();
+        expect(entries!.querySelectorAll('[data-heating-compact]')).toHaveLength(7);
+    });
+
+    it('draws a compact card with name, chip, actual temperature and set-point — no ±, the triangle for a Meldung', async () => {
+        const data = entriesOf(7, {
+            erreichbarkeit1: N.erreichbarkeit,
+            erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+            ventilAnzahl: 1,
+            ventil1: P.ventil,
+            ventil1Zone: 2,
+        });
+        const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, START_CONTENT_BOX);
+
+        expect(container.querySelector('[data-heating-step]')).toBeNull();
+        expect(textIn(container, 2, '[data-heating-setpoint]')).toBe('19.0 °C');
+        expect(textIn(container, 2, '[data-heating-entry-actual]')).not.toBeNull();
+        expect(chipOf(container, 2)).toEqual(['heating_status_heizt', 'heizt']);
+        // Entry 1 is unreachable: the triangle in the Störung's colour, named by its hint, instead of the chip.
+        const sign = card(container, 1)!.querySelector('[data-heating-entry-sign]');
+        expect(sign?.getAttribute('data-tone')).toBe('störung');
+        expect(sign?.getAttribute('aria-label')).toMatch(/^heating_hinweis_keine_verbindung/);
+        expect(chipOf(container, 1)).toBeNull();
+        expect(card(container, 1)?.querySelector('[data-heating-dimmed]')).not.toBeNull();
+    });
+
+    it("starts at 944 × 544 px and takes its section's whole width in the grid", () => {
+        const info = HeatingRoomOverviewCollectionWidget.getWidgetInfo();
+
+        expect(info.visDefaultStyle).toMatchObject({ width: '944px', height: '544px' });
+        expect(info.visDefaultGrid).toEqual({ columns: 'full' });
+    });
+
+    it('keeps Einfach where `ansicht: einfach` caps it, even at the start size', async () => {
+        const container = await mount(entriesOf(6, { ansicht: 'einfach' }), threeValues(), {}, START_CONTENT_BOX);
+
+        expect(layoutOf(container).stage).toBe('einfach');
+    });
+
+    it('shows the tile in a small box: „k of n“ heating, its footer, no sign without a Meldung', async () => {
+        const data = threeEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
+        const container = await mount(data, threeValues(), {}, TILE_BOX);
+        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+
+        expect(layoutOf(container).stage).toBe('mini');
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|3)');
+        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_heizzonen_heizen');
+        expect(tile.querySelector('[data-heating-line]')?.getAttribute('data-tone')).toBeNull();
+        expect(tile.querySelector('[data-heating-status]')).toBeNull();
+    });
+
+    it('says „–“ in the tile while no valve has reported, and the Meldungen with the triangle', async () => {
+        const data = threeEntries({
+            erreichbarkeit1: N.erreichbarkeit,
+            erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+        });
+        const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, TILE_BOX);
+        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(–|3)');
+        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_meldungen_eine');
+        expect(tile.querySelector('[data-heating-line]')?.getAttribute('data-tone')).toBe('störung');
+        expect(tile.querySelector('[data-heating-status]')?.getAttribute('data-heating-status')).toBe('triangle');
+    });
+
+    it('stacks the entry dialog on its own Mini-Dialog; Escape returns to the overview in the dialog', async () => {
+        dialogBox = { width: 920, height: 460 };
+        const container = await mount(threeEntries(), threeValues(), {}, { width: 200, height: 120 });
+
+        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        expect(dialogs()).toHaveLength(1);
+        const [mini] = dialogs();
+        expect(mini.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+
+        const surface = mini.querySelector<HTMLButtonElement>('[data-heating-entry="2"] [data-heating-entry-open]')!;
+        act(() => surface.focus());
+        await press(surface);
+        expect(dialogs()).toHaveLength(2);
+        expect(dialogs()[1].getAttribute('aria-label')).toBe('Office');
+
+        await act(() => {
+            dialogs()[1].dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            return Promise.resolve();
+        });
+        // The dialog's exit transition.
+        await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+
+        expect(dialogs()).toEqual([mini]);
+        expect(document.activeElement).toBe(surface);
     });
 });
