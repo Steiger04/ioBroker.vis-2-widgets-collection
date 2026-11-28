@@ -144,8 +144,39 @@ export function cornerInsetPadding(inset: CornerInset): string | undefined {
     return `${top}px ${right}px ${bottom}px ${left}px`;
 }
 
+/**
+ * What a surface adds to the spacing its contents already keep, per side: the Eckeneinzug less that
+ * spacing, never negative — the larger of the two applies, never the sum.
+ *
+ * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
+ * @param surface - Whether the surface paints and whether it is square.
+ * @param held - Spacing the contents keep from the surface's edge (px), for all sides or per side.
+ * @returns The padding the surface adds per side, in px.
+ */
+export function cornerInsetBeyond(
+    geometry: CornerGeometry | undefined,
+    surface: SurfaceShape,
+    held: number | CornerInset,
+): CornerInset {
+    const kept = sidesOf(held);
+    const inset = cornerInset(geometry, surface, kept);
+    return {
+        top: Math.max(0, inset.top - kept.top),
+        right: Math.max(0, inset.right - kept.right),
+        bottom: Math.max(0, inset.bottom - kept.bottom),
+        left: Math.max(0, inset.left - kept.left),
+    };
+}
+
 /** A rounded surface that paints: a dialog window, a menu. */
 const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false });
+
+/**
+ * The spacing MUI's dialog parts keep from the window's edge with their default padding: the title
+ * 16 px above (24 px at the sides), the content 24 px at the sides, the actions 8 px — for a dialog
+ * of `DialogTitle`, `DialogContent` and `DialogActions`.
+ */
+export const DIALOG_PARTS_HELD: CornerInset = Object.freeze({ top: 16, right: 8, bottom: 8, left: 8 });
 
 /**
  * The Eckeneinzug of a surface in a collection theme — for a surface outside the frame that keeps it
@@ -157,6 +188,23 @@ const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false 
  */
 export function surfaceCornerInset(theme: Theme, surface: SurfaceShape = PAINTED_ROUND): CornerInset {
     return cornerInset(cornerGeometryOf(theme), surface);
+}
+
+/**
+ * The padding a surface in a collection theme adds for the Eckeneinzug, counting the spacing its
+ * contents already keep (a dialog's title, content and actions; a part that reaches the edge keeps 0).
+ *
+ * @param theme - The collection theme (`useTheme()`, or the `sx` callback's theme).
+ * @param held - Spacing the contents keep from the surface's edge (px), for all sides or per side.
+ * @param surface - Whether the surface paints and whether it is square; a painted, rounded one by default.
+ * @returns The CSS padding, or `undefined` where it adds nothing (always without Theme-Ecken).
+ */
+export function surfaceCornerPadding(
+    theme: Theme,
+    held: number | CornerInset,
+    surface: SurfaceShape = PAINTED_ROUND,
+): string | undefined {
+    return cornerInsetPadding(cornerInsetBeyond(cornerGeometryOf(theme), surface, held));
 }
 
 /**

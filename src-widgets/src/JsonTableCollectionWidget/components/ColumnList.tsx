@@ -38,7 +38,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 
 import Generic from '../../Generic';
-import { cornerInsetPadding, surfaceCornerInset } from '../../lib/theme/cornerInset';
+import { DIALOG_PARTS_HELD, surfaceCornerPadding } from '../../lib/theme/cornerInset';
 import { defaultColumnConfig } from '../columns';
 import type { ColumnConfigEntry } from '../types';
 import type { JsonTableColumn } from '../../hooks/useJsonTableAnalysis/types';
@@ -490,7 +490,7 @@ function ColumnList({
                 aria-labelledby="reset-dialog-title"
                 aria-describedby="reset-dialog-description"
                 // Title, text and buttons keep out of the Theme-Ecken (ADR-0125 no. 6).
-                slotProps={{ paper: { sx: theme => ({ padding: cornerInsetPadding(surfaceCornerInset(theme)) }) } }}
+                slotProps={{ paper: { sx: theme => ({ padding: surfaceCornerPadding(theme, DIALOG_PARTS_HELD) }) } }}
             >
                 <DialogTitle id="reset-dialog-title">{Generic.t('json_table_reset_all')}</DialogTitle>
                 <DialogContent>

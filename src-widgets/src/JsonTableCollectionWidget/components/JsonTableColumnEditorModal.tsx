@@ -35,7 +35,7 @@ import ColumnList from './ColumnList';
 import ColumnDetailEditor from './ColumnDetailEditor';
 import { tableCapabilities } from '../capabilities';
 import { depthWarningText, readJsonTable } from '../columns';
-import { cornerInsetPadding, surfaceCornerInset } from '../../lib/theme/cornerInset';
+import { surfaceCornerPadding } from '../../lib/theme/cornerInset';
 import { translate } from '../../lib/translate';
 import type { ColumnConfigEntry } from '../types';
 import type { CellColorInheritance } from '../utils/cellColors';
@@ -261,8 +261,15 @@ function JsonTableColumnEditorModal({
                         sx: theme => ({
                             height: '80vh',
                             maxHeight: '900px',
-                            // Title bar and editor keep out of the Theme-Ecken (ADR-0125 no. 6).
-                            padding: cornerInsetPadding(surfaceCornerInset(theme)),
+                            // Title bar and editor keep out of the Theme-Ecken (ADR-0125 no. 6). What
+                            // they keep counts towards it: title and actions py 1.5; the content
+                            // reaches the sides.
+                            padding: surfaceCornerPadding(theme, {
+                                top: parseFloat(theme.spacing(1.5)),
+                                right: 0,
+                                bottom: parseFloat(theme.spacing(1.5)),
+                                left: 0,
+                            }),
                         }),
                     },
                 }}

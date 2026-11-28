@@ -12,7 +12,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { cornerInset, cornerInsetPadding, type CornerGeometry, type CornerInset } from './cornerInset';
+import {
+    cornerInset,
+    cornerInsetBeyond,
+    cornerInsetPadding,
+    type CornerGeometry,
+    type CornerInset,
+} from './cornerInset';
 
 /** A rounded surface that paints (the card). */
 const ROUND = { paints: true, square: false } as const;
@@ -134,5 +140,23 @@ describe('cornerInsetPadding (ADR-0125)', () => {
 
     it('is undefined without any inset, so the surface keeps its own padding', () => {
         expect(cornerInsetPadding(NONE)).toBeUndefined();
+    });
+});
+
+describe('cornerInsetBeyond (ADR-0125)', () => {
+    it('adds per side only what the inset asks beyond the spacing the contents keep — never the sum', () => {
+        // 96 over 10 → 25.19 px; kept 16 at the top, 8 elsewhere (MUI's dialog title and actions).
+        expectSides(cornerInsetBeyond(on10(all(96)), ROUND, { top: 16, right: 8, bottom: 8, left: 8 }), {
+            top: 9.19,
+            right: 17.19,
+            bottom: 17.19,
+            left: 17.19,
+        });
+    });
+
+    it('adds nothing where the contents keep more than the inset, and nothing without Theme-Ecken', () => {
+        expectSides(cornerInsetBeyond(on10(all(96)), ROUND, 30), NONE);
+        expectSides(cornerInsetBeyond(undefined, ROUND, 8), NONE);
+        expectSides(cornerInsetBeyond(on10(all(96)), { paints: true, square: true }, 8), NONE);
     });
 });

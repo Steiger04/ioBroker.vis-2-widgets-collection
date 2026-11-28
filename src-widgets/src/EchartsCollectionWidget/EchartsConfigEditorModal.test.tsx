@@ -40,6 +40,7 @@ import type { Connection } from '@iobroker/gui-components';
 
 import EchartsConfigEditorModal from './EchartsConfigEditorModal';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
+import { paddingSides } from '../lib/testing/paddingSides';
 import { DEFAULT_EDITOR_STATE, saveEditorState, type EditorState } from './editor/editorState';
 import { useEchartsEditorLifecycle, useJsonAxisReconcile } from './editor/useEchartsEditorLifecycle';
 import { renderComponent, renderHook, type RenderComponentHandle } from '../lib/testing/testHarness';
@@ -86,7 +87,9 @@ describe('EchartsConfigEditorModal', () => {
 });
 
 describe('EchartsConfigEditorModal under the Theme-Ecken (ADR-0125 no. 6)', () => {
-    // The editor runs in the collection theme; on a 10 px host 0.2929 · (96 − 10) ≈ 25.19 px.
+    // The editor runs in the collection theme; on a 10 px host 0.2929 · (96 − 10) ≈ 25.19 px. Title
+    // and actions keep 12 px above and below, the content reaches the sides: the paper adds 13.19 px
+    // above and below, 25.19 px at the sides.
     const cornered = resolveCollectionTheme(
         createTheme({ shape: { borderRadius: 10 } }),
         {},
@@ -103,7 +106,8 @@ describe('EchartsConfigEditorModal under the Theme-Ecken (ADR-0125 no. 6)', () =
             theme: cornered as unknown as Props['theme'],
         });
         mounted.push(handle);
-        expect(parseFloat(paperPadding())).toBeCloseTo(25.19, 2);
+        const sides = paddingSides(paperPadding());
+        [13.19, 25.19, 13.19, 25.19].forEach((expected, index) => expect(sides[index]).toBeCloseTo(expected, 2));
 
         act(() => {
             windowToggle()?.dispatchEvent(new MouseEvent('click', { bubbles: true }));

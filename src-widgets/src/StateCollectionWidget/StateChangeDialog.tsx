@@ -44,7 +44,7 @@ import { solidOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
-import { cornerInsetPadding, surfaceCornerInset } from '../lib/theme/cornerInset';
+import { surfaceCornerInset, surfaceCornerPadding } from '../lib/theme/cornerInset';
 import type { SliderRange } from './stateTrigger';
 
 /**
@@ -186,8 +186,15 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                         // The shorthand takes a gradient and replaces the dark theme's elevation overlay.
                         background: backgroundColor || undefined,
                         color: bodyTextColor,
-                        // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6).
-                        padding: cornerInsetPadding(surfaceCornerInset(theme)),
+                        // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6). What
+                        // they keep counts towards it: the title p 2, the content 24 px at the sides
+                        // and 20 px below (MUI).
+                        padding: surfaceCornerPadding(theme, {
+                            top: parseFloat(theme.spacing(2)),
+                            right: Math.min(24, parseFloat(theme.spacing(2))),
+                            bottom: 20,
+                            left: Math.min(24, parseFloat(theme.spacing(2))),
+                        }),
                     }),
                 },
             }}

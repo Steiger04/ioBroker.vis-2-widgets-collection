@@ -11,7 +11,7 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import type React from 'react';
 
-import { cornerInsetPadding, surfaceCornerInset } from '../lib/theme/cornerInset';
+import { DIALOG_PARTS_HELD, surfaceCornerPadding } from '../lib/theme/cornerInset';
 import { translate } from '../lib/translate';
 
 /** Props for {@link ConfirmDiscardDialog}. */
@@ -42,7 +42,7 @@ function ConfirmDiscardDialog({ open, text, onCancel, onConfirm }: ConfirmDiscar
             open={open}
             onClose={onCancel}
             // Title, text and buttons keep out of the Theme-Ecken (ADR-0125 no. 6).
-            slotProps={{ paper: { sx: theme => ({ padding: cornerInsetPadding(surfaceCornerInset(theme)) }) } }}
+            slotProps={{ paper: { sx: theme => ({ padding: surfaceCornerPadding(theme, DIALOG_PARTS_HELD) }) } }}
         >
             <DialogTitle>{translate('theme_studio_discard_title')}</DialogTitle>
             <DialogContent>

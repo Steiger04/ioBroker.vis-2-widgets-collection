@@ -40,7 +40,7 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
-import { cornerInsetPadding, surfaceCornerInset } from '../../lib/theme/cornerInset';
+import { DIALOG_PARTS_HELD, surfaceCornerPadding } from '../../lib/theme/cornerInset';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {
@@ -191,10 +191,20 @@ function FilterDialog({
             aria-describedby={dialogDescriptionId}
             slotProps={{
                 // Title, fields and actions keep out of the Theme-Ecken (ADR-0125 no. 6); full screen
-                // the window has no corners.
+                // the window has no corners. What the parts keep counts towards it: the title 16 px
+                // above, title and content 24 px at the sides (MUI), the actions px 3 / pb 2.
                 paper: {
                     sx: {
-                        padding: cornerInsetPadding(surfaceCornerInset(theme, { paints: true, square: fullScreen })),
+                        padding: surfaceCornerPadding(
+                            theme,
+                            {
+                                top: DIALOG_PARTS_HELD.top,
+                                right: Math.min(24, parseFloat(theme.spacing(3))),
+                                bottom: parseFloat(theme.spacing(2)),
+                                left: Math.min(24, parseFloat(theme.spacing(3))),
+                            },
+                            { paints: true, square: fullScreen },
+                        ),
                     },
                 },
             }}

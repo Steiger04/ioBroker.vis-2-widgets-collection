@@ -41,7 +41,7 @@ import {
 import { Close as CloseIcon, CloseFullscreen as RestoreIcon, OpenInFull as MaximizeIcon } from '@mui/icons-material';
 
 import Generic from '../Generic';
-import { cornerInsetPadding, surfaceCornerInset } from '../lib/theme/cornerInset';
+import { surfaceCornerPadding } from '../lib/theme/cornerInset';
 import { translate } from '../lib/translate';
 import ConfirmDiscardDialog from '../components/ConfirmDiscardDialog';
 import NoticeSnackbar from './components/NoticeSnackbar';
@@ -224,9 +224,17 @@ function EchartsConfigEditorModal({
                         sx: paperTheme => ({
                             height: maximized ? '100%' : { md: '85vh' },
                             // Title bar and editor keep out of the Theme-Ecken (ADR-0125 no. 6);
-                            // maximized the window fills the screen without corners.
-                            padding: cornerInsetPadding(
-                                surfaceCornerInset(paperTheme, { paints: true, square: maximized }),
+                            // maximized the window fills the screen without corners. What they keep
+                            // counts towards it: title and actions py 1.5; the content reaches the sides.
+                            padding: surfaceCornerPadding(
+                                paperTheme,
+                                {
+                                    top: parseFloat(paperTheme.spacing(1.5)),
+                                    right: 0,
+                                    bottom: parseFloat(paperTheme.spacing(1.5)),
+                                    left: 0,
+                                },
+                                { paints: true, square: maximized },
                             ),
                             // Smooth the maximize/restore resize (the dialog stays mounted, so no
                             // enter-transition fires on toggle — animate the geometry instead).

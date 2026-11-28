@@ -12,6 +12,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import FilterDialog, { type FilterDialogProps } from './FilterDialog';
 import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { paddingSides } from '../../lib/testing/paddingSides';
 import { resolveCollectionTheme } from '../../lib/theme/resolveCollectionTheme';
 import type { UserTheme } from '../../lib/theme/themeTypes';
 
@@ -72,7 +73,9 @@ describe('FilterDialog', () => {
 });
 
 describe('FilterDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
-    // On a host with the modernDark radius (10 px): 0.2929 · (96 − 10) ≈ 25.19 px.
+    // On a host with the modernDark radius (10 px): 0.2929 · (96 − 10) ≈ 25.19 px. Title (16 px top,
+    // 24 px sides), content (24 px sides) and actions (24 px sides, 16 px below) keep spacing that
+    // counts towards it: the paper adds 9.19 px top and bottom, 1.19 px at the sides.
 
     /** Theme-Ecken 96 on every corner. */
     const CORNERS_96: UserTheme = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } };
@@ -98,10 +101,15 @@ describe('FilterDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
 
     const paperPadding = (): string => getComputedStyle(document.querySelector('.MuiDialog-paper')!).padding;
 
+    const expectSides = (actual: number[], expected: number[]): void => {
+        expect(actual).toHaveLength(4);
+        actual.forEach((side, index) => expect(side).toBeCloseTo(expected[index], 2));
+    };
+
     it('keeps title, fields and actions out of the four corners', () => {
         mountIn(CORNERS_96);
 
-        expect(parseFloat(paperPadding())).toBeCloseTo(25.19, 2);
+        expectSides(paddingSides(paperPadding()), [9.19, 1.19, 9.19, 1.19]);
     });
 
     it('insets nothing full screen (narrow screens): the window has no corners there', () => {

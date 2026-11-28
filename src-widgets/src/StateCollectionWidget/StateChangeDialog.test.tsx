@@ -16,6 +16,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import type { StateStyleData } from '../hooks/useData/types';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
+import { paddingSides } from '../lib/testing/paddingSides';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
 import StateChangeDialog, { type StateChangeDialogProps } from './StateChangeDialog';
@@ -438,7 +439,9 @@ describe('StateChangeDialog accessibility (ticket 19)', () => {
 });
 
 describe('StateChangeDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
-    // On a host with the modernDark radius (10 px): 0.2929 · (96 − 10) ≈ 25.19 px.
+    // On a host with the modernDark radius (10 px): 0.2929 · (96 − 10) ≈ 25.19 px. The title keeps
+    // 16 px on its sides, the content 24 px at the sides and 20 px below — they count towards it:
+    // the paper adds 9.19 px at the top and the sides, 5.19 px below.
 
     /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
     const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
@@ -477,9 +480,8 @@ describe('StateChangeDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
         mountIn(CORNERS_96_0);
 
         expect(paper().borderRadius).toBe('96px 0px');
-        // Equal on every side, the computed shorthand carries one value.
-        expect(paper().padding.split(' ')).toHaveLength(1);
-        expect(parseFloat(paper().padding)).toBeCloseTo(25.19, 2);
+        const sides = paddingSides(paper().padding);
+        [9.19, 9.19, 5.19, 9.19].forEach((expected, index) => expect(sides[index]).toBeCloseTo(expected, 2));
     });
 
     it('keeps the close button out of its corner: its own 8 px offsets act from the inset', () => {
