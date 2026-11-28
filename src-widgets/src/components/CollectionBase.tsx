@@ -20,7 +20,9 @@
  * With Theme-Ecken the contents keep the Eckeneinzug ({@link module:lib/theme/cornerInset},
  * ADR-0125) as the inner Paper's padding, so the Content-Box is the area inside it: the inner
  * Paper's own corners, or — where it is square or invisible — the Rahmenfläche's beyond the padding
- * between the two. A surface that paints nothing is not rounded. Without Theme-Ecken nothing changes.
+ * between the two. A surface that paints nothing is not rounded. Header and footer keep the
+ * Rahmenfläche's Eckeneinzug of their two corners on both axes, the corner icon that of the top-right
+ * corner (ADR-0125 no. 5). Without Theme-Ecken nothing changes.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -40,7 +42,13 @@ import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
-import { cornerGeometryOf, cornerInset, NO_CORNER_INSET, type CornerInset } from '../lib/theme/cornerInset';
+import {
+    cornerGeometryOf,
+    cornerInset,
+    cornerInsets,
+    NO_CORNER_INSET,
+    type CornerInset,
+} from '../lib/theme/cornerInset';
 import { isPlainObject } from '../lib/theme/themeUtils';
 
 /**
@@ -164,6 +172,40 @@ interface ContentInset {
 /** No Eckeneinzug: the inner Paper keeps the widget's own padding as it is. */
 const NO_CONTENT_INSET: ContentInset = { inset: NO_CORNER_INSET, padding: NO_CORNER_INSET, added: NO_CORNER_INSET };
 
+/** Where a frame line keeps its text with Theme-Ecken, px: from the Rahmenfläche's top or bottom edge, and from its sides. */
+interface LinePlace {
+    edge: number;
+    left: number;
+    right: number;
+}
+
+/**
+ * Where a frame line sits within the Eckeneinzug of its two corners (ADR-0125 no. 5): on both axes,
+ * the half padding it already keeps from the edge counted towards it — the larger, never the sum.
+ *
+ * @param shown - Whether the line shows text; an empty or hidden line moves nothing.
+ * @param leftCorner - The inset of the Rahmenfläche's corner at the line's left end.
+ * @param rightCorner - The inset of the corner at its right end.
+ * @param halfPadding - The half padding the line keeps from the edge, px.
+ * @returns The line's place, or `undefined` where it keeps its place as without Theme-Ecken.
+ */
+function linePlace(
+    shown: boolean,
+    leftCorner: number,
+    rightCorner: number,
+    halfPadding: number,
+): LinePlace | undefined {
+    const edge = Math.max(leftCorner, rightCorner);
+    return shown && (edge > halfPadding || leftCorner > 0 || rightCorner > 0)
+        ? { edge: Math.max(edge, halfPadding), left: leftCorner, right: rightCorner }
+        : undefined;
+}
+
+/** A line's distance from the Rahmenfläche's sides, inside its full width. */
+function linePadding({ left, right }: LinePlace): Record<string, string> {
+    return { boxSizing: 'border-box', paddingLeft: `${left}px`, paddingRight: `${right}px` };
+}
+
 /**
  * Base frame for Collection widgets.
  *
@@ -255,6 +297,47 @@ function CollectionBase({
     const roundForm = !!widget.data.circle || !!widget.data.ellipse;
     const basePaddingPx = parseFloat(theme.spacing(optionalNumber(widget.data.basePadding) ?? 0)) || 0;
     const ownPaddingPx = parseFloat(theme.spacing(ownPadding)) || 0;
+    const frameWidth = frameMeasured.width;
+    const frameHeight = frameMeasured.height;
+
+    // The Rahmenfläche's Eckeneinzug per corner: what lies at one or two of its corners keeps it —
+    // header and footer, the corner icon (ADR-0125 no. 5). Circle and ellipse round only the
+    // Inhaltsfläche: the Rahmenfläche keeps its Theme-Ecken, and so do the lines on it.
+    const frameCorners = useMemo(
+        () =>
+            cornerInsets(geometry, {
+                paints: framePaints,
+                square: frameSquare,
+                size: sizeOf(frameWidth, frameHeight),
+            }),
+        [geometry, framePaints, frameSquare, frameWidth, frameHeight],
+    );
+
+    // Extract data
+    const oidObject = widget.data.oidObject;
+    const oid = oidObject?._id;
+
+    // The active state's footer text, else the Anzeigetext; a `false` reads as text here.
+    const footerValue = useMemo(() => {
+        if (widget.data.noFooter) {
+            return '';
+        }
+
+        const text = displayText({ value: oidValue, unit: oidObject?.unit, alias: data.alias, rowValue: data.value });
+
+        return data.footer || String(text ?? '');
+    }, [data.footer, data.alias, data.value, oidValue, oidObject?.unit, widget.data.noFooter]);
+
+    const headerPlace = linePlace(
+        !headerHidden && !!data.header,
+        frameCorners.topLeft,
+        frameCorners.topRight,
+        basePaddingPx / 2,
+    );
+    const footerPlace = linePlace(!!footerValue, frameCorners.bottomLeft, frameCorners.bottomRight, basePaddingPx / 2);
+    // How much further the lines sit from the edge than their half padding: spacing the contents keep too.
+    const headerDrop = headerPlace ? headerPlace.edge - basePaddingPx / 2 : 0;
+    const footerRise = footerPlace ? footerPlace.edge - basePaddingPx / 2 : 0;
 
     // The contents' Eckeneinzug (ADR-0125): the inner Paper's own corners, or the Rahmenfläche's
     // beyond the padding between the two (a square or invisible inner Paper, padding 0) — the larger
@@ -264,11 +347,11 @@ function CollectionBase({
             return NO_CONTENT_INSET;
         }
         // Between the Rahmenfläche's edge and the Inhaltsfläche: the padding, plus the header line
-        // above and the footer line below.
+        // above and the footer line below, each with its own Eckeneinzug.
         const held = {
-            top: basePaddingPx + headerHeight,
+            top: basePaddingPx + headerHeight + headerDrop,
             right: basePaddingPx,
-            bottom: basePaddingPx + footerHeight,
+            bottom: basePaddingPx + footerHeight + footerRise,
             left: basePaddingPx,
         };
         const frameSize = sizeOf(frameMeasured.width, frameMeasured.height);
@@ -295,8 +378,38 @@ function CollectionBase({
         ownPaddingPx,
         headerHeight,
         footerHeight,
+        headerDrop,
+        footerRise,
         frameMeasured.width,
         frameMeasured.height,
+        contentWidth,
+        contentHeight,
+    ]);
+
+    // The corner icon keeps the inset of its corner, the top right (ADR-0125 no. 5): the Rahmenfläche's
+    // where it paints and is round, else the painted Inhaltsfläche's (circle and ellipse keep their own
+    // round clip). It is anchored outside both surfaces — their clip does not reach it — so it moves in
+    // by the whole inset: it keeps to the arc as it does at the vis-2 radius.
+    const iconInset = useMemo((): number => {
+        if (framePaints && !frameSquare) {
+            return frameCorners.topRight;
+        }
+        if (roundForm) {
+            return 0;
+        }
+        return cornerInsets(geometry, {
+            paints: contentPaints,
+            square: contentSquare,
+            size: sizeOf(contentWidth, contentHeight),
+        }).topRight;
+    }, [
+        framePaints,
+        frameSquare,
+        frameCorners,
+        roundForm,
+        geometry,
+        contentPaints,
+        contentSquare,
         contentWidth,
         contentHeight,
     ]);
@@ -309,21 +422,6 @@ function CollectionBase({
 
     // Use signals for reactive updates
     useSignals();
-
-    // Extract data
-    const oidObject = widget.data.oidObject;
-    const oid = oidObject?._id;
-
-    // The active state's footer text, else the Anzeigetext; a `false` reads as text here.
-    const footerValue = useMemo(() => {
-        if (widget.data.noFooter) {
-            return '';
-        }
-
-        const text = displayText({ value: oidValue, unit: oidObject?.unit, alias: data.alias, rowValue: data.value });
-
-        return data.footer || String(text ?? '');
-    }, [data.footer, data.alias, data.value, oidValue, oidObject?.unit, widget.data.noFooter]);
 
     // Build memoized sx object for outer Paper
     const paper0Sx = useMemo((): SxProps<Theme> | undefined => {
@@ -434,8 +532,9 @@ function CollectionBase({
                         sx={{
                             width: !headerHidden ? '100%' : '0%',
                             height: headerHidden ? '0%' : 'auto',
-                            mt: halfPadding,
+                            mt: headerPlace ? `${headerPlace.edge}px` : halfPadding,
                             mb: -halfPadding,
+                            ...(headerPlace && linePadding(headerPlace)),
                         }}
                     >
                         <Typography
@@ -472,7 +571,12 @@ function CollectionBase({
                         >
                             {/* The corner icon is the slot's first element, absolutely positioned
                                 — out of the flow, it leaves the measured Content-Box unchanged. */}
-                            {cornerIcon !== false && <CornerIcon data={cornerIcon ?? data} />}
+                            {cornerIcon !== false && (
+                                <CornerIcon
+                                    data={cornerIcon ?? data}
+                                    cornerInset={iconInset}
+                                />
+                            )}
                             <ContentBoxContext.Provider value={contentBox}>{children}</ContentBoxContext.Provider>
                         </Paper>
                     </Box>
@@ -484,7 +588,8 @@ function CollectionBase({
                             width: !widget.data.noFooter ? '100%' : '0%',
                             height: widget.data.noFooter ? '0%' : 'auto',
                             mt: -halfPadding,
-                            mb: halfPadding,
+                            mb: footerPlace ? `${footerPlace.edge}px` : halfPadding,
+                            ...(footerPlace && linePadding(footerPlace)),
                         }}
                     >
                         <Typography
