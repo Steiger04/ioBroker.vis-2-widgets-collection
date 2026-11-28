@@ -119,16 +119,82 @@ function sidesOf(held: number | CornerInset): CornerInset {
  * @returns The inset each corner asks for, in px; 0 at every corner of a surface without one.
  */
 export function cornerInsets(geometry: CornerGeometry | undefined, surface: SurfaceShape): CornerInsets {
-    if (!geometry || !surface.paints || surface.square) {
+    const drawn = drawnRadii(geometry, surface);
+    if (!geometry || !drawn) {
         return NO_CORNER_INSETS;
     }
-    const { corners, baseRadius } = geometry;
+    const [topLeft, topRight, bottomRight, bottomLeft] = drawn.map(radius =>
+        insetOfCorner(radius, geometry.baseRadius),
+    );
+    return { topLeft, topRight, bottomRight, bottomLeft };
+}
+
+/**
+ * The radii the browser draws at the four corners (top left, top right, bottom right, bottom left),
+ * or `undefined` where the surface keeps no Eckeneinzug (no Theme-Ecken, paints nothing, square).
+ */
+function drawnRadii(
+    geometry: CornerGeometry | undefined,
+    surface: SurfaceShape,
+): [number, number, number, number] | undefined {
+    if (!geometry || !surface.paints || surface.square) {
+        return undefined;
+    }
+    const { corners } = geometry;
     const radii = [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map(
         radius => radius ?? DEFAULT_CORNER_RADIUS,
     ) as [number, number, number, number];
     const scale = cornerScale(radii, surface.size);
-    const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => insetOfCorner(radius * scale, baseRadius));
-    return { topLeft, topRight, bottomRight, bottomLeft };
+    return radii.map(radius => radius * scale) as [number, number, number, number];
+}
+
+/**
+ * How far an arc of `radius` reaches in from the side, at `distance` from the edge it rounds:
+ * the full radius at the edge, 0 from `radius` on.
+ */
+function arcReach(radius: number, distance: number): number {
+    const along = Math.max(0, distance);
+    return along >= radius ? 0 : radius - Math.sqrt(radius * radius - (radius - along) ** 2);
+}
+
+/** Where a line of text lies on a surface: its distance from the top and from the bottom edge, px. */
+export interface LineGap {
+    /** From the top edge to the line's top; absent while unknown (the surface or line not measured). */
+    readonly top?: number;
+    /** From the bottom edge to the line's bottom; absent while unknown. */
+    readonly bottom?: number;
+}
+
+/**
+ * The Eckeneinzug a line of text across a surface keeps at its two ends (the Rahmen-Kopfzeile and
+ * -Fußzeile, ADR-0125 no. 5): per corner, the corner's Eckeneinzug as far as its arc — as the
+ * browser draws it — still reaches into the line's height, so a corner at the line's own edge
+ * keeps its full inset and the arc of an opposite corner counts only where it reaches the line
+ * (CSS corner scaling lets one corner span almost the whole side of a small surface). Each end
+ * keeps the larger value of its two corners; it falls continuously to 0 as the line leaves an arc.
+ *
+ * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
+ * @param surface - Whether the surface paints, whether it is square, and its size where known.
+ * @param gap - The line's distance from the top and bottom edge; a corner on an edge at an unknown
+ * distance is not counted.
+ * @returns The spacing at the line's left and right end, px; 0 on a surface without an inset.
+ */
+export function lineInset(
+    geometry: CornerGeometry | undefined,
+    surface: SurfaceShape,
+    gap: LineGap,
+): { left: number; right: number } {
+    const drawn = drawnRadii(geometry, surface);
+    if (!geometry || !drawn) {
+        return { left: 0, right: 0 };
+    }
+    const [topLeft, topRight, bottomRight, bottomLeft] = drawn;
+    const atCorner = (radius: number, distance: number | undefined): number =>
+        distance === undefined ? 0 : Math.min(insetOfCorner(radius, geometry.baseRadius), arcReach(radius, distance));
+    return {
+        left: Math.max(atCorner(topLeft, gap.top), atCorner(bottomLeft, gap.bottom)),
+        right: Math.max(atCorner(topRight, gap.top), atCorner(bottomRight, gap.bottom)),
+    };
 }
 
 /**

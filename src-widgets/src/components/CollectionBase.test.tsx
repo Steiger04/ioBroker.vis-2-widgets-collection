@@ -910,6 +910,50 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
         expectPlace(placeOf(frame, 'header'), 4, 2.34, 2.34);
     });
 
+    it('400 × 100 at 96/0: each line keeps out of the opposite corner’s arc that reaches its height', async () => {
+        // State 400 × 100 in its card, padding 1: the Rahmenfläche measures 392 × 92, the browser
+        // draws its round corners at 92 px (f = 92 / 96), each insetting 88 · 0.2929 ≈ 25.77 px
+        // (vis-2 radius 4). Header and footer are 20 px high and sit 25.77 px from their edge, so
+        // 92 − 45.77 = 46.23 px from the other one — inside the opposite 92 px arc, which reaches
+        // 92 − √(92² − 45.77²) ≈ 12.20 px in there.
+        const sizeOf = (target: Element): { width: number; height: number } => {
+            if (target.classList.contains('BASE-PAPER-0')) {
+                return { width: 392, height: 92 };
+            }
+            if (target.classList.contains('BASE-HEADER') || target.classList.contains('BASE-FOOTER')) {
+                return { width: 392, height: 20 };
+            }
+            return { width: 376, height: 0 };
+        };
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                private readonly callback: ResizeObserverCallback;
+
+                constructor(callback: ResizeObserverCallback) {
+                    this.callback = callback;
+                }
+
+                observe(target: Element): void {
+                    this.callback([{ target, contentRect: sizeOf(target) } as unknown as ResizeObserverEntry], this);
+                }
+
+                /* eslint-disable class-methods-use-this -- nothing to release */
+                unobserve(): void {}
+                disconnect(): void {}
+                /* eslint-enable class-methods-use-this */
+            },
+        );
+        try {
+            const frame = await mountLinesFrame({}, CORNERS_96_0);
+
+            expectPlace(placeOf(frame, 'header'), 25.77, 25.77, 12.2);
+            expectPlace(placeOf(frame, 'footer'), 25.77, 12.2, 25.77);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it.each([['circle'], ['ellipse']])(
         'the Geometrie form %s: header and footer keep the Rahmenfläche’s inset, the Inhaltsfläche none',
         async form => {

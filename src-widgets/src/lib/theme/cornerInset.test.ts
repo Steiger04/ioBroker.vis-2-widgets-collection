@@ -17,6 +17,7 @@ import {
     cornerInsetBeyond,
     cornerInsetPadding,
     cornerInsets,
+    lineInset,
     type CornerGeometry,
     type CornerInset,
 } from './cornerInset';
@@ -193,5 +194,55 @@ describe('cornerInsetBeyond (ADR-0125)', () => {
         expectSides(cornerInsetBeyond(on10(all(96)), ROUND, 30), NONE);
         expectSides(cornerInsetBeyond(undefined, ROUND, 8), NONE);
         expectSides(cornerInsetBeyond(on10(all(96)), { paints: true, square: true }, 8), NONE);
+    });
+});
+
+describe('lineInset — where a frame line keeps its ends (ADR-0125 no. 5)', () => {
+    // RadioGroup/Select 400 × 100 in its card, vis-2 radius 10, 96/0/96/0: the Rahmenfläche measures
+    // 392 × 92, the browser draws its round corners at 92 px (f = 92 / 96). Own corner: 82 · 0.2929
+    // ≈ 24.02 px. A 20 px line 24.02 px from its edge lies 92 − 44.02 = 47.98 px from the other edge,
+    // inside the 92 px arc of the corner there, which reaches 92 − √(92² − 44.02²) ≈ 11.21 px in.
+
+    /** The Rahmenfläche of a 400 × 100 widget in its card. */
+    const FRAME_400_100 = { ...ROUND, size: { width: 392, height: 92 } };
+
+    /** Asserts both ends to two decimals. */
+    const expectEnds = (actual: { left: number; right: number }, left: number, right: number): void => {
+        expect(actual.left).toBeCloseTo(left, 2);
+        expect(actual.right).toBeCloseTo(right, 2);
+    };
+
+    const CORNERS_96_0 = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+
+    it('a footer keeps out of the arc of the opposite corner that reaches its height', () => {
+        expectEnds(lineInset(on10(CORNERS_96_0), FRAME_400_100, { top: 47.98, bottom: 24.02 }), 11.21, 24.02);
+    });
+
+    it('a header likewise, mirrored', () => {
+        expectEnds(lineInset(on10(CORNERS_96_0), FRAME_400_100, { top: 24.02, bottom: 47.98 }), 24.02, 11.21);
+    });
+
+    it('a line beyond the reach of the opposite arc keeps only its own corner', () => {
+        // 392 × 300: nothing scales, the footer lies 300 − 25.19 − 20 ≈ 254.8 px below the top.
+        const tall = { ...ROUND, size: { width: 392, height: 300 } };
+
+        expectEnds(lineInset(on10(CORNERS_96_0), tall, { top: 254.81, bottom: 25.19 }), 0, 25.19);
+    });
+
+    it('counts only its own corners while the distance to the other edge is unknown', () => {
+        expectEnds(lineInset(on10(CORNERS_96_0), ROUND, { bottom: 25.19 }), 0, 25.19);
+    });
+
+    it('lets go of the opposite arc continuously as the line moves out of its reach', () => {
+        const near = lineInset(on10(CORNERS_96_0), FRAME_400_100, { top: 91.5, bottom: 24.02 });
+        const out = lineInset(on10(CORNERS_96_0), FRAME_400_100, { top: 92, bottom: 24.02 });
+
+        expect(out.left).toBe(0);
+        expect(near.left).toBeLessThan(0.01);
+    });
+
+    it('keeps nothing without Theme-Ecken, nor on a surface that paints nothing', () => {
+        expectEnds(lineInset(undefined, FRAME_400_100, { top: 4, bottom: 68 }), 0, 0);
+        expectEnds(lineInset(on10(CORNERS_96_0), { ...FRAME_400_100, paints: false }, { top: 4, bottom: 68 }), 0, 0);
     });
 });

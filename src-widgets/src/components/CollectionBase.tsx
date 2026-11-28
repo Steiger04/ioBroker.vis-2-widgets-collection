@@ -46,6 +46,7 @@ import {
     cornerGeometryOf,
     cornerInset,
     cornerInsets,
+    lineInset,
     NO_CORNER_INSET,
     type CornerGeometry,
     type CornerInset,
@@ -197,24 +198,26 @@ interface LinePlace {
 }
 
 /**
- * Where a frame line sits within the Eckeneinzug of its two corners (ADR-0125 no. 5): on both axes,
- * the half padding it already keeps from the edge counted towards it — the larger, never the sum.
+ * Where a frame line sits within the Eckeneinzug (ADR-0125 no. 5): from its edge by the inset of the
+ * two corners there, the half padding it already keeps counted towards it — the larger, never the
+ * sum —; from the sides by what the rule asks at its two ends ({@link lineInset}).
  *
  * @param shown - Whether the line shows text; an empty or hidden line moves nothing.
- * @param leftCorner - The inset of the Rahmenfläche's corner at the line's left end.
- * @param rightCorner - The inset of the corner at its right end.
+ * @param edgeCorners - The larger inset of the two corners on the line's edge.
  * @param halfPadding - The half padding the line keeps from the edge, px.
+ * @param ends - The spacing the line keeps at its left and right end.
+ * @param ends.left - At its left end, px.
+ * @param ends.right - At its right end, px.
  * @returns The line's place, or `undefined` where it keeps its place as without Theme-Ecken.
  */
 function linePlace(
     shown: boolean,
-    leftCorner: number,
-    rightCorner: number,
+    edgeCorners: number,
     halfPadding: number,
+    ends: { left: number; right: number },
 ): LinePlace | undefined {
-    const edge = Math.max(leftCorner, rightCorner);
-    return shown && (edge > halfPadding || leftCorner > 0 || rightCorner > 0)
-        ? { edge: Math.max(edge, halfPadding), left: leftCorner, right: rightCorner }
+    return shown && (edgeCorners > halfPadding || ends.left > 0 || ends.right > 0)
+        ? { edge: Math.max(edgeCorners, halfPadding), left: ends.left, right: ends.right }
         : undefined;
 }
 
@@ -273,8 +276,10 @@ function CollectionBase({
     // only with Theme-Ecken.
     const frameMeasured = useElementDimensions(geometry ? framePaper : null);
     const slotMeasured = useElementDimensions(geometry ? containerRef : null);
-    const headerHeight = useElementDimensions(geometry ? headerLine : null).height ?? 0;
-    const footerHeight = useElementDimensions(geometry ? footerLine : null).height ?? 0;
+    const headerMeasured = useElementDimensions(geometry ? headerLine : null).height;
+    const footerMeasured = useElementDimensions(geometry ? footerLine : null).height;
+    const headerHeight = headerMeasured ?? 0;
+    const footerHeight = footerMeasured ?? 0;
     const slotSide =
         slotMeasured.width === undefined || slotMeasured.height === undefined
             ? undefined
@@ -350,13 +355,27 @@ function CollectionBase({
         return data.footer || String(text ?? '');
     }, [data.footer, data.alias, data.value, oidValue, oidObject?.unit, widget.data.noFooter]);
 
+    // The lines' ends keep out of every arc that reaches their height — on a small surface the
+    // browser lets one corner span almost the whole side. The distance to the far edge is known
+    // once the Rahmenfläche and the line are measured.
+    const halfPaddingPx = basePaddingPx / 2;
+    const frameSurface = { paints: framePaints, square: frameSquare, size: sizeOf(frameWidth, frameHeight) };
+    const farGap = (edge: number, line: number | undefined): number | undefined =>
+        frameHeight === undefined || line === undefined ? undefined : frameHeight - edge - line;
+    const headerEdge = Math.max(frameCorners.topLeft, frameCorners.topRight, halfPaddingPx);
+    const footerEdge = Math.max(frameCorners.bottomLeft, frameCorners.bottomRight, halfPaddingPx);
     const headerPlace = linePlace(
         !headerHidden && !!data.header,
-        frameCorners.topLeft,
-        frameCorners.topRight,
-        basePaddingPx / 2,
+        Math.max(frameCorners.topLeft, frameCorners.topRight),
+        halfPaddingPx,
+        lineInset(geometry, frameSurface, { top: headerEdge, bottom: farGap(headerEdge, headerMeasured) }),
     );
-    const footerPlace = linePlace(!!footerValue, frameCorners.bottomLeft, frameCorners.bottomRight, basePaddingPx / 2);
+    const footerPlace = linePlace(
+        !!footerValue,
+        Math.max(frameCorners.bottomLeft, frameCorners.bottomRight),
+        halfPaddingPx,
+        lineInset(geometry, frameSurface, { top: farGap(footerEdge, footerMeasured), bottom: footerEdge }),
+    );
     // How much further the lines sit from the edge than their half padding: spacing the contents keep too.
     const headerDrop = headerPlace ? headerPlace.edge - basePaddingPx / 2 : 0;
     const footerRise = footerPlace ? footerPlace.edge - basePaddingPx / 2 : 0;
