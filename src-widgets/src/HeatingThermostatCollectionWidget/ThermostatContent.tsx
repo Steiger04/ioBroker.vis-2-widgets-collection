@@ -44,14 +44,16 @@ import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingForm
 import { useReducedMotion } from '../lib/heating/motion';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import { setpointScale } from '../lib/heating/setpointScale';
+import { stepSetpoint } from '../lib/heating/setpointSteps';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
 import HintLine from './HintLine';
-import { SetpointDial, StepButton } from './SetpointControls';
+import { SetpointDial } from './SetpointControls';
 import { thermostatActions, type StepKey, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
 import {
@@ -170,12 +172,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     );
 
     // ± and the ring step the reported set-point (debounced); a step without a value writes nothing.
-    const step = (direction: StepKey): void => {
-        const action = steps?.[direction];
-        if (action?.value !== undefined) {
-            writes[action.field](action.value);
-        }
-    };
+    const step = (direction: StepKey): void => stepSetpoint(steps, writes.soll, direction);
     // The ring's drag writes the value under the pointer on release into its action's target —
     // only a value other than the reported one.
     const commit = (next: number): void => {

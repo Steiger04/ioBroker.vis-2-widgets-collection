@@ -26,15 +26,15 @@
  *   while the action a tap takes now is writable.
  * - **Urlaub** shows only while Urlaub runs, lit, with its end where it lies ahead. It is never
  *   started here; where `urlaub` itself is writable a tap writes its `aus`, else it only shows.
- * - **Steps** down and up move the reported set-point by one step of its scale
- *   (`lib/heating/setpointScale`): locked at the limit they head for and while the set-point has not
- *   reported, and they write only a value other than the reported one.
+ * - **Steps** down and up are the Heizzone's ± pair (`lib/heating/setpointSteps`): one step of the
+ *   set-point's scale, locked at the limit they head for and while the set-point has not reported,
+ *   and they write only a value other than the reported one.
  * - **Ring** of the dial: a drag writes the value under the pointer into the set-point on release —
  *   the pointer gives the value, so the action names none; locked while the set-point has not
  *   reported.
  */
 import optionalNumber from '../lib/helper/optionalNumber';
-import { setpointScale, stepDown, stepUp, type SetpointScale } from '../lib/heating/setpointScale';
+import { setpointSteps, type SetpointStepKey, type SetpointSteps } from '../lib/heating/setpointSteps';
 import { operatingModeTarget, zoneOff } from '../lib/heating/zoneOff';
 import type { MeaningField, NeutralKey } from '../lib/heating/meaningCatalog';
 import type { DeviceValue } from '../lib/heating/valueMapping';
@@ -54,7 +54,7 @@ export type PillKey = 'absenk' | 'komfort' | 'aus';
 export type ModeKey = Extract<NeutralKey, 'auto' | 'manuell' | 'boost' | 'urlaub'>;
 
 /** The keys of the steps. */
-export type StepKey = 'down' | 'up';
+export type StepKey = SetpointStepKey;
 
 /** The key of the dial's ring. */
 export type RingKey = 'ring';
@@ -84,7 +84,7 @@ export interface ThermostatActions {
     /** The operating-mode segment: Auto, Manuell, Boost, the running Urlaub — each only where it exists. */
     readonly modes: readonly ThermostatAction<ModeKey>[];
     /** One step down and up on the set-point's scale; none while the set-point is not writable. */
-    readonly steps?: { readonly [K in StepKey]: ThermostatAction<K> };
+    readonly steps?: SetpointSteps;
     /** The ring of the dial; none while the set-point is not writable. */
     readonly ring?: ThermostatAction<RingKey>;
 }
@@ -142,27 +142,6 @@ function modesOf(zone: ZoneReading, status: ActionStatus): ThermostatAction<Mode
 }
 
 /**
- * One step down and up from the reported set-point: locked at the limit it heads for and while the
- * set-point has not reported; a step writes only a value other than the reported one.
- */
-function stepsOf(reported: number | undefined, scale: SetpointScale): NonNullable<ThermostatActions['steps']> {
-    const step = <K extends StepKey>(key: K): ThermostatAction<K> => {
-        if (reported === undefined) {
-            return { key, field: 'soll', active: false, locked: true };
-        }
-        const next = key === 'up' ? stepUp(reported, scale) : stepDown(reported, scale);
-        return {
-            key,
-            field: 'soll',
-            ...(next === reported ? {} : { value: next }),
-            active: false,
-            locked: key === 'up' ? reported >= scale.max : reported <= scale.min,
-        };
-    };
-    return { down: step('down'), up: step('up') };
-}
-
-/**
  * The actions of a Raumthermostat.
  *
  * @param zone - The Heizzonen-Lesung of the zone.
@@ -187,6 +166,7 @@ export function thermostatActions(
             }
         }
     }
+    const steps = setpointSteps(zone);
     const off = zoneOff(zone);
     const offField = off?.kind === 'mode' ? off.field : 'soll';
     if (off && zone.meaning(offField).writable) {
@@ -196,11 +176,9 @@ export function thermostatActions(
     return {
         pills,
         modes: modesOf(zone, status),
-        ...(setpoint.writable
-            ? {
-                  steps: stepsOf(reported, setpointScale(setpoint.object)),
-                  ring: { key: 'ring', field: 'soll', active: false, locked: reported === undefined },
-              }
+        // The steps exist while the set-point is writable — the ring too.
+        ...(steps
+            ? { steps, ring: { key: 'ring', field: 'soll', active: false, locked: reported === undefined } }
             : {}),
     };
 }

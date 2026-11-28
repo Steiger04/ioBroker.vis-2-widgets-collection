@@ -1,6 +1,6 @@
 /**
- * The Raumthermostat's set-point controls: the ring of the dial and the ± buttons (stage-1 spec
- * „Bedienen → Sollwert“).
+ * The Raumthermostat's set-point controls: the ring of the dial, holding the ± buttons of the
+ * Heizzone (`lib/heating/StepButton`) below its centre (stage-1 spec „Bedienen → Sollwert“).
  *
  * @module HeatingThermostatCollectionWidget/SetpointControls
  * @remarks
@@ -12,9 +12,7 @@
  * Ring (arc, handle, track) and ± take the Bedienakzent (`lib/heating/tones`, ADR-0124 Nachtrag
  * 2026-11-27): a setting, not a state, so the ring looks the same with a window open.
  */
-import Add from '@mui/icons-material/Add';
-import Remove from '@mui/icons-material/Remove';
-import { Box, IconButton, useTheme } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 
 import { useReducedMotion } from '../lib/heating/motion';
@@ -22,59 +20,6 @@ import { fractionOf, RING_START, RING_SWEEP, valueAtAngle, type SetpointScale } 
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import { DIAL_LABEL } from './thermostatStages';
-
-/** Props of {@link StepButton}. */
-export interface StepButtonProps {
-    /** − lowers, + raises the set-point. */
-    readonly direction: 'down' | 'up';
-    /** Disabled: not reported yet, or at the limit. */
-    readonly disabled: boolean;
-    /** Edge length in px. */
-    readonly size: number;
-    /** The symbol's size in px, drawn in the theme's rem. */
-    readonly iconSize: number;
-    readonly onClick: () => void;
-}
-
-/**
- * One round ± button.
- *
- * @param props - Component props, see {@link StepButtonProps}.
- * @param props.direction - − or +.
- * @param props.disabled - Whether it is disabled.
- * @param props.size - Edge length in px.
- * @param props.iconSize - The symbol's size in px.
- * @param props.onClick - Steps the set-point.
- * @returns The button.
- */
-export function StepButton({ direction, disabled, size, iconSize, onClick }: StepButtonProps): ReactElement {
-    const reducedMotion = useReducedMotion();
-    const theme = useTheme();
-    const accent = accentColors(theme);
-    const iconSx = { fontSize: theme.typography.pxToRem(iconSize) };
-    return (
-        <IconButton
-            data-heating-step={direction}
-            aria-label={translate(direction === 'up' ? 'heating_soll_erhoehen' : 'heating_soll_senken')}
-            disabled={disabled}
-            disableRipple={reducedMotion}
-            onClick={onClick}
-            sx={{
-                flex: 'none',
-                width: size,
-                height: size,
-                border: 1,
-                borderColor: 'transparent',
-                bgcolor: accent.surface,
-                color: accent.text,
-                transition: reducedMotion ? 'none' : undefined,
-                '&:hover': { bgcolor: accent.hover },
-            }}
-        >
-            {direction === 'up' ? <Add sx={iconSx} /> : <Remove sx={iconSx} />}
-        </IconButton>
-    );
-}
 
 /** The SVG's coordinate box and the ring's geometry in it (the design's). */
 const VIEW = 320;
