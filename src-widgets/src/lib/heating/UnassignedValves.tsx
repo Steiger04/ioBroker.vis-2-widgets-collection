@@ -20,7 +20,7 @@ import { translate } from '../translate';
 import { ListButton } from './panelParts';
 import { NO_VALUE } from './readingFormat';
 import { numberedListPatch, numberedListSignature } from './numberedList';
-import { unassignedValvesOf, VALVE_NUMBERED_LIST, valveKeys } from './valveListShape';
+import { circuitAssignmentOf, VALVE_NUMBERED_LIST, valveKeys } from './valveListShape';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -57,7 +57,7 @@ export default function UnassignedValves({
     onEmptied,
 }: UnassignedValvesProps): React.JSX.Element | null {
     const first = widgets[0];
-    const valves = unassignedValvesOf(first, entries);
+    const valves = circuitAssignmentOf(first, entries).unassigned;
     const blockRef = useRef<HTMLDivElement>(null);
     /** The place of the valve just removed, until the focus has moved. */
     const removedAt = useRef<number | undefined>(undefined);

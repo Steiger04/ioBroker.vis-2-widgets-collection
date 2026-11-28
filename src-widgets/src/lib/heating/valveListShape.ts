@@ -12,6 +12,10 @@
  * „Kreis m“). Two declarations name what moves with a number: the valves ({@link VALVE_NUMBERED_LIST},
  * no label) and the circuits ({@link CIRCUIT_LIST}, with label); their edits and signature are the
  * generic ones of `lib/heating/numberedList`.
+ *
+ * The Kreiszuordnung is read here, by one rule ({@link circuitAssignmentOf}, ADR-0121 Nachtrag
+ * 2026-11-29): the panel (zone choice, the valves of an entry, „Ventile ohne Zone“), the circuits
+ * of the Fußbodenheizung and the Heizzonen-Lesung's valve mean read through it.
  */
 import { createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
@@ -101,16 +105,39 @@ export const valveIdField = (m: number): RxWidgetInfoAttributesField => ({
     label: VALVE_LIST.label,
 });
 
+/** The Kreiszuordnung of one widget: which list entry — which Heizzone — each valve belongs to. */
+export interface CircuitAssignment {
+    /**
+     * The zone of valve `m`: the entry number its reference names; none — „ohne Zone“ (its circuit
+     * „nicht belegt“) — when the reference is missing, no whole number or names no list entry.
+     */
+    readonly zoneOf: (m: number) => number | undefined;
+    /** The valves of zone `n`, in valve order. */
+    readonly valvesOf: (n: number) => readonly number[];
+    /**
+     * The valves without a zone, in valve order — among them the valves of a removed entry
+     * (ADR-0121 Nachtrag 2026-11-28), which no entry shows.
+     */
+    readonly unassigned: readonly number[];
+}
+
 /**
- * The valves without a (valid) zone: no zone reference, or one that names no list entry — the
- * valves of a removed entry (ADR-0121 Nachtrag 2026-11-28), which no entry shows.
+ * Reads the Kreiszuordnung: from the data and the entry count alone, without values — the panel
+ * has none.
  *
  * @param data - The widget data.
- * @param entries - The number of list entries (`eintragAnzahl`).
- * @returns The valve numbers, in order.
+ * @param entries - The number of list entries (`eintragAnzahl`): a reference beyond names none.
+ * @returns The zone per valve, the valves per zone and those without a zone.
  */
-export const unassignedValvesOf = (data: WidgetData, entries: number): number[] =>
-    Array.from({ length: numberedListCountOf(VALVE_NUMBERED_LIST, data) }, (_, i) => i + 1).filter(m => {
+export const circuitAssignmentOf = (data: WidgetData, entries: number): CircuitAssignment => {
+    const zoneOf = (m: number): number | undefined => {
         const zone = optionalNumber(data[valveKeys(m).zone]);
-        return zone === undefined || !Number.isInteger(zone) || zone < 1 || zone > entries;
-    });
+        return zone !== undefined && Number.isInteger(zone) && zone >= 1 && zone <= entries ? zone : undefined;
+    };
+    const valves = Array.from({ length: numberedListCountOf(VALVE_NUMBERED_LIST, data) }, (_, i) => i + 1);
+    return {
+        zoneOf,
+        valvesOf: n => valves.filter(m => zoneOf(m) === n),
+        unassigned: valves.filter(m => zoneOf(m) === undefined),
+    };
+};

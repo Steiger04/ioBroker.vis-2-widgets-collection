@@ -44,7 +44,6 @@ import { InfoBox } from '../../components/controls';
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
-import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
 import { entryName } from './entryName';
 import { VALVE_LIST } from './meaningCatalog';
@@ -54,6 +53,7 @@ import { numberedListCountOf, numberedListPatch, numberedListSignature } from '.
 import { EditorSlot, ListButton } from './panelParts';
 import { pickedCircuitsAsync } from './pickedCircuits';
 import {
+    circuitAssignmentOf,
     CIRCUIT_LIST,
     circuitLabelKey,
     circuitZonePatch,
@@ -106,7 +106,7 @@ const circuitLabelField = (m: number): RxWidgetInfoAttributesField => ({
  *
  * @param props - The choice.
  * @param props.m - The circuit number.
- * @param props.zone - Its stored zone reference.
+ * @param props.zone - Its zone by the Kreiszuordnung; none: „nicht belegt“.
  * @param props.zones - The zone names, in entry order.
  * @param props.disabled - The edit is locked.
  * @param props.onChange - Writes the patch.
@@ -125,8 +125,7 @@ function ZoneSelect({
     disabled: boolean;
     onChange: (patch: WidgetData) => void;
 }): React.JSX.Element {
-    // A reference beyond the zones reads as „nicht belegt“, as the widget reads it.
-    const value = zone !== undefined && Number.isInteger(zone) && zone >= 1 && zone <= zones.length ? zone : '';
+    const value = zone ?? '';
     return (
         <Select<number | ''>
             variant="standard"
@@ -188,9 +187,10 @@ function ValveList({
     const count = numberedListCountOf(list, first);
     const differs = new Set(widgets.map(one => numberedListSignature(list, one))).size > 1;
     const Editor = vis2EditorOf(props);
-    const shown = Array.from({ length: count }, (_, i) => i + 1).filter(
-        m => zone === undefined || optionalNumber(first[valveKeys(m).zone]) === zone,
-    );
+    /** The Kreiszuordnung, as the widget reads it: a reference beyond the entries names no zone. */
+    const assignment = circuitAssignmentOf(first, entryCountOf(first));
+    const shown: readonly number[] =
+        zone === undefined ? Array.from({ length: count }, (_, i) => i + 1) : assignment.valvesOf(zone);
     /** The circuit list's element: an edit hands the focus to it. */
     const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
     const [picking, setPicking] = useState(false);
@@ -324,7 +324,7 @@ function ValveList({
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                         <ZoneSelect
                             m={m}
-                            zone={optionalNumber(first[valveKeys(m).zone])}
+                            zone={assignment.zoneOf(m)}
                             zones={zones}
                             disabled={differs}
                             onChange={onDataChange}

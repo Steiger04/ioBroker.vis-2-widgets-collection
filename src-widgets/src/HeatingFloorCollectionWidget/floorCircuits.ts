@@ -13,13 +13,14 @@
  * - `open` / `closed` — belegt and reported, above 0 or not.
  *
  * A circuit is belegt when its zone reference names one of the zones (1 … `eintragAnzahl`); one
- * beyond the zones reads as nicht belegt, there is no zone to highlight or to control. The
+ * beyond the zones reads as nicht belegt, there is no zone to highlight or to control — the rule of
+ * the Kreiszuordnung (`lib/heating/valveListShape` `circuitAssignmentOf`). The
  * Kartenkopf counts „n Heizkreise · b belegt“ and the chip „k von b Kreisen geöffnet“ (`heizt` for
  * k > 0, else neutral) — k from reported levels only: while no belegt circuit has reported, the
  * chip is left out, it would claim what nothing reported. Counted, never stored. Pure; no component.
  */
 import { readValves, type StateValues } from '../lib/heating/zoneReading';
-import { circuitLabelKey } from '../lib/heating/valveListShape';
+import { circuitAssignmentOf, circuitLabelKey } from '../lib/heating/valveListShape';
 import { translate } from '../lib/translate';
 import type { KartenkopfChip } from '../lib/heating/Kartenkopf';
 
@@ -59,12 +60,10 @@ export interface Circuit {
  * @returns Every counted circuit, in circuit order.
  */
 export function readCircuits(data: WidgetData, values: StateValues, zones: number): Circuit[] {
+    const assignment = circuitAssignmentOf(data, zones);
     return readValves(data, values).map(valve => {
         const stored = data[circuitLabelKey(valve.m)];
-        const zone =
-            valve.zone !== undefined && Number.isInteger(valve.zone) && valve.zone >= 1 && valve.zone <= zones
-                ? valve.zone
-                : undefined;
+        const zone = assignment.zoneOf(valve.m);
         let state: CircuitState;
         if (valve.state.kind === 'unbound') {
             state = 'noValve';
