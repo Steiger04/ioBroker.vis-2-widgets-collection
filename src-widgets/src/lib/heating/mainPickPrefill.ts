@@ -4,15 +4,22 @@
  *
  * @module lib/heating/mainPickPrefill
  * @remarks
- * The `onChange` of the main Bedeutung's id field. It runs the field's own pick through the apply
- * step of the shared pick chain, then reads every channel of the device the picked state belongs
+ * One computation, two callers: {@link mainPickPatchAsync} takes the widget data, the picked id,
+ * the entry number and the object access and returns the vis-2 patch of the pick with the
+ * candidates it left open; {@link mainPickPrefill}, the `onChange` of the main Bedeutung's id field,
+ * applies that patch to the data the host hands it and commits once. A multi-pick of the list editor
+ * (ADR-0121 Nachtrag 2026-11-28) calls the computation per new entry and merges the patches into
+ * one: an entry's patch holds only that entry's numbered keys.
+ *
+ * The computation runs the main field's own pick through the apply step of the shared pick chain,
+ * then reads every channel of the device the picked state belongs
  * to (object types device → channel → state; the Light2 channel detection widened from the channel
  * to the device) and fills the still-empty fields of the type's other Bedeutungen with what
  * recognition takes for them (`lib/heating/recognition`: role path, then hint table — for the field
  * and for its mapping the first way that recognises something). Each filled field runs its own
  * pick, so it stores its object and its empty Wertezuordnung like a pick by hand. Set fields and
- * set mappings stay. The prefilled data reach vis-2 in one commit at the end (ADR-0111 addendum
- * 2026-11-27).
+ * set mappings stay. On the host path the prefilled data reach vis-2 in one commit at the end
+ * (ADR-0111 addendum 2026-11-27).
  *
  * - **Ambiguity:** of several candidates for one Bedeutung, those in the channel of the picked main
  *   Bedeutung count first; one there wins. Several there, or none there and several in the device,
@@ -39,6 +46,7 @@ import {
     loadPickedObjectAsync,
     parentIdOf,
 } from '../commonObjectFields';
+import { assignStateRowPatch } from '../stateRows';
 import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';
 import { boundIdOf } from './zoneReading';
 import { meaningPickOptions } from './meaningPick';
@@ -268,22 +276,23 @@ const bindAsync = async (
 };
 
 /**
- * The prefill of the device after a usable main pick: binds what recognition finds, records the
- * open candidates and fills Bezeichnung and Unterzeile — all into `data`, nothing handed to vis-2.
+ * The prefill of the device after a usable main pick: binds what recognition finds and fills
+ * Bezeichnung and Unterzeile — all into `data`, nothing handed to vis-2.
+ *
+ * @returns The open candidates.
  */
 const prefillDeviceAsync = async (
     socket: Connection,
     data: WidgetData,
     subset: MeaningSubset,
     entry: number | undefined,
-): Promise<void> => {
+): Promise<OpenCandidates> => {
     const keys = meaningKeys(subset.main, entry);
     const mainId = data[keys.field] as string;
     const mainChannel = parentIdOf(mainId);
     const place = await devicePlaceAsync(socket, mainId);
     if (!place) {
-        recordOpenCandidates(keys.field, mainId, {});
-        return;
+        return {};
     }
     const [states, channels] = await Promise.all([
         objectsBelowAsync(socket, place.root, 'state'),
@@ -302,13 +311,85 @@ const prefillDeviceAsync = async (
             open[meaning] = decision.ambiguous;
         }
     }
-    recordOpenCandidates(keys.field, mainId, open satisfies OpenCandidates);
     await nameAsync(socket, data, mainId, place, entry);
+    return open;
+};
+
+/** What one main pick yields: the patch to store and what it left open. */
+export interface MainPickPatch {
+    /**
+     * The vis-2 patch of the pick (`null` deletes a key, a missing key keeps its value): the main
+     * field with its object and everything the prefill filled — for a list entry only that
+     * entry's numbered keys, so the patches of several entries merge without overwriting.
+     */
+    readonly patch: WidgetData;
+    /**
+     * The Bedeutungen the prefill left empty because several data points fit, with their
+     * candidates; the caller records them (`recordOpenCandidates`) for the InfoBox under the main
+     * field's key and the picked id. Absent when no device was read (emptied or unusable pick):
+     * then nothing is recorded.
+     */
+    readonly open?: OpenCandidates;
+}
+
+/**
+ * The patch between the data and its changed working copy: changed top-level keys with their
+ * new value, removed ones as `null`.
+ */
+const patchBetween = (before: WidgetData, after: WidgetData): WidgetData => {
+    const patch: WidgetData = {};
+    for (const key of Object.keys(after)) {
+        if (after[key] !== before[key]) {
+            patch[key] = after[key];
+        }
+    }
+    for (const key of Object.keys(before)) {
+        if (!(key in after)) {
+            patch[key] = null;
+        }
+    }
+    return patch;
 };
 
 /**
- * The `onChange` of a type's main Bedeutung: its pick, then the prefill of the device, handed to
- * vis-2 in one commit.
+ * The prefill of a main pick as a computation: the pick of `id` into the main Bedeutung's field
+ * of `entry`, then the prefill of the device (ADR-0119, ADR-0121 Nachtrag 2026-11-28).
+ *
+ * @param socket - The object access: the vis-2 connection the objects are read through.
+ * @param subset - The type's subset of the catalogue.
+ * @param data - The widget data; read only, never changed.
+ * @param id - The picked id of the main Bedeutung.
+ * @param entry - The entry number of a list entry (ADR-0121); none for a single-room type.
+ * @returns The patch and the open candidates; nothing is written or recorded.
+ * @remarks
+ * The steps of the shared pick chain and of the prefill change top-level keys only, so they run on
+ * a shallow copy of `data`; the patch is what differs.
+ */
+export const mainPickPatchAsync = async (
+    socket: Connection,
+    subset: MeaningSubset,
+    data: WidgetData,
+    id: string,
+    entry?: number,
+): Promise<MainPickPatch> => {
+    const keys = meaningKeys(subset.main, entry);
+    const working: WidgetData = { ...data, [keys.field]: id };
+    await applyOidChangeAsync(
+        socket,
+        working,
+        MEANINGS[subset.main].valueTypes,
+        keys.field,
+        meaningPickOptions(subset.main, entry),
+    );
+    // Emptied or unusable: the apply step has dropped the object, nothing to prefill.
+    const open = working[keys.object] ? await prefillDeviceAsync(socket, working, subset, entry) : undefined;
+    const patch = patchBetween(data, working);
+    return open ? { patch, open } : { patch };
+};
+
+/**
+ * The `onChange` of a type's main Bedeutung: its pick, then the prefill of the device
+ * ({@link mainPickPatchAsync}), handed to vis-2 in one commit.
  *
  * @param subset - The type's subset of the catalogue.
  * @param entry - The entry number of a list entry (ADR-0121); none for a single-room type.
@@ -326,17 +407,12 @@ export const mainPickPrefill =
         changeData: (newData: WidgetData) => void,
         socket: Connection,
     ): Promise<void> => {
-        const keys = meaningKeys(subset.main, entry);
-        await applyOidChangeAsync(
-            socket,
-            data,
-            MEANINGS[subset.main].valueTypes,
-            keys.field,
-            meaningPickOptions(subset.main, entry),
-        );
-        // Emptied or unusable: the apply step has dropped the object, nothing to prefill.
-        if (data[keys.object]) {
-            await prefillDeviceAsync(socket, data, subset, entry);
+        const mainField = meaningKeys(subset.main, entry).field;
+        const mainId = data[mainField] as string;
+        const { patch, open } = await mainPickPatchAsync(socket, subset, data, mainId, entry);
+        assignStateRowPatch(data, patch);
+        if (open) {
+            recordOpenCandidates(mainField, mainId, open);
         }
         commitOidChange(data, changeData);
     };

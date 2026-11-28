@@ -45,8 +45,11 @@ import {
     NEUTRAL_DEVICE,
     NEUTRAL_PAIR_DEVICE,
 } from '../testing/heatingTestDevices';
+import { mergeStateRowPatch } from '../stateRows';
 import { heatingBindingFields } from './bindingFields';
-import { ROOM_THERMOSTAT } from './meaningCatalog';
+import { mainPickPatchAsync } from './mainPickPrefill';
+import { headerKeys, meaningKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+import { openCandidatesOf } from './prefillCandidates';
 
 /** The absolute id of a test-device object. */
 const at = (relative: string): string => `${HEATING_TEST_PREFIX}${relative}`;
@@ -643,5 +646,99 @@ describe('main pick — one commit of the prefilled data (ADR-0111 addendum 2026
         const commits = await commitsOfPick(at(NEUTRAL_DEVICE.binding.soll), objects);
 
         expect(commits.map(one => Object.keys(one.handed).sort())).toEqual([['soll', 'sollObject']]);
+    });
+});
+
+describe('the prefill as a computation: the patch of one main pick (ADR-0121 Nachtrag 2026-11-28)', () => {
+    const SOLL = at(NEUTRAL_DEVICE.binding.soll);
+    const AMBIGUOUS_SOLL = at(AMBIGUOUS_DEVICE.soll);
+    const WTH2_SOLL = `${at(ANLAGE_WTH2.id)}.1.SET_POINT_TEMPERATURE`;
+
+    /** Every key a binding of the Raumthermostat may store for `entry`. */
+    const bindingKeysOf = (entry?: number): Set<string> =>
+        new Set([
+            ...ROOM_THERMOSTAT.meanings.flatMap(field => Object.values(meaningKeys(field, entry))),
+            ...Object.values(headerKeys(entry)),
+        ]);
+
+    /** The computation over the test devices. */
+    const patchOf = (
+        id: string,
+        data: WidgetData = {},
+        entry?: number,
+        objects: Record<string, ioBroker.Object> = heatingTestDevices().objects,
+    ): ReturnType<typeof mainPickPatchAsync> =>
+        mainPickPatchAsync(socketOver(objects), ROOM_THERMOSTAT, data, id, entry);
+
+    it('writes the numbered keys of entry n, the number before every suffix', async () => {
+        const { patch } = await patchOf(SOLL, {}, 3);
+
+        const allowed = bindingKeysOf(3);
+        expect(Object.keys(patch).filter(key => !allowed.has(key))).toEqual([]);
+        expect(patch.soll3).toBe(SOLL);
+        expect((patch.soll3Object as { _id?: string })._id).toBe(SOLL);
+        expect(patch.ist3).toBe(at(NEUTRAL_DEVICE.binding.ist));
+        expect(patch.fenster3Zuordnung).toEqual({ zu: [0], offen: [2, 1] });
+        expect(patch.bezeichnung3).toBe('Neutral thermostat');
+    });
+
+    it('writes the unnumbered keys without an entry number', async () => {
+        const { patch } = await patchOf(SOLL);
+
+        const allowed = bindingKeysOf();
+        expect(Object.keys(patch).filter(key => !allowed.has(key))).toEqual([]);
+        expect(patch.ist).toBe(at(NEUTRAL_DEVICE.binding.ist));
+        expect(patch.bezeichnung).toBe('Neutral thermostat');
+    });
+
+    it.each<[string, string, WidgetData, number | undefined]>([
+        ['the neutral device', SOLL, {}, undefined],
+        ['the installation extract', WTH2_SOLL, {}, undefined],
+        ['an ambiguous device', AMBIGUOUS_SOLL, {}, undefined],
+        ['set fields', SOLL, { ist: 'other.0.temperature', fensterZuordnung: { zu: [2], offen: [0] } }, undefined],
+        ['a list entry', SOLL, { bezeichnung3: 'Mine' }, 3],
+        ['an unusable pick', at(NEUTRAL_DEVICE.binding.boost), { sollObject: { _id: 'old' } }, undefined],
+        ['an emptied pick', '', { soll: SOLL, sollObject: { _id: SOLL }, ist: 'x' }, undefined],
+    ])("gives the host path's result for %s", async (_case, id, data, entry) => {
+        const { patch } = await patchOf(id, data, entry);
+        const host = await pickMain(id, data, undefined, entry);
+
+        expect(mergeStateRowPatch({ ...data, [`soll${entry ?? ''}`]: id }, patch)).toEqual(host);
+    });
+
+    it('deletes the object of an unusable pick with null, as the vis-2 patch contract wants', async () => {
+        const { patch } = await patchOf(at(NEUTRAL_DEVICE.binding.boost), { soll: SOLL, sollObject: { _id: SOLL } });
+
+        expect(patch).toEqual({ soll: at(NEUTRAL_DEVICE.binding.boost), sollObject: null });
+    });
+
+    it('merges the patches of two entries into one, neither overwriting the other', async () => {
+        const first = await patchOf(SOLL, {}, 1);
+        const second = await patchOf(WTH2_SOLL, {}, 2);
+
+        expect(Object.keys(first.patch).filter(key => key in second.patch)).toEqual([]);
+        const merged = mergeStateRowPatch({}, { ...first.patch, ...second.patch });
+        expect(merged.soll1).toBe(SOLL);
+        expect(merged.ist1).toBe(at(NEUTRAL_DEVICE.binding.ist));
+        expect(merged.bezeichnung1).toBe('Neutral thermostat');
+        expect(merged.soll2).toBe(WTH2_SOLL);
+        expect(merged.ist2).toBe(`${at(ANLAGE_WTH2.id)}.1.ACTUAL_TEMPERATURE`);
+        expect(merged.bezeichnung2).toBe('Thermostat Bad');
+    });
+
+    it('returns the candidates of an ambiguous Bedeutung beside the patch, and records nothing itself', async () => {
+        const { patch, open } = await patchOf(AMBIGUOUS_SOLL, {}, 7);
+
+        expect(patch.fenster7).toBeUndefined();
+        expect(open?.fenster).toEqual(
+            expect.arrayContaining(AMBIGUOUS_DEVICE.unresolved.candidates.map(candidate => at(candidate))),
+        );
+        expect(openCandidatesOf('soll7', AMBIGUOUS_SOLL)).toBeUndefined();
+    });
+
+    it('returns no candidates when no device was read (emptied or unusable pick)', async () => {
+        expect((await patchOf('')).open).toBeUndefined();
+        expect((await patchOf(at(NEUTRAL_DEVICE.binding.boost))).open).toBeUndefined();
+        expect((await patchOf(SOLL)).open).toEqual({});
     });
 });
