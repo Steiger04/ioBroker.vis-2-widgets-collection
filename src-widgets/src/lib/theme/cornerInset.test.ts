@@ -5,7 +5,9 @@
  * @remarks
  * Expected values are worked examples of the geometric bound r·(1 − 1/√2) ≈ 0.2929·r, counted
  * above the vis-2 radius: 96 over 10 → 86 · 0.2929 ≈ 25.19 px; 24 over 10 → 14 · 0.2929 ≈ 4.10 px;
- * 96 over 4 → 92 · 0.2929 ≈ 26.95 px.
+ * 96 over 4 → 92 · 0.2929 ≈ 26.95 px. On a small surface the browser scales the corners down (CSS:
+ * no side carries more than its length): 376 × 36 with 96/0/96/0 → f = 36 / 96 = 0.375, drawn
+ * radius 36 → 26 · 0.2929 ≈ 7.62 px.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -92,6 +94,26 @@ describe('cornerInset (ADR-0125)', () => {
 
     it('holds spacing on a surface without an inset as it is', () => {
         expect(cornerInset(undefined, ROUND, 8)).toStrictEqual({ top: 8, right: 8, bottom: 8, left: 8 });
+    });
+
+    it('counts the radius the browser draws on a small surface (CSS corner scaling)', () => {
+        const corners = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+        const surface = { ...ROUND, size: { width: 376, height: 36 } };
+
+        expectSides(cornerInset(on10(corners), surface), { top: 7.62, right: 7.62, bottom: 7.62, left: 7.62 });
+    });
+
+    it('a surface large enough for its corners keeps the full inset', () => {
+        const surface = { ...ROUND, size: { width: 480, height: 192 } };
+
+        expectSides(cornerInset(on10(all(96)), surface), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+    });
+
+    it('never asks for more padding than the surface has', () => {
+        // 96 all round on 40 × 40: f = 40 / 192, drawn radius 20 → 10 · 0.2929 ≈ 2.93 px.
+        const inset = cornerInset(on10(all(96)), { ...ROUND, size: { width: 40, height: 40 } });
+
+        expectSides(inset, { top: 2.93, right: 2.93, bottom: 2.93, left: 2.93 });
     });
 
     it('grows continuously: no jump between small steps of the corner', () => {

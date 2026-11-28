@@ -29,6 +29,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { ContentBoxContext, useMeasuredContentBox } from '../hooks/useContentBox';
 import CornerIcon from './CornerIcon';
 import { translate } from '../lib/translate';
+import useElementDimensions from '../hooks/useElementDimensions';
 import useSignals from '../hooks/useSignals';
 import useSize from '../hooks/useSize';
 import useStyles from '../hooks/useStyles';
@@ -128,13 +129,19 @@ function surfacePaints(background: unknown, elevation: number, outlined: boolean
 }
 
 /** Per side `inset` less `held`, never negative. */
-function beyond(inset: CornerInset, held: number): CornerInset {
+function beyond(inset: CornerInset, held: number | CornerInset): CornerInset {
+    const sides = typeof held === 'number' ? { top: held, right: held, bottom: held, left: held } : held;
     return {
-        top: Math.max(0, inset.top - held),
-        right: Math.max(0, inset.right - held),
-        bottom: Math.max(0, inset.bottom - held),
-        left: Math.max(0, inset.left - held),
+        top: Math.max(0, inset.top - sides.top),
+        right: Math.max(0, inset.right - sides.right),
+        bottom: Math.max(0, inset.bottom - sides.bottom),
+        left: Math.max(0, inset.left - sides.left),
     };
+}
+
+/** A measured size, or `undefined` while either side is unknown. */
+function sizeOf(width: number | undefined, height: number | undefined): { width: number; height: number } | undefined {
+    return width === undefined || height === undefined ? undefined : { width, height };
 }
 
 /** Per side the larger of `inset` and `held`. */
@@ -177,6 +184,10 @@ function CollectionBase({
     const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
     // The inner Paper — the box the children live in; measured as the Content-Box.
     const [contentPaper, setContentPaper] = useState<HTMLDivElement | null>(null);
+    // The Rahmenfläche and its header/footer lines — measured for the Eckeneinzug (ADR-0125).
+    const [framePaper, setFramePaper] = useState<HTMLDivElement | null>(null);
+    const [headerLine, setHeaderLine] = useState<HTMLDivElement | null>(null);
+    const [footerLine, setFooterLine] = useState<HTMLDivElement | null>(null);
 
     // Get context
     const context = useContext(CollectionContext);
@@ -195,6 +206,22 @@ function CollectionBase({
 
     // Calculate dimensions
     const { width, height } = useSize(containerRef);
+
+    // The sizes the surfaces are drawn at: the browser scales large corners down to fit a small
+    // surface, and the Eckeneinzug counts the radius it draws (ADR-0125). The Inhaltsfläche fills
+    // BASE-BOX-1's content area — square: its shorter side —; header and footer lines hold their
+    // height between the Rahmenfläche's edge and the Inhaltsfläche. Unknown until measured; observed
+    // only with Theme-Ecken.
+    const frameMeasured = useElementDimensions(geometry ? framePaper : null);
+    const slotMeasured = useElementDimensions(geometry ? containerRef : null);
+    const headerHeight = useElementDimensions(geometry ? headerLine : null).height ?? 0;
+    const footerHeight = useElementDimensions(geometry ? footerLine : null).height ?? 0;
+    const slotSide =
+        slotMeasured.width === undefined || slotMeasured.height === undefined
+            ? undefined
+            : Math.min(slotMeasured.width, slotMeasured.height);
+    const contentWidth = widget.data.square ? slotSide : slotMeasured.width;
+    const contentHeight = widget.data.square ? slotSide : slotMeasured.height;
 
     // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
     const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
@@ -236,14 +263,43 @@ function CollectionBase({
         if (!geometry || roundForm) {
             return NO_CONTENT_INSET;
         }
+        // Between the Rahmenfläche's edge and the Inhaltsfläche: the padding, plus the header line
+        // above and the footer line below.
+        const held = {
+            top: basePaddingPx + headerHeight,
+            right: basePaddingPx,
+            bottom: basePaddingPx + footerHeight,
+            left: basePaddingPx,
+        };
+        const frameSize = sizeOf(frameMeasured.width, frameMeasured.height);
         const fromFrame = beyond(
-            cornerInset(geometry, { paints: framePaints, square: frameSquare }, basePaddingPx),
-            basePaddingPx,
+            cornerInset(geometry, { paints: framePaints, square: frameSquare, size: frameSize }, held),
+            held,
         );
-        const inset = cornerInset(geometry, { paints: contentPaints, square: contentSquare }, fromFrame);
+        const contentSize = sizeOf(contentWidth, contentHeight);
+        const inset = cornerInset(
+            geometry,
+            { paints: contentPaints, square: contentSquare, size: contentSize },
+            fromFrame,
+        );
         const padding = atLeast(inset, ownPaddingPx);
         return { inset, padding, added: beyond(padding, ownPaddingPx) };
-    }, [geometry, roundForm, framePaints, frameSquare, contentPaints, contentSquare, basePaddingPx, ownPaddingPx]);
+    }, [
+        geometry,
+        roundForm,
+        framePaints,
+        frameSquare,
+        contentPaints,
+        contentSquare,
+        basePaddingPx,
+        ownPaddingPx,
+        headerHeight,
+        footerHeight,
+        frameMeasured.width,
+        frameMeasured.height,
+        contentWidth,
+        contentHeight,
+    ]);
 
     // Content-Box: what the children read through useContentBox() instead of measuring themselves —
     // the area inside the Eckeneinzug, published with it.
@@ -361,6 +417,7 @@ function CollectionBase({
     return (
         <Paper
             className="BASE-PAPER-0"
+            ref={setFramePaper}
             // Without the card (own or inherited noCard, embedded) the transparent frame surface casts
             // no shadow; with the card it keeps MUI's default 1 (ADR-0117 addendum, decision 5).
             elevation={wrappedContent ? 1 : 0}
@@ -373,6 +430,7 @@ function CollectionBase({
                 <>
                     <Box
                         className="BASE-HEADER"
+                        ref={setHeaderLine}
                         sx={{
                             width: !headerHidden ? '100%' : '0%',
                             height: headerHidden ? '0%' : 'auto',
@@ -420,6 +478,8 @@ function CollectionBase({
                     </Box>
 
                     <Box
+                        className="BASE-FOOTER"
+                        ref={setFooterLine}
                         sx={{
                             width: !widget.data.noFooter ? '100%' : '0%',
                             height: widget.data.noFooter ? '0%' : 'auto',

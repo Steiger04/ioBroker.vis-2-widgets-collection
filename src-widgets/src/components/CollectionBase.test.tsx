@@ -618,8 +618,60 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
     });
 
     afterEach(async () => {
+        vi.unstubAllGlobals();
         clearDraftTheme();
         await nextFrame();
+    });
+
+    it('a small surface counts the corners the browser draws: the padding stays inside the surface', async () => {
+        // RadioGroup 400 × 100 in its card, padding 1 (8 px), header 20 px high, no footer: the
+        // Rahmenfläche measures 392 × 92, the Inhaltsfläche 376 × 36 (BASE-BOX-1's content area).
+        // Inhaltsfläche: f = 36 / 96, drawn radius 36 → 32 · 0.2929 ≈ 9.37 px per side (vis-2 radius 4).
+        // Rahmenfläche: f = 92 / 96, drawn radius 92 → 88 · 0.2929 ≈ 25.77 px; the header and the
+        // padding already hold 28 px on top, the padding 8 px on the other sides → 17.77 px remain.
+        // Box: 376 − 2 · 17.77 ≈ 340, 36 − 9.37 − 17.77 ≈ 9.
+        const sizeOf = (target: Element): { width: number; height: number } => {
+            if (target.classList.contains('BASE-PAPER-0')) {
+                return { width: 392, height: 92 };
+            }
+            if (target.classList.contains('BASE-BOX-1')) {
+                return { width: 376, height: 36 };
+            }
+            if (target.classList.contains('BASE-HEADER')) {
+                return { width: 392, height: 20 };
+            }
+            return { width: 0, height: 0 };
+        };
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                private readonly callback: ResizeObserverCallback;
+
+                constructor(callback: ResizeObserverCallback) {
+                    this.callback = callback;
+                }
+
+                observe(target: Element): void {
+                    this.callback([{ target, contentRect: sizeOf(target) } as unknown as ResizeObserverEntry], this);
+                }
+
+                /* eslint-disable class-methods-use-this -- nothing to release */
+                unobserve(): void {}
+                disconnect(): void {}
+                /* eslint-enable class-methods-use-this */
+            },
+        );
+        setDraftTheme(CORNERS_96_0);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            return createElement(CollectionBase, { data: styleData }, createElement(Probe));
+        };
+        const frame = mountBody(Frame, withContentBox(frameScene({ basePadding: 1 }), { width: 376, height: 36 }));
+
+        expectBox(340, 9, [9.37, 17.77, 17.77, 17.77]);
+        const [top, , bottom] = contentPadding(frame);
+        expect(top + bottom).toBeLessThan(36);
     });
 
     it('96/0: the published Content-Box lies inside the Eckeneinzug, published per side next to it', async () => {
