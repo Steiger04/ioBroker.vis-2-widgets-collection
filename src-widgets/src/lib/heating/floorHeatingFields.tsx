@@ -19,6 +19,7 @@
  *   and its dialog.
  */
 import { heatingEntryListFields } from './entryListFields';
+import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
 import { heatingValveBaseField, valveCounterField } from './valveListFields';
@@ -26,6 +27,13 @@ import ValveList from './ValveList';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/**
+ * The list of the Fußbodenheizung, declared once: its entries are Heizzonen, each the
+ * room-thermostat binding numbered by its entry, counted by `eintragAnzahl`. The fields and the
+ * class's Lese-Naht both read it.
+ */
+export const FLOOR_HEATING_ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT);
 
 /**
  * The binding fields of the Fußbodenheizung.
@@ -37,7 +45,7 @@ export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
     return [
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-        ...heatingEntryListFields(ROOM_THERMOSTAT),
+        ...heatingEntryListFields(FLOOR_HEATING_ENTRIES),
         heatingValveBaseField(),
         valveCounterField('heating_heizkreise_feld', (data, onDataChange, props) => (
             <ValveList

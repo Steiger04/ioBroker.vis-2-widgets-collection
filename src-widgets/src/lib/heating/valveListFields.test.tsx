@@ -278,6 +278,18 @@ describe('valve list — add and remove', () => {
         expect(removeButtons(container).every(button => button.disabled)).toBe(true);
         expect(container.querySelector('[data-info-box]')?.textContent).toBe('t:heating_ventile_verschieden');
     });
+
+    it('locks add and remove while the selected widgets hold the same valves with different zone references', () => {
+        // A remove writes every key it moves into every selected widget: the first widget's zones too.
+        const container = mount({
+            w1: { ...THREE_VALVES, ventil1Zone: 1, ventil2Zone: 2, ventil3Zone: 3 },
+            w2: { ...THREE_VALVES, ventil1Zone: 2, ventil2Zone: 1, ventil3Zone: 3 },
+        });
+
+        expect(addButton(container)?.disabled).toBe(true);
+        expect(removeButtons(container).every(button => button.disabled)).toBe(true);
+        expect(container.querySelector('[data-info-box]')?.textContent).toBe('t:heating_ventile_verschieden');
+    });
 });
 
 describe('valve list — editor seam: the pick of a valve', () => {

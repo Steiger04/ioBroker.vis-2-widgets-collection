@@ -14,7 +14,8 @@
  *    the field empty and to store the valves as `ventil1…N` with `ventilAnzahl`;
  * 2. the custom field `ventilAnzahl`: per valve the host's native id field (through vis-2's
  *    `Editor`, the pick chain of `createIdField` under the numbered name) with a remove button,
- *    then an add button. A remove moves the later valves up together with their objects and
+ *    then an add button. Add and remove are edits of the valves' Nummernliste
+ *    (`VALVE_NUMBERED_LIST`): a remove moves the later valves up together with their objects and
  *    deletes the last one in one patch.
  *
  * Not vis-2's indexed group: its delete, move and clone carry only the group's declared fields
@@ -25,6 +26,7 @@ import { createIdField } from '../commonObjectFields';
 import { guardWidgetData } from '../fieldFactories';
 import { VALVE_LIST } from './meaningCatalog';
 import ValveList from './ValveList';
+import { VALVE_PICK_OPTIONS } from './valveListShape';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type {
@@ -42,7 +44,7 @@ import type React from 'react';
  */
 export function heatingValveBaseField(): RxWidgetInfoAttributesField {
     return {
-        ...createIdField(VALVE_LIST.field, VALVE_LIST.valueTypes, { inventRange: false }),
+        ...createIdField(VALVE_LIST.field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
         // Only the assistant reads it: it must not take the base field for valve 1.
         label: VALVE_LIST.baseLabel,
         hidden: () => true,

@@ -124,12 +124,12 @@ export default function EntryCard({
     );
 
     return (
-        <Box
+        <EntrySurface
+            name={name}
+            open={open}
+            onOpen={onOpen}
             data-heating-entry={entry}
             sx={{
-                position: 'relative',
-                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
-                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: design.gapUnits,
@@ -230,11 +230,6 @@ export default function EntryCard({
                     {stepButton('up')}
                 </Box>,
             )}
-            <EntrySurface
-                name={name}
-                open={open}
-                onOpen={onOpen}
-            />
-        </Box>
+        </EntrySurface>
     );
 }

@@ -7,15 +7,17 @@
  * A Bedeutung is a Hilfs-ID with „real range only“ (`inventRange: false`, ADR-0119/0120); one with
  * fixed values also derives its Wertezuordnung from the picked data point
  * (`lib/heating/recognition`). A list type reads its numbered Bedeutungen from its data, up to its
- * counter ({@link numberedMeaningPickFields}, ADR-0121 Nachtrag 2026-11-28).
+ * counter ({@link numberedMeaningPickFields}, ADR-0121 Nachtrag 2026-11-28), as its list
+ * declaration names them (Nachtrag 2026-11-29).
  */
-import { ENTRY_LIST, MEANINGS, meaningKeys } from './meaningCatalog';
-import { countUnder } from './numberedList';
+import { MEANINGS, meaningKeys } from './meaningCatalog';
+import { numberedListCountOf } from './numberedList';
 import { mappingPickDerivation } from './recognition';
 
 import type { PickDerivation } from '../commonObjectFields';
 import type { DataPickFields, OidPickField } from '../pickedWidgetData';
-import type { MeaningField, MeaningSubset } from './meaningCatalog';
+import type { EntryListDeclaration } from './entryListShape';
+import type { MeaningField } from './meaningCatalog';
 import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** The options of a Bedeutung's pick. */
@@ -48,29 +50,19 @@ export const meaningPickField = (field: MeaningField, entry?: number): OidPickFi
 });
 
 /**
- * The number of entries a list type stores: its counter, within 0…99 (`ENTRY_LIST.max`, the host
- * subscribes up to two trailing digits).
- *
- * @param data - The widget data.
- * @param counter - The data key that counts the entries.
- * @returns The counted entries.
- */
-export const entryCountOf = (data: WidgetData, counter: string = ENTRY_LIST.counter): number =>
-    countUnder(data, counter, ENTRY_LIST.max);
-
-/**
  * The Lese-Naht of a list type's numbered Bedeutungen, built from its data (ADR-0121 Nachtrag
  * 2026-11-28, checkpoint 2): for n = 1 … the counter, the one-field reading
  * ({@link meaningPickField}) of every Bedeutung of the subset — the object and the Wertezuordnung
  * the pick of `soll{n}`, `betriebsart{n}` … would have stored. Nothing beyond the counter is read.
  *
- * @param subset - The Bedeutungen each entry offers.
- * @param counter - The data key that counts the entries.
+ * @param declaration - The type's list declaration.
+ * @param declaration.subset - The Bedeutungen each entry offers.
+ * @param declaration.list - The counted list: its counter bounds the reading.
  * @returns The reading a widget class hands the Lese-Naht (`Generic`'s `dataPickFieldsOf`).
  */
 export const numberedMeaningPickFields =
-    (subset: MeaningSubset, counter: string): DataPickFields =>
+    ({ subset, list }: EntryListDeclaration): DataPickFields =>
     (data: WidgetData): OidPickField[] =>
-        Array.from({ length: entryCountOf(data, counter) }, (_, index) =>
+        Array.from({ length: numberedListCountOf(list, data) }, (_, index) =>
             subset.meanings.map(field => meaningPickField(field, index + 1)),
         ).flat();

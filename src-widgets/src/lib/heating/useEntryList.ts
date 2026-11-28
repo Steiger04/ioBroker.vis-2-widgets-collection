@@ -10,18 +10,16 @@
  */
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { entrySelectionKey, useEntrySelection } from './entrySelection';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf, numberedListSignature } from './numberedList';
 
-import type { MeaningSubset } from './meaningCatalog';
-import type { NumberedList } from './numberedList';
+import type { EntryListDeclaration } from './entryListShape';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
-/** The parameters of one list editor. */
-export interface EntryListSpec {
-    /** The Bedeutungen each entry offers: the detail shows their binding. */
-    readonly subset: MeaningSubset;
-    /** The stored list: counter, limit, the keys of an entry and the references that follow it. */
-    readonly list: NumberedList;
+/**
+ * The parameters of one list editor: the type's list declaration (the detail shows the binding of
+ * its subset) and the editor's options.
+ */
+export interface EntryListSpec extends EntryListDeclaration {
     /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
     readonly unnamedLabel: string;
     /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */
@@ -56,18 +54,6 @@ export interface EntryListState {
     readonly differs: boolean;
 }
 
-/** A list as a comparable text: every key of every entry and every reference. */
-const listSignature = (list: NumberedList, data: WidgetData): string => {
-    const count = numberedListCountOf(list, data);
-    const keys = Array.from({ length: count }, (_, i) => list.keysOf(i + 1)).flat();
-    const { references } = list;
-    if (references) {
-        const referring = numberedListCountOf({ ...list, counter: references.counter }, data);
-        keys.push(references.counter, ...Array.from({ length: referring }, (_, i) => references.keyOf(i + 1)));
-    }
-    return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
-};
-
 /**
  * Reads the entries and the shared selection of one list editor.
  *
@@ -83,6 +69,6 @@ export const useEntryList = ({ spec, data, props }: Omit<EntryListFieldProps, 'o
     const first = widgets[0];
     const count = numberedListCountOf(spec.list, first);
     const [selected, select] = useEntrySelection(entrySelectionKey(spec.list.counter, props), count);
-    const differs = widgets.length > 1 && new Set(widgets.map(one => listSignature(spec.list, one))).size > 1;
+    const differs = widgets.length > 1 && new Set(widgets.map(one => numberedListSignature(spec.list, one))).size > 1;
     return { widgets, first, count, selected, select, differs };
 };

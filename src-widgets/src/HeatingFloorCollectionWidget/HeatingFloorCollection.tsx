@@ -14,7 +14,8 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { valveCountOf } from '../lib/heating/valveListShape';
+import { numberedListCountOf } from '../lib/heating/numberedList';
+import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { translate } from '../lib/translate';
 import FloorHeatingContent from './FloorHeatingContent';
 import type { HeatingFloorCollectionContextProps } from '../types';
@@ -36,7 +37,7 @@ function HeatingFloorCollection(): ReactElement {
 
     // Header and footer without a main OID: the main Bedeutung of a zone is no `oid` (ADR-0123 Nr. 5).
     const { data } = useData('');
-    const empty = valveCountOf(rxData as WidgetData) === 0;
+    const empty = numberedListCountOf(VALVE_NUMBERED_LIST, rxData as WidgetData) === 0;
 
     return (
         <CollectionBase

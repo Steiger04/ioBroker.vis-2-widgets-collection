@@ -58,12 +58,12 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
     const message = zone.status.hint?.message;
 
     return (
-        <Box
+        <EntrySurface
+            name={zone.name}
+            open={open}
+            onOpen={onOpen}
             data-heating-zone-row={zone.entry}
             sx={{
-                position: 'relative',
-                // A stacking context of its own: the raised controls (EntrySurface) never show through a widget above.
-                isolation: 'isolate',
                 flex: 'none',
                 height: design.rowHeight,
                 boxSizing: 'border-box',
@@ -144,11 +144,6 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
             >
                 {reported ? formatReading(mean, 'percent', lang) : NO_VALUE}
             </Typography>
-            <EntrySurface
-                name={zone.name}
-                open={open}
-                onOpen={onOpen}
-            />
-        </Box>
+        </EntrySurface>
     );
 }
