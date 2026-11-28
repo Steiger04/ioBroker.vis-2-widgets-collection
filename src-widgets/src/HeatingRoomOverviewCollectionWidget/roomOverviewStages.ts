@@ -26,6 +26,7 @@
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
+import { hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
 import {
     KARTENKOPF_DESIGN,
     kartenkopfChipsWidth,
@@ -35,7 +36,6 @@ import {
 } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { zoneLineHeight, type ZoneLineSizes } from '../lib/heating/ZoneLine';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content (920 × 520: six entries in three columns); the dialog's size. */
@@ -114,7 +114,7 @@ const ZONE_LINE_DESIGN = {
     radius: 8,
     padXUnits: 0.75,
     padYUnits: 0.25,
-} as const satisfies ZoneLineSizes;
+} as const satisfies HintLineSizes;
 
 /** The entry card's sizes. */
 export type CardSizes = { readonly [Key in keyof typeof CARD_DESIGN]: number };
@@ -131,7 +131,7 @@ export interface RoomOverviewSizes {
     /** An entry card's head row (name and chip), damped. */
     readonly cardHead: KartenkopfSizes;
     /** The short line, damped. */
-    readonly line: ZoneLineSizes;
+    readonly line: HintLineSizes;
     readonly card: CardSizes;
     readonly compact: CompactSizes;
     /** Between the Kartenkopf and the raster, and between two cards, in spacing units. */
@@ -263,7 +263,7 @@ function cardNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const card = sizes.card;
     const rows = [
         kopfHeight(sizes.cardHead, { symbol: false, second: false, chip: shown.cardChip }, measures),
-        shown.line === 'none' ? undefined : zoneLineHeight(sizes.line, shown.line, measures),
+        shown.line === 'none' ? undefined : hintLineHeight(sizes.line, shown.line, measures),
         shown.actual
             ? card.actual * ACTUAL_LINE
             : shown.humidity

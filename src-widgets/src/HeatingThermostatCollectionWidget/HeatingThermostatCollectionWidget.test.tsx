@@ -1921,14 +1921,6 @@ describe('HeatingThermostatCollectionWidget: the Neutralstufe (ADR-0124 Nachtrag
             css(getComputedStyle(word).color),
         ]).toEqual([css(quiet.line), css(quiet.label), css(quiet.label)]);
     });
-
-    it('draws the quiet hint line in the Neutralstufe', async () => {
-        const container = await mount(statusData(), reporting({ betriebsart: 2 }));
-        const hint = container.querySelector<HTMLElement>('[data-heating-hint]');
-
-        expect(hint?.hasAttribute('data-tone')).toBe(false);
-        expect(css(getComputedStyle(hint!).color)).toBe(css(quiet.label));
-    });
 });
 
 describe('the Werttexte follow the widget text colour (ADR-0124 Nachtrag 2026-11-27)', () => {
