@@ -41,6 +41,7 @@ import {
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
 import { dialogPartsHeld, MUI_DIALOG_PADDING, surfaceCornerPadding } from '../../lib/theme/cornerInset';
+import { themeSpacingPx } from '../../lib/theme/themeSpacing';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {
@@ -202,9 +203,9 @@ function FilterDialog({
                                 sides: [
                                     MUI_DIALOG_PADDING.title.inline,
                                     MUI_DIALOG_PADDING.content.inline,
-                                    parseFloat(theme.spacing(3)),
+                                    themeSpacingPx(theme, 3),
                                 ],
-                                bottom: parseFloat(theme.spacing(2)),
+                                bottom: themeSpacingPx(theme, 2),
                             }),
                             { paints: true, square: fullScreen },
                         ),

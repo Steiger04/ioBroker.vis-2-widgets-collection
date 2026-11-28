@@ -112,6 +112,13 @@ describe('FilterDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
         expectSides(paddingSides(paperPadding()), [9.19, 1.19, 9.19, 1.19]);
     });
 
+    it('keeps title, fields and actions out of the corners with CSS variables on (Theme Studio)', () => {
+        // The actions' px 3 / pb 2 read `calc(3 * var(--vis2c-spacing))` there — still 24 and 16 px.
+        mountIn({ ...CORNERS_96, cssVariables: true });
+
+        expectSides(paddingSides(paperPadding()), [9.19, 1.19, 9.19, 1.19]);
+    });
+
     it('insets nothing full screen (narrow screens): the window has no corners there', () => {
         // useMediaQuery(theme.breakpoints.down('sm')) matches.
         vi.spyOn(window, 'matchMedia').mockImplementation(
