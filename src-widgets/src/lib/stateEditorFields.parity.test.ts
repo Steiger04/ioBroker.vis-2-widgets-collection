@@ -44,6 +44,8 @@ const BODIES: Record<string, string> = {
     ThemeConfigWizard: 'ThemeWizardButton',
     TemplateCollectionWidget: 'TemplateCollection',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
+    HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
+    HeatingFloorCollectionWidget: 'HeatingFloorCollection',
 };
 const ROSTER = [...widgets, 'TemplateCollectionWidget'];
 for (const name of ROSTER) {

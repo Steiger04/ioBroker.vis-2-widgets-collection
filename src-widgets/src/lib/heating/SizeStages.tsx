@@ -345,6 +345,8 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
             data-heating-tile=""
             sx={{
                 position: 'relative',
+                // A stacking context of its own: the raised controls above the tile button never show through a widget above.
+                isolation: 'isolate',
                 width: '100%',
                 height: '100%',
                 boxSizing: 'border-box',

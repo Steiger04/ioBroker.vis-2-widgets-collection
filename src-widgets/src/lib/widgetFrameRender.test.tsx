@@ -316,7 +316,13 @@ const FRAME_SETTING_CASES: readonly FrameSettingCase[] = [
         shown: f => !f.headerIcon,
         // The chart and the heating types draw no corner icon at all (ADR-0123 Nr. 3); the gauge's is
         // the active highlight zone's (none here).
-        notShownBy: ['EchartsCollectionWidget', 'GaugeCollectionWidget', 'HeatingThermostatCollectionWidget'],
+        notShownBy: [
+            'EchartsCollectionWidget',
+            'GaugeCollectionWidget',
+            'HeatingThermostatCollectionWidget',
+            'HeatingRoomOverviewCollectionWidget',
+            'HeatingFloorCollectionWidget',
+        ],
     },
     { key: 'noFooter', standard: false, preset: true, own: false, draft: false, shown: f => !f.footer },
 ];

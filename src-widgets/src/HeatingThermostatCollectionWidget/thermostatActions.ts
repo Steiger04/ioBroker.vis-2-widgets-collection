@@ -15,7 +15,7 @@
  *
  * - **Absenk / Komfort** write the widget's temperature into the set-point, also while it has not
  *   reported; lit while the reported set-point equals it.
- * - **Aus** ({@link thermostatOff}) goes through the operating mode's value `aus` where its target
+ * - **Aus** (`lib/heating/zoneOff`) goes through the operating mode's value `aus` where its target
  *   maps it, else through the set-point's real minimum; without either there is no Aus. Lit by the
  *   status's rule of the chip „Aus“.
  * - **Auto / Manuell** write the operating mode's target („Betriebsart setzen“ while bound, else
@@ -26,19 +26,20 @@
  *   while the action a tap takes now is writable.
  * - **Urlaub** shows only while Urlaub runs, lit, with its end where it lies ahead. It is never
  *   started here; where `urlaub` itself is writable a tap writes its `aus`, else it only shows.
- * - **Steps** down and up move the reported set-point by one step of its scale
- *   (`lib/heating/setpointScale`): locked at the limit they head for and while the set-point has not
- *   reported, and they write only a value other than the reported one.
+ * - **Steps** down and up are the Heizzone's ± pair (`lib/heating/setpointSteps`): one step of the
+ *   set-point's scale, locked at the limit they head for and while the set-point has not reported,
+ *   and they write only a value other than the reported one.
  * - **Ring** of the dial: a drag writes the value under the pointer into the set-point on release —
  *   the pointer gives the value, so the action names none; locked while the set-point has not
  *   reported.
  */
 import optionalNumber from '../lib/helper/optionalNumber';
-import { setpointScale, stepDown, stepUp, type SetpointScale } from '../lib/heating/setpointScale';
+import { setpointSteps, type SetpointStepKey, type SetpointSteps } from '../lib/heating/setpointSteps';
+import { operatingModeTarget, zoneOff } from '../lib/heating/zoneOff';
 import type { MeaningField, NeutralKey } from '../lib/heating/meaningCatalog';
 import type { DeviceValue } from '../lib/heating/valueMapping';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ThermostatStatus } from './thermostatStatus';
+import type { ZoneStatus } from '../lib/heating/zoneStatus';
 
 /** The Bedeutungen an action of the Raumthermostat writes. */
 export type ActionField = Extract<
@@ -46,23 +47,17 @@ export type ActionField = Extract<
     'soll' | 'betriebsart' | 'betriebsartSetzen' | 'boost' | 'boostBeenden' | 'urlaub'
 >;
 
-/** The Bedeutungen the operating mode is written into. */
-type OperatingModeField = Extract<ActionField, 'betriebsart' | 'betriebsartSetzen'>;
-
 /** The keys of the pills of Groß. */
 export type PillKey = 'absenk' | 'komfort' | 'aus';
 
 /** The keys of the operating-mode segment. */
 export type ModeKey = Extract<NeutralKey, 'auto' | 'manuell' | 'boost' | 'urlaub'>;
 
-/** The keys of the steps. */
-export type StepKey = 'down' | 'up';
-
 /** The key of the dial's ring. */
 export type RingKey = 'ring';
 
 /** The keys of all actions. */
-type ActionKey = PillKey | ModeKey | StepKey | RingKey;
+type ActionKey = PillKey | ModeKey | SetpointStepKey | RingKey;
 
 /** One action of the Raumthermostat. */
 export interface ThermostatAction<K extends ActionKey = ActionKey> {
@@ -86,7 +81,7 @@ export interface ThermostatActions {
     /** The operating-mode segment: Auto, Manuell, Boost, the running Urlaub — each only where it exists. */
     readonly modes: readonly ThermostatAction<ModeKey>[];
     /** One step down and up on the set-point's scale; none while the set-point is not writable. */
-    readonly steps?: { readonly [K in StepKey]: ThermostatAction<K> };
+    readonly steps?: SetpointSteps;
     /** The ring of the dial; none while the set-point is not writable. */
     readonly ring?: ThermostatAction<RingKey>;
 }
@@ -98,40 +93,7 @@ export interface ThermostatTemperatures {
 }
 
 /** The status the actions light by. */
-export type ActionStatus = Pick<ThermostatStatus, 'off' | 'mode' | 'boosting' | 'holiday'>;
-
-/** How Aus is written. */
-export type ThermostatOff =
-    /** Through the operating mode: write `value` into `field`. */
-    | { readonly kind: 'mode'; readonly field: OperatingModeField; readonly value: DeviceValue }
-    /** Through the set-point: write its real minimum. */
-    | { readonly kind: 'minimum'; readonly value: number };
-
-/**
- * Where the operating mode is written: „Betriebsart setzen“ while bound, else „Betriebsart“ (a bound
- * „Betriebsart setzen“ never falls back, also where it maps a value not).
- */
-const operatingModeTarget = (zone: ZoneReading): OperatingModeField =>
-    zone.meaning('betriebsartSetzen').kind === 'unbound' ? 'betriebsart' : 'betriebsartSetzen';
-
-/**
- * How the Raumthermostat writes Aus: through the operating mode's target where it maps `aus`, else
- * through the set-point's real `common.min` — the one its pick stored (a Hilfs-ID stores the real
- * range only, never an invented 0). The status reads it too (the chip „Aus“ by the minimum).
- *
- * @param zone - The Heizzonen-Lesung of the zone.
- * @returns The way to write Aus; `undefined` when neither the operating mode maps `aus` nor the
- *   set-point has a real minimum.
- */
-export function thermostatOff(zone: ZoneReading): ThermostatOff | undefined {
-    const field = operatingModeTarget(zone);
-    const value = zone.meaning(field).writeValue('aus');
-    if (value !== undefined) {
-        return { kind: 'mode', field, value };
-    }
-    const minimum = zone.meaning('soll').object.minValue;
-    return minimum !== undefined ? { kind: 'minimum', value: minimum } : undefined;
-}
+export type ActionStatus = Pick<ZoneStatus, 'off' | 'mode' | 'boosting' | 'holiday'>;
 
 /**
  * A segment pill where its target is writable and maps the neutral value: a tap writes the first
@@ -177,27 +139,6 @@ function modesOf(zone: ZoneReading, status: ActionStatus): ThermostatAction<Mode
 }
 
 /**
- * One step down and up from the reported set-point: locked at the limit it heads for and while the
- * set-point has not reported; a step writes only a value other than the reported one.
- */
-function stepsOf(reported: number | undefined, scale: SetpointScale): NonNullable<ThermostatActions['steps']> {
-    const step = <K extends StepKey>(key: K): ThermostatAction<K> => {
-        if (reported === undefined) {
-            return { key, field: 'soll', active: false, locked: true };
-        }
-        const next = key === 'up' ? stepUp(reported, scale) : stepDown(reported, scale);
-        return {
-            key,
-            field: 'soll',
-            ...(next === reported ? {} : { value: next }),
-            active: false,
-            locked: key === 'up' ? reported >= scale.max : reported <= scale.min,
-        };
-    };
-    return { down: step('down'), up: step('up') };
-}
-
-/**
  * The actions of a Raumthermostat.
  *
  * @param zone - The Heizzonen-Lesung of the zone.
@@ -222,7 +163,8 @@ export function thermostatActions(
             }
         }
     }
-    const off = thermostatOff(zone);
+    const steps = setpointSteps(zone);
+    const off = zoneOff(zone);
     const offField = off?.kind === 'mode' ? off.field : 'soll';
     if (off && zone.meaning(offField).writable) {
         pills.push({ key: 'aus', field: offField, value: off.value, active: status.off, locked: false });
@@ -231,11 +173,9 @@ export function thermostatActions(
     return {
         pills,
         modes: modesOf(zone, status),
-        ...(setpoint.writable
-            ? {
-                  steps: stepsOf(reported, setpointScale(setpoint.object)),
-                  ring: { key: 'ring', field: 'soll', active: false, locked: reported === undefined },
-              }
+        // The steps exist while the set-point is writable — the ring too.
+        ...(steps
+            ? { steps, ring: { key: 'ring', field: 'soll', active: false, locked: reported === undefined } }
             : {}),
     };
 }

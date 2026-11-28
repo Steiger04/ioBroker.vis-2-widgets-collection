@@ -242,6 +242,14 @@ describe('SizeStages: the tile hull', () => {
         expect(tileButton(container).getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('keeps its raised controls inside the tile: the tile is a stacking context of its own', () => {
+        const { container } = mountBody(standIn(), scene(MINI));
+
+        expect(getComputedStyle(container.querySelector<HTMLElement>('[data-heating-tile]')!).isolation).toBe(
+            'isolate',
+        );
+    });
+
     it('shows the name and the open symbol, and no status sign without a Meldung', () => {
         const { container } = mountBody(standIn(), scene(MINI));
         const tile = container.querySelector('[data-heating-tile]')!;

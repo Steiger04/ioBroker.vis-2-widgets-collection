@@ -5,8 +5,9 @@
  * @module HeatingThermostatCollectionWidget/ThermostatContent
  * @remarks
  * Takes the entry number and renders nothing of the frame: the Raumthermostat widget shows it inside
- * its frame, a house type shows it for one of its entries in the Mini-Dialog
- * (`lib/heating/MiniDialog`). The size-stage module (`lib/heating/SizeStages`, ADR-0122) decides by
+ * its frame, a house type shows it for one of its entries in the entry dialog
+ * (`lib/heating/EntryDialog`) by its dialog description ({@link thermostatDialog}: Voll design
+ * size and type name, also read by its own Mini-Dialog). The size-stage module (`lib/heating/SizeStages`, ADR-0122) decides by
  * the Content-Box it finds — the frame's, or the dialog's own box, where the module's dialog
  * context gives the dialog's stage (never below Einfach, no dialog in the dialog): the type's rule
  * (`thermostatStages`) gives Voll, Einfach or Mini, the plan of the box (`thermostatPlan`) the
@@ -17,7 +18,7 @@
  * in Mittel and Kompakt; stacked in Quer), the set-point in the dial and big set-point places, the
  * actual temperature below it in the dial, the hint line (`HintLine`: always in Groß, only for a
  * Meldung in Mittel; in Quer, Kompakt and the tile's footer a Meldung replaces the actual
- * temperature) and the readings bar of Groß (`ThermostatReadings`). The status (`thermostatStatus`)
+ * temperature) and the readings bar of Groß (`ThermostatReadings`). The status (`lib/heating/zoneStatus`)
  * also names the tile's sign; an unreachable device is drawn dimmed and stays operable. Every value
  * reads honestly through the Heizzonen-Lesung (`lib/heating/zoneReading`), bound once to the entry
  * number: „–" while bound without a value or not yet reported.
@@ -38,21 +39,24 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
+import type { DialogDescription } from '../lib/heating/EntryDialog';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys, NEUTRAL_LABELS } from '../lib/heating/meaningCatalog';
 import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import { setpointScale } from '../lib/heating/setpointScale';
+import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
+import { zoneStatus } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
 import HintLine from './HintLine';
-import { SetpointDial, StepButton } from './SetpointControls';
-import { thermostatActions, type StepKey, type ThermostatAction } from './thermostatActions';
-import { thermostatStatus } from './thermostatStatus';
+import { SetpointDial } from './SetpointControls';
+import { thermostatActions, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
 import {
     thermostatPlan,
@@ -82,8 +86,16 @@ const PILL_LABELS = {
     aus: 'heating_neutral_aus',
 } as const;
 
-/** The Voll design size of the content (the Mini-Dialog's size, ADR-0122 Nr. 7). */
-const FULL_SIZE = { width: 420, height: 700 } as const;
+/**
+ * The dialog description of the Raumthermostat-Inhalt (ADR-0122 Nachtrag 2026-11-28, K6): its Voll
+ * design size (the Mini-Dialog's size, Nr. 7), its type name and itself — the one place its size
+ * stands, for its own Mini-Dialog and a house type's entry dialog (`lib/heating/EntryDialog`).
+ */
+export const thermostatDialog: DialogDescription = {
+    size: { width: 420, height: 700 },
+    typeName: 'heating_thermostat_collection_widget',
+    Content: ThermostatContent,
+};
 
 /** The opacity of an unreachable device's set-point and dial (the design's dimming). */
 const DIMMED_OPACITY = 0.4;
@@ -139,7 +151,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     // The Boost remaining time counts on between two reports: every second while it shows.
     const [counting, setCounting] = useState(false);
     const now = useClock(counting);
-    const status = thermostatStatus(zone, { now, lang });
+    const status = zoneStatus(zone, { now, lang });
     if (status.counting !== counting) {
         setCounting(status.counting);
     }
@@ -170,12 +182,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     );
 
     // ± and the ring step the reported set-point (debounced); a step without a value writes nothing.
-    const step = (direction: StepKey): void => {
-        const action = steps?.[direction];
-        if (action?.value !== undefined) {
-            writes[action.field](action.value);
-        }
-    };
+    const step = (direction: SetpointStepKey): void => stepSetpoint(steps, writes.soll, direction);
     // The ring's drag writes the value under the pointer on release into its action's target —
     // only a value other than the reported one.
     const commit = (next: number): void => {
@@ -184,7 +191,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
         }
     };
     const stepButton = (
-        direction: StepKey,
+        direction: SetpointStepKey,
         { step: size, stepIcon }: Pick<ThermostatSizes, 'step' | 'stepIcon'>,
     ): ReactNode =>
         steps ? (
@@ -372,9 +379,9 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
                 return thermostatTileContent(partsAt(plan.sizes), plan.tile);
             }}
             name={name}
-            typeName={translate('heating_thermostat_collection_widget')}
+            typeName={translate(thermostatDialog.typeName)}
             status={status.tile}
-            fullSize={FULL_SIZE}
+            fullSize={thermostatDialog.size}
         />
     );
 }

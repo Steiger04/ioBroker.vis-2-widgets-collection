@@ -37,6 +37,11 @@ import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
+import { entryListOf } from './heating/entryListShape';
+import { meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
+import { CIRCUIT_LIST, valveKeys } from './heating/valveListShape';
+import { roomOverviewLeastBox } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
+import { FLOOR_HEATING_START_SHAPE, floorHeatingLeastBox } from '../HeatingFloorCollectionWidget/floorHeatingStages';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -57,6 +62,7 @@ import {
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from './testing/heatingTestDevices';
 import { fieldDefaultOf } from './testing/widgetReading';
 import { I18N_PREFIX } from './translate';
+import { heatingWidgets } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -90,6 +96,8 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     EchartsCollectionWidget: 'EchartsCollection',
     ThemeConfigWizard: 'ThemeWizardButton',
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
+    HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
+    HeatingFloorCollectionWidget: 'HeatingFloorCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -270,8 +278,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(15);
-        expect(PLACEABLE_WIDGETS).toHaveLength(14);
+        expect(PLACEABLE_TYPES).toHaveLength(17);
+        expect(PLACEABLE_WIDGETS).toHaveLength(16);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -817,6 +825,116 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
     });
 });
 
+/** The house types: list entries numbered after the room-thermostat subset (ADR-0121 Nachtrag 2026-11-28). */
+type HouseType = Extract<WidgetName, 'HeatingRoomOverviewCollectionWidget' | 'HeatingFloorCollectionWidget'>;
+
+/**
+ * The keys a house type stores under number n, as its lists name them: entry n of the zones, and
+ * valve n (Raumübersicht) or circuit n with its label (Fußbodenheizung).
+ */
+const NUMBERED_KEYS: Readonly<Record<HouseType, (n: number) => readonly string[]>> = {
+    HeatingRoomOverviewCollectionWidget: n => [
+        ...entryListOf(ROOM_THERMOSTAT).keysOf(n),
+        ...Object.values(valveKeys(n)),
+    ],
+    HeatingFloorCollectionWidget: n => [...entryListOf(ROOM_THERMOSTAT).keysOf(n), ...CIRCUIT_LIST.keysOf(n)],
+};
+
+describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
+    '%s: the numbering scheme in the assistant’s view (ADR-0121 Nachtrag 2026-11-28)',
+    name => {
+        const described = (): DescribedField[] => describedFields(infos.get(name)!, I18N_PREFIX);
+        const guide = (): string => guideFieldsOf(described())[0]?.label ?? '';
+        /** What the assistant reads about the keys: the guide and the labels of the hidden base fields. */
+        const texts = (): string[] => {
+            const bases = new Set<string>([...ROOM_THERMOSTAT.meanings, VALVE_LIST.field]);
+            return [
+                guide(),
+                ...described()
+                    .filter(field => bases.has(field.name ?? ''))
+                    .map(field => field.label ?? ''),
+            ];
+        };
+        /**
+         * The quoted words of a text, without the values of an example (a quoted word right after
+         * `": `): keys, and the few values the guide names in prose.
+         */
+        const quotedOf = (text: string): string[] =>
+            [...text.matchAll(/"([^"]*)"/g)]
+                .filter(match => text.slice(Math.max(0, match.index - 2), match.index) !== ': ')
+                .map(match => match[1]);
+        /**
+         * Whether a quoted word is a key the type stores: declared, or numbered after a declared base
+         * with the number before any suffix (`soll1`, `ventil1Zone`) as its lists store it.
+         */
+        const isStoredKey = (word: string): boolean => {
+            const declared = new Set(described().map(field => field.name));
+            if (declared.has(word)) {
+                return true;
+            }
+            const numbered = /^([a-z][a-zA-Z]*?)(\d{1,2})(?:[A-Z][a-zA-Z]*)?$/.exec(word);
+            return (
+                numbered !== null &&
+                declared.has(numbered[1]) &&
+                NUMBERED_KEYS[name](Number(numbered[2])).includes(word)
+            );
+        };
+        /**
+         * The values the guide names in prose: the set ID, type ids, option values, the roles the
+         * recognition binds, the suffix of the value mappings, and the value list of an ioBroker
+         * object (`common.states`).
+         */
+        const proseValues = (): Set<unknown> =>
+            new Set([
+                infos.get(name)!.visSet,
+                ...[...infos.values()].map(info => info.id),
+                ...described().flatMap(field => field.options ?? []),
+                ...ROLE_TABLE.flatMap(entry => entry.roles),
+                meaningKeys('soll').mapping.slice('soll'.length),
+                'states',
+            ]);
+
+        it('names only keys it stores: declared, or numbered after a declared base', () => {
+            const words = texts().flatMap(quotedOf);
+            const values = proseValues();
+
+            expect(words.filter(word => !isStoredKey(word) && !values.has(word))).toEqual([]);
+            expect(words).toEqual(expect.arrayContaining(['eintragAnzahl', 'soll1', 'ventilAnzahl', 'ventil1Zone']));
+        });
+
+        it('names every Bedeutung of the subset by its base field', () => {
+            const words = new Set(quotedOf(guide()));
+
+            expect(ROOM_THERMOSTAT.meanings.filter(meaning => !words.has(meaning))).toEqual([]);
+        });
+
+        it('names the set ID literally', () => {
+            expect(guide()).toContain(`"${infos.get(name)!.visSet}"`);
+        });
+
+        it('stores the name and the second line of zone n under its number', () => {
+            expect(guide()).toContain('"bezeichnung1"');
+            expect(guide()).toContain('"unterzeile1"');
+        });
+
+        it('leaves the mappings to the Lese-Naht and the prefill to the editor', () => {
+            expect(guide()).toContain('Leave the value mappings (the fields ending in "Zuordnung") empty');
+            expect(guide()).toContain(
+                'but only in the editor: data written without it sets every state ID it needs itself',
+            );
+        });
+
+        it('names the operating-mode pair of a zone as recognition binds it', () => {
+            const entry = ROLE_TABLE.find(one => one.pair)!;
+
+            expect(guide()).toContain(`take the state with the role "${entry.roles[0]}" as "${entry.meaning}"`);
+            expect(guide()).toContain(
+                `as "${entry.pair}" a further writable state of the same channel whose value list ("states") equals that of "${entry.meaning}", whatever its role`,
+            );
+        });
+    },
+);
+
 describe('Every language file: what the assistant and the palette read in each interface language', () => {
     describe.each(LANGUAGE_FILES)('%s', file => {
         const translate = translatorOf(readLanguage(file));
@@ -855,7 +973,7 @@ describe('Every language file: what the assistant and the palette read in each i
 
         // Heating types bind through hidden base fields (ADR-0121: the assistant sees only the declared
         // base fields); a label without its key reaches the assistant raw (and the host logs a miss).
-        it.each(['HeatingThermostatCollectionWidget'] as WidgetName[])(
+        it.each(PLACEABLE_TYPES.filter(name => (heatingWidgets as readonly string[]).includes(name)))(
             '%s: translates the label of every field that has one',
             name => {
                 const info = infos.get(name)!;
@@ -974,6 +1092,15 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         // in spacing units at the standard 8 px, on both sides.
         px: vollLeastBox('gross').height + 2 * CONTENT_INSET.standard * 8,
         reason: "starts in its Voll stage, arrangement Groß as in the design (ADR-0122 Nr. 9): Groß's least height (its whole content at the least Maßstab) inside the standard Inhaltsabstand",
+    },
+    HeatingRoomOverviewCollectionWidget: {
+        // The rule reads the box inside the Inhaltsabstand: its standard at the standard 8 px, on both sides.
+        px: roomOverviewLeastBox('voll', 3).height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Voll stage with the six entries of its design in three columns (ADR-0122 Nachtrag 2026-11-28): their least height without scrolling (the whole content at the least Maßstab) inside the standard Inhaltsabstand',
+    },
+    HeatingFloorCollectionWidget: {
+        px: floorHeatingLeastBox('voll', FLOOR_HEATING_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
+        reason: "starts in its Voll stage with the design's twelve circuits and four zones: Voll's least height (Kartenkopf, the bars at their least track, one row of zone buttons and the detail bar at the least Maßstab) inside the standard Inhaltsabstand",
     },
 };
 

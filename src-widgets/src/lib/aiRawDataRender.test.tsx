@@ -65,6 +65,9 @@ import {
     type WidgetFixture,
 } from './testing/widgetFixtures';
 import { heatingWidgets } from '../widgetsRegistry';
+import { InjectedContentBoxContext } from '../hooks/useContentBox';
+import { meaningIdField } from './heating/bindingFields';
+import { ENTRY_LIST, MEANINGS, VALVE_LIST, type MeaningField } from './heating/meaningCatalog';
 import {
     AXIS_KINDS,
     CHART_CONFIG_KINDS,
@@ -1756,8 +1759,33 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             idName: string,
             id = FIXTURES[name]!.data[idName],
         ): Record<string, unknown> => {
-            const { colorLightType } = FIXTURES[name]!.data;
-            return { ...CHROME, [idName]: id, ...(colorLightType ? { colorLightType } : {}) };
+            const { data } = FIXTURES[name]!;
+            const { colorLightType } = data;
+            // A list type reads its numbered Bedeutungen up to its counters (ADR-0121); the counters
+            // and the valves' zone references are the assistant's, no pick adds them.
+            const lists = Object.fromEntries(
+                Object.entries(data).filter(
+                    ([key]) => key === ENTRY_LIST.counter || key === VALVE_LIST.counter || /^ventil\d+Zone$/.test(key),
+                ),
+            );
+            return {
+                ...CHROME,
+                [idName]: id,
+                ...(colorLightType ? { colorLightType } : {}),
+                ...lists,
+            };
+        };
+
+        /**
+         * The id field of a numbered Bedeutung (`soll1`): a list type declares only its hidden base
+         * field, its entry's own field is the numbered one (ADR-0121).
+         *
+         * @param idName - The numbered key.
+         * @returns The numbered field, or `undefined` for any other key.
+         */
+        const numberedMeaningField = (idName: string): RxWidgetInfoAttributesField | undefined => {
+            const [, base, entry] = /^(\D+)(\d+)$/.exec(idName) ?? [];
+            return base && base in MEANINGS ? meaningIdField(base as MeaningField, Number(entry)) : undefined;
         };
 
         /**
@@ -1770,9 +1798,10 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             idName: string,
             data: Record<string, unknown>,
         ): Promise<Record<string, unknown>> => {
-            const field = (widget.getWidgetInfo().visAttrs ?? [])
+            const field = ((widget.getWidgetInfo().visAttrs ?? [])
                 .flatMap(group => group.fields ?? [])
-                .find(candidate => candidate.name === idName) as RxWidgetInfoAttributesField & {
+                .find(candidate => candidate.name === idName) ??
+                numberedMeaningField(idName)) as RxWidgetInfoAttributesField & {
                 onChange?: RxWidgetInfoFieldChangeHandler;
                 allowedTypes: readonly AllowedType[];
             };
@@ -1792,6 +1821,29 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             return stored!;
         };
 
+        /** A Content-Box in which every heating type draws its Voll. */
+        const HEATING_BOX = { width: 1500, height: 900 };
+
+        /**
+         * A heating type draws its content only in a measured box (its size stages, ADR-0122): it is
+         * rendered in a Content-Box that holds its Voll, so the comparison sees its content, not an
+         * empty stage. Every other widget as `renderWidget` renders it.
+         */
+        const renderOidWidget = (
+            name: WidgetName,
+            widget: WidgetClass,
+            data: Record<string, unknown>,
+            values: Record<string, unknown>,
+        ): Promise<string> =>
+            (heatingWidgets as readonly string[]).includes(name)
+                ? markupOf(
+                      <InjectedContentBoxContext.Provider value={HEATING_BOX}>
+                          {widgetElement(widget, data, values)}
+                      </InjectedContentBoxContext.Provider>,
+                      container => container.querySelector('.GENERIC-1')?.innerHTML ?? '<no widget body>',
+                  )
+                : renderWidget(widget, data, values);
+
         /** Freezes the data deeply: a write into the widget data throws. */
         const frozen = <T,>(value: T): T => {
             if (value && typeof value === 'object') {
@@ -1808,13 +1860,22 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                 const data = assistantData(name, idName);
                 const picked = await pickedInEditor(widget, idName, data);
 
-                const html = await renderWidget(widget, data, FIXTURES[name]!.values);
+                const html = await renderOidWidget(name, widget, data, FIXTURES[name]!.values);
 
                 expect(picked[`${idName}Object`]).toMatchObject({ _id: data[idName] });
                 expect(html).not.toContain(HINT);
-                expect(html).toBe(await renderWidget(widget, picked, FIXTURES[name]!.values));
+                expect(html).toBe(await renderOidWidget(name, widget, picked, FIXTURES[name]!.values));
             },
         );
+
+        it('compares the Fußbodenheizung with its circuit bars, not only its notice', async () => {
+            const name = 'HeatingFloorCollectionWidget';
+            const idName = ID_FIELDS.find(([candidate]) => candidate === name)![1];
+
+            expect(
+                await renderOidWidget(name, await load(name), assistantData(name, idName), FIXTURES[name]!.values),
+            ).toContain('data-heating-circuit=');
+        });
 
         it.each(ID_FIELDS)('%s reads an object with a foreign _id like a missing one', async (name, idName) => {
             const widget = await load(name);

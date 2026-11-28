@@ -51,12 +51,21 @@ export interface OidPickField {
 }
 
 /**
+ * The id fields a widget reads from its data besides its declared ones: a list type's numbered
+ * fields up to its counter (ADR-0121 Nachtrag 2026-11-28). A field's name stands for its whole
+ * reading: the same name reads the same field.
+ */
+export type DataPickFields = (data: WidgetData) => readonly OidPickField[];
+
+/**
  * What the pick and the field defaults take from a widget's fields, read once per widget class from
  * its `getWidgetInfo()` (`Generic`): the id fields with the shared pick and the palette's defaults.
  */
 export interface WidgetDataReading {
     /** The id fields whose pick runs the shared derivation ({@link oidPickFieldsOf}). */
     readonly oidPickFields: readonly OidPickField[];
+    /** The id fields the widget builds from its data; none: it reads only its declared ones. */
+    readonly dataPickFieldsOf?: DataPickFields;
     /** The defaults the unset keys read as (`lib/fieldDefaults`). */
     readonly defaults: FieldDefaults;
 }

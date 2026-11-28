@@ -10,27 +10,66 @@
  * not mounted (see `components/StateEditor/StateDetailField`), in a component keyed by the valve's
  * name.
  *
- * The buttons copy vis-2's group-head buttons (24 × 24 small `IconButton` with a tooltip, as the
- * Zustandseditor's toolbar). One patch goes into every selected widget, so add and remove are
- * locked while the selected widgets hold different valve lists; an InfoBox says why.
+ * The buttons are vis-2's group-head buttons (`lib/heating/panelParts`). One patch goes into
+ * every selected widget, so add and remove are locked while the selected widgets hold different
+ * valve lists; an InfoBox says why.
+ *
+ * With an entry number (`zone`, the detail of a house type's list entry) the list stays the flat
+ * one: it shows only the valves whose zone reference `ventil{m}Zone` is that entry, an added valve
+ * gets it in the same patch, and a remove moves every later valve up — those of other entries too.
+ *
+ * As the circuit list of the Fußbodenheizung (`circuits`) every valve is a circuit, numbered by its
+ * place (ADR-0121 Nachtrag 2026-11-28): per circuit its number, the valve pick, its label
+ * `ventil{m}Bezeichnung` (a native text field through `Editor`; empty reads „Kreis m“) and its zone
+ * choice („nicht belegt“ first, then the zones by `bezeichnung{n}` or „Heizzone n“; a compact MUI
+ * `Select` writing `ventil{m}Zone`, `null` for „nicht belegt“), moved up and down because the order
+ * is the circuit number. Add, move and remove are edits of the circuit list (`CIRCUIT_LIST`), so
+ * label and zone move with their circuit. A multi-pick (`lib/heating/MultiIdDialog`) appends
+ * circuits in natural id order, prefilling nothing (`lib/heating/pickedCircuits`), in one patch.
+ * Every edit of the circuit list is locked while the selected widgets hold different circuits
+ * (zones and labels included). The circuit list follows the vis-2 host theme
+ * (`StateEditorSurface`), its menus included.
  */
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box, MenuItem, Select } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import MoveDownIcon from '@mui/icons-material/ArrowDownward';
+import MoveUpIcon from '@mui/icons-material/ArrowUpward';
 import DeleteIcon from '@mui/icons-material/Delete';
+import MultiPickIcon from '@mui/icons-material/PlaylistAdd';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 
 import { InfoBox } from '../../components/controls';
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
+import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
+import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
+import { entryName } from './entryName';
 import { VALVE_LIST } from './meaningCatalog';
-import { addValvePatch, removeValvePatch, valveCountOf, valveIdField, valveKeys } from './valveListShape';
+import { entryCountOf } from './meaningPick';
+import MultiIdDialog from './MultiIdDialog';
+import { numberedListPatch } from './numberedList';
+import { EditorSlot, ListButton } from './panelParts';
+import { pickedCircuitsAsync } from './pickedCircuits';
+import {
+    addValvePatch,
+    CIRCUIT_LIST,
+    circuitLabelKey,
+    circuitZonePatch,
+    removeValvePatch,
+    valveCountOf,
+    valveIdField,
+    valveKeys,
+    valveListSignature,
+} from './valveListShape';
 
-import type { Vis2Editor, Vis2EditorProps } from '../../components/StateEditor/StateDetailField';
-import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
-
-/** vis-2's group-head button box (`styles.groupButton`). */
-const GROUP_BUTTON_SIZE = { width: 24, height: 24 } as const;
+import type { NumberedListEdit } from './numberedList';
+import type {
+    RxWidgetInfoAttributesField,
+    RxWidgetInfoCustomComponentProperties,
+    WidgetData,
+} from '@iobroker/types-vis-2';
 
 /** Props of {@link ValveList}: what vis-2 hands the custom field. */
 export type ValveListProps = {
@@ -40,69 +79,96 @@ export type ValveListProps = {
     onDataChange: (patch: WidgetData) => void;
     /** The vis-2 editor context. */
     props: RxWidgetInfoCustomComponentProperties;
+    /** The entry number whose valves the list shows and adds to; none lists every valve. */
+    zone?: number;
+    /** Locks every edit, the valves' id fields included (the entry lists differ). */
+    locked?: boolean;
+    /** The circuit list of the Fußbodenheizung: label, zone choice, move and multi-pick per circuit. */
+    circuits?: boolean;
 };
 
-/**
- * Calls vis-2's Editor (called, not mounted).
- *
- * @param props The Editor and what it renders.
- * @param props.Editor vis-2's Editor of the current render.
- * @returns The vis-2 field element.
- */
-function EditorSlot({ Editor, ...editorProps }: Vis2EditorProps & { Editor: Vis2Editor }): React.ReactNode {
-    return Editor(editorProps);
-}
+/** The circuit list of one widget as a comparable text: count and every key of every circuit. */
+const circuitListSignature = (data: WidgetData): string => {
+    const count = valveCountOf(data);
+    const keys = Array.from({ length: count }, (_, i) => CIRCUIT_LIST.keysOf(i + 1)).flat();
+    return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
+};
+
+/** The zones a circuit can be assigned to, in entry order: Bezeichnung, else „Heizzone n“. */
+const zoneNamesOf = (data: WidgetData): string[] =>
+    Array.from({ length: entryCountOf(data) }, (_, i) => entryName(data, i + 1));
 
 /**
- * One button as vis-2 draws a group-head button.
+ * The native text field of circuit `m`'s label.
  *
- * @param props The button props.
- * @param props.label The translated tooltip and accessible name.
- * @param props.disabled The action is locked.
- * @param props.onClick Runs the action.
- * @param props.children The icon.
- * @returns The button with its tooltip; the span keeps the tooltip on a disabled button.
+ * @param m - The circuit number.
+ * @returns The field vis-2 renders through `Editor`.
  */
-function ListButton({
-    label,
+const circuitLabelField = (m: number): RxWidgetInfoAttributesField => ({
+    name: circuitLabelKey(m),
+    type: 'text',
+    label: 'heating_kreis_bezeichnung',
+});
+
+/**
+ * The zone choice of one circuit.
+ *
+ * @param props - The choice.
+ * @param props.m - The circuit number.
+ * @param props.zone - Its stored zone reference.
+ * @param props.zones - The zone names, in entry order.
+ * @param props.disabled - The edit is locked.
+ * @param props.onChange - Writes the patch.
+ * @returns A compact select.
+ */
+function ZoneSelect({
+    m,
+    zone,
+    zones,
     disabled,
-    onClick,
-    children,
+    onChange,
 }: {
-    label: string;
+    m: number;
+    zone: number | undefined;
+    zones: readonly string[];
     disabled: boolean;
-    onClick: () => void;
-    children: React.ReactNode;
+    onChange: (patch: WidgetData) => void;
 }): React.JSX.Element {
+    // A reference beyond the zones reads as „nicht belegt“, as the widget reads it.
+    const value = zone !== undefined && Number.isInteger(zone) && zone >= 1 && zone <= zones.length ? zone : '';
     return (
-        <Tooltip
-            title={label}
-            describeChild
-            slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+        <Select<number | ''>
+            variant="standard"
+            size="small"
+            displayEmpty
+            fullWidth
+            disabled={disabled}
+            value={value}
+            onChange={event => {
+                const next = event.target.value;
+                onChange(circuitZonePatch(m, next === '' ? undefined : Number(next)));
+            }}
+            slotProps={{ input: { 'aria-label': translate('heating_kreis_zone', String(m)) } }}
+            sx={{ fontSize: 'inherit', minWidth: 0 }}
         >
-            <Box
-                component="span"
-                sx={{ display: 'inline-flex' }}
+            <MenuItem
+                value=""
+                dense
             >
-                <IconButton
-                    aria-label={label}
-                    size="small"
-                    sx={GROUP_BUTTON_SIZE}
-                    disabled={disabled}
-                    onClick={onClick}
+                {translate('heating_nicht_belegt')}
+            </MenuItem>
+            {zones.map((name, i) => (
+                <MenuItem
+                    key={i + 1}
+                    value={i + 1}
+                    dense
                 >
-                    {children}
-                </IconButton>
-            </Box>
-        </Tooltip>
+                    {name}
+                </MenuItem>
+            ))}
+        </Select>
     );
 }
-
-/** The valve list of one widget as a comparable text: count and ids. */
-const valveListSignature = (data: WidgetData): string => {
-    const count = valveCountOf(data);
-    return JSON.stringify(Array.from({ length: count }, (_, i) => data[valveKeys(i + 1).field] ?? ''));
-};
 
 /**
  * Renders the valve list.
@@ -111,50 +177,220 @@ const valveListSignature = (data: WidgetData): string => {
  * @param fieldProps.data The data vis-2 hands the field.
  * @param fieldProps.onDataChange Writes a patch into every selected widget.
  * @param fieldProps.props The vis-2 editor context.
+ * @param fieldProps.zone The entry number whose valves the list shows; none lists every valve.
+ * @param fieldProps.locked Locks every edit.
+ * @param fieldProps.circuits The circuit list of the Fußbodenheizung.
  * @returns The valve rows and the add button.
  */
-function ValveList({ data, onDataChange, props }: ValveListProps): React.JSX.Element {
+function ValveList({
+    data,
+    onDataChange,
+    props,
+    zone,
+    locked = false,
+    circuits = false,
+}: ValveListProps): React.JSX.Element {
     const widgets = readSelectedWidgetDatas(data, props);
     const first = widgets[0];
     const count = valveCountOf(first);
-    const differs = new Set(widgets.map(valveListSignature)).size > 1;
+    const differs = new Set(widgets.map(circuits ? circuitListSignature : valveListSignature)).size > 1;
     const Editor = vis2EditorOf(props);
-    const fields = Array.from({ length: count }, (_, i) => valveIdField(i + 1));
+    const shown = Array.from({ length: count }, (_, i) => i + 1).filter(
+        m => zone === undefined || optionalNumber(first[valveKeys(m).zone]) === zone,
+    );
+    /** The circuit list's element: an edit hands the focus to it. */
+    const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
+    const [picking, setPicking] = useState(false);
+    /** A multi-pick is being computed: a second one waits for it. */
+    const pickRunning = useRef(false);
+    const zones = circuits ? zoneNamesOf(first) : [];
+    const editLocked = locked || differs;
     const removeLabel = translate('heating_ventil_entfernen');
+    const addLabel = translate('heating_ventil_hinzufuegen');
+    /** The valve list's element (without circuits): a remove hands the focus to a button in it. */
+    const valveListRef = useRef<HTMLDivElement>(null);
+    /** The place in the shown valves of the one just removed, until the focus has moved. */
+    const removedAt = useRef<number | undefined>(undefined);
+    // After a remove the focus goes to the following valve's remove, else the previous one's, else
+    // to the add — a removed button would drop it to `<body>`, where vis-2 deletes the widget on Delete.
+    useLayoutEffect(() => {
+        const list = valveListRef.current;
+        const index = removedAt.current;
+        if (index === undefined || !list) {
+            return;
+        }
+        removedAt.current = undefined;
+        const buttons = [...list.querySelectorAll<HTMLButtonElement>('button')];
+        const removes = buttons.filter(button => button.getAttribute('aria-label') === removeLabel);
+        const add = buttons.find(button => button.getAttribute('aria-label') === addLabel);
+        (removes[Math.min(index, removes.length - 1)] ?? add)?.focus();
+    });
 
-    return (
-        <Box data-valve-list>
-            {fields.map((field, i) => (
-                <Box
-                    key={field.name}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+    /** The patch of a circuit-list edit; none while locked or refused. */
+    const circuitPatch = (edit: NumberedListEdit): WidgetData | null =>
+        editLocked ? null : numberedListPatch(CIRCUIT_LIST, first, edit);
+    /** Writes a patch; the focus goes to the list, as a button the edit removes would drop it to `<body>`. */
+    const write = (patch: WidgetData | null): void => {
+        if (patch) {
+            onDataChange(patch);
+            listElement?.focus();
+        }
+    };
+    const pick = async (ids: string[]): Promise<void> => {
+        if (pickRunning.current) {
+            return;
+        }
+        pickRunning.current = true;
+        try {
+            write((await pickedCircuitsAsync(props.context.socket, first, ids))?.patch ?? null);
+        } finally {
+            pickRunning.current = false;
+        }
+    };
+
+    const rows = shown.map(m => (
+        <Box
+            key={valveKeys(m).field}
+            data-circuit={circuits ? m : undefined}
+            sx={circuits ? { py: 0.25, borderBottom: 1, borderColor: 'divider' } : undefined}
+        >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {circuits && (
+                    <Box
+                        component="span"
+                        data-circuit-number=""
+                        sx={{ minWidth: 20, textAlign: 'right', color: 'text.secondary' }}
+                    >
+                        {m}
+                    </Box>
+                )}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                    {Editor && (
+                        <EditorSlot
+                            Editor={Editor}
+                            field={valveIdField(m)}
+                            disabled={locked || (circuits && differs) || undefined}
+                        />
+                    )}
+                </Box>
+                {circuits && (
+                    <>
+                        <ListButton
+                            label={translate('heating_kreis_hoch', String(m))}
+                            disabled={!circuitPatch({ kind: 'move', entry: m, to: m - 1 })}
+                            onClick={() => write(circuitPatch({ kind: 'move', entry: m, to: m - 1 }))}
+                        >
+                            <MoveUpIcon />
+                        </ListButton>
+                        <ListButton
+                            label={translate('heating_kreis_runter', String(m))}
+                            disabled={!circuitPatch({ kind: 'move', entry: m, to: m + 1 })}
+                            onClick={() => write(circuitPatch({ kind: 'move', entry: m, to: m + 1 }))}
+                        >
+                            <MoveDownIcon />
+                        </ListButton>
+                    </>
+                )}
+                <ListButton
+                    label={circuits ? translate('heating_kreis_entfernen', String(m)) : removeLabel}
+                    disabled={editLocked}
+                    onClick={() => {
+                        if (circuits) {
+                            write(circuitPatch({ kind: 'remove', entry: m }));
+                        } else {
+                            removedAt.current = shown.indexOf(m);
+                            onDataChange(removeValvePatch(first, m));
+                        }
+                    }}
                 >
+                    <DeleteIcon />
+                </ListButton>
+            </Box>
+            {circuits && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 3 }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                         {Editor && (
                             <EditorSlot
                                 Editor={Editor}
-                                field={field}
+                                field={circuitLabelField(m)}
+                                disabled={differs || undefined}
                             />
                         )}
                     </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <ZoneSelect
+                            m={m}
+                            zone={optionalNumber(first[valveKeys(m).zone])}
+                            zones={zones}
+                            disabled={differs}
+                            onChange={onDataChange}
+                        />
+                    </Box>
+                </Box>
+            )}
+        </Box>
+    ));
+
+    if (!circuits) {
+        return (
+            <Box
+                data-valve-list
+                ref={valveListRef}
+            >
+                {rows}
+                <ListButton
+                    label={addLabel}
+                    disabled={editLocked || count >= VALVE_LIST.max}
+                    onClick={() => onDataChange(addValvePatch(first, zone))}
+                >
+                    <AddIcon />
+                </ListButton>
+                {differs && <InfoBox text={translate('heating_ventile_verschieden')} />}
+            </Box>
+        );
+    }
+
+    const canAdd = !!circuitPatch({ kind: 'add' });
+    return (
+        <StateEditorSurface props={props}>
+            <Box
+                data-circuit-list
+                ref={setListElement}
+                tabIndex={-1}
+                aria-label={translate('heating_heizkreise_feld')}
+                sx={{ outline: 'none', '& [data-circuit]': { minHeight: STATE_EDITOR_ROW_HEIGHT } }}
+            >
+                {rows}
+                <Box sx={{ display: 'flex' }}>
                     <ListButton
-                        label={removeLabel}
-                        disabled={differs}
-                        onClick={() => onDataChange(removeValvePatch(first, i + 1))}
+                        label={translate('heating_kreis_hinzufuegen')}
+                        disabled={!canAdd}
+                        onClick={() => write(circuitPatch({ kind: 'add' }))}
                     >
-                        <DeleteIcon />
+                        <AddIcon />
+                    </ListButton>
+                    {/* The multi-pick sits beside the add: both make new circuits. */}
+                    <ListButton
+                        label={translate('heating_kreise_mehrfach')}
+                        disabled={!canAdd}
+                        onClick={() => setPicking(true)}
+                    >
+                        <MultiPickIcon />
                     </ListButton>
                 </Box>
-            ))}
-            <ListButton
-                label={translate('heating_ventil_hinzufuegen')}
-                disabled={differs || count >= VALVE_LIST.max}
-                onClick={() => onDataChange(addValvePatch(first))}
-            >
-                <AddIcon />
-            </ListButton>
-            {differs && <InfoBox text={translate('heating_ventile_verschieden')} />}
-        </Box>
+                {picking && (
+                    <MultiIdDialog
+                        socket={props.context.socket}
+                        theme={props.context.theme}
+                        types={VALVE_LIST.valueTypes}
+                        title={translate('heating_kreise_mehrfach_titel')}
+                        onPick={ids => void pick(ids)}
+                        onClose={() => setPicking(false)}
+                    />
+                )}
+                {differs && <InfoBox text={translate('heating_kreise_verschieden')} />}
+            </Box>
+        </StateEditorSurface>
     );
 }
 

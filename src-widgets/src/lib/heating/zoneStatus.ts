@@ -1,9 +1,12 @@
 /**
- * The Raumthermostat's status: the chip of its Kartenkopf, its hint line and the status of its tile
- * (stage-1 spec „Status-Chip“, „Hinweiszeile“; ADR-0120, ADR-0123, ADR-0124).
+ * The status rule of a Heizzone: the chip of its Kartenkopf, its hint line and the status of its
+ * tile (stage-1 spec „Status-Chip“, „Hinweiszeile“; ADR-0120, ADR-0123, ADR-0124).
  *
- * @module HeatingThermostatCollectionWidget/thermostatStatus
+ * @module lib/heating/zoneStatus
  * @remarks
+ * One rule for every heating type that shows a Heizzone — the Raumthermostat and each list entry
+ * of a house type, told apart only by the entry number the Heizzonen-Lesung is bound to.
+ *
  * Everything reads reported values through the Heizzonen-Lesung (`lib/heating/zoneReading`) and its
  * stored Wertezuordnung (guard rail „Gemeldet statt behauptet“): a Bedeutung that is unbound, has no
  * value, has not reported yet or reports a value without a mapping says nothing.
@@ -20,8 +23,15 @@
  * Meldung is the hint line's. Chip and hint line keep their own precedence lists, as the spec states
  * them: they share most steps but not all (no battery in the chip, no valve in the hint line).
  *
+ * Short line (Kurzzeile) of a list entry (ADR-0123 Nachtrag 2026-11-28): the hint line in short
+ * form, by the same precedence and with the same Meldung — the battery's text shortened — whose quiet
+ * case is „Betriebsart · Ventil x %“ instead of the operating mode's text: the operating mode's
+ * display text (or „–“ while bound and not reported), the valve mean (or „–“ while none has reported
+ * a number), each left out while unbound. A house type has no widget-level hint line; its entries
+ * show this one.
+ *
  * - **Aus** is active when the operating mode reads `aus`, or — where Aus writes the set-point's
- *   real minimum (`thermostatActions`' `thermostatOff`) — when the reported set-point equals that minimum.
+ *   real minimum (`zoneOff`) — when the reported set-point equals that minimum.
  * - **Boost läuft** (ADR-0120 and its Nachtrag): Boost reported and mapped → its value; else the
  *   remaining time > 0; else the operating mode reads `boost`. The remaining time counts on locally
  *   from its last report (`ts`), in the mapping's unit, or towards the end time of its time format.
@@ -29,40 +39,42 @@
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
  *   „no period“.
  */
-import { formatDuration, formatReading, formatSince, formatUntil } from '../lib/heating/readingFormat';
-import { parseTimePoint } from '../lib/heating/timePoint';
-import { translate } from '../lib/translate';
-import { thermostatOff } from './thermostatActions';
-import type { TileStatus } from '../lib/heating/SizeStages';
-import type { NeutralKey } from '../lib/heating/meaningCatalog';
-import type { HeatingTone } from '../lib/heating/tones';
-import type { ZoneReading } from '../lib/heating/zoneReading';
+import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
+import { parseTimePoint } from './timePoint';
+import { translate } from '../translate';
+import { zoneOff } from './zoneOff';
+import type { TileStatus } from './SizeStages';
+import type { NeutralKey } from './meaningCatalog';
+import type { HeatingTone } from './tones';
+import type { ZoneReading } from './zoneReading';
 
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
 
 /** A Meldung: what tones the hint line and the tile's sign (ADR-0124 Nr. 2). */
-export type ThermostatMessage = Extract<HeatingTone, 'störung' | 'hinweis'>;
+export type ZoneMessage = Extract<HeatingTone, 'störung' | 'hinweis'>;
 
 /** The chip of the Kartenkopf. */
-export interface ThermostatChip {
+export interface ZoneChip {
     readonly text: string;
     readonly tone: HeatingTone;
 }
 
 /** The hint line. */
-export interface ThermostatHint {
+export interface ZoneHint {
     readonly text: string;
     /** The Meldung it reports; none for a quiet line. */
-    readonly message?: ThermostatMessage;
+    readonly message?: ZoneMessage;
 }
 
-/** The status of one Raumthermostat. */
-export interface ThermostatStatus {
+/** The status of one Heizzone. */
+export interface ZoneStatus {
     /** The chip; none when nothing is known to show. */
-    readonly chip?: ThermostatChip;
+    readonly chip?: ZoneChip;
     /** The hint line; none when there is nothing to say. */
-    readonly hint?: ThermostatHint;
+    readonly hint?: ZoneHint;
+    /** The short line of a list entry; none when there is nothing to say. */
+    readonly line?: ZoneHint;
     /** The device is not reachable: drawn dimmed, still operable. */
     readonly unreachable: boolean;
     /** The device is off — the rule of the chip „Aus“, also lighting the pill Aus. */
@@ -80,7 +92,7 @@ export interface ThermostatStatus {
 }
 
 /** When the status is read. */
-export interface ThermostatStatusContext {
+export interface ZoneStatusContext {
     /** The current time (ms). */
     readonly now: number;
     /** The host language. */
@@ -152,14 +164,14 @@ const dotTone = (tone: HeatingTone | undefined): TileStatus['tone'] =>
     tone === 'heizt' || tone === 'kühl' ? tone : 'neutral';
 
 /**
- * Reads the status of a Raumthermostat.
+ * Reads the status of a Heizzone.
  *
  * @param zone - The Heizzonen-Lesung of the zone.
  * @param context - The current time and the host language.
  * @returns Chip, hint line, whether the device is unreachable, the tile's status and whether a
  *   remaining time counts.
  */
-export function thermostatStatus(zone: ZoneReading, context: ThermostatStatusContext): ThermostatStatus {
+export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneStatus {
     const { now, lang } = context;
     const reachability = zone.meaning('erreichbarkeit');
     const unreachable = reachability.neutral === 'unerreichbar';
@@ -170,7 +182,7 @@ export function thermostatStatus(zone: ZoneReading, context: ThermostatStatusCon
 
     const modeReading = zone.meaning('betriebsart');
     const mode = modeReading.neutral;
-    const off = thermostatOff(zone);
+    const off = zoneOff(zone);
     const isOff = mode === 'aus' || (off?.kind === 'minimum' && setpoint !== undefined && setpoint === off.value);
     const boost = boostOf(zone, now, mode);
     const holiday = holidayOf(zone, now, mode);
@@ -180,7 +192,7 @@ export function thermostatStatus(zone: ZoneReading, context: ThermostatStatusCon
     const modeText = modeReading.kind === 'reported' ? modeReading.text : undefined;
     const remaining = boost?.remaining === undefined ? undefined : formatDuration(boost.remaining);
 
-    let chip: ThermostatChip | undefined;
+    let chip: ZoneChip | undefined;
     if (unreachable) {
         chip = { text: translate('heating_status_unerreichbar'), tone: 'störung' };
     } else if (windowOpen) {
@@ -203,7 +215,7 @@ export function thermostatStatus(zone: ZoneReading, context: ThermostatStatusCon
         chip = { text: modeText, tone: 'neutral' };
     }
 
-    let hint: ThermostatHint | undefined;
+    let hint: ZoneHint | undefined;
     if (unreachable) {
         const since = reachability.kind === 'reported' ? reachability.lc : undefined;
         hint = {
@@ -242,6 +254,23 @@ export function thermostatStatus(zone: ZoneReading, context: ThermostatStatusCon
         hint = { text: translate(MODE_HINTS[mode]) };
     }
 
+    // The short line: the hint line's steps, the battery shortened, the quiet case the operating
+    // mode and the valve.
+    let line: ZoneHint | undefined;
+    if (hint?.message === 'hinweis') {
+        line = { text: translate('heating_kurz_batterie_schwach'), message: 'hinweis' };
+    } else if (unreachable || windowOpen || isOff || boost || holiday) {
+        line = hint;
+    } else {
+        const modePart = modeReading.kind === 'unbound' ? undefined : (modeText ?? NO_VALUE);
+        const valvePart =
+            valve === undefined
+                ? undefined
+                : translate('heating_kurz_ventil', valve === null ? NO_VALUE : formatReading(valve, 'percent', lang));
+        const parts = [modePart, valvePart].filter((part): part is string => part !== undefined);
+        line = parts.length ? { text: parts.join(' · ') } : undefined;
+    }
+
     // The Meldung is the hint line's: only Störung and Hinweis carry one, and they lead its precedence.
     const message = hint?.message;
     const label = [chip?.text, message === 'hinweis' ? hint?.text : undefined].filter(Boolean).join(', ');
@@ -249,6 +278,7 @@ export function thermostatStatus(zone: ZoneReading, context: ThermostatStatusCon
     return {
         chip,
         hint,
+        ...(line ? { line } : {}),
         unreachable,
         off: isOff,
         ...(mode ? { mode } : {}),

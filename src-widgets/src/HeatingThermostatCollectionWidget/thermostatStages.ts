@@ -39,7 +39,7 @@
  */
 
 import {
-    KARTENKOPF_DESIGN,
+    KARTENKOPF_DAMPED_TEXTS,
     kartenkopfSizes,
     PILL_DESIGN,
     pillSizes,
@@ -48,13 +48,7 @@ import {
 } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
-
-/** A least box in px (both sizes reached). */
-interface LeastBox {
-    readonly width: number;
-    readonly height: number;
-}
+import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /**
  * The drawn sizes the set-point's fit counts with (measured in the browser at the design's 48 px):
@@ -294,9 +288,6 @@ const segmentRows = (shown: ThermostatShown): number => Number(shown.modes) + Nu
  */
 const QUER_COLUMN = 140;
 
-/** The damped texts of the Kartenkopf at the design. */
-const HEAD_TEXTS = [KARTENKOPF_DESIGN.name, KARTENKOPF_DESIGN.second, KARTENKOPF_DESIGN.chipFont];
-
 /**
  * The least Maßstab of Einfach (ADR-0122 Nachtrag Nr. 2): ± keep 40 px and the texts it shows 11 px —
  * the actual temperature (the theme's text at the Maßstab), the Kartenkopf and a Meldung's hint line
@@ -313,7 +304,7 @@ function einfachLeast(shape: ThermostatShape, segment = false): number {
     return leastScale({
         controls: [THERMOSTAT_DESIGN.step.stage],
         texts: [...(shown.actual && !message ? [measures.text] : []), ...(segment ? [PILL_DESIGN.font] : [])],
-        damped: [...HEAD_TEXTS, ...(message ? [THERMOSTAT_DESIGN.hint.line.font] : [])],
+        damped: [...KARTENKOPF_DAMPED_TEXTS, ...(message ? [THERMOSTAT_DESIGN.hint.line.font] : [])],
     });
 }
 
@@ -326,7 +317,7 @@ function einfachLeast(shape: ThermostatShape, segment = false): number {
  * @param measures - The theme's measures.
  * @returns Its width and height in px.
  */
-function setpointRow(scale: number, writable: boolean, measures: ThemeMeasures): LeastBox {
+function setpointRow(scale: number, writable: boolean, measures: ThemeMeasures): MeasuredBox {
     const fit = SETPOINT_FIT;
     const font = measures.h3 * scale;
     const step = writable ? THERMOSTAT_DESIGN.step.stage * scale : 0;
@@ -348,7 +339,7 @@ function setpointRow(scale: number, writable: boolean, measures: ThemeMeasures):
  * @param shape - What the plan reads beyond the box.
  * @returns The box Quer needs in px.
  */
-function querNeed(scale: number, writable: boolean, segment: boolean, shape: ThermostatShape): LeastBox {
+function querNeed(scale: number, writable: boolean, segment: boolean, shape: ThermostatShape): MeasuredBox {
     const { measures } = shape;
     const sizes = thermostatSizes(scale, 'stage', measures);
     const head = headScale(scale);
@@ -375,7 +366,7 @@ function querNeed(scale: number, writable: boolean, segment: boolean, shape: The
  * @param shape - What the plan reads beyond the box.
  * @returns The box Kompakt needs in px.
  */
-function kompaktNeed(scale: number, writable: boolean, shape: ThermostatShape): LeastBox {
+function kompaktNeed(scale: number, writable: boolean, shape: ThermostatShape): MeasuredBox {
     const { measures } = shape;
     const sizes = thermostatSizes(scale, 'stage', measures);
     const head = Math.max(sizes.head.nameLine, sizes.head.chipHeight);
@@ -383,17 +374,6 @@ function kompaktNeed(scale: number, writable: boolean, shape: ThermostatShape): 
     const region = sizes.gaps.region * measures.spacing;
     return { width: row.width, height: head + region + row.height + region + lineBelow(sizes, shape) };
 }
-
-/**
- * Whether a box holds a need.
- *
- * @param box - The measured box.
- * @returns The test of a need against the box.
- */
-const holds =
-    (box: MeasuredBox) =>
-    (need: LeastBox): boolean =>
-        need.width <= box.width && need.height <= box.height;
 
 /** Einfach's arrangement in a box and the Maßstab it draws at. */
 type EinfachChoice =
@@ -414,7 +394,7 @@ type EinfachChoice =
  * @returns The arrangement, the segment in Quer and the Maßstab.
  */
 function thermostatEinfachChoice(box: MeasuredBox, writable: boolean, shape: ThermostatShape): EinfachChoice {
-    const fits = holds(box);
+    const fits = boxHolds(box);
     // Whether a part holds is asked at its exact least Maßstab; the found Maßstab is rounded down.
     const modesLeast = einfachLeast(shape, true);
     if (segmentRows(shape.shown) > 0 && fits(querNeed(modesLeast, writable, true, shape))) {
@@ -439,7 +419,7 @@ function thermostatEinfachChoice(box: MeasuredBox, writable: boolean, shape: The
  * @returns `true` while one of them fits.
  */
 function thermostatEinfachHolds(box: MeasuredBox, shape: ThermostatShape): boolean {
-    const fits = holds(box);
+    const fits = boxHolds(box);
     const least = einfachLeast(shape);
     return fits(querNeed(least, true, false, shape)) || fits(kompaktNeed(least, true, shape));
 }
@@ -571,7 +551,7 @@ function vollLeast(arrangement: VollArrangement, shape: ThermostatShape): number
             ...(pills ? [PILL_DESIGN.font] : []),
             ...(readings ? [design.readings.value, design.readings.label] : []),
         ],
-        damped: [...HEAD_TEXTS, ...(hint ? [design.hint.line.font] : [])],
+        damped: [...KARTENKOPF_DAMPED_TEXTS, ...(hint ? [design.hint.line.font] : [])],
     });
 }
 
@@ -629,9 +609,9 @@ function partHeights(
 }
 
 /** What an arrangement of Voll needs at a Maßstab: its box, and the room it leaves the dial. */
-interface VollNeed extends LeastBox {
+interface VollNeed extends MeasuredBox {
     /** The room for the dial: the box less every other part. */
-    readonly dialRoom: (box: MeasuredBox) => LeastBox;
+    readonly dialRoom: (box: MeasuredBox) => MeasuredBox;
 }
 
 /**
@@ -691,7 +671,7 @@ function vollNeed(arrangement: VollArrangement, scale: number, shape: Thermostat
  * @returns `true` when the need fits.
  */
 function vollFits(arrangement: VollArrangement, box: MeasuredBox, scale: number, shape: ThermostatShape): boolean {
-    return holds(box)(vollNeed(arrangement, scale, shape));
+    return boxHolds(box)(vollNeed(arrangement, scale, shape));
 }
 
 /**
@@ -714,7 +694,7 @@ function vollScale(arrangement: VollArrangement, box: MeasuredBox, shape: Thermo
  * @param input - What the plan reads beyond the box; the standard where left out.
  * @returns The least box.
  */
-export function vollLeastBox(arrangement: VollArrangement, input: ThermostatShapeInput = {}): LeastBox {
+export function vollLeastBox(arrangement: VollArrangement, input: ThermostatShapeInput = {}): MeasuredBox {
     const shape = shapeOf(input);
     const need = vollNeed(arrangement, vollLeast(arrangement, shape), shape);
     return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
@@ -856,7 +836,7 @@ const tileHeadScale = (scale: number): number => headScale(Math.max(1, scale));
  * @param shape - What the plan reads beyond the box.
  * @returns The room in px.
  */
-function tileRoom(scale: number, area: TileArea, parts: ThermostatTileParts, shape: ThermostatShape): LeastBox {
+function tileRoom(scale: number, area: TileArea, parts: ThermostatTileParts, shape: ThermostatShape): MeasuredBox {
     const step = THERMOSTAT_DESIGN.step.tile * scale;
     const footer = parts.footer ? area.rowGap + lineBelow(thermostatSizes(scale, 'tile', shape.measures), shape) : 0;
     return {

@@ -9,7 +9,8 @@
  * InfoBox (`lib/heating/prefillNoticeField`) reads them for the widget whose main field holds that
  * id, and only while the Bedeutung is still empty. Keyed by the picked id, not by the widget: vis-2
  * hands a field's `onChange` no widget id (`Attributes/Widget/WidgetField.tsx` `applyValue`). The
- * next pick of the same id replaces the record; nothing survives a reload of the editor.
+ * next pick of the same id replaces the record; nothing survives a reload of the editor. A list
+ * editor that renumbers its entries renumbers their records alike ({@link renumberOpenCandidates}).
  */
 import type { MeaningField } from './meaningCatalog';
 
@@ -52,6 +53,38 @@ export function openCandidatesOf(mainField: string, mainId: unknown): OpenCandid
 }
 
 /**
+ * Renumbers the records of a numbered main field after an edit of its list: the records of entry
+ * `old` go to every new position that holds `old` (a clone's copy gets its original's), a removed
+ * entry's records are dropped.
+ *
+ * @param fieldOf - The main field's stored key of entry n (`soll3`).
+ * @param order - Per new position the old entry it holds (`numberedListOrderAfter`).
+ * @param count - The number of entries before the edit.
+ */
+export function renumberOpenCandidates(
+    fieldOf: (entry: number) => string,
+    order: readonly (number | undefined)[],
+    count: number,
+): void {
+    const byEntry = new Map<number, [string, OpenCandidates][]>();
+    for (let entry = 1; entry <= count; entry++) {
+        const prefix = keyOf(fieldOf(entry), '');
+        const own = [...records].filter(([key]) => key.startsWith(prefix));
+        own.forEach(([key]) => records.delete(key));
+        byEntry.set(
+            entry,
+            own.map(([key, open]) => [key.slice(prefix.length), open]),
+        );
+    }
+    order.forEach((old, index) => {
+        for (const [mainId, open] of old === undefined ? [] : (byEntry.get(old) ?? [])) {
+            records.set(keyOf(fieldOf(index + 1), mainId), open);
+        }
+    });
+    listeners.forEach(listener => listener());
+}
+
+/**
  * Subscribes to new records (`useSyncExternalStore`).
  *
  * @param listener - Called after every record.
@@ -63,3 +96,6 @@ export function subscribeOpenCandidates(listener: () => void): () => void {
         listeners.delete(listener);
     };
 }
+
+/** Forgets every record — for tests (the editor keeps them until the page reloads). */
+export const resetOpenCandidates = (): void => records.clear();
