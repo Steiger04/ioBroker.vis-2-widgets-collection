@@ -53,7 +53,7 @@ class GaugeCollectionWidget extends Generic<WidgetRegistry['tplGaugeCollectionWi
             ],
             visDefaultStyle: {
                 width: '100%',
-                height: '100px',
+                height: '150px',
                 position: 'relative',
             },
             visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-gauge.png',
