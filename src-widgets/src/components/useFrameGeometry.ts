@@ -1,8 +1,8 @@
 /**
- * The frame's Eckeneinzug (ADR-0125): measures CollectionBase's surfaces and lines and feeds the
- * Rahmen-Geometrie.
+ * The frame's Rahmen-Geometrie (ADR-0125): measures CollectionBase's surfaces and lines and feeds
+ * the pure decision.
  *
- * @module components/useFrameCornerInset
+ * @module components/useFrameGeometry
  * @remarks
  * The decision itself — square surfaces, the contents' inset, the lines' places, the corner icon's
  * inset — is the pure {@link module:components/frameGeometry}. This hook only measures the sizes the
@@ -25,7 +25,7 @@ import frameGeometry, {
 } from './frameGeometry';
 
 /** What the hook reads from the frame. */
-export interface FrameCornerInsetInput {
+export interface UseFrameGeometryInput {
     /** The Rahmenfläche (`BASE-PAPER-0`), `null` until it mounts. */
     frame: HTMLElement | null;
     /** The slot the Inhaltsfläche fills (`BASE-BOX-1`), `null` until it mounts. */
@@ -59,7 +59,7 @@ function sizeOf(width: number | undefined, height: number | undefined): Size | u
  * @param input - The frame's elements, paint, own spacing, settings and lines.
  * @returns The Rahmen-Geometrie's output, referentially stable while its inputs keep their values.
  */
-export default function useFrameCornerInset(input: FrameCornerInsetInput): FrameGeometry {
+export default function useFrameGeometry(input: UseFrameGeometryInput): FrameGeometry {
     const { framePaint, contentPaint, ownPadding, settings, headerShown, footerShown } = input;
     const theme = useTheme();
     const geometry = cornerGeometryOf(theme);

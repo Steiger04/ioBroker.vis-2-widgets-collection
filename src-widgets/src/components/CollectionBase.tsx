@@ -21,7 +21,7 @@
  * the Content-Box is the area inside it; header and footer and the corner icon move in by it. What
  * each surface paints is stated once here; what is square and how far everything keeps away is the
  * Rahmen-Geometrie's ({@link module:components/frameGeometry}, fed by
- * {@link module:components/useFrameCornerInset}), and both surfaces draw paint and squareness from
+ * {@link module:components/useFrameGeometry}), and both surfaces draw paint and squareness from
  * its one output. Without Theme-Ecken nothing changes.
  */
 
@@ -44,7 +44,7 @@ import { cleanSx } from '../lib/helper/sxUtils';
 import { insetPadding } from '../lib/theme/cornerInset';
 import { isPlainObject } from '../lib/theme/themeUtils';
 import type { LinePlace, SurfacePaint } from './frameGeometry';
-import useFrameCornerInset from './useFrameCornerInset';
+import useFrameGeometry from './useFrameGeometry';
 
 /**
  * Props for {@link module:components/CollectionBase.default}.
@@ -218,7 +218,7 @@ function CollectionBase({
         header: headerPlace,
         footer: footerPlace,
         iconInset,
-    } = useFrameCornerInset({
+    } = useFrameGeometry({
         frame: framePaper,
         slot: containerRef,
         header: headerLine,

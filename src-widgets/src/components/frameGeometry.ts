@@ -7,7 +7,7 @@
  * CollectionBase draws two surfaces — the Rahmenfläche (`BASE-PAPER-0`) and the Inhaltsfläche
  * (`BASE-PAPER-1`) — with the Rahmen-Kopfzeile and -Fußzeile on the first and the corner icon in
  * the top-right corner. From the sizes the browser draws them at (measured by
- * {@link module:components/useFrameCornerInset}), what each surface paints, the frame settings and
+ * {@link module:components/useFrameGeometry}), what each surface paints, the frame settings and
  * the contents' own spacing, this module decides with the rule in
  * {@link module:lib/theme/cornerInset}:
  * - which surface is square: the widget's own `squaredCorner`, the Inhaltsfläche without padding,
