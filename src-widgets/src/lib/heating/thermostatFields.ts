@@ -6,7 +6,8 @@
  * @remarks
  * The binding comes from the binding building block (`lib/heating/bindingFields`,
  * `lib/heating/valveListFields`), unnumbered: a Raumthermostat binds one room. The widget values are
- * stored in user projects from the first release on:
+ * stored in user projects from the first release on; `komfort`, `absenk` and `inhaltsabstand` are
+ * the family's (`lib/heating/heatingValueFields`):
  * - `komfort` / `absenk` — the comfort and setback temperatures the pills write into `soll`;
  * - `ansicht` — the upper bound of the size stages (ADR-0122): `voll` allows every stage, `einfach`
  *   stops at Einfach;
@@ -14,7 +15,7 @@
  *   Nachtrag 2026-11-27, `lib/heating/contentInset`).
  */
 import { heatingBindingFields } from './bindingFields';
-import { CONTENT_INSET } from './contentInset';
+import { heatingContentInsetField, heatingTemperatureFields } from './heatingValueFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { heatingValveListFields } from './valveListFields';
 
@@ -49,23 +50,7 @@ export function thermostatBindingFields(): RxWidgetInfoAttributesField[] {
  */
 export function thermostatValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
-        {
-            name: 'komfort',
-            type: 'number',
-            label: 'heating_komfort',
-            default: 21,
-            step: 0.5,
-            // An emptied temperature writes the default, not 0 °C.
-            emptiedReadsUnset: true,
-        },
-        {
-            name: 'absenk',
-            type: 'number',
-            label: 'heating_absenk',
-            default: 17,
-            step: 0.5,
-            emptiedReadsUnset: true,
-        },
+        ...heatingTemperatureFields(),
         {
             name: 'ansicht',
             type: 'select',
@@ -74,15 +59,6 @@ export function thermostatValueFields(): (RxWidgetInfoAttributesField | Extended
             default: 'voll' satisfies ThermostatView,
             emptiedReadsUnset: true,
         },
-        {
-            name: 'inhaltsabstand',
-            type: 'slider',
-            label: 'heating_inhaltsabstand',
-            min: CONTENT_INSET.min,
-            max: CONTENT_INSET.max,
-            step: CONTENT_INSET.step,
-            default: CONTENT_INSET.standard,
-            emptiedReadsUnset: true,
-        },
+        heatingContentInsetField(),
     ];
 }
