@@ -72,13 +72,17 @@ export const FLOOR_HEATING_DESIGN = {
     barLabelLine: 16,
     /** Between value, track and label. */
     barTextGapUnits: 0.5,
-    /** A zone button: height, name font, actual font, inner padding, corner radius (the pills' rule). */
+    /**
+     * A zone button: height, name font, actual font, inner padding, corner radius (the pills' rule),
+     * the triangle's width and height.
+     */
     zoneHeight: PILL_DESIGN.height,
     zoneName: 13.5,
     zoneActual: 13,
     zonePadUnits: 1.5,
     zoneRadius: PILL_DESIGN.radius,
     zoneSign: 9,
+    zoneSignHeight: 9 * 0.9,
     /** Between two zone buttons, and between name, actual and triangle in a button. */
     zoneGapUnits: 1,
     zoneInnerGapUnits: 0.75,
@@ -98,12 +102,13 @@ export const FLOOR_HEATING_DESIGN = {
     step: 44,
     stepIcon: 22,
     stepGapUnits: 1,
-    /** Einfach: a zone row's height, its name and value fonts, the bar's height, the triangle. */
+    /** Einfach: a zone row's height, its name and value fonts, the bar's height, the triangle's width and height. */
     rowHeight: 36,
     rowName: 14,
     rowValue: 14.5,
     rowTrack: 8,
     rowSign: 9,
+    rowSignHeight: 9 * 0.9,
     /** Einfach: between the row's parts, its inner padding at the sides, its corners. */
     rowGapUnits: 1.5,
     rowPadUnits: 1,

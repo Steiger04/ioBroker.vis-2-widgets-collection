@@ -98,7 +98,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
             {message ? (
                 <MessageSign
                     width={design.zoneSign}
-                    height={design.zoneSign * 0.9}
+                    height={design.zoneSignHeight}
                     color={messageSignColor(theme, message)}
                     data-heating-zone-sign=""
                 />

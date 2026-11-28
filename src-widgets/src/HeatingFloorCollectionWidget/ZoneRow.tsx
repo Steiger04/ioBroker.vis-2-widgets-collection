@@ -94,7 +94,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                 {message ? (
                     <MessageSign
                         width={design.rowSign}
-                        height={design.rowSign * 0.9}
+                        height={design.rowSignHeight}
                         color={messageSignColor(theme, message)}
                         data-heating-zone-row-sign=""
                     />
