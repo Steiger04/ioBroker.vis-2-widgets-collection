@@ -11,7 +11,8 @@
  * - **Multi-pick:** an own ID dialog with multi-select (`lib/heating/MultiIdDialog`, states of the
  *   main Bedeutung's value types); every picked id becomes a prefilled entry at the end, in natural
  *   id order, all in one patch (`lib/heating/pickedEntries`). The candidates a prefill left open are
- *   recorded per entry, so the entry's detail names them. Cancel writes nothing.
+ *   recorded per picked device, so the detail of every entry holding it names them. Cancel writes
+ *   nothing.
  * - **Selection:** a click or ↑/↓ on the focused list changes only the shared selection
  *   (`lib/heating/entrySelection`) — no `onDataChange`, so vis-2 does not recalculate; the detail
  *   fields below follow. Every edit hands the focus back to the list: vis-2 deletes the selected
@@ -37,17 +38,12 @@ import { InfoBox } from '../../components/controls';
 import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
 import { translate } from '../translate';
 import { entryName } from './entryName';
-import { MEANINGS, meaningKeys } from './meaningCatalog';
+import { MEANINGS } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
-import {
-    numberedListCountOf,
-    numberedListOrderAfter,
-    numberedListPatch,
-    numberedListSelectionAfter,
-} from './numberedList';
+import { numberedListPatch, numberedListSelectionAfter } from './numberedList';
 import { ListButton } from './panelParts';
 import { pickedEntriesAsync } from './pickedEntries';
-import { recordOpenCandidates, renumberOpenCandidates } from './prefillCandidates';
+import { recordOpenCandidates } from './prefillCandidates';
 import UnassignedValves from './UnassignedValves';
 import { useEntryList } from './useEntryList';
 
@@ -91,16 +87,9 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
         differs ? null : numberedListPatch(spec.list, first, edit);
     const run = (edit: NumberedListEdit): void => {
         const patch = patchOf(edit);
-        const order = numberedListOrderAfter(spec.list, first, edit);
-        if (!patch || !order) {
+        if (!patch) {
             return;
         }
-        // The prefill's candidates are keyed by the main field's number: they follow their entry.
-        renumberOpenCandidates(
-            entry => meaningKeys(spec.subset.main, entry).field,
-            order,
-            numberedListCountOf(spec.list, first),
-        );
         onDataChange(patch);
         select(numberedListSelectionAfter(spec.list, edit, patch));
         listRef.current?.focus();
@@ -117,8 +106,8 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
             if (!picked) {
                 return;
             }
-            for (const { mainField, mainId, open } of picked.candidates) {
-                recordOpenCandidates(mainField, mainId, open);
+            for (const { main, mainId, open } of picked.candidates) {
+                recordOpenCandidates(main, mainId, open);
             }
             onDataChange(picked.patch);
             select(picked.first);
