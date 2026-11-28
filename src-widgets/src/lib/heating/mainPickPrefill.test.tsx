@@ -49,7 +49,7 @@ import { mergeStateRowPatch } from '../stateRows';
 import { heatingBindingFields } from './bindingFields';
 import { mainPickPatchAsync } from './mainPickPrefill';
 import { headerKeys, meaningKeys, ROOM_THERMOSTAT } from './meaningCatalog';
-import { openCandidatesOf } from './prefillCandidates';
+import { openCandidatesOf, resetOpenCandidates } from './prefillCandidates';
 
 /** The absolute id of a test-device object. */
 const at = (relative: string): string => `${HEATING_TEST_PREFIX}${relative}`;
@@ -727,13 +727,15 @@ describe('the prefill as a computation: the patch of one main pick (ADR-0121 Nac
     });
 
     it('returns the candidates of an ambiguous Bedeutung beside the patch, and records nothing itself', async () => {
+        // The store is keyed by the device: forget the host-path picks of the same device above.
+        resetOpenCandidates();
         const { patch, open } = await patchOf(AMBIGUOUS_SOLL, {}, 7);
 
         expect(patch.fenster7).toBeUndefined();
         expect(open?.fenster).toEqual(
             expect.arrayContaining(AMBIGUOUS_DEVICE.unresolved.candidates.map(candidate => at(candidate))),
         );
-        expect(openCandidatesOf('soll7', AMBIGUOUS_SOLL)).toBeUndefined();
+        expect(openCandidatesOf({ soll7: AMBIGUOUS_SOLL }, 'soll', 7)).toBeUndefined();
     });
 
     it('returns no candidates when no device was read (emptied or unusable pick)', async () => {

@@ -10,13 +10,12 @@
  * pick (`mainPickPatchAsync`) for that entry number. An entry's prefill writes only that entry's
  * keys, so the patches merge into one, the counter included; the existing entries and the valves
  * stay untouched. The candidates a prefill left open are returned, not recorded: the caller records
- * them per entry once it writes the patch.
+ * them per picked device once it writes the patch.
  */
 import { mainPickPatchAsync } from './mainPickPrefill';
-import { meaningKeys } from './meaningCatalog';
 import { numberedListAppend, numberedListCountOf } from './numberedList';
 
-import type { MeaningSubset } from './meaningCatalog';
+import type { MeaningField, MeaningSubset } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
 import type { OpenCandidates } from './prefillCandidates';
 import type { Connection } from '@iobroker/gui-components';
@@ -24,8 +23,8 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** What one new entry's prefill left open, keyed as `recordOpenCandidates` takes it. */
 export interface PickedEntryCandidates {
-    /** The entry's main field (`soll4`). */
-    readonly mainField: string;
+    /** The main Bedeutung, unnumbered (`soll`). */
+    readonly main: MeaningField;
     /** The id picked into it. */
     readonly mainId: string;
     /** The open Bedeutungen with their candidates. */
@@ -74,8 +73,7 @@ export const pickedEntriesAsync = async (
     picks.forEach((pick, i) => {
         Object.assign(patch, pick.patch);
         if (pick.open) {
-            const { entry, item: id } = entries[i];
-            candidates.push({ mainField: meaningKeys(subset.main, entry).field, mainId: id, open: pick.open });
+            candidates.push({ main: subset.main, mainId: entries[i].item, open: pick.open });
         }
     });
     return { patch, first, candidates };
