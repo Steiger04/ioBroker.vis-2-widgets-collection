@@ -8,8 +8,8 @@
  * area. The area is measured here and published through the same `ContentBoxContext` the frame uses
  * (ADR-0098: a widget part without the frame measures itself), so the content reads one hook; before
  * the first measurement it shows nothing. The hull keeps the collection theme's four Theme-Ecken and
- * holds title line and content out of them by the Eckeneinzug (ADR-0125 no. 6, ADR-0122 Nachtrag
- * 2026-11-28 Nr. 3), so the measured area lies inside it. Inside, {@link InMiniDialogContext} tells the size-stage
+ * holds title line and content out of them by the Eckeneinzug (ADR-0125 no. 6, ADR-0122 addendum
+ * 2026-11-28, no. 3), so the measured area lies inside it. Inside, {@link InMiniDialogContext} tells the size-stage
  * module that it draws in the dialog: no `ansicht` cap, never below Einfach, no dialog of its own.
  *
  * The dialog is a MUI `Dialog`: focus trap, Escape and backdrop close come with it, and its portal

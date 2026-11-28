@@ -18,7 +18,7 @@
 
 import { createContext, useContext, useMemo } from 'react';
 import useElementDimensions from './useElementDimensions';
-import { keepsAnything, NO_CORNER_INSET, type Sides } from '../lib/theme/cornerInset';
+import { keepsAnything, type Sides } from '../lib/theme/cornerInset';
 
 /** The Content-Box in px (rounded); `undefined` until measured. */
 export interface ContentBox {
@@ -61,11 +61,7 @@ const shrunk = (length: number | undefined, before: number, after: number): numb
  * without Theme-Ecken — loses it here.
  * @returns The box to publish, referentially stable until its size or inset changes.
  */
-export function useMeasuredContentBox(
-    element: HTMLElement | null,
-    inset: Sides = NO_CORNER_INSET,
-    added: Sides = inset,
-): ContentBox {
+export function useMeasuredContentBox(element: HTMLElement | null, inset: Sides, added: Sides): ContentBox {
     const injected = useContext(InjectedContentBoxContext);
     const { width, height } = useElementDimensions(injected ? null : element);
 

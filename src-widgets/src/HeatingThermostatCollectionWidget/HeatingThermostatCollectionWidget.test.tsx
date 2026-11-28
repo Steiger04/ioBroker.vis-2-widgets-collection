@@ -1508,7 +1508,7 @@ describe('HeatingThermostatCollectionWidget: the plan counts what the content sh
     });
 });
 
-describe('HeatingThermostatCollectionWidget: Theme-Ecken 96/0 lower the arrangement (ADR-0122 Nachtrag 2026-11-28)', () => {
+describe('HeatingThermostatCollectionWidget: Theme-Ecken 96/0 lower the arrangement (ADR-0122 addendum 2026-11-28)', () => {
     // The preview host is gui-components' Theme('light'): vis-2 radius 4 px. The frame keeps the
     // Eckeneinzug of a 96 px corner, 92 · 0.2929 ≈ 26.95 px, and at 96/0 every side borders one:
     // the box the plan reads is 53.9 px smaller on both axes than the box the frame measures.
