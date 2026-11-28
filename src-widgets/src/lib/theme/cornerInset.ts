@@ -317,12 +317,11 @@ const PAINTED_ROUND: SurfaceShape = Object.freeze({ paints: true, square: false 
 /**
  * MUI's own padding of the dialog parts in px — fixed values, not theme spacing: `DialogTitle` 16 px
  * above and below and 24 px at the sides, `DialogContent` 20 px above and below and 24 px at the
- * sides, `DialogActions` 8 px all round.
+ * sides.
  */
 export const MUI_DIALOG_PADDING = Object.freeze({
     title: Object.freeze({ block: 16, inline: 24 }),
     content: Object.freeze({ block: 20, inline: 24 }),
-    actions: 8,
 });
 
 /** What a dialog's parts keep from the window's edge, px. */
@@ -346,29 +345,6 @@ export interface DialogParts {
 export function dialogPartsHeld(parts: DialogParts): Sides {
     const side = Math.min(...parts.sides);
     return { top: parts.top, right: side, bottom: parts.bottom, left: side };
-}
-
-/**
- * The spacing MUI's dialog parts keep from the window's edge with their default padding — for a
- * dialog of `DialogTitle`, `DialogContent` and `DialogActions`.
- */
-export const DIALOG_PARTS_HELD: Sides = Object.freeze(
-    dialogPartsHeld({
-        top: MUI_DIALOG_PADDING.title.block,
-        sides: [MUI_DIALOG_PADDING.title.inline, MUI_DIALOG_PADDING.content.inline, MUI_DIALOG_PADDING.actions],
-        bottom: MUI_DIALOG_PADDING.actions,
-    }),
-);
-
-/**
- * The spacing held by a dialog whose title bar and action bar keep `bar` px above and below and
- * whose content reaches the sides (the configurator modals).
- *
- * @param bar - What the title bar keeps above and the action bar below, px.
- * @returns The spacing held per side, px.
- */
-export function barDialogHeld(bar: number): Sides {
-    return dialogPartsHeld({ top: bar, sides: [0], bottom: bar });
 }
 
 /** The spacing MUI's menu list keeps above and below its entries (the List's 8 px), none at the sides. */
