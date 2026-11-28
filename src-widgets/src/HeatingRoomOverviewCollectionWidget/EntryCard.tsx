@@ -20,14 +20,14 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
+import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
 import ZoneLine from '../lib/heating/ZoneLine';
 import { translate } from '../lib/translate';
-import type { MeaningReading, ZoneReading } from '../lib/heating/zoneReading';
+import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
 import type { RoomOverviewSizes } from './roomOverviewSizes';
 
@@ -49,22 +49,6 @@ export interface EntryCardProps {
     /** The sizes of the raster. */
     sizes: RoomOverviewSizes;
 }
-
-/**
- * What a reading shows: the reported number in its format, „–“ while bound and not reported, none
- * while unbound.
- *
- * @param reading - The Bedeutung as the Heizzonen-Lesung reads it.
- * @param kind - How its number is written.
- * @param lang - The host language.
- * @returns The text; `undefined` while unbound.
- */
-const readingText = (reading: MeaningReading, kind: ReadingKind, lang: string): string | undefined => {
-    if (reading.kind === 'unbound') {
-        return undefined;
-    }
-    return reading.number === undefined ? NO_VALUE : formatReading(reading.number, kind, lang, reading.unit);
-};
 
 /**
  * One entry's card.

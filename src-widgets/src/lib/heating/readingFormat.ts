@@ -8,6 +8,7 @@
  * temperature reads °C and a humidity or valve level %, the units of the design. A value the
  * widget does not know shows „–“ ({@link NO_VALUE}).
  */
+import type { MeaningReading } from './zoneReading';
 
 /** What an element shows for a bound Bedeutung without a reported value. */
 export const NO_VALUE = '–';
@@ -101,4 +102,20 @@ export function formatSince(time: number, now: number, lang: string): string {
  */
 export function formatUntil(time: number, lang: string): string {
     return formatTime(time, lang, { weekday: 'short', day: '2-digit', month: '2-digit', ...CLOCK });
+}
+
+/**
+ * What a reading shows: the reported number in its format, „–“ while bound and not reported, none
+ * while unbound.
+ *
+ * @param reading - The Bedeutung as the Heizzonen-Lesung reads it.
+ * @param kind - How its number is written.
+ * @param lang - The host language.
+ * @returns The text; `undefined` while unbound.
+ */
+export function readingText(reading: MeaningReading, kind: ReadingKind, lang: string): string | undefined {
+    if (reading.kind === 'unbound') {
+        return undefined;
+    }
+    return reading.number === undefined ? NO_VALUE : formatReading(reading.number, kind, lang, reading.unit);
 }
