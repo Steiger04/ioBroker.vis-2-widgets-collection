@@ -16,6 +16,7 @@ import {
     cornerInset,
     cornerInsetBeyond,
     cornerInsetPadding,
+    cornerInsets,
     type CornerGeometry,
     type CornerInset,
 } from './cornerInset';
@@ -130,6 +131,40 @@ describe('cornerInset (ADR-0125)', () => {
         for (let radius = 0; radius < 96; radius += 0.5) {
             expect(Math.abs(at(radius + 0.5) - at(radius))).toBeLessThanOrEqual(0.15);
         }
+    });
+});
+
+describe('cornerInsets — the inset per corner (ADR-0125 no. 5)', () => {
+    it('gives each corner its own inset: 96/0 insets only the round corners', () => {
+        const corners = cornerInsets(on10({ topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }), ROUND);
+
+        expect(corners.topLeft).toBeCloseTo(25.19, 2);
+        expect(corners.topRight).toBe(0);
+        expect(corners.bottomRight).toBeCloseTo(25.19, 2);
+        expect(corners.bottomLeft).toBe(0);
+    });
+
+    it('counts the radius the browser draws on a small surface', () => {
+        const corners = cornerInsets(on10({ topLeft: 0, topRight: 96, bottomRight: 0, bottomLeft: 96 }), {
+            ...ROUND,
+            size: { width: 376, height: 36 },
+        });
+
+        expect(corners.topRight).toBeCloseTo(7.62, 2);
+        expect(corners.topLeft).toBe(0);
+    });
+
+    it.each([
+        ['without Theme-Ecken', undefined, ROUND],
+        ['on a surface that paints nothing', on10(all(96)), { paints: false, square: false }],
+        ['on a square surface', on10(all(96)), { paints: true, square: true }],
+    ])('is 0 at every corner %s', (_case, geometry, surface) => {
+        expect(cornerInsets(geometry, surface)).toStrictEqual({
+            topLeft: 0,
+            topRight: 0,
+            bottomRight: 0,
+            bottomLeft: 0,
+        });
     });
 });
 

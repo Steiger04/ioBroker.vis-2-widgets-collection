@@ -54,6 +54,14 @@ export interface CornerInset {
     readonly left: number;
 }
 
+/** An inset per corner, in px. */
+export interface CornerInsets {
+    readonly topLeft: number;
+    readonly topRight: number;
+    readonly bottomRight: number;
+    readonly bottomLeft: number;
+}
+
 /** What the rule needs to know about the surface itself. */
 export interface SurfaceShape {
     /** Whether the surface paints anything (colour, shadow or outline); one that paints nothing is not rounded. */
@@ -69,6 +77,9 @@ export interface SurfaceShape {
 
 /** No inset on any side. */
 export const NO_CORNER_INSET: CornerInset = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+
+/** No inset at any corner. */
+const NO_CORNER_INSETS: CornerInsets = Object.freeze({ topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 });
 
 /** The inset one corner of the drawn `radius` asks for above the vis-2 radius; never negative. */
 function insetOfCorner(radius: number, baseRadius: number): number {
@@ -100,6 +111,27 @@ function sidesOf(held: number | CornerInset): CornerInset {
 }
 
 /**
+ * The Eckeneinzug of a surface per corner — for what lies at one corner only (the Rahmen-Kopfzeile
+ * at the top two, the corner icon at the top right, ADR-0125 no. 5).
+ *
+ * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
+ * @param surface - Whether the surface paints, whether it is square, and its size where known.
+ * @returns The inset each corner asks for, in px; 0 at every corner of a surface without one.
+ */
+export function cornerInsets(geometry: CornerGeometry | undefined, surface: SurfaceShape): CornerInsets {
+    if (!geometry || !surface.paints || surface.square) {
+        return NO_CORNER_INSETS;
+    }
+    const { corners, baseRadius } = geometry;
+    const radii = [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map(
+        radius => radius ?? DEFAULT_CORNER_RADIUS,
+    ) as [number, number, number, number];
+    const scale = cornerScale(radii, surface.size);
+    const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => insetOfCorner(radius * scale, baseRadius));
+    return { topLeft, topRight, bottomRight, bottomLeft };
+}
+
+/**
  * The Eckeneinzug of a surface per side, with the spacing it already holds counted towards it.
  *
  * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
@@ -116,12 +148,7 @@ export function cornerInset(
     if (!geometry || !surface.paints || surface.square) {
         return held === 0 ? NO_CORNER_INSET : { ...kept };
     }
-    const { corners, baseRadius } = geometry;
-    const radii = [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map(
-        radius => radius ?? DEFAULT_CORNER_RADIUS,
-    ) as [number, number, number, number];
-    const scale = cornerScale(radii, surface.size);
-    const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => insetOfCorner(radius * scale, baseRadius));
+    const { topLeft, topRight, bottomRight, bottomLeft } = cornerInsets(geometry, surface);
     return {
         top: Math.max(topLeft, topRight, kept.top),
         right: Math.max(topRight, bottomRight, kept.right),
