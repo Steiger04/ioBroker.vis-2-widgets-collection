@@ -10,10 +10,13 @@
  * with their ids only (the Lese-Naht reads objects and mappings up to `eintragAnzahl`). Pinned here:
  * the notice without circuits, the circuit bars in circuit order, the highlight of the selected
  * zone, the detail bar with „Kreis 8 und 12“ and the valve mean, the Kartenkopf's chips, ± writing
- * the selected zone's set-point and never a valve, and the colour rule.
+ * the selected zone's set-point and never a valve, the colour rule, the size stages (Voll, Einfach
+ * with its scroll area below the standing Kartenkopf row, the tile) and the entry dialog — opened by
+ * the detail bar's open symbol or an Einfach row, stacked over the type's own Mini-Dialog. The
+ * dialogs' boxes come from a ResizeObserver fake, since happy-dom lays nothing out.
  */
 import { act, type ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -25,7 +28,6 @@ import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
 import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
-import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import {
     ANLAGE_FALMOT,
     heatingTestDevices,
@@ -34,6 +36,7 @@ import {
     valuesOf,
 } from '../lib/testing/heatingTestDevices';
 import { createTestRoot } from '../lib/testing/testRoots';
+import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
@@ -72,7 +75,40 @@ vi.hoisted(() => {
     };
 });
 
-installInertResizeObserver();
+/** The box the ResizeObserver fake reports for a dialog's content area; none by default. */
+let dialogBox: MeasuredBox | undefined;
+
+const nativeResizeObserver = globalThis.ResizeObserver;
+
+/**
+ * Reports {@link dialogBox} for a dialog's content area and nothing for anything else — inert for
+ * the frame, whose Content-Box the tests inject (happy-dom lays nothing out).
+ */
+class DialogBoxObserver {
+    readonly #callback: ResizeObserverCallback;
+
+    constructor(callback: ResizeObserverCallback) {
+        this.#callback = callback;
+    }
+
+    observe(element: Element): void {
+        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
+            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
+        }
+    }
+
+    // eslint-disable-next-line class-methods-use-this -- nothing to stop
+    unobserve(): void {}
+
+    // eslint-disable-next-line class-methods-use-this -- nothing to stop
+    disconnect(): void {}
+}
+
+globalThis.ResizeObserver = DialogBoxObserver;
+
+afterAll(() => {
+    globalThis.ResizeObserver = nativeResizeObserver;
+});
 
 /** Where the test devices live in these tests. */
 const PREFIX = 'hz.';
@@ -95,8 +131,14 @@ const S = { soll: `${PREFIX}${STUMP_DEVICE.binding.soll}`, ist: `${PREFIX}${STUM
 /** The `LEVEL` data point of circuit `m` of „FBZ OG“ (reports 31, 39, 23.5, 23.5 on 1, 5, 8, 12; else 0). */
 const level = (m: number): string => `${PREFIX}${ANLAGE_FALMOT.id}.${m}.LEVEL`;
 
-/** A Content-Box in which the fixed layout holds twelve circuits and three zones. */
-const START_BOX: ContentBox = { width: 920, height: 500 };
+/**
+ * A Content-Box in which Voll holds twelve circuits. The host stand-in translates „Kreis 12“ as
+ * `heating_kreis(12)` — 17 characters, where „Circuit 12“ has 10 —, and the plan sizes a bar by its
+ * longest label, so Voll needs 1427.07 px here; that the start size reaches Voll with the real labels
+ * is pinned in `floorHeatingSizes.plan.test`. The tests store no Inhaltsabstand unless they say so,
+ * so the box is the content's.
+ */
+const START_BOX: ContentBox = { width: 1500, height: 600 };
 
 /** The fake socket: objects from the test devices; every write is recorded. */
 const socket = {
@@ -122,6 +164,7 @@ interface Mounted {
 const unmounts: (() => void)[] = [];
 
 afterEach(() => {
+    dialogBox = undefined;
     unmounts.splice(0).forEach(unmount => unmount());
     socket.setState.mockClear();
     socket.setObject.mockClear();
@@ -134,12 +177,14 @@ afterEach(() => {
  * @param data - The stored data (`rxData` and `props.widget.data`).
  * @param values - The subscribed state values (`<id>.val/.ack/.ts/.lc/.q`).
  * @param style - The widget's vis-2 style (`CSS Font & Text`, e.g. `color`).
+ * @param box - The Content-Box the frame publishes.
  * @returns The container and a re-render.
  */
 async function mountWidget(
     data: Record<string, unknown>,
     values: Record<string, unknown>,
     style: Record<string, unknown> = {},
+    box: ContentBox = START_BOX,
 ): Promise<Mounted> {
     const withInset = (raw: Record<string, unknown>): Record<string, unknown> =>
         Object.hasOwn(raw, 'inhaltsabstand') ? raw : { ...raw, inhaltsabstand: 0 };
@@ -154,7 +199,7 @@ async function mountWidget(
         instance.state = { rxData: stored, rxStyle: style, values, editMode: false };
         await act(() => {
             root.render(
-                <InjectedContentBoxContext.Provider value={START_BOX}>
+                <InjectedContentBoxContext.Provider value={box}>
                     {instance.renderWidgetBody({
                         id: 'preview-heating-floor',
                         widget: { data: stored, style },
@@ -666,5 +711,213 @@ describe('HeatingFloorCollectionWidget: the assignment the circuit list maintain
         expect(highlighted(container)).toEqual([7, 11]);
         expect(detailOf(container).circuits).toBe('heating_kreise_zwei(7|11)');
         expect(headOf(container).second).toBe('heating_heizkreise(11) · heating_belegt(6)');
+    });
+});
+
+describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-11-28)', () => {
+    /** The stage drawn. */
+    const stageOf = (container: HTMLElement): string | null =>
+        container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null;
+
+    /** The Einfach rows: name, mean. */
+    const rowsOf = (container: HTMLElement): [string, string][] =>
+        [...container.querySelectorAll<HTMLElement>('[data-heating-zone-row]')].map(row => [
+            row.querySelector('[data-heating-zone-row-name]')?.textContent ?? '',
+            row.querySelector('[data-heating-zone-row-value]')?.textContent ?? '',
+        ]);
+
+    it('draws Voll in a box that holds it: Kartenkopf with its symbol, bars, zone buttons and detail bar', async () => {
+        const container = await mount(fbzOg(), zoneValues());
+
+        expect(stageOf(container)).toBe('voll');
+        expect(circuitsOf(container)).toHaveLength(12);
+        expect(zoneButtons(container)).toHaveLength(3);
+        expect(container.querySelector('[data-heating-detail]')).not.toBeNull();
+        expect(container.querySelector('[data-heating-region="head"] [data-heating-head-symbol]')).not.toBeNull();
+    });
+
+    it('falls to Einfach just below Voll’s least width: one row per zone with its valve mean', async () => {
+        // Voll needs 12 × 17 × 0.6 × 11 + 11 × 7.33 = 1427.07 px with the stand-in's labels.
+        const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 1428, height: 436 });
+        expect(stageOf(container)).toBe('voll');
+
+        await act(() => Promise.resolve());
+        const narrower = await mountWidget(fbzOg(), zoneValues(), {}, { width: 1427, height: 436 });
+        expect(stageOf(narrower.container)).toBe('einfach');
+
+        expect(circuitsOf(narrower.container)).toEqual([]);
+        expect(zoneButtons(narrower.container)).toEqual([]);
+        // Bath: circuits 1–3 at 31, 0, 0 → 10 %; Office: 8 and 12 at 23.5 → 24 %; Kitchen: 5 at 39 %.
+        expect(rowsOf(narrower.container)).toEqual([
+            ['Bath', '10 %'],
+            ['Office', '24 %'],
+            ['Kitchen', '39 %'],
+        ]);
+    });
+
+    it('keeps the Kartenkopf row (name and chips, no symbol) standing above the scrolling rows', async () => {
+        const many = fbzOg({
+            eintragAnzahl: 8,
+            ...Object.fromEntries(
+                Array.from({ length: 5 }, (_, i) => [
+                    [`bezeichnung${i + 4}`, `Room ${i + 4}`],
+                    [`soll${i + 4}`, S.soll],
+                ]).flat(),
+            ),
+        });
+        const { container } = await mountWidget(many, zoneValues(), {}, { width: 400, height: 160 });
+        const head = container.querySelector<HTMLElement>('[data-heating-region="head"]')!;
+        const rows = container.querySelector<HTMLElement>('[data-heating-region="rows"]')!;
+
+        expect(stageOf(container)).toBe('einfach');
+        expect(rowsOf(container)).toHaveLength(8);
+        expect(getComputedStyle(rows).overflowY).toBe('auto');
+        expect(rows.contains(head)).toBe(false);
+        expect(headOf(container)).toMatchObject({
+            name: 'heating_floor_collection_widget',
+            chips: [['heating_kreise_geoeffnet(4|6)', 'heizt']],
+        });
+        expect(head.querySelector('[data-heating-head-symbol]')).toBeNull();
+    });
+
+    it('takes Einfach in a Voll box when `ansicht: einfach` asks for it', async () => {
+        const container = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues());
+
+        expect(stageOf(container)).toBe('einfach');
+        expect(rowsOf(container)).toHaveLength(3);
+    });
+
+    it('draws the tile below Einfach: „k von b“ and „Heizkreise geöffnet“, the triangle for a Meldung', async () => {
+        const data = fbzOg({
+            batterieSchwach2: P.batterieSchwach,
+            batterieSchwach2Zuordnung: { schwach: [true], ok: [false] },
+        });
+        // Below Einfach's width for the Kartenkopf row with both chips (the stand-in's keys are long),
+        // wide enough for the stand-in's count `heating_k_von_n(4|6)` with its footer line.
+        const { container } = await mountWidget(
+            data,
+            zoneValues({ [P.batterieSchwach]: true }),
+            {},
+            { width: 400, height: 100 },
+        );
+        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+
+        expect(stageOf(container)).toBe('mini');
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(4|6)');
+        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_heizkreise_geoeffnet');
+        expect(tile.querySelector('[data-heating-status="triangle"]')).not.toBeNull();
+    });
+
+    it("starts at 944 × 524 px and takes its section's whole width in the grid", () => {
+        const info = HeatingFloorCollectionWidget.getWidgetInfo();
+
+        expect(info.visDefaultStyle).toMatchObject({ width: '944px', height: '524px' });
+        // Voll needs 714 px for twelve circuits, more than one section column (320–500 px) gives.
+        expect(info.visDefaultGrid).toEqual({ columns: 'full' });
+    });
+
+    it('draws its parts at the plan’s Maßstab: ± of 88 px at 2.0 in a very large box', async () => {
+        const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 3200, height: 1000 });
+
+        expect(getComputedStyle(stepOf(container, 'up')!).width).toBe('88px');
+    });
+});
+
+describe('HeatingFloorCollectionWidget: a zone opens in the entry dialog (ADR-0122 Nr. 10, Nachtrag 2026-11-28)', () => {
+    /** A dialog box in which the Raumthermostat-Inhalt and the type's own Voll (stand-in labels) both draw. */
+    const DIALOG_BOX = { width: 1500, height: 600 };
+
+    /** The open dialogs (portalled into the document body), lowest first. */
+    const dialogs = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')];
+
+    /** The detail bar's open symbol, in a container or a dialog. */
+    const openSymbolIn = (root: ParentNode): HTMLButtonElement | null =>
+        root.querySelector<HTMLButtonElement>('[data-heating-detail] [data-heating-detail-open]');
+
+    /** Presses Escape in a dialog and lets its exit transition run out. */
+    const escapeIn = async (dialog: HTMLElement): Promise<void> => {
+        await act(() => {
+            dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            return Promise.resolve();
+        });
+        await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+    };
+
+    it("opens the selected zone's Raumthermostat from the detail bar's open symbol", async () => {
+        dialogBox = DIALOG_BOX;
+        const container = await mount(fbzOg(), zoneValues());
+        await press(zoneButtons(container)[1]);
+        const open = openSymbolIn(container)!;
+
+        expect(open.getAttribute('aria-label')).toBe('heating_eintrag_oeffnen(Office)');
+        expect(open.getAttribute('aria-haspopup')).toBe('dialog');
+        await press(open);
+
+        expect(dialogs()).toHaveLength(1);
+        expect(dialogs()[0].getAttribute('aria-label')).toBe('Office');
+        expect(dialogs()[0].querySelector('[data-heating-setpoint]')?.textContent).toBe('19.0 °C');
+        expect(socket.setState).not.toHaveBeenCalled();
+    });
+
+    it("writes the zone's set-point on ± in the dialog, never a valve", async () => {
+        dialogBox = DIALOG_BOX;
+        const container = await mount(fbzOg(), zoneValues());
+        await press(zoneButtons(container)[1]);
+        await press(openSymbolIn(container));
+
+        await press(dialogs()[0].querySelector<HTMLElement>('[data-heating-step="up"]'));
+        await debounced();
+
+        expect(writes()).toEqual([[P.soll, 19.5]]);
+    });
+
+    it('closes on Escape and returns the focus to the open symbol', async () => {
+        dialogBox = DIALOG_BOX;
+        const container = await mount(fbzOg(), zoneValues());
+        const open = openSymbolIn(container)!;
+        await press(open);
+        expect(open.getAttribute('aria-expanded')).toBe('true');
+
+        await escapeIn(dialogs()[0]);
+
+        expect(dialogs()).toHaveLength(0);
+        expect(document.activeElement).toBe(open);
+    });
+
+    it('opens the zone of an Einfach row on a tap: a native button named by the zone', async () => {
+        dialogBox = DIALOG_BOX;
+        const { container } = await mountWidget(fbzOg({ ansicht: 'einfach' }), zoneValues());
+        const surface = container.querySelector<HTMLButtonElement>(
+            '[data-heating-zone-row="3"] [data-heating-entry-open]',
+        )!;
+
+        expect(surface.tagName).toBe('BUTTON');
+        expect(surface.getAttribute('aria-label')).toBe('Kitchen');
+        await press(surface);
+
+        expect(dialogs()).toHaveLength(1);
+        expect(dialogs()[0].getAttribute('aria-label')).toBe('Kitchen');
+        expect(dialogs()[0].querySelector('[data-heating-setpoint]')?.textContent).toBe('22.5 °C');
+    });
+
+    it("stacks the entry dialog over the type's own Mini-Dialog; Escape returns to the open symbol in it", async () => {
+        dialogBox = DIALOG_BOX;
+        const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 150, height: 100 });
+        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+
+        expect(dialogs()).toHaveLength(1);
+        const [own] = dialogs();
+        expect(own.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        const open = openSymbolIn(own)!;
+        await press(open);
+
+        expect(dialogs()).toHaveLength(2);
+        expect(dialogs()[1].getAttribute('aria-label')).toBe('Bath');
+
+        await escapeIn(dialogs()[1]);
+
+        expect(dialogs()).toHaveLength(1);
+        expect(dialogs()[0]).toBe(own);
+        expect(document.activeElement).toBe(open);
     });
 });

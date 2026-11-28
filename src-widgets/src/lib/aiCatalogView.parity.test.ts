@@ -38,7 +38,7 @@ import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
 import { roomOverviewLeastBox } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
-import { FLOOR_HEATING_LEAST_HEIGHT } from '../HeatingFloorCollectionWidget/floorHeatingSizes';
+import { FLOOR_HEATING_START_SHAPE, floorHeatingLeastBox } from '../HeatingFloorCollectionWidget/floorHeatingSizes';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -1015,8 +1015,8 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         reason: 'starts in its Voll stage with the six entries of its design in three columns (ADR-0122 Nachtrag 2026-11-28): their least height without scrolling (the whole content at the least Maßstab) inside the standard Inhaltsabstand',
     },
     HeatingFloorCollectionWidget: {
-        px: FLOOR_HEATING_LEAST_HEIGHT + 2 * CONTENT_INSET.standard * 8,
-        reason: 'the fixed layout at its design measures: the Kartenkopf (its symbol row), a circuit bar at its least track with value and label, one row of zone buttons and the detail bar with ±, with the gaps between, inside the standard Inhaltsabstand',
+        px: floorHeatingLeastBox('voll', FLOOR_HEATING_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
+        reason: "starts in its Voll stage with the design's twelve circuits and four zones: Voll's least height (Kartenkopf, the bars at their least track, one row of zone buttons and the detail bar at the least Maßstab) inside the standard Inhaltsabstand",
     },
 };
 
