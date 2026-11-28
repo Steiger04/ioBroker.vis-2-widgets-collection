@@ -18,7 +18,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
+import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
+import { numberedListPatch } from '../lib/heating/numberedList';
+import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
 import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
+import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import {
@@ -592,5 +597,74 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
 
         expect(css(getComputedStyle(value).color)).toBe('rgb(213,21,21)');
         expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
+    });
+});
+
+describe('HeatingFloorCollectionWidget: the assignment the circuit list maintains', () => {
+    /**
+     * „FBZ OG“ as the panel builds it: the three zones, then the edits of the circuit list in turn —
+     * the multi-pick of the twelve `LEVEL` data points (in natural id order, as the dialog hands them), the zone choices
+     * (Bath 1–3, Office 8 and 12, Kitchen 5), a label on 12, then the removal of circuit 4.
+     */
+    const maintained = async (): Promise<Record<string, unknown>> => {
+        const data: Record<string, unknown> = {
+            eintragAnzahl: 3,
+            bezeichnung1: 'Bath',
+            soll1: N.soll,
+            ist1: N.ist,
+            bezeichnung2: 'Office',
+            soll2: P.soll,
+            ist2: P.ist,
+            bezeichnung3: 'Kitchen',
+            soll3: S.soll,
+            ist3: S.ist,
+        };
+        const picked = await pickedCircuitsAsync(
+            socket as never,
+            data,
+            naturalIdOrder([1, 10, 11, 12, 2, 3, 4, 5, 6, 7, 8, 9].map(level)),
+        );
+        assignStateRowPatch(data, picked!.patch);
+        for (const [m, zone] of [
+            [1, 1],
+            [2, 1],
+            [3, 1],
+            [5, 3],
+            [8, 2],
+            [12, 2],
+        ]) {
+            assignStateRowPatch(data, circuitZonePatch(m, zone));
+        }
+        assignStateRowPatch(data, { ventil12Bezeichnung: 'Hall' });
+        assignStateRowPatch(data, numberedListPatch(CIRCUIT_LIST, data, { kind: 'remove', entry: 4 }));
+        return data;
+    };
+
+    it('shows the circuits in their new order, with label and zone moved along', async () => {
+        const container = await mount(await maintained(), zoneValues());
+
+        expect(barsOf(container)).toEqual([
+            ['31 %', 'heating_kreis(1)', 'open'],
+            ['0 %', 'heating_kreis(2)', 'closed'],
+            ['0 %', 'heating_kreis(3)', 'closed'],
+            ['39 %', 'heating_kreis(4)', 'open'],
+            ['–', 'heating_kreis(5)', 'unassigned'],
+            ['–', 'heating_kreis(6)', 'unassigned'],
+            ['24 %', 'heating_kreis(7)', 'open'],
+            ['–', 'heating_kreis(8)', 'unassigned'],
+            ['–', 'heating_kreis(9)', 'unassigned'],
+            ['–', 'heating_kreis(10)', 'unassigned'],
+            ['24 %', 'Hall', 'open'],
+        ]);
+    });
+
+    it('highlights the non-adjacent circuits of a zone after the edits', async () => {
+        const container = await mount(await maintained(), zoneValues());
+
+        await press(zoneButtons(container)[1]);
+
+        expect(highlighted(container)).toEqual([7, 11]);
+        expect(detailOf(container).circuits).toBe('heating_kreise_zwei(7|11)');
+        expect(headOf(container).second).toBe('heating_heizkreise(11) · heating_belegt(6)');
     });
 });
