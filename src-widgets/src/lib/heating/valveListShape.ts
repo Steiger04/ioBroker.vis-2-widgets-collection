@@ -13,6 +13,7 @@
 import { createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
 import { VALVE_LIST } from './meaningCatalog';
+import { countUnder } from './numberedList';
 
 import type { NumberedList } from './numberedList';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
@@ -89,8 +90,7 @@ export const valveIdField = (m: number): RxWidgetInfoAttributesField => ({
  * @param data - The widget data.
  * @returns The counted valves.
  */
-export const valveCountOf = (data: WidgetData): number =>
-    Math.min(VALVE_LIST.max, Math.max(0, Math.trunc(optionalNumber(data[VALVE_LIST.counter]) ?? 0)));
+export const valveCountOf = (data: WidgetData): number => countUnder(data, VALVE_LIST.counter, VALVE_LIST.max);
 
 /**
  * The valve list of one widget as a comparable text: count and ids — what an add or a remove of a

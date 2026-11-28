@@ -9,8 +9,8 @@
  * (`lib/heating/recognition`). A list type reads its numbered Bedeutungen from its data, up to its
  * counter ({@link numberedMeaningPickFields}, ADR-0121 Nachtrag 2026-11-28).
  */
-import optionalNumber from '../helper/optionalNumber';
 import { ENTRY_LIST, MEANINGS, meaningKeys } from './meaningCatalog';
+import { countUnder } from './numberedList';
 import { mappingPickDerivation } from './recognition';
 
 import type { PickDerivation } from '../commonObjectFields';
@@ -56,7 +56,7 @@ export const meaningPickField = (field: MeaningField, entry?: number): OidPickFi
  * @returns The counted entries.
  */
 export const entryCountOf = (data: WidgetData, counter: string = ENTRY_LIST.counter): number =>
-    Math.min(ENTRY_LIST.max, Math.max(0, Math.trunc(optionalNumber(data[counter]) ?? 0)));
+    countUnder(data, counter, ENTRY_LIST.max);
 
 /**
  * The Lese-Naht of a list type's numbered Bedeutungen, built from its data (ADR-0121 Nachtrag

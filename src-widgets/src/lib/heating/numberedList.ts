@@ -45,8 +45,16 @@ export type NumberedListEdit =
     | { readonly kind: 'move'; readonly entry: number; readonly to: number }
     | { readonly kind: 'clone'; readonly entry: number };
 
-/** A count stored under `counter`, as a whole number within 0…max. */
-const countUnder = (data: WidgetData, counter: string, max: number): number =>
+/**
+ * A count stored under a counter, as a whole number within 0…max — every counted list of the
+ * heating family reads its counter so (`eintragAnzahl`, `ventilAnzahl`).
+ *
+ * @param data - The widget data.
+ * @param counter - The counter's key.
+ * @param max - The most the list holds.
+ * @returns The count; anything that is no number reads as 0.
+ */
+export const countUnder = (data: WidgetData, counter: string, max: number): number =>
     Math.min(max, Math.max(0, Math.trunc(optionalNumber(data[counter]) ?? 0)));
 
 /**
