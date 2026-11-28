@@ -10,7 +10,7 @@
  * counter ({@link numberedMeaningPickFields}, ADR-0121 Nachtrag 2026-11-28).
  */
 import optionalNumber from '../helper/optionalNumber';
-import { MEANINGS, meaningKeys } from './meaningCatalog';
+import { ENTRY_LIST, MEANINGS, meaningKeys } from './meaningCatalog';
 import { mappingPickDerivation } from './recognition';
 
 import type { PickDerivation } from '../commonObjectFields';
@@ -47,12 +47,16 @@ export const meaningPickField = (field: MeaningField, entry?: number): OidPickFi
     ...meaningPickOptions(field, entry),
 });
 
-/** The most entries a list type counts: the host subscribes up to two trailing digits (ADR-0121). */
-const MAX_ENTRIES = 99;
-
-/** The entries a list type stores: its counter, within 0…{@link MAX_ENTRIES}. */
-const entryCountOf = (data: WidgetData, counter: string): number =>
-    Math.min(MAX_ENTRIES, Math.max(0, Math.trunc(optionalNumber(data[counter]) ?? 0)));
+/**
+ * The number of entries a list type stores: its counter, within 0…99 (`ENTRY_LIST.max`, the host
+ * subscribes up to two trailing digits).
+ *
+ * @param data - The widget data.
+ * @param counter - The data key that counts the entries.
+ * @returns The counted entries.
+ */
+export const entryCountOf = (data: WidgetData, counter: string = ENTRY_LIST.counter): number =>
+    Math.min(ENTRY_LIST.max, Math.max(0, Math.trunc(optionalNumber(data[counter]) ?? 0)));
 
 /**
  * The Lese-Naht of a list type's numbered Bedeutungen, built from its data (ADR-0121 Nachtrag

@@ -6,8 +6,8 @@
  * @remarks
  * The binding comes from the binding building block (`lib/heating/bindingFields`,
  * `lib/heating/valveListFields`), unnumbered: a Raumthermostat binds one room. The widget values are
- * stored in user projects from the first release on; `komfort`, `absenk` and `inhaltsabstand` are
- * the family's (`lib/heating/heatingValueFields`):
+ * stored in user projects from the first release on and are the family's
+ * (`lib/heating/heatingValueFields`):
  * - `komfort` / `absenk` — the comfort and setback temperatures the pills write into `soll`;
  * - `ansicht` — the upper bound of the size stages (ADR-0122): `voll` allows every stage, `einfach`
  *   stops at Einfach;
@@ -15,24 +15,12 @@
  *   Nachtrag 2026-11-27, `lib/heating/contentInset`).
  */
 import { heatingBindingFields } from './bindingFields';
-import { heatingContentInsetField, heatingTemperatureFields } from './heatingValueFields';
+import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
-
-/** The layouts `ansicht` caps the size stages at. */
-export const THERMOSTAT_VIEWS = ['voll', 'einfach'] as const;
-
-/** A value of `ansicht`. */
-export type ThermostatView = (typeof THERMOSTAT_VIEWS)[number];
-
-/** The label key of each layout (literal keys, complete by type). */
-const THERMOSTAT_VIEW_LABELS: Readonly<Record<ThermostatView, string>> = {
-    voll: 'heating_ansicht_voll',
-    einfach: 'heating_ansicht_einfach',
-};
 
 /**
  * The binding fields of the Raumthermostat.
@@ -49,16 +37,5 @@ export function thermostatBindingFields(): RxWidgetInfoAttributesField[] {
  * @returns `komfort` (21), `absenk` (17), `ansicht` (`voll`) and `inhaltsabstand` (1.5).
  */
 export function thermostatValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [
-        ...heatingTemperatureFields(),
-        {
-            name: 'ansicht',
-            type: 'select',
-            label: 'heating_ansicht',
-            options: THERMOSTAT_VIEWS.map(view => ({ value: view, label: THERMOSTAT_VIEW_LABELS[view] })),
-            default: 'voll' satisfies ThermostatView,
-            emptiedReadsUnset: true,
-        },
-        heatingContentInsetField(),
-    ];
+    return [...heatingTemperatureFields(), heatingViewField(), heatingContentInsetField()];
 }

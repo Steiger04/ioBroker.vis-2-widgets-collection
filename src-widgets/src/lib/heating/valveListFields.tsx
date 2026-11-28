@@ -30,18 +30,28 @@ import type { ExtendedField } from '../../types/field-definitions/extended-field
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
 /**
+ * The hidden base declaration `ventil`: the host subscribes `ventil1…99` by it. A house type
+ * declares it on its own until its valve list arrives.
+ *
+ * @returns The hidden id field.
+ */
+export function heatingValveBaseField(): RxWidgetInfoAttributesField {
+    return {
+        ...createIdField(VALVE_LIST.field, VALVE_LIST.valueTypes, { inventRange: false }),
+        // Only the assistant reads it: it must not take the base field for valve 1.
+        label: VALVE_LIST.baseLabel,
+        hidden: () => true,
+    };
+}
+
+/**
  * Builds the valve list fields.
  *
  * @returns The hidden base declaration `ventil` and the list field `ventilAnzahl`.
  */
 export function heatingValveListFields(): RxWidgetInfoAttributesField[] {
     return [
-        {
-            ...createIdField(VALVE_LIST.field, VALVE_LIST.valueTypes, { inventRange: false }),
-            // Only the assistant reads it: it must not take the base field for valve 1.
-            label: VALVE_LIST.baseLabel,
-            hidden: () => true,
-        },
+        heatingValveBaseField(),
         {
             name: VALVE_LIST.counter,
             type: 'custom',

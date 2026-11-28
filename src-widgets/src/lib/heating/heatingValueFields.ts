@@ -7,6 +7,8 @@
  * Stored in user projects from the first release on, unnumbered: on a house type they hold for all
  * of its entries and their dialogs.
  * - `komfort` / `absenk` — the comfort and setback temperatures a Heizzone's pills write into `soll`;
+ * - `ansicht` — the upper bound of the size stages (ADR-0122): `voll` allows every stage, `einfach`
+ *   stops at Einfach;
  * - `inhaltsabstand` — the Inhaltsabstand inside the card in the theme's spacing units
  *   (`lib/heating/contentInset`).
  */
@@ -40,6 +42,34 @@ export function heatingTemperatureFields(): (RxWidgetInfoAttributesField | Exten
             emptiedReadsUnset: true,
         },
     ];
+}
+
+/** The layouts `ansicht` caps the size stages at. */
+export const HEATING_VIEWS = ['voll', 'einfach'] as const;
+
+/** A value of `ansicht`. */
+export type HeatingView = (typeof HEATING_VIEWS)[number];
+
+/** The label key of each layout (literal keys, complete by type). */
+const HEATING_VIEW_LABELS: Readonly<Record<HeatingView, string>> = {
+    voll: 'heating_ansicht_voll',
+    einfach: 'heating_ansicht_einfach',
+};
+
+/**
+ * The layout cap of the family.
+ *
+ * @returns `ansicht` (`voll`).
+ */
+export function heatingViewField(): RxWidgetInfoAttributesField | ExtendedField {
+    return {
+        name: 'ansicht',
+        type: 'select',
+        label: 'heating_ansicht',
+        options: HEATING_VIEWS.map(view => ({ value: view, label: HEATING_VIEW_LABELS[view] })),
+        default: 'voll' satisfies HeatingView,
+        emptiedReadsUnset: true,
+    };
 }
 
 /**

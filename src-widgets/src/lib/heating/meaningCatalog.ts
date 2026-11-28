@@ -259,6 +259,17 @@ export const headerKeys = (entry?: number): HeaderKeys => ({
     subLine: entryKey('unterzeile', entry),
 });
 
+/**
+ * The list entries of a house type (ADR-0121 Nachtrag 2026-11-28): counted by one counter for every
+ * Haus-Typ, each entry the numbered binding of a subset (`soll3`, `soll3Object`, `bezeichnung3`).
+ */
+export const ENTRY_LIST = {
+    /** The counter. */
+    counter: 'eintragAnzahl',
+    /** The host subscribes up to two trailing digits (ADR-0121). */
+    max: 99,
+} as const;
+
 /** The valve list: flat, counted, one id field per valve (ADR-0119, ADR-0121). */
 export const VALVE_LIST = {
     /** The base field: valves are stored as `ventil1…ventilN`, each with `ventil{m}Object`. */
