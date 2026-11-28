@@ -156,7 +156,8 @@ export function roomOverviewSizes(scale: number): RoomOverviewSizes {
 /**
  * The parts the content shows (the need counts the content, no fixed reserves): the entries, the
  * Kartenkopf's second line and the texts of its chips (the Meldungs-Chip), the texts of the status
- * chips the entries show (each card one; the widest counts), and over all entries whether one shows
+ * chips the entry cards show (each card one; the widest counts) and those the compact cards show (a
+ * Meldung's triangle stands in place of the chip), and over all entries whether one shows
  * its short line (quiet or a Meldung), its actual temperature and its humidity; the tile's count and
  * footer. A chip text `null` is not known while planning.
  */
@@ -165,6 +166,7 @@ export interface RoomOverviewShown {
     readonly secondLine: boolean;
     readonly headChips: readonly KartenkopfChipText[];
     readonly cardChips: readonly KartenkopfChipText[];
+    readonly compactChips: readonly KartenkopfChipText[];
     readonly line: 'none' | 'line' | 'message';
     readonly actual: boolean;
     readonly humidity: boolean;
@@ -181,6 +183,7 @@ const STANDARD_SHOWN: RoomOverviewShown = {
     secondLine: true,
     headChips: [],
     cardChips: [null],
+    compactChips: [null],
     line: 'line',
     actual: true,
     humidity: true,
@@ -274,8 +277,8 @@ function cardNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
 /**
  * The compact card (Einfach) at a Maßstab: the head row (name with chip or triangle), the actual
  * temperature and the set-point beside it — a gap between, the padding around. The head row counts
- * the entries' chips; a Meldung's triangle in place of the chip is narrower and lower than any chip
- * and stays within the values' width.
+ * the chips the compact cards show; a Meldung's triangle in place of the chip is narrower and lower
+ * than any chip and stays within the values' width.
  *
  * @param scale - The Maßstab.
  * @param shape - What the plan reads beyond the box.
@@ -286,7 +289,7 @@ function compactNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
     const compact = sizes.compact;
-    const head = cardHeadNeed(sizes.cardHead, shown.cardChips, measures);
+    const head = cardHeadNeed(sizes.cardHead, shown.compactChips, measures);
     const values = Math.max(shown.actual ? compact.actual * ACTUAL_LINE : 0, compact.setpointValue * textLine);
     const valuesWidth =
         (shown.actual ? TEXT_EM.temperature * compact.actual + compact.valueGapUnits * spacing : 0) +
@@ -335,7 +338,7 @@ const headTexts = (shown: RoomOverviewShown, voll: boolean): number[] => [
     ...(voll && shown.secondLine ? [KARTENKOPF_DESIGN.second] : []),
     ...(shown.headChips.length ? [KARTENKOPF_DESIGN.chipFont] : []),
     KARTENKOPF_DESIGN.name * CARD_HEAD_FACTOR,
-    ...(shown.cardChips.length ? [KARTENKOPF_DESIGN.chipFont * CARD_HEAD_FACTOR] : []),
+    ...((voll ? shown.cardChips : shown.compactChips).length ? [KARTENKOPF_DESIGN.chipFont * CARD_HEAD_FACTOR] : []),
 ];
 
 /**

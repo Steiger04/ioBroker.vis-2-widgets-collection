@@ -827,6 +827,20 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         expect(entries!.querySelectorAll('[data-heating-compact]')).toHaveLength(7);
     });
 
+    it('plans Einfach by the chips the compact cards draw: an unreachable entry’s triangle takes no chip’s room', async () => {
+        // Entry 1 is unreachable: its compact card draws the triangle, not the chip „heating_status_unerreichbar“;
+        // the others show no chip. Without a chip three columns of compact cards need 641 px, with that
+        // 27-character chip 963 px — the 896 px of the start size hold three columns only without it.
+        const data = entriesOf(7, {
+            erreichbarkeit1: N.erreichbarkeit,
+            erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+        });
+        const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, START_CONTENT_BOX);
+
+        expect(container.querySelectorAll('[data-heating-compact] [data-heating-chip]')).toHaveLength(0);
+        expect(layoutOf(container)).toMatchObject({ stage: 'einfach', columns: '3' });
+    });
+
     it('keeps the raised ± of every card inside its card: each card is a stacking context of its own', async () => {
         const voll = await mount(threeEntries(), threeValues());
         const einfach = await mount(entriesOf(7), threeValues(), {}, START_CONTENT_BOX);

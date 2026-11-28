@@ -103,6 +103,10 @@ export default function RoomOverviewContent(): ReactElement {
             secondLine: secondLine !== '',
             headChips: chips.map(({ text }) => text),
             cardChips: entries.flatMap(({ status }) => (status.chip ? [status.chip.text] : [])),
+            // A compact card shows a Meldung's triangle in place of its chip.
+            compactChips: entries.flatMap(({ status }) =>
+                status.chip && !status.hint?.message ? [status.chip.text] : [],
+            ),
             line: entries.some(({ status }) => status.line?.message)
                 ? 'message'
                 : entries.some(({ status }) => status.line)
