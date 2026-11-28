@@ -35,6 +35,7 @@ import {
     STUMP_DEVICE,
     valuesOf,
 } from '../lib/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
@@ -544,6 +545,44 @@ describe('HeatingFloorCollectionWidget: writes only the selected zone’s set-po
 
         expect(detailOf(container).setpoint).toBe('–');
         expect([stepOf(container, 'down'), stepOf(container, 'up')]).toEqual([null, null]);
+    });
+});
+
+describe('HeatingFloorCollectionWidget: the example of its KI-Leitfaden, as the assistant writes it', () => {
+    /** The guide's example with the test devices' ids: Bath on the neutral device, Kitchen on the pair, circuits of „FBZ OG“. */
+    const example = (): Record<string, unknown> =>
+        aiGuideExampleOf('heating_floor_collection_widget_ai_guide', key => {
+            const circuit = /^ventil(\d+)$/.exec(key);
+            return circuit
+                ? level(Number(circuit[1]))
+                : ({ soll1: N.soll, soll2: P.soll } as Record<string, string>)[key];
+        });
+
+    it('reads the three circuits in circuit order and both zones without objects and mappings', async () => {
+        const container = await mount(example(), zoneValues());
+
+        expect(barsOf(container)).toEqual([
+            ['31 %', 'heating_kreis(1)', 'open'],
+            ['0 %', 'heating_kreis(2)', 'closed'],
+            ['0 %', 'Bath window', 'closed'],
+        ]);
+        expect(buttonsOf(container).map(([name, , pressed]) => [name, pressed])).toEqual([
+            ['Bath', 'true'],
+            ['Kitchen', 'false'],
+        ]);
+        expect(highlighted(container)).toEqual([1, 3]);
+        expect(detailOf(container).setpoint).toBe('21.0 °C');
+    });
+
+    it('writes ± into the set-point of the selected zone, never a circuit', async () => {
+        const container = await mount(example(), zoneValues());
+        expect(socket.setState).not.toHaveBeenCalled();
+
+        await press(zoneButtons(container)[1]);
+        await press(stepOf(container, 'down'));
+        await debounced();
+        expect(writes()).toEqual([[P.soll, 18.5]]);
+        expect(socket.setObject).not.toHaveBeenCalled();
     });
 });
 

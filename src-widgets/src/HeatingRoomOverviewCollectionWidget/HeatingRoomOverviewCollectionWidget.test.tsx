@@ -21,6 +21,7 @@ import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
 import { addValvePatch, removeValvePatch } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
@@ -366,6 +367,35 @@ describe('HeatingRoomOverviewCollectionWidget: entries read from raw data (Lese-
         const container = await mount(threeEntries({ bezeichnung2: '' }), threeValues());
 
         expect(textIn(container, 2, '[data-heating-head-name]')).toBe('heating_heizzone(2)');
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: the example of its KI-Leitfaden, as the assistant writes it', () => {
+    /** The guide's example with the test devices' ids: Bath on the neutral device, Office on the pair. */
+    const example = (): Record<string, unknown> =>
+        aiGuideExampleOf(
+            'heating_room_overview_collection_widget_ai_guide',
+            key => ({ soll1: N.soll, ist1: N.ist, soll2: P.soll, ventil1: N.ventil })[key],
+        );
+
+    it('reads both zones without objects and mappings, the bath heating from its valve', async () => {
+        const container = await mount(example(), threeValues({ [N.ventil]: 35 }));
+
+        expect(entriesOf(container)).toEqual(['1', '2']);
+        expect([1, 2].map(n => textIn(container, n, '[data-heating-head-name]'))).toEqual(['Bath', 'Office']);
+        expect([1, 2].map(n => textIn(container, n, '[data-heating-setpoint]'))).toEqual(['21.0 °C', '19.0 °C']);
+        expect([chipOf(container, 1), chipOf(container, 2)]).toEqual([['heating_status_heizt', 'heizt'], null]);
+        expect(headOf(container).second).toBe('heating_heizzonen(2) · heating_heizen_eine');
+    });
+
+    it('writes ± into the set-point of the zone tapped, and nothing while it reads', async () => {
+        const container = await mount(example(), threeValues({ [N.ventil]: 35 }));
+        expect(socket.setState).not.toHaveBeenCalled();
+
+        await press(stepOf(container, 2, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[P.soll, 19.5]]);
+        expect(socket.setObject).not.toHaveBeenCalled();
     });
 });
 
