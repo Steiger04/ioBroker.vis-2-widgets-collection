@@ -24,7 +24,7 @@ import {
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages, { themeMeasures, type TileArea } from './SizeStages';
-import type { MeasuredBox } from './stageRule';
+import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 
 installInertResizeObserver();
@@ -63,8 +63,8 @@ const standIn = (areas: TileArea[], themeOptions?: ThemeOptions, inset: unknown 
         );
     };
 
-/** The area the tile got for a Content-Box. */
-const areaFor = (box: MeasuredBox, themeOptions?: ThemeOptions, inset: unknown = 0): TileArea | undefined => {
+/** The area the tile got for a Content-Box — published as it is, its Eckeneinzug per side optional. */
+const areaFor = (box: ContentBox, themeOptions?: ThemeOptions, inset: unknown = 0): TileArea | undefined => {
     const areas: TileArea[] = [];
     mountBody(
         standIn(areas, themeOptions, inset),
@@ -182,12 +182,14 @@ describe('SizeStages: the tile area with the Eckeneinzug (ADR-0122 Nachtrag 2026
 
     it('takes half the Inhaltsabstand off only where it reaches beyond the Eckeneinzug', async () => {
         // Top left 96 px over the host's 4 px vis-2 radius: 26.95 px on top and left, none elsewhere.
-        // The frame takes it off the injected box: 300 − 26.95 ≈ 273, 160 − 26.95 ≈ 133. Half of
-        // 2 units is 8 px, kept on the right and below only: 273 − 8 = 265; 133 − 8 − 20 − 4 = 101.
+        // The frame publishes the box inside it — a 300 × 160 widget keeps 300 − 26.95 ≈ 273 and
+        // 160 − 26.95 ≈ 133 — with the inset per side. Half of 2 units is 8 px, kept on the right and
+        // below only: 273 − 8 = 265; 133 − 8 − 20 − 4 = 101.
         setDraftTheme({ corners: { topLeft: 96, topRight: 0, bottomRight: 0, bottomLeft: 0 } });
         await nextFrame();
+        const box = { width: 273, height: 133, cornerInset: { top: 26.95, right: 0, bottom: 0, left: 26.95 } };
 
-        expect(areaFor({ width: 300, height: 160 }, undefined, 2)).toEqual({
+        expect(areaFor(box, undefined, 2)).toEqual({
             width: 265,
             height: 101,
             head: 20,

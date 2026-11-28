@@ -38,6 +38,7 @@ import {
     Slider,
     Stack,
 } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import { useState, type FC, type MouseEvent } from 'react';
 import type { StateStyleData } from '../hooks/useData/types';
 import { solidOf } from '../lib/helper/colorDerivation';
@@ -45,11 +46,13 @@ import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
 import {
-    dialogPartsHeld,
-    MUI_DIALOG_PADDING,
-    surfaceCornerInset,
-    surfaceCornerPadding,
+    PAINTED_ROUNDED_SURFACE,
+    cornerGeometryOf,
+    cornerInset,
+    insetPadding,
+    type Sides,
 } from '../lib/theme/cornerInset';
+import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import type { SliderRange } from './stateTrigger';
 
 /**
@@ -78,6 +81,31 @@ export interface StateChangeDialogProps {
     locked?: boolean;
     /** Range bounds and step (default 1); omit to render the state list without a slider. */
     slider?: SliderRange;
+}
+
+/**
+ * What the dialog's parts keep from the window's edge — their `sx` and the window's held spacing
+ * both read it, so a change to a part's padding moves the Eckeneinzug with it (ADR-0125 addendum
+ * "closing architecture review" no. 6).
+ */
+const PART_SPACING = {
+    /** The title's padding on every side, in theme spacing units. */
+    titleUnits: 2,
+    /** The content's padding, px: MUI's own (`DialogContent`), written out at the sides and below. */
+    content: { block: 20, inline: 24 },
+} as const;
+
+/**
+ * The spacing the parts keep from the window's edge, per side — what counts towards the window's
+ * Eckeneinzug: the title above, the content below, the lesser of the two at the sides.
+ *
+ * @param theme - The collection theme the dialog is drawn in.
+ * @returns The spacing held per side, px.
+ */
+function partsHeld(theme: Theme): Sides {
+    const title = themeSpacingPx(theme, PART_SPACING.titleUnits);
+    const side = Math.min(title, PART_SPACING.content.inline);
+    return { top: title, right: side, bottom: PART_SPACING.content.block, left: side };
 }
 
 /**
@@ -191,16 +219,10 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
                         // The shorthand takes a gradient and replaces the dark theme's elevation overlay.
                         background: backgroundColor || undefined,
                         color: bodyTextColor,
-                        // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6). What
-                        // they keep counts towards it: the title p 2 above and at the sides, the
-                        // content MUI's 24 px at the sides and 20 px below — at the sides the lesser.
-                        padding: surfaceCornerPadding(
-                            theme,
-                            dialogPartsHeld({
-                                top: parseFloat(theme.spacing(2)),
-                                sides: [parseFloat(theme.spacing(2)), MUI_DIALOG_PADDING.content.inline],
-                                bottom: MUI_DIALOG_PADDING.content.block,
-                            }),
+                        // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6); what
+                        // the parts keep counts towards it.
+                        padding: insetPadding(
+                            cornerInset(cornerGeometryOf(theme), PAINTED_ROUNDED_SURFACE, partsHeld(theme)).beyond,
                         ),
                     }),
                 },
@@ -208,19 +230,20 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
         >
             {/* Title and list labels come from `html` fields (header, alias), like the frame's lines. */}
             <DialogTitle
-                sx={{ m: 0, p: 2, ...gradientTextSx(textColor) }}
+                sx={{ m: 0, p: PART_SPACING.titleUnits, ...gradientTextSx(textColor) }}
                 dangerouslySetInnerHTML={{ __html: title }}
             />
             <IconButton
                 aria-label={closeLabel}
                 onClick={closeHandler}
                 sx={theme => {
-                    // Out of the flow, it keeps the inset of its corner; its own offsets act from there.
-                    const inset = surfaceCornerInset(theme);
+                    // Out of the flow, it keeps the inset of its corner on both axes, like the frame's
+                    // corner icon (ADR-0125 no. 5); its own offsets act from there.
+                    const inset = cornerInset(cornerGeometryOf(theme), PAINTED_ROUNDED_SURFACE).corners.topRight;
                     return {
                         position: 'absolute',
-                        right: 8 + inset.right,
-                        top: 8 + inset.top,
+                        right: 8 + inset,
+                        top: 8 + inset,
                         color: theme.palette.grey[500],
                     };
                 }}
@@ -230,6 +253,8 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
             <DialogContent
                 sx={{
                     overflow: 'unset',
+                    px: `${PART_SPACING.content.inline}px`,
+                    pb: `${PART_SPACING.content.block}px`,
                 }}
             >
                 <Stack

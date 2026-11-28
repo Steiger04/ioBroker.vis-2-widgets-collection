@@ -19,6 +19,7 @@ import CollectionValueDisplay from '../components/CollectionValueDisplay';
 import useData from '../hooks/useData/useData';
 import { useLongPress } from '../hooks/useLongPress';
 import optionalNumber from '../lib/helper/optionalNumber';
+import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import { hasAnyView } from '../lib/light2Channels';
 import type { UseValueStateReturn } from '../hooks/useValueState';
 import type { Light2CollectionContextProps } from '../types';
@@ -70,7 +71,7 @@ function Light2ButtonMode({ isValidType, onOffValue, onToggle, children }: Light
     // Height, and explicit width or the auto width from the picker geometry: height + slider + gap
     // beside the colour picker, the drawn content for dimmer's single slider (ADR-0116 Nr. 2), its
     // paddings in the collection theme's spacing.
-    const modalSize = modalSizeOf(rxData, theme.spacing);
+    const modalSize = modalSizeOf(rxData, units => themeSpacingPx(theme, units));
 
     return (
         <>

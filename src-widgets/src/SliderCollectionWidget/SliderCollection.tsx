@@ -120,10 +120,9 @@ const SliderCollection: FC = () => {
             isValidType={isValidType}
             data={data}
             oidValue={oidValue}
-            sx={{
-                // An unset padding reads its default; an emptied one ('') stays 0.
-                p: Number(widget.data.sliderPadding),
-            }}
+            // Declared to the frame, which draws it and counts it towards the Eckeneinzug. An unset
+            // padding reads its default; an emptied one ('') stays 0.
+            ownPadding={Number(widget.data.sliderPadding)}
         >
             <Box
                 sx={{

@@ -25,6 +25,7 @@ import {
     useTheme,
     Chip,
 } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import type React from 'react';
 import { useState, useMemo, useCallback } from 'react';
 
@@ -40,7 +41,8 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
-import { dialogPartsHeld, MUI_DIALOG_PADDING, surfaceCornerPadding } from '../../lib/theme/cornerInset';
+import { cornerGeometryOf, cornerInset, insetPadding, type Sides } from '../../lib/theme/cornerInset';
+import { themeSpacingPx } from '../../lib/theme/themeSpacing';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {
@@ -69,6 +71,42 @@ type InputKind = 'string' | 'number' | 'date' | 'boolean';
 
 const inputKindOf = (type: EffectiveType): InputKind =>
     type === 'number' || type === 'date' || type === 'boolean' ? type : 'string';
+
+/**
+ * What the dialog's parts keep from the window's edge — their `sx` and the window's held spacing
+ * both read it, so a change to a part's padding moves the Eckeneinzug with it (ADR-0125 addendum
+ * "closing architecture review" no. 6).
+ */
+const PART_SPACING = {
+    /** The title's padding above and below and at the sides, px: MUI's own (`DialogTitle`), written out. */
+    title: { block: 16, inline: 24 },
+    /** The content's padding at the sides, px: MUI's own (`DialogContent`), written out. */
+    contentInline: 24,
+    /** The actions' padding at the sides and below, in theme spacing units. */
+    actionsUnits: { inline: 3, bottom: 2 },
+} as const;
+
+/**
+ * The spacing the parts keep from the window's edge, per side — what counts towards the window's
+ * Eckeneinzug: the title above, the actions below, the least of title, content and actions at the
+ * sides.
+ *
+ * @param theme - The collection theme the dialog is drawn in.
+ * @returns The spacing held per side, px.
+ */
+function partsHeld(theme: Theme): Sides {
+    const side = Math.min(
+        PART_SPACING.title.inline,
+        PART_SPACING.contentInline,
+        themeSpacingPx(theme, PART_SPACING.actionsUnits.inline),
+    );
+    return {
+        top: PART_SPACING.title.block,
+        right: side,
+        bottom: themeSpacingPx(theme, PART_SPACING.actionsUnits.bottom),
+        left: side,
+    };
+}
 
 /**
  * Renders a dialog for configuring column filters.
@@ -191,28 +229,21 @@ function FilterDialog({
             aria-describedby={dialogDescriptionId}
             slotProps={{
                 // Title, fields and actions keep out of the Theme-Ecken (ADR-0125 no. 6); full screen
-                // the window has no corners. What the parts keep counts towards it: the title 16 px
-                // above, title and content 24 px at the sides (MUI), the actions px 3 / pb 2.
+                // the window has no corners. What the parts keep counts towards it.
                 paper: {
                     sx: {
-                        padding: surfaceCornerPadding(
-                            theme,
-                            dialogPartsHeld({
-                                top: MUI_DIALOG_PADDING.title.block,
-                                sides: [
-                                    MUI_DIALOG_PADDING.title.inline,
-                                    MUI_DIALOG_PADDING.content.inline,
-                                    parseFloat(theme.spacing(3)),
-                                ],
-                                bottom: parseFloat(theme.spacing(2)),
-                            }),
-                            { paints: true, square: fullScreen },
+                        padding: insetPadding(
+                            cornerInset(cornerGeometryOf(theme), { paints: true, square: fullScreen }, partsHeld(theme))
+                                .beyond,
                         ),
                     },
                 },
             }}
         >
-            <DialogTitle id={dialogTitleId}>
+            <DialogTitle
+                id={dialogTitleId}
+                sx={{ py: `${PART_SPACING.title.block}px`, px: `${PART_SPACING.title.inline}px` }}
+            >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {Generic.t('json_table_filter_for_column').replace('{column}', displayColumnId)}
                     {hasActiveFilter && (
@@ -225,7 +256,7 @@ function FilterDialog({
                     )}
                 </Box>
             </DialogTitle>
-            <DialogContent>
+            <DialogContent sx={{ px: `${PART_SPACING.contentInline}px` }}>
                 <Typography
                     id={dialogDescriptionId}
                     variant="body2"
@@ -331,7 +362,7 @@ function FilterDialog({
                     )}
                 </Box>
             </DialogContent>
-            <DialogActions sx={{ px: 3, pb: 2 }}>
+            <DialogActions sx={{ px: PART_SPACING.actionsUnits.inline, pb: PART_SPACING.actionsUnits.bottom }}>
                 {hasActiveFilter && (
                     <Button
                         onClick={handleClear}

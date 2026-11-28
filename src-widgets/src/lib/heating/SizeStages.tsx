@@ -43,7 +43,8 @@ import { Box, ButtonBase, Typography, useTheme, type Theme } from '@mui/material
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import useContentBox from '../../hooks/useContentBox';
-import { NO_CORNER_INSET, sidesBeyond, sidesPadding, type Sides } from '../theme/cornerInset';
+import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
+import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
@@ -84,24 +85,6 @@ export interface TileHullMeasures {
 const STANDARD_TILE_HULL: TileHullMeasures = { head: 20, rowGap: 4, controlGap: 6 };
 
 /**
- * A CSS length in px, if it reads as one: a number, `…px`, or `…rem` at the theme's root size.
- *
- * @param value - The CSS value.
- * @param rootPx - The px of one rem.
- * @returns The px, or `undefined`.
- */
-const pxOf = (value: unknown, rootPx: number): number | undefined => {
-    if (typeof value === 'number') {
-        return value;
-    }
-    const match = typeof value === 'string' ? /^\s*(-?\d*\.?\d+)(px|rem)\s*$/.exec(value) : null;
-    if (!match) {
-        return undefined;
-    }
-    return parseFloat(match[1]) * (match[2] === 'rem' ? rootPx : 1);
-};
-
-/**
  * The name's font at the head row's factor: the theme's `body2` at 1 (its own rules included), else
  * its size times the factor — the line height follows.
  *
@@ -114,59 +97,9 @@ const headFontSize = (theme: Theme, factor: number): { fontSize?: string } => {
         return {};
     }
     const size = theme.typography.body2.fontSize;
-    const px = pxOf(size, theme.typography.htmlFontSize ?? 16);
+    const px = cssLengthPx(size, rootFontPx(theme));
     return { fontSize: px === undefined ? `calc(${size} * ${factor})` : `${px * factor}px` };
 };
-
-/**
- * A spacing with CSS variables on: `calc(0.5 * var(--vis2c-spacing))`, or the bare `var(…)` for one
- * unit — with the theme's value as fallback when the theme is fresh from `createTheme`, without once
- * a ThemeProvider has rebuilt it.
- */
-const CSS_VAR_SPACING = /^\s*(?:calc\(\s*(-?\d*\.?\d+)\s*\*\s*)?var\(\s*(--[\w-]+)\s*(?:,\s*([^()]+?)\s*)?\)\s*\)?\s*$/;
-
-/** A theme with CSS variables on: it writes its variables' values into style sheets. */
-type CssVarsSheets = { generateStyleSheets?: () => Array<Record<string, unknown>> };
-
-/**
- * The value a theme with CSS variables gives a variable: the first style sheet that sets it.
- *
- * @param theme - The theme.
- * @param name - The variable, e.g. `--vis2c-spacing`.
- * @returns The value, or `undefined`.
- */
-const cssVarValueOf = (theme: Theme, name: string): unknown => {
-    for (const sheet of (theme as CssVarsSheets).generateStyleSheets?.() ?? []) {
-        for (const css of Object.values(sheet)) {
-            if (css && typeof css === 'object' && name in css) {
-                return (css as Record<string, unknown>)[name];
-            }
-        }
-    }
-    return undefined;
-};
-
-/**
- * A theme spacing in px, if it reads as one: a length ({@link pxOf}) or, with CSS variables on, the
- * variable's value in the theme (its fallback when the theme sets none), times the factor.
- *
- * @param theme - The theme.
- * @param units - The spacing units.
- * @param rootPx - The px of one rem.
- * @returns The px, or `undefined`.
- */
-const spacingPxOf = (theme: Theme, units: number, rootPx: number): number | undefined => {
-    const value: unknown = theme.spacing(units);
-    const match = typeof value === 'string' ? CSS_VAR_SPACING.exec(value) : null;
-    if (!match) {
-        return pxOf(value, rootPx);
-    }
-    const unit = pxOf(cssVarValueOf(theme, match[2]) ?? match[3], rootPx);
-    return unit === undefined ? undefined : unit * (match[1] === undefined ? 1 : parseFloat(match[1]));
-};
-
-/** The Inhaltsabstand in px per theme and spacing units: a theme with CSS variables builds its style sheets to answer. */
-const insetPxCache = new WeakMap<Theme, Map<number, number>>();
 
 /**
  * The Inhaltsabstand in px in the theme it draws in.
@@ -176,18 +109,7 @@ const insetPxCache = new WeakMap<Theme, Map<number, number>>();
  * @returns The px; for a spacing that does not read as px, 8 px a unit (the standard theme's).
  */
 export function contentInsetPx(theme: Theme, stored: unknown): number {
-    const units = contentInsetUnits(stored);
-    let perTheme = insetPxCache.get(theme);
-    if (!perTheme) {
-        perTheme = new Map();
-        insetPxCache.set(theme, perTheme);
-    }
-    let px = perTheme.get(units);
-    if (px === undefined) {
-        px = spacingPxOf(theme, units, theme.typography.htmlFontSize ?? 16) ?? units * 8;
-        perTheme.set(units, px);
-    }
-    return px;
+    return themeSpacingPx(theme, contentInsetUnits(stored));
 }
 
 /** The box inside a spacing per side (never below 0). */
@@ -211,19 +133,19 @@ export function tileHullMeasures(theme: Theme): TileHullMeasures {
     if (cached) {
         return cached;
     }
-    const rootPx = theme.typography.htmlFontSize ?? 16;
+    const rootPx = rootFontPx(theme);
     const { fontSize, lineHeight } = theme.typography.body2;
-    const fontPx = pxOf(fontSize, rootPx);
+    const fontPx = cssLengthPx(fontSize, rootPx);
     const linePx =
         fontPx === undefined
             ? undefined
             : typeof lineHeight === 'number' || /^\s*\d*\.?\d+\s*$/.test(String(lineHeight))
               ? Number(lineHeight) * fontPx
-              : pxOf(lineHeight, rootPx);
+              : cssLengthPx(lineHeight, rootPx);
     const measures: TileHullMeasures = {
         head: linePx === undefined ? STANDARD_TILE_HULL.head : Math.round(Math.max(linePx, OPEN_SYMBOL_SIZE)),
-        rowGap: spacingPxOf(theme, TILE_GAP_UNITS.row, rootPx) ?? STANDARD_TILE_HULL.rowGap,
-        controlGap: spacingPxOf(theme, TILE_GAP_UNITS.control, rootPx) ?? STANDARD_TILE_HULL.controlGap,
+        rowGap: themeSpacingPx(theme, TILE_GAP_UNITS.row),
+        controlGap: themeSpacingPx(theme, TILE_GAP_UNITS.control),
     };
     tileHullCache.set(theme, measures);
     return measures;
@@ -261,17 +183,17 @@ export function themeMeasures(theme: Theme): ThemeMeasures {
     if (cached) {
         return cached;
     }
-    const rootPx = theme.typography.htmlFontSize ?? 16;
+    const rootPx = rootFontPx(theme);
     const { fontSize, lineHeight } = theme.typography.body1;
     const standard = STANDARD_THEME_MEASURES;
     const measures: ThemeMeasures = {
-        spacing: spacingPxOf(theme, 1, rootPx) ?? standard.spacing,
-        text: pxOf(fontSize, rootPx) ?? standard.text,
+        spacing: themeSpacingPx(theme, 1),
+        text: cssLengthPx(fontSize, rootPx) ?? standard.text,
         textLine:
             typeof lineHeight === 'number' || /^\s*\d*\.?\d+\s*$/.test(String(lineHeight))
                 ? Number(lineHeight)
                 : standard.textLine,
-        h3: pxOf(theme.typography.h3.fontSize, rootPx) ?? standard.h3,
+        h3: cssLengthPx(theme.typography.h3.fontSize, rootPx) ?? standard.h3,
     };
     themeMeasuresCache.set(theme, measures);
     return measures;
@@ -427,7 +349,7 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
                 height: '100%',
                 boxSizing: 'border-box',
                 // The button below covers the padding as well: the whole card stays one button.
-                p: sidesPadding(inset),
+                p: insetPadding(inset) ?? 0,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -544,9 +466,9 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     // What the Inhaltsabstand keeps beyond the box per side: the box lies inside the frame's
     // Eckeneinzug already (ADR-0125), and the two count side by side — the larger keeps the content
     // off the card's edge, they never add up (ADR-0122 addendum 2026-11-28, no. 2).
-    const frameInset = contentBox.cornerInset ?? NO_CORNER_INSET;
-    const stageSides = sidesBeyond(ownInset, frameInset);
-    const tileSides = sidesBeyond(ownInset / 2, frameInset);
+    const frameInset = contentBox.cornerInset ?? 0;
+    const stageSides = sideBySide(ownInset, frameInset).beyond;
+    const tileSides = sideBySide(ownInset / 2, frameInset).beyond;
     const content = insideSides(box, stageSides);
     const stage = inDialog ? dialogStage(rule(box, data)) : cappedStage(rule(content, data), ansicht);
 
@@ -579,7 +501,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                         minWidth: 0,
                         minHeight: 0,
                         boxSizing: 'border-box',
-                        p: sidesPadding(stageSides),
+                        p: insetPadding(stageSides) ?? 0,
                     }}
                 >
                     {renderStage(stage, content)}

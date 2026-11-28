@@ -29,6 +29,7 @@ import {
 } from '../testing/collectionScene';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
+import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 import type { UserTheme } from '../theme/themeTypes';
 import SizeStages, { type TileStatus } from './SizeStages';
@@ -147,8 +148,8 @@ const standIn = (props: StandIn = {}): FC => {
     };
 };
 
-/** The scene, with a box when given. */
-const scene = (box?: MeasuredBox): ReturnType<typeof collectionScene> => {
+/** The scene, with a box when given — published as it is, its Eckeneinzug per side optional. */
+const scene = (box?: ContentBox): ReturnType<typeof collectionScene> => {
     const plain = collectionScene('size-stages-test', { noHeader: true, noFooter: true }, undefined);
     return box ? withContentBox(plain, box) : plain;
 };
@@ -574,14 +575,17 @@ describe('SizeStages: the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27)', () => 
 describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-0122 Nachtrag 2026-11-28)', () => {
     // The preview host is gui-components' Theme('light'): the vis-2 radius is MUI's 4 px here.
     // Worked example of the Eckeneinzug over it: a 96 px corner → 26.95 px; a 0 px corner → none.
-    // The injected box stands for the measurement without Theme-Ecken: the frame takes its
-    // Eckeneinzug off (339 − 26.95 ≈ 312 with one round corner on a side).
+    // The injected box is the one the frame publishes: inside the Eckeneinzug, which it carries per
+    // side (a 339 px wide widget keeps 339 − 26.95 ≈ 312 with one round corner on a side).
 
     /** One round corner: top left 96 px, the other three square — insets only top and left. */
     const TOP_LEFT_96: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 0, bottomLeft: 0 } };
 
     /** The Eckeneinzug of a 96 px corner over the 4 px vis-2 radius. */
     const INSET_96 = 26.95;
+
+    /** The Eckeneinzug the frame publishes under {@link TOP_LEFT_96}: on top and left only. */
+    const TOP_LEFT_96_INSET = { top: INSET_96, right: 0, bottom: 0, left: INSET_96 };
 
     /** Waits for the draft store's rAF flush and what it re-renders. */
     const nextFrame = (): Promise<void> =>
@@ -621,14 +625,20 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
 
     it('Voll and Einfach: per side the larger of the Eckeneinzug and the Inhaltsabstand, never the sum', async () => {
         await withCorners(TOP_LEFT_96);
-        const { container } = mountBody(standIn({ inset: 1.5 }), scene({ width: 400, height: 300 }));
+        const { container } = mountBody(
+            standIn({ inset: 1.5 }),
+            scene({ width: 373, height: 273, cornerInset: TOP_LEFT_96_INSET }),
+        );
 
         expect(stageIn(container)).toBe('voll');
         // Top and left: 26.95 > 12 — the box lies inside the inset already, nothing more.
         expectSides(sides(container.querySelector('[data-heating-inset]')!), [0, 12, 12, 0]);
 
         // 200 − 26.95 ≈ 173, less 12 = 161: Einfach, with the same spacing.
-        const einfach = mountBody(standIn({ inset: 1.5 }), scene({ width: 200, height: 300 }));
+        const einfach = mountBody(
+            standIn({ inset: 1.5 }),
+            scene({ width: 173, height: 273, cornerInset: TOP_LEFT_96_INSET }),
+        );
         expect(stageIn(einfach.container)).toBe('einfach');
         expectSides(sides(einfach.container.querySelector('[data-heating-inset]')!), [0, 12, 12, 0]);
     });
@@ -637,16 +647,27 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         await withCorners(TOP_LEFT_96);
 
         // The stand-in is Voll from 300 px: 339 − 26.95 ≈ 312, less 12 on the right only = 300.
-        expect(stageIn(mountBody(standIn({ inset: 1.5 }), scene({ width: 339, height: 300 })).container)).toBe('voll');
+        expect(
+            stageIn(
+                mountBody(standIn({ inset: 1.5 }), scene({ width: 312, height: 273, cornerInset: TOP_LEFT_96_INSET }))
+                    .container,
+            ),
+        ).toBe('voll');
         // 338 − 26.95 ≈ 311, less 12 = 299.
-        expect(stageIn(mountBody(standIn({ inset: 1.5 }), scene({ width: 338, height: 300 })).container)).toBe(
-            'einfach',
-        );
+        expect(
+            stageIn(
+                mountBody(standIn({ inset: 1.5 }), scene({ width: 311, height: 273, cornerInset: TOP_LEFT_96_INSET }))
+                    .container,
+            ),
+        ).toBe('einfach');
     });
 
     it('the tile: per side the larger of the Eckeneinzug and half the Inhaltsabstand', async () => {
         await withCorners(TOP_LEFT_96);
-        const { container } = mountBody(standIn({ inset: 2 }), scene({ width: 100, height: 200 }));
+        const { container } = mountBody(
+            standIn({ inset: 2 }),
+            scene({ width: 73, height: 173, cornerInset: TOP_LEFT_96_INSET }),
+        );
 
         expect(stageIn(container)).toBe('mini');
         // Half of 16 px is 8 px: kept on the square right and bottom sides only.
@@ -706,6 +727,46 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         expectSides(sides(title), [INSET_96, 8, 0, 28]);
         expect(parseFloat(getComputedStyle(title).height)).toBeCloseTo(76.95, 1);
         expectSides(sides(area), [0, 16, 16, INSET_96]);
+    });
+
+    it('the Mini-Dialog title line keeps no inset where only the corners below are round: no arc reaches it', async () => {
+        await withCorners({ corners: { topLeft: 0, topRight: 0, bottomRight: 96, bottomLeft: 96 } });
+        // A 404 × 740 paper: the 96 px arcs below reach up 96 px, the title line ends 56 px below the top.
+        dialogPaper = { width: 404, height: 740 };
+        const { title, area } = openDialog(0);
+
+        // Its own 6 px on top, 8 px at the right, 12 px before the title — as without Theme-Ecken.
+        expectSides(sides(title), [6, 8, 0, 12]);
+        expect(parseFloat(getComputedStyle(title).height)).toBe(56);
+        // The area still keeps out of the corners below.
+        expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
+    });
+
+    it('at 96/0/96/0 each end of the title line keeps the inset of the corner at its height only', async () => {
+        await withCorners({ corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } });
+        dialogPaper = { width: 404, height: 740 };
+        const { title, area } = openDialog(0);
+
+        // The title at the round top left keeps 26.95 px; the close button at the square top right
+        // its own 8 px — the round corner below it lies far below the line.
+        expectSides(sides(title), [INSET_96, 8, 0, INSET_96]);
+        expect(parseFloat(getComputedStyle(title).height)).toBeCloseTo(76.95, 1);
+        expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
+    });
+
+    it('on a flat paper the title line takes its Linienlage: it rises, its round end keeps further in', async () => {
+        await withCorners({ corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } });
+        // A 700 × 350 paper (a low screen), twice as wide as high: the cost's slope 1/350 − reach'/700
+        // vanishes where the 96 px arc's slope is 2. With the vis-2 radius's bound 0.2929 · 4 ≈ 1.17
+        // px: 96 − d = 96 · 2/√5 → d ≈ 10.13, the line 8.96 px from the top (above its 26.95 px
+        // Eckeneinzug, below its own 6 px); its round end 96 − √(96² − 85.87²) − 1.17 ≈ 51.90 px in.
+        dialogPaper = { width: 700, height: 350 };
+        const { title, area } = openDialog(0);
+
+        expectSides(sides(title), [8.96, 8, 0, 51.9]);
+        expect(parseFloat(getComputedStyle(title).height)).toBeCloseTo(58.96, 1);
+        // The area keeps out of the corners as before.
+        expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
     });
 
     it('a small Mini-Dialog counts the corners as the browser scales them down to fit its paper', async () => {

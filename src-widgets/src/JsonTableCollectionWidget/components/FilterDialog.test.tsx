@@ -112,6 +112,13 @@ describe('FilterDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
         expectSides(paddingSides(paperPadding()), [9.19, 1.19, 9.19, 1.19]);
     });
 
+    it('keeps title, fields and actions out of the corners with CSS variables on (Theme Studio)', () => {
+        // The actions' px 3 / pb 2 read `calc(3 * var(--vis2c-spacing))` there — still 24 and 16 px.
+        mountIn({ ...CORNERS_96, cssVariables: true });
+
+        expectSides(paddingSides(paperPadding()), [9.19, 1.19, 9.19, 1.19]);
+    });
+
     it('insets nothing full screen (narrow screens): the window has no corners there', () => {
         // useMediaQuery(theme.breakpoints.down('sm')) matches.
         vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -137,5 +144,29 @@ describe('FilterDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
         mountIn({});
 
         expect(paperPadding()).toBe('');
+    });
+
+    /** A computed side in px; with CSS variables on happy-dom leaves `calc(k * 8px)` unevaluated. */
+    const sidePx = (side: string): number => {
+        const product = /^calc\(\s*([\d.]+)\s*\*\s*([\d.]+)px\s*\)$/.exec(side);
+        return product ? parseFloat(product[1]) * parseFloat(product[2]) : parseFloat(side);
+    };
+
+    /** The computed padding of one dialog part, per side. */
+    const partPadding = (part: 'Title' | 'Content' | 'Actions'): number[] => {
+        const style = getComputedStyle(document.querySelector(`.MuiDialog${part}-root`)!);
+        return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(sidePx);
+    };
+
+    it.each<[string, UserTheme]>([
+        ['without Theme-Ecken', {}],
+        ['under the corners', CORNERS_96],
+        ['with CSS variables on', { ...CORNERS_96, cssVariables: true }],
+    ])('keeps the padding of its parts %s: the paper adds to it, never into it', (_case, userTheme) => {
+        mountIn(userTheme);
+
+        expect(partPadding('Title')).toEqual([16, 24, 16, 24]);
+        expect(partPadding('Content')).toEqual([0, 24, 20, 24]);
+        expect(partPadding('Actions')).toEqual([8, 24, 16, 24]);
     });
 });

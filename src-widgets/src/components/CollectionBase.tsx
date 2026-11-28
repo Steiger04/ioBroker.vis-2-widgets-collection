@@ -19,9 +19,10 @@
  *
  * With Theme-Ecken the contents keep the Eckeneinzug (ADR-0125) as the inner Paper's padding, so
  * the Content-Box is the area inside it; header and footer and the corner icon move in by it. What
- * is square and how far everything keeps away is decided next to the frame
- * ({@link module:components/useFrameCornerInset}); this component lays it out. Without Theme-Ecken
- * nothing changes.
+ * each surface paints is stated once here; what is square and how far everything keeps away is the
+ * Rahmen-Geometrie's ({@link module:components/frameGeometry}, fed by
+ * {@link module:components/useFrameGeometry}), and both surfaces draw paint and squareness from
+ * its one output. Without Theme-Ecken nothing changes.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -40,8 +41,10 @@ import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
-import { keepsAnything, sidesPadding } from '../lib/theme/cornerInset';
-import useFrameCornerInset, { type LinePlace } from './useFrameCornerInset';
+import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
+import { isPlainObject } from '../lib/theme/themeUtils';
+import type { SurfacePaint } from './frameGeometry';
+import useFrameGeometry from './useFrameGeometry';
 
 /**
  * Props for {@link module:components/CollectionBase.default}.
@@ -72,8 +75,14 @@ interface CollectionBaseProps {
      * that shows the header text elsewhere (the Dialog's "header as title").
      */
     hideHeader?: boolean;
-    /** Additional `sx` passed to the inner Paper. */
+    /** Additional `sx` passed to the inner Paper; a `background` in it is what the Inhaltsfläche paints. */
     sx?: SxProps<Theme>;
+    /**
+     * The padding the widget keeps on the inner Paper itself, in spacing units (the Slider's): the
+     * frame draws it and counts it towards the Eckeneinzug (ADR-0125 addendum "closing architecture
+     * review" no. 3). Absent: none.
+     */
+    ownPadding?: number;
     /**
      * The corner icon (CONTEXT "Eck-Icon"). Absent: rendered from `data`. A StyleData object
      * substitutes the icon's data (Gauge: the active Highlight-Zone's icon); `false` renders none
@@ -134,6 +143,7 @@ function CollectionBase({
     bgActive = true,
     hideHeader = false,
     sx = {},
+    ownPadding,
     cornerIcon,
 }: CollectionBaseProps): JSX.Element {
     // Consolidated refs
@@ -169,7 +179,21 @@ function CollectionBase({
               : wrappedContent
                 ? undefined
                 : 'transparent';
-    const contentElevation = widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0);
+    // What each surface paints, stated once: the surfaces draw it, the Rahmen-Geometrie decides from
+    // it. The widget's own `sx` background is what the Inhaltsfläche paints.
+    const framePaint: SurfacePaint = {
+        background: wrappedContent ? frameBackground : frameBackground || 'transparent',
+        // Without the card (own or inherited noCard, embedded) the transparent frame surface casts
+        // no shadow; with the card it keeps MUI's default 1 (ADR-0117 addendum, decision 5).
+        elevation: wrappedContent ? 1 : 0,
+        outlined: !!widget.data.outlinedFrame,
+    };
+    const ownSx = isPlainObject(sx) ? sx : undefined;
+    const contentPaint: SurfacePaint = {
+        background: ownSx && 'background' in ownSx ? ownSx.background : contentBackground,
+        elevation: widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0),
+        outlined: !!widget.data.outlined,
+    };
 
     // Extract data
     const oidObject = widget.data.oidObject;
@@ -188,18 +212,20 @@ function CollectionBase({
 
     // The Eckeneinzug (ADR-0125): square surfaces, the contents' inset, the lines' places and the
     // corner icon's inset — decided next to the frame, from the surfaces it draws.
-    const { frameSquare, contentSquare, headerPlace, footerPlace, content, iconInset } = useFrameCornerInset({
+    const {
+        frame: frameSurface,
+        content,
+        header: headerPlace,
+        footer: footerPlace,
+        iconInset,
+    } = useFrameGeometry({
         frame: framePaper,
         slot: containerRef,
         header: headerLine,
         footer: footerLine,
-        framePaint: {
-            background: wrappedContent ? frameBackground : frameBackground || 'transparent',
-            elevation: wrappedContent ? 1 : 0,
-            outlined: !!widget.data.outlinedFrame,
-        },
-        contentPaint: { background: contentBackground, elevation: contentElevation, outlined: !!widget.data.outlined },
-        ownSx: sx,
+        framePaint,
+        contentPaint,
+        ownPadding,
         settings: widget.data,
         headerShown: !headerHidden && !!data.header,
         footerShown: !!footerValue,
@@ -208,8 +234,10 @@ function CollectionBase({
 
     // Content-Box: what the children read through useContentBox() instead of measuring themselves —
     // the area inside the Eckeneinzug, published with it.
-    const contentBox = useMeasuredContentBox(contentPaper, content.inset, content.added);
-    const addsPadding = keepsAnything(content.added);
+    const contentBox = useMeasuredContentBox(contentPaper, content.inset);
+    // The Eckeneinzug's padding, the widget's own counted towards it — only where it asks for more
+    // than that padding (with Theme-Ecken above the vis-2 radius).
+    const contentPadding = content.padding && insetPadding(content.padding);
 
     // Use signals for reactive updates
     useSignals();
@@ -227,7 +255,7 @@ function CollectionBase({
 
             ...backgroundStyles,
 
-            background: wrappedContent ? frameBackground : frameBackground || 'transparent',
+            background: frameSurface.paint.background,
 
             backgroundColor: wrappedContent
                 ? gradientColor(frameBackground)
@@ -239,7 +267,7 @@ function CollectionBase({
 
             borderColor: !wrappedContent ? frameBackground || borderStyles?.['border-color'] : '',
         });
-    }, [backgroundStyles, borderStyles, frameBackground, wrappedContent]);
+    }, [backgroundStyles, borderStyles, frameBackground, frameSurface.paint.background, wrappedContent]);
 
     // Build memoized sx object for inner Paper
     const paper1Sx = useMemo((): SxProps<Theme> | undefined => {
@@ -251,31 +279,29 @@ function CollectionBase({
             justifyContent: 'center',
             alignItems: 'center',
 
-            background: contentBackground,
+            background: content.paint.background,
 
             borderColor: !wrappedContent ? data.background || borderStyles?.['border-color'] : '',
 
             borderRadius: roundForm ? '50%' : undefined,
 
+            ...(ownPadding !== undefined && { p: ownPadding }),
+
             ...sx,
 
-            // The Eckeneinzug, the widget's own padding counted towards it — only where it asks for
-            // more than that padding (with Theme-Ecken above the vis-2 radius).
-            ...(addsPadding && {
-                padding: sidesPadding(content.padding),
-            }),
+            ...(contentPadding && { padding: contentPadding }),
         });
     }, [
         width,
         height,
-        contentBackground,
+        content.paint.background,
         wrappedContent,
         data.background,
         borderStyles,
         roundForm,
+        ownPadding,
         sx,
-        content,
-        addsPadding,
+        contentPadding,
     ]);
 
     // Header/footer are `html` fields, rendered declaratively: the lines mount only once the
@@ -307,12 +333,10 @@ function CollectionBase({
         <Paper
             className="BASE-PAPER-0"
             ref={setFramePaper}
-            // Without the card (own or inherited noCard, embedded) the transparent frame surface casts
-            // no shadow; with the card it keeps MUI's default 1 (ADR-0117 addendum, decision 5).
-            elevation={wrappedContent ? 1 : 0}
+            elevation={frameSurface.paint.elevation}
             // Square by the widget's own squaredCorner, and — with Theme-Ecken — when it paints nothing.
-            square={frameSquare}
-            variant={widget.data.outlinedFrame ? 'outlined' : 'elevation'}
+            square={frameSurface.square}
+            variant={frameSurface.paint.outlined ? 'outlined' : 'elevation'}
             sx={paper0Sx}
         >
             {shownNotice === undefined && (
@@ -355,9 +379,9 @@ function CollectionBase({
                         <Paper
                             className="BASE-PAPER-1"
                             ref={setContentPaper}
-                            elevation={contentElevation}
-                            square={contentSquare}
-                            variant={widget.data.outlined ? 'outlined' : 'elevation'}
+                            elevation={content.paint.elevation}
+                            square={content.square}
+                            variant={content.paint.outlined ? 'outlined' : 'elevation'}
                             sx={paper1Sx}
                         >
                             {/* The corner icon is the slot's first element, absolutely positioned

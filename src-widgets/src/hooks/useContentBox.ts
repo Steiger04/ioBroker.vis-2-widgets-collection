@@ -18,7 +18,7 @@
 
 import { createContext, useContext, useMemo } from 'react';
 import useElementDimensions from './useElementDimensions';
-import { keepsAnything, type Sides } from '../lib/theme/cornerInset';
+import { insetPadding, type Sides } from '../lib/theme/cornerInset';
 
 /** The Content-Box in px (rounded); `undefined` until measured. */
 export interface ContentBox {
@@ -39,16 +39,11 @@ const UNMEASURED: ContentBox = Object.freeze({ width: undefined, height: undefin
 export const ContentBoxContext = createContext<ContentBox>(UNMEASURED);
 
 /**
- * Test seam: a fixed box the frame publishes instead of measuring. Provided only by the test
- * scene (`withContentBox` in lib/testing/collectionScene) — DOM tests run on an inert
- * ResizeObserver; production never sets it. It stands for the measurement without Theme-Ecken:
- * with them the frame takes its Eckeneinzug off, as the inner paper's padding does in the browser.
+ * Test seam: the box the frame publishes instead of measuring — exactly as given, its Eckeneinzug
+ * per side optional. Provided only by the test scene (`withContentBox` in lib/testing/collectionScene)
+ * — DOM tests run on an inert ResizeObserver; production never sets it.
  */
 export const InjectedContentBoxContext = createContext<ContentBox | undefined>(undefined);
-
-/** A length less the spacing on its two sides, rounded like a measurement; `undefined` stays. */
-const shrunk = (length: number | undefined, before: number, after: number): number | undefined =>
-    length === undefined ? undefined : Math.max(0, Math.round(length - before - after));
 
 /**
  * The frame's side: measures the element the contents live in, unless the test scene injects a
@@ -56,28 +51,19 @@ const shrunk = (length: number | undefined, before: number, after: number): numb
  *
  * @param element - The frame's inner paper, `null` until it mounts.
  * @param inset - The Eckeneinzug per side, published next to the box (ADR-0125).
- * @param added - The padding the frame puts on `element` for the Eckeneinzug beyond the widget's
- * own: the measurement leaves it out already; an injected box — standing for the measurement
- * without Theme-Ecken — loses it here.
  * @returns The box to publish, referentially stable until its size or inset changes.
  */
-export function useMeasuredContentBox(element: HTMLElement | null, inset: Sides, added: Sides): ContentBox {
+export function useMeasuredContentBox(element: HTMLElement | null, inset: Sides): ContentBox {
     const injected = useContext(InjectedContentBoxContext);
     const { width, height } = useElementDimensions(injected ? null : element);
 
     return useMemo(() => {
-        if (!keepsAnything(inset)) {
-            return injected ?? { width, height };
+        if (injected) {
+            return injected;
         }
-        if (!injected) {
-            return { width, height, cornerInset: inset };
-        }
-        return {
-            width: shrunk(injected.width, added.left, added.right),
-            height: shrunk(injected.height, added.top, added.bottom),
-            cornerInset: inset,
-        };
-    }, [injected, width, height, inset, added]);
+        // No Eckeneinzug on any side: the box as measured, nothing to publish next to it.
+        return insetPadding(inset) === undefined ? { width, height } : { width, height, cornerInset: inset };
+    }, [injected, width, height, inset]);
 }
 
 /**

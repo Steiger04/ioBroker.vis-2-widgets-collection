@@ -305,7 +305,7 @@ describe('modalSizeOf: the modal of dimmer is as wide as its content (ADR-0116 N
 
     // The paddings are drawn in the collection theme's spacing (a user theme may change it).
     it('reads the paddings in the spacing of the theme', () => {
-        const spacing = (units: number): string => `${units * 6}px`;
+        const spacing = (units: number): number => units * 6;
 
         // 6 + 42 + 1 + 6 + 28 + 6 + 6 = 95.
         expect(

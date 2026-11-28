@@ -12,7 +12,7 @@
  * configured value size only, which positions the mark icon. The backend sync cases pin the thumb
  * against Fremdänderungen of any size, the own write's echo and an OID rebind (ADR-0087 addendum).
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { act } from 'react';
 
@@ -24,6 +24,7 @@ import {
 import sliderFields from '../lib/sliderFields';
 import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
 import SliderCollection from './SliderCollection';
+import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 
 installInertResizeObserver();
 
@@ -1105,5 +1106,57 @@ describe('SliderCollection padding', () => {
 
     it('keeps no padding for an emptied padding', () => {
         expect(paperOf({ sliderPadding: '' })).toBe(paperOf({ sliderPadding: 0 }));
+    });
+    describe('under the Theme-Ecken (ADR-0125)', () => {
+        // 96/0 over the preview host's 4 px vis-2 radius: an Eckeneinzug of 92 · 0.2929 ≈ 26.95 px
+        // per side. The slider's padding counts towards it: the larger, never the sum. Without the
+        // footer line, which would hold the inset below.
+
+        /** Waits for the draft store's rAF flush and what it re-renders. */
+        const nextFrame = (): Promise<void> =>
+            act(
+                () =>
+                    new Promise<void>(resolve => {
+                        requestAnimationFrame(() => resolve());
+                    }),
+            );
+
+        /** The content paper's padding per side in px, under 96/0. */
+        const paddingUnderCorners = async (sliderPadding: number): Promise<number[]> => {
+            setDraftTheme({ corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } });
+            await nextFrame();
+            const { container } = mount(
+                SliderCollection,
+                collectionScene(
+                    'slider-padding-corners-test',
+                    {
+                        oid: OID,
+                        oidObject: { _id: OID, type: 'number' },
+                        minValue: 0,
+                        maxValue: 100,
+                        sliderPadding,
+                        noFooter: true,
+                    },
+                    50,
+                ),
+            );
+            const style = getComputedStyle(container.querySelector('.BASE-PAPER-1')!);
+            return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(value =>
+                parseFloat(value || '0'),
+            );
+        };
+
+        afterEach(async () => {
+            clearDraftTheme();
+            await nextFrame();
+        });
+
+        it('a padding within the Eckeneinzug: the slider sits 26.95 px in, not 26.95 + 8', async () => {
+            (await paddingUnderCorners(1)).forEach(side => expect(side).toBeCloseTo(26.95, 1));
+        });
+
+        it('a padding beyond the Eckeneinzug stays as it is (5 units = 40 px)', async () => {
+            expect(await paddingUnderCorners(5)).toEqual([40, 40, 40, 40]);
+        });
     });
 });
