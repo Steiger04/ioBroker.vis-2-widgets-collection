@@ -26,11 +26,17 @@
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
-import { KARTENKOPF_DESIGN, kartenkopfSizes, PILL_DESIGN, type KartenkopfSizes } from '../lib/heating/partSizes';
+import {
+    KARTENKOPF_DESIGN,
+    kartenkopfChipsWidth,
+    kartenkopfSizes,
+    PILL_DESIGN,
+    type KartenkopfSizes,
+} from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { zoneLineHeight, type ZoneLineSizes } from '../lib/heating/ZoneLine';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content (920 × 520: six entries in three columns); the dialog's size. */
 export const ROOM_OVERVIEW_FULL_SIZE: MeasuredBox = { width: 920, height: 520 };
@@ -205,12 +211,6 @@ const shapeOf = (input: RoomOverviewShapeInput = {}): RoomOverviewShape => ({
     shown: { ...STANDARD_SHOWN, ...input.shown },
 });
 
-/** A box in px. */
-interface Need {
-    readonly width: number;
-    readonly height: number;
-}
-
 /**
  * A Kartenkopf's height as it draws: the symbol, the name over the second line, the chip.
  *
@@ -244,7 +244,7 @@ function kopfHeight(
  */
 function kopfWidth(k: KartenkopfSizes, parts: { symbol: boolean; chip: boolean }, measures: ThemeMeasures): number {
     const gap = k.rowGapUnits * measures.spacing;
-    const chip = TEXT_EM.chip * k.chipFont + 2 * k.chipPadUnits * measures.spacing + k.chipMarkWidth + k.chipGap;
+    const chip = kartenkopfChipsWidth(k, [TEXT_EM.chip * k.chipFont], measures.spacing);
     return (parts.symbol ? k.symbol + gap : 0) + TEXT_EM.name * k.name + (parts.chip ? gap + chip : 0);
 }
 
@@ -256,7 +256,7 @@ function kopfWidth(k: KartenkopfSizes, parts: { symbol: boolean; chip: boolean }
  * @param shape - What the plan reads beyond the box.
  * @returns The box it needs in px.
  */
-function cardNeed(scale: number, shape: RoomOverviewShape): Need {
+function cardNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { measures, shown } = shape;
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
@@ -297,7 +297,7 @@ function cardNeed(scale: number, shape: RoomOverviewShape): Need {
  * @param shape - What the plan reads beyond the box.
  * @returns The box it needs in px.
  */
-function compactNeed(scale: number, shape: RoomOverviewShape): Need {
+function compactNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { measures, shown } = shape;
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
@@ -328,7 +328,7 @@ function compactNeed(scale: number, shape: RoomOverviewShape): Need {
  * @param shape - What the plan reads beyond the box.
  * @returns The box it needs in px.
  */
-function arrangementNeed(stage: DrawnStage, columns: number, scale: number, shape: RoomOverviewShape): Need {
+function arrangementNeed(stage: DrawnStage, columns: number, scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { measures, shown } = shape;
     const sizes = roomOverviewSizes(scale);
     const voll = stage === 'voll';
@@ -401,17 +401,6 @@ interface Choice {
 }
 
 /**
- * Whether a box holds a need.
- *
- * @param box - The box.
- * @returns The test of a need against the box.
- */
-const holds =
-    (box: MeasuredBox) =>
-    (need: Need): boolean =>
-        need.width <= box.width && need.height <= box.height;
-
-/**
  * The column counts of an arrangement that hold their content at the least Maßstab, each with the
  * largest Maßstab its box holds.
  *
@@ -421,7 +410,7 @@ const holds =
  * @returns The holding choices, by column count.
  */
 function holdingChoices(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape): Choice[] {
-    const fits = holds(box);
+    const fits = boxHolds(box);
     const least = leastOf(stage, shape);
     return columnCounts(shape.shown)
         .filter(columns => fits(arrangementNeed(stage, columns, least, shape)))
@@ -479,7 +468,11 @@ export function roomOverviewStage(box: MeasuredBox, data: RoomOverviewShapeInput
  * @param input - What the plan reads beyond the box; the standard where left out.
  * @returns The least box.
  */
-export function roomOverviewLeastBox(stage: DrawnStage, columns: number, input: RoomOverviewShapeInput = {}): Need {
+export function roomOverviewLeastBox(
+    stage: DrawnStage,
+    columns: number,
+    input: RoomOverviewShapeInput = {},
+): MeasuredBox {
     const shape = shapeOf(input);
     const need = arrangementNeed(stage, columns, leastOf(stage, shape), shape);
     return { width: Math.ceil(need.width), height: Math.ceil(need.height) };

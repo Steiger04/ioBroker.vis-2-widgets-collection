@@ -28,11 +28,18 @@
  * (`ThemeMeasures`). Pure; no component.
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
-import { KARTENKOPF_DESIGN, kartenkopfSizes, PILL_DESIGN, type KartenkopfSizes } from '../lib/heating/partSizes';
+import {
+    KARTENKOPF_DAMPED_TEXTS,
+    KARTENKOPF_DESIGN,
+    kartenkopfChipsWidth,
+    kartenkopfSizes,
+    PILL_DESIGN,
+    type KartenkopfSizes,
+} from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /**
  * The Voll design size of the content (976 × 500: twelve circuits, four zones); the dialog's size.
@@ -207,15 +214,6 @@ export interface FloorHeatingSizes {
     readonly rowValueWidth: number;
 }
 
-/** A least box in px. */
-interface LeastBox {
-    readonly width: number;
-    readonly height: number;
-}
-
-/** The damped texts of the Kartenkopf at the design. */
-const HEAD_TEXTS = [KARTENKOPF_DESIGN.name, KARTENKOPF_DESIGN.second, KARTENKOPF_DESIGN.chipFont];
-
 /** Voll's least Maßstab: ± keep 40 px, every text 11 px, the Kartenkopf damped. */
 const VOLL_LEAST = leastScale({
     controls: [FLOOR_HEATING_DESIGN.step],
@@ -229,7 +227,7 @@ const VOLL_LEAST = leastScale({
         FLOOR_HEATING_DESIGN.detailValue,
         FLOOR_HEATING_DESIGN.setpointValue,
     ],
-    damped: HEAD_TEXTS,
+    damped: KARTENKOPF_DAMPED_TEXTS,
 });
 
 /** Einfach's least Maßstab: the row's texts 11 px, the Kartenkopf row damped. */
@@ -265,8 +263,8 @@ function sizesAt(scale: number, measures: ThemeMeasures): FloorHeatingSizes {
 }
 
 /**
- * The width the Kartenkopf's chips take: each its text, padding and a triangle's room, with the
- * gap between them.
+ * The width the Kartenkopf's chips take (`kartenkopfChipsWidth`), their texts estimated by their
+ * characters.
  *
  * @param head - The Kartenkopf's sizes.
  * @param chips - The chips' characters.
@@ -274,15 +272,10 @@ function sizesAt(scale: number, measures: ThemeMeasures): FloorHeatingSizes {
  * @returns The width in px.
  */
 const chipsWidth = (head: KartenkopfSizes, chips: readonly number[], spacing: number): number =>
-    chips.reduce(
-        (sum, chars, index) =>
-            sum +
-            (index ? head.chipRowGapUnits * spacing : 0) +
-            textWidth(chars, head.chipFont) +
-            2 * head.chipPadUnits * spacing +
-            head.chipMarkWidth +
-            head.chipGap,
-        0,
+    kartenkopfChipsWidth(
+        head,
+        chips.map(chars => textWidth(chars, head.chipFont)),
+        spacing,
     );
 
 /**
@@ -365,7 +358,7 @@ function vollHeight(sizes: FloorHeatingSizes, width: number, shape: FloorHeating
 /** Whether Voll fits a box at a Maßstab. */
 const vollFits = (box: MeasuredBox, scale: number, shape: FloorHeatingShape): boolean => {
     const sizes = sizesAt(scale, shape.measures);
-    return vollWidth(sizes, shape) <= box.width && vollHeight(sizes, box.width, shape) <= box.height;
+    return boxHolds(box)({ width: vollWidth(sizes, shape), height: vollHeight(sizes, box.width, shape) });
 };
 
 /**
@@ -408,7 +401,7 @@ function einfachHeight(sizes: FloorHeatingSizes, rows: number, shape: FloorHeati
 /** Whether Einfach fits a box at a Maßstab with a number of rows. */
 const einfachFits = (box: MeasuredBox, scale: number, rows: number, shape: FloorHeatingShape): boolean => {
     const sizes = sizesAt(scale, shape.measures);
-    return einfachWidth(sizes, shape) <= box.width && einfachHeight(sizes, rows, shape) <= box.height;
+    return boxHolds(box)({ width: einfachWidth(sizes, shape), height: einfachHeight(sizes, rows, shape) });
 };
 
 /**
@@ -435,7 +428,7 @@ export function floorHeatingStage(box: MeasuredBox, input: FloorHeatingShapeInpu
  * @param input - What the content shows.
  * @returns The least box in px.
  */
-export function floorHeatingLeastBox(stage: DrawnStage, input: FloorHeatingShapeInput = {}): LeastBox {
+export function floorHeatingLeastBox(stage: DrawnStage, input: FloorHeatingShapeInput = {}): MeasuredBox {
     const shape = shapeOf(input);
     if (stage === 'voll') {
         const sizes = sizesAt(VOLL_LEAST, shape.measures);
