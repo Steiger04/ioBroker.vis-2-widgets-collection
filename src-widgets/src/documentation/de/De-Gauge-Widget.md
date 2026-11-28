@@ -37,7 +37,7 @@ Die Widget-spezifischen Einstellungen überschreiben die allgemeineren Einstellu
 - **Wert**: Ein numerischer String zählt als Zahl, alles andere als 0, auch ein fehlender Wert.
 - **Wert außerhalb des Bereichs**: Zeiger und Balken stoppen am Bereichsende; radial mit `gaugeTicksAngle` 360 läuft der Zeiger weiter. Keine Highlight-Zone ist aktiv.
 - **Leere Felder**: Ein leeres oder nicht numerisches Zahlenfeld gilt als sein Standard, ebenso ein leeres Auswahl- oder Schriftfeld. `0` bleibt `0`.
-- **Größe**: Das Canvas füllt die Inhaltsfläche abzüglich `gaugePadding`. Sind Breite oder Höhe des Canvas 30 px oder kleiner, aktualisiert es sich nicht, auch nicht der Wert. Nach dem Vergrößern holt es den letzten Stand nach.
+- **Größe**: Das Canvas füllt die Inhaltsfläche abzüglich `gaugePadding`. Sind Breite oder Höhe des Canvas 30 px oder kleiner, wird es ausgeblendet und aktualisiert sich nicht, auch nicht der Wert. Nach dem Vergrößern erscheint es wieder und holt den letzten Stand nach. Die Standardhöhe von 150 px lässt mit Kopf- und Fußzeile genug Platz.
 - **Neuzeichnen**: Das Canvas zeichnet nur neu, wenn sich der Inhalt der Einstellungen oder der Wert ändert, nicht schon beim Verschieben im Editor.
 
 ## Linear Gauge Einstellungen

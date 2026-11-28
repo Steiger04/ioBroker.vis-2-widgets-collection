@@ -37,7 +37,7 @@ The widget-specific settings override the more general settings. Here the rows o
 - **Value**: A numeric string counts as a number, anything else as 0, a missing value included.
 - **Value outside the range**: Needle and bar stop at the end of the range; radial with `gaugeTicksAngle` 360 the needle keeps going. No highlight zone is active.
 - **Empty fields**: An empty or non-numeric number field counts as its default, as does an empty select or font field. `0` stays `0`.
-- **Size**: The canvas fills the content area minus `gaugePadding`. If the width or height of the canvas is 30 px or less, it does not update, not even the value. After growing it catches up with the latest state.
+- **Size**: The canvas fills the content area minus `gaugePadding`. If the width or height of the canvas is 30 px or less, it is hidden and does not update, not even the value. After growing it shows again and catches up with the latest state. The default height of 150 px leaves enough room with header and footer.
 - **Redraw**: The canvas redraws only when the content of the settings or the value changes, not on a mere move in the editor.
 
 ## Linear Gauge Settings
