@@ -19,6 +19,7 @@ import type { ReactElement } from 'react';
 import EntrySurface from '../lib/heating/EntrySurface';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
+import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import type { FloorHeatingSizes } from './floorHeatingStages';
@@ -91,21 +92,11 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                     {zone.name}
                 </Typography>
                 {message ? (
-                    <Box
-                        component="span"
-                        aria-hidden
+                    <MessageSign
+                        width={design.rowSign}
+                        height={design.rowSign * 0.9}
+                        color={messageSignColor(theme, message)}
                         data-heating-zone-row-sign=""
-                        sx={{
-                            width: design.rowSign,
-                            height: design.rowSign * 0.9,
-                            flex: 'none',
-                            // A Störung fills the triangle, a Hinweis tints it.
-                            bgcolor:
-                                message === 'störung'
-                                    ? toneColors(theme, message).surface
-                                    : toneColors(theme, message).text,
-                            clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                        }}
                     />
                 ) : null}
             </Box>

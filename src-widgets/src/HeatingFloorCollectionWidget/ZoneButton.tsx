@@ -12,12 +12,13 @@
  * `aria-pressed`), the others with a Neutralstufe border and the values as Werttext; the triangle
  * in the Meldung's tone. No Collection surface: its corners follow the rule of the pills.
  */
-import { Box, ButtonBase, Typography, useTheme } from '@mui/material';
+import { ButtonBase, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../lib/heating/motion';
 import { readingText } from '../lib/heating/readingFormat';
-import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { accentColors, neutralColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
@@ -95,21 +96,11 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 </Typography>
             ) : null}
             {message ? (
-                <Box
-                    component="span"
-                    aria-hidden
+                <MessageSign
+                    width={design.zoneSign}
+                    height={design.zoneSign * 0.9}
+                    color={messageSignColor(theme, message)}
                     data-heating-zone-sign=""
-                    sx={{
-                        width: design.zoneSign,
-                        height: design.zoneSign * 0.9,
-                        flex: 'none',
-                        // A Störung fills the triangle, a Hinweis tints it.
-                        bgcolor:
-                            message === 'störung'
-                                ? toneColors(theme, message).surface
-                                : toneColors(theme, message).text,
-                        clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                    }}
                 />
             ) : null}
         </ButtonBase>

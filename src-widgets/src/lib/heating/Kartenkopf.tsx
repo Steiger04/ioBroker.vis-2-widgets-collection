@@ -22,6 +22,7 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
+import MessageSign from './MessageSign';
 import { accentColors, neutralColors, toneColors, type HeatingTone } from './tones';
 import type { KartenkopfSizes } from './partSizes';
 
@@ -87,16 +88,11 @@ function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes })
             }}
         >
             {colors.mark === 'triangle' ? (
-                <Box
-                    component="span"
-                    aria-hidden
+                <MessageSign
+                    width={sizes.chipMarkWidth}
+                    height={sizes.chipMarkHeight}
+                    color="currentColor"
                     data-heating-chip-sign="triangle"
-                    sx={{
-                        width: sizes.chipMarkWidth,
-                        height: sizes.chipMarkHeight,
-                        bgcolor: 'currentColor',
-                        clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                    }}
                 />
             ) : null}
             <span>{chip.text}</span>

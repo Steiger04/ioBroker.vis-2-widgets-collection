@@ -18,7 +18,8 @@ import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
-import { neutralColors, toneColors } from '../lib/heating/tones';
+import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
@@ -74,7 +75,6 @@ export default function CompactEntryCard({
     const reducedMotion = useReducedMotion();
     const { compact } = sizes;
     const message = status.hint?.message;
-    const signColors = message ? toneColors(theme, message) : undefined;
     const actual = readingText(zone.meaning('ist'), 'temperature', lang);
     const setpoint = zone.meaning('soll');
 
@@ -105,21 +105,14 @@ export default function CompactEntryCard({
                         sizes={sizes.cardHead}
                     />
                 </Box>
-                {message && signColors ? (
-                    <Box
-                        component="span"
-                        role="img"
-                        aria-label={status.hint?.text}
+                {message ? (
+                    <MessageSign
+                        width={compact.markWidth}
+                        height={compact.markHeight}
+                        color={messageSignColor(theme, message)}
+                        label={status.hint?.text}
                         data-heating-entry-sign="triangle"
                         data-tone={message}
-                        sx={{
-                            width: compact.markWidth,
-                            height: compact.markHeight,
-                            flex: 'none',
-                            // A Störung fills the triangle, a Hinweis tints it.
-                            bgcolor: message === 'störung' ? signColors.surface : signColors.text,
-                            clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                        }}
                     />
                 ) : null}
             </Box>
