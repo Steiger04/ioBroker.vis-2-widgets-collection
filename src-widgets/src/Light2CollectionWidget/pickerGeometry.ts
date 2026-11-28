@@ -41,7 +41,7 @@ export const POWER_ICON_SIZE_PX = 26;
 const POWER_COLUMN_WIDTH_PX = POWER_ICON_SIZE_PX + 2 * 8 + 1;
 
 /** MUI's default spacing, 8px a unit — for a caller that hands no theme spacing. */
-const defaultSpacing = (units: number): string => `${units * 8}px`;
+const defaultSpacingPx = (units: number): number => units * 8;
 
 /** The outline of an outlined MUI Paper (`outlinedFrame`, `outlined`), one side, in px. */
 const OUTLINE_WIDTH_PX = 1;
@@ -282,11 +282,12 @@ const ruleOf = ({ cctView, colorModel, uiComponent }: PickerGeometryConfig): Pic
  * ADR-0116 Nr. 2).
  *
  * @param data - The widget fields the size depends on ({@link ModalSizeData}).
- * @param spacing - The collection theme's spacing (`theme.spacing`), in which the frame and the
- *   body draw the paddings — a user theme may change it; MUI's default 8px a unit when omitted.
+ * @param spacingPx - The collection theme's spacing in px (`themeSpacingPx`), in which the frame and
+ *   the body draw the paddings — a user theme may change it, with CSS variables on as well; MUI's
+ *   default 8px a unit when omitted.
  * @returns The modal width and height in px.
  */
-export function modalSizeOf(data: ModalSizeData, spacing: (units: number) => string = defaultSpacing): ModalSize {
+export function modalSizeOf(data: ModalSizeData, spacingPx: (units: number) => number = defaultSpacingPx): ModalSize {
     // A numeric string (vis-2's number field while typing, the assistant) sizes like its number.
     const height = optionalNumber(data.colorLightModalHeight) || COLOR_LIGHT_MODAL_HEIGHT_DEFAULT;
     const width = optionalNumber(data.colorLightModalWidth);
@@ -294,8 +295,6 @@ export function modalSizeOf(data: ModalSizeData, spacing: (units: number) => str
         return { width, height };
     }
     const autoWidth = modelRuleOf(colorModelOf(data.colorLightType))?.modalAutoWidth ?? modalWidthBesideSlider;
-    // A padding in px as the theme draws it (MUI spacing yields '<n>px').
-    const spacingPx = (units: number): number => Number.parseFloat(spacing(units));
     return {
         width: autoWidth({
             height,
