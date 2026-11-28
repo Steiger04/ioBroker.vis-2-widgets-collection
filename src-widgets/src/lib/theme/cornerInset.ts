@@ -105,9 +105,70 @@ function cornerScale(radii: readonly [number, number, number, number], size: Sur
     );
 }
 
-/** Spacing held per side, from one value for all sides or one per side. */
-function sidesOf(held: number | CornerInset): CornerInset {
-    return typeof held === 'number' ? { top: held, right: held, bottom: held, left: held } : held;
+/**
+ * A spacing per side from one value for all sides, or the per-side spacing as it is.
+ *
+ * @param spacing - One value for every side, or one per side (px).
+ * @returns The spacing per side.
+ */
+function sidesOf(spacing: number | CornerInset): CornerInset {
+    return typeof spacing === 'number' ? { top: spacing, right: spacing, bottom: spacing, left: spacing } : spacing;
+}
+
+/**
+ * Per side what `spacing` keeps beyond `held`, never negative — what a surface adds to spacing its
+ * contents keep already.
+ *
+ * @param spacing - The spacing per side (px).
+ * @param held - The spacing already kept, for every side or per side (px).
+ * @returns Per side `spacing − held`, at least 0.
+ */
+export function sidesBeyond(spacing: number | CornerInset, held: number | CornerInset): CornerInset {
+    const wanted = sidesOf(spacing);
+    const kept = sidesOf(held);
+    return {
+        top: Math.max(0, wanted.top - kept.top),
+        right: Math.max(0, wanted.right - kept.right),
+        bottom: Math.max(0, wanted.bottom - kept.bottom),
+        left: Math.max(0, wanted.left - kept.left),
+    };
+}
+
+/**
+ * Per side the larger of two spacings — they count side by side, never as the sum.
+ *
+ * @param spacing - The spacing per side (px).
+ * @param held - The other spacing, for every side or per side (px).
+ * @returns Per side the larger of the two.
+ */
+export function sidesAtLeast(spacing: CornerInset, held: number | CornerInset): CornerInset {
+    const kept = sidesOf(held);
+    return {
+        top: Math.max(spacing.top, kept.top),
+        right: Math.max(spacing.right, kept.right),
+        bottom: Math.max(spacing.bottom, kept.bottom),
+        left: Math.max(spacing.left, kept.left),
+    };
+}
+
+/**
+ * Whether a spacing — per side or per corner — keeps anything at all.
+ *
+ * @param spacing - The spacing per side or per corner (px).
+ * @returns Whether any value is above 0.
+ */
+export function keepsAnything(spacing: CornerInset | CornerInsets): boolean {
+    return Object.values(spacing).some(value => value > 0);
+}
+
+/**
+ * A spacing per side as a CSS `padding` value (top, right, bottom, left in px).
+ *
+ * @param spacing - The spacing per side.
+ * @returns The padding, all four sides written out.
+ */
+export function sidesPadding(spacing: CornerInset): string {
+    return `${spacing.top}px ${spacing.right}px ${spacing.bottom}px ${spacing.left}px`;
 }
 
 /**
@@ -210,17 +271,17 @@ export function cornerInset(
     surface: SurfaceShape,
     held: number | CornerInset = 0,
 ): CornerInset {
-    const kept = sidesOf(held);
     if (!geometry || !surface.paints || surface.square) {
-        return held === 0 ? NO_CORNER_INSET : { ...kept };
+        return held === 0 ? NO_CORNER_INSET : { ...sidesOf(held) };
     }
     const { topLeft, topRight, bottomRight, bottomLeft } = cornerInsets(geometry, surface);
-    return {
-        top: Math.max(topLeft, topRight, kept.top),
-        right: Math.max(topRight, bottomRight, kept.right),
-        bottom: Math.max(bottomRight, bottomLeft, kept.bottom),
-        left: Math.max(bottomLeft, topLeft, kept.left),
+    const ofCorners = {
+        top: Math.max(topLeft, topRight),
+        right: Math.max(topRight, bottomRight),
+        bottom: Math.max(bottomRight, bottomLeft),
+        left: Math.max(bottomLeft, topLeft),
     };
+    return sidesAtLeast(ofCorners, held);
 }
 
 /**
@@ -230,11 +291,7 @@ export function cornerInset(
  * @returns The padding, or `undefined` when the inset is 0 on every side (the surface keeps its own).
  */
 export function cornerInsetPadding(inset: CornerInset): string | undefined {
-    const { top, right, bottom, left } = inset;
-    if (top <= 0 && right <= 0 && bottom <= 0 && left <= 0) {
-        return undefined;
-    }
-    return `${top}px ${right}px ${bottom}px ${left}px`;
+    return keepsAnything(inset) ? sidesPadding(inset) : undefined;
 }
 
 /**
@@ -251,14 +308,7 @@ export function cornerInsetBeyond(
     surface: SurfaceShape,
     held: number | CornerInset,
 ): CornerInset {
-    const kept = sidesOf(held);
-    const inset = cornerInset(geometry, surface, kept);
-    return {
-        top: Math.max(0, inset.top - kept.top),
-        right: Math.max(0, inset.right - kept.right),
-        bottom: Math.max(0, inset.bottom - kept.bottom),
-        left: Math.max(0, inset.left - kept.left),
-    };
+    return sidesBeyond(cornerInset(geometry, surface, held), held);
 }
 
 /** A rounded surface that paints: a dialog window, a menu. */

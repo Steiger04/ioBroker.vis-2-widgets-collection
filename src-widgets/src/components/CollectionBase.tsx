@@ -46,8 +46,12 @@ import {
     cornerGeometryOf,
     cornerInset,
     cornerInsets,
+    keepsAnything,
     lineInset,
     NO_CORNER_INSET,
+    sidesAtLeast,
+    sidesBeyond,
+    sidesPadding,
     type CornerGeometry,
     type CornerInset,
 } from '../lib/theme/cornerInset';
@@ -154,30 +158,9 @@ function wouldInset(
     return topLeft > 0 || topRight > 0 || bottomRight > 0 || bottomLeft > 0;
 }
 
-/** Per side `inset` less `held`, never negative. */
-function beyond(inset: CornerInset, held: number | CornerInset): CornerInset {
-    const sides = typeof held === 'number' ? { top: held, right: held, bottom: held, left: held } : held;
-    return {
-        top: Math.max(0, inset.top - sides.top),
-        right: Math.max(0, inset.right - sides.right),
-        bottom: Math.max(0, inset.bottom - sides.bottom),
-        left: Math.max(0, inset.left - sides.left),
-    };
-}
-
 /** A measured size, or `undefined` while either side is unknown. */
 function sizeOf(width: number | undefined, height: number | undefined): { width: number; height: number } | undefined {
     return width === undefined || height === undefined ? undefined : { width, height };
-}
-
-/** Per side the larger of `inset` and `held`. */
-function atLeast(inset: CornerInset, held: number): CornerInset {
-    return {
-        top: Math.max(inset.top, held),
-        right: Math.max(inset.right, held),
-        bottom: Math.max(inset.bottom, held),
-        left: Math.max(inset.left, held),
-    };
 }
 
 /** The Eckeneinzug of the contents, the inner Paper's padding, and what that padding adds to the widget's own. */
@@ -396,7 +379,7 @@ function CollectionBase({
             left: basePaddingPx,
         };
         const frameSize = sizeOf(frameMeasured.width, frameMeasured.height);
-        const fromFrame = beyond(
+        const fromFrame = sidesBeyond(
             cornerInset(geometry, { paints: framePaints, square: frameSquare, size: frameSize }, held),
             held,
         );
@@ -406,8 +389,8 @@ function CollectionBase({
             { paints: contentPaints, square: contentSquare, size: contentSize },
             fromFrame,
         );
-        const padding = atLeast(inset, ownPaddingPx);
-        return { inset, padding, added: beyond(padding, ownPaddingPx) };
+        const padding = sidesAtLeast(inset, ownPaddingPx);
+        return { inset, padding, added: sidesBeyond(padding, ownPaddingPx) };
     }, [
         geometry,
         roundForm,
@@ -459,7 +442,7 @@ function CollectionBase({
     // the area inside the Eckeneinzug, published with it.
     const contentBox = useMeasuredContentBox(contentPaper, contentInset.inset, contentInset.added);
     const { added } = contentInset;
-    const addsPadding = added.top > 0 || added.right > 0 || added.bottom > 0 || added.left > 0;
+    const addsPadding = keepsAnything(added);
 
     // Use signals for reactive updates
     useSignals();
@@ -512,7 +495,7 @@ function CollectionBase({
             // The Eckeneinzug, the widget's own padding counted towards it — only where it asks for
             // more than that padding (with Theme-Ecken above the vis-2 radius).
             ...(addsPadding && {
-                padding: `${contentInset.padding.top}px ${contentInset.padding.right}px ${contentInset.padding.bottom}px ${contentInset.padding.left}px`,
+                padding: sidesPadding(contentInset.padding),
             }),
         });
     }, [

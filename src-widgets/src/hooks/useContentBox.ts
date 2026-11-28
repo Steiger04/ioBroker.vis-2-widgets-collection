@@ -18,7 +18,7 @@
 
 import { createContext, useContext, useMemo } from 'react';
 import useElementDimensions from './useElementDimensions';
-import { NO_CORNER_INSET, type CornerInset } from '../lib/theme/cornerInset';
+import { keepsAnything, NO_CORNER_INSET, type CornerInset } from '../lib/theme/cornerInset';
 
 /** The Content-Box in px (rounded); `undefined` until measured. */
 export interface ContentBox {
@@ -46,10 +46,6 @@ export const ContentBoxContext = createContext<ContentBox>(UNMEASURED);
  */
 export const InjectedContentBoxContext = createContext<ContentBox | undefined>(undefined);
 
-/** Whether an inset keeps any spacing at all. */
-const insetsAnything = ({ top, right, bottom, left }: CornerInset): boolean =>
-    top > 0 || right > 0 || bottom > 0 || left > 0;
-
 /** A length less the spacing on its two sides, rounded like a measurement; `undefined` stays. */
 const shrunk = (length: number | undefined, before: number, after: number): number | undefined =>
     length === undefined ? undefined : Math.max(0, Math.round(length - before - after));
@@ -74,7 +70,7 @@ export function useMeasuredContentBox(
     const { width, height } = useElementDimensions(injected ? null : element);
 
     return useMemo(() => {
-        if (!insetsAnything(inset)) {
+        if (!keepsAnything(inset)) {
             return injected ?? { width, height };
         }
         if (!injected) {
