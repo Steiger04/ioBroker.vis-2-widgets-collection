@@ -17,12 +17,11 @@
  * The inner Paper's measured size is published to the children as the Content-Box
  * ({@link module:hooks/useContentBox}, ADR-0098).
  *
- * With Theme-Ecken the contents keep the Eckeneinzug ({@link module:lib/theme/cornerInset},
- * ADR-0125) as the inner Paper's padding, so the Content-Box is the area inside it: the inner
- * Paper's own corners, or — where it is square or invisible — the Rahmenfläche's beyond the padding
- * between the two. A surface that paints nothing is not rounded. Header and footer keep the
- * Rahmenfläche's Eckeneinzug of their two corners on both axes, the corner icon that of the top-right
- * corner (ADR-0125 no. 5). Without Theme-Ecken nothing changes.
+ * With Theme-Ecken the contents keep the Eckeneinzug (ADR-0125) as the inner Paper's padding, so
+ * the Content-Box is the area inside it; header and footer and the corner icon move in by it. What
+ * is square and how far everything keeps away is decided next to the frame
+ * ({@link module:components/useFrameCornerInset}); this component lays it out. Without Theme-Ecken
+ * nothing changes.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -31,31 +30,18 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { ContentBoxContext, useMeasuredContentBox } from '../hooks/useContentBox';
 import CornerIcon from './CornerIcon';
 import { translate } from '../lib/translate';
-import useElementDimensions from '../hooks/useElementDimensions';
 import useSignals from '../hooks/useSignals';
 import useSize from '../hooks/useSize';
 import useStyles from '../hooks/useStyles';
 import { type StyleData } from '../hooks/useData/types';
-import { useTheme, type SxProps, type Theme } from '@mui/material/styles';
+import { type SxProps, type Theme } from '@mui/material/styles';
 import { displayText } from '../lib/displayText';
 import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
-import {
-    cornerGeometryOf,
-    cornerInset,
-    insetPerCorner,
-    keepsAnything,
-    lineInset,
-    NO_CORNER_INSET,
-    sidesAtLeast,
-    sidesBeyond,
-    sidesPadding,
-    type CornerGeometry,
-    type Sides,
-} from '../lib/theme/cornerInset';
-import { isPlainObject } from '../lib/theme/themeUtils';
+import { keepsAnything, sidesPadding } from '../lib/theme/cornerInset';
+import useFrameCornerInset, { type LinePlace } from './useFrameCornerInset';
 
 /**
  * Props for {@link module:components/CollectionBase.default}.
@@ -129,81 +115,6 @@ function FrameNotice({ text }: { text: string }): JSX.Element {
     );
 }
 
-/**
- * Whether a frame surface paints anything (ADR-0125 no. 7): a colour — an unset one is MUI's Paper
- * colour —, a shadow or an outline. One that paints nothing is not rounded and keeps no Eckeneinzug.
- *
- * @param background - The surface's resolved `background`.
- * @param elevation - Its shadow depth.
- * @param outlined - Whether it draws the outline.
- * @returns Whether anything of the surface is visible.
- */
-function surfacePaints(background: unknown, elevation: number, outlined: boolean): boolean {
-    return outlined || elevation > 0 || background !== 'transparent';
-}
-
-/**
- * Whether a surface of this size would keep an Eckeneinzug if it painted: some corner, as the
- * browser draws it, above the vis-2 radius. False without Theme-Ecken.
- */
-function wouldInset(
-    geometry: CornerGeometry | undefined,
-    size: { width: number; height: number } | undefined,
-): boolean {
-    const { topLeft, topRight, bottomRight, bottomLeft } = insetPerCorner(geometry, {
-        paints: true,
-        square: false,
-        size,
-    });
-    return topLeft > 0 || topRight > 0 || bottomRight > 0 || bottomLeft > 0;
-}
-
-/** A measured size, or `undefined` while either side is unknown. */
-function sizeOf(width: number | undefined, height: number | undefined): { width: number; height: number } | undefined {
-    return width === undefined || height === undefined ? undefined : { width, height };
-}
-
-/** The Eckeneinzug of the contents, the inner Paper's padding, and what that padding adds to the widget's own. */
-interface ContentInset {
-    inset: Sides;
-    padding: Sides;
-    added: Sides;
-}
-
-/** No Eckeneinzug: the inner Paper keeps the widget's own padding as it is. */
-const NO_CONTENT_INSET: ContentInset = { inset: NO_CORNER_INSET, padding: NO_CORNER_INSET, added: NO_CORNER_INSET };
-
-/** Where a frame line keeps its text with Theme-Ecken, px: from the Rahmenfläche's top or bottom edge, and from its sides. */
-interface LinePlace {
-    edge: number;
-    left: number;
-    right: number;
-}
-
-/**
- * Where a frame line sits within the Eckeneinzug (ADR-0125 no. 5): from its edge by the inset of the
- * two corners there, the half padding it already keeps counted towards it — the larger, never the
- * sum —; from the sides by what the rule asks at its two ends ({@link lineInset}).
- *
- * @param shown - Whether the line shows text; an empty or hidden line moves nothing.
- * @param edgeCorners - The larger inset of the two corners on the line's edge.
- * @param halfPadding - The half padding the line keeps from the edge, px.
- * @param ends - The spacing the line keeps at its left and right end.
- * @param ends.left - At its left end, px.
- * @param ends.right - At its right end, px.
- * @returns The line's place, or `undefined` where it keeps its place as without Theme-Ecken.
- */
-function linePlace(
-    shown: boolean,
-    edgeCorners: number,
-    halfPadding: number,
-    ends: { left: number; right: number },
-): LinePlace | undefined {
-    return shown && (edgeCorners > halfPadding || ends.left > 0 || ends.right > 0)
-        ? { edge: Math.max(edgeCorners, halfPadding), left: ends.left, right: ends.right }
-        : undefined;
-}
-
 /** A line's distance from the Rahmenfläche's sides, inside its full width. */
 function linePadding({ left, right }: LinePlace): Record<string, string> {
     return { boxSizing: 'border-box', paddingLeft: `${left}px`, paddingRight: `${right}px` };
@@ -239,10 +150,6 @@ function CollectionBase({
 
     const { wrappedContent, widget } = context;
 
-    // The collection theme: its Theme-Ecken and the vis-2 radius (ADR-0125), undefined without corners.
-    const theme = useTheme();
-    const geometry = cornerGeometryOf(theme);
-
     // The frame header is absent when the widget opts out or the host shows it elsewhere.
     const headerHidden = widget.data.noHeader || hideHeader;
 
@@ -251,24 +158,6 @@ function CollectionBase({
 
     // Calculate dimensions
     const { width, height } = useSize(containerRef);
-
-    // The sizes the surfaces are drawn at: the browser scales large corners down to fit a small
-    // surface, and the Eckeneinzug counts the radius it draws (ADR-0125). The Inhaltsfläche fills
-    // BASE-BOX-1's content area — square: its shorter side —; header and footer lines hold their
-    // height between the Rahmenfläche's edge and the Inhaltsfläche. Unknown until measured; observed
-    // only with Theme-Ecken.
-    const frameMeasured = useElementDimensions(geometry ? framePaper : null);
-    const slotMeasured = useElementDimensions(geometry ? containerRef : null);
-    const headerMeasured = useElementDimensions(geometry ? headerLine : null).height;
-    const footerMeasured = useElementDimensions(geometry ? footerLine : null).height;
-    const headerHeight = headerMeasured ?? 0;
-    const footerHeight = footerMeasured ?? 0;
-    const slotSide =
-        slotMeasured.width === undefined || slotMeasured.height === undefined
-            ? undefined
-            : Math.min(slotMeasured.width, slotMeasured.height);
-    const contentWidth = widget.data.square ? slotSide : slotMeasured.width;
-    const contentHeight = widget.data.square ? slotSide : slotMeasured.height;
 
     // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
     const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
@@ -281,47 +170,6 @@ function CollectionBase({
                 ? undefined
                 : 'transparent';
     const contentElevation = widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0);
-
-    // A widget's own sx on the inner Paper (plain object): its background is what the Paper paints,
-    // its uniform padding (`p`, spacing units) is spacing the contents already keep.
-    const ownSx = isPlainObject(sx) ? (sx as Record<string, unknown>) : undefined;
-    const ownBackground: unknown = ownSx && 'background' in ownSx ? ownSx.background : contentBackground;
-    const ownPadding = Number(ownSx?.p ?? ownSx?.padding ?? 0) || 0;
-
-    // Whether each surface paints anything (ADR-0125 no. 7) — it matters only where Theme-Ecken
-    // inset: an invisible surface is not rounded then, without them everything draws as before.
-    const framePaints = surfacePaints(
-        wrappedContent ? frameBackground : frameBackground || 'transparent',
-        wrappedContent ? 1 : 0,
-        !!widget.data.outlinedFrame,
-    );
-    const contentPaints = surfacePaints(ownBackground, contentElevation, !!widget.data.outlined);
-    const frameWidth = frameMeasured.width;
-    const frameHeight = frameMeasured.height;
-    // An invisible surface turns square only where its Theme-Ecken would inset (spec user story 10):
-    // at or below the vis-2 radius it keeps the rounding it has without Theme-Ecken.
-    const frameSquare =
-        !!widget.data.squaredCorner || (!framePaints && wouldInset(geometry, sizeOf(frameWidth, frameHeight)));
-    const contentSquare =
-        !widget.data.basePadding ||
-        !!widget.data.squaredCorner ||
-        (!contentPaints && wouldInset(geometry, sizeOf(contentWidth, contentHeight)));
-    const roundForm = !!widget.data.circle || !!widget.data.ellipse;
-    const basePaddingPx = parseFloat(theme.spacing(optionalNumber(widget.data.basePadding) ?? 0)) || 0;
-    const ownPaddingPx = parseFloat(theme.spacing(ownPadding)) || 0;
-
-    // The Rahmenfläche's Eckeneinzug per corner: what lies at one or two of its corners keeps it —
-    // header and footer, the corner icon (ADR-0125 no. 5). Circle and ellipse round only the
-    // Inhaltsfläche: the Rahmenfläche keeps its Theme-Ecken, and so do the lines on it.
-    const frameCorners = useMemo(
-        () =>
-            insetPerCorner(geometry, {
-                paints: framePaints,
-                square: frameSquare,
-                size: sizeOf(frameWidth, frameHeight),
-            }),
-        [geometry, framePaints, frameSquare, frameWidth, frameHeight],
-    );
 
     // Extract data
     const oidObject = widget.data.oidObject;
@@ -338,111 +186,30 @@ function CollectionBase({
         return data.footer || String(text ?? '');
     }, [data.footer, data.alias, data.value, oidValue, oidObject?.unit, widget.data.noFooter]);
 
-    // The lines' ends keep out of every arc that reaches their height — on a small surface the
-    // browser lets one corner span almost the whole side. The distance to the far edge is known
-    // once the Rahmenfläche and the line are measured.
-    const halfPaddingPx = basePaddingPx / 2;
-    const frameSurface = { paints: framePaints, square: frameSquare, size: sizeOf(frameWidth, frameHeight) };
-    const farGap = (edge: number, line: number | undefined): number | undefined =>
-        frameHeight === undefined || line === undefined ? undefined : frameHeight - edge - line;
-    const headerEdge = Math.max(frameCorners.topLeft, frameCorners.topRight, halfPaddingPx);
-    const footerEdge = Math.max(frameCorners.bottomLeft, frameCorners.bottomRight, halfPaddingPx);
-    const headerPlace = linePlace(
-        !headerHidden && !!data.header,
-        Math.max(frameCorners.topLeft, frameCorners.topRight),
-        halfPaddingPx,
-        lineInset(geometry, frameSurface, { top: headerEdge, bottom: farGap(headerEdge, headerMeasured) }),
-    );
-    const footerPlace = linePlace(
-        !!footerValue,
-        Math.max(frameCorners.bottomLeft, frameCorners.bottomRight),
-        halfPaddingPx,
-        lineInset(geometry, frameSurface, { top: farGap(footerEdge, footerMeasured), bottom: footerEdge }),
-    );
-    // How much further the lines sit from the edge than their half padding: spacing the contents keep too.
-    const headerDrop = headerPlace ? headerPlace.edge - basePaddingPx / 2 : 0;
-    const footerRise = footerPlace ? footerPlace.edge - basePaddingPx / 2 : 0;
-
-    // The contents' Eckeneinzug (ADR-0125): the inner Paper's own corners, or the Rahmenfläche's
-    // beyond the padding between the two (a square or invisible inner Paper, padding 0) — the larger
-    // per side. Circle and ellipse keep their own round clip. A widget's own padding counts towards it.
-    const contentInset = useMemo((): ContentInset => {
-        if (!geometry || roundForm) {
-            return NO_CONTENT_INSET;
-        }
-        // Between the Rahmenfläche's edge and the Inhaltsfläche: the padding, plus the header line
-        // above and the footer line below, each with its own Eckeneinzug.
-        const held = {
-            top: basePaddingPx + headerHeight + headerDrop,
-            right: basePaddingPx,
-            bottom: basePaddingPx + footerHeight + footerRise,
-            left: basePaddingPx,
-        };
-        const frameSize = sizeOf(frameMeasured.width, frameMeasured.height);
-        const fromFrame = sidesBeyond(
-            cornerInset(geometry, { paints: framePaints, square: frameSquare, size: frameSize }, held),
-            held,
-        );
-        const contentSize = sizeOf(contentWidth, contentHeight);
-        const inset = cornerInset(
-            geometry,
-            { paints: contentPaints, square: contentSquare, size: contentSize },
-            fromFrame,
-        );
-        const padding = sidesAtLeast(inset, ownPaddingPx);
-        return { inset, padding, added: sidesBeyond(padding, ownPaddingPx) };
-    }, [
-        geometry,
-        roundForm,
-        framePaints,
-        frameSquare,
-        contentPaints,
-        contentSquare,
-        basePaddingPx,
-        ownPaddingPx,
-        headerHeight,
-        footerHeight,
-        headerDrop,
-        footerRise,
-        frameMeasured.width,
-        frameMeasured.height,
-        contentWidth,
-        contentHeight,
-    ]);
-
-    // The corner icon keeps the inset of its corner, the top right (ADR-0125 no. 5): the Rahmenfläche's
-    // where it paints and is round, else the painted Inhaltsfläche's (circle and ellipse keep their own
-    // round clip). It is anchored outside both surfaces — their clip does not reach it — so it moves in
-    // by the whole inset: it keeps to the arc as it does at the vis-2 radius.
-    const iconInset = useMemo((): number => {
-        if (framePaints && !frameSquare) {
-            return frameCorners.topRight;
-        }
-        if (roundForm) {
-            return 0;
-        }
-        return insetPerCorner(geometry, {
-            paints: contentPaints,
-            square: contentSquare,
-            size: sizeOf(contentWidth, contentHeight),
-        }).topRight;
-    }, [
-        framePaints,
-        frameSquare,
-        frameCorners,
-        roundForm,
-        geometry,
-        contentPaints,
-        contentSquare,
-        contentWidth,
-        contentHeight,
-    ]);
+    // The Eckeneinzug (ADR-0125): square surfaces, the contents' inset, the lines' places and the
+    // corner icon's inset — decided next to the frame, from the surfaces it draws.
+    const { frameSquare, contentSquare, headerPlace, footerPlace, content, iconInset } = useFrameCornerInset({
+        frame: framePaper,
+        slot: containerRef,
+        header: headerLine,
+        footer: footerLine,
+        framePaint: {
+            background: wrappedContent ? frameBackground : frameBackground || 'transparent',
+            elevation: wrappedContent ? 1 : 0,
+            outlined: !!widget.data.outlinedFrame,
+        },
+        contentPaint: { background: contentBackground, elevation: contentElevation, outlined: !!widget.data.outlined },
+        ownSx: sx,
+        settings: widget.data,
+        headerShown: !headerHidden && !!data.header,
+        footerShown: !!footerValue,
+    });
+    const roundForm = !!widget.data.circle || !!widget.data.ellipse;
 
     // Content-Box: what the children read through useContentBox() instead of measuring themselves —
     // the area inside the Eckeneinzug, published with it.
-    const contentBox = useMeasuredContentBox(contentPaper, contentInset.inset, contentInset.added);
-    const { added } = contentInset;
-    const addsPadding = keepsAnything(added);
+    const contentBox = useMeasuredContentBox(contentPaper, content.inset, content.added);
+    const addsPadding = keepsAnything(content.added);
 
     // Use signals for reactive updates
     useSignals();
@@ -495,7 +262,7 @@ function CollectionBase({
             // The Eckeneinzug, the widget's own padding counted towards it — only where it asks for
             // more than that padding (with Theme-Ecken above the vis-2 radius).
             ...(addsPadding && {
-                padding: sidesPadding(contentInset.padding),
+                padding: sidesPadding(content.padding),
             }),
         });
     }, [
@@ -507,7 +274,7 @@ function CollectionBase({
         borderStyles,
         roundForm,
         sx,
-        contentInset,
+        content,
         addsPadding,
     ]);
 
