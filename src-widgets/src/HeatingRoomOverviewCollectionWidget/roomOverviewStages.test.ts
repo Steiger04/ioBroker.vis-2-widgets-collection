@@ -108,7 +108,7 @@ describe('Startgröße in every interface language: the chips the plan counts fr
         const status = STATUS_KEYS.map(key => words[key].replace('%s', '10:00:00'));
         const longest = status.reduce((a, b) => (b.length > a.length ? b : a));
         const input: RoomOverviewShapeInput = {
-            shown: { entries: 6, headChips: [words.heating_meldungen.replace('%s', '6')], cardChips: [longest] },
+            shown: { entries: 6, headChips: [words.heating_meldungen.replace('%s', '6')], card: { chips: [longest] } },
         };
 
         expect(planOf(896, 456, input)).toMatchObject({ arrangement: 'voll', columns: 3 });
@@ -125,12 +125,12 @@ describe('Kartenkopf-Bedarf: the card head row counts the widest chip text the e
             { width: 766, height: 393 },
         ],
         ['no chip: the head row is its name line, 2 × 4.77 px lower', [], { width: 737, height: 383 }],
-    ])('names the least box of six entries in three columns with %s', (_case, cardChips, box) => {
-        expect(roomOverviewLeastBox('voll', 3, { shown: { cardChips } })).toEqual(box);
+    ])('names the least box of six entries in three columns with %s', (_case, chips, box) => {
+        expect(roomOverviewLeastBox('voll', 3, { shown: { card: { chips } } })).toEqual(box);
     });
 
     it('holds Voll from 766 × 393 px with „Nicht erreichbar“, one px narrower Einfach', () => {
-        const input: RoomOverviewShapeInput = { shown: { cardChips: ['Nicht erreichbar'] } };
+        const input: RoomOverviewShapeInput = { shown: { card: { chips: ['Nicht erreichbar'] } } };
 
         expect(roomOverviewStage({ width: 766, height: 393 }, input)).toBe('voll');
         expect(roomOverviewStage({ width: 765, height: 393 }, input)).toBe('einfach');
@@ -246,7 +246,7 @@ describe('Einfach: compact cards that scroll, while the Kartenkopf and one row f
 describe('Kachel: „k of n“ and its footer line', () => {
     it('hands the tile the count and the footer from the content', () => {
         const plan = roomOverviewPlan('mini', tileArea({ width: 200, height: 120 }), {
-            shown: { entries: 6, tileMain: '2 of 6', tileFooter: 'line' },
+            shown: { entries: 6, tile: { main: '2 of 6', line: { text: 'heating zones heating' } } },
         });
 
         expect(plan).toMatchObject({ arrangement: 'mini', tile: { footer: { font: expect.any(Number) } } });

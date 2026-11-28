@@ -11,6 +11,10 @@
  * Colour (ADR-0124 Nachtrag 2026-11-28): the fill of an open circuit in the tone heizt (its opaque
  * sign colour — the tinted surface would not stand out from the track), the value as Werttext (the
  * widget's text colour), track, dashed outline and label in the Neutralstufe.
+ *
+ * What the bars show for the circuits — one bar each, a label of at most the longest default label
+ * before its ellipsis — is the plan's input through {@link circuitBarsShown} (ADR-0122 Nachtrag
+ * 2026-11-29 K7: data, no sizes).
  */
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -18,8 +22,30 @@ import type { ReactElement } from 'react';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import { neutralColors, toneColors } from '../lib/heating/tones';
+import { translate } from '../lib/translate';
 import type { Circuit } from './floorCircuits';
-import { FLOOR_HEATING_DIMMED_OPACITY, type FloorHeatingSizes } from './floorHeatingStages';
+import {
+    FLOOR_HEATING_DIMMED_OPACITY,
+    type FloorHeatingShapeInput,
+    type FloorHeatingSizes,
+} from './floorHeatingStages';
+
+/**
+ * What the circuit bars show for these circuits (data, no sizes): one bar per circuit and, as the
+ * widest label the plan counts, the default label of the last circuit („Kreis 12“) — a longer
+ * Bezeichnung ends with an ellipsis.
+ *
+ * @param circuits - The circuits, in circuit order.
+ * @returns The number of bars and the characters of the widest label.
+ */
+export function circuitBarsShown(
+    circuits: readonly Circuit[],
+): Required<Pick<FloorHeatingShapeInput, 'circuits' | 'labelChars'>> {
+    return {
+        circuits: circuits.length,
+        labelChars: translate('heating_kreis', String(circuits.length)).length,
+    };
+}
 
 /** Props of {@link CircuitBar}. */
 export interface CircuitBarProps {

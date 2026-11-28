@@ -11,6 +11,10 @@
  * entry's `soll{n}` (`lib/heating/setpointSteps`), locked while it has not reported. An unreachable
  * device draws its values dimmed and stays operable.
  *
+ * What the card shows of its entry — chip, short line, actual temperature, humidity — is one rule
+ * beside it; the plan reads it for all entries through {@link entryCardsShown} (ADR-0122 Nachtrag
+ * 2026-11-29 K7: data, no sizes).
+ *
  * A tap on the card, or Enter and Space on it, opens the entry in the entry dialog
  * (`lib/heating/EntrySurface`, ADR-0122 Nr. 10); ± stand above that surface and open nothing.
  *
@@ -31,12 +35,64 @@ import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } f
 import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
+import type { HouseEntry } from '../lib/heating/houseEntries';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ZoneStatus } from '../lib/heating/zoneStatus';
-import { ACTUAL_LINE, type RoomOverviewSizes } from './roomOverviewStages';
+import type { ZoneChip, ZoneHint, ZoneStatus } from '../lib/heating/zoneStatus';
+import { ACTUAL_LINE, type EntryCardShown, type RoomOverviewSizes } from './roomOverviewStages';
 
 /** The opacity of an unreachable device's values (the design's dimming, as the Raumthermostat's). */
 export const DIMMED_OPACITY = 0.4;
+
+/** An entry as its card reads it: its Heizzonen-Lesung and its status. */
+export type CardEntry = Pick<HouseEntry, 'zone' | 'status'>;
+
+/** What the card shows of its entry: its chip, its short line, its actual temperature and humidity. */
+interface EntryCardContent {
+    readonly chip: ZoneChip | undefined;
+    readonly line: ZoneHint | undefined;
+    /** The actual temperature's text; none while unbound. */
+    readonly actual: string | undefined;
+    /** The humidity's text; none while unbound. */
+    readonly humidity: string | undefined;
+}
+
+/**
+ * What the card shows of one entry.
+ *
+ * @param entry - The entry.
+ * @param entry.zone - Its Heizzonen-Lesung.
+ * @param entry.status - Its status.
+ * @param lang - The host language.
+ * @returns Its chip, short line, actual temperature and humidity.
+ */
+function entryCardContent({ zone, status }: CardEntry, lang: string): EntryCardContent {
+    return {
+        chip: status.chip,
+        line: status.line,
+        actual: readingText(zone.meaning('ist'), 'temperature', lang),
+        humidity: readingText(zone.meaning('luftfeuchte'), 'percent', lang),
+    };
+}
+
+/**
+ * What the entry cards show for these entries (data, no sizes): the texts of their chips, the
+ * strongest short line — a Meldung over a quiet one — and whether one shows its actual temperature
+ * and its humidity. The plan's input; the card draws by the same rule.
+ *
+ * @param entries - The entries.
+ * @param lang - The host language.
+ * @returns What the cards show.
+ */
+export function entryCardsShown(entries: readonly CardEntry[], lang: string): EntryCardShown {
+    const contents = entries.map(entry => entryCardContent(entry, lang));
+    const lines = contents.flatMap(({ line }) => (line ? [line] : []));
+    return {
+        chips: contents.flatMap(({ chip }) => (chip ? [chip.text] : [])),
+        line: lines.some(({ message }) => message) ? 'message' : lines.length ? 'line' : 'none',
+        actual: contents.some(({ actual }) => actual !== undefined),
+        humidity: contents.some(({ humidity }) => humidity !== undefined),
+    };
+}
 
 /** Props of {@link EntryCard}. */
 export interface EntryCardProps {
@@ -91,8 +147,7 @@ export default function EntryCard({
     const steps = setpointSteps(zone);
     const write = useSetpointWrite(zone);
     const step = (direction: SetpointStepKey): void => stepSetpoint(steps, write, direction);
-    const actual = readingText(zone.meaning('ist'), 'temperature', lang);
-    const humidity = readingText(zone.meaning('luftfeuchte'), 'percent', lang);
+    const { chip, line, actual, humidity } = entryCardContent({ zone, status }, lang);
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
@@ -144,12 +199,12 @@ export default function EntryCard({
             <Kartenkopf
                 form="zeile"
                 name={name}
-                chips={status.chip ? [status.chip] : []}
+                chips={chip ? [chip] : []}
                 sizes={sizes.cardHead}
             />
-            {status.line ? (
+            {line ? (
                 <HintLine
-                    hint={status.line}
+                    hint={line}
                     sizes={sizes.line}
                     align="start"
                 />

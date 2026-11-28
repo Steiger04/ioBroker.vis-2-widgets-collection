@@ -35,6 +35,7 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
+import type { CountTileText } from '../lib/heating/countTile';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import { messageChip, zoneMessages } from '../lib/heating/houseEntries';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
@@ -42,7 +43,7 @@ import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
-import CircuitBar from './CircuitBar';
+import CircuitBar, { circuitBarsShown } from './CircuitBar';
 import { circuitListText, circuitSummary, circuitSummaryText, openChip, readCircuits } from './floorCircuits';
 import {
     FLOOR_HEATING_FULL_SIZE,
@@ -99,22 +100,25 @@ export default function FloorHeatingContent(): ReactElement {
     const open = openChip(summary);
     const message = messageChip(messages);
     const chips = [open, message].filter((chip): chip is KartenkopfChip => !!chip);
-    // The tile: „k von b“ open — „–“ while no belegt circuit has reported.
-    const tileMain = translate(
-        'heating_k_von_n',
-        summary.open === undefined ? NO_VALUE : String(summary.open),
-        String(summary.assigned),
-    );
+    // The tile: „k von b“ open — „–“ while no belegt circuit has reported —, its footer what it counts
+    // as a quiet line: a Meldung shows as the hull's triangle.
+    const tile: CountTileText = {
+        main: translate(
+            'heating_k_von_n',
+            summary.open === undefined ? NO_VALUE : String(summary.open),
+            String(summary.assigned),
+        ),
+        line: { text: translate('heating_heizkreise_geoeffnet') },
+    };
     const secondLine = secondLineOf(summaryLine);
 
     // What the rule and the plan read beyond the box: the parts the content shows and the measures
     // of the theme they draw in (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“).
     const shape: FloorHeatingShapeInput = {
-        circuits: circuits.length,
+        ...circuitBarsShown(circuits),
         zones: zones.length,
-        labelChars: translate('heating_kreis', String(circuits.length)).length,
         chips: chips.map(({ text }) => text),
-        tileMain,
+        tile,
         measures: themeMeasures(theme),
     };
 
@@ -248,11 +252,7 @@ export default function FloorHeatingContent(): ReactElement {
                     const { sizes } = floorHeatingPlan(stage, box, shape);
                     return stage === 'voll' ? voll(sizes) : einfach(sizes);
                 }}
-                renderTile={area =>
-                    countTileContent(floorHeatingPlan('mini', area, shape).tile, tileMain, {
-                        text: translate('heating_heizkreise_geoeffnet'),
-                    })
-                }
+                renderTile={area => countTileContent(floorHeatingPlan('mini', area, shape).tile)}
                 name={name}
                 typeName={typeName}
                 status={{

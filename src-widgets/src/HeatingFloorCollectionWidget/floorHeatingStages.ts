@@ -18,8 +18,8 @@
  *   bar of the valve mean, the mean in %) in a scroll area. It holds while the Kartenkopf row and
  *   one zone row fit at the least Maßstab; it draws at the largest Maßstab at which every row fits,
  *   and at the least one where they scroll.
- * - **Mini:** the house types' count tile (`lib/heating/countTile`) with „k von b“ and the footer
- *   „Heizkreise geöffnet“ where it keeps 11 px.
+ * - **Mini:** the house types' count tile (`lib/heating/countTile`) with what the content says in it
+ *   („k von b“, the footer „Heizkreise geöffnet“ where it keeps 11 px).
  *
  * The bounds are the family's (`SCALE_BOUNDS`: ± not below 40 px, no font below 11 px, at most
  * 2.0). Text widths are estimated by the family's estimate per character (`textWidth`), the
@@ -39,7 +39,7 @@ import {
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
-import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
@@ -158,16 +158,19 @@ const LABEL_CHARS = 8;
 
 /** What the plan reads beyond the box. */
 export interface FloorHeatingShapeInput {
-    /** The number of circuits. */
+    /** The number of circuits (the circuit bars' derivation, `circuitBarsShown`). */
     readonly circuits?: number;
     /** The number of zones (`eintragAnzahl`). */
     readonly zones?: number;
-    /** The characters of the longest default circuit label („Kreis 12“); 8 when left out. */
+    /**
+     * The characters of the longest default circuit label („Kreis 12“; the circuit bars' derivation);
+     * 8 when left out.
+     */
     readonly labelChars?: number;
     /** The texts of the Kartenkopf's chips, in order. */
     readonly chips?: readonly string[];
-    /** The tile's count „k von b“; „0 / 0“ when left out. */
-    readonly tileMain?: string;
+    /** What the tile says: „k von b“ and its footer line; „0 / 0“ and a quiet line when left out. */
+    readonly tile?: CountTileText;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -178,7 +181,7 @@ interface FloorHeatingShape {
     readonly zones: number;
     readonly labelChars: number;
     readonly chips: readonly string[];
-    readonly tileMain: string;
+    readonly tile: CountTileText;
     readonly measures: ThemeMeasures;
 }
 
@@ -187,7 +190,7 @@ const shapeOf = (input: FloorHeatingShapeInput = {}): FloorHeatingShape => ({
     zones: Math.max(0, input.zones ?? 0),
     labelChars: input.labelChars ?? LABEL_CHARS,
     chips: input.chips ?? [],
-    tileMain: input.tileMain ?? '0 / 0',
+    tile: input.tile ?? { main: '0 / 0', line: { text: '' } },
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -459,11 +462,7 @@ export function floorHeatingPlan(
 ): FloorHeatingPlan {
     const shape = shapeOf(input);
     if (stage === 'mini') {
-        // The footer „Heizkreise geöffnet“ stays a quiet line: a Meldung shows as the hull's triangle.
-        return {
-            stage,
-            tile: countTilePlan(box as TileArea, { main: shape.tileMain, footer: 'line', measures: shape.measures }),
-        };
+        return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
     if (stage === 'voll') {
         const scale = Math.max(

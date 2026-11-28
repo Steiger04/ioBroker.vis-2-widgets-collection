@@ -202,15 +202,18 @@ describe('floorHeatingPlan: the Maßstab of an arrangement and its bounds', () =
 });
 
 describe('floorHeatingPlan: the count tile', () => {
+    /** „4 of 6“ with the quiet footer line. */
+    const FOUR_OF_SIX = { main: '4 of 6', line: { text: 'circuits open' } };
+
     it('shows „k von b“ and the footer line where both fit', () => {
-        const plan = floorHeatingPlan('mini', tileArea({ width: 150, height: 94 }), { tileMain: '4 of 6' });
+        const plan = floorHeatingPlan('mini', tileArea({ width: 150, height: 94 }), { tile: FOUR_OF_SIX });
 
         expect(plan.tile.footer).toBeDefined();
         expect(plan.tile.mainFont).toBeGreaterThanOrEqual(32 * (11 / 12));
     });
 
     it('drops the footer line where „4 of 6“ would not keep it at 11 px: 6 × 0.6 × 29.3 = 105.6 px > 100 px', () => {
-        const plan = floorHeatingPlan('mini', tileArea({ width: 100, height: 64 }), { tileMain: '4 of 6' });
+        const plan = floorHeatingPlan('mini', tileArea({ width: 100, height: 64 }), { tile: FOUR_OF_SIX });
 
         expect(plan.tile.footer).toBeUndefined();
     });
