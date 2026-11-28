@@ -37,6 +37,7 @@ import { UNNAMED_ENTRY } from './entryName';
 import EntryValveField from './EntryValveField';
 import { ENTRY_LIST, VALVE_LIST } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
+import { valveCounterField } from './valveListFields';
 
 import type { MeaningSubset } from './meaningCatalog';
 import type { EntryListSpec } from './useEntryList';
@@ -121,25 +122,18 @@ export function heatingEntryListFields(
         })),
         ...(valves
             ? [
-                  {
-                      name: VALVE_LIST.counter,
-                      type: 'custom',
-                      label: VALVE_LIST.listLabel,
-                      noBinding: true,
-                      hidden: noEntries,
-                      // The counter: a whole number within the host's digit rule; anything else reads as
-                      // unset, i.e. no valve (lib/usableWidgetData).
-                      default: 0,
-                      storedValue: { whole: { min: 0, max: VALVE_LIST.max } },
-                      component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+                  valveCounterField(
+                      VALVE_LIST.listLabel,
+                      (data, onDataChange, props) => (
                           <EntryValveField
                               spec={spec}
                               data={data}
                               onDataChange={onDataChange}
                               props={props}
                           />
-                      )),
-                  } as ExtendedField,
+                      ),
+                      noEntries,
+                  ),
               ]
             : []),
         ...subset.meanings.map(field => ({

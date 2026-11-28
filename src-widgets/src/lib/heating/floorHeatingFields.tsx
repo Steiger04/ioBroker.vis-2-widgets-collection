@@ -18,12 +18,11 @@
  * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every zone
  *   and its dialog.
  */
-import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { heatingEntryListFields } from './entryListFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
-import { headerKeys, ROOM_THERMOSTAT, VALVE_LIST } from './meaningCatalog';
-import { heatingValveBaseField } from './valveListFields';
+import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+import { heatingValveBaseField, valveCounterField } from './valveListFields';
 import ValveList from './ValveList';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -50,23 +49,14 @@ export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
         ...heatingEntryListFields(ROOM_THERMOSTAT),
         heatingValveBaseField(),
-        {
-            name: VALVE_LIST.counter,
-            type: 'custom',
-            label: 'heating_heizkreise_feld',
-            noBinding: true,
-            // A whole number within the host's digit rule; anything else reads as unset, i.e. no circuit.
-            default: 0,
-            storedValue: { whole: { min: 0, max: VALVE_LIST.max } },
-            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
-                <ValveList
-                    data={data}
-                    onDataChange={onDataChange}
-                    props={props}
-                    circuits
-                />
-            )),
-        } as ExtendedField,
+        valveCounterField('heating_heizkreise_feld', (data, onDataChange, props) => (
+            <ValveList
+                data={data}
+                onDataChange={onDataChange}
+                props={props}
+                circuits
+            />
+        )),
     ];
 }
 
