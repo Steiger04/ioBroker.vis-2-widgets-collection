@@ -12,7 +12,7 @@ The circuits are display only: the floor heating never writes to a circuit, even
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 944 × 524 px (design 920 × 500 px plus the standard content inset), whatever the width of the view. With twelve circuits and four heating zones the widget so starts in the full arrangement (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
+- **Start size:** 1000 × 524 px (design 976 × 500 px plus the standard content inset), whatever the width of the view. With twelve circuits and four heating zones the widget so starts in the full arrangement in every interface language (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
 - **Without circuits** the widget shows the notice "Add heating circuits", even if heating zones are already set up.
 
 ## Settings Hierarchy
@@ -100,7 +100,7 @@ The widget chooses its arrangement by the measured content area, i.e. after fram
 - **Full:** Each bar is as wide as the longest default label ("Circuit 12") in the language of vis-2 needs; a label of your own ends with an ellipsis. The bars fill the height the other parts leave. The widget draws at the largest scale its area allows.
 - **Zone row:** name (with the warning triangle with a message), a horizontal bar of the valve mean in the colouring heating and the mean in %, "–" without a report or without a valve. No ±; a tap or Enter or Space opens the entry dialog. If all rows fit, they grow with the scale, else they scroll at the least scale.
 - **Tile:** "k of b" open circuits, without a reported circuit "– of b"; the footer appears where it keeps 11 px. The whole tile is a button and opens the Mini dialog.
-- **Examples** (content area after frame and standard content inset): Twelve circuits and four heating zones show Full from about 715 × 307 px with the German label "Kreis 12", with "Circuit 12" (English) from about 873 px width; eight heating zones need a second row of zone buttons and about 47 px more height. Simple holds from about 170 × 61 px; each chip in the card head widens this threshold by its text length. The start size gives 896 × 436 px and so Full.
+- **Examples** (content area after frame and standard content inset): Twelve circuits and four heating zones show Full from about 715 × 307 px with the German label "Kreis 12", with "Circuit 12" (English) from about 873 px width; eight heating zones need a second row of zone buttons and about 47 px more height. Simple holds from about 170 × 61 px; each chip in the card head widens this threshold by its text length. The start size gives 952 × 436 px and so Full, also with the longest label "Circuito 12" (Spanish, Italian, Portuguese, from about 952 px).
 
 ### Layout
 
@@ -112,7 +112,7 @@ The area after the frame and the content inset counts, without correction. A lar
 
 ## Mini Dialog
 
-In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with the full view: a title line with the type name "Floor heating" and a close button, size 920 × 500 px within the screen. In the dialog the rule by the measured area applies without the `ansicht` cap and never below Simple. The open symbol in the Mini dialog opens the entry dialog on top of it. Closing, theme and corner inset as for the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog).
+In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with the full view: a title line with the type name "Floor heating" and a close button, size 976 × 500 px within the screen. In the dialog the rule by the measured area applies without the `ansicht` cap and never below Simple. The open symbol in the Mini dialog opens the entry dialog on top of it. Closing, theme and corner inset as for the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 
@@ -142,7 +142,7 @@ By its guide the assistant creates the heating zones as numbered entries as in t
 
 The following details are computed or inferred from sources, but not yet measured in a running vis-2:
 
-- **Start size:** That 944 × 524 px shows Full with twelve circuits and four heating zones is computed from the part sizes and pinned by a test, not measured.
+- **Start size:** That 1000 × 524 px shows Full in every interface language with twelve circuits and four heating zones is computed from the part sizes and pinned by a test, not measured.
 - **Text widths:** The size rule estimates text widths (0.6 em per character). In languages with longer labels the detail bar shortens the heating zone's name earlier.
 - **Grid layout:** With twelve circuits Full needs more width than one section column (320–500 px) offers. The widget gets wider only in a section that spans several section columns; in a single-column section it shows Simple. This follows from the vis-2 source code.
 - **Edit time:** An edit in the panel should take at most about 2 s, also with nine heating zones and twelve circuits.

@@ -885,10 +885,10 @@ describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-
         expect(tile.querySelector('[data-heating-status="triangle"]')).not.toBeNull();
     });
 
-    it("starts at 944 × 524 px and takes its section's whole width in the grid", () => {
+    it("starts at 1000 × 524 px and takes its section's whole width in the grid", () => {
         const info = HeatingFloorCollectionWidget.getWidgetInfo();
 
-        expect(info.visDefaultStyle).toMatchObject({ width: '944px', height: '524px' });
+        expect(info.visDefaultStyle).toMatchObject({ width: '1000px', height: '524px' });
         // Voll needs 714 px for twelve circuits, more than one section column (320–500 px) gives.
         expect(info.visDefaultGrid).toEqual({ columns: 'full' });
     });

@@ -34,8 +34,13 @@ import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content (920 × 500: twelve circuits, four zones); the dialog's size. */
-export const FLOOR_HEATING_FULL_SIZE: MeasuredBox = { width: 920, height: 500 };
+/**
+ * The Voll design size of the content (976 × 500: twelve circuits, four zones); the dialog's size.
+ * Wider than the design canvas's 920 px: inside the standard frame and Inhaltsabstand it leaves
+ * 952 px, what twelve bars need at the least Maßstab with the longest label of all interface
+ * languages („Circuito 12“, 951.87 px; pinned by test), rounded up to a multiple of 8.
+ */
+export const FLOOR_HEATING_FULL_SIZE: MeasuredBox = { width: 976, height: 500 };
 
 /**
  * The start size of a placed Fußbodenheizung: the Voll design size with the standard Inhaltsabstand
