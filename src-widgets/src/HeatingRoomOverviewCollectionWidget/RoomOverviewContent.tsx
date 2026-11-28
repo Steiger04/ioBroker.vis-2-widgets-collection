@@ -6,7 +6,8 @@
  * @module HeatingRoomOverviewCollectionWidget/RoomOverviewContent
  * @remarks
  * - Entries n = 1 … `eintragAnzahl`, read by the house types' shared reading
- *   (`lib/heating/houseEntries`: the Heizzonen-Lesung bound to n and the shared status rule).
+ *   (`lib/heating/houseEntries`: the Heizzonen-Lesung bound to n and the shared status rule), through
+ *   the house types' shell (`lib/heating/useHouseType`) with name, second line and entry dialog.
  * - The Kartenkopf (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; the Meldungs-Chip (`lib/heating/houseEntries`). In Voll with the fixed type symbol and as second
  *   line the Unterzeile and the Zusammenfassung; in Einfach a row of name and chip.
@@ -18,26 +19,24 @@
  *   size-stage module's).
  * - The entry dialog (`lib/heating/EntryDialog`, ADR-0122 Nr. 10): a tap on a card opens the
  *   Raumthermostat-Inhalt of its entry by the content's dialog description, around it the
- *   Raumübersicht's own Inhaltsabstand. Its state lives here, above the size stages: it stays open
- *   while the stage changes, and a card in the Raumübersicht's own Mini-Dialog opens it on top of it
- *   (two levels); closing returns the focus to that card.
+ *   Raumübersicht's own Inhaltsabstand. Its state lives in the content (`useHouseType`), above the
+ *   size stages: it stays open while the stage changes, and a card in the Raumübersicht's own
+ *   Mini-Dialog opens it on top of it (two levels); closing returns the focus to that card.
  *
  * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug. Nothing is written by reading or rendering; ± of a card writes its entry's set-point.
  */
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import { Box, useTheme } from '@mui/material';
-import { useContext, useState, type ReactElement } from 'react';
+import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import EntryDialog from '../lib/heating/EntryDialog';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { messageChip, readHouseEntries } from '../lib/heating/houseEntries';
-import { headerKeys } from '../lib/heating/meaningCatalog';
+import { messageChip } from '../lib/heating/houseEntries';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
 import CompactEntryCard from './CompactEntryCard';
@@ -71,31 +70,20 @@ export default function RoomOverviewContent(): ReactElement {
     const data = rxData as WidgetData;
     const theme = useTheme();
 
-    // A Boost's remaining time counts on between two reports: every second while one shows.
-    const [counting, setCounting] = useState(false);
-    // The entry open in the entry dialog, and the card the focus returns to.
-    const [dialogEntry, setDialogEntry] = useState<number | undefined>(undefined);
-    const [opener, setOpener] = useState<HTMLElement | null>(null);
-    const openEntry = (entry: number, element: HTMLElement): void => {
-        setOpener(element);
-        setDialogEntry(entry);
-    };
-    const now = useClock(counting);
-    const entries = readHouseEntries(data, values, { now, lang });
-    const anyCounting = entries.some(({ status }) => status.counting);
-    if (anyCounting !== counting) {
-        setCounting(anyCounting);
-    }
+    const {
+        entries,
+        name,
+        typeName,
+        secondLine: secondLineOf,
+        dialogEntry,
+        openEntry,
+        dialog,
+    } = useHouseType(data, values, lang, TYPE_NAME, thermostatDialog);
 
     const summary = roomOverviewSummary(entries.map(({ status, zone }) => ({ status, valveMean: zone.valveMean })));
     const summaryLine = summaryText(summary);
     const chip = messageChip(summary);
-    const header = headerKeys();
-    const ownName = data[header.name];
-    const name = typeof ownName === 'string' && ownName ? ownName : undefined;
-    const subLine = data[header.subLine];
-    const secondLine = [typeof subLine === 'string' ? subLine : '', summaryLine].filter(Boolean).join(' · ');
-    const typeName = translate(TYPE_NAME);
+    const secondLine = secondLineOf(summaryLine);
     const chips = chip ? [chip] : [];
     // The tile: „k of n“ heating — „–“ while no valve has reported —, its footer the Meldungen or what it counts.
     const tileMain = translate(
@@ -218,13 +206,7 @@ export default function RoomOverviewContent(): ReactElement {
                 }}
                 fullSize={ROOM_OVERVIEW_FULL_SIZE}
             />
-            <EntryDialog
-                description={thermostatDialog}
-                entry={dialogEntry}
-                inset={data.inhaltsabstand}
-                opener={opener}
-                onClose={() => setDialogEntry(undefined)}
-            />
+            {dialog}
         </>
     );
 }

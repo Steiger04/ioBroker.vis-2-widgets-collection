@@ -7,7 +7,8 @@
  * @module HeatingFloorCollectionWidget/FloorHeatingContent
  * @remarks
  * - Zones n = 1 … `eintragAnzahl`, read by the house types' shared reading
- *   (`lib/heating/houseEntries`); circuits in circuit order (`floorCircuits`).
+ *   (`lib/heating/houseEntries`) through the house types' shell (`lib/heating/useHouseType`) with
+ *   name, second line and entry dialog; circuits in circuit order (`floorCircuits`).
  * - The Kartenkopf (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; the chip „k von b Kreisen geöffnet“ and the Meldungs-Chip (`lib/heating/houseEntries`).
  *   In Voll as a row with the fixed type symbol and as second line the Unterzeile and „n Heizkreise
@@ -21,9 +22,9 @@
  *   one goes; selecting writes nothing. It highlights its circuits, the others are dimmed.
  * - The entry dialog (`lib/heating/EntryDialog`, ADR-0122 Nr. 10): the detail bar's open symbol and
  *   a tap on an Einfach row open the Raumthermostat-Inhalt of that zone by the content's dialog
- *   description, around it the Fußbodenheizung's own Inhaltsabstand. Its state lives here, above
- *   the size stages: it stays open while the stage changes, and the open symbol in the type's own
- *   Mini-Dialog opens it on top of that dialog.
+ *   description, around it the Fußbodenheizung's own Inhaltsabstand. Its state lives in the content
+ *   (`useHouseType`), above the size stages: it stays open while the stage changes, and the open
+ *   symbol in the type's own Mini-Dialog opens it on top of that dialog.
  *
  * Nothing is written by reading, rendering, selecting or opening; ± writes the selected zone's
  * set-point, never a circuit.
@@ -34,14 +35,12 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
-import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import EntryDialog from '../lib/heating/EntryDialog';
-import { messageChip, readHouseEntries, zoneMessages } from '../lib/heating/houseEntries';
+import { messageChip, zoneMessages } from '../lib/heating/houseEntries';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
-import { headerKeys } from '../lib/heating/meaningCatalog';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import CircuitBar from './CircuitBar';
 import { circuitListText, circuitSummary, circuitSummaryText, openChip, readCircuits } from './floorCircuits';
@@ -76,21 +75,15 @@ export default function FloorHeatingContent(): ReactElement {
     const data = rxData as WidgetData;
     const theme = useTheme();
 
-    // A Boost's remaining time counts on between two reports: every second while one shows.
-    const [counting, setCounting] = useState(false);
-    // The zone open in the entry dialog, and the control the focus returns to.
-    const [dialogEntry, setDialogEntry] = useState<number | undefined>(undefined);
-    const [opener, setOpener] = useState<HTMLElement | null>(null);
-    const openEntry = (entry: number, element: HTMLElement): void => {
-        setOpener(element);
-        setDialogEntry(entry);
-    };
-    const now = useClock(counting);
-    const zones = readHouseEntries(data, values, { now, lang });
-    const anyCounting = zones.some(({ status }) => status.counting);
-    if (anyCounting !== counting) {
-        setCounting(anyCounting);
-    }
+    const {
+        entries: zones,
+        name,
+        typeName,
+        secondLine: secondLineOf,
+        dialogEntry,
+        openEntry,
+        dialog,
+    } = useHouseType(data, values, lang, TYPE_NAME, thermostatDialog);
 
     // The selection is view state: back to the first zone when the selected one goes.
     const [selected, setSelected] = useState(1);
@@ -112,12 +105,7 @@ export default function FloorHeatingContent(): ReactElement {
         summary.open === undefined ? NO_VALUE : String(summary.open),
         String(summary.assigned),
     );
-    const header = headerKeys();
-    const ownName = data[header.name];
-    const name = typeof ownName === 'string' && ownName ? ownName : undefined;
-    const subLine = data[header.subLine];
-    const secondLine = [typeof subLine === 'string' ? subLine : '', summaryLine].filter(Boolean).join(' · ');
-    const typeName = translate(TYPE_NAME);
+    const secondLine = secondLineOf(summaryLine);
 
     // What the rule and the plan read beyond the box: the parts the content shows and the measures
     // of the theme they draw in (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“).
@@ -275,13 +263,7 @@ export default function FloorHeatingContent(): ReactElement {
                 }}
                 fullSize={FLOOR_HEATING_FULL_SIZE}
             />
-            <EntryDialog
-                description={thermostatDialog}
-                entry={dialogEntry}
-                inset={data.inhaltsabstand}
-                opener={opener}
-                onClose={() => setDialogEntry(undefined)}
-            />
+            {dialog}
         </>
     );
 }
