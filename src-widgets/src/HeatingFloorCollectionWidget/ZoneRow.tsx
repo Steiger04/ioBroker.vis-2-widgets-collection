@@ -7,7 +7,9 @@
  * circuits and the mean in % — „–“ while none of them has reported or none is bound, over an empty
  * bar. No ±: the row is narrow, the entry dialog carries the operation. A tap on the row, or Enter
  * and Space on it, opens the zone's Raumthermostat-Inhalt in the entry dialog
- * (`lib/heating/EntrySurface`, ADR-0122 Nr. 10); nothing is written.
+ * (`lib/heating/EntrySurface`, ADR-0122 Nr. 10); nothing is written. An unreachable zone draws name,
+ * bar and value in the family's Abblendung (`DIMMED_OPACITY`); the triangle that reports it stays, the
+ * row stays operable.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the bar's fill in the tone heizt (its opaque sign colour,
  * as the circuit bars), its track in the Neutralstufe, name and value as Werttext, the triangle in
@@ -22,6 +24,7 @@ import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
+import { DIMMED_OPACITY } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneRow}. */
@@ -56,6 +59,11 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
     const mean = zone.zone.valveMean;
     const reported = typeof mean === 'number';
     const message = zone.status.hint?.message;
+    // An unreachable zone fades its name, bar and value (the Abblendung), not the triangle.
+    const fade = {
+        opacity: zone.status.unreachable ? DIMMED_OPACITY : 1,
+        transition: reducedMotion ? 'none' : 'opacity 0.3s',
+    };
 
     return (
         <EntrySurface
@@ -63,6 +71,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
             open={open}
             onOpen={onOpen}
             data-heating-zone-row={zone.entry}
+            data-heating-dimmed={zone.status.unreachable ? '' : undefined}
             sx={{
                 flex: 'none',
                 height: design.rowHeight,
@@ -89,7 +98,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                     component="span"
                     data-heating-zone-row-name=""
                     noWrap
-                    sx={{ flex: '0 1 auto', minWidth: 0, fontSize: design.rowName }}
+                    sx={{ flex: '0 1 auto', minWidth: 0, fontSize: design.rowName, ...fade }}
                 >
                     {zone.name}
                 </Typography>
@@ -115,6 +124,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                     border: 1,
                     borderColor: quiet.line,
                     boxSizing: 'border-box',
+                    ...fade,
                 }}
             >
                 <Box
@@ -140,6 +150,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                     fontSize: design.rowValue,
                     fontWeight: 600,
                     whiteSpace: 'nowrap',
+                    ...fade,
                 }}
             >
                 {reported ? formatReading(mean, 'percent', lang) : NO_VALUE}

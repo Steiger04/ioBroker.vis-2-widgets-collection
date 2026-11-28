@@ -6,7 +6,9 @@
  * Name, actual temperature („–“ while bound and not reported, nothing while unbound) and the
  * triangle when the zone has a Meldung. Pressing it selects the zone — pure view state, nothing is
  * written. The buttons wrap and are not aligned under their circuits (ADR-0121 Nachtrag 2026-11-28);
- * each is as wide as the plan says (`zoneWidth`), a longer name ends with an ellipsis.
+ * each is as wide as the plan says (`zoneWidth`), a longer name ends with an ellipsis. An unreachable
+ * zone draws its name and actual temperature in the family's Abblendung (`DIMMED_OPACITY`); the
+ * triangle that reports it and the button's frame stay, the button stays operable.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the selected button in the Bedienakzent (border and tint,
  * `aria-pressed`), the others with a Neutralstufe border and the values as Werttext; the triangle
@@ -20,6 +22,7 @@ import { readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
+import { DIMMED_OPACITY } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneButton}. */
@@ -52,10 +55,16 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
     const { design } = sizes;
     const actual = readingText(zone.zone.meaning('ist'), 'temperature', lang);
     const message = zone.status.hint?.message;
+    // An unreachable zone fades its name and value (the Abblendung), nothing that reports or operates.
+    const fade = {
+        opacity: zone.status.unreachable ? DIMMED_OPACITY : 1,
+        transition: reducedMotion ? 'none' : 'opacity 0.3s',
+    };
 
     return (
         <ButtonBase
             data-heating-zone={zone.entry}
+            data-heating-dimmed={zone.status.unreachable ? '' : undefined}
             aria-pressed={selected}
             disableRipple={reducedMotion}
             onClick={onSelect}
@@ -82,7 +91,14 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 component="span"
                 data-heating-zone-name=""
                 noWrap
-                sx={{ flex: '0 1 auto', minWidth: 0, fontSize: design.zoneName, fontWeight: 600, color: 'inherit' }}
+                sx={{
+                    flex: '0 1 auto',
+                    minWidth: 0,
+                    fontSize: design.zoneName,
+                    fontWeight: 600,
+                    color: 'inherit',
+                    ...fade,
+                }}
             >
                 {zone.name}
             </Typography>
@@ -90,7 +106,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 <Typography
                     component="span"
                     data-heating-zone-actual=""
-                    sx={{ flex: 'none', fontSize: design.zoneActual, whiteSpace: 'nowrap', color: 'inherit' }}
+                    sx={{ flex: 'none', fontSize: design.zoneActual, whiteSpace: 'nowrap', color: 'inherit', ...fade }}
                 >
                     {actual}
                 </Typography>

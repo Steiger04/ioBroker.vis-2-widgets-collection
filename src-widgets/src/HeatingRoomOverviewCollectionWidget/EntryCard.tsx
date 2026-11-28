@@ -37,11 +37,8 @@ import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ZoneChip, ZoneHint, ZoneStatus } from '../lib/heating/zoneStatus';
+import { DIMMED_OPACITY, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
 import { ACTUAL_LINE, type EntryCardShown, type RoomOverviewSizes } from './roomOverviewStages';
-
-/** The opacity of an unreachable device's values (the design's dimming, as the Raumthermostat's). */
-export const DIMMED_OPACITY = 0.4;
 
 /** An entry as its card reads it: its Heizzonen-Lesung and its status. */
 export type CardEntry = Pick<HouseEntry, 'zone' | 'status'>;

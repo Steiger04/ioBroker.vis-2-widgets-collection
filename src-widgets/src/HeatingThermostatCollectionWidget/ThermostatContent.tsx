@@ -50,7 +50,7 @@ import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
-import { zoneStatus } from '../lib/heating/zoneStatus';
+import { DIMMED_OPACITY, zoneStatus } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
@@ -96,9 +96,6 @@ export const thermostatDialog: DialogDescription = {
     typeName: 'heating_thermostat_collection_widget',
     Content: ThermostatContent,
 };
-
-/** The opacity of an unreachable device's set-point and dial (the design's dimming). */
-const DIMMED_OPACITY = 0.4;
 
 /**
  * The Raumthermostat-Inhalt of one Heizzone.

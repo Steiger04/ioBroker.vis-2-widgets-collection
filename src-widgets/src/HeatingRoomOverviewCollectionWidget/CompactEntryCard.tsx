@@ -26,8 +26,8 @@ import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ZoneChip, ZoneHint, ZoneStatus } from '../lib/heating/zoneStatus';
-import { DIMMED_OPACITY, type CardEntry } from './EntryCard';
+import { DIMMED_OPACITY, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
+import type { CardEntry } from './EntryCard';
 import { ACTUAL_LINE, type CompactCardShown, type RoomOverviewSizes } from './roomOverviewStages';
 
 /** What the compact card shows of its entry: its chip or the Meldung's triangle, its actual temperature. */

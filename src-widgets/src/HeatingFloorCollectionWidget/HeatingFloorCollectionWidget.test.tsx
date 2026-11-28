@@ -540,6 +540,69 @@ describe('HeatingFloorCollectionWidget: zones read from raw data (Lese-Naht up t
     });
 });
 
+describe('HeatingFloorCollectionWidget: an unreachable zone fades and stays operable (Abblendung, Story 35)', () => {
+    /** Bath unreachable. */
+    const unreachable = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+        fbzOg({
+            erreichbarkeit1: N.erreichbarkeit,
+            erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+            ...extra,
+        });
+    const values = (): Record<string, unknown> => zoneValues({ [N.erreichbarkeit]: false });
+    /** The family's Abblendung (CONTEXT): 0.4, as Raumthermostat and Raumübersicht draw it. */
+    const faded = (element: Element | null): boolean => {
+        expect(element).not.toBeNull();
+        return getComputedStyle(element!).opacity === '0.4';
+    };
+
+    it('fades the zone button’s name and actual temperature, not its triangle; the other zones stay', async () => {
+        const container = await mount(unreachable(), values());
+        const [bath, office] = zoneButtons(container);
+
+        expect(faded(bath.querySelector('[data-heating-zone-name]'))).toBe(true);
+        expect(faded(bath.querySelector('[data-heating-zone-actual]'))).toBe(true);
+        expect(faded(bath.querySelector('[data-heating-zone-sign]'))).toBe(false);
+        expect(faded(office.querySelector('[data-heating-zone-name]'))).toBe(false);
+        expect(faded(office.querySelector('[data-heating-zone-actual]'))).toBe(false);
+    });
+
+    it('fades the detail bar’s name and values, keeps ± operable and the last set-point shown', async () => {
+        const container = await mount(unreachable(), values());
+        const detail = container.querySelector('[data-heating-detail]')!;
+
+        for (const part of ['name', 'actual', 'mean']) {
+            expect(faded(detail.querySelector(`[data-heating-detail-${part}]`)?.parentElement ?? null)).toBe(true);
+        }
+        expect(faded(detail.querySelector('[data-heating-setpoint]')!.parentElement)).toBe(true);
+        expect(faded(stepOf(container, 'up'))).toBe(false);
+        expect(detailOf(container).setpoint).toBe('21.0 °C');
+
+        await press(stepOf(container, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[N.soll, 21.5]]);
+    });
+
+    it('keeps the detail bar of a reachable zone unfaded', async () => {
+        const container = await mount(unreachable(), values());
+        await press(zoneButtons(container)[1]);
+        const detail = container.querySelector('[data-heating-detail]')!;
+
+        expect(faded(detail.querySelector('[data-heating-setpoint]')!.parentElement)).toBe(false);
+        expect(faded(detail.querySelector('[data-heating-detail-name]')!.parentElement)).toBe(false);
+    });
+
+    it('fades the Einfach row’s name, bar and value, not its triangle', async () => {
+        const container = await mount(unreachable({ ansicht: 'einfach' }), values());
+        const row = (n: number): Element => container.querySelector(`[data-heating-zone-row="${n}"]`)!;
+
+        for (const part of ['name', 'track', 'value']) {
+            expect(faded(row(1).querySelector(`[data-heating-zone-row-${part}]`))).toBe(true);
+            expect(faded(row(2).querySelector(`[data-heating-zone-row-${part}]`))).toBe(false);
+        }
+        expect(faded(row(1).querySelector('[data-heating-zone-row-sign]'))).toBe(false);
+    });
+});
+
 describe('HeatingFloorCollectionWidget: writes only the selected zone’s set-point', () => {
     it('writes ± into the set-point of the selected zone', async () => {
         const container = await mount(fbzOg(), zoneValues());

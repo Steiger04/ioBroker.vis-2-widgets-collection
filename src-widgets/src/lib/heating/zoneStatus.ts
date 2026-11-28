@@ -35,6 +35,7 @@
  * - **Boost läuft** (ADR-0120 and its Nachtrag): Boost reported and mapped → its value; else the
  *   remaining time > 0; else the operating mode reads `boost`. The remaining time counts on locally
  *   from its last report (`ts`), in the mapping's unit, or towards the end time of its time format.
+ * - **Abblendung** ({@link DIMMED_OPACITY}): `unreachable` decides it; the types draw it.
  * - **Urlaub aktiv**: Urlaub reported and mapped → its value; else the operating mode reads
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
  *   „no period“.
@@ -47,6 +48,14 @@ import type { TileStatus } from './SizeStages';
 import type { NeutralKey } from './meaningCatalog';
 import type { HeatingTone } from './tones';
 import type { ZoneReading } from './zoneReading';
+
+/**
+ * The Abblendung (CONTEXT; ADR-0124 Nachtrag 2026-11-29): the opacity at which every heating type
+ * draws what an unreachable Heizzone shows — its values, its last reported set-point — while it stays
+ * operable. One strength for the family; not the fading of circuits outside a Fußbodenheizung's
+ * selected zone, which marks the selection.
+ */
+export const DIMMED_OPACITY = 0.4;
 
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
