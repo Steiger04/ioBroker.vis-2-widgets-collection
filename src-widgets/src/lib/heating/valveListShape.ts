@@ -93,6 +93,32 @@ export const valveCountOf = (data: WidgetData): number =>
     Math.min(VALVE_LIST.max, Math.max(0, Math.trunc(optionalNumber(data[VALVE_LIST.counter]) ?? 0)));
 
 /**
+ * The valve list of one widget as a comparable text: count and ids — what an add or a remove of a
+ * valve depends on (a patch goes into every selected widget).
+ *
+ * @param data - The widget data.
+ * @returns The text.
+ */
+export const valveListSignature = (data: WidgetData): string => {
+    const count = valveCountOf(data);
+    return JSON.stringify(Array.from({ length: count }, (_, i) => data[valveKeys(i + 1).field] ?? ''));
+};
+
+/**
+ * The valves without a (valid) zone: no zone reference, or one that names no list entry — the
+ * valves of a removed entry (ADR-0121 Nachtrag 2026-11-28), which no entry shows.
+ *
+ * @param data - The widget data.
+ * @param entries - The number of list entries (`eintragAnzahl`).
+ * @returns The valve numbers, in order.
+ */
+export const unassignedValvesOf = (data: WidgetData, entries: number): number[] =>
+    Array.from({ length: valveCountOf(data) }, (_, i) => i + 1).filter(m => {
+        const zone = optionalNumber(data[valveKeys(m).zone]);
+        return zone === undefined || !Number.isInteger(zone) || zone < 1 || zone > entries;
+    });
+
+/**
  * The patch that adds an empty valve after the last one; it clears every leftover key under the
  * new number ({@link valveKeys}), except the zone reference when the valve gets one.
  *

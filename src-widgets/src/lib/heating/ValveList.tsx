@@ -59,6 +59,7 @@ import {
     valveCountOf,
     valveIdField,
     valveKeys,
+    valveListSignature,
 } from './valveListShape';
 
 import type { NumberedListEdit } from './numberedList';
@@ -82,12 +83,6 @@ export type ValveListProps = {
     locked?: boolean;
     /** The circuit list of the Fußbodenheizung: label, zone choice, move and multi-pick per circuit. */
     circuits?: boolean;
-};
-
-/** The valve list of one widget as a comparable text: count and ids. */
-const valveListSignature = (data: WidgetData): string => {
-    const count = valveCountOf(data);
-    return JSON.stringify(Array.from({ length: count }, (_, i) => data[valveKeys(i + 1).field] ?? ''));
 };
 
 /** The circuit list of one widget as a comparable text: count and every key of every circuit. */

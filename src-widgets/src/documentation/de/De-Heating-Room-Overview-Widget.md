@@ -52,7 +52,7 @@ Unter der Liste steht das Detail des gewählten Eintrags. Es ist dieselbe Bindun
 
 Unter dem Detail stehen die Ventile des gewählten Eintrags: **Ventil hinzufügen** legt ein Ventil an, das zu diesem Eintrag gehört, je Ventil wählst du den Datenpunkt der Ventilöffnung, ein Knopf je Zeile entfernt es. Gespeichert wird die flache Ventilliste des Raumthermostats, `ventil1`, `ventil2` … samt Objekt und `ventilAnzahl`, dazu je Ventil die Eintragsnummer in `ventil{m}Zone`. Ventile werden nie vorgefüllt. „Heizt“ und die Zusammenfassung zählen nur gemeldete Ventile.
 
-Entfernst du einen Eintrag, verlieren seine Ventile den Zonenbezug. Sie erscheinen dann in keinem Detail mehr und zählen in keiner Heizzone, bleiben aber in der Ventilliste gespeichert.
+Entfernst du einen Eintrag, verlieren seine Ventile den Zonenbezug. Sie erscheinen dann in keinem Detail mehr und zählen in keiner Heizzone, bleiben aber in der Ventilliste gespeichert. Solange es solche Ventile gibt (ohne Zonenbezug oder mit einem, der keinen Eintrag nennt), stehen sie unter der Liste der Heizzonen mit einer Hinweisbox, je Ventil sein Datenpunkt und ein Knopf, der es entfernt.
 
 ### Mehrere Widgets
 

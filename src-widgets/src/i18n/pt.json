@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "Adicionar válvula",
     "heating_ventil_entfernen": "Remover válvula",
     "heating_ventile_verschieden": "Os widgets selecionados têm válvulas diferentes. Selecione um só widget para adicionar ou remover válvulas.",
+    "heating_ventile_ohne_zone": "Estas válvulas não pertencem a nenhuma zona de aquecimento e não contam em lado nenhum; remova-as ou adicione-as de novo a uma zona de aquecimento.",
     "heating_dialog_close": "Fechar",
     "heating_status_unerreichbar": "Inacessível",
     "heating_status_fenster": "Janela aberta",

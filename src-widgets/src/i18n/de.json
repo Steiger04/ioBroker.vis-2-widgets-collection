@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "Ventil hinzufügen",
     "heating_ventil_entfernen": "Ventil entfernen",
     "heating_ventile_verschieden": "Die gewählten Widgets haben unterschiedliche Ventile. Ein Widget wählen, um Ventile hinzuzufügen oder zu entfernen.",
+    "heating_ventile_ohne_zone": "Diese Ventile gehören zu keiner Heizzone und zählen nirgends; entfernen oder bei einer Heizzone neu hinzufügen.",
     "heating_dialog_close": "Schließen",
     "heating_status_unerreichbar": "Nicht erreichbar",
     "heating_status_fenster": "Fenster offen",

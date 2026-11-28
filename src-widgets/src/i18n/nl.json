@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "Ventiel toevoegen",
     "heating_ventil_entfernen": "Ventiel verwijderen",
     "heating_ventile_verschieden": "De geselecteerde widgets hebben verschillende ventielen. Selecteer één widget om ventielen toe te voegen of te verwijderen.",
+    "heating_ventile_ohne_zone": "Deze ventielen horen bij geen verwarmingszone en tellen nergens mee; verwijder ze of voeg ze opnieuw toe aan een verwarmingszone.",
     "heating_dialog_close": "Sluiten",
     "heating_status_unerreichbar": "Onbereikbaar",
     "heating_status_fenster": "Raam open",

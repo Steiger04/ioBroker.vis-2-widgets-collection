@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "Ajouter une vanne",
     "heating_ventil_entfernen": "Supprimer la vanne",
     "heating_ventile_verschieden": "Les widgets sélectionnés ont des vannes différentes. Sélectionnez un seul widget pour ajouter ou supprimer des vannes.",
+    "heating_ventile_ohne_zone": "Ces vannes n'appartiennent à aucune zone de chauffage et ne comptent nulle part ; supprimez-les ou ajoutez-les de nouveau à une zone de chauffage.",
     "heating_dialog_close": "Fermer",
     "heating_status_unerreichbar": "Injoignable",
     "heating_status_fenster": "Fenêtre ouverte",

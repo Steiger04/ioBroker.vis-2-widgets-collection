@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "Додати клапан",
     "heating_ventil_entfernen": "Видалити клапан",
     "heating_ventile_verschieden": "Вибрані віджети мають різні клапани. Виберіть один віджет, щоб додати або видалити клапани.",
+    "heating_ventile_ohne_zone": "Ці клапани не належать до жодної зони опалення й ніде не враховуються; видаліть їх або знову додайте до зони опалення.",
     "heating_dialog_close": "Закрити",
     "heating_status_unerreichbar": "Недоступно",
     "heating_status_fenster": "Вікно відчинене",

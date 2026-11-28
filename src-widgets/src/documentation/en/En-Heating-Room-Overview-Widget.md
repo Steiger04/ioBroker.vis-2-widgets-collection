@@ -52,7 +52,7 @@ Below the list sits the detail of the selected entry. It is the same binding as 
 
 Below the detail sit the valves of the selected entry: **Add valve** creates a valve that belongs to this entry, per valve you choose the data point of the valve opening, a button per row removes it. Stored is the room thermostat's flat valve list, `ventil1`, `ventil2` … with their object and `ventilAnzahl`, plus per valve the entry number in `ventil{m}Zone`. Valves are never prefilled. "Heating" and the summary count reported valves only.
 
-If you remove an entry, its valves lose their zone reference. They then appear in no detail and count in no heating zone, but stay stored in the valve list.
+If you remove an entry, its valves lose their zone reference. They then appear in no detail and count in no heating zone, but stay stored in the valve list. As long as there are such valves (without a zone reference or with one that names no entry), they stand below the list of heating zones with a hint box, per valve its data point and a button that removes it.
 
 ### Several Widgets
 

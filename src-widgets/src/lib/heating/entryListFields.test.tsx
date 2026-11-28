@@ -644,6 +644,71 @@ describe('list editor — the valves in the detail of an entry', () => {
         expect(container.querySelector('[data-field="ventilAnzahl"]')).toBeNull();
     });
 
+    describe('the valves without a heating zone, below the entry list', () => {
+        /** The block of the valves without a zone; none while every valve has one. */
+        const unassigned = (container: HTMLElement): HTMLElement | null =>
+            container.querySelector<HTMLElement>('[data-unassigned-valves]');
+        /** Its rows: the valve's id. */
+        const unassignedRows = (container: HTMLElement): string[] =>
+            [...container.querySelectorAll<HTMLElement>('[data-unassigned-valve]')].map(row => row.textContent ?? '');
+
+        it('shows none while every valve belongs to an entry', () => {
+            expect(unassigned(mount({ w1: THREE }, WITH_VALVES))).toBeNull();
+        });
+
+        it('lists the valves of a removed entry with a hint, and removes one in one patch', () => {
+            const container = mount({ w1: THREE }, WITH_VALVES);
+            click(container.querySelector('[data-entry="3"]'));
+            click(button(container, 'heating_eintrag_entfernen'));
+            // Valve 2 belonged to entry 3: it keeps its id, its zone reference is gone (spec rule).
+            expect(stored.w1.ventil2).toBe('valve.2');
+            expect(stored.w1.ventil2Zone).toBeUndefined();
+
+            const block = unassigned(container)!;
+            expect(block.querySelector('[data-info-box]')?.textContent).toBe('t:heating_ventile_ohne_zone');
+            expect(unassignedRows(container)).toEqual(['valve.2']);
+
+            patches = [];
+            click(block.querySelector('button[aria-label="t:heating_ventil_entfernen"]'));
+
+            expect(patches).toEqual([{ ventilAnzahl: 1, ventil2: null, ventil2Object: null, ventil2Zone: null }]);
+            expect(unassigned(container)).toBeNull();
+        });
+
+        it('counts a zone reference beyond the entries or none at all as without zone, also without entries', () => {
+            const valves = {
+                ventilAnzahl: 3,
+                ventil1: 'valve.1',
+                ventil1Zone: 7,
+                ventil2: 'valve.2',
+                ventil3: 'valve.3',
+            };
+
+            expect(
+                unassignedRows(
+                    mount({ w1: { ...THREE, ...valves, ventil2Zone: undefined, ventil3Zone: 1 } }, WITH_VALVES),
+                ),
+            ).toEqual(['valve.1', 'valve.2']);
+            handle?.unmount();
+            expect(unassignedRows(mount({ w1: valves }, WITH_VALVES))).toEqual(['valve.1', 'valve.2', 'valve.3']);
+        });
+
+        it('locks the remove while the selected widgets hold different valves', () => {
+            const orphan = { ...THREE, ventil2Zone: 9 };
+            const container = mount({ w1: orphan, w2: { ...orphan, ventil2: 'valve.other' } }, WITH_VALVES);
+
+            expect(
+                unassigned(container)!.querySelector<HTMLButtonElement>(
+                    'button[aria-label="t:heating_ventil_entfernen"]',
+                )?.disabled,
+            ).toBe(true);
+        });
+
+        it('is not part of the Fußbodenheizung, whose circuit list shows unassigned circuits', () => {
+            expect(unassigned(mount({ w1: { ...THREE, ventil2Zone: 9 } }))).toBeNull();
+        });
+    });
+
     it('is on in the Raumübersicht and off in the Fußbodenheizung, whose circuit list assigns the valves', () => {
         const valveFields = (fields: RxWidgetInfoAttributesField[]): RxWidgetInfoAttributesField[] =>
             fields.filter(field => field.name === 'ventilAnzahl');

@@ -82,7 +82,7 @@ export function heatingEntryListFields(
     subset: MeaningSubset,
     { unnamedLabel = 'heating_heizzone', valves = false }: EntryListOptions = {},
 ): RxWidgetInfoAttributesField[] {
-    const spec: EntryListSpec = { subset, list: entryListOf(subset), unnamedLabel };
+    const spec: EntryListSpec = { subset, list: entryListOf(subset), unnamedLabel, valves };
     const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
     return [
         {

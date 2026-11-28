@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "添加阀门",
     "heating_ventil_entfernen": "移除阀门",
     "heating_ventile_verschieden": "所选小部件的阀门不同。请只选择一个小部件来添加或移除阀门。",
+    "heating_ventile_ohne_zone": "这些阀门不属于任何供暖区域，也不计入任何地方；请移除它们，或将它们重新添加到某个供暖区域。",
     "heating_dialog_close": "关闭",
     "heating_status_unerreichbar": "不可达",
     "heating_status_fenster": "窗户打开",

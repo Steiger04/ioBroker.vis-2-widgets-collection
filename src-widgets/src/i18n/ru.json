@@ -1505,6 +1505,7 @@
     "heating_ventil_hinzufuegen": "Добавить клапан",
     "heating_ventil_entfernen": "Удалить клапан",
     "heating_ventile_verschieden": "Выбранные виджеты имеют разные клапаны. Выберите один виджет, чтобы добавить или удалить клапаны.",
+    "heating_ventile_ohne_zone": "Эти клапаны не относятся ни к одной зоне отопления и нигде не учитываются; удалите их или снова добавьте в зону отопления.",
     "heating_dialog_close": "Закрыть",
     "heating_status_unerreichbar": "Недоступно",
     "heating_status_fenster": "Окно открыто",

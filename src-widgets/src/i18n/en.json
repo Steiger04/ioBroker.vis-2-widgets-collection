@@ -1513,6 +1513,7 @@
     "heating_ventil_hinzufuegen": "Add valve",
     "heating_ventil_entfernen": "Remove valve",
     "heating_ventile_verschieden": "The selected widgets have different valves. Select one widget to add or remove valves.",
+    "heating_ventile_ohne_zone": "These valves belong to no heating zone and count nowhere; remove them or add them again to a heating zone.",
     "heating_dialog_close": "Close",
     "heating_status_unerreichbar": "Not reachable",
     "heating_status_fenster": "Window open",

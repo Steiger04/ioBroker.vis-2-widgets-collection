@@ -18,6 +18,8 @@
  *   widget on Delete while the focus is on `<body>`, where a button the edit disables drops it.
  * - **Multi-selection:** one patch goes into every selected widget, so every edit is locked while
  *   the selected widgets hold different lists; an InfoBox says why.
+ * - **Valves without a zone** (where the entries own the valves, the Raumübersicht): below the list
+ *   the valves no entry shows any more, to be removed (`lib/heating/UnassignedValves`).
  *
  * Editor chrome: the vis-2 host theme and its type size (`StateEditorSurface`).
  */
@@ -45,6 +47,7 @@ import {
 import { ListButton } from './panelParts';
 import { pickedEntriesAsync } from './pickedEntries';
 import { recordOpenCandidates, renumberOpenCandidates } from './prefillCandidates';
+import UnassignedValves from './UnassignedValves';
 import { useEntryList } from './useEntryList';
 
 import type { NumberedListEdit } from './numberedList';
@@ -71,7 +74,7 @@ const entryName = (data: WidgetData, entry: number, unnamedLabel: string): strin
  */
 function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
     const { spec, onDataChange, props } = fieldProps;
-    const { first, count, selected, select, differs } = useEntryList(fieldProps);
+    const { widgets, first, count, selected, select, differs } = useEntryList(fieldProps);
     const listRef = useRef<HTMLDivElement>(null);
     const [picking, setPicking] = useState(false);
     /** A multi-pick is being computed: a second one waits for it. */
@@ -244,6 +247,14 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
                     </Box>
                 )}
                 {differs && <InfoBox text={translate('heating_eintraege_verschieden')} />}
+                {spec.valves && (
+                    <UnassignedValves
+                        widgets={widgets}
+                        entries={count}
+                        locked={differs}
+                        onDataChange={onDataChange}
+                    />
+                )}
             </Box>
         </StateEditorSurface>
     );

@@ -24,6 +24,8 @@ export interface EntryListSpec {
     readonly list: NumberedList;
     /** The translation key (one `%s`, the entry number) of an entry without Bezeichnung. */
     readonly unnamedLabel: string;
+    /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */
+    readonly valves: boolean;
 }
 
 /** The props vis-2 hands a list editor field (custom-field contract), plus the editor's spec. */
