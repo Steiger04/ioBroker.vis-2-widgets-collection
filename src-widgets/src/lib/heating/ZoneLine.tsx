@@ -31,6 +31,26 @@ export interface ZoneLineSizes {
     readonly padYUnits: number;
 }
 
+/**
+ * The short line's height in px as it draws, for a type's plan: its text line, with a Meldung also the
+ * triangle and the padding of its toned surface.
+ *
+ * @param sizes - Its sizes.
+ * @param kind - A quiet line or a Meldung.
+ * @param measures - The theme's measures: its spacing unit in px and its text line (a factor of the font).
+ * @param measures.spacing - One spacing unit in px.
+ * @param measures.textLine - The text's line height as a factor of its font.
+ * @returns The height.
+ */
+export function zoneLineHeight(
+    sizes: ZoneLineSizes,
+    kind: 'line' | 'message',
+    measures: { readonly spacing: number; readonly textLine: number },
+): number {
+    const line = sizes.font * measures.textLine;
+    return kind === 'line' ? line : Math.max(line, sizes.sign) + 2 * sizes.padYUnits * measures.spacing;
+}
+
 /** Props of {@link ZoneLine}. */
 export interface ZoneLineProps {
     /** Its text and Meldung. */
