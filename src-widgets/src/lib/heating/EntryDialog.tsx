@@ -10,8 +10,8 @@
  * description, the entry number, its own Inhaltsabstand and the entry the focus returns to.
  *
  * The dialog is the family's `MiniDialog`, unchanged (ADR-0122 Nachtrag K1): titled with the
- * content's translated type name, labelled with the entry's Bezeichnung (the type name without
- * one). The content reads the opening widget's data through the collection context, which travels
+ * content's translated type name, labelled with the entry's name as card and list show it
+ * (`entryName`: its Bezeichnung, else „Heizzone n“). The content reads the opening widget's data through the collection context, which travels
  * into the portal: the numbered binding of its entry, the widget values unnumbered. Opened from a
  * house type's own Mini-Dialog it lies over it — MUI stacks the focus trap and Escape, so Escape
  * closes only the upper one; nothing here needs to know. There are at most two levels: inside a
@@ -23,7 +23,7 @@ import { useContext, useEffect, useRef, useState, type ComponentType, type React
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import { translate } from '../translate';
-import { headerKeys } from './meaningCatalog';
+import { entryName } from './entryName';
 import MiniDialog from './MiniDialog';
 import { contentInsetPx } from './SizeStages';
 import type { MeasuredBox } from './stageRule';
@@ -88,7 +88,6 @@ export default function EntryDialog({ description, entry, inset, opener, onClose
     }, [open, opener]);
 
     const typeName = translate(description.typeName);
-    const name = shown === undefined ? undefined : (data as WidgetData)[headerKeys(shown).name];
     const { Content } = description;
 
     return (
@@ -96,7 +95,7 @@ export default function EntryDialog({ description, entry, inset, opener, onClose
             open={open}
             onClose={onClose}
             title={typeName}
-            label={typeof name === 'string' && name ? name : typeName}
+            label={shown === undefined ? typeName : entryName(data as WidgetData, shown)}
             size={description.size}
             inset={contentInsetPx(theme, inset)}
         >

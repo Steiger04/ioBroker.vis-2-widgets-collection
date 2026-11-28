@@ -5,9 +5,9 @@
  * @remarks
  * A stand-in house type lists one entry and opens it through the entry dialog; the content comes
  * from a stand-in dialog description, so nothing of the Raumthermostat takes part. Pinned: the
- * description's size and translated type name, the entry's Bezeichnung as the accessible name, the
- * opening widget's Inhaltsabstand, closing back to the entry, and the stack over the house type's
- * own Mini-Dialog — Escape closes only the upper dialog, the focus returns to the entry below. The
+ * description's size and translated type name, the entry's Bezeichnung (else „Heizzone n“) as the
+ * accessible name, the opening widget's Inhaltsabstand, closing back to the entry, and the stack over
+ * the house type's own Mini-Dialog — Escape closes only the upper dialog, the focus returns to the entry below. The
  * dialogs' boxes are fed by a ResizeObserver fake, since happy-dom lays nothing out; the real focus
  * trap and layout are left to the acceptance in the browser.
  */
@@ -194,12 +194,13 @@ describe('EntryDialog: the content of one entry', () => {
         expect(dialog.getAttribute('aria-label')).toBe('Bad');
     });
 
-    it('falls back to the type name as the accessible name without a Bezeichnung', () => {
+    it('falls back to „Heizzone n“ as the accessible name without a Bezeichnung, as card and list name it', () => {
         dialogBox = { width: 276, height: 344 };
         mountBody(houseType(), scene({ bezeichnung1: 'Küche' }));
         openEntry();
 
-        expect(dialogs()[0].getAttribute('aria-label')).toBe('heating_probe_type');
+        // The stub translates without its arguments: the key of „Heizzone n“, not the type name.
+        expect(dialogs()[0].getAttribute('aria-label')).toBe('heating_heizzone');
     });
 
     it("keeps the opening widget's Inhaltsabstand at the sides and below", () => {

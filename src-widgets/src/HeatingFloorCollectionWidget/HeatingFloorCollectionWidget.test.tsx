@@ -977,6 +977,19 @@ describe('HeatingFloorCollectionWidget: a zone opens in the entry dialog (ADR-01
         expect(dialogs()[0].querySelector('[data-heating-setpoint]')?.textContent).toBe('22.5 °C');
     });
 
+    it('names the dialog of a zone without a Bezeichnung as its card and list do: „Heizzone n“', async () => {
+        dialogBox = DIALOG_BOX;
+        const { container } = await mountWidget(fbzOg({ ansicht: 'einfach', bezeichnung3: '' }), zoneValues());
+        const surface = container.querySelector<HTMLButtonElement>(
+            '[data-heating-zone-row="3"] [data-heating-entry-open]',
+        )!;
+
+        expect(surface.getAttribute('aria-label')).toBe('heating_heizzone(3)');
+        await press(surface);
+
+        expect(dialogs()[0].getAttribute('aria-label')).toBe('heating_heizzone(3)');
+    });
+
     it("stacks the entry dialog over the type's own Mini-Dialog; Escape returns to the open symbol in it", async () => {
         dialogBox = DIALOG_BOX;
         const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 150, height: 100 });
