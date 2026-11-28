@@ -515,4 +515,28 @@ describe('StateChangeDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
         expect(closeButton().top).toBe('8px');
         expect(closeButton().right).toBe('8px');
     });
+
+    /** A computed side in px; with CSS variables on happy-dom leaves `calc(k * 8px)` unevaluated. */
+    const sidePx = (side: string): number => {
+        const product = /^calc\(\s*([\d.]+)\s*\*\s*([\d.]+)px\s*\)$/.exec(side);
+        return product ? parseFloat(product[1]) * parseFloat(product[2]) : parseFloat(side);
+    };
+
+    /** The computed padding of one dialog part, per side. */
+    const partPadding = (part: 'Title' | 'Content'): number[] => {
+        const style = getComputedStyle(document.querySelector(`.MuiDialog${part}-root`)!);
+        return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(sidePx);
+    };
+
+    it.each<[string, UserTheme]>([
+        ['without Theme-Ecken', {}],
+        ['under the corners', CORNERS_96_0],
+        ['with CSS variables on', { ...CORNERS_96_0, cssVariables: true }],
+    ])('keeps the padding of its parts %s: the paper adds to it, never into it', (_case, userTheme) => {
+        mountIn(userTheme);
+
+        expect(partPadding('Title')).toEqual([16, 16, 16, 16]);
+        // The close button sits between title and content: MUI's flush top after a title does not apply.
+        expect(partPadding('Content')).toEqual([20, 24, 20, 24]);
+    });
 });
