@@ -16,7 +16,7 @@
  * them, Mini is the module's tile filled with the set-point. The parts: the Kartenkopf
  * (`lib/heating/Kartenkopf`: symbol, Bezeichnung, Unterzeile and status chip in Groß; name and chip
  * in Mittel and Kompakt; stacked in Quer), the set-point in the dial and big set-point places, the
- * actual temperature below it in the dial, the hint line (`HintLine`: always in Groß, only for a
+ * actual temperature below it in the dial, the Hinweiszeile (`lib/heating/HintLine`: always in Groß, only for a
  * Meldung in Mittel; in Quer, Kompakt and the tile's footer a Meldung replaces the actual
  * temperature) and the readings bar of Groß (`ThermostatReadings`). The status (`lib/heating/zoneStatus`)
  * also names the tile's sign; an unreachable device is drawn dimmed and stays operable. Every value
@@ -54,7 +54,7 @@ import { zoneStatus } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
-import HintLine from './HintLine';
+import HintLine from '../lib/heating/HintLine';
 import { SetpointDial } from './SetpointControls';
 import { thermostatActions, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
