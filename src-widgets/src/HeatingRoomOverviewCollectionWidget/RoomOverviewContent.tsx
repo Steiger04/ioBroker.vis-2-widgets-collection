@@ -9,8 +9,12 @@
  * - The Kartenkopf (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line the Unterzeile and the Zusammenfassung; the Meldungs-Chip
  *   (`roomOverviewSummary`); the fixed type symbol.
- * - The entries as cards (`EntryCard`) in a fixed raster that scrolls; arrangements, Maßstab and
- *   the entry dialog are not part of it yet.
+ * - The entries as cards (`EntryCard`) in a fixed raster that scrolls; arrangements and Maßstab
+ *   are not part of it yet.
+ * - The entry dialog (`lib/heating/EntryDialog`, ADR-0122 Nr. 10): a tap on a card opens the
+ *   Raumthermostat-Inhalt of its entry by the content's dialog description, around it the
+ *   Raumübersicht's own Inhaltsabstand. Its state lives here, above the size stages: it stays open
+ *   while the stage changes, and a card in the Raumübersicht's own Mini-Dialog opens it on top.
  *
  * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug; the type's rule holds Voll for every box for now, and the raster stands in every
@@ -30,6 +34,8 @@ import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
 import type { SizeStage } from '../lib/heating/stageRule';
 import { translate } from '../lib/translate';
+import EntryDialog from '../lib/heating/EntryDialog';
+import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
 import EntryCard from './EntryCard';
 import { messageChip, roomOverviewSummary, summaryText } from './roomOverviewSummary';
 import { ROOM_OVERVIEW_FULL_SIZE, roomOverviewSizes } from './roomOverviewSizes';
@@ -62,6 +68,13 @@ export default function RoomOverviewContent(): ReactElement {
 
     // A Boost's remaining time counts on between two reports: every second while one shows.
     const [counting, setCounting] = useState(false);
+    // The entry open in the entry dialog, and the card the focus returns to.
+    const [dialogEntry, setDialogEntry] = useState<number | undefined>(undefined);
+    const [opener, setOpener] = useState<HTMLElement | null>(null);
+    const openEntry = (entry: number, element: HTMLElement): void => {
+        setOpener(element);
+        setDialogEntry(entry);
+    };
     const now = useClock(counting);
     const entries = Array.from({ length: entryCountOf(data) }, (_, index) => {
         const entry = index + 1;
@@ -135,6 +148,8 @@ export default function RoomOverviewContent(): ReactElement {
                         status={status}
                         lang={lang}
                         sizes={sizes}
+                        open={dialogEntry === entry}
+                        onOpen={element => openEntry(entry, element)}
                     />
                 ))}
             </Box>
@@ -142,22 +157,31 @@ export default function RoomOverviewContent(): ReactElement {
     );
 
     return (
-        <SizeStages
-            rule={roomOverviewStage}
-            data={null}
-            ansicht={data.ansicht}
-            inset={data.inhaltsabstand}
-            renderStage={() => raster}
-            // The rule gives no Mini yet: the tile states the Zusammenfassung only.
-            renderTile={() => ({ main: summaryLine })}
-            name={name}
-            typeName={typeName}
-            status={{
-                tone: 'neutral',
-                ...(summary.message ? { message: summary.message } : {}),
-                ...(chip ? { label: chip.text } : {}),
-            }}
-            fullSize={ROOM_OVERVIEW_FULL_SIZE}
-        />
+        <>
+            <SizeStages
+                rule={roomOverviewStage}
+                data={null}
+                ansicht={data.ansicht}
+                inset={data.inhaltsabstand}
+                renderStage={() => raster}
+                // The rule gives no Mini yet: the tile states the Zusammenfassung only.
+                renderTile={() => ({ main: summaryLine })}
+                name={name}
+                typeName={typeName}
+                status={{
+                    tone: 'neutral',
+                    ...(summary.message ? { message: summary.message } : {}),
+                    ...(chip ? { label: chip.text } : {}),
+                }}
+                fullSize={ROOM_OVERVIEW_FULL_SIZE}
+            />
+            <EntryDialog
+                description={thermostatDialog}
+                entry={dialogEntry}
+                inset={data.inhaltsabstand}
+                opener={opener}
+                onClose={() => setDialogEntry(undefined)}
+            />
+        </>
     );
 }
