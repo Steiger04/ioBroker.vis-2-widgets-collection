@@ -240,7 +240,7 @@ In der Stufe Mini ist die ganze Kachel ein Knopf: Tippen, Enter oder Leertaste �
 - **Aufbau:** eine Titelzeile mit dem Typnamen „Raumthermostat“ und einem Schließen-Knopf, darunter der Inhalt. Für Screenreader trägt der Dialog die Bezeichnung als Namen, ohne Bezeichnung den Typnamen.
 - **Größe:** 420 × 700 px, darin der Inhaltsabstand an den Seiten und unten, höchstens die Bildschirmgröße abzüglich eines Rands. Im Dialog gilt dieselbe Regel nach der gemessenen Fläche, aber ohne `ansicht`-Begrenzung und nie unter Einfach; einen Dialog im Dialog gibt es nicht.
 - **Schließen:** Schließen-Knopf, Escape oder Tippen auf den Hintergrund. Der Fokus kehrt zur Kachel zurück. Wächst das Widget aus Mini heraus, bleibt ein offener Dialog offen.
-- **Theme:** Der Dialog hat keinen Collection-Rahmen, zeigt aber das Theme der Collection. Er behält die vier Ecken aus dem Theme-Studio; Titelzeile und Inhalt halten den Eckeneinzug, der Inhaltsabstand und die eigenen Abstände der Titelzeile zählen je Seite darauf an, es gilt das Größere. Bei großen Ecken oben wird die Titelzeile entsprechend höher.
+- **Theme:** Der Dialog hat keinen Collection-Rahmen, zeigt aber das Theme der Collection. Er behält die vier Ecken aus dem Theme-Studio; Titelzeile und Inhalt halten den Eckeneinzug, der Inhaltsabstand und die eigenen Abstände der Titelzeile zählen je Seite darauf an, es gilt das Größere. Bei großen Ecken oben wird die Titelzeile entsprechend höher; das Fenster behält seine Größe, was die Titelzeile gewinnt, geht von der Inhaltsfläche ab.
 - **Im Editor:** Mini zeigt die Kachel. Die Bearbeitungsfläche von vis-2 fängt Klicks ab; den Dialog öffnest du im Editor an einem gesperrten Widget, sonst in der Laufzeit-Ansicht.
 
 ## Farben

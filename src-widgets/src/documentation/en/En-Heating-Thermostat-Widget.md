@@ -240,7 +240,7 @@ In the stage Mini the whole tile is a button: a tap, Enter or Space opens the Mi
 - **Layout:** a title line with the type name "Room thermostat" and a close button, below it the content. For screen readers the dialog carries the name as its label, without a name the type name.
 - **Size:** 420 × 700 px, the content inset inside it at the sides and below, at most the screen size minus a margin. In the dialog the same rule by the measured area applies, but without the `ansicht` cap and never below Simple; there is no dialog inside the dialog.
 - **Closing:** close button, Escape or a tap on the backdrop. The focus returns to the tile. If the widget grows out of Mini, an open dialog stays open.
-- **Theme:** The dialog has no collection frame but shows the collection's theme. It keeps the four corners from the Theme Studio; title line and content keep the corner inset, the content inset and the title line's own spacing count towards it per side, the larger applies. With large top corners the title line grows taller accordingly.
+- **Theme:** The dialog has no collection frame but shows the collection's theme. It keeps the four corners from the Theme Studio; title line and content keep the corner inset, the content inset and the title line's own spacing count towards it per side, the larger applies. With large top corners the title line grows taller accordingly; the window keeps its size, what the title line gains comes off the content area.
 - **In the editor:** Mini shows the tile. The vis-2 edit overlay catches clicks; in the editor you open the dialog on a locked widget, otherwise in the runtime view.
 
 ## Colors
