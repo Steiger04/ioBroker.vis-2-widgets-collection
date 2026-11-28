@@ -27,6 +27,8 @@ documentation/
 │   ├── De-Echarts-Widget.md
 │   ├── De-Echarts-JSON-Formate.md
 │   ├── De-Heating-Thermostat-Widget.md
+│   ├── De-Heating-Room-Overview-Widget.md
+│   ├── De-Heating-Floor-Widget.md
 │   └── De-Theme-Studio.md
 ├── en/              # English documentation
 │   ├── En-Home.md
@@ -45,6 +47,8 @@ documentation/
 │   ├── En-Echarts-Widget.md
 │   ├── En-Echarts-JSON-Formats.md
 │   ├── En-Heating-Thermostat-Widget.md
+│   ├── En-Heating-Room-Overview-Widget.md
+│   ├── En-Heating-Floor-Widget.md
 │   └── En-Theme-Studio.md
 └── img/             # Images shared by all languages
     ├── collection-state.png
