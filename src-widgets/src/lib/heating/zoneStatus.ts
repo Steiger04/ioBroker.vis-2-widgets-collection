@@ -23,6 +23,13 @@
  * Meldung is the hint line's. Chip and hint line keep their own precedence lists, as the spec states
  * them: they share most steps but not all (no battery in the chip, no valve in the hint line).
  *
+ * Short line (Kurzzeile) of a list entry (ADR-0123 Nachtrag 2026-11-28): the hint line in short
+ * form, by the same precedence and with the same Meldung — the battery's text shortened — whose quiet
+ * case is „Betriebsart · Ventil x %“ instead of the operating mode's text: the operating mode's
+ * display text (or „–“ while bound and not reported), the valve mean (or „–“ while none has reported
+ * a number), each left out while unbound. A house type has no widget-level hint line; its entries
+ * show this one.
+ *
  * - **Aus** is active when the operating mode reads `aus`, or — where Aus writes the set-point's
  *   real minimum (`zoneOff`) — when the reported set-point equals that minimum.
  * - **Boost läuft** (ADR-0120 and its Nachtrag): Boost reported and mapped → its value; else the
@@ -32,7 +39,7 @@
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
  *   „no period“.
  */
-import { formatDuration, formatReading, formatSince, formatUntil } from './readingFormat';
+import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
 import { parseTimePoint } from './timePoint';
 import { translate } from '../translate';
 import { zoneOff } from './zoneOff';
@@ -66,6 +73,8 @@ export interface ZoneStatus {
     readonly chip?: ZoneChip;
     /** The hint line; none when there is nothing to say. */
     readonly hint?: ZoneHint;
+    /** The short line of a list entry; none when there is nothing to say. */
+    readonly line?: ZoneHint;
     /** The device is not reachable: drawn dimmed, still operable. */
     readonly unreachable: boolean;
     /** The device is off — the rule of the chip „Aus“, also lighting the pill Aus. */
@@ -245,6 +254,23 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         hint = { text: translate(MODE_HINTS[mode]) };
     }
 
+    // The short line: the hint line's steps, the battery shortened, the quiet case the operating
+    // mode and the valve.
+    let line: ZoneHint | undefined;
+    if (hint?.message === 'hinweis') {
+        line = { text: translate('heating_kurz_batterie_schwach'), message: 'hinweis' };
+    } else if (unreachable || windowOpen || isOff || boost || holiday) {
+        line = hint;
+    } else {
+        const modePart = modeReading.kind === 'unbound' ? undefined : (modeText ?? NO_VALUE);
+        const valvePart =
+            valve === undefined
+                ? undefined
+                : translate('heating_kurz_ventil', valve === null ? NO_VALUE : formatReading(valve, 'percent', lang));
+        const parts = [modePart, valvePart].filter((part): part is string => part !== undefined);
+        line = parts.length ? { text: parts.join(' · ') } : undefined;
+    }
+
     // The Meldung is the hint line's: only Störung and Hinweis carry one, and they lead its precedence.
     const message = hint?.message;
     const label = [chip?.text, message === 'hinweis' ? hint?.text : undefined].filter(Boolean).join(', ');
@@ -252,6 +278,7 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     return {
         chip,
         hint,
+        ...(line ? { line } : {}),
         unreachable,
         off: isOff,
         ...(mode ? { mode } : {}),
