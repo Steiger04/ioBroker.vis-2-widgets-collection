@@ -26,19 +26,18 @@
  * the Eckeneinzug. Nothing is written by reading or rendering; ± of a card writes its entry's set-point.
  */
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
-import { COUNT_TILE_DESIGN } from '../lib/heating/countTile';
+import { countTileContent } from '../lib/heating/CountTileContent';
 import EntryDialog from '../lib/heating/EntryDialog';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { messageChip, readHouseEntries } from '../lib/heating/houseEntries';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
-import ZoneLine from '../lib/heating/ZoneLine';
 import { translate } from '../lib/translate';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
 import CompactEntryCard from './CompactEntryCard';
@@ -209,32 +208,7 @@ export default function RoomOverviewContent(): ReactElement {
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
                 renderStage={(stage, box) => stageContent(roomOverviewPlan(stage, box, shape))}
-                renderTile={area => {
-                    const { tile } = roomOverviewPlan('mini', area, shape);
-                    return {
-                        main: (
-                            <Typography
-                                component="span"
-                                data-heating-tile-count=""
-                                noWrap
-                                sx={{
-                                    fontSize: tile.mainFont,
-                                    fontWeight: 500,
-                                    lineHeight: COUNT_TILE_DESIGN.mainLine,
-                                }}
-                            >
-                                {tileMain}
-                            </Typography>
-                        ),
-                        line: tile.footer ? (
-                            <ZoneLine
-                                line={tileLine}
-                                sizes={tile.footer}
-                            />
-                        ) : undefined,
-                        headScale: tile.headScale,
-                    };
-                }}
+                renderTile={area => countTileContent(roomOverviewPlan('mini', area, shape).tile, tileMain, tileLine)}
                 name={name}
                 typeName={typeName}
                 status={{
