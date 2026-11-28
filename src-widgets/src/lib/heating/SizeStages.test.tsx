@@ -729,6 +729,31 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         expectSides(sides(area), [0, 16, 16, INSET_96]);
     });
 
+    it('the Mini-Dialog title line keeps no inset where only the corners below are round: no arc reaches it', async () => {
+        await withCorners({ corners: { topLeft: 0, topRight: 0, bottomRight: 96, bottomLeft: 96 } });
+        // A 404 × 740 paper: the 96 px arcs below reach up 96 px, the title line ends 56 px below the top.
+        dialogPaper = { width: 404, height: 740 };
+        const { title, area } = openDialog(0);
+
+        // Its own 6 px on top, 8 px at the right, 12 px before the title — as without Theme-Ecken.
+        expectSides(sides(title), [6, 8, 0, 12]);
+        expect(parseFloat(getComputedStyle(title).height)).toBe(56);
+        // The area still keeps out of the corners below.
+        expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
+    });
+
+    it('at 96/0/96/0 each end of the title line keeps the inset of the corner at its height only', async () => {
+        await withCorners({ corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } });
+        dialogPaper = { width: 404, height: 740 };
+        const { title, area } = openDialog(0);
+
+        // The title at the round top left keeps 26.95 px; the close button at the square top right
+        // its own 8 px — the round corner below it lies far below the line.
+        expectSides(sides(title), [INSET_96, 8, 0, INSET_96]);
+        expect(parseFloat(getComputedStyle(title).height)).toBeCloseTo(76.95, 1);
+        expectSides(sides(area), [0, INSET_96, INSET_96, INSET_96]);
+    });
+
     it('a small Mini-Dialog counts the corners as the browser scales them down to fit its paper', async () => {
         await withCorners({ corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } });
         // A 200 × 150 paper scales its 96 px corners by 150 / 192: 75 px drawn, inset 0.2929 · (75 − 4) ≈ 20.8.
