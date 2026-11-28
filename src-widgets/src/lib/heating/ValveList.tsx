@@ -13,6 +13,10 @@
  * The buttons are vis-2's group-head buttons (`lib/heating/panelParts`). One patch goes into
  * every selected widget, so add and remove are locked while the selected widgets hold different
  * valve lists; an InfoBox says why.
+ *
+ * With an entry number (`zone`, the detail of a house type's list entry) the list stays the flat
+ * one: it shows only the valves whose zone reference `ventil{m}Zone` is that entry, an added valve
+ * gets it in the same patch, and a remove moves every later valve up — those of other entries too.
  */
 import { Box } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -22,6 +26,7 @@ import type React from 'react';
 import { InfoBox } from '../../components/controls';
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
+import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
 import { VALVE_LIST } from './meaningCatalog';
 import { EditorSlot, ListButton } from './panelParts';
@@ -37,6 +42,10 @@ export type ValveListProps = {
     onDataChange: (patch: WidgetData) => void;
     /** The vis-2 editor context. */
     props: RxWidgetInfoCustomComponentProperties;
+    /** The entry number whose valves the list shows and adds to; none lists every valve. */
+    zone?: number;
+    /** Locks every edit, the valves' id fields included (the entry lists differ). */
+    locked?: boolean;
 };
 
 /** The valve list of one widget as a comparable text: count and ids. */
@@ -52,36 +61,41 @@ const valveListSignature = (data: WidgetData): string => {
  * @param fieldProps.data The data vis-2 hands the field.
  * @param fieldProps.onDataChange Writes a patch into every selected widget.
  * @param fieldProps.props The vis-2 editor context.
+ * @param fieldProps.zone The entry number whose valves the list shows; none lists every valve.
+ * @param fieldProps.locked Locks every edit.
  * @returns The valve rows and the add button.
  */
-function ValveList({ data, onDataChange, props }: ValveListProps): React.JSX.Element {
+function ValveList({ data, onDataChange, props, zone, locked = false }: ValveListProps): React.JSX.Element {
     const widgets = readSelectedWidgetDatas(data, props);
     const first = widgets[0];
     const count = valveCountOf(first);
     const differs = new Set(widgets.map(valveListSignature)).size > 1;
     const Editor = vis2EditorOf(props);
-    const fields = Array.from({ length: count }, (_, i) => valveIdField(i + 1));
+    const shown = Array.from({ length: count }, (_, i) => i + 1).filter(
+        m => zone === undefined || optionalNumber(first[valveKeys(m).zone]) === zone,
+    );
     const removeLabel = translate('heating_ventil_entfernen');
 
     return (
         <Box data-valve-list>
-            {fields.map((field, i) => (
+            {shown.map(m => (
                 <Box
-                    key={field.name}
+                    key={valveKeys(m).field}
                     sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
                 >
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                         {Editor && (
                             <EditorSlot
                                 Editor={Editor}
-                                field={field}
+                                field={valveIdField(m)}
+                                disabled={locked || undefined}
                             />
                         )}
                     </Box>
                     <ListButton
                         label={removeLabel}
-                        disabled={differs}
-                        onClick={() => onDataChange(removeValvePatch(first, i + 1))}
+                        disabled={locked || differs}
+                        onClick={() => onDataChange(removeValvePatch(first, m))}
                     >
                         <DeleteIcon />
                     </ListButton>
@@ -89,8 +103,8 @@ function ValveList({ data, onDataChange, props }: ValveListProps): React.JSX.Ele
             ))}
             <ListButton
                 label={translate('heating_ventil_hinzufuegen')}
-                disabled={differs || count >= VALVE_LIST.max}
-                onClick={() => onDataChange(addValvePatch(first))}
+                disabled={locked || differs || count >= VALVE_LIST.max}
+                onClick={() => onDataChange(addValvePatch(first, zone))}
             >
                 <AddIcon />
             </ListButton>

@@ -1,0 +1,43 @@
+/**
+ * The valves in the detail of a house type's list entry: the flat valve list, filtered to the
+ * selected entry's zone (ADR-0121 with its Nachtrag 2026-11-28).
+ *
+ * @module lib/heating/EntryValveField
+ * @remarks
+ * The field is the valve counter `ventilAnzahl` itself, so vis-2 evaluates its `hidden` rule on
+ * stored data alone (it knows no selected entry). It reads the selection like every field of the
+ * list editor (`lib/heating/useEntryList`) and hands the entry number to the valve list
+ * (`lib/heating/ValveList`): the valves with `ventil{m}Zone` = n, an added valve gets zone n.
+ * While the selected widgets hold different entry lists — their zone references included — every
+ * edit is locked, as in the rest of the detail.
+ */
+import type React from 'react';
+
+import { useEntryList } from './useEntryList';
+import ValveList from './ValveList';
+
+import type { EntryListFieldProps } from './useEntryList';
+
+/**
+ * Renders the valves of the selected entry.
+ *
+ * @param fieldProps - See {@link EntryListFieldProps}.
+ * @returns The filtered valve list; nothing without an entry.
+ */
+function EntryValveField(fieldProps: EntryListFieldProps): React.JSX.Element | null {
+    const { selected, differs } = useEntryList(fieldProps);
+    if (selected < 1) {
+        return null;
+    }
+    return (
+        <ValveList
+            data={fieldProps.data}
+            onDataChange={fieldProps.onDataChange}
+            props={fieldProps.props}
+            zone={selected}
+            locked={differs}
+        />
+    );
+}
+
+export default EntryValveField;

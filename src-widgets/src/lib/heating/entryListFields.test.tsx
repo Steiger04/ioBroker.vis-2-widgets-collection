@@ -57,9 +57,11 @@ import {
 } from '../testing/heatingTestDevices';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
-import { heatingEntryListFields } from './entryListFields';
+import { heatingEntryListFields, type EntryListOptions } from './entryListFields';
 import { resetEntrySelection } from './entrySelection';
+import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
+import { roomOverviewBindingFields } from './roomOverviewFields';
 
 /** What the list editor hands the ID dialog, as far as the test reads it. */
 interface SelectIdStubProps {
@@ -95,10 +97,10 @@ let stored: Record<string, WidgetData>;
 /** Every patch a field wrote. */
 let patches: WidgetData[];
 
-type HostProps = { widgets: Record<string, WidgetData> };
+type HostProps = { widgets: Record<string, WidgetData>; options: EntryListOptions | undefined };
 
 /** The attribute panel around the list editor, with vis-2's patch handling. */
-function Host({ widgets: initial }: HostProps): React.JSX.Element {
+function Host({ widgets: initial, options }: HostProps): React.JSX.Element {
     const [widgets, setWidgets] = useState(initial);
     useEffect(() => {
         stored = widgets;
@@ -155,7 +157,7 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
     };
     return (
         <Vis2GroupBody
-            fields={heatingEntryListFields(ROOM_THERMOSTAT) as Vis2PanelField[]}
+            fields={heatingEntryListFields(ROOM_THERMOSTAT, options) as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -166,8 +168,8 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
 
 let handle: RenderComponentHandle<HostProps> | undefined;
 
-const mount = (widgets: Record<string, WidgetData>): HTMLElement => {
-    handle = renderComponent(Host, { widgets });
+const mount = (widgets: Record<string, WidgetData>, options?: EntryListOptions): HTMLElement => {
+    handle = renderComponent(Host, { widgets, options });
     return handle.container;
 };
 
@@ -490,5 +492,104 @@ describe('list editor — the detail of the selected entry', () => {
         expect(emitted?.luftfeuchte1).toBeUndefined();
         expect(emitted?.luftfeuchte3).toBeUndefined();
         expect(emitted?.soll1).toBe(THREE.soll1);
+    });
+});
+
+describe('list editor — the valves in the detail of an entry', () => {
+    /** The list editor of the Raumübersicht: the detail lists the valves of the entry's zone. */
+    const WITH_VALVES: EntryListOptions = { valves: true };
+
+    /** The valve rows the detail shows, in order. */
+    const valveRows = (container: HTMLElement): string[] =>
+        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')].map(
+            input => input.dataset.editor ?? '',
+        );
+
+    it('shows in the detail of entry n only the valves with zone n', () => {
+        const container = mount({ w1: { ...THREE, ventilAnzahl: 3, ventil3: 'valve.3', ventil3Zone: 2 } }, WITH_VALVES);
+
+        expect(valveRows(container)).toEqual([]);
+        click(container.querySelector('[data-entry="2"]'));
+        expect(valveRows(container)).toEqual(['ventil1', 'ventil3']);
+        click(container.querySelector('[data-entry="3"]'));
+        expect(valveRows(container)).toEqual(['ventil2']);
+        expect(patches).toEqual([]);
+    });
+
+    it('adds a valve to entry n: zone n in the same patch as the valve', () => {
+        const container = mount({ w1: THREE }, WITH_VALVES);
+        click(container.querySelector('[data-entry="2"]'));
+
+        click(button(container, 'heating_ventil_hinzufuegen'));
+
+        expect(patches).toEqual([{ ventilAnzahl: 3, ventil3: null, ventil3Object: null, ventil3Zone: 2 }]);
+        expect(stored.w1).toEqual({ ...THREE, ventilAnzahl: 3, ventil3Zone: 2 });
+        expect(valveRows(container)).toEqual(['ventil1', 'ventil3']);
+    });
+
+    it('removes a valve of entry n, moving every later valve up, the zones of other entries too', () => {
+        const container = mount(
+            {
+                w1: {
+                    ...THREE,
+                    ventilAnzahl: 3,
+                    ventil3: 'valve.3',
+                    ventil3Object: { _id: 'valve.3' },
+                    ventil3Zone: 2,
+                },
+            },
+            WITH_VALVES,
+        );
+        click(container.querySelector('[data-entry="2"]'));
+
+        click(container.querySelectorAll('button[aria-label="t:heating_ventil_entfernen"]')[0]);
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1).toEqual({
+            ...THREE,
+            ventilAnzahl: 2,
+            ventil1: 'valve.2',
+            ventil1Zone: 3,
+            ventil2: 'valve.3',
+            ventil2Object: { _id: 'valve.3' },
+            ventil2Zone: 2,
+        });
+        expect(valveRows(container)).toEqual(['ventil2']);
+    });
+
+    it('locks the valves while the selected widgets hold different lists', () => {
+        const container = mount({ w1: THREE, w2: { ...THREE, ventil2Zone: 1 } }, WITH_VALVES);
+        click(container.querySelector('[data-entry="2"]'));
+
+        expect(button(container, 'heating_ventil_hinzufuegen')?.disabled).toBe(true);
+        expect(button(container, 'heating_ventil_entfernen')?.disabled).toBe(true);
+        expect(container.querySelector<HTMLInputElement>('[data-valve-list] [data-editor="ventil1"]')?.disabled).toBe(
+            true,
+        );
+    });
+
+    it('shows no valves without entries, and none without the option', () => {
+        expect(
+            mount({ w1: { ventilAnzahl: 1, ventil1: 'valve.1' } }, WITH_VALVES).querySelector('[data-valve-list]'),
+        ).toBeNull();
+        handle?.unmount();
+
+        const container = mount({ w1: THREE });
+        click(container.querySelector('[data-entry="2"]'));
+        expect(container.querySelector('[data-valve-list]')).toBeNull();
+        expect(container.querySelector('[data-field="ventilAnzahl"]')).toBeNull();
+    });
+
+    it('is on in the Raumübersicht and off in the Fußbodenheizung, whose circuit list assigns the valves', () => {
+        const valveFields = (fields: RxWidgetInfoAttributesField[]): RxWidgetInfoAttributesField[] =>
+            fields.filter(field => field.name === 'ventilAnzahl');
+        const entryFields = heatingEntryListFields(ROOM_THERMOSTAT, WITH_VALVES).map(field => field.name);
+
+        expect(valveFields(roomOverviewBindingFields())).toEqual([expect.objectContaining({ type: 'custom' })]);
+        // Right after the detail hulls, before the hidden base fields.
+        expect(entryFields.indexOf('ventilAnzahl')).toBe(entryFields.indexOf('soll') - 1);
+        expect(entryFields[entryFields.indexOf('ventilAnzahl') - 1]).toMatch(/^eintrag:/);
+        expect(valveFields(floorHeatingBindingFields())).toHaveLength(1);
+        expect(valveFields(heatingEntryListFields(ROOM_THERMOSTAT))).toEqual([]);
     });
 });
