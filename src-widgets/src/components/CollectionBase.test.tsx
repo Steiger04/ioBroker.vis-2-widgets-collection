@@ -13,7 +13,8 @@
  * box of the test scene, else the measured inner paper (BASE-PAPER-1); `undefined` until the
  * first measurement and outside the frame. A widget's own notice takes the form of the OID hint,
  * which wins over it. A square surface — the widget's own `squaredCorner`, the Inhaltsfläche without
- * padding — stays square against the Theme-Ecken (ADR-0125 no. 8).
+ * padding — stays square against the Theme-Ecken (ADR-0125 no. 8). With Theme-Ecken the contents keep
+ * the Eckeneinzug and the published box lies inside it, the inset per side next to it (ADR-0125).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -538,5 +539,177 @@ describe('CollectionBase square surfaces against the Theme-Ecken (ADR-0125 no. 8
         const frame = await mountCorneredFrame(data, null);
 
         expect(radii(frame)).toEqual(expected);
+    });
+});
+
+describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
+    // The preview host is gui-components' Theme('light'): no radius of its own, so the vis-2
+    // radius is MUI's 4 px here. Worked examples of 0.2929 · (corner − 4): 96 → 26.95 px.
+    // An injected 480 × 120 box loses it on both sides: 480 − 53.89 ≈ 426, 120 − 53.89 ≈ 66.
+
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
+
+    /** The Eckeneinzug of a 96 px corner over the 4 px vis-2 radius. */
+    const INSET_96 = 26.95;
+
+    /** The Inhaltsfläche as the scene measures it without Theme-Ecken. */
+    const SURFACE = { width: 480, height: 120 };
+
+    /** The box the probe last read through useContentBox(). */
+    let seen: ContentBox | undefined;
+
+    const Probe: FC = () => {
+        seen = useContentBox();
+        return null;
+    };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /**
+     * Mounts the frame with the probe as its child under the Theme-Ecken (the open Theme Studio's
+     * draft) or none, the scene injecting {@link SURFACE}; `frameSx` is the widget's own `sx`.
+     */
+    const mountInsetFrame = async (
+        data: Record<string, unknown>,
+        theme: UserTheme | null,
+        { hostAllowsCard = true, frameSx }: { hostAllowsCard?: boolean; frameSx?: Record<string, unknown> } = {},
+    ): Promise<MountedCollectionBody> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            return createElement(CollectionBase, { data: styleData, sx: frameSx }, createElement(Probe));
+        };
+        // The scene mounts without the frame settings: padding 1 (8 px), the standard, stated here.
+        const scene = withContentBox(frameScene({ basePadding: 1, ...data }), SURFACE);
+        return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
+    };
+
+    /** The spacing the Inhaltsfläche keeps around the contents, per side in px. */
+    const contentPadding = ({ container }: MountedCollectionBody): number[] => {
+        const style = getComputedStyle(container.querySelector('.BASE-PAPER-1')!);
+        return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(value =>
+            parseFloat(value || '0'),
+        );
+    };
+
+    const radii = ({ container }: MountedCollectionBody): { frame: string; content: string } => ({
+        frame: getComputedStyle(container.querySelector('.BASE-PAPER-0')!).borderRadius,
+        content: getComputedStyle(container.querySelector('.BASE-PAPER-1')!).borderRadius,
+    });
+
+    /** Asserts the published box and its inset per side (two decimals). */
+    const expectBox = (width: number, height: number, inset: [number, number, number, number]): void => {
+        expect(seen).toMatchObject({ width, height });
+        const { top, right, bottom, left } = seen!.inset!;
+        [top, right, bottom, left].forEach((side, index) => expect(side).toBeCloseTo(inset[index], 1));
+    };
+
+    beforeEach(() => {
+        seen = undefined;
+    });
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('96/0: the published Content-Box lies inside the Eckeneinzug, published per side next to it', async () => {
+        await mountInsetFrame({}, CORNERS_96_0);
+
+        expectBox(426, 66, [INSET_96, INSET_96, INSET_96, INSET_96]);
+    });
+
+    it('96/0: the contents lie inside the Eckeneinzug of the Inhaltsfläche', async () => {
+        const frame = await mountInsetFrame({}, CORNERS_96_0);
+
+        contentPadding(frame).forEach(side => expect(side).toBeCloseTo(INSET_96, 1));
+    });
+
+    it('a single round corner insets only its two sides (a missing corner counts as 4 px)', async () => {
+        await mountInsetFrame({}, { corners: { topLeft: 96 } });
+
+        // 480 − 26.95 ≈ 453, 120 − 26.95 ≈ 93.
+        expectBox(453, 93, [INSET_96, 0, 0, INSET_96]);
+    });
+
+    it('corners at the vis-2 radius change nothing', async () => {
+        const frame = await mountInsetFrame(
+            {},
+            { corners: { topLeft: 4, topRight: 4, bottomRight: 4, bottomLeft: 4 } },
+        );
+
+        expect(seen).toStrictEqual(SURFACE);
+        expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
+    });
+
+    it('padding 0: the square Inhaltsfläche keeps the Eckeneinzug of the round Rahmenfläche', async () => {
+        const frame = await mountInsetFrame({ basePadding: 0 }, CORNERS_96_0);
+
+        expect(radii(frame)).toEqual({ frame: '96px 0px', content: '' });
+        expectBox(426, 66, [INSET_96, INSET_96, INSET_96, INSET_96]);
+    });
+
+    it('an invisible card (no card, colour, shadow, outline) is not rounded and does not inset', async () => {
+        const frame = await mountInsetFrame({ noCard: true, baseElevation: 0 }, CORNERS_96_0, {
+            hostAllowsCard: false,
+        });
+
+        expect(radii(frame)).toEqual({ frame: '', content: '' });
+        expect(seen).toStrictEqual(SURFACE);
+        expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
+    });
+
+    it('without the card, an Inhaltsfläche that paints a colour is round and insets', async () => {
+        const frame = await mountInsetFrame({ noCard: true, baseElevation: 0, background: '#aa0000' }, CORNERS_96_0, {
+            hostAllowsCard: false,
+        });
+
+        expect(radii(frame).content).toBe('96px 0px');
+        expectBox(426, 66, [INSET_96, INSET_96, INSET_96, INSET_96]);
+    });
+
+    it('without the card, contents on an invisible Inhaltsfläche keep the painted Rahmenfläche’s inset beyond the padding', async () => {
+        // Padding 1 = 8 px already lies between the Rahmenfläche and the contents: 26.95 − 8 = 18.95
+        // per side remain; 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82.
+        const frame = await mountInsetFrame(
+            { noCard: true, baseElevation: 0, frameBackground: '#336699' },
+            CORNERS_96_0,
+            { hostAllowsCard: false },
+        );
+
+        expect(radii(frame)).toEqual({ frame: '96px 0px', content: '' });
+        expectBox(442, 82, [18.95, 18.95, 18.95, 18.95]);
+    });
+
+    it('a widget’s own padding on the Inhaltsfläche counts towards the inset: the larger, not the sum', async () => {
+        // Own padding 1 = 8 px (Slider) is already outside the measured box: 26.95 − 8 = 18.95 more
+        // per side; 480 − 37.9 ≈ 442, 120 − 37.9 ≈ 82. The contents sit 26.95 px in, not 34.95.
+        const frame = await mountInsetFrame({}, CORNERS_96_0, { frameSx: { p: 1 } });
+
+        expectBox(442, 82, [INSET_96, INSET_96, INSET_96, INSET_96]);
+        contentPadding(frame).forEach(side => expect(side).toBeCloseTo(INSET_96, 1));
+    });
+
+    it('squaredCorner: square surfaces, no inset', async () => {
+        await mountInsetFrame({ squaredCorner: true }, CORNERS_96_0);
+
+        expect(seen).toStrictEqual(SURFACE);
+    });
+
+    it.each([['circle'], ['ellipse']])('the Geometrie form %s keeps its own round clip and no inset', async form => {
+        const frame = await mountInsetFrame({ [form]: true }, CORNERS_96_0);
+
+        expect(radii(frame).content).toBe('50%');
+        expect(seen).toStrictEqual(SURFACE);
+        expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
     });
 });

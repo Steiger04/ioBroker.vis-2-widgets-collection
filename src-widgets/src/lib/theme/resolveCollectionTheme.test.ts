@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '@mui/material';
 
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
+import { cornerGeometryOf } from './cornerInset';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
 import { getNestedValue } from './themeUtils';
@@ -413,5 +414,44 @@ describe('resolveCollectionTheme — user surfaces over the host neutrals', () =
             },
         );
         expect(theme.palette.divider).toBe('#3a2f1a');
+    });
+});
+
+describe('resolveCollectionTheme — the corner geometry for the Eckeneinzug (ADR-0125)', () => {
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0 = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+
+    it('carries the Theme-Ecken and the vis-2 radius of the host (modernDark: 10 px)', () => {
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { corners: CORNERS_96_0 });
+
+        expect(cornerGeometryOf(theme)).toStrictEqual({ corners: CORNERS_96_0, baseRadius: 10 });
+        // The single radius of the other components follows the top-left corner — not the vis-2 radius.
+        expect(theme.shape.borderRadius).toBe(96);
+    });
+
+    it('carries it on a CSS-variables theme as well', () => {
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { cssVariables: true, corners: CORNERS_96_0 });
+
+        expect(cornerGeometryOf(theme)).toStrictEqual({ corners: CORNERS_96_0, baseRadius: 10 });
+    });
+
+    it('carries none without Theme-Ecken', () => {
+        expect(cornerGeometryOf(resolveCollectionTheme(buildMui9StyleHost(), {}, {}))).toBeUndefined();
+    });
+
+    it("counts from MUI's 4 px on a host without its own radius", () => {
+        const theme = resolveCollectionTheme(createTheme(), {}, { corners: { topLeft: 24 } });
+
+        expect(cornerGeometryOf(theme)?.baseRadius).toBe(4);
+    });
+
+    it('counts from the radius that applies without Theme-Ecken, a hand-written theme radius included', () => {
+        const theme = resolveCollectionTheme(
+            buildMui9StyleHost(),
+            {},
+            { shape: { borderRadius: 6 }, corners: { topLeft: 24 } },
+        );
+
+        expect(cornerGeometryOf(theme)?.baseRadius).toBe(6);
     });
 });

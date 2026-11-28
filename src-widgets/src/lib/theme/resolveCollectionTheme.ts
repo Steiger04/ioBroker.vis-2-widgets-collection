@@ -9,13 +9,15 @@
  * colour field always shows the colour the widgets render (glossary "Effektive Farbe").
  *
  * Chain (later wins): `sanitizeHostTheme(host)` → `overrides` → user theme (unusable colours
- * dropped, derived secondary, text follows the effective primary) → per-corner radii →
+ * dropped, derived secondary, text follows the effective primary) → per-corner radii (with the
+ * corner geometry the Eckeneinzug reads, {@link module:lib/theme/cornerInset}) →
  * collection CSS variables (own prefix, no `color-scheme`) → `createThemeCached`.
  */
 
 import { deepmerge } from '@mui/utils';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 
+import { CORNER_GEOMETRY_KEY, type CornerGeometry } from './cornerInset';
 import { createThemeCached } from './createThemeCache';
 import { withDerivedSecondary, withPrimaryAsText } from './derivePalette';
 import type { CornerRadii, UserTheme } from './themeTypes';
@@ -249,6 +251,19 @@ function withoutReplacedHostNeutrals(host: ThemeOptions, userTheme: UserTheme): 
     return { ...host, palette: cleaned };
 }
 
+/** MUI's default `shape.borderRadius`, for a theme chain that sets none. */
+const MUI_DEFAULT_RADIUS = 4;
+
+/**
+ * The single radius the merged theme options apply without Theme-Ecken (px): `shape.borderRadius`
+ * as a number or a px string, else MUI's default.
+ */
+function radiusWithoutCorners(options: ThemeOptions): number {
+    const radius = getNestedValue<unknown>(options, 'shape.borderRadius');
+    const px = typeof radius === 'number' ? radius : typeof radius === 'string' ? parseFloat(radius) : NaN;
+    return Number.isFinite(px) ? px : MUI_DEFAULT_RADIUS;
+}
+
 /**
  * Resolves the effective collection theme.
  *
@@ -275,15 +290,20 @@ export function resolveCollectionTheme(
     // representative single value for non-surface components). It sits on the Paper's `rounded`
     // slot, which MUI applies only without `square`: a square surface stays square against the
     // Theme-Ecken (ADR-0125 no. 8) — on `root` the override outranked `square`.
+    // With the corners goes their geometry for the Eckeneinzug (ADR-0125): the vis-2 radius is the
+    // single radius that applies without Theme-Ecken — the host's through the Host-Theme-Grenze
+    // (ADR-0078) unless the theme sets its own —, read before the top-left corner replaces it.
     const corners = getNestedValue<CornerRadii>(merged, 'corners');
     const radiusCss = buildCornerRadiusCss(corners);
-    const withCorners = radiusCss
-        ? deepmerge(merged, {
-              shape: { borderRadius: corners?.topLeft ?? DEFAULT_CORNER_RADIUS },
-              components: {
-                  MuiPaper: { styleOverrides: { rounded: { borderRadius: radiusCss } } },
-              },
-          })
-        : merged;
+    const withCorners =
+        corners && radiusCss
+            ? deepmerge(merged, {
+                  shape: { borderRadius: corners.topLeft ?? DEFAULT_CORNER_RADIUS },
+                  components: {
+                      MuiPaper: { styleOverrides: { rounded: { borderRadius: radiusCss } } },
+                  },
+                  [CORNER_GEOMETRY_KEY]: { corners, baseRadius: radiusWithoutCorners(merged) } satisfies CornerGeometry,
+              })
+            : merged;
     return createThemeCached(withCollectionCssVariables(withCorners));
 }

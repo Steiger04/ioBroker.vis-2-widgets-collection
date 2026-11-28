@@ -16,6 +16,11 @@
  * (`dangerouslySetInnerHTML`) to support rich text from vis.
  * The inner Paper's measured size is published to the children as the Content-Box
  * ({@link module:hooks/useContentBox}, ADR-0098).
+ *
+ * With Theme-Ecken the contents keep the Eckeneinzug ({@link module:lib/theme/cornerInset},
+ * ADR-0125) as the inner Paper's padding, so the Content-Box is the area inside it: the inner
+ * Paper's own corners, or — where it is square or invisible — the Rahmenfläche's beyond the padding
+ * between the two. A surface that paints nothing is not rounded. Without Theme-Ecken nothing changes.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -28,12 +33,14 @@ import useSignals from '../hooks/useSignals';
 import useSize from '../hooks/useSize';
 import useStyles from '../hooks/useStyles';
 import { type StyleData } from '../hooks/useData/types';
-import { type SxProps, type Theme } from '@mui/material/styles';
+import { useTheme, type SxProps, type Theme } from '@mui/material/styles';
 import { displayText } from '../lib/displayText';
 import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
+import { cornerGeometryOf, cornerInset, NO_CORNER_INSET, type CornerInset } from '../lib/theme/cornerInset';
+import { isPlainObject } from '../lib/theme/themeUtils';
 
 /**
  * Props for {@link module:components/CollectionBase.default}.
@@ -108,6 +115,49 @@ function FrameNotice({ text }: { text: string }): JSX.Element {
 }
 
 /**
+ * Whether a frame surface paints anything (ADR-0125 no. 7): a colour — an unset one is MUI's Paper
+ * colour —, a shadow or an outline. One that paints nothing is not rounded and keeps no Eckeneinzug.
+ *
+ * @param background - The surface's resolved `background`.
+ * @param elevation - Its shadow depth.
+ * @param outlined - Whether it draws the outline.
+ * @returns Whether anything of the surface is visible.
+ */
+function surfacePaints(background: unknown, elevation: number, outlined: boolean): boolean {
+    return outlined || elevation > 0 || background !== 'transparent';
+}
+
+/** Per side `inset` less `held`, never negative. */
+function beyond(inset: CornerInset, held: number): CornerInset {
+    return {
+        top: Math.max(0, inset.top - held),
+        right: Math.max(0, inset.right - held),
+        bottom: Math.max(0, inset.bottom - held),
+        left: Math.max(0, inset.left - held),
+    };
+}
+
+/** Per side the larger of `inset` and `held`. */
+function atLeast(inset: CornerInset, held: number): CornerInset {
+    return {
+        top: Math.max(inset.top, held),
+        right: Math.max(inset.right, held),
+        bottom: Math.max(inset.bottom, held),
+        left: Math.max(inset.left, held),
+    };
+}
+
+/** The Eckeneinzug of the contents, the inner Paper's padding, and what that padding adds to the widget's own. */
+interface ContentInset {
+    inset: CornerInset;
+    padding: CornerInset;
+    added: CornerInset;
+}
+
+/** No Eckeneinzug: the inner Paper keeps the widget's own padding as it is. */
+const NO_CONTENT_INSET: ContentInset = { inset: NO_CORNER_INSET, padding: NO_CORNER_INSET, added: NO_CORNER_INSET };
+
+/**
  * Base frame for Collection widgets.
  *
  * @returns The widget frame.
@@ -133,6 +183,10 @@ function CollectionBase({
 
     const { wrappedContent, widget } = context;
 
+    // The collection theme: its Theme-Ecken and the vis-2 radius (ADR-0125), undefined without corners.
+    const theme = useTheme();
+    const geometry = cornerGeometryOf(theme);
+
     // The frame header is absent when the widget opts out or the host shows it elsewhere.
     const headerHidden = widget.data.noHeader || hideHeader;
 
@@ -142,8 +196,60 @@ function CollectionBase({
     // Calculate dimensions
     const { width, height } = useSize(containerRef);
 
-    // Content-Box: what the children read through useContentBox() instead of measuring themselves.
-    const contentBox = useMeasuredContentBox(contentPaper);
+    // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
+    const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
+    const contentBackground =
+        bgActive && wrappedContent
+            ? data.background
+            : bgActive
+              ? data.background || 'transparent'
+              : wrappedContent
+                ? undefined
+                : 'transparent';
+    const contentElevation = widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0);
+
+    // A widget's own sx on the inner Paper (plain object): its background is what the Paper paints,
+    // its uniform padding (`p`, spacing units) is spacing the contents already keep.
+    const ownSx = isPlainObject(sx) ? (sx as Record<string, unknown>) : undefined;
+    const ownBackground: unknown = ownSx && 'background' in ownSx ? ownSx.background : contentBackground;
+    const ownPadding = Number(ownSx?.p ?? ownSx?.padding ?? 0) || 0;
+
+    // Whether each surface paints anything (ADR-0125 no. 7) — read only with Theme-Ecken: an
+    // invisible surface is not rounded then, without them everything draws as before.
+    const framePaints = surfacePaints(
+        wrappedContent ? frameBackground : frameBackground || 'transparent',
+        wrappedContent ? 1 : 0,
+        !!widget.data.outlinedFrame,
+    );
+    const contentPaints = surfacePaints(ownBackground, contentElevation, !!widget.data.outlined);
+    const frameSquare = !!widget.data.squaredCorner || (geometry !== undefined && !framePaints);
+    const contentSquare =
+        !widget.data.basePadding || !!widget.data.squaredCorner || (geometry !== undefined && !contentPaints);
+    const roundForm = !!widget.data.circle || !!widget.data.ellipse;
+    const basePaddingPx = parseFloat(theme.spacing(optionalNumber(widget.data.basePadding) ?? 0)) || 0;
+    const ownPaddingPx = parseFloat(theme.spacing(ownPadding)) || 0;
+
+    // The contents' Eckeneinzug (ADR-0125): the inner Paper's own corners, or the Rahmenfläche's
+    // beyond the padding between the two (a square or invisible inner Paper, padding 0) — the larger
+    // per side. Circle and ellipse keep their own round clip. A widget's own padding counts towards it.
+    const contentInset = useMemo((): ContentInset => {
+        if (!geometry || roundForm) {
+            return NO_CONTENT_INSET;
+        }
+        const fromFrame = beyond(
+            cornerInset(geometry, { paints: framePaints, square: frameSquare }, basePaddingPx),
+            basePaddingPx,
+        );
+        const inset = cornerInset(geometry, { paints: contentPaints, square: contentSquare }, fromFrame);
+        const padding = atLeast(inset, ownPaddingPx);
+        return { inset, padding, added: beyond(padding, ownPaddingPx) };
+    }, [geometry, roundForm, framePaints, frameSquare, contentPaints, contentSquare, basePaddingPx, ownPaddingPx]);
+
+    // Content-Box: what the children read through useContentBox() instead of measuring themselves —
+    // the area inside the Eckeneinzug, published with it.
+    const contentBox = useMeasuredContentBox(contentPaper, contentInset.inset, contentInset.added);
+    const { added } = contentInset;
+    const addsPadding = added.top > 0 || added.right > 0 || added.bottom > 0 || added.left > 0;
 
     // Use signals for reactive updates
     useSignals();
@@ -165,9 +271,6 @@ function CollectionBase({
 
     // Build memoized sx object for outer Paper
     const paper0Sx = useMemo((): SxProps<Theme> | undefined => {
-        // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
-        const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
-
         return cleanSx({
             overflow: 'hidden',
             width: '100%',
@@ -191,7 +294,7 @@ function CollectionBase({
 
             borderColor: !wrappedContent ? frameBackground || borderStyles?.['border-color'] : '',
         });
-    }, [backgroundStyles, borderStyles, data.frameBackground, data.frameBackgroundInherited, wrappedContent]);
+    }, [backgroundStyles, borderStyles, frameBackground, wrappedContent]);
 
     // Build memoized sx object for inner Paper
     const paper1Sx = useMemo((): SxProps<Theme> | undefined => {
@@ -203,31 +306,31 @@ function CollectionBase({
             justifyContent: 'center',
             alignItems: 'center',
 
-            background:
-                bgActive && wrappedContent
-                    ? data.background
-                    : bgActive
-                      ? data.background || 'transparent'
-                      : wrappedContent
-                        ? undefined
-                        : 'transparent',
+            background: contentBackground,
 
             borderColor: !wrappedContent ? data.background || borderStyles?.['border-color'] : '',
 
-            borderRadius: widget.data.circle || widget.data.ellipse ? '50%' : undefined,
+            borderRadius: roundForm ? '50%' : undefined,
 
             ...sx,
+
+            // The Eckeneinzug, the widget's own padding counted towards it — only where it asks for
+            // more than that padding (with Theme-Ecken above the vis-2 radius).
+            ...(addsPadding && {
+                padding: `${contentInset.padding.top}px ${contentInset.padding.right}px ${contentInset.padding.bottom}px ${contentInset.padding.left}px`,
+            }),
         });
     }, [
         width,
         height,
-        bgActive,
+        contentBackground,
         wrappedContent,
         data.background,
         borderStyles,
-        widget.data.circle,
-        widget.data.ellipse,
+        roundForm,
         sx,
+        contentInset,
+        addsPadding,
     ]);
 
     // Header/footer are `html` fields, rendered declaratively: the lines mount only once the
@@ -261,7 +364,8 @@ function CollectionBase({
             // Without the card (own or inherited noCard, embedded) the transparent frame surface casts
             // no shadow; with the card it keeps MUI's default 1 (ADR-0117 addendum, decision 5).
             elevation={wrappedContent ? 1 : 0}
-            square={widget.data.squaredCorner}
+            // Square by the widget's own squaredCorner, and — with Theme-Ecken — when it paints nothing.
+            square={frameSquare}
             variant={widget.data.outlinedFrame ? 'outlined' : 'elevation'}
             sx={paper0Sx}
         >
@@ -303,8 +407,8 @@ function CollectionBase({
                         <Paper
                             className="BASE-PAPER-1"
                             ref={setContentPaper}
-                            elevation={widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0)}
-                            square={!widget.data.basePadding || widget.data.squaredCorner}
+                            elevation={contentElevation}
+                            square={contentSquare}
                             variant={widget.data.outlined ? 'outlined' : 'elevation'}
                             sx={paper1Sx}
                         >

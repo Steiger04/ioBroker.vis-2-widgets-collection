@@ -1,0 +1,106 @@
+/**
+ * The Eckeneinzug rule (ADR-0125) — pure, without DOM.
+ *
+ * @module lib/theme/cornerInset.test
+ * @remarks
+ * Expected values are worked examples of the geometric bound r·(1 − 1/√2) ≈ 0.2929·r, counted
+ * above the vis-2 radius: 96 over 10 → 86 · 0.2929 ≈ 25.19 px; 24 over 10 → 14 · 0.2929 ≈ 4.10 px;
+ * 96 over 4 → 92 · 0.2929 ≈ 26.95 px.
+ */
+
+import { describe, expect, it } from 'vitest';
+
+import { cornerInset, type CornerGeometry, type CornerInset } from './cornerInset';
+
+/** A rounded surface that paints (the card). */
+const ROUND = { paints: true, square: false } as const;
+
+/** Theme-Ecken on a modernDark host (vis-2 radius 10 px). */
+const on10 = (corners: CornerGeometry['corners']): CornerGeometry => ({ corners, baseRadius: 10 });
+
+const all = (value: number): CornerGeometry['corners'] => ({
+    topLeft: value,
+    topRight: value,
+    bottomRight: value,
+    bottomLeft: value,
+});
+
+/** Asserts each side to two decimals. */
+const expectSides = (actual: CornerInset, expected: CornerInset): void => {
+    expect(actual.top).toBeCloseTo(expected.top, 2);
+    expect(actual.right).toBeCloseTo(expected.right, 2);
+    expect(actual.bottom).toBeCloseTo(expected.bottom, 2);
+    expect(actual.left).toBeCloseTo(expected.left, 2);
+};
+
+const NONE: CornerInset = { top: 0, right: 0, bottom: 0, left: 0 };
+
+describe('cornerInset (ADR-0125)', () => {
+    it('is 0 on every side without Theme-Ecken', () => {
+        expect(cornerInset(undefined, ROUND)).toStrictEqual(NONE);
+    });
+
+    it('is 0 with the corners at the vis-2 radius, and below it', () => {
+        expectSides(cornerInset(on10(all(10)), ROUND), NONE);
+        expectSides(cornerInset(on10(all(4)), ROUND), NONE);
+    });
+
+    it('counts a missing single corner as 4 px — no inset on its sides', () => {
+        // Only the top-left corner is set: the other three count as 4 px, under the vis-2 radius.
+        expectSides(cornerInset(on10({ topLeft: 96 }), ROUND), { top: 25.19, right: 0, bottom: 0, left: 25.19 });
+        expectSides(cornerInset({ corners: {}, baseRadius: 4 }, ROUND), NONE);
+    });
+
+    it('insets 24 px corners by the part above the vis-2 radius', () => {
+        expectSides(cornerInset(on10(all(24)), ROUND), { top: 4.1, right: 4.1, bottom: 4.1, left: 4.1 });
+    });
+
+    it('insets 96 px corners by about 25 px over a 10 px vis-2 radius', () => {
+        expectSides(cornerInset(on10(all(96)), ROUND), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+    });
+
+    it('96/0: every side borders one round corner and keeps its inset', () => {
+        const corners = { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 };
+
+        expectSides(cornerInset(on10(corners), ROUND), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+    });
+
+    it('insets only the sides of round corners, each side the larger of its two corners', () => {
+        const corners = { topLeft: 96, topRight: 24, bottomRight: 0, bottomLeft: 0 };
+
+        expectSides(cornerInset(on10(corners), ROUND), { top: 25.19, right: 4.1, bottom: 0, left: 25.19 });
+    });
+
+    it('is 0 on a surface that paints nothing', () => {
+        expect(cornerInset(on10(all(96)), { paints: false, square: false })).toStrictEqual(NONE);
+    });
+
+    it('is 0 on a square surface', () => {
+        expect(cornerInset(on10(all(96)), { paints: true, square: true })).toStrictEqual(NONE);
+    });
+
+    it('counts spacing already held there: the larger of the two, never the sum', () => {
+        expectSides(cornerInset(on10(all(96)), ROUND, 8), { top: 25.19, right: 25.19, bottom: 25.19, left: 25.19 });
+        expectSides(cornerInset(on10(all(96)), ROUND, 30), { top: 30, right: 30, bottom: 30, left: 30 });
+        expectSides(cornerInset(on10({ topLeft: 96 }), ROUND, { top: 0, right: 12, bottom: 0, left: 40 }), {
+            top: 25.19,
+            right: 12,
+            bottom: 0,
+            left: 40,
+        });
+    });
+
+    it('holds spacing on a surface without an inset as it is', () => {
+        expect(cornerInset(undefined, ROUND, 8)).toStrictEqual({ top: 8, right: 8, bottom: 8, left: 8 });
+    });
+
+    it('grows continuously: no jump between small steps of the corner', () => {
+        const at = (radius: number): number => cornerInset(on10(all(radius)), ROUND).top;
+
+        // Just above the vis-2 radius it starts from 0, not from a threshold.
+        expect(at(10.5)).toBeCloseTo(0.15, 2);
+        for (let radius = 0; radius < 96; radius += 0.5) {
+            expect(Math.abs(at(radius + 0.5) - at(radius))).toBeLessThanOrEqual(0.15);
+        }
+    });
+});

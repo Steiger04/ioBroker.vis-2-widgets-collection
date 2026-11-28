@@ -1,0 +1,116 @@
+/**
+ * The Eckeneinzug (ADR-0125): how far the contents of a rounded Collection surface keep away
+ * from its Theme-Ecken, per side.
+ *
+ * @module lib/theme/cornerInset
+ * @remarks
+ * One rule for every surface — the frame's Rahmenfläche and Inhaltsfläche, and any other surface
+ * that reads the collection theme (menus, popovers, dialogs). Pure: the corners and the vis-2
+ * radius come from the resolved collection theme ({@link cornerGeometryOf}, written by
+ * `resolveCollectionTheme`), whether the surface paints and whether it is square from the caller.
+ *
+ * Per corner the inset is the geometric bound for rectangular content, r·(1 − 1/√2) ≈ 0.29·r,
+ * counted only above the vis-2 radius: what the vis-2 radius cuts off without Theme-Ecken is the
+ * tolerance at every radius, so corners at (or below) it inset nothing, and the inset grows
+ * continuously from there. Each side keeps the larger inset of its two corners — the contents
+ * stay one rectangle. Spacing already held on a side counts towards it: the larger of the two
+ * applies, never the sum.
+ */
+
+import type { Theme } from '@mui/material/styles';
+
+import type { CornerRadii } from './themeTypes';
+import { DEFAULT_CORNER_RADIUS, isPlainObject } from './themeUtils';
+
+/** The geometric bound for a rectangle in a corner of radius r is r·(1 − 1/√2). */
+const BOUND_FACTOR = 1 - Math.SQRT1_2;
+
+/** The theme key `resolveCollectionTheme` writes the corner geometry to (only with Theme-Ecken). */
+export const CORNER_GEOMETRY_KEY = 'cornerGeometry';
+
+/**
+ * The Theme-Ecken of the collection theme and the radius they are counted from.
+ */
+export interface CornerGeometry {
+    /** The four Theme-Ecken in px; a missing single corner counts as {@link DEFAULT_CORNER_RADIUS}. */
+    readonly corners: CornerRadii;
+    /**
+     * The vis-2 radius in px: the radius that applies without Theme-Ecken (the host theme's
+     * `shape.borderRadius` through the Host-Theme-Grenze, ADR-0078).
+     */
+    readonly baseRadius: number;
+}
+
+/** An inset per side, in px. */
+export interface CornerInset {
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly left: number;
+}
+
+/** What the rule needs to know about the surface itself. */
+export interface SurfaceShape {
+    /** Whether the surface paints anything (colour, shadow or outline); one that paints nothing is not rounded. */
+    readonly paints: boolean;
+    /** Whether the surface is square (`squaredCorner`, the Inhaltsfläche without padding). */
+    readonly square: boolean;
+}
+
+/** No inset on any side. */
+export const NO_CORNER_INSET: CornerInset = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+
+/** The inset one corner of `radius` asks for above the vis-2 radius; never negative. */
+function insetOfCorner(radius: number | undefined, baseRadius: number): number {
+    return Math.max(0, BOUND_FACTOR * ((radius ?? DEFAULT_CORNER_RADIUS) - baseRadius));
+}
+
+/** Spacing held per side, from one value for all sides or one per side. */
+function sidesOf(held: number | CornerInset): CornerInset {
+    return typeof held === 'number' ? { top: held, right: held, bottom: held, left: held } : held;
+}
+
+/**
+ * The Eckeneinzug of a surface per side, with the spacing it already holds counted towards it.
+ *
+ * @param geometry - The Theme-Ecken and the vis-2 radius; `undefined` without Theme-Ecken.
+ * @param surface - Whether the surface paints and whether it is square.
+ * @param held - Spacing already kept from the surface's edge (px), for all sides or per side.
+ * @returns Per side the larger of the Eckeneinzug and the held spacing, in px.
+ */
+export function cornerInset(
+    geometry: CornerGeometry | undefined,
+    surface: SurfaceShape,
+    held: number | CornerInset = 0,
+): CornerInset {
+    const kept = sidesOf(held);
+    if (!geometry || !surface.paints || surface.square) {
+        return held === 0 ? NO_CORNER_INSET : { ...kept };
+    }
+    const { corners, baseRadius } = geometry;
+    const topLeft = insetOfCorner(corners.topLeft, baseRadius);
+    const topRight = insetOfCorner(corners.topRight, baseRadius);
+    const bottomRight = insetOfCorner(corners.bottomRight, baseRadius);
+    const bottomLeft = insetOfCorner(corners.bottomLeft, baseRadius);
+    return {
+        top: Math.max(topLeft, topRight, kept.top),
+        right: Math.max(topRight, bottomRight, kept.right),
+        bottom: Math.max(bottomRight, bottomLeft, kept.bottom),
+        left: Math.max(bottomLeft, topLeft, kept.left),
+    };
+}
+
+/**
+ * The corner geometry of a resolved collection theme.
+ *
+ * @param theme - The collection theme (`useTheme()` below the CollectionProvider).
+ * @returns The Theme-Ecken and the vis-2 radius, or `undefined` without Theme-Ecken (and for a
+ * theme that did not come from `resolveCollectionTheme`).
+ */
+export function cornerGeometryOf(theme: Theme): CornerGeometry | undefined {
+    const geometry: unknown = (theme as unknown as Record<string, unknown>)[CORNER_GEOMETRY_KEY];
+    if (!isPlainObject(geometry) || !isPlainObject(geometry.corners) || typeof geometry.baseRadius !== 'number') {
+        return undefined;
+    }
+    return geometry as unknown as CornerGeometry;
+}
