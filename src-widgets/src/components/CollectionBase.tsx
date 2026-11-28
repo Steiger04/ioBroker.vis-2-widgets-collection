@@ -45,7 +45,7 @@ import { cleanSx } from '../lib/helper/sxUtils';
 import {
     cornerGeometryOf,
     cornerInset,
-    cornerInsets,
+    insetPerCorner,
     keepsAnything,
     lineInset,
     NO_CORNER_INSET,
@@ -53,7 +53,7 @@ import {
     sidesBeyond,
     sidesPadding,
     type CornerGeometry,
-    type CornerInset,
+    type Sides,
 } from '../lib/theme/cornerInset';
 import { isPlainObject } from '../lib/theme/themeUtils';
 
@@ -150,7 +150,7 @@ function wouldInset(
     geometry: CornerGeometry | undefined,
     size: { width: number; height: number } | undefined,
 ): boolean {
-    const { topLeft, topRight, bottomRight, bottomLeft } = cornerInsets(geometry, {
+    const { topLeft, topRight, bottomRight, bottomLeft } = insetPerCorner(geometry, {
         paints: true,
         square: false,
         size,
@@ -165,9 +165,9 @@ function sizeOf(width: number | undefined, height: number | undefined): { width:
 
 /** The Eckeneinzug of the contents, the inner Paper's padding, and what that padding adds to the widget's own. */
 interface ContentInset {
-    inset: CornerInset;
-    padding: CornerInset;
-    added: CornerInset;
+    inset: Sides;
+    padding: Sides;
+    added: Sides;
 }
 
 /** No Eckeneinzug: the inner Paper keeps the widget's own padding as it is. */
@@ -315,7 +315,7 @@ function CollectionBase({
     // Inhaltsfläche: the Rahmenfläche keeps its Theme-Ecken, and so do the lines on it.
     const frameCorners = useMemo(
         () =>
-            cornerInsets(geometry, {
+            insetPerCorner(geometry, {
                 paints: framePaints,
                 square: frameSquare,
                 size: sizeOf(frameWidth, frameHeight),
@@ -421,7 +421,7 @@ function CollectionBase({
         if (roundForm) {
             return 0;
         }
-        return cornerInsets(geometry, {
+        return insetPerCorner(geometry, {
             paints: contentPaints,
             square: contentSquare,
             size: sizeOf(contentWidth, contentHeight),
@@ -598,7 +598,7 @@ function CollectionBase({
                             {cornerIcon !== false && (
                                 <CornerIcon
                                     data={cornerIcon ?? data}
-                                    cornerInset={iconInset}
+                                    topRightInset={iconInset}
                                 />
                             )}
                             <ContentBoxContext.Provider value={contentBox}>{children}</ContentBoxContext.Provider>

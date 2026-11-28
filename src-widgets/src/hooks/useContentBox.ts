@@ -12,13 +12,13 @@
  *
  * With Theme-Ecken the box is the area inside the Eckeneinzug (ADR-0125, addendum ADR-0098): the
  * frame keeps the contents out of the rounded corners with the inner paper's padding, which the
- * measurement leaves out, and publishes the Eckeneinzug per side next to the box (`inset`) for a
+ * measurement leaves out, and publishes the Eckeneinzug per side next to the box (`cornerInset`) for a
  * type that keeps an inner spacing of its own.
  */
 
 import { createContext, useContext, useMemo } from 'react';
 import useElementDimensions from './useElementDimensions';
-import { keepsAnything, NO_CORNER_INSET, type CornerInset } from '../lib/theme/cornerInset';
+import { keepsAnything, NO_CORNER_INSET, type Sides } from '../lib/theme/cornerInset';
 
 /** The Content-Box in px (rounded); `undefined` until measured. */
 export interface ContentBox {
@@ -29,7 +29,7 @@ export interface ContentBox {
      * surface the contents are clipped by. Absent while there is none — without Theme-Ecken, with
      * corners at the vis-2 radius, on square and invisible surfaces.
      */
-    readonly inset?: CornerInset;
+    readonly cornerInset?: Sides;
 }
 
 /** The box before the first measurement, and outside the frame. */
@@ -63,8 +63,8 @@ const shrunk = (length: number | undefined, before: number, after: number): numb
  */
 export function useMeasuredContentBox(
     element: HTMLElement | null,
-    inset: CornerInset = NO_CORNER_INSET,
-    added: CornerInset = inset,
+    inset: Sides = NO_CORNER_INSET,
+    added: Sides = inset,
 ): ContentBox {
     const injected = useContext(InjectedContentBoxContext);
     const { width, height } = useElementDimensions(injected ? null : element);
@@ -74,12 +74,12 @@ export function useMeasuredContentBox(
             return injected ?? { width, height };
         }
         if (!injected) {
-            return { width, height, inset };
+            return { width, height, cornerInset: inset };
         }
         return {
             width: shrunk(injected.width, added.left, added.right),
             height: shrunk(injected.height, added.top, added.bottom),
-            inset,
+            cornerInset: inset,
         };
     }, [injected, width, height, inset, added]);
 }

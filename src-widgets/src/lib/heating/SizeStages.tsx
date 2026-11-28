@@ -43,7 +43,7 @@ import { Box, ButtonBase, Typography, useTheme, type Theme } from '@mui/material
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import useContentBox from '../../hooks/useContentBox';
-import { NO_CORNER_INSET, sidesBeyond, sidesPadding, type CornerInset } from '../theme/cornerInset';
+import { NO_CORNER_INSET, sidesBeyond, sidesPadding, type Sides } from '../theme/cornerInset';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
@@ -191,7 +191,7 @@ export function contentInsetPx(theme: Theme, stored: unknown): number {
 }
 
 /** The box inside a spacing per side (never below 0). */
-const insideSides = (box: MeasuredBox, { top, right, bottom, left }: CornerInset): MeasuredBox => ({
+const insideSides = (box: MeasuredBox, { top, right, bottom, left }: Sides): MeasuredBox => ({
     width: Math.max(0, box.width - left - right),
     height: Math.max(0, box.height - top - bottom),
 });
@@ -388,7 +388,7 @@ interface TileProps {
     typeName: string;
     status: TileStatus;
     /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
-    inset: CornerInset;
+    inset: Sides;
     open: boolean;
     onOpen: () => void;
     buttonRef: Ref<HTMLButtonElement>;
@@ -544,7 +544,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     // What the Inhaltsabstand keeps beyond the box per side: the box lies inside the frame's
     // Eckeneinzug already (ADR-0125), and the two count side by side — the larger keeps the content
     // off the card's edge, they never add up (ADR-0122 addendum 2026-11-28, no. 2).
-    const frameInset = contentBox.inset ?? NO_CORNER_INSET;
+    const frameInset = contentBox.cornerInset ?? NO_CORNER_INSET;
     const stageSides = sidesBeyond(ownInset, frameInset);
     const tileSides = sidesBeyond(ownInset / 2, frameInset);
     const content = insideSides(box, stageSides);

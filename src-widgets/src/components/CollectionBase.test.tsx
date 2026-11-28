@@ -611,7 +611,7 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
     /** Asserts the published box and its inset per side (two decimals). */
     const expectBox = (width: number, height: number, inset: [number, number, number, number]): void => {
         expect(seen).toMatchObject({ width, height });
-        const { top, right, bottom, left } = seen!.inset!;
+        const { top, right, bottom, left } = seen!.cornerInset!;
         [top, right, bottom, left].forEach((side, index) => expect(side).toBeCloseTo(inset[index], 1));
     };
 

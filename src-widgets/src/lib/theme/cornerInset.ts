@@ -46,16 +46,16 @@ export interface CornerGeometry {
     readonly baseRadius: number;
 }
 
-/** An inset per side, in px. */
-export interface CornerInset {
+/** A spacing per side, in px: an Eckeneinzug, or spacing a surface or its parts already keep. */
+export interface Sides {
     readonly top: number;
     readonly right: number;
     readonly bottom: number;
     readonly left: number;
 }
 
-/** An inset per corner, in px. */
-export interface CornerInsets {
+/** A value per corner, in px: the Eckeneinzug each corner asks for. */
+export interface PerCorner {
     readonly topLeft: number;
     readonly topRight: number;
     readonly bottomRight: number;
@@ -76,10 +76,10 @@ export interface SurfaceShape {
 }
 
 /** No inset on any side. */
-export const NO_CORNER_INSET: CornerInset = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+export const NO_CORNER_INSET: Sides = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
 
 /** No inset at any corner. */
-const NO_CORNER_INSETS: CornerInsets = Object.freeze({ topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 });
+const NO_INSET_PER_CORNER: PerCorner = Object.freeze({ topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 });
 
 /** The inset one corner of the drawn `radius` asks for above the vis-2 radius; never negative. */
 function insetOfCorner(radius: number, baseRadius: number): number {
@@ -111,7 +111,7 @@ function cornerScale(radii: readonly [number, number, number, number], size: Sur
  * @param spacing - One value for every side, or one per side (px).
  * @returns The spacing per side.
  */
-function sidesOf(spacing: number | CornerInset): CornerInset {
+function sidesOf(spacing: number | Sides): Sides {
     return typeof spacing === 'number' ? { top: spacing, right: spacing, bottom: spacing, left: spacing } : spacing;
 }
 
@@ -123,7 +123,7 @@ function sidesOf(spacing: number | CornerInset): CornerInset {
  * @param held - The spacing already kept, for every side or per side (px).
  * @returns Per side `spacing − held`, at least 0.
  */
-export function sidesBeyond(spacing: number | CornerInset, held: number | CornerInset): CornerInset {
+export function sidesBeyond(spacing: number | Sides, held: number | Sides): Sides {
     const wanted = sidesOf(spacing);
     const kept = sidesOf(held);
     return {
@@ -141,7 +141,7 @@ export function sidesBeyond(spacing: number | CornerInset, held: number | Corner
  * @param held - The other spacing, for every side or per side (px).
  * @returns Per side the larger of the two.
  */
-export function sidesAtLeast(spacing: CornerInset, held: number | CornerInset): CornerInset {
+export function sidesAtLeast(spacing: Sides, held: number | Sides): Sides {
     const kept = sidesOf(held);
     return {
         top: Math.max(spacing.top, kept.top),
@@ -157,7 +157,7 @@ export function sidesAtLeast(spacing: CornerInset, held: number | CornerInset): 
  * @param spacing - The spacing per side or per corner (px).
  * @returns Whether any value is above 0.
  */
-export function keepsAnything(spacing: CornerInset | CornerInsets): boolean {
+export function keepsAnything(spacing: Sides | PerCorner): boolean {
     return Object.values(spacing).some(value => value > 0);
 }
 
@@ -167,7 +167,7 @@ export function keepsAnything(spacing: CornerInset | CornerInsets): boolean {
  * @param spacing - The spacing per side.
  * @returns The padding, all four sides written out.
  */
-export function sidesPadding(spacing: CornerInset): string {
+export function sidesPadding(spacing: Sides): string {
     return `${spacing.top}px ${spacing.right}px ${spacing.bottom}px ${spacing.left}px`;
 }
 
@@ -179,10 +179,10 @@ export function sidesPadding(spacing: CornerInset): string {
  * @param surface - Whether the surface paints, whether it is square, and its size where known.
  * @returns The inset each corner asks for, in px; 0 at every corner of a surface without one.
  */
-export function cornerInsets(geometry: CornerGeometry | undefined, surface: SurfaceShape): CornerInsets {
+export function insetPerCorner(geometry: CornerGeometry | undefined, surface: SurfaceShape): PerCorner {
     const drawn = drawnRadii(geometry, surface);
     if (!geometry || !drawn) {
-        return NO_CORNER_INSETS;
+        return NO_INSET_PER_CORNER;
     }
     const [topLeft, topRight, bottomRight, bottomLeft] = drawn.map(radius =>
         insetOfCorner(radius, geometry.baseRadius),
@@ -269,12 +269,12 @@ export function lineInset(
 export function cornerInset(
     geometry: CornerGeometry | undefined,
     surface: SurfaceShape,
-    held: number | CornerInset = 0,
-): CornerInset {
+    held: number | Sides = 0,
+): Sides {
     if (!geometry || !surface.paints || surface.square) {
         return held === 0 ? NO_CORNER_INSET : { ...sidesOf(held) };
     }
-    const { topLeft, topRight, bottomRight, bottomLeft } = cornerInsets(geometry, surface);
+    const { topLeft, topRight, bottomRight, bottomLeft } = insetPerCorner(geometry, surface);
     const ofCorners = {
         top: Math.max(topLeft, topRight),
         right: Math.max(topRight, bottomRight),
@@ -290,7 +290,7 @@ export function cornerInset(
  * @param inset - The inset per side.
  * @returns The padding, or `undefined` when the inset is 0 on every side (the surface keeps its own).
  */
-export function cornerInsetPadding(inset: CornerInset): string | undefined {
+export function cornerInsetPadding(inset: Sides): string | undefined {
     return keepsAnything(inset) ? sidesPadding(inset) : undefined;
 }
 
@@ -306,8 +306,8 @@ export function cornerInsetPadding(inset: CornerInset): string | undefined {
 export function cornerInsetBeyond(
     geometry: CornerGeometry | undefined,
     surface: SurfaceShape,
-    held: number | CornerInset,
-): CornerInset {
+    held: number | Sides,
+): Sides {
     return sidesBeyond(cornerInset(geometry, surface, held), held);
 }
 
@@ -343,7 +343,7 @@ export interface DialogParts {
  * @param parts - What the parts keep above, at the sides and below.
  * @returns The spacing held per side, px.
  */
-export function dialogPartsHeld(parts: DialogParts): CornerInset {
+export function dialogPartsHeld(parts: DialogParts): Sides {
     const side = Math.min(...parts.sides);
     return { top: parts.top, right: side, bottom: parts.bottom, left: side };
 }
@@ -352,7 +352,7 @@ export function dialogPartsHeld(parts: DialogParts): CornerInset {
  * The spacing MUI's dialog parts keep from the window's edge with their default padding — for a
  * dialog of `DialogTitle`, `DialogContent` and `DialogActions`.
  */
-export const DIALOG_PARTS_HELD: CornerInset = Object.freeze(
+export const DIALOG_PARTS_HELD: Sides = Object.freeze(
     dialogPartsHeld({
         top: MUI_DIALOG_PADDING.title.block,
         sides: [MUI_DIALOG_PADDING.title.inline, MUI_DIALOG_PADDING.content.inline, MUI_DIALOG_PADDING.actions],
@@ -367,12 +367,12 @@ export const DIALOG_PARTS_HELD: CornerInset = Object.freeze(
  * @param bar - What the title bar keeps above and the action bar below, px.
  * @returns The spacing held per side, px.
  */
-export function barDialogHeld(bar: number): CornerInset {
+export function barDialogHeld(bar: number): Sides {
     return dialogPartsHeld({ top: bar, sides: [0], bottom: bar });
 }
 
 /** The spacing MUI's menu list keeps above and below its entries (the List's 8 px), none at the sides. */
-export const MENU_LIST_HELD: CornerInset = Object.freeze({ top: 8, right: 0, bottom: 8, left: 0 });
+export const MENU_LIST_HELD: Sides = Object.freeze({ top: 8, right: 0, bottom: 8, left: 0 });
 
 /**
  * The Eckeneinzug of a surface in a collection theme — for a surface outside the frame that keeps it
@@ -382,7 +382,7 @@ export const MENU_LIST_HELD: CornerInset = Object.freeze({ top: 8, right: 0, bot
  * @param surface - Whether the surface paints and whether it is square; a painted, rounded one by default.
  * @returns The inset per side; 0 on every side without Theme-Ecken.
  */
-export function surfaceCornerInset(theme: Theme, surface: SurfaceShape = PAINTED_ROUND): CornerInset {
+export function surfaceCornerInset(theme: Theme, surface: SurfaceShape = PAINTED_ROUND): Sides {
     return cornerInset(cornerGeometryOf(theme), surface);
 }
 
@@ -397,7 +397,7 @@ export function surfaceCornerInset(theme: Theme, surface: SurfaceShape = PAINTED
  */
 export function surfaceCornerPadding(
     theme: Theme,
-    held: number | CornerInset,
+    held: number | Sides,
     surface: SurfaceShape = PAINTED_ROUND,
 ): string | undefined {
     return cornerInsetPadding(cornerInsetBeyond(cornerGeometryOf(theme), surface, held));
