@@ -46,7 +46,7 @@ import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingForm
 import { useReducedMotion } from '../lib/heating/motion';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import { setpointScale } from '../lib/heating/setpointScale';
-import { stepSetpoint } from '../lib/heating/setpointSteps';
+import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
@@ -56,7 +56,7 @@ import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
 import HintLine from './HintLine';
 import { SetpointDial } from './SetpointControls';
-import { thermostatActions, type StepKey, type ThermostatAction } from './thermostatActions';
+import { thermostatActions, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
 import {
     thermostatPlan,
@@ -182,7 +182,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     );
 
     // ± and the ring step the reported set-point (debounced); a step without a value writes nothing.
-    const step = (direction: StepKey): void => stepSetpoint(steps, writes.soll, direction);
+    const step = (direction: SetpointStepKey): void => stepSetpoint(steps, writes.soll, direction);
     // The ring's drag writes the value under the pointer on release into its action's target —
     // only a value other than the reported one.
     const commit = (next: number): void => {
@@ -191,7 +191,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
         }
     };
     const stepButton = (
-        direction: StepKey,
+        direction: SetpointStepKey,
         { step: size, stepIcon }: Pick<ThermostatSizes, 'step' | 'stepIcon'>,
     ): ReactNode =>
         steps ? (

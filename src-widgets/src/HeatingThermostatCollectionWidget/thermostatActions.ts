@@ -53,14 +53,11 @@ export type PillKey = 'absenk' | 'komfort' | 'aus';
 /** The keys of the operating-mode segment. */
 export type ModeKey = Extract<NeutralKey, 'auto' | 'manuell' | 'boost' | 'urlaub'>;
 
-/** The keys of the steps. */
-export type StepKey = SetpointStepKey;
-
 /** The key of the dial's ring. */
 export type RingKey = 'ring';
 
 /** The keys of all actions. */
-type ActionKey = PillKey | ModeKey | StepKey | RingKey;
+type ActionKey = PillKey | ModeKey | SetpointStepKey | RingKey;
 
 /** One action of the Raumthermostat. */
 export interface ThermostatAction<K extends ActionKey = ActionKey> {
