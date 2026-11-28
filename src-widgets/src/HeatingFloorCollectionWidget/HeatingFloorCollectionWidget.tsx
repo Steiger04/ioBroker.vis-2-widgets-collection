@@ -1,0 +1,82 @@
+/**
+ * Fußbodenheizung — the house type of a floor distributor: its circuits and the Heizzonen they heat
+ * (ADR-0118, ADR-0121).
+ *
+ * @module HeatingFloorCollectionWidget/HeatingFloorCollectionWidget
+ */
+
+import type { WidgetRegistry } from '../types';
+import Generic from '../Generic';
+import { createAiGuideField } from '../lib/fieldFactories';
+import { floorHeatingBindingFields, floorHeatingValueFields } from '../lib/heating/floorHeatingFields';
+import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { HEATING_SET } from '../lib/heating/heatingSet';
+import { ENTRY_LIST, ROOM_THERMOSTAT } from '../lib/heating/meaningCatalog';
+import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
+
+import HeatingFloorCollection from './HeatingFloorCollection';
+import { FLOOR_HEATING_START_SIZE } from './floorHeatingSizes';
+
+import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * Widget entry (vis-2 runtime).
+ *
+ * @remarks
+ * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry). Its zones are list
+ * entries, each the room-thermostat binding numbered by its entry (`soll3`, `soll3Object`), counted
+ * by `eintragAnzahl` (ADR-0121 Nachtrag 2026-11-28): the class reads them up to the counter through
+ * the Lese-Naht ({@link HeatingFloorCollectionWidget.dataPickFieldsOf}), so data without objects
+ * and mappings — as the assistant writes it — reads and writes like picked data. Its circuits are
+ * the flat valve list with their zone and label; they are shown, never written (the actuator's
+ * `LEVEL` is writable, a write would override its control). It starts at its Voll design size plus
+ * the standard Inhaltsabstand in px; in a grid section it takes one section column.
+ */
+class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFloorCollectionWidget']> {
+    /** The Lese-Naht of the zones: every Bedeutung of the subset for n = 1 … `eintragAnzahl`. */
+    static dataPickFieldsOf = numberedMeaningPickFields(ROOM_THERMOSTAT, ENTRY_LIST.counter);
+
+    static getWidgetInfo(): RxWidgetInfo {
+        return {
+            id: 'tplHeatingFloorCollectionWidget',
+            ...HEATING_SET,
+            visName: 'HeatingFloorCollectionWidget',
+            visWidgetLabel: 'heating_floor_collection_widget',
+            // Palette tooltip and the vis-2 assistant's set listing; the host prefixes it like the label.
+            visHelp: 'heating_floor_collection_widget_help',
+            visOrder: 3,
+            visAttrs: [
+                {
+                    name: 'common',
+                    // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
+                    fields: [createAiGuideField('heating_floor_collection_widget_ai_guide'), ...heatingCommonFields()],
+                },
+                {
+                    name: 'binding',
+                    label: 'heating_group_binding',
+                    fields: floorHeatingBindingFields(),
+                },
+                {
+                    name: 'floor',
+                    label: 'heating_floor_collection_widget',
+                    fields: floorHeatingValueFields(),
+                },
+            ],
+            visDefaultStyle: {
+                width: `${FLOOR_HEATING_START_SIZE.width}px`,
+                height: `${FLOOR_HEATING_START_SIZE.height}px`,
+                position: 'relative',
+            },
+            visDefaultGrid: { columns: 12 },
+            visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-heating-floor.png',
+        };
+    }
+
+    renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
+        super.renderWidgetBody(props);
+
+        return this.renderWithProvider(<HeatingFloorCollection />, props);
+    }
+}
+
+export default HeatingFloorCollectionWidget;
