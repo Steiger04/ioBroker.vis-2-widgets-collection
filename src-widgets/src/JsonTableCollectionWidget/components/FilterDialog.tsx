@@ -40,6 +40,7 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
+import { cornerInsetPadding, surfaceCornerInset } from '../../lib/theme/cornerInset';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {
@@ -188,6 +189,15 @@ function FilterDialog({
             fullScreen={fullScreen}
             aria-labelledby={dialogTitleId}
             aria-describedby={dialogDescriptionId}
+            slotProps={{
+                // Title, fields and actions keep out of the Theme-Ecken (ADR-0125 no. 6); full screen
+                // the window has no corners.
+                paper: {
+                    sx: {
+                        padding: cornerInsetPadding(surfaceCornerInset(theme, { paints: true, square: fullScreen })),
+                    },
+                },
+            }}
         >
             <DialogTitle id={dialogTitleId}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

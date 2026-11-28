@@ -10,9 +10,9 @@
  * `getWidgetView`, stubbed as a marker carrying the view name. The Modal portals into
  * `document.body`, so every query runs there.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { createElement, useContext, type FC } from 'react';
+import { act, createElement, useContext, type FC } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData/useData';
@@ -23,6 +23,8 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import dialogFields from '../lib/dialogFields';
+import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
+import type { UserTheme } from '../lib/theme/themeTypes';
 import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
 import ViewDialog from './ViewDialog';
 import { DIALOG_OID, getWidgetView, sessionOidData } from './dialogTestFixture';
@@ -195,5 +197,54 @@ describe('ViewDialog size', () => {
             width: `${String(defaultOf('dialogWidth'))}px`,
             height: `${String(defaultOf('dialogHeight'))}px`,
         });
+    });
+});
+
+describe('ViewDialog window under the Theme-Ecken (ADR-0125 no. 6)', () => {
+    // The window is a CollectionBase: it keeps the Eckeneinzug of the frame. The preview host is
+    // gui-components' Theme('light') (vis-2 radius: MUI's 4 px); 0.2929 · (96 − 4) ≈ 26.95 px.
+
+    /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
+    const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** The window: the frame's Rahmenfläche inside the portalled Modal. */
+    const windowFrame = (): Element => document.querySelector('.MuiModal-root .BASE-PAPER-0')!;
+
+    /** The window's Inhaltsfläche, which holds the title line, the close button and the embedded view. */
+    const windowContent = (): Element => document.querySelector('.MuiModal-root .BASE-PAPER-1')!;
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('keeps the embedded view, the title line and the close button out of the four corners', async () => {
+        setDraftTheme(CORNERS_96_0);
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+
+        // The scene mounts without frame settings (padding 0): the Inhaltsfläche is square and
+        // keeps the inset of the window's corners.
+        expect(getComputedStyle(windowFrame()).borderRadius).toBe('96px 0px');
+        const sides = getComputedStyle(windowContent()).padding.split(' ');
+        expect(sides).toHaveLength(1);
+        expect(parseFloat(sides[0])).toBeCloseTo(26.95, 2);
+    });
+
+    it('draws the window as before without Theme-Ecken', async () => {
+        setDraftTheme(null);
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+
+        expect(getComputedStyle(windowContent()).padding).toBe('');
     });
 });

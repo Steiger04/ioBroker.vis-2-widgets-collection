@@ -44,6 +44,7 @@ import { solidOf } from '../lib/helper/colorDerivation';
 import { isGradientColor } from '../lib/helper/colorValidation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import isNumber from '../lib/helper/isNumber';
+import { cornerInsetPadding, surfaceCornerInset } from '../lib/theme/cornerInset';
 import type { SliderRange } from './stateTrigger';
 
 /**
@@ -181,11 +182,13 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
             fullWidth
             slotProps={{
                 paper: {
-                    sx: {
+                    sx: theme => ({
                         // The shorthand takes a gradient and replaces the dark theme's elevation overlay.
                         background: backgroundColor || undefined,
                         color: bodyTextColor,
-                    },
+                        // Title, slider and list keep out of the Theme-Ecken (ADR-0125 no. 6).
+                        padding: cornerInsetPadding(surfaceCornerInset(theme)),
+                    }),
                 },
             }}
         >
@@ -197,12 +200,16 @@ const StateChangeDialog: FC<StateChangeDialogProps> = ({
             <IconButton
                 aria-label={closeLabel}
                 onClick={closeHandler}
-                sx={theme => ({
-                    position: 'absolute',
-                    right: 8,
-                    top: 8,
-                    color: theme.palette.grey[500],
-                })}
+                sx={theme => {
+                    // Out of the flow, it keeps the inset of its corner; its own offsets act from there.
+                    const inset = surfaceCornerInset(theme);
+                    return {
+                        position: 'absolute',
+                        right: 8 + inset.right,
+                        top: 8 + inset.top,
+                        color: theme.palette.grey[500],
+                    };
+                }}
             >
                 <CloseIcon />
             </IconButton>

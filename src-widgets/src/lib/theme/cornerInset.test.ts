@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { cornerInset, cornerInsets, type CornerGeometry, type CornerInset } from './cornerInset';
+import { cornerInset, cornerInsetPadding, cornerInsets, type CornerGeometry, type CornerInset } from './cornerInset';
 
 /** A rounded surface that paints (the card). */
 const ROUND = { paints: true, square: false } as const;
@@ -158,5 +158,15 @@ describe('cornerInsets — the inset per corner (ADR-0125 no. 5)', () => {
             bottomRight: 0,
             bottomLeft: 0,
         });
+    });
+});
+
+describe('cornerInsetPadding (ADR-0125)', () => {
+    it('writes the inset as a CSS padding, top right bottom left', () => {
+        expect(cornerInsetPadding({ top: 25.5, right: 0, bottom: 4, left: 1 })).toBe('25.5px 0px 4px 1px');
+    });
+
+    it('is undefined without any inset, so the surface keeps its own padding', () => {
+        expect(cornerInsetPadding(NONE)).toBeUndefined();
     });
 });

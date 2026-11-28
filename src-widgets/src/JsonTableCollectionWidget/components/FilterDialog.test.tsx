@@ -7,10 +7,13 @@
  * the draft with the current filter, so an abandoned edit never survives into the next opening.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act } from 'react';
+import { act, type FC } from 'react';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import FilterDialog, { type FilterDialogProps } from './FilterDialog';
 import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { resolveCollectionTheme } from '../../lib/theme/resolveCollectionTheme';
+import type { UserTheme } from '../../lib/theme/themeTypes';
 
 const mounted: RenderComponentHandle<FilterDialogProps>[] = [];
 afterEach(() => {
@@ -65,5 +68,66 @@ describe('FilterDialog', () => {
 
         handle.rerender(props(true, { operator: 'greaterThan', value: 7 }));
         expect(valueField()?.value).toBe('7');
+    });
+});
+
+describe('FilterDialog under the Theme-Ecken (ADR-0125 no. 6)', () => {
+    // On a host with the modernDark radius (10 px): 0.2929 · (96 − 10) ≈ 25.19 px.
+
+    /** Theme-Ecken 96 on every corner. */
+    const CORNERS_96: UserTheme = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 } };
+
+    type ThemedProps = FilterDialogProps & { userTheme: UserTheme };
+
+    const themedMounts: RenderComponentHandle<ThemedProps>[] = [];
+    afterEach(() => {
+        themedMounts.splice(0).forEach(handle => handle.unmount());
+        vi.restoreAllMocks();
+    });
+
+    /** The dialog in the collection theme resolved from a 10 px host and the given user theme. */
+    const InTheme: FC<ThemedProps> = ({ userTheme, ...dialogProps }) => (
+        <ThemeProvider theme={resolveCollectionTheme(createTheme({ shape: { borderRadius: 10 } }), {}, userTheme)}>
+            <FilterDialog {...dialogProps} />
+        </ThemeProvider>
+    );
+
+    const mountIn = (userTheme: UserTheme): void => {
+        themedMounts.push(renderComponent<ThemedProps>(InTheme, { ...props(true, undefined), userTheme }));
+    };
+
+    const paperPadding = (): string => getComputedStyle(document.querySelector('.MuiDialog-paper')!).padding;
+
+    it('keeps title, fields and actions out of the four corners', () => {
+        mountIn(CORNERS_96);
+
+        expect(parseFloat(paperPadding())).toBeCloseTo(25.19, 2);
+    });
+
+    it('insets nothing full screen (narrow screens): the window has no corners there', () => {
+        // useMediaQuery(theme.breakpoints.down('sm')) matches.
+        vi.spyOn(window, 'matchMedia').mockImplementation(
+            query =>
+                ({
+                    matches: true,
+                    media: query,
+                    onchange: null,
+                    addListener: vi.fn(),
+                    removeListener: vi.fn(),
+                    addEventListener: vi.fn(),
+                    removeEventListener: vi.fn(),
+                    dispatchEvent: vi.fn(),
+                }) as MediaQueryList,
+        );
+        mountIn(CORNERS_96);
+
+        expect(document.querySelector('.MuiDialog-paperFullScreen')).not.toBeNull();
+        expect(paperPadding()).toBe('');
+    });
+
+    it('draws as before without Theme-Ecken', () => {
+        mountIn({});
+
+        expect(paperPadding()).toBe('');
     });
 });
