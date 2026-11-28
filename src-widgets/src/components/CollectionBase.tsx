@@ -47,6 +47,7 @@ import {
     cornerInset,
     cornerInsets,
     NO_CORNER_INSET,
+    type CornerGeometry,
     type CornerInset,
 } from '../lib/theme/cornerInset';
 import { isPlainObject } from '../lib/theme/themeUtils';
@@ -134,6 +135,22 @@ function FrameNotice({ text }: { text: string }): JSX.Element {
  */
 function surfacePaints(background: unknown, elevation: number, outlined: boolean): boolean {
     return outlined || elevation > 0 || background !== 'transparent';
+}
+
+/**
+ * Whether a surface of this size would keep an Eckeneinzug if it painted: some corner, as the
+ * browser draws it, above the vis-2 radius. False without Theme-Ecken.
+ */
+function wouldInset(
+    geometry: CornerGeometry | undefined,
+    size: { width: number; height: number } | undefined,
+): boolean {
+    const { topLeft, topRight, bottomRight, bottomLeft } = cornerInsets(geometry, {
+        paints: true,
+        square: false,
+        size,
+    });
+    return topLeft > 0 || topRight > 0 || bottomRight > 0 || bottomLeft > 0;
 }
 
 /** Per side `inset` less `held`, never negative. */
@@ -283,22 +300,27 @@ function CollectionBase({
     const ownBackground: unknown = ownSx && 'background' in ownSx ? ownSx.background : contentBackground;
     const ownPadding = Number(ownSx?.p ?? ownSx?.padding ?? 0) || 0;
 
-    // Whether each surface paints anything (ADR-0125 no. 7) — read only with Theme-Ecken: an
-    // invisible surface is not rounded then, without them everything draws as before.
+    // Whether each surface paints anything (ADR-0125 no. 7) — it matters only where Theme-Ecken
+    // inset: an invisible surface is not rounded then, without them everything draws as before.
     const framePaints = surfacePaints(
         wrappedContent ? frameBackground : frameBackground || 'transparent',
         wrappedContent ? 1 : 0,
         !!widget.data.outlinedFrame,
     );
     const contentPaints = surfacePaints(ownBackground, contentElevation, !!widget.data.outlined);
-    const frameSquare = !!widget.data.squaredCorner || (geometry !== undefined && !framePaints);
+    const frameWidth = frameMeasured.width;
+    const frameHeight = frameMeasured.height;
+    // An invisible surface turns square only where its Theme-Ecken would inset (spec user story 10):
+    // at or below the vis-2 radius it keeps the rounding it has without Theme-Ecken.
+    const frameSquare =
+        !!widget.data.squaredCorner || (!framePaints && wouldInset(geometry, sizeOf(frameWidth, frameHeight)));
     const contentSquare =
-        !widget.data.basePadding || !!widget.data.squaredCorner || (geometry !== undefined && !contentPaints);
+        !widget.data.basePadding ||
+        !!widget.data.squaredCorner ||
+        (!contentPaints && wouldInset(geometry, sizeOf(contentWidth, contentHeight)));
     const roundForm = !!widget.data.circle || !!widget.data.ellipse;
     const basePaddingPx = parseFloat(theme.spacing(optionalNumber(widget.data.basePadding) ?? 0)) || 0;
     const ownPaddingPx = parseFloat(theme.spacing(ownPadding)) || 0;
-    const frameWidth = frameMeasured.width;
-    const frameHeight = frameMeasured.height;
 
     // The Rahmenfläche's Eckeneinzug per corner: what lies at one or two of its corners keeps it —
     // header and footer, the corner icon (ADR-0125 no. 5). Circle and ellipse round only the

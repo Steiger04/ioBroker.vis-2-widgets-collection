@@ -731,6 +731,19 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         expect(contentPadding(frame)).toEqual([0, 0, 0, 0]);
     });
 
+    it('an invisible card under corners at the vis-2 radius keeps its rounding, as without Theme-Ecken', async () => {
+        // Spec user story 10: corners set to the vis-2 radius give the picture without corners —
+        // the invisible surfaces stay round (4 px here), only an inset would make them square.
+        const frame = await mountInsetFrame(
+            { noCard: true, baseElevation: 0 },
+            { corners: { topLeft: 4, topRight: 4, bottomRight: 4, bottomLeft: 4 } },
+            { hostAllowsCard: false },
+        );
+
+        expect(radii(frame)).toEqual({ frame: '4px', content: '4px' });
+        expect(seen).toStrictEqual(SURFACE);
+    });
+
     it('without the card, an Inhaltsfläche that paints a colour is round and insets', async () => {
         const frame = await mountInsetFrame({ noCard: true, baseElevation: 0, background: '#aa0000' }, CORNERS_96_0, {
             hostAllowsCard: false,
