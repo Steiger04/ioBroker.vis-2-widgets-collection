@@ -134,7 +134,7 @@ Der KI-Assistent setzt nur die Datenpunkt-IDs; der Pick läuft dabei nicht. Fehl
 
 - **Komforttemperatur** `komfort` (Standard 21) und **Absenktemperatur** `absenk` (Standard 17): Die Pills Komfort und Absenk schreiben diese Werte in den Sollwert, auch außerhalb der Grenzen des Datenpunkts. Ein geleertes Feld gilt als Standard.
 - **Ansicht** `ansicht`: `voll` (Standard) erlaubt alle Größenstufen, `einfach` begrenzt auf die einfache Stufe, siehe [Ansicht](#ansicht).
-- **Inhaltsabstand** `inhaltsabstand` (Standard 1,5): Abstand zwischen Kartenrand und Inhalt, rundum, in Abstandseinheiten des Themes (0–4; beim Standard-Theme 1 = 8 px, also 12 px). In der vollen und der einfachen Stufe gilt der ganze Abstand, in der Kachel der halbe, im Mini-Dialog wieder der ganze. Das Rahmen-Attribut „Padding“ liegt dagegen außerhalb der Karte. Ein geleertes Feld gilt als Standard.
+- **Inhaltsabstand** `inhaltsabstand` (Standard 1,5): Abstand zwischen Kartenrand und Inhalt, rundum, in Abstandseinheiten des Themes (0–4; beim Standard-Theme 1 = 8 px, also 12 px). In der vollen und der einfachen Stufe gilt der ganze Abstand, in der Kachel der halbe, im Mini-Dialog wieder der ganze. Das Rahmen-Attribut „Padding“ liegt dagegen außerhalb der Karte. Mit einem Eckradius aus dem Theme-Studio zählt der Inhaltsabstand je Seite auf den [Eckeneinzug](De-Theme-Studio.md#eckeneinzug) an: Es gilt das Größere, beide addieren sich nie. Ein geleertes Feld gilt als Standard.
 
 ## Anzeige
 
@@ -189,7 +189,7 @@ Jede Aktion schreibt genau einen Datenpunkt, über die Schreibkette der Collecti
 
 ## Größenstufen
 
-Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also der Fläche nach Kopfzeile, Fußzeile und Padding des Rahmens und abzüglich des Inhaltsabstands, nicht nach dem Größenmodus des Hosts. Bis zur ersten Messung bleibt die Inhaltsfläche leer.
+Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also der Fläche nach Kopfzeile, Fußzeile und Padding des Rahmens und abzüglich des Inhaltsabstands (mit Eckradius im Theme je Seite des Größeren aus Inhaltsabstand und Eckeneinzug), nicht nach dem Größenmodus des Hosts. Bis zur ersten Messung bleibt die Inhaltsfläche leer.
 
 ### Stufen und Anordnungen
 
@@ -202,7 +202,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also der F
 | Einfach | Kompakt   | 232 × 112 px     | Name und Chip, ± und Sollwert, darunter Ist oder Meldung                                                                                             |
 | Mini    | Kachel    | darunter         | Name, Warndreieck bei Störung oder Hinweis, Sollwert; ± ab 197 × 64 px; Fußzeile mit Ist ab 74 px Höhe, mit Meldung ab 84 px, neben ± ab 197 × 94 px |
 
-Die Schwellen gelten für den Standard-Inhalt ohne Meldung; was der Inhalt zusätzlich zeigt, etwa eine Meldung oder die Urlaubszeile, hebt sie an (siehe [Maßstab](#maßstab)). Die Startgröße 440 × 700 px ergibt mit dem Standard-Rahmen etwa 416 × 636 px, nach dem Standard-Inhaltsabstand 392 × 612 px Inhaltsfläche und damit Voll, Anordnung Groß. Kartenkopf und Hinweiszeile stehen fest; wird die Mitte zu knapp, scrollt sie. Der Sollwert wächst und schrumpft im Ring mit dem Ring, in Quer und Kompakt mit dem Maßstab; in der Kachel füllt er seine Zeile neben ± und über der Fußzeile (siehe [Maßstab](#maßstab)). Übergänge und der Klick-Effekt entfallen, wenn das System reduzierte Bewegung verlangt.
+Die Schwellen gelten für den Standard-Inhalt ohne Meldung; was der Inhalt zusätzlich zeigt, etwa eine Meldung oder die Urlaubszeile, hebt sie an (siehe [Maßstab](#maßstab)). Die Startgröße 440 × 700 px ergibt mit dem Standard-Rahmen und ohne Eckradius im Theme etwa 416 × 636 px, nach dem Standard-Inhaltsabstand 392 × 612 px Inhaltsfläche und damit Voll, Anordnung Groß. Kartenkopf und Hinweiszeile stehen fest; wird die Mitte zu knapp, scrollt sie. Der Sollwert wächst und schrumpft im Ring mit dem Ring, in Quer und Kompakt mit dem Maßstab; in der Kachel füllt er seine Zeile neben ± und über der Fußzeile (siehe [Maßstab](#maßstab)). Übergänge und der Klick-Effekt entfallen, wenn das System reduzierte Bewegung verlangt.
 
 ### Maßstab
 
@@ -223,7 +223,7 @@ Beispiele mit dem Standard-Rahmen und dem Standard-Inhaltsabstand:
 
 In Einfach zeichnen Quer und Kompakt ihre Teile im Maßstab: Sollwert, ± und Abstände wachsen mit der Fläche bis zum Doppelten des Entwurfs, Kartenkopf und Hinweiszeile gedämpft. Quer mit Betriebsart-Segment hat Vorrang, sobald es beim kleinsten Maßstab hineinpasst (ab 388 × 135 px), auch wenn Kompakt größer zeichnen könnte; so verschwindet beim Vergrößern kein Bedienteil. Dann teilen sich Kopfblock und Segment die Höhe, und Sollwert und ± wachsen mit der Höhe dazwischen. Sonst gewinnt unter Quer ohne Segment und Kompakt die Anordnung, die größer zeichnen kann — ein flaches, breites Widget zeigt Quer, ein schmales Kompakt. Kompakt richtet Sollwert und ± nach Breite und Höhe. Unter den genannten Flächen wären die ± kleiner als 40 px; dann zeigt das Widget die Kachel.
 
-Die Kachel folgt derselben Regel: Sobald ± mit 40 px hineinpassen, erscheinen sie, danach die Fußzeile, sobald ihr Text 11 px behält (Ist in der Schrift des Themes, Meldung 12 px); dann wachsen ±, Sollwert und Fußzeile mit der Fläche, Name und Öffnen-Symbol gedämpft. Die Kachel-Werte gelten für die Fläche nach dem halben Inhaltsabstand.
+Die Kachel folgt derselben Regel: Sobald ± mit 40 px hineinpassen, erscheinen sie, danach die Fußzeile, sobald ihr Text 11 px behält (Ist in der Schrift des Themes, Meldung 12 px); dann wachsen ±, Sollwert und Fußzeile mit der Fläche, Name und Öffnen-Symbol gedämpft. Die Kachel-Werte gelten für die Fläche nach dem halben Inhaltsabstand, mit Eckradius im Theme je Seite nach dem Größeren aus halbem Inhaltsabstand und Eckeneinzug.
 
 ### Ansicht
 
@@ -231,7 +231,7 @@ Die Kachel folgt derselben Regel: Sobald ± mit 40 px hineinpassen, erscheinen s
 
 ### Rahmen und Größenstufe
 
-Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ein großes Padding, Kopf- oder Fußzeilentexte, eine Rahmenvorgabe aus dem [Theme-Studio](De-Theme-Studio.md#sektion-widget-rahmen) mit großem Padding oder ein großer Inhaltsabstand können das Widget deshalb eine Größenstufe tiefer setzen. Vergrößere dann das Widget oder verringere Padding bzw. Inhaltsabstand. Beispiele: Mit dem Standard-Inhaltsabstand zeigt ein Widget unter etwa 408 px Breite Mittel statt Groß. Die schmalste Raster-Sektion (320 px) zeigt mit dem Standard-Inhaltsabstand Mittel mit einem Ring von 272 px, ohne Zahlen am Ring.
+Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ein großes Padding, Kopf- oder Fußzeilentexte, eine Rahmenvorgabe aus dem [Theme-Studio](De-Theme-Studio.md#sektion-widget-rahmen) mit großem Padding, ein großer Inhaltsabstand oder große Ecken aus dem [Eckradius](De-Theme-Studio.md#eckeneinzug) des Theme-Studios können das Widget deshalb eine Größenstufe tiefer setzen. Mit Eckradius zählt je Seite das Größere aus Inhaltsabstand und Eckeneinzug, nie die Summe; Ecken bis zum Radius des vis-2-Themes ändern nichts. Vergrößere dann das Widget oder verringere Padding, Inhaltsabstand bzw. Eckradius. Beispiele ohne Eckradius im Theme: Mit dem Standard-Inhaltsabstand zeigt ein Widget unter etwa 408 px Breite Mittel statt Groß. Die schmalste Raster-Sektion (320 px) zeigt mit dem Standard-Inhaltsabstand Mittel mit einem Ring von 272 px, ohne Zahlen am Ring.
 
 ## Mini-Dialog
 
@@ -240,7 +240,7 @@ In der Stufe Mini ist die ganze Kachel ein Knopf: Tippen, Enter oder Leertaste �
 - **Aufbau:** eine Titelzeile mit dem Typnamen „Raumthermostat“ und einem Schließen-Knopf, darunter der Inhalt. Für Screenreader trägt der Dialog die Bezeichnung als Namen, ohne Bezeichnung den Typnamen.
 - **Größe:** 420 × 700 px, darin der Inhaltsabstand an den Seiten und unten, höchstens die Bildschirmgröße abzüglich eines Rands. Im Dialog gilt dieselbe Regel nach der gemessenen Fläche, aber ohne `ansicht`-Begrenzung und nie unter Einfach; einen Dialog im Dialog gibt es nicht.
 - **Schließen:** Schließen-Knopf, Escape oder Tippen auf den Hintergrund. Der Fokus kehrt zur Kachel zurück. Wächst das Widget aus Mini heraus, bleibt ein offener Dialog offen.
-- **Theme:** Der Dialog hat keinen Collection-Rahmen, zeigt aber das Theme der Collection.
+- **Theme:** Der Dialog hat keinen Collection-Rahmen, zeigt aber das Theme der Collection. Er behält die vier Ecken aus dem Theme-Studio; Titelzeile und Inhalt halten den Eckeneinzug, der Inhaltsabstand und die eigenen Abstände der Titelzeile zählen je Seite darauf an, es gilt das Größere. Bei großen Ecken oben wird die Titelzeile entsprechend höher.
 - **Im Editor:** Mini zeigt die Kachel. Die Bearbeitungsfläche von vis-2 fängt Klicks ab; den Dialog öffnest du im Editor an einem gesperrten Widget, sonst in der Laufzeit-Ansicht.
 
 ## Farben
