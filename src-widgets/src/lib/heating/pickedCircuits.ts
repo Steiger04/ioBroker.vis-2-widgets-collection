@@ -11,10 +11,9 @@
  * (`MultiIdDialog`), so the channels of one actuator become circuits 1…n in channel order.
  */
 import { applyOidChangeAsync } from '../commonObjectFields';
-import { assignStateRowPatch } from '../stateRows';
 import { VALVE_LIST } from './meaningCatalog';
-import { numberedListPatch } from './numberedList';
-import { CIRCUIT_LIST, valveCountOf, valveKeys } from './valveListShape';
+import { numberedListAppend } from './numberedList';
+import { CIRCUIT_LIST, valveKeys } from './valveListShape';
 
 import type { Connection } from '@iobroker/gui-components';
 import type { WidgetData } from '@iobroker/types-vis-2';
@@ -41,26 +40,16 @@ export const pickedCircuitsAsync = async (
     data: WidgetData,
     ids: readonly string[],
 ): Promise<PickedCircuits | null> => {
-    const cleared: WidgetData = { ...data };
-    const patch: WidgetData = {};
-    const added: { m: number; id: string }[] = [];
-    for (const id of ids) {
-        const add = numberedListPatch(CIRCUIT_LIST, cleared, { kind: 'add' });
-        if (!add) {
-            break;
-        }
-        assignStateRowPatch(cleared, add);
-        Object.assign(patch, add);
-        const m = valveCountOf(cleared);
-        patch[valveKeys(m).field] = id;
-        added.push({ m, id });
-    }
+    const { patch, added } = numberedListAppend(CIRCUIT_LIST, data, ids);
     if (added.length === 0) {
         return null;
     }
+    for (const { entry: m, item: id } of added) {
+        patch[valveKeys(m).field] = id;
+    }
     // What the pick of each circuit's id field stores: its object, nothing else (a Hilfs-ID).
     const objects = await Promise.all(
-        added.map(async ({ m, id }) => {
+        added.map(async ({ entry: m, item: id }) => {
             const { field, object } = valveKeys(m);
             const picked: WidgetData = { [field]: id };
             await applyOidChangeAsync(socket, picked, VALVE_LIST.valueTypes, field, { inventRange: false });
@@ -70,5 +59,5 @@ export const pickedCircuitsAsync = async (
     for (const [key, value] of objects) {
         patch[key] = value;
     }
-    return { patch, first: added[0].m };
+    return { patch, first: added[0].entry };
 };

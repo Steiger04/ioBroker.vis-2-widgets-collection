@@ -12,10 +12,9 @@
  * stay untouched. The candidates a prefill left open are returned, not recorded: the caller records
  * them per entry once it writes the patch.
  */
-import { assignStateRowPatch } from '../stateRows';
 import { mainPickPatchAsync } from './mainPickPrefill';
 import { meaningKeys } from './meaningCatalog';
-import { numberedListCountOf, numberedListPatch } from './numberedList';
+import { numberedListAppend, numberedListCountOf } from './numberedList';
 
 import type { MeaningSubset } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
@@ -63,30 +62,19 @@ export const pickedEntriesAsync = async (
 ): Promise<PickedEntries | null> => {
     const first = numberedListCountOf(list, data) + 1;
     // The adds first: each new number cleared of what a former entry left there.
-    const cleared: WidgetData = { ...data };
-    const patch: WidgetData = {};
-    const entries: { entry: number; id: string }[] = [];
-    for (const id of ids) {
-        const add = numberedListPatch(list, cleared, { kind: 'add' });
-        if (!add) {
-            break;
-        }
-        assignStateRowPatch(cleared, add);
-        Object.assign(patch, add);
-        entries.push({ entry: numberedListCountOf(list, cleared), id });
-    }
+    const { patch, cleared, added: entries } = numberedListAppend(list, data, ids);
     if (entries.length === 0) {
         return null;
     }
     // Each prefill writes only its entry's keys: they run side by side on the same cleared data.
     const picks = await Promise.all(
-        entries.map(({ entry, id }) => mainPickPatchAsync(socket, subset, cleared, id, entry)),
+        entries.map(({ entry, item: id }) => mainPickPatchAsync(socket, subset, cleared, id, entry)),
     );
     const candidates: PickedEntryCandidates[] = [];
     picks.forEach((pick, i) => {
         Object.assign(patch, pick.patch);
         if (pick.open) {
-            const { entry, id } = entries[i];
+            const { entry, item: id } = entries[i];
             candidates.push({ mainField: meaningKeys(subset.main, entry).field, mainId: id, open: pick.open });
         }
     });

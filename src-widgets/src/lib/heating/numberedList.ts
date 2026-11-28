@@ -15,6 +15,7 @@
  * follow their entry, and a reference to a removed entry is deleted.
  */
 import optionalNumber from '../helper/optionalNumber';
+import { assignStateRowPatch } from '../stateRows';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -167,6 +168,45 @@ export const numberedListPatch = (list: NumberedList, data: WidgetData, edit: Nu
         }
     }
     return patch;
+};
+
+/** The adds of a multi-pick: one patch, the data it leaves, and which new entry got which item. */
+export interface NumberedListAppend<T> {
+    /** The one patch of every add (the counter and every key of the new entries). */
+    readonly patch: WidgetData;
+    /** The data with the patch applied: the new numbers cleared of what a former entry left there. */
+    readonly cleared: WidgetData;
+    /** Per item that found room, its new entry number, in order. */
+    readonly added: readonly { readonly entry: number; readonly item: T }[];
+}
+
+/**
+ * Appends one new, empty entry per item, as the adds of the list would one after another; at the
+ * list's limit the items beyond it are left out.
+ *
+ * @param list - The list.
+ * @param data - The widget data; read only.
+ * @param items - What each new entry is for (a picked id), in the order the entries get.
+ * @returns The patch, the cleared data and the new entries.
+ */
+export const numberedListAppend = <T>(
+    list: NumberedList,
+    data: WidgetData,
+    items: readonly T[],
+): NumberedListAppend<T> => {
+    const cleared: WidgetData = { ...data };
+    const patch: WidgetData = {};
+    const added: { entry: number; item: T }[] = [];
+    for (const item of items) {
+        const add = numberedListPatch(list, cleared, { kind: 'add' });
+        if (!add) {
+            break;
+        }
+        assignStateRowPatch(cleared, add);
+        Object.assign(patch, add);
+        added.push({ entry: numberedListCountOf(list, cleared), item });
+    }
+    return { patch, cleared, added };
 };
 
 /**
