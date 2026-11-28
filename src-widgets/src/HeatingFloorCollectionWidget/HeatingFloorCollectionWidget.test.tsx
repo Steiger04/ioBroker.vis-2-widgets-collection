@@ -682,6 +682,44 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(css(getComputedStyle(value).color)).toBe('rgb(213,21,21)');
         expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
     });
+
+    describe('the triangle of a zone with a Meldung: a Störung fills it, a Hinweis tints it', () => {
+        /** Bath unreachable (Störung), Office with a weak battery (Hinweis). */
+        const melded = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+            fbzOg({
+                erreichbarkeit1: N.erreichbarkeit,
+                erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+                batterieSchwach2: P.batterieSchwach,
+                batterieSchwach2Zuordnung: { schwach: [true], ok: [false] },
+                ...extra,
+            });
+        const values = (): Record<string, unknown> =>
+            zoneValues({ [N.erreichbarkeit]: false, [P.batterieSchwach]: true });
+        const signColor = (container: HTMLElement, selector: string): string =>
+            css(getComputedStyle(container.querySelector<HTMLElement>(selector)!).backgroundColor);
+
+        it('on the zone buttons in Voll', async () => {
+            const container = await mount(melded(), values());
+
+            expect(signColor(container, '[data-heating-zone="1"] [data-heating-zone-sign]')).toBe(
+                css(toneColors(theme, 'störung').surface),
+            );
+            expect(signColor(container, '[data-heating-zone="2"] [data-heating-zone-sign]')).toBe(
+                css(toneColors(theme, 'hinweis').text),
+            );
+        });
+
+        it('on the rows in Einfach', async () => {
+            const container = await mount(melded({ ansicht: 'einfach' }), values());
+
+            expect(signColor(container, '[data-heating-zone-row="1"] [data-heating-zone-row-sign]')).toBe(
+                css(toneColors(theme, 'störung').surface),
+            );
+            expect(signColor(container, '[data-heating-zone-row="2"] [data-heating-zone-row-sign]')).toBe(
+                css(toneColors(theme, 'hinweis').text),
+            );
+        });
+    });
 });
 
 describe('HeatingFloorCollectionWidget: the assignment the circuit list maintains', () => {

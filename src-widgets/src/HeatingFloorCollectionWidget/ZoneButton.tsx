@@ -103,7 +103,11 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                         width: design.zoneSign,
                         height: design.zoneSign * 0.9,
                         flex: 'none',
-                        bgcolor: toneColors(theme, message).text,
+                        // A Störung fills the triangle, a Hinweis tints it.
+                        bgcolor:
+                            message === 'störung'
+                                ? toneColors(theme, message).surface
+                                : toneColors(theme, message).text,
                         clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
                     }}
                 />
