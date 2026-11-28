@@ -46,9 +46,10 @@ import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
 import { entryName } from './entryName';
-import { ENTRY_LIST, VALVE_LIST } from './meaningCatalog';
+import { VALVE_LIST } from './meaningCatalog';
+import { entryCountOf } from './meaningPick';
 import MultiIdDialog from './MultiIdDialog';
-import { numberedListCountOf, numberedListPatch } from './numberedList';
+import { numberedListPatch } from './numberedList';
 import { EditorSlot, ListButton } from './panelParts';
 import { pickedCircuitsAsync } from './pickedCircuits';
 import {
@@ -93,12 +94,9 @@ const circuitListSignature = (data: WidgetData): string => {
     return JSON.stringify([count, keys.map(key => data[key] ?? null)]);
 };
 
-/** The zones of a house type, counted by `eintragAnzahl` (the entries' keys are not read here). */
-const ZONE_COUNT = { counter: ENTRY_LIST.counter, max: ENTRY_LIST.max, keysOf: () => [] };
-
 /** The zones a circuit can be assigned to, in entry order: Bezeichnung, else „Heizzone n“. */
 const zoneNamesOf = (data: WidgetData): string[] =>
-    Array.from({ length: numberedListCountOf(ZONE_COUNT, data) }, (_, i) => entryName(data, i + 1));
+    Array.from({ length: entryCountOf(data) }, (_, i) => entryName(data, i + 1));
 
 /**
  * The native text field of circuit `m`'s label.
@@ -207,7 +205,7 @@ function ValveList({
     const pickRunning = useRef(false);
     const zones = circuits ? zoneNamesOf(first) : [];
     const editLocked = locked || differs;
-    const removeLabel = translate(circuits ? 'heating_kreis_entfernen' : 'heating_ventil_entfernen');
+    const removeLabel = translate('heating_ventil_entfernen');
     const addLabel = translate('heating_ventil_hinzufuegen');
     /** The valve list's element (without circuits): a remove hands the focus to a button in it. */
     const valveListRef = useRef<HTMLDivElement>(null);
