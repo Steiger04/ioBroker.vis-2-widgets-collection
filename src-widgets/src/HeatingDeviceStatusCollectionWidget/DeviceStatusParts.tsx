@@ -11,6 +11,8 @@
  *   rows, the rows parted by the Haarlinie. A row's label is quiet, its value a Werttext stepped against
  *   the level; a value that makes a Meldung is a capsule in its tone. No dots, no state border, no
  *   warning colour.
+ * - **Values (Einfach):** Batterie, Funk, Ventil side by side, each its value as in a row (Werttext, or
+ *   a capsule in the tone of the Meldung it makes) above its quiet label.
  *
  * The parts draw at the sizes they are handed (the type's sizes, `deviceStatusStages`); they read
  * nothing and write nothing.
@@ -25,7 +27,7 @@ import { formatSince } from '../lib/heating/readingFormat';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { DeviceMessage } from '../lib/heating/deviceMessages';
-import type { DeviceStatusGroup, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
+import type { DeviceStatusGroup, DeviceStatusReading, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
 import type { DeviceStatusPartSizes } from './deviceStatusStages';
 
 /** An ellipsis for a text that does not fit its line. */
@@ -308,6 +310,60 @@ export function ConditionGroup({
                     ))}
                 </OnRaisedSurface>
             </Box>
+        </Box>
+    );
+}
+
+/**
+ * Einfach's values: each its value above its quiet label, side by side in equal columns.
+ *
+ * @param props - Component props.
+ * @param props.values - The values (Batterie, Funk, Ventil where bound).
+ * @param props.sizes - The sizes.
+ * @returns The values.
+ */
+export function DeviceValues({
+    values,
+    sizes,
+}: {
+    values: readonly DeviceStatusReading[];
+    sizes: DeviceStatusPartSizes;
+}): ReactElement {
+    const quiet = useNeutralColors();
+    return (
+        <Box
+            data-heating-values=""
+            sx={{
+                display: 'grid',
+                gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))`,
+                columnGap: sizes.valueColumnGapUnits,
+            }}
+        >
+            {values.map(value => (
+                <Box
+                    key={value.key}
+                    data-heating-value={value.key}
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        gap: sizes.valueGapUnits,
+                        minWidth: 0,
+                    }}
+                >
+                    <RowValue
+                        value={value}
+                        sizes={{ ...sizes, rowValue: sizes.valueFont, markValue: sizes.valueFont }}
+                    />
+                    <Box
+                        component="span"
+                        data-heating-value-label=""
+                        sx={{ ...ELLIPSIS, maxWidth: '100%', fontSize: sizes.valueLabel, color: quiet.label }}
+                    >
+                        {value.label}
+                    </Box>
+                </Box>
+            ))}
         </Box>
     );
 }
