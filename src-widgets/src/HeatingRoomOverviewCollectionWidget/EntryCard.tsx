@@ -19,8 +19,9 @@
  * (`lib/heating/EntrySurface`, ADR-0122 Nr. 10); ± stand above that surface and open nothing.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): ± in the Bedienakzent, names and values as Werttext (the
- * widget's text colour), labels and the card's border in the Neutralstufe; no state colour on the
- * border, no dots. The card is no Collection surface: its corners follow the rule of the pills.
+ * widget's text colour), labels in the Neutralstufe; no state colour on the card, no dots. The card
+ * stands as an Erhöhte Fläche with its Haarlinie (Nachtrag 2026-11-29 design review, `EntrySurface
+ * raised`), not with a line. The card is no Collection surface: its corners follow the rule of the pills.
  */
 import WaterDropOutlined from '@mui/icons-material/WaterDropOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
@@ -33,6 +34,7 @@ import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingForm
 import { useReducedMotion } from '../lib/heating/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
+import { useWerttext } from '../lib/heating/neutralSurface';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
@@ -136,7 +138,10 @@ export default function EntryCard({
     onOpen,
 }: EntryCardProps): ReactElement {
     const theme = useTheme();
-    const quiet = neutralColors(theme);
+    // The card stands as the Erhöhte Fläche's first level: its own labels take that level's label.
+    const { label } = neutralColors(theme).raised.first;
+    // Its values are Werttexte on that level, stepped against it (the name in the Kartenkopf likewise).
+    const werttext = useWerttext('first');
     const reducedMotion = useReducedMotion();
     const { card: design } = sizes;
 
@@ -178,6 +183,7 @@ export default function EntryCard({
             name={name}
             open={open}
             onOpen={onOpen}
+            raised
             data-heating-entry={entry}
             sx={{
                 display: 'flex',
@@ -186,8 +192,6 @@ export default function EntryCard({
                 minWidth: 0,
                 boxSizing: 'border-box',
                 p: design.padUnits,
-                border: 1,
-                borderColor: quiet.line,
                 borderRadius: `${design.radius}px`,
             }}
         >
@@ -214,6 +218,7 @@ export default function EntryCard({
                                 sx={{
                                     fontSize: design.actual,
                                     fontWeight: 500,
+                                    color: werttext,
                                     lineHeight: ACTUAL_LINE,
                                     whiteSpace: 'nowrap',
                                 }}
@@ -233,12 +238,12 @@ export default function EntryCard({
                             >
                                 <WaterDropOutlined
                                     aria-label={translate('heating_messwert_luftfeuchte')}
-                                    sx={{ fontSize: design.humidityIcon, color: quiet.label }}
+                                    sx={{ fontSize: design.humidityIcon, color: label }}
                                 />
                                 <Typography
                                     component="span"
                                     data-heating-entry-humidity=""
-                                    sx={{ fontSize: design.humidity, whiteSpace: 'nowrap' }}
+                                    sx={{ fontSize: design.humidity, whiteSpace: 'nowrap', color: werttext }}
                                 >
                                     {humidity}
                                 </Typography>
@@ -263,14 +268,19 @@ export default function EntryCard({
                         <Typography
                             component="span"
                             data-heating-setpoint-label=""
-                            sx={{ fontSize: design.setpointLabel, color: quiet.label }}
+                            sx={{ fontSize: design.setpointLabel, color: label }}
                         >
                             {translate('heating_soll')}
                         </Typography>
                         <Typography
                             component="span"
                             data-heating-setpoint=""
-                            sx={{ fontSize: design.setpointValue, fontWeight: 600, whiteSpace: 'nowrap' }}
+                            sx={{
+                                fontSize: design.setpointValue,
+                                fontWeight: 600,
+                                whiteSpace: 'nowrap',
+                                color: werttext,
+                            }}
                         >
                             {setpoint.number === undefined
                                 ? NO_VALUE

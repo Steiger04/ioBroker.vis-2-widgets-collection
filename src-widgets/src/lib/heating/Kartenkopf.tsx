@@ -27,7 +27,8 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import MessageSign from './MessageSign';
-import { accentColors, neutralColors, toneColors, type HeatingTone } from './tones';
+import { useNeutralColors, useWerttext } from './neutralSurface';
+import { accentColors, toneColors, type HeatingTone } from './tones';
 import { textWidth, type KartenkopfSizes } from './partSizes';
 
 /** The form of the Kartenkopf. */
@@ -149,6 +150,7 @@ function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes })
     const theme = useTheme();
     const quiet = chip.tone === 'neutral';
     const colors = toneColors(theme, chip.tone);
+    const label = useNeutralColors().label;
 
     return (
         <Box
@@ -167,7 +169,7 @@ function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes })
                 fontSize: sizes.chipFont,
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
-                ...(quiet ? { color: neutralColors(theme).label } : { bgcolor: colors.surface, color: colors.text }),
+                ...(quiet ? { color: label } : { bgcolor: colors.surface, color: colors.text }),
             }}
         >
             {colors.mark === 'triangle' ? (
@@ -198,7 +200,9 @@ function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes })
 export default function Kartenkopf({ name, secondLine, chips, form, symbol, sizes }: KartenkopfProps): ReactElement {
     const theme = useTheme();
     const accent = accentColors(theme);
-    const quiet = neutralColors(theme);
+    const quiet = useNeutralColors();
+    // The name is a Werttext: stepped on a level of the Erhöhte Fläche, left to the frame on the card.
+    const werttext = useWerttext();
     const stacked = form === 'gestapelt';
     const nameLine = name ? (
         <Typography
@@ -211,6 +215,7 @@ export default function Kartenkopf({ name, secondLine, chips, form, symbol, size
                 fontWeight: 500,
                 letterSpacing: '-0.01em',
                 lineHeight: `${sizes.nameLine}px`,
+                color: werttext,
             }}
         >
             {name}
