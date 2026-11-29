@@ -819,9 +819,10 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         const hinweis = toneColors(theme, 'hinweis', 'first');
 
         expect([chip.getAttribute('data-tone'), line.getAttribute('data-tone')]).toEqual(['heizt', 'hinweis']);
+        // „Heizt“ is a neutral capsule (ADR-0124 Nachtrag 2026-11-29): the neutral tint over the card.
         expect([css(getComputedStyle(chip).backgroundColor), css(getComputedStyle(chip).color)]).toEqual([
-            css(heizt.surface),
-            css(heizt.text),
+            css(toneColors(theme, 'neutral', 'first').surface),
+            css(toneColors(theme, 'neutral', 'first').text),
         ]);
         expect([css(getComputedStyle(line).backgroundColor), css(getComputedStyle(line).color)]).toEqual([
             css(hinweis.surface),

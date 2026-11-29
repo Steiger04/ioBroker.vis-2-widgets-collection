@@ -2055,10 +2055,17 @@ describe('HeatingThermostatCollectionWidget: the Neutralstufe (ADR-0124 Nachtrag
         expect(getComputedStyle(quietChip).backgroundColor).toBe('');
         expect(css(getComputedStyle(quietChip).color)).toBe(css(quiet.label));
 
+        // „Heizt“ is a neutral capsule (ADR-0124 Nachtrag 2026-11-29): the neutral tint, no warning hue.
         const heating = await mount(statusData(), reporting({}));
         const heatingChip = heating.querySelector<HTMLElement>('[data-heating-chip]')!;
-        const heizt = toneColors(resolveCollectionTheme(Theme('light'), undefined, {}), 'heizt');
-        expect(css(getComputedStyle(heatingChip).backgroundColor)).toBe(css(heizt.surface));
+        const theme = resolveCollectionTheme(Theme('light'), undefined, {});
+        const neutral = toneColors(theme, 'neutral');
+        expect(heatingChip.getAttribute('data-tone')).toBe('heizt');
+        expect([css(getComputedStyle(heatingChip).backgroundColor), css(getComputedStyle(heatingChip).color)]).toEqual([
+            css(neutral.surface),
+            css(neutral.text),
+        ]);
+        expect(getComputedStyle(heatingChip).backgroundColor).not.toBe('');
     });
 
     it('draws the quiet pills in the Neutralstufe: line, label and a faint surface', async () => {

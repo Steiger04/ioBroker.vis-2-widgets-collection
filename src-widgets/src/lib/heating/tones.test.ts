@@ -110,9 +110,13 @@ describe('slots: each tone reads only its own palette slot', () => {
         );
     });
 
-    it('a user warning acts on heizt only, a user info on kühl only', () => {
-        expect(changedTones({ palette: { warning: { main: '#ff8a00' } } })).toEqual(['heizt']);
+    it('a user warning acts on no tone, a user info on kühl only (ADR-0124 Nachtrag 2026-11-29)', () => {
+        expect(changedTones({ palette: { warning: { main: '#ff8a00' } } })).toEqual([]);
         expect(changedTones({ palette: { info: { main: '#00bcd4' } } })).toEqual(['kühl']);
+    });
+
+    it('a user secondary text colour acts on neutral and heizt: heizt takes the neutral slot', () => {
+        expect(changedTones({ palette: { text: { secondary: '#b0b0ff' } } })).toEqual(['neutral', 'heizt']);
     });
 
     it('primary, secondary and success act on no tone', () => {
@@ -125,6 +129,31 @@ describe('slots: each tone reads only its own palette slot', () => {
                 },
             }),
         ).toEqual([]);
+    });
+});
+
+describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 2026-11-29)', () => {
+    const themes: [string, Theme][] = [
+        ['vis-2 modern dark', resolve(modern('dark'))],
+        ['vis-2 modern light', resolve(modern('light'))],
+        ['MUI default dark', resolve(createTheme({ palette: { mode: 'dark' } }))],
+    ];
+
+    it.each(themes)(
+        '%s: heizt tints like neutral on the card and on every level, never with the warning colour',
+        (_name, theme) => {
+            for (const on of [undefined, 'first', 'second'] as const) {
+                expect(toneColors(theme, 'heizt', on)).toEqual(toneColors(theme, 'neutral', on));
+            }
+        },
+    );
+
+    it('the vis-2 modern dark heizt surface is a grey tint of the paper, not the amber of the warning colour', () => {
+        const [r, g, b] = channels(toneColors(resolve(modern('dark')), 'heizt').surface);
+        // The amber tint lies with red above green above blue; the neutral one keeps the paper's cool
+        // cast (#121A26: red below green below blue).
+        expect(r).toBeLessThan(g);
+        expect(g).toBeLessThan(b);
     });
 });
 

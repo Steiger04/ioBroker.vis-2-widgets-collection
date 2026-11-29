@@ -6,8 +6,10 @@
  * Chip, status sign and hint line name only the tone; which palette slot, which mode and which
  * contrast step stay in here. Source is the resolved collection theme's palette only (cascade
  * Theme Studio → vis-2 theme → MUI default, ADR-0004/ADR-0078): Störung and Hinweis take `error`
- * (Meldungsfarbe), heizt `warning`, kühl `info`, neutral the secondary text colour, all on the
- * paper. No theme key, no colour field, nothing in widget data.
+ * (Meldungsfarbe), kühl `info`, neutral and heizt the secondary text colour, all on the paper —
+ * heizt is a neutral capsule, set apart from neutral by its shape (the chip draws neutral without a
+ * capsule), and `warning` is read nowhere (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
+ * family“). No theme key, no colour field, nothing in widget data.
  *
  * - **Filled** (Störung): the slot colour as surface, black or white text, whichever contrasts more.
  * - **Tinted** (Hinweis, heizt, kühl, neutral): the slot colour at alpha 0.16 (dark) / 0.10
@@ -316,10 +318,11 @@ function slotOf(theme: Theme, tone: HeatingTone): unknown {
         case 'störung':
         case 'hinweis':
             return theme.palette.error?.main;
-        case 'heizt':
-            return theme.palette.warning?.main;
         case 'kühl':
             return theme.palette.info?.main;
+        // heizt is a neutral capsule: no hue of its own, set apart from neutral by its capsule only
+        // (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the family“).
+        case 'heizt':
         case 'neutral':
             return theme.palette.text?.secondary;
     }
