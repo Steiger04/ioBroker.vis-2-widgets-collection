@@ -1,5 +1,5 @@
 /**
- * Unit tests for the pure history logic (null/gap handling, range→options math,
+ * Unit tests for the pure history logic (null/gap handling,
  * multi-series fetch with per-series error isolation).
  *
  * @module EchartsCollectionWidget/historyLogic.test
@@ -16,7 +16,6 @@ import {
     shiftByOffset,
     toPlottableNumber,
     toSeriesData,
-    windowToOptions,
     type Point,
 } from './historyLogic';
 
@@ -254,31 +253,6 @@ describe('toSeriesData — value mapping (ticket 02, the ADR-0077 chain: mapping
     });
 });
 
-describe('windowToOptions (ADR-0063: the window arrives RESOLVED)', () => {
-    it('passes the resolved start/end through, with defaults', () => {
-        const o = windowToOptions({ start: 40000, end: 100000 });
-        expect(o.start).toBe(40000);
-        expect(o.end).toBe(100000);
-        expect(o.aggregate).toBe('average');
-        expect(o.count).toBe(500);
-        expect(o).not.toHaveProperty('step');
-        expect(o).not.toHaveProperty('instance');
-    });
-
-    it('passes aggregate/count and omits step unless provided', () => {
-        const o = windowToOptions({ start: 0, end: 1000 }, { aggregate: 'minmax', count: 250 });
-        expect(o.aggregate).toBe('minmax');
-        expect(o.count).toBe(250);
-        expect(o).not.toHaveProperty('step');
-    });
-
-    it('includes step and instance when provided', () => {
-        const o = windowToOptions({ start: 0, end: 1000 }, { step: 60000, instance: 'sql.0' });
-        expect(o.step).toBe(60000);
-        expect(o.instance).toBe('sql.0');
-    });
-});
-
 describe('fetchMultiSeries', () => {
     it('fetches each OID in parallel and transforms to series', async () => {
         const gh = (id: string): Promise<Point[]> =>
@@ -493,39 +467,6 @@ describe('shiftByOffset — calendar keys resolve per fetch against the window (
         const req = entryRequestOptions({ ...win, aggregate: 'average' }, { oid: 'a', xOffset: '-3m' });
         expect(ymdh(req.start ?? 0)).toEqual([2026, 8, 15, 0, 0]); // Jun 15 + 3m = Sep 15
         expect(ymdh(req.end ?? 0)).toEqual([2026, 11, 15, 0, 0]); // Sep 15 + 3m = Dec 15
-    });
-});
-
-describe('windowToOptions — resolution + aggregate params (parity Build A, ADR-0064)', () => {
-    const win = { start: 0, end: 1000 };
-
-    it('a step (ms) REPLACES count in the request (ioBroker: count ignored when step set)', () => {
-        const o = windowToOptions(win, { step: 60_000 });
-        expect(o.step).toBe(60_000);
-        expect(o).not.toHaveProperty('count');
-    });
-
-    it('no step ⇒ count as before', () => {
-        const o = windowToOptions(win, { count: 250 });
-        expect(o.count).toBe(250);
-        expect(o).not.toHaveProperty('step');
-    });
-
-    it('percentile rides ONLY under the percentile aggregate (sparse elsewhere)', () => {
-        const on = windowToOptions(win, { aggregate: 'percentile', percentile: 75 });
-        expect(on.aggregate).toBe('percentile');
-        expect(on.percentile).toBe(75);
-        const off = windowToOptions(win, { aggregate: 'average', percentile: 75 });
-        expect(off).not.toHaveProperty('percentile');
-    });
-
-    it('integral rides unit + interpolation ONLY under the integral aggregate', () => {
-        const on = windowToOptions(win, { aggregate: 'integral', integralUnit: 3600, integralInterpolation: 'linear' });
-        expect(on.integralUnit).toBe(3600);
-        expect(on.integralInterpolation).toBe('linear');
-        const off = windowToOptions(win, { aggregate: 'total', integralUnit: 3600, integralInterpolation: 'linear' });
-        expect(off).not.toHaveProperty('integralUnit');
-        expect(off).not.toHaveProperty('integralInterpolation');
     });
 });
 

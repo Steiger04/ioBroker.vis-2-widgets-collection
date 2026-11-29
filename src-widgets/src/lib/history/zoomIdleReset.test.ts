@@ -1,7 +1,7 @@
 /**
  * Unit tests for the zoom-idle-reset decision core (ADR-0054 parity Build E).
  *
- * @module EchartsCollectionWidget/zoomIdleReset.test
+ * @module lib/history/zoomIdleReset.test
  * @remarks
  * The pure half of the adapter's `resetZoom` option: parsing the select value and deciding what
  * the View should do with its idle timer. The timer itself + the `dispatchAction` reset stay in
