@@ -18,6 +18,10 @@
  * their `lc` — reported, not claimed: Quittieren changes nothing here until the central unit reports
  * 2. Quittieren writes 2 with `ack: false` to exactly one enumerated Servicemeldung, on a user's
  * action only; „alle“ only to those reporting 1. Nothing else is written.
+ *
+ * An enumeration that fails, or has not answered within {@link ENUMERATION_TIMEOUT_MS} (as long as a
+ * history fetch), makes the Zusatz `unreachable` — a quiet empty list would reassure falsely; a late
+ * answer still lists.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -75,7 +79,15 @@ export interface CentralServiceMessages {
     acknowledge: (id: string) => Promise<void>;
     /** Acknowledges every listed Servicemeldung that is open. */
     acknowledgeAll: () => Promise<void>;
+    /**
+     * Whether the enumeration of the current Suchbereich failed or has not answered within
+     * {@link ENUMERATION_TIMEOUT_MS}; a late answer still lists. Never while switched off.
+     */
+    unreachable: boolean;
 }
+
+/** How long an enumeration may take before the Zusatz counts as not reachable: as long as a history fetch. */
+export const ENUMERATION_TIMEOUT_MS = 12_000;
 
 /** The enumerated Servicemeldungen and their devices, for the range they were read from. */
 interface Enumeration {
@@ -123,6 +135,27 @@ async function devicesOf(
 }
 
 /**
+ * Reads the Servicemeldungen of a range and their devices.
+ *
+ * @param socket - The host's socket.
+ * @param start - The first id of the range.
+ * @param end - The last id of the range.
+ * @returns The ids of the Servicemeldungen, in id order, with their devices.
+ */
+async function enumerate(
+    socket: ServiceMessageSocket,
+    start: string,
+    end: string,
+): Promise<Map<string, ServiceMessageDevice>> {
+    const view = (await socket.getObjectViewSystem('state', start, end)) as Record<string, ioBroker.Object>;
+    const ids = Object.values(view)
+        .filter(isServiceMessageObject)
+        .map(object => object._id)
+        .sort();
+    return ids.length ? devicesOf(socket, ids, start, end) : new Map();
+}
+
+/**
  * The Homematic-Zusatz „Servicemeldungen der Zentrale“.
  *
  * @param socket - The host's socket.
@@ -138,6 +171,8 @@ export function useCentralServiceMessages(
     const { start, end } = searchRangeOf(suchbereich);
     const [enumeration, setEnumeration] = useState<Enumeration | undefined>(undefined);
     const [reported, setReported] = useState<Readonly<Record<string, Reported>>>({});
+    // The range whose enumeration failed or did not answer in time.
+    const [failed, setFailed] = useState<string | undefined>(undefined);
 
     useEffect(() => {
         if (!enabled) {
@@ -145,21 +180,19 @@ export function useCentralServiceMessages(
         }
         let active = true;
         let subscribed: string[] = [];
+        const timer = setTimeout(() => active && setFailed(start), ENUMERATION_TIMEOUT_MS);
         const onChange: ioBroker.StateChangeHandler = (id, state) => {
             if (active) {
                 setReported(previous => ({ ...previous, [id]: { val: state?.val, lc: state?.lc } }));
             }
         };
         void (async () => {
-            const view = (await socket.getObjectViewSystem('state', start, end)) as Record<string, ioBroker.Object>;
-            const ids = Object.values(view)
-                .filter(isServiceMessageObject)
-                .map(object => object._id)
-                .sort();
-            const devices = ids.length ? await devicesOf(socket, ids, start, end) : new Map();
+            const devices = await enumerate(socket, start, end);
+            clearTimeout(timer);
             if (!active) {
                 return;
             }
+            const ids = [...devices.keys()];
             setReported({});
             setEnumeration({ start, devices });
             if (ids.length) {
@@ -167,10 +200,15 @@ export function useCentralServiceMessages(
                 await socket.subscribeState(ids, onChange);
             }
         })().catch(() => {
-            // An unreachable server lists nothing; the next mount or Suchbereich reads anew.
+            // An unreachable server lists nothing and says so; the next mount or Suchbereich reads anew.
+            clearTimeout(timer);
+            if (active) {
+                setFailed(start);
+            }
         });
         return () => {
             active = false;
+            clearTimeout(timer);
             if (subscribed.length) {
                 socket.unsubscribeState(subscribed, onChange);
             }
@@ -219,5 +257,7 @@ export function useCentralServiceMessages(
         }
     }, [messages, acknowledge]);
 
-    return { messages, acknowledge, acknowledgeAll };
+    const unreachable = enabled && !current && failed === start;
+
+    return { messages, acknowledge, acknowledgeAll, unreachable };
 }

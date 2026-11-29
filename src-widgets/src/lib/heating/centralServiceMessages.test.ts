@@ -10,6 +10,7 @@ import { ANLAGE_FALMOT, ANLAGE_WTH2, heatingTestDevices } from '../testing/heati
 import {
     belongsToDevice,
     isServiceMessageObject,
+    knownServiceMessageCause,
     knownServiceMessageKey,
     meaningOfServiceMessage,
     searchRangeOf,
@@ -134,6 +135,17 @@ describe('name, text and state', () => {
         expect(knownServiceMessageKey('CONFIG_PENDING')).toBe('heating_servicemeldung_config_pending');
         expect(knownServiceMessageKey('UPDATE_PENDING')).toBe('heating_servicemeldung_update_pending');
         expect(knownServiceMessageKey('ERROR_NON_FLAT_POSITIONING')).toBeUndefined();
+    });
+
+    it('names the Meldungs cause of a known name; a name without one has none', () => {
+        expect(knownServiceMessageCause('UNREACH')).toBe('unerreichbar');
+        expect(knownServiceMessageCause('LOW_BAT')).toBe('batterieSchwach');
+        expect(knownServiceMessageCause('LOWBAT')).toBe('batterieSchwach');
+        expect(knownServiceMessageCause('CONFIG_PENDING')).toBe('konfigurationAusstehend');
+        // An earlier failure and a pending update are state rows of the core, no Meldung.
+        expect(knownServiceMessageCause('STICKY_UNREACH')).toBeUndefined();
+        expect(knownServiceMessageCause('UPDATE_PENDING')).toBeUndefined();
+        expect(knownServiceMessageCause('ERROR_NON_FLAT_POSITIONING')).toBeUndefined();
     });
 
     it('is open at 1, acknowledged at 2 and none otherwise', () => {
