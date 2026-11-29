@@ -10,7 +10,7 @@
  * Texts are keys (the dom project's `visRxWidget` stub).
  */
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ANLAGE_FALMOT, ANLAGE_WTH2 } from '../testing/heatingTestDevices';
 import { serviceMessageSocket, type ServiceMessageSocket } from '../testing/serviceMessageSocket';
@@ -250,5 +250,71 @@ describe('useCentralServiceMessages — Quittieren', () => {
             await result.current.acknowledge(`${WTH2}.0.UNREACH_ALARM`);
         });
         expect(result.current.messages.map(message => message.status)).toEqual(['offen']);
+    });
+});
+
+describe('useCentralServiceMessages — an enumeration without answer', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('is not unreachable while it waits, and is after 12 s without an answer', async () => {
+        vi.useFakeTimers();
+        const { socket } = fakeSocket();
+        socket.getObjectViewSystem.mockImplementation(() => new Promise(() => undefined));
+        const { result } = await mount(socket, { enabled: true, suchbereich: PREFIX });
+        await act(async () => {
+            vi.advanceTimersByTime(11_999);
+            await Promise.resolve();
+        });
+        expect(result.current.unreachable).toBe(false);
+        await act(async () => {
+            vi.advanceTimersByTime(1);
+            await Promise.resolve();
+        });
+        expect(result.current.unreachable).toBe(true);
+        expect(result.current.messages).toEqual([]);
+    });
+
+    it('is unreachable at once when the server refuses, and reachable again with a new Suchbereich that answers', async () => {
+        const { socket } = fakeSocket();
+        socket.getObjectViewSystem.mockImplementationOnce(() => Promise.reject(new Error('refused')));
+        const handle = await mount(socket, { enabled: true, suchbereich: PREFIX });
+        expect(handle.result.current.unreachable).toBe(true);
+        await handle.set({ enabled: true, suchbereich: `${WTH2}.` });
+        expect(handle.result.current.unreachable).toBe(false);
+    });
+
+    it('is never unreachable while it is off', async () => {
+        vi.useFakeTimers();
+        const { socket } = fakeSocket();
+        const { result } = await mount(socket, { enabled: false });
+        await act(async () => {
+            vi.advanceTimersByTime(60_000);
+            await Promise.resolve();
+        });
+        expect(result.current.unreachable).toBe(false);
+    });
+
+    it('lists what answers late, after the 12 s', async () => {
+        vi.useFakeTimers();
+        const { socket, report } = fakeSocket();
+        let answer: () => void = () => undefined;
+        const view = socket.getObjectViewSystem.getMockImplementation();
+        socket.getObjectViewSystem.mockImplementationOnce(
+            (...args) =>
+                new Promise(resolve => {
+                    answer = () => resolve(view!(...args));
+                }),
+        );
+        const { result } = await mount(socket, { enabled: true, suchbereich: PREFIX });
+        await act(async () => {
+            vi.advanceTimersByTime(12_000);
+            await Promise.resolve();
+        });
+        expect(result.current.unreachable).toBe(true);
+        answer();
+        await settle();
+        await report(`${WTH2}.0.UNREACH_ALARM`, 1);
+        expect(result.current.unreachable).toBe(false);
+        expect(result.current.messages.map(message => message.id)).toEqual([`${WTH2}.0.UNREACH_ALARM`]);
     });
 });

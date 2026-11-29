@@ -18,6 +18,10 @@
  * their `lc` — reported, not claimed: Quittieren changes nothing here until the central unit reports
  * 2. Quittieren writes 2 with `ack: false` to exactly one enumerated Servicemeldung, on a user's
  * action only; „alle“ only to those reporting 1. Nothing else is written.
+ *
+ * An enumeration that fails, or has not answered within {@link ENUMERATION_TIMEOUT_MS} (as long as a
+ * history fetch), makes the Zusatz `unreachable` — a quiet empty list would reassure falsely; a late
+ * answer still lists.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -75,7 +79,15 @@ export interface CentralServiceMessages {
     acknowledge: (id: string) => Promise<void>;
     /** Acknowledges every listed Servicemeldung that is open. */
     acknowledgeAll: () => Promise<void>;
+    /**
+     * Whether the enumeration of the current Suchbereich failed or has not answered within
+     * {@link ENUMERATION_TIMEOUT_MS}; a late answer still lists. Never while switched off.
+     */
+    unreachable: boolean;
 }
+
+/** How long an enumeration may take before the Zusatz counts as not reachable: as long as a history fetch. */
+export const ENUMERATION_TIMEOUT_MS = 12_000;
 
 /** The enumerated Servicemeldungen and their devices, for the range they were read from. */
 interface Enumeration {
@@ -159,6 +171,8 @@ export function useCentralServiceMessages(
     const { start, end } = searchRangeOf(suchbereich);
     const [enumeration, setEnumeration] = useState<Enumeration | undefined>(undefined);
     const [reported, setReported] = useState<Readonly<Record<string, Reported>>>({});
+    // The range whose enumeration failed or did not answer in time.
+    const [failed, setFailed] = useState<string | undefined>(undefined);
 
     useEffect(() => {
         if (!enabled) {
@@ -166,6 +180,7 @@ export function useCentralServiceMessages(
         }
         let active = true;
         let subscribed: string[] = [];
+        const timer = setTimeout(() => active && setFailed(start), ENUMERATION_TIMEOUT_MS);
         const onChange: ioBroker.StateChangeHandler = (id, state) => {
             if (active) {
                 setReported(previous => ({ ...previous, [id]: { val: state?.val, lc: state?.lc } }));
@@ -173,6 +188,7 @@ export function useCentralServiceMessages(
         };
         void (async () => {
             const devices = await enumerate(socket, start, end);
+            clearTimeout(timer);
             if (!active) {
                 return;
             }
@@ -184,10 +200,15 @@ export function useCentralServiceMessages(
                 await socket.subscribeState(ids, onChange);
             }
         })().catch(() => {
-            // An unreachable server lists nothing; the next mount or Suchbereich reads anew.
+            // An unreachable server lists nothing and says so; the next mount or Suchbereich reads anew.
+            clearTimeout(timer);
+            if (active) {
+                setFailed(start);
+            }
         });
         return () => {
             active = false;
+            clearTimeout(timer);
             if (subscribed.length) {
                 socket.unsubscribeState(subscribed, onChange);
             }
@@ -236,5 +257,7 @@ export function useCentralServiceMessages(
         }
     }, [messages, acknowledge]);
 
-    return { messages, acknowledge, acknowledgeAll };
+    const unreachable = enabled && !current && failed === start;
+
+    return { messages, acknowledge, acknowledgeAll, unreachable };
 }
