@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     latestValue,
+    RAW_RECORDS,
     rangeWindow,
     requestOptions,
     setpointChanges,
@@ -49,22 +50,25 @@ describe('rangeWindow', () => {
 describe('requestOptions', () => {
     const win = rangeWindow('heute', at(10, 2));
 
-    it('asks the mean per step of a measured series at its instance', () => {
+    it('asks the raw records of a measured series with their quality, the newest first kept', () => {
         expect(requestOptions(win, 'mittel', 'history.0')).toEqual({
             start: at(0),
             end: at(10, 2),
-            aggregate: 'average',
-            step: 5 * MIN,
+            aggregate: 'none',
+            count: RAW_RECORDS,
+            q: true,
+            returnNewestEntries: true,
             instance: 'history.0',
         });
     });
 
-    it('asks the changes of the set point at its instance', () => {
+    it('asks the changes of the set point with their quality at its instance', () => {
         expect(requestOptions(win, 'wechsel', 'sql.0')).toEqual({
             start: at(0),
             end: at(10, 2),
             aggregate: 'onchange',
             count: 500,
+            q: true,
             instance: 'sql.0',
         });
     });
@@ -98,6 +102,15 @@ describe('stepMeans (Verdichtung)', () => {
         ];
 
         expect(stepMeans(records, win)).toEqual([[at(0, 2) + 30_000, 19]]);
+    });
+
+    it('drops a placeholder the device had not yet reported (quality 0x20)', () => {
+        const records = [
+            { ts: at(9, 50), val: 20, q: 0 },
+            { ts: at(9, 51), val: 0, q: 0x20 },
+        ];
+
+        expect(stepMeans(records, win)).toEqual([[at(9, 52) + 30_000, 20]]);
     });
 });
 
@@ -141,6 +154,15 @@ describe('setpointChanges', () => {
             [at(6), 21],
             [at(9), 19.5],
         ]);
+    });
+
+    it('drops a placeholder the device had not yet reported (quality 0x20)', () => {
+        const records = [
+            { ts: at(6), val: 21 },
+            { ts: at(9), val: 4.5, q: 0x20 },
+        ];
+
+        expect(setpointChanges(records, win)).toEqual([[at(6), 21]]);
     });
 });
 

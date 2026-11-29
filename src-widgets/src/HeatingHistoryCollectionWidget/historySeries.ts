@@ -7,11 +7,15 @@
  * @remarks
  * Heute reads from local midnight to now, its axis runs to the next midnight; 7 Tage reads six full
  * days plus today. Ist and the valves are means per step (Heute 5 min, 7 Tage 1 h), the set point
- * its changes (a step curve). The server's step means are binned again on the client, so two valves
- * meet in the same step whatever times the history instance stamps. Only numbers count; a
- * record outside the window drops, except the set point's last value before the window, which
- * starts its step at the window's start. Pure; no socket, no component.
+ * its changes (a step curve). Ist and the valves are asked raw with their quality and meaned per
+ * step on the client: a history instance averages every record it holds, the placeholder a device
+ * has not yet reported (quality 0x20, `NOT_YET_REPORTED_QUALITY` of the Heizzonen-Lesung) included —
+ * its re-log draws the curve down to 0. So a record of that quality drops here, as the Heizzonen-Lesung
+ * reads it as not reported; the same step binning lets two valves meet in one step. Only numbers
+ * count; a record outside the window drops, except the set point's last value before the window,
+ * which starts its step at the window's start. Pure; no socket, no component.
  */
+import { NOT_YET_REPORTED_QUALITY } from '../lib/heating/zoneReading';
 import { windowToOptions } from '../lib/history/historyOptions';
 
 /** The range the Verlauf shows: today or the last seven days (a view state, not stored). */
@@ -24,6 +28,8 @@ export type HistoryPoint = readonly [number, number];
 export interface HistoryRecord {
     readonly ts: number;
     readonly val: unknown;
+    /** The quality it was recorded with, where the request asked for it. */
+    readonly q?: unknown;
 }
 
 /** The window of a range. */
@@ -83,6 +89,12 @@ export function rangeWindow(range: HistoryRange, now: number): RangeWindow {
 }
 
 /**
+ * How many raw records a measured series asks at most; beyond it the oldest drop
+ * (`returnNewestEntries`), so the end of the range stays.
+ */
+export const RAW_RECORDS = 20_000;
+
+/**
  * The request of one series in a window.
  *
  * @param win - The window.
@@ -92,11 +104,18 @@ export function rangeWindow(range: HistoryRange, now: number): RangeWindow {
  */
 export function requestOptions(win: RangeWindow, kind: RequestKind, instance: string): ioBroker.GetHistoryOptions {
     return kind === 'mittel'
-        ? windowToOptions(win, { aggregate: 'average', step: win.step, instance })
-        : windowToOptions(win, { aggregate: 'onchange', instance });
+        ? {
+              ...windowToOptions(win, { aggregate: 'none', count: RAW_RECORDS, instance }),
+              q: true,
+              returnNewestEntries: true,
+          }
+        : { ...windowToOptions(win, { aggregate: 'onchange', instance }), q: true };
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+/** A record that counts: a number the device has reported, not its placeholder. */
+const counts = ({ val, q }: HistoryRecord): boolean => isNumber(val) && q !== NOT_YET_REPORTED_QUALITY;
 
 /** The step a time lies in, counted from the window's start. */
 const stepIndex = (time: number, win: RangeWindow): number => Math.floor((time - win.start) / win.step);
@@ -115,8 +134,9 @@ const stepTime = (index: number, win: RangeWindow, limit: number): number =>
  */
 export function stepMeans(records: readonly HistoryRecord[], win: RangeWindow): HistoryPoint[] {
     const sums = new Map<number, { sum: number; count: number }>();
-    for (const { ts, val } of records) {
-        if (!isNumber(val) || ts < win.start || ts > win.end) {
+    for (const record of records) {
+        const { ts, val } = record;
+        if (!counts(record) || !isNumber(val) || ts < win.start || ts > win.end) {
             continue;
         }
         const index = stepIndex(ts, win);
@@ -159,7 +179,7 @@ export function valveMeans(valves: readonly (readonly HistoryPoint[])[]): Histor
  */
 export function setpointChanges(records: readonly HistoryRecord[], win: RangeWindow): HistoryPoint[] {
     const points: HistoryPoint[] = [];
-    const sorted = records.filter(({ val }) => isNumber(val)).sort((a, b) => a.ts - b.ts);
+    const sorted = records.filter(counts).sort((a, b) => a.ts - b.ts);
     for (const { ts, val } of sorted) {
         if (ts > win.end) {
             break;
