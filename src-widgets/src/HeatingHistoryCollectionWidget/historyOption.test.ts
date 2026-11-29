@@ -1,0 +1,159 @@
+/**
+ * The Verlauf's chart option at its interface: the colour rule (ADR-0124 Nachtrag 2026-11-29), the
+ * axes and the series it draws.
+ *
+ * @module HeatingHistoryCollectionWidget/historyOption.test
+ */
+import { describe, expect, it } from 'vitest';
+
+import { alpha, createTheme } from '@mui/material/styles';
+
+import { accentColors, neutralColors } from '../lib/heating/tones';
+import { historyColors, historyOption, VALVE_BAR_OPACITY, type HistoryColors } from './historyOption';
+import { rangeWindow, type HistoryPoint } from './historySeries';
+
+import type { EChartsOption } from 'echarts';
+
+const theme = createTheme({ palette: { mode: 'light', primary: { main: '#1976d2' }, text: { primary: '#222222' } } });
+
+/** 29 Nov 2026, local time. */
+const at = (h: number, min = 0, day = 29): number => new Date(2026, 10, day, h, min).getTime();
+
+const COLORS: HistoryColors = {
+    ist: '#111111',
+    soll: '#2222ff',
+    ventil: 'rgba(17, 17, 17, 0.3)',
+    raster: '#cccccc',
+    label: '#666666',
+};
+
+const IST: HistoryPoint[] = [
+    [at(6), 19.4],
+    [at(9), 21.2],
+];
+const SOLL: HistoryPoint[] = [
+    [at(0), 17],
+    [at(6), 21],
+];
+const VENTIL: HistoryPoint[] = [[at(6), 40]];
+
+type Series = {
+    id?: string;
+    type?: string;
+    step?: string;
+    yAxisIndex?: number;
+    data?: unknown;
+    lineStyle?: Record<string, unknown>;
+    itemStyle?: Record<string, unknown>;
+};
+type Axis = Record<string, unknown> & {
+    splitLine?: { show?: boolean; lineStyle?: { color?: string } };
+    axisLabel?: { color?: string };
+};
+
+const seriesOf = (option: EChartsOption): Series[] => option.series as Series[];
+const byId = (option: EChartsOption, id: string): Series | undefined => seriesOf(option).find(s => s.id === id);
+const yAxes = (option: EChartsOption): Axis[] => option.yAxis as Axis[];
+const xAxis = (option: EChartsOption): Axis => option.xAxis as Axis;
+
+describe('historyColors (Farbregel)', () => {
+    it('draws Ist in the Werttext, Soll in the Bedienakzent, the valve in the muted Werttext and the grid in the Neutralstufe', () => {
+        expect(historyColors(theme)).toEqual({
+            ist: '#222222',
+            soll: accentColors(theme).line,
+            ventil: alpha('#222222', VALVE_BAR_OPACITY),
+            raster: neutralColors(theme).line,
+            label: neutralColors(theme).label,
+        });
+    });
+
+    it('takes the widget’s text colour as the Werttext', () => {
+        const colors = historyColors(theme, '#336633');
+
+        expect(colors.ist).toBe('#336633');
+        expect(colors.ventil).toBe(alpha('#336633', VALVE_BAR_OPACITY));
+    });
+});
+
+describe('historyOption', () => {
+    const win = rangeWindow('heute', at(10));
+    const option = historyOption({
+        win,
+        range: 'heute',
+        series: { ist: IST, soll: SOLL, ventil: VENTIL },
+        colors: COLORS,
+        lang: 'de',
+    });
+
+    it('draws Ist as a line in its colour, Soll as a dashed step, the valve as bars on its own axis', () => {
+        expect(byId(option, 'ist')).toMatchObject({
+            type: 'line',
+            data: IST,
+            lineStyle: { color: COLORS.ist },
+        });
+        expect(byId(option, 'soll')).toMatchObject({
+            type: 'line',
+            step: 'end',
+            data: SOLL,
+            lineStyle: { color: COLORS.soll, type: 'dashed' },
+        });
+        expect(byId(option, 'ventil')).toMatchObject({
+            type: 'bar',
+            yAxisIndex: 1,
+            data: VENTIL,
+            itemStyle: { color: COLORS.ventil },
+        });
+    });
+
+    it('scales the temperature axis from the data in whole kelvin with the grid in the Neutralstufe', () => {
+        expect(yAxes(option)[0]).toMatchObject({ min: 17, max: 22, interval: 1 });
+        expect(yAxes(option)[0].splitLine).toMatchObject({ show: true, lineStyle: { color: COLORS.raster } });
+        expect(yAxes(option)[0].axisLabel).toMatchObject({ color: COLORS.label });
+    });
+
+    it('holds the valve axis at 0–100 % without a grid of its own', () => {
+        expect(yAxes(option)[1]).toMatchObject({ min: 0, max: 100 });
+        expect(yAxes(option)[1].splitLine).toMatchObject({ show: false });
+    });
+
+    it('runs Heute from midnight to midnight', () => {
+        expect(xAxis(option)).toMatchObject({ type: 'time', min: at(0), max: at(0, 0, 30) });
+    });
+
+    it('draws day columns over 7 Tage', () => {
+        const week = historyOption({
+            win: rangeWindow('woche', at(10)),
+            range: 'woche',
+            series: { ist: IST },
+            colors: COLORS,
+            lang: 'de',
+        });
+
+        expect(xAxis(week)).toMatchObject({ min: at(0, 0, 23), max: at(0, 0, 30), interval: 24 * 3_600_000 });
+        expect(xAxis(week).splitLine).toMatchObject({ show: true, lineStyle: { color: COLORS.raster } });
+    });
+
+    it('leaves out a series without an Aufzeichnung and its valve axis stays', () => {
+        const only = historyOption({ win, range: 'heute', series: { ist: IST }, colors: COLORS, lang: 'de' });
+
+        expect(seriesOf(only).map(s => s.id)).toEqual(['ist']);
+        expect(yAxes(only)[0]).toMatchObject({ min: 19, max: 22 });
+    });
+
+    it('keeps one kelvin of axis for a flat series', () => {
+        const flat = historyOption({
+            win,
+            range: 'heute',
+            series: { ist: [[at(6), 20]] },
+            colors: COLORS,
+            lang: 'de',
+        });
+
+        expect(yAxes(flat)[0]).toMatchObject({ min: 20, max: 21 });
+    });
+
+    it('reads the axis under the mouse or a tap (echarts’ default trigger) without showing a tooltip', () => {
+        expect(option.tooltip).toMatchObject({ trigger: 'axis', showContent: false });
+        expect((option.tooltip as { triggerOn?: string }).triggerOn).toBeUndefined();
+    });
+});

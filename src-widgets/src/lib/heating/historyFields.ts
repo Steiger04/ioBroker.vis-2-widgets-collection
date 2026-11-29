@@ -4,14 +4,17 @@
  *
  * @module lib/heating/historyFields
  * @remarks
- * - `bezeichnung` and `unterzeile` name the widget in its Kartenkopf (ADR-0123 Nachtrag 2026-11-29).
- * - The binding — the Verlauf subset with its main Bedeutung `ist`, then `soll`, and the valve list —
- *   joins with the type's own ticket; until then the type reads only whether `ist` holds an id.
+ * - The binding is the binding building block (`lib/heating/bindingFields`) of the Verlauf subset —
+ *   its main Bedeutung `ist` with Vorfüllen, Bezeichnung and Unterzeile (ADR-0123 Nachtrag
+ *   2026-11-29), then `soll` — and the valve list as in the Raumthermostat
+ *   (`lib/heating/valveListFields`), for the valve series.
  * - The widget values are the family's `ansicht` and `inhaltsabstand`
  *   (`lib/heating/heatingValueFields`).
  */
+import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
-import { headerKeys } from './meaningCatalog';
+import { HISTORY } from './meaningCatalog';
+import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -19,14 +22,10 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 /**
  * The binding fields of the Verlauf.
  *
- * @returns Bezeichnung and Unterzeile.
+ * @returns Ist with its prefill notice, Bezeichnung, Unterzeile, Soll, then the valve list.
  */
 export function historyBindingFields(): RxWidgetInfoAttributesField[] {
-    const header = headerKeys();
-    return [
-        { name: header.name, type: 'text', label: 'heating_bezeichnung' },
-        { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-    ];
+    return [...heatingBindingFields(HISTORY), ...heatingValveListFields()];
 }
 
 /**

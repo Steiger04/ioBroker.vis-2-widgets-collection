@@ -3,11 +3,13 @@
  *
  * @module HeatingHistoryCollectionWidget/historyStages
  * @remarks
- * The one place the type's sizes come from. For now the rule holds Voll for every box and the start
- * size is the design's (780 × 380) plus the standard Inhaltsabstand; the type's plan function
- * replaces both (its size-stage ticket). Pure; no component.
+ * The one place the type's sizes come from. For now the rule holds Voll for every box, the start
+ * size is the design's (780 × 380) plus the standard Inhaltsabstand, and Voll draws its parts at
+ * the design's sizes; the type's plan function replaces all three (its size-stage ticket). Pure; no
+ * component.
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
+import { kartenkopfSizes, segmentSizes, type KartenkopfSizes, type SegmentSizes } from '../lib/heating/partSizes';
 import type { MeasuredBox, SizeRule } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content; the dialog's size. */
@@ -28,3 +30,27 @@ export const HISTORY_START_SIZE: MeasuredBox = {
  * @returns Voll.
  */
 export const historyStage: SizeRule<null> = () => 'voll';
+
+/** The sizes of Voll's parts. */
+export interface HistoryVollSizes {
+    /** The Kartenkopf. */
+    readonly head: KartenkopfSizes;
+    /** The range segment Heute / 7 Tage. */
+    readonly segment: SegmentSizes;
+    /** The legend's text in px. */
+    readonly legendFont: number;
+    /** The gap between head, legend and chart in theme spacing units. */
+    readonly gapUnits: number;
+}
+
+/**
+ * The sizes of Voll's parts, at the design's sizes until the plan scales them.
+ *
+ * @returns Kartenkopf, segment, legend and gaps.
+ */
+export const historyVollSizes = (): HistoryVollSizes => ({
+    head: kartenkopfSizes(1),
+    segment: segmentSizes(1),
+    legendFont: 12.5,
+    gapUnits: 1.5,
+});

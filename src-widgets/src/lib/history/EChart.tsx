@@ -54,6 +54,12 @@ export interface EChartProps {
      * keeping the wrapper presentation-merge-free.
      */
     onLegendSelect?: (selected: Record<string, boolean>) => void;
+    /**
+     * Reports the x-axis value the axis pointer stands on (`updateAxisPointer`), and `undefined`
+     * once it leaves — for a caller that reads its own values under the pointer (the heating
+     * Verlauf's legend). Report-only, like {@link EChartProps.onLegendSelect}.
+     */
+    onAxisPointer?: (value: number | undefined) => void;
 }
 
 /** Whether the live zoom window deviates from the full 0–100 % window (across all components). */
@@ -75,6 +81,7 @@ export default function EChart({
     renderer = 'canvas',
     zoomIdleResetSec,
     onLegendSelect,
+    onAxisPointer,
 }: EChartProps): React.JSX.Element {
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<ECharts | null>(null);
@@ -94,6 +101,10 @@ export default function EChart({
     const onSelectRef = useRef(onLegendSelect);
     useInsertionEffect(() => {
         onSelectRef.current = onLegendSelect;
+    });
+    const onPointerRef = useRef(onAxisPointer);
+    useInsertionEffect(() => {
+        onPointerRef.current = onAxisPointer;
     });
 
     // init + ResizeObserver → resize() + dispose on unmount OR renderer change.
@@ -141,6 +152,14 @@ export default function EChart({
         };
         chart.on('legendselectchanged', onLegendSelectEvt);
 
+        // The x value under the axis pointer, none once it leaves the grid (report-only).
+        const onAxisPointerEvt = (params: unknown): void => {
+            const axes = (params as { axesInfo?: { axisDim?: string; value?: unknown }[] } | undefined)?.axesInfo;
+            const value = axes?.find(axis => axis.axisDim === 'x')?.value;
+            onPointerRef.current?.(typeof value === 'number' ? value : undefined);
+        };
+        chart.on('updateAxisPointer', onAxisPointerEvt);
+
         // On resize: sync the canvas dims. echarts re-runs the grid layout (incl. containLabel's
         // label/name/offset reservation) for the new width, so no setOption is needed here.
         // ResizeObserver coalesces to discrete size changes, so this is not a per-frame churn.
@@ -153,6 +172,7 @@ export default function EChart({
             clearIdleTimer();
             chart.off('datazoom', onZoomChange);
             chart.off('legendselectchanged', onLegendSelectEvt);
+            chart.off('updateAxisPointer', onAxisPointerEvt);
             ro.disconnect();
             chart.dispose();
             chartRef.current = null;
