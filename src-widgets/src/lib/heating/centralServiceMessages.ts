@@ -20,7 +20,7 @@
  *
  * Pure; no component, no text — the hook translates the key of a known name.
  */
-import { textOf } from './objectName';
+import { ancestorsOf, textOf } from './objectName';
 
 /** How the id of a Servicemeldung ends. */
 export const SERVICE_MESSAGE_SUFFIX = '_ALARM';
@@ -91,16 +91,6 @@ export function isServiceMessageObject(object: ioBroker.Object | undefined): boo
     }
     const values = listedValues(object.common.states);
     return values?.length === 3 && [0, 1, 2].every(value => values.includes(value));
-}
-
-/** The ids above `id`, nearest first (`a.b.c` → `a.b`, `a`). */
-export function ancestorsOf(id: string): string[] {
-    const parts = id.split('.');
-    const ancestors: string[] = [];
-    for (let length = parts.length - 1; length > 0; length--) {
-        ancestors.push(parts.slice(0, length).join('.'));
-    }
-    return ancestors;
 }
 
 /**

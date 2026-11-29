@@ -4,7 +4,8 @@
  * @module lib/heating/objectName
  * @remarks
  * One rule for every heating place that names a device or a room from its object — the prefill of
- * the panel and the device of a Servicemeldung. Pure; no component.
+ * the panel, the device of a Servicemeldung and the device of a bound data point — and the way up to
+ * that object. Pure; no component.
  */
 
 /** The language of the host, for an object name with one text per language. */
@@ -29,3 +30,18 @@ export const textOf = (name: ioBroker.StringOrTranslated | undefined): string =>
     const texts = name as Partial<Record<ioBroker.Languages, string>>;
     return texts[hostLanguage()] || texts.en || '';
 };
+
+/**
+ * The ids above an object id, nearest first: where its channel and its device are looked for.
+ *
+ * @param id - The object id.
+ * @returns E.g. `a.b`, `a` for `a.b.c`.
+ */
+export function ancestorsOf(id: string): string[] {
+    const parts = id.split('.');
+    const ancestors: string[] = [];
+    for (let length = parts.length - 1; length > 0; length--) {
+        ancestors.push(parts.slice(0, length).join('.'));
+    }
+    return ancestors;
+}
