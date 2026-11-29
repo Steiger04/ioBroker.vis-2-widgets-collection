@@ -41,6 +41,10 @@ export const SERVICE_MESSAGES_DESIGN = {
     /** The row's text and its „Gerät · seit“ line. */
     text: 14.5,
     detail: 12.5,
+    /** „Quittieren“ / „Alle quittieren“: the button's height, its font and its side padding (units). */
+    action: 32,
+    actionFont: 12.5,
+    actionPadUnits: 1.5,
     /** The footer's height and font; the empty list's font. */
     footer: 44,
     footerFont: 12.5,

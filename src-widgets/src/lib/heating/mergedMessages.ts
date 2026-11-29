@@ -22,7 +22,13 @@
  * Pure; no component.
  */
 import { knownServiceMessageCause, meaningOfServiceMessage, type ServiceMessageStatus } from './centralServiceMessages';
-import { MESSAGE_CAUSES, messageCause, type DeviceMessage, type MessageCause, type MessageLevel } from './deviceMessages';
+import {
+    MESSAGE_CAUSES,
+    messageCause,
+    type DeviceMessage,
+    type MessageCause,
+    type MessageLevel,
+} from './deviceMessages';
 import { DEVICE, meaningKeys, type MeaningField } from './meaningCatalog';
 import { boundIdOf } from './zoneReading';
 

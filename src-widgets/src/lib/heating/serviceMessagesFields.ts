@@ -17,7 +17,8 @@
  *   the valves of entry n; the hidden base fields `ventil` and `ventilZustand` make the host
  *   subscribe them.
  * - `dutyCycleZentrale` is a widget binding, not a device's: the central unit's load in its footer.
- * - The Homematic-Zusatz `servicemeldungenZentrale` with its `suchbereich` joins with its own ticket.
+ * - The Homematic-Zusatz `servicemeldungenZentrale` with its `suchbereich` is a group of its own
+ *   (`lib/heating/centralServiceMessagesFields`).
  * - The widget values are the family's `ansicht` and `inhaltsabstand`
  *   (`lib/heating/heatingValueFields`).
  */

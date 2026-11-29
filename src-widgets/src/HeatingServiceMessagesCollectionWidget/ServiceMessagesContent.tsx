@@ -12,11 +12,17 @@
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
  * - **List:** one row per (device, cause), Störungen first, then the newest (`serviceMessageRows`),
  *   „Gerät · seit“ by the family's clock; without a row „Keine Meldungen“.
- * - **Footer:** the central unit's duty cycle while `dutyCycleZentrale` is bound.
+ * - **Footer:** the central unit's duty cycle while `dutyCycleZentrale` is bound; „Alle quittieren“
+ *   while a Servicemeldung is open.
+ * - **Homematic-Zusatz** (`servicemeldungenZentrale`, ADR-0118 Nachtrag 2026-11-29): only while
+ *   switched on, the Servicemeldungen of the Suchbereich (`lib/heating/useCentralServiceMessages`;
+ *   empty = every hm-rpc instance) join the rows — merged with a listed device's Meldungen, the rest
+ *   at their foreign devices; „Quittieren“ per row. An enumeration that fails or does not answer in
+ *   time says so in a line above the list instead of „Keine Meldungen“.
  *
  * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug; the type's rule holds Voll for every box for now, its sizes come from the type's
- * sizes. Nothing is written by reading or rendering.
+ * sizes. Nothing is written by reading or rendering; only Quittieren writes, on a tap.
  */
 import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import { Box } from '@mui/material';
@@ -24,7 +30,9 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
+import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
 import { useDeviceNames } from '../lib/heating/useDeviceName';
+import { boundMeaningIds } from '../lib/heating/mergedMessages';
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
@@ -34,8 +42,15 @@ import { DEVICE_NAME, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMes
 import SizeStages from '../lib/heating/SizeStages';
 import { boundIdOf, readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
+import AcknowledgeButton from './AcknowledgeButton';
 import ServiceMessageRow from './ServiceMessageRow';
-import { deviceMessageRows, dutyCycleFooter, serviceMessagesSummary, sortedRows } from './serviceMessageRows';
+import {
+    acknowledgeable,
+    deviceMessageRows,
+    dutyCycleFooter,
+    serviceMessagesSummary,
+    sortedRows,
+} from './serviceMessageRows';
 import { SERVICE_MESSAGES_FULL_SIZE, serviceMessagesSizes, serviceMessagesStage } from './serviceMessagesStages';
 import type { HeatingServiceMessagesCollectionContextProps } from '../types';
 
@@ -67,15 +82,23 @@ export default function ServiceMessagesContent(): ReactElement {
     const listed = readListEntries(SERVICE_MESSAGES_ENTRIES, data, values);
     const mainIds = listed.map(({ entry }) => boundIdOf(data, meaningKeys(subset.main, entry).field));
     const objectNames = useDeviceNames(socket, mainIds);
+    const central = useCentralServiceMessages(socket, {
+        enabled: data.servicemeldungenZentrale === true,
+        suchbereich: textOf(data.suchbereich),
+    });
     const devices = listed.map(({ entry, reading }, index) => {
         const objectName = mainIds[index] && objectNames.get(mainIds[index]);
         return {
             entry,
             reading,
+            bound: boundMeaningIds(data, entry),
             name: textOf(data[headerKeys(entry).name]) ?? objectName ?? translate(DEVICE_NAME, String(entry)),
         };
     });
-    const rows = sortedRows(deviceMessageRows(devices));
+    const rows = sortedRows(deviceMessageRows(devices, central.messages));
+    const anyOpen = rows.some(acknowledgeable);
+    const acknowledgeHandler = (message: (typeof rows)[number]['serviceMessage']): (() => void) | undefined =>
+        message?.status === 'offen' ? () => void central.acknowledge(message.id) : undefined;
     const summary = serviceMessagesSummary(rows, devices.length);
     const footer = dutyCycleFooter(readMeaning(data, values, 'dutyCycleZentrale'), lang);
 
@@ -112,6 +135,14 @@ export default function ServiceMessagesContent(): ReactElement {
                 data-heating-region="list"
                 sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflowY: 'auto' }}
             >
+                {central.unreachable ? (
+                    <Box
+                        data-heating-central-unreachable=""
+                        sx={{ flex: 'none', py: 1, fontSize: sizes.list.detail, color: quiet.label }}
+                    >
+                        {translate('heating_zentrale_nicht_erreichbar')}
+                    </Box>
+                ) : null}
                 {rows.length ? (
                     rows.map(row => (
                         <ServiceMessageRow
@@ -127,9 +158,10 @@ export default function ServiceMessagesContent(): ReactElement {
                                       )
                             }
                             sizes={sizes.list}
+                            onAcknowledge={acknowledgeHandler(row.serviceMessage)}
                         />
                     ))
-                ) : (
+                ) : central.unreachable ? null : (
                     <Box
                         data-heating-messages-empty=""
                         sx={{ m: 'auto', fontSize: sizes.list.empty, color: quiet.label }}
@@ -138,19 +170,33 @@ export default function ServiceMessagesContent(): ReactElement {
                     </Box>
                 )}
             </Box>
-            {footer ? (
+            {footer || anyOpen ? (
                 <Box
                     data-heating-region="footer"
                     sx={{
                         display: 'flex',
                         alignItems: 'center',
+                        gap: sizes.list.gapUnits,
                         flex: 'none',
                         height: sizes.list.footer,
                         fontSize: sizes.list.footerFont,
                         color: quiet.label,
                     }}
                 >
-                    {footer}
+                    <Box
+                        component="span"
+                        sx={{ flex: 1, minWidth: 0 }}
+                    >
+                        {footer}
+                    </Box>
+                    {anyOpen ? (
+                        <AcknowledgeButton
+                            kind="all"
+                            label={translate('heating_alle_quittieren')}
+                            onClick={() => void central.acknowledgeAll()}
+                            sizes={sizes.list}
+                        />
+                    ) : null}
                 </Box>
             ) : null}
         </Box>

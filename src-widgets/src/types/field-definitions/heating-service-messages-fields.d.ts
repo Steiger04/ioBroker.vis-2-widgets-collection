@@ -8,7 +8,7 @@
  * base fields stay empty. Valves are the flat list `ventil1…ventilN` with `ventil{m}Object`, their
  * device `ventil{m}Zone` (the entry number) and their Ventilzustand `ventilZustand{m}`, counted by
  * `ventilAnzahl`. `dutyCycleZentrale` is the central unit's duty cycle. The Homematic-Zusatz switch
- * `servicemeldungenZentrale` gets its `suchbereich` with its own ticket.
+ * `servicemeldungenZentrale` with its `suchbereich`.
  */
 
 /** The numbered keys of a device's binding: the Bedeutungen, the Kartenkopf texts and the valves. */
@@ -46,6 +46,8 @@ export interface HeatingServiceMessagesFieldsRxData {
     dutyCycleZentrale?: string;
     /** The Homematic-Zusatz „Servicemeldungen der Zentrale“. */
     servicemeldungenZentrale?: boolean;
+    /** Where the Zusatz looks: the beginning of an object id; empty means every hm-rpc instance. */
+    suchbereich?: string;
     /**
      * Upper bound of the size stages.
      *
