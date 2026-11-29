@@ -1,0 +1,313 @@
+/**
+ * The parts of the Gerätestatus below its Kartenkopf: the Meldungsbox and the condition groups
+ * (stage-3 spec „Gerätestatus (Typ)“, „Farbregel in den neuen Teilen“; ADR-0124 Nachträge 2026-11-29).
+ *
+ * @module HeatingDeviceStatusCollectionWidget/DeviceStatusParts
+ * @remarks
+ * - **Meldungsbox:** each active Meldung toned as the family tones a Meldung — a Störung filled, a
+ *   Hinweis tinted, both with the warning triangle (as the Hinweiszeile) — with its „seit“ line; without
+ *   one a quiet Erhöhte Fläche „Alles in Ordnung“ with a check mark in the Neutralstufe.
+ * - **Groups:** a heading in the Neutralstufe's label colour above an Erhöhte Fläche (first level) of
+ *   rows, the rows parted by the Haarlinie. A row's label is quiet, its value a Werttext stepped against
+ *   the level; a value that makes a Meldung is a capsule in its tone. No dots, no state border, no
+ *   warning colour.
+ *
+ * The parts draw at the sizes they are handed (the type's sizes, `deviceStatusStages`); they read
+ * nothing and write nothing.
+ */
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import { Box, useTheme } from '@mui/material';
+import type { ReactElement } from 'react';
+
+import { OnRaisedSurface, useNeutralColors, useToneColors, useWerttext } from '../lib/heating/neutralSurface';
+import { formatSince } from '../lib/heating/readingFormat';
+import { neutralColors } from '../lib/heating/tones';
+import { translate } from '../lib/translate';
+import type { DeviceMessage } from '../lib/heating/deviceMessages';
+import type { DeviceStatusGroup, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
+import type { DeviceStatusPartSizes } from './deviceStatusStages';
+
+/** An ellipsis for a text that does not fit its line. */
+const ELLIPSIS = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+
+/**
+ * One Meldung of the box, in its tone.
+ *
+ * @param props - Component props.
+ * @param props.message - The Meldung.
+ * @param props.now - The current time (ms), for its „seit“.
+ * @param props.lang - The host language.
+ * @param props.sizes - The sizes.
+ * @returns The Meldung.
+ */
+function MessageItem({
+    message,
+    now,
+    lang,
+    sizes,
+}: {
+    message: DeviceMessage;
+    now: number;
+    lang: string;
+    sizes: DeviceStatusPartSizes;
+}): ReactElement {
+    const colors = useToneColors(message.level);
+    return (
+        <Box
+            data-heating-message={message.cause}
+            data-tone={message.level}
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: sizes.messageGapUnits,
+                px: sizes.messagePadXUnits,
+                py: sizes.messagePadYUnits,
+                borderRadius: `${sizes.messageRadius}px`,
+                bgcolor: colors.surface,
+                color: colors.text,
+                minWidth: 0,
+            }}
+        >
+            <WarningAmberRounded
+                aria-hidden
+                data-heating-message-sign=""
+                sx={{ fontSize: sizes.messageSign, flex: 'none', color: 'inherit' }}
+            />
+            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <Box
+                    component="span"
+                    data-heating-message-text=""
+                    sx={{ ...ELLIPSIS, fontSize: sizes.messageTitle, fontWeight: 600 }}
+                >
+                    {message.text}
+                </Box>
+                {message.since === undefined ? null : (
+                    <Box
+                        component="span"
+                        data-heating-message-since=""
+                        sx={{ ...ELLIPSIS, fontSize: sizes.messageSince }}
+                    >
+                        {translate('heating_meldung_seit', formatSince(message.since, now, lang))}
+                    </Box>
+                )}
+            </Box>
+        </Box>
+    );
+}
+
+/**
+ * The Meldungsbox: the active Meldungen in precedence order, or the quiet „Alles in Ordnung“.
+ *
+ * @param props - Component props.
+ * @param props.messages - The active Meldungen, Störungen first.
+ * @param props.now - The current time (ms).
+ * @param props.lang - The host language.
+ * @param props.sizes - The sizes.
+ * @returns The box.
+ */
+export function MessageBox({
+    messages,
+    now,
+    lang,
+    sizes,
+}: {
+    messages: readonly DeviceMessage[];
+    now: number;
+    lang: string;
+    sizes: DeviceStatusPartSizes;
+}): ReactElement {
+    const quiet = neutralColors(useTheme());
+    if (messages.length === 0) {
+        return (
+            <Box
+                data-heating-messages=""
+                data-heating-messages-quiet=""
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: sizes.messageGapUnits,
+                    px: sizes.messagePadXUnits,
+                    py: sizes.messagePadYUnits,
+                    borderRadius: `${sizes.messageRadius}px`,
+                    bgcolor: quiet.raised.first.surface,
+                    color: quiet.raised.first.label,
+                    fontSize: sizes.messageTitle,
+                }}
+            >
+                <CheckRounded
+                    aria-hidden
+                    sx={{ fontSize: sizes.messageSign, flex: 'none', color: 'inherit' }}
+                />
+                <Box
+                    component="span"
+                    sx={ELLIPSIS}
+                >
+                    {translate('heating_alles_in_ordnung')}
+                </Box>
+            </Box>
+        );
+    }
+    return (
+        <Box
+            data-heating-messages=""
+            sx={{ display: 'flex', flexDirection: 'column', gap: sizes.messageGapUnits, minWidth: 0 }}
+        >
+            {messages.map(message => (
+                <MessageItem
+                    key={message.cause}
+                    message={message}
+                    now={now}
+                    lang={lang}
+                    sizes={sizes}
+                />
+            ))}
+        </Box>
+    );
+}
+
+/**
+ * One value part of a row: a Werttext, or a capsule in the tone of the Meldung it makes.
+ *
+ * @param props - Component props.
+ * @param props.value - The value part.
+ * @param props.sizes - The sizes.
+ * @returns The value.
+ */
+function RowValue({ value, sizes }: { value: DeviceStatusValue; sizes: DeviceStatusPartSizes }): ReactElement {
+    const werttext = useWerttext();
+    const colors = useToneColors(value.tone);
+    return (
+        <Box
+            component="span"
+            data-heating-row-value=""
+            {...(value.tone ? { 'data-tone': value.tone } : {})}
+            sx={{
+                flex: 'none',
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+                ...(colors
+                    ? {
+                          px: sizes.markPadXUnits,
+                          borderRadius: 999,
+                          bgcolor: colors.surface,
+                          color: colors.text,
+                          fontSize: sizes.markValue,
+                          fontWeight: 600,
+                      }
+                    : { color: werttext, fontSize: sizes.rowValue, fontWeight: 500 }),
+            }}
+        >
+            {value.text}
+        </Box>
+    );
+}
+
+/**
+ * One condition row: its quiet label, then its value parts.
+ *
+ * @param props - Component props.
+ * @param props.row - The row.
+ * @param props.first - The group's first row, without the Haarlinie above it.
+ * @param props.sizes - The sizes.
+ * @returns The row.
+ */
+function ConditionRow({
+    row,
+    first,
+    sizes,
+}: {
+    row: DeviceStatusRow;
+    first: boolean;
+    sizes: DeviceStatusPartSizes;
+}): ReactElement {
+    const quiet = useNeutralColors();
+    return (
+        <Box
+            data-heating-row={row.key}
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: sizes.rowGapUnits,
+                height: sizes.row,
+                flex: 'none',
+                borderTop: first ? 'none' : `1px solid ${quiet.hairline}`,
+            }}
+        >
+            <Box
+                component="span"
+                data-heating-row-label=""
+                sx={{ ...ELLIPSIS, flex: 1, fontSize: sizes.rowLabel, color: quiet.label }}
+            >
+                {row.label}
+            </Box>
+            {row.values.map((value, index) => (
+                <RowValue
+                    // The parts of a row are fixed in number and order (level, then state).
+                    key={index}
+                    value={value}
+                    sizes={sizes}
+                />
+            ))}
+        </Box>
+    );
+}
+
+/**
+ * One condition group: its heading above its rows on the Erhöhte Fläche.
+ *
+ * @param props - Component props.
+ * @param props.group - The group.
+ * @param props.sizes - The sizes.
+ * @returns The group.
+ */
+export function ConditionGroup({
+    group,
+    sizes,
+}: {
+    group: DeviceStatusGroup;
+    sizes: DeviceStatusPartSizes;
+}): ReactElement {
+    const quiet = useNeutralColors();
+    return (
+        <Box
+            data-heating-group={group.key}
+            sx={{ display: 'flex', flexDirection: 'column', gap: sizes.groupGapUnits, flex: 'none' }}
+        >
+            <Box
+                component="span"
+                data-heating-group-heading=""
+                sx={{
+                    ...ELLIPSIS,
+                    fontSize: sizes.groupHeading,
+                    fontWeight: 600,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: quiet.label,
+                }}
+            >
+                {group.label}
+            </Box>
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    px: sizes.groupPadXUnits,
+                    borderRadius: `${sizes.groupRadius}px`,
+                    bgcolor: quiet.raised.first.surface,
+                }}
+            >
+                <OnRaisedSurface level="first">
+                    {group.rows.map((row, index) => (
+                        <ConditionRow
+                            key={row.key}
+                            row={row}
+                            first={index === 0}
+                            sizes={sizes}
+                        />
+                    ))}
+                </OnRaisedSurface>
+            </Box>
+        </Box>
+    );
+}
