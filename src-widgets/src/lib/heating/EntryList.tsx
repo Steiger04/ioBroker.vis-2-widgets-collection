@@ -157,7 +157,7 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
                     <Box
                         ref={listRef}
                         role="listbox"
-                        aria-label={translate('heating_eintraege')}
+                        aria-label={translate(spec.listLabel)}
                         aria-activedescendant={selected > 0 ? `heating-entry-${selected}` : undefined}
                         tabIndex={0}
                         onKeyDown={onKeyDown}

@@ -14,8 +14,8 @@
  * subset and counter, from which both its panel fields (`heatingEntryListFields`) and its
  * data-dependent Lese-Naht (`numberedMeaningPickFields`) are built. What makes its entries Heizzonen
  * is part of the declaration too, not of the list editor (ADR-0121 Nachtrag 2026-11-29, stage 3):
- * the valves' zone reference, the name of an entry without a Bezeichnung and the reading of an
- * entry — a list of devices declares its own ({@link EntryListOptions}).
+ * the valves' zone reference, the name of an entry without a Bezeichnung, the list's panel label and
+ * the reading of an entry — a list of devices declares its own ({@link EntryListOptions}).
  */
 import { ZONE_NAME } from './entryName';
 import { ENTRY_LIST, headerKeys, MEANINGS, meaningKeys, VALVE_LIST } from './meaningCatalog';
@@ -27,6 +27,9 @@ import type { MeaningSubset } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
 import type { StateValues, ZoneReading } from './zoneReading';
 import type { WidgetData } from '@iobroker/types-vis-2';
+
+/** The panel label of a list of Heizzonen. */
+const ZONES_LABEL = 'heating_eintraege';
 
 /**
  * Every stored key of entry n of a subset.
@@ -60,6 +63,8 @@ export interface EntryListDeclaration<Reading = ZoneReading> {
     readonly list: NumberedList;
     /** The translation key of the name of an entry without a Bezeichnung, its number as `%s`. */
     readonly defaultName: string;
+    /** The translation key of the list's label in the panel: what its entries are. */
+    readonly listLabel: string;
     /** Reads entry n. */
     readonly readEntry: EntryReader<Reading>;
 }
@@ -68,6 +73,8 @@ export interface EntryListDeclaration<Reading = ZoneReading> {
 export interface EntryListOptions<Reading> {
     /** The translation key of an entry's default name, its number as `%s`; „Heizzone n“ where left out. */
     readonly defaultName?: string;
+    /** The translation key of the list's label in the panel; „Heizzonen“ where left out. */
+    readonly listLabel?: string;
     /** The valves refer to an entry by `ventil{m}Zone`, which follows its number; on where left out. */
     readonly valveZone?: boolean;
     /** Reads entry n; the Heizzonen-Lesung where left out. */
@@ -79,8 +86,8 @@ export interface EntryListOptions<Reading> {
  *
  * @param subset - The Bedeutungen each entry offers.
  * @returns The subset with its list — counter `eintragAnzahl`, limit 99, the entry's keys
- *   ({@link entryKeysOf}), the valves' zone as reference —, „Heizzone n“ as default name and the
- *   Heizzonen-Lesung as entry reading.
+ *   ({@link entryKeysOf}), the valves' zone as reference —, „Heizzone n“ as default name,
+ *   „Heizzonen“ as panel label and the Heizzonen-Lesung as entry reading.
  */
 export function entryListDeclarationOf(subset: MeaningSubset): EntryListDeclaration;
 /**
@@ -108,7 +115,12 @@ export function entryListDeclarationOf(
 ): EntryListDeclaration;
 export function entryListDeclarationOf(
     subset: MeaningSubset,
-    { defaultName = ZONE_NAME, valveZone = true, readEntry = readZone }: EntryListOptions<unknown> = {},
+    {
+        defaultName = ZONE_NAME,
+        listLabel = ZONES_LABEL,
+        valveZone = true,
+        readEntry = readZone,
+    }: EntryListOptions<unknown> = {},
 ): EntryListDeclaration<unknown> {
     return {
         subset,
@@ -119,6 +131,7 @@ export function entryListDeclarationOf(
             ...(valveZone ? { references: { counter: VALVE_LIST.counter, keyOf: m => valveKeys(m).zone } } : {}),
         },
         defaultName,
+        listLabel,
         readEntry,
     };
 }
