@@ -42,7 +42,7 @@ describe('thermostatPlan: Voll fills its box (ADR-0122 Nachtrag „Maßstab und 
 
     it.each([
         // Mittel: ± bind (40 / 52 = 0.769); its Kartenkopf and hint line are damped above 11 px there.
-        ['Mittel', 247, 317, false],
+        ['Mittel', 252, 322, false],
         // Groß and Breit: the readings label (12 px) binds at 11 / 12 = 0.917.
         ['Groß', 360, 603, true],
         ['Breit', 664, 299, true],
@@ -64,15 +64,50 @@ describe('thermostatPlan: Voll fills its box (ADR-0122 Nachtrag „Maßstab und 
         },
     );
 
-    it("shows the ring's scale labels only while they keep 11 px at the dial's factor", () => {
-        // The narrowest grid section: a ring of 272 px, the labels 12 × 0.85 = 10.2 px — left out.
-        expect(thermostatPlan('voll', { width: 272, height: 608 }, true).dial).toMatchObject({
-            size: 272,
-            labels: false,
+    /*
+     * The ring's scale labels (ADR-0122 Nachtrag 2026-11-29 „ring numbers always“). In the ring's
+     * 320 units the long ticks end at 143; at the design the labels (12) stand in the band beyond up
+     * to the box's edge at 160 — 17 units, the band growing with the labels' size.
+     */
+    it.each([
+        ['Groß at the start box', 396, 636, 'gross'],
+        ['Mittel of the finding (330 × 620 px outer)', 282, 572, 'mittel'],
+        ['Mittel in the narrowest grid section', 272, 608, 'mittel'],
+        ['Mittel at its least box', 252, 297, 'mittel'],
+        ['Groß at its least box', 360, 505, 'gross'],
+        ['Breit at its least box', 622, 252, 'breit'],
+        ['Breit, wide and low', 752, 472, 'breit'],
+    ] as const)(
+        "shows the ring's scale labels in %s (%i × %i px): at least 11 px, ring and labels inside the dial",
+        (_case, width, height, arrangement) => {
+            const plan = thermostatPlan('voll', { width, height }, true);
+            const { size, ring, labelFont, step } = plan.dial;
+
+            expect(plan.arrangement).toBe(arrangement);
+            expect(labelFont).toBeGreaterThanOrEqual(11);
+            // The labels follow the ring's factor while that keeps them at 11 px or more.
+            expect(labelFont).toBeCloseTo(Math.max(11, (12 * ring) / 320), 6);
+            // The ticks' end and the labels' band fit the half of the dial's box.
+            expect((143 / 320) * ring + (17 / 12) * labelFont).toBeLessThanOrEqual(size / 2 + 1e-9);
+            // The ring yields only the labels' room: ± keep 40 px.
+            expect(step).toBeGreaterThanOrEqual(40);
+        },
+    );
+
+    it('lets the ring yield a few px to the labels at 11 px: 280.6 px of ring in the finding’s 282 px', () => {
+        // Before: a ring of 282 px without labels. Now the box stays 282 px, its ring
+        // (282 − 2 × 17 / 12 × 11) / 286 × 320 = 280.65 px, the labels at 11 px.
+        expect(thermostatPlan('voll', { width: 282, height: 572 }, true).dial).toMatchObject({
+            size: 282,
+            labelFont: 11,
+            ring: expect.closeTo(280.65, 2),
         });
-        // From 11 / 12 × 320 = 293.3 px of ring on.
-        expect(thermostatPlan('voll', { width: 294, height: 608 }, true).dial.labels).toBe(true);
-        expect(thermostatPlan('voll', { width: 293, height: 608 }, true).dial.labels).toBe(false);
+        // The design's ring keeps its labels in its own box: 12 px at Maßstab 1.
+        expect(thermostatPlan('voll', { width: 320, height: 900 }, true).dial).toMatchObject({
+            size: 320,
+            ring: 320,
+            labelFont: 12,
+        });
     });
 
     it('damps the Kartenkopf and the hint line: about 1.3 times at Maßstab 2.0', () => {
@@ -317,9 +352,10 @@ describe('thermostatPlan: the operating-mode segment with its symbols (ADR-0124 
     });
 
     it('moves none of the standard thresholds: the column and Quer stay wider than the segment', () => {
-        // Groß 360 px, Breit 617 px, Quer with the segment 388 px (284 px without ±), as before.
+        // Groß 360 px, Quer with the segment 388 px (284 px without ±), as before; Breit 622 px since
+        // the ring's scale labels keep 11 px (ADR-0122 Nachtrag 2026-11-29 „ring numbers always“).
         expect(vollLeastBox('gross').width).toBe(360);
-        expect(vollLeastBox('breit').width).toBe(617);
+        expect(vollLeastBox('breit').width).toBe(622);
         expect(thermostatPlan('einfach', { width: 388, height: 600 }, true)).toMatchObject({ modes: true });
         expect(thermostatPlan('einfach', { width: 387, height: 600 }, true)).not.toMatchObject({ modes: true });
         expect(thermostatPlan('einfach', { width: 284, height: 600 }, false)).toMatchObject({ modes: true });
