@@ -291,7 +291,6 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
                     <SetpointDial
                         size={dial.size}
                         gap={dial.gap}
-                        labels={dial.labels}
                         layout={dial}
                         scale={scale}
                         value={shown}
