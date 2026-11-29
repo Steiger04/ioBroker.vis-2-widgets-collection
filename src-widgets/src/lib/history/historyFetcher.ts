@@ -1,7 +1,7 @@
 /**
  * Client-side `getHistory` wrapper with a timeout guard and Auto-instance resolution.
  *
- * @module EchartsCollectionWidget/historyFetcher
+ * @module lib/history/historyFetcher
  * @remarks
  * ioBroker's `Connection.getHistory(id, options)` returns a `Promise` (NOT callback-based)
  * and has no internal timeout, so a non-responding backend hangs the promise — and `loading` —
@@ -13,7 +13,7 @@
  * the requested OID. "Auto" here therefore resolves the instance the datapoint itself names:
  * the first history adapter configured on it (`common.custom` — the adapters enabled in the
  * admin's OID settings). Only when the datapoint configures none does the `instance` key stay
- * absent and the server decide. Shared by the live widget body and the editor preview.
+ * absent and the server decide. Shared by the ECharts widget body and its editor preview.
  */
 import type { Connection } from '@iobroker/gui-components';
 

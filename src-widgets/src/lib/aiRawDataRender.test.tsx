@@ -127,7 +127,7 @@ vi.mock('../GaugeCollectionWidget/Gauge', () => ({
 }));
 
 // echarts needs a real canvas: the chart shows what it is handed instead (option, renderer, idle reset).
-vi.mock('../EchartsCollectionWidget/EChart', () => ({
+vi.mock('./history/EChart', () => ({
     default: (props: { option: unknown; renderer?: string; zoomIdleResetSec?: number }) => (
         <pre data-echart="">
             {JSON.stringify({ option: props.option, renderer: props.renderer, idle: props.zoomIdleResetSec })}
