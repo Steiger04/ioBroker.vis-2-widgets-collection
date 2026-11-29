@@ -33,8 +33,7 @@ import usePickedWidgetData from '../../hooks/usePickedWidgetData';
 import { convertToOidType } from '../../hooks/useValueState';
 import { NO_FIELD_DEFAULTS } from '../fieldDefaults';
 import { translate } from '../translate';
-import { MEANINGS, meaningKeys, NEUTRAL_LABELS } from './meaningCatalog';
-import { meaningPickField } from './meaningPick';
+import { NEUTRAL_LABELS } from './meaningCatalog';
 import {
     booleanMapping,
     isInvertedMapping,
@@ -46,10 +45,10 @@ import {
     withNeutralValues,
 } from './valueMapping';
 
-import type { MappingShape, MeaningField, NeutralKey } from './meaningCatalog';
+import type { MappingShape, MeaningKeys, NeutralKey } from './meaningCatalog';
 import type { DeviceValue, MappingAdditionValue, MappingUnit, NamedTimeFormat, ValueMapping } from './valueMapping';
 import type { OidType } from '../../types';
-import type { WidgetDataReading } from '../pickedWidgetData';
+import type { OidPickField, WidgetDataReading } from '../pickedWidgetData';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
 /** The stored object of a Bedeutung's pick, as far as the field reads it. */
@@ -59,12 +58,25 @@ type StoredObject = { type?: string; commonStates?: unknown } | null | undefined
 type ValueOption =
     { readonly none: true; readonly label: string } | { readonly value: DeviceValue; readonly label: string };
 
-/** Props of {@link ValueMappingField}: the Bedeutung and what vis-2 hands the custom field. */
+/**
+ * A stored id field with a Wertezuordnung: a Bedeutung's (`lib/heating/mappingField`), or a valve's
+ * Ventilzustand.
+ */
+export interface MappedField {
+    /** Its stored keys: id field, object, Wertezuordnung. */
+    readonly keys: MeaningKeys;
+    /** The shape of its Wertezuordnung. */
+    readonly shape: MappingShape;
+    /** Its pick as the Lese-Naht reads it: the derivation of a missing Wertezuordnung. */
+    readonly pick: OidPickField;
+}
+
+/** Props of {@link ValueMappingField}: the mapped field and what vis-2 hands the custom field. */
 export type ValueMappingFieldProps = {
-    /** The Bedeutung. */
-    field: MeaningField;
-    /** The entry number of a list entry (ADR-0121); none for a single-room type. */
-    entry?: number;
+    /** The mapped field. */
+    mapped: MappedField;
+    /** Locks every row (the selected widgets hold different lists). */
+    disabled?: boolean;
     /** The data vis-2 hands the field (`commonValues` under a multi-selection). */
     data: WidgetData;
     /** Writes a patch into every selected widget (`null` deletes a key). */
@@ -117,6 +129,7 @@ const sameValue = (a: ValueOption | string, b: ValueOption | string): boolean =>
 /** The props a row hands its control. */
 type RowProps = {
     shape: MappingShape;
+    disabled: boolean;
     mapping: ValueMapping | undefined;
     object: StoredObject;
     commit: (next: ValueMapping) => void;
@@ -129,10 +142,17 @@ type RowProps = {
  * @param props.neutral - Its neutral value.
  * @param props.mapping - The current mapping.
  * @param props.object - The stored object of the pick.
+ * @param props.disabled - Locks the row.
  * @param props.commit - Stores a new mapping.
  * @returns The labelled multiple choice.
  */
-function NeutralRow({ neutral, mapping, object, commit }: RowProps & { neutral: NeutralKey }): React.JSX.Element {
+function NeutralRow({
+    neutral,
+    mapping,
+    object,
+    disabled,
+    commit,
+}: RowProps & { neutral: NeutralKey }): React.JSX.Element {
     const type = oidTypeOf(object);
     const deviceOptions = deviceOptionsOf(object);
     const none: ValueOption = { none: true, label: translate('heating_zuordnung_nicht_vorhanden') };
@@ -188,6 +208,7 @@ function NeutralRow({ neutral, mapping, object, commit }: RowProps & { neutral: 
         <Box data-neutral-key={neutral}>
             <Autocomplete
                 multiple
+                disabled={disabled}
                 freeSolo={deviceOptions === undefined}
                 size="small"
                 options={[none, ...(deviceOptions ?? [])]}
@@ -219,16 +240,18 @@ function NeutralRow({ neutral, mapping, object, commit }: RowProps & { neutral: 
  * @param props - The row.
  * @param props.shape - The Bedeutung's mapping shape (with its `trueKey`).
  * @param props.mapping - The current mapping.
+ * @param props.disabled - Locks the row.
  * @param props.commit - Stores a new mapping.
  * @returns The labelled switch.
  */
-function InvertRow({ shape, mapping, commit }: RowProps): React.JSX.Element {
+function InvertRow({ shape, mapping, disabled, commit }: RowProps): React.JSX.Element {
     return (
         <Box data-invert-value>
             <FormControlLabel
                 control={
                     <Switch
                         size="small"
+                        disabled={disabled}
                         checked={isInvertedMapping(mapping, shape)}
                         onChange={event => commit(booleanMapping(shape, event.target.checked))}
                     />
@@ -279,10 +302,11 @@ const additionLabelOf = (shape: MappingShape): string =>
  * @param props - The row.
  * @param props.shape - The Bedeutung's mapping shape.
  * @param props.mapping - The current mapping.
+ * @param props.disabled - Locks the row.
  * @param props.commit - Stores a new mapping.
  * @returns The labelled choice.
  */
-function AdditionRow({ shape, mapping, commit }: RowProps): React.JSX.Element {
+function AdditionRow({ shape, mapping, disabled, commit }: RowProps): React.JSX.Element {
     const options = additionOptionsOf(shape);
     const takesPattern = shape.additions.includes('zeitformat');
     const current: AdditionOption | string | null =
@@ -315,6 +339,7 @@ function AdditionRow({ shape, mapping, commit }: RowProps): React.JSX.Element {
     return (
         <Box data-mapping-addition>
             <Autocomplete
+                disabled={disabled}
                 freeSolo={takesPattern}
                 size="small"
                 options={options}
@@ -348,39 +373,33 @@ function AdditionRow({ shape, mapping, commit }: RowProps): React.JSX.Element {
 }
 
 /**
- * Renders a Bedeutung's Wertezuordnung.
+ * Renders the Wertezuordnung of a mapped field.
  *
  * @param fieldProps - See {@link ValueMappingFieldProps}.
- * @param fieldProps.field - The Bedeutung.
- * @param fieldProps.entry - The entry number; none for the unnumbered case.
+ * @param fieldProps.mapped - The mapped field: keys, shape and pick.
+ * @param fieldProps.disabled - Locks every row.
  * @param fieldProps.data - The data vis-2 hands the field.
  * @param fieldProps.onDataChange - Writes a patch into every selected widget.
  * @param fieldProps.props - The vis-2 editor context.
  * @returns The rows of the mapping and, while it has none, the InfoBox.
  */
 function ValueMappingField({
-    field,
-    entry,
+    mapped,
+    disabled = false,
     data,
     onDataChange,
     props,
-}: ValueMappingFieldProps): React.JSX.Element | null {
-    const shape = MEANINGS[field].mapping;
-    const keys = meaningKeys(field, entry);
+}: ValueMappingFieldProps): React.JSX.Element {
+    const { keys, shape, pick } = mapped;
     const widget = readSelectedWidgetDatas(data, props)[0];
     // The Lese-Naht of this one field, as the widget runs it: no defaults, only its own pick.
-    const reading = useMemo<WidgetDataReading>(
-        () => ({ oidPickFields: [meaningPickField(field, entry)], defaults: NO_FIELD_DEFAULTS }),
-        [field, entry],
-    );
+    const reading = useMemo<WidgetDataReading>(() => ({ oidPickFields: [pick], defaults: NO_FIELD_DEFAULTS }), [pick]);
     const effective = usePickedWidgetData(widget, reading, props.context.socket);
-    if (!shape) {
-        return null;
-    }
     const object = effective[keys.object] as StoredObject;
     const mapping = readValueMapping(effective[keys.mapping], shape);
     const rowProps: RowProps = {
         shape,
+        disabled,
         mapping,
         object,
         commit: next => onDataChange(valueMappingPatch(keys.mapping, next)),

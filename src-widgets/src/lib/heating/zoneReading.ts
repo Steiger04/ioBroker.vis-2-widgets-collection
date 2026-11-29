@@ -33,7 +33,15 @@
  */
 import isOidReadOnly from '../helper/isOidReadOnly';
 import { translate } from '../translate';
-import { meaningKeys, MEANINGS, NEUTRAL_LABELS, type MeaningField, type NeutralKey } from './meaningCatalog';
+import {
+    meaningKeys,
+    MEANINGS,
+    NEUTRAL_LABELS,
+    type MappingShape,
+    type MeaningField,
+    type MeaningKeys,
+    type NeutralKey,
+} from './meaningCatalog';
 import { NO_VALUE } from './readingFormat';
 import {
     deviceValueOfNeutral,
@@ -201,26 +209,25 @@ function deviceValueLabel(object: StoredMeaningObject, value: DeviceValue): stri
 }
 
 /**
- * Reads one Bedeutung of a binding: the one-field reading the Heizzonen-Lesung and the Gerätelesung
- * (`lib/heating/deviceReading`) share.
+ * Reads one stored id field with its object and Wertezuordnung: the one-field reading the
+ * Heizzonen-Lesung, the Gerätelesung (`lib/heating/deviceReading`) and each valve's Ventilzustand
+ * share.
  *
  * @param data - The widget data (with the Lese-Naht's objects and mappings).
  * @param values - The host's values map.
- * @param field - The Bedeutung.
- * @param entry - The entry number of a list entry (ADR-0121); none for a single binding.
- * @returns What the binding's data say about the Bedeutung.
+ * @param keys - The stored keys: id field, object, Wertezuordnung.
+ * @param shape - The shape of its Wertezuordnung; none for a field without fixed values.
+ * @returns What the data say about the field.
  */
-export function readMeaning(
+export function readField(
     data: WidgetData,
     values: StateValues,
-    field: MeaningField,
-    entry?: number,
+    keys: MeaningKeys,
+    shape: MappingShape | undefined,
 ): MeaningReading {
-    const keys = meaningKeys(field, entry);
     const id = boundIdOf(data, keys.field);
     const state: MeaningState = id === undefined ? { kind: 'unbound' } : readDataPoint(values, id);
     const object = storedObject(data[keys.object]);
-    const shape = MEANINGS[field].mapping;
     const mapping = shape ? readValueMapping(data[keys.mapping], shape) : undefined;
     const neutral =
         state.kind === 'reported' && shape ? neutralOfDeviceValue(mapping, shape.keys, state.value) : undefined;
@@ -247,6 +254,25 @@ export function readMeaning(
             !isOidReadOnly({ onlyDisplay: data.onlyDisplay as boolean | string | undefined, write: object.write }),
         writeValue: key => (id === undefined ? undefined : deviceValueOfNeutral(mapping, key)),
     };
+}
+
+/**
+ * Reads one Bedeutung of a binding: the one-field reading ({@link readField}) under the
+ * Bedeutung's keys and with its catalogue Wertezuordnung.
+ *
+ * @param data - The widget data (with the Lese-Naht's objects and mappings).
+ * @param values - The host's values map.
+ * @param field - The Bedeutung.
+ * @param entry - The entry number of a list entry (ADR-0121); none for a single binding.
+ * @returns What the binding's data say about the Bedeutung.
+ */
+export function readMeaning(
+    data: WidgetData,
+    values: StateValues,
+    field: MeaningField,
+    entry?: number,
+): MeaningReading {
+    return readField(data, values, meaningKeys(field, entry), MEANINGS[field].mapping);
 }
 
 /** What one valve of the flat list says right now. */
