@@ -15,7 +15,8 @@
  * (`neutral`) · Boost with its remaining time where known (`heizt`) · Urlaub (`neutral`) · with a
  * reported valve „Heizt“ above 0 (`heizt`), else „Hält“ · the operating mode (`neutral`). A bound
  * valve that has not reported counts as none; there is no „Heizt“ from set-point above actual. A
- * Hinweis (battery low) leaves the chip alone.
+ * Hinweis (battery low) leaves the chip alone. A Boost chip that counts down names the text a plan
+ * counts instead (`planText`, its longest form), so an arrangement does not change with the seconds.
  *
  * Hint line, by precedence: Störung „Keine Funkverbindung seit …“ (the reachability's `lc`) ·
  * Hinweis battery low · window open with the reported set-point · Aus · Boost · Urlaub until its
@@ -62,6 +63,12 @@ export function dimmedSx(unreachable: boolean, reducedMotion: boolean): { opacit
     return { opacity: unreachable ? DIMMED_OPACITY : 1, transition: reducedMotion ? 'none' : 'opacity 0.3s' };
 }
 
+/**
+ * The remaining time a Boost chip is planned with at least (ms): ten hours, the countdown's longest
+ * form below a day — hours, minutes and seconds — so a plan does not shrink while it counts down.
+ */
+const PLANNED_REMAINING = 10 * 3_600_000;
+
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
 
@@ -72,6 +79,12 @@ export type ZoneMessage = Extract<HeatingTone, 'störung' | 'hinweis'>;
 export interface ZoneChip {
     readonly text: string;
     readonly tone: HeatingTone;
+    /**
+     * The text a type's plan counts where the chip's own text changes while it shows (the Boost's
+     * countdown): its longest form, so the arrangement holds while it counts down. Its text where
+     * left out.
+     */
+    readonly planText?: string;
 }
 
 /** The hint line. */
@@ -217,6 +230,13 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         chip = {
             text: remaining ? translate('heating_status_boost_rest', remaining) : translate('heating_status_boost'),
             tone: 'heizt',
+            planText:
+                boost.remaining === undefined
+                    ? undefined
+                    : translate(
+                          'heating_status_boost_rest',
+                          formatDuration(Math.max(boost.remaining, PLANNED_REMAINING)),
+                      ),
         };
     } else if (holiday) {
         chip = { text: translate('heating_status_urlaub'), tone: 'neutral' };

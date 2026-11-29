@@ -5,10 +5,24 @@
  * @module HeatingRoomOverviewCollectionWidget/cardsShown.test
  * @remarks
  * Entries are read from widget data and values written by hand, as the pick stores them and the host
- * spreads them (`<id>.val`, `.q`); the dom project's stub translates to the key. The drawing itself is
- * pinned at the widget seam.
+ * spreads them (`<id>.val`, `.q`); the stub translates to the key, its arguments in brackets. The
+ * drawing itself is pinned at the widget seam.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+    // The dom project's stub, with a key's arguments: the Boost chip carries its remaining time.
+    (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
+        static getI18nPrefix(): string {
+            return '';
+        }
+
+        static t(key: string, ...args: string[]): string {
+            void this.getI18nPrefix;
+            return args.length ? `${key}(${args.join('|')})` : key;
+        }
+    };
+});
 
 import { readZone, type StateValues } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
@@ -102,5 +116,32 @@ describe('compactCardsShown: what the compact cards (Einfach) show for the entri
         ],
     ])('%s', (_case, entries, shown) => {
         expect(compactCardsShown(entries, 'en')).toEqual(shown);
+    });
+});
+
+describe('the plan input while a Boost counts down', () => {
+    /** A Boost whose remaining time was reported at 0, in minutes, read `elapsed` ms later. */
+    const boostAt = (minutes: number, elapsed: number): CardEntry => {
+        const zone = readZone(
+            { ...SETPOINT, boostRestzeit: 'dev.0.z.rest', boostRestzeitZuordnung: { einheit: 'min' } },
+            { ...reported({ rest: minutes }), 'dev.0.z.rest.ts': 0 },
+        );
+        return { zone, status: zoneStatus(zone, { now: elapsed, lang: 'en' }) };
+    };
+
+    it.each([
+        ['10:00 to 9:59', 10, 'heating_status_boost_rest(10:00)', 'heating_status_boost_rest(9:59)'],
+        ['1:00:00 to 59:59', 60, 'heating_status_boost_rest(1:00:00)', 'heating_status_boost_rest(59:59)'],
+    ])('holds what the cards show for the plan while the chip counts %s', (_case, minutes, before, after) => {
+        const start = boostAt(minutes, 0);
+        const second = boostAt(minutes, 1000);
+
+        // The chip draws the countdown, one character shorter after the second …
+        expect([start.status.chip?.text, second.status.chip?.text]).toEqual([before, after]);
+        // … the plan counts the same, never fewer characters than the chip draws.
+        expect(entryCardsShown([second], 'en')).toEqual(entryCardsShown([start], 'en'));
+        expect(compactCardsShown([second], 'en')).toEqual(compactCardsShown([start], 'en'));
+        const [planned] = entryCardsShown([start], 'en').chips;
+        expect(planned?.length).toBeGreaterThanOrEqual(before.length);
     });
 });

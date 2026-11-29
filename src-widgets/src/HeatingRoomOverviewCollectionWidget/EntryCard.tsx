@@ -72,7 +72,7 @@ function entryCardContent({ zone, status }: CardEntry, lang: string): EntryCardC
 }
 
 /**
- * What the entry cards show for these entries (data, no sizes): the texts of their chips, the
+ * What the entry cards show for these entries (data, no sizes): the texts of their chips as the plan counts them, the
  * strongest short line — a Meldung over a quiet one — and whether one shows its actual temperature
  * and its humidity. The plan's input; the card draws by the same rule.
  *
@@ -84,7 +84,7 @@ export function entryCardsShown(entries: readonly CardEntry[], lang: string): En
     const contents = entries.map(entry => entryCardContent(entry, lang));
     const lines = contents.flatMap(({ line }) => (line ? [line] : []));
     return {
-        chips: contents.flatMap(({ chip }) => (chip ? [chip.text] : [])),
+        chips: contents.flatMap(({ chip }) => (chip ? [chip.planText ?? chip.text] : [])),
         line: lines.some(({ message }) => message) ? 'message' : lines.length ? 'line' : 'none',
         actual: contents.some(({ actual }) => actual !== undefined),
         humidity: contents.some(({ humidity }) => humidity !== undefined),

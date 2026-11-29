@@ -59,7 +59,7 @@ function compactCardContent({ zone, status }: CardEntry, lang: string): CompactC
 }
 
 /**
- * What the compact cards show for these entries (data, no sizes): the texts of their chips — a
+ * What the compact cards show for these entries (data, no sizes): the texts of their chips as the plan counts them — a
  * Meldung's triangle takes a chip's place and is not counted, it is narrower and lower than any chip —
  * and whether one shows its actual temperature. The plan's input; the card draws by the same rule.
  *
@@ -70,7 +70,7 @@ function compactCardContent({ zone, status }: CardEntry, lang: string): CompactC
 export function compactCardsShown(entries: readonly CardEntry[], lang: string): CompactCardShown {
     const contents = entries.map(entry => compactCardContent(entry, lang));
     return {
-        chips: contents.flatMap(({ chip }) => (chip ? [chip.text] : [])),
+        chips: contents.flatMap(({ chip }) => (chip ? [chip.planText ?? chip.text] : [])),
         actual: contents.some(({ actual }) => actual !== undefined),
     };
 }
