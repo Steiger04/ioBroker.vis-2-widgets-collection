@@ -33,7 +33,13 @@ import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
-import { KARTENKOPF_DESIGN, kartenkopfSizes, PILL_DESIGN, type KartenkopfSizes } from '../lib/heating/partSizes';
+import {
+    KARTENKOPF_DESIGN,
+    kartenkopfSizes,
+    PILL_DESIGN,
+    STEPPER_KEY_MIN,
+    type KartenkopfSizes,
+} from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
@@ -91,13 +97,6 @@ const CARD_DESIGN = {
     /** Between ± and the set-point, and between actual temperature and humidity. */
     stepGapUnits: 1,
 } as const;
-
-/**
- * The least hit area of a Stepper-Leiste key in px (ADR-0124 Nachtrag 2026-11-29 design review): the
- * key takes the planned ± edge, but never less — at the Maßstäbe where the edge falls below it, the
- * key (and with it the bar) stays this large and the plan counts it.
- */
-const STEPPER_KEY_MIN = 44;
 
 /** The compact card's design measures (Einfach): no ±. */
 const COMPACT_DESIGN = {
