@@ -48,6 +48,26 @@ export interface BoostSurfaceProps {
     readonly texts: { readonly title: string; readonly running: string; readonly note: string; readonly pills: string };
     readonly sizes: BoostSizes;
     readonly pillSizes: PillSizes;
+    /** Takes the whole width (gestapelt) instead of its planned width (nebeneinander). */
+    readonly stretch?: boolean;
+}
+
+/**
+ * What the ring says: the remaining time of a counting Boost, the text of a Boost running without one,
+ * the duration a start would take, else „–“ — also the value of Einfach's Boost row.
+ *
+ * @param ring - What the ring counts.
+ * @param running - The text of a Boost without a known remaining time.
+ * @returns The text.
+ */
+export function ringText(ring: BoostRing, running: string): string {
+    if (ring.kind === 'counting') {
+        return formatDuration(ring.remaining);
+    }
+    if (ring.kind === 'running') {
+        return running;
+    }
+    return ring.duration === undefined ? NO_VALUE : formatDuration(ring.duration);
 }
 
 /** The ring's circle in a 100-unit box: its radius leaves room for the stroke. */
@@ -72,16 +92,12 @@ function Ring({ ring, running, sizes }: { ring: BoostRing; running: string; size
     const radius = (RING_VIEW - stroke) / 2;
     const circumference = 2 * Math.PI * radius;
     let share = 0;
-    let text = NO_VALUE;
     if (ring.kind === 'counting') {
         share = Math.min(1, Math.max(0, ring.remaining / ring.full));
-        text = formatDuration(ring.remaining);
     } else if (ring.kind === 'running') {
         share = 1;
-        text = running;
-    } else if (ring.duration !== undefined) {
-        text = formatDuration(ring.duration);
     }
+    const text = ringText(ring, running);
     const progress =
         ring.kind === 'counting'
             ? {
@@ -202,6 +218,7 @@ function SurfaceButton({
  * @param props.texts - The translated texts.
  * @param props.sizes - The surface's sizes.
  * @param props.pillSizes - The pills' sizes.
+ * @param props.stretch - Whether it takes the whole width.
  * @returns The surface.
  */
 export default function BoostSurface({
@@ -212,6 +229,7 @@ export default function BoostSurface({
     texts,
     sizes,
     pillSizes,
+    stretch = false,
 }: BoostSurfaceProps): ReactElement {
     const quiet = useNeutralColors();
     const { label } = quiet.raised.first;
@@ -219,7 +237,7 @@ export default function BoostSurface({
         <Box
             data-heating-surface="boost"
             sx={{
-                width: sizes.width,
+                width: stretch ? '100%' : sizes.width,
                 flex: 'none',
                 boxSizing: 'border-box',
                 display: 'flex',
