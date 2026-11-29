@@ -42,7 +42,7 @@ import { DEVICE_NAME, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMes
 import SizeStages from '../lib/heating/SizeStages';
 import { boundIdOf, readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
-import AcknowledgeButton from './AcknowledgeButton';
+import AcknowledgeButton from '../lib/heating/AcknowledgeButton';
 import ServiceMessageRow from './ServiceMessageRow';
 import {
     acknowledgeable,

@@ -19,11 +19,10 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import { RowAcknowledge } from '../lib/heating/AcknowledgeButton';
 import { useReducedMotion } from '../lib/heating/motion';
 import { useNeutralColors, useToneColors } from '../lib/heating/neutralSurface';
 import { dimmedSx } from '../lib/heating/zoneStatus';
-import { translate } from '../lib/translate';
-import AcknowledgeButton from './AcknowledgeButton';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';
 import type { ServiceMessageRow as Row } from './serviceMessageRows';
 
@@ -100,23 +99,11 @@ export default function ServiceMessageRow({ row, detail, sizes, onAcknowledge }:
                     {detail}
                 </Box>
             </Box>
-            {onAcknowledge && row.serviceMessage?.status === 'offen' ? (
-                <AcknowledgeButton
-                    kind="row"
-                    label={translate('heating_quittieren')}
-                    onClick={onAcknowledge}
-                    sizes={sizes}
-                />
-            ) : null}
-            {acknowledged ? (
-                <Box
-                    component="span"
-                    data-heating-acknowledged=""
-                    sx={{ flex: 'none', fontSize: sizes.actionFont, color: quiet.label, whiteSpace: 'nowrap' }}
-                >
-                    {translate('heating_quittiert')}
-                </Box>
-            ) : null}
+            <RowAcknowledge
+                status={row.serviceMessage?.status}
+                onAcknowledge={onAcknowledge}
+                sizes={sizes}
+            />
         </Box>
     );
 }
