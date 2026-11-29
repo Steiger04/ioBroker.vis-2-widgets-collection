@@ -70,6 +70,9 @@ const DOM_TS_TESTS = [
     'src/lib/heating/zoneReading.test.ts',
     // The status rule of a Heizzone reads through the Heizzonen-Lesung and translates (same reason).
     'src/lib/heating/zoneStatus.test.ts',
+    // The Gerätelesung and the Meldungs-Regel read through the same one-field reading (same reason).
+    'src/lib/heating/deviceReading.test.ts',
+    'src/lib/heating/deviceMessages.test.ts',
     // The Raumthermostat's actions read through the Heizzonen-Lesung (same reason).
     'src/HeatingThermostatCollectionWidget/thermostatActions.test.ts',
 ];

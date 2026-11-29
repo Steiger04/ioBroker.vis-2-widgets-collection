@@ -18,9 +18,10 @@
  * Hinweis (battery low) leaves the chip alone. A Boost chip that counts down names the text a plan
  * counts instead (`planText`, its longest form), so an arrangement does not change with the seconds.
  *
- * Hint line, by precedence: Störung „Keine Funkverbindung seit …“ (the reachability's `lc`) ·
- * Hinweis battery low · window open with the reported set-point · Aus · Boost · Urlaub until its
- * end · the operating mode's text. Only Störung and Hinweis tone it (ADR-0124 Nr. 2); the tile's
+ * Hint line, by precedence: the first Meldung of the Meldungs-Regel (`lib/heating/deviceMessages`
+ * — Störung „Keine Funkverbindung seit …“ with the reachability's `lc`, then Hinweis battery low;
+ * level, texts and their precedence stand once in its cause table) · window open with the reported
+ * set-point · Aus · Boost · Urlaub until its end · the operating mode's text. Only Störung and Hinweis tone it (ADR-0124 Nr. 2); the tile's
  * Meldung is the hint line's. Chip and hint line keep their own precedence lists, as the spec states
  * them: they share most steps but not all (no battery in the chip, no valve in the hint line).
  *
@@ -41,6 +42,7 @@
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
  *   „no period“.
  */
+import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
 import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
 import { durationMs } from './duration';
 import { parseTimePoint } from './timePoint';
@@ -73,8 +75,8 @@ const PLANNED_REMAINING = 10 * 3_600_000;
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
 
-/** A Meldung: what tones the hint line and the tile's sign (ADR-0124 Nr. 2). */
-export type ZoneMessage = Extract<HeatingTone, 'störung' | 'hinweis'>;
+/** A Meldung: what tones the hint line and the tile's sign (ADR-0124 Nr. 2) — the Meldungs-Regel's level. */
+export type ZoneMessage = MessageLevel;
 
 /** The chip of the Kartenkopf. */
 export interface ZoneChip {
@@ -205,7 +207,8 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     const { now, lang } = context;
     const reachability = zone.meaning('erreichbarkeit');
     const unreachable = reachability.neutral === 'unerreichbar';
-    const batteryLow = zone.meaning('batterieSchwach').neutral === 'schwach';
+    // The Meldung that leads the hint line, by the cause table's precedence.
+    const [meldung] = messagesOf(zone);
     const windowOpen = zone.meaning('fenster').neutral === 'offen';
     const setpointReading = zone.meaning('soll');
     const setpoint = setpointReading.number;
@@ -224,7 +227,8 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
 
     let chip: ZoneChip | undefined;
     if (unreachable) {
-        chip = { text: translate('heating_status_unerreichbar'), tone: 'störung' };
+        const cause = messageCause('unerreichbar');
+        chip = { text: translate(cause.shortText), tone: cause.level };
     } else if (windowOpen) {
         chip = { text: translate('heating_status_fenster'), tone: 'kühl' };
     } else if (isOff) {
@@ -253,17 +257,15 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     }
 
     let hint: ZoneHint | undefined;
-    if (unreachable) {
-        const since = reachability.kind === 'reported' ? reachability.lc : undefined;
+    if (meldung) {
+        const { sinceText } = messageCause(meldung.cause);
         hint = {
             text:
-                since === undefined
-                    ? translate('heating_hinweis_keine_verbindung')
-                    : translate('heating_hinweis_keine_verbindung_seit', formatSince(since, now, lang)),
-            message: 'störung',
+                meldung.since === undefined || !sinceText
+                    ? meldung.text
+                    : translate(sinceText, formatSince(meldung.since, now, lang)),
+            message: meldung.level,
         };
-    } else if (batteryLow) {
-        hint = { text: translate('heating_hinweis_batterie_schwach'), message: 'hinweis' };
     } else if (windowOpen) {
         hint = {
             text:
@@ -291,12 +293,12 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         hint = { text: translate(MODE_HINTS[mode]) };
     }
 
-    // The short line: the hint line's steps, the battery shortened, the quiet case the operating
-    // mode and the valve.
+    // The short line: the hint line's steps, a Hinweis by its short text, the quiet case the
+    // operating mode and the valve.
     let line: ZoneHint | undefined;
-    if (hint?.message === 'hinweis') {
-        line = { text: translate('heating_kurz_batterie_schwach'), message: 'hinweis' };
-    } else if (unreachable || windowOpen || isOff || boost || holiday) {
+    if (meldung?.level === 'hinweis') {
+        line = { text: meldung.shortText, message: meldung.level };
+    } else if (meldung || windowOpen || isOff || boost || holiday) {
         line = hint;
     } else {
         const modePart = modeReading.kind === 'unbound' ? undefined : (modeText ?? NO_VALUE);
