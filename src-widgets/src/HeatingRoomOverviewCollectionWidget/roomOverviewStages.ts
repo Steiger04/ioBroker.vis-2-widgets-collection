@@ -268,22 +268,22 @@ function cardNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
     const card = sizes.card;
-    const shows = shown.card;
-    const head = cardHeadNeed(sizes.cardHead, shows.chips, measures);
+    const cardParts = shown.card;
+    const head = cardHeadNeed(sizes.cardHead, cardParts.chips, measures);
     const rows = [
         head.height,
-        shows.line === 'none' ? undefined : hintLineHeight(sizes.line, shows.line, measures),
-        shows.actual
+        cardParts.line === 'none' ? undefined : hintLineHeight(sizes.line, cardParts.line, measures),
+        cardParts.actual
             ? card.actual * ACTUAL_LINE
-            : shows.humidity
+            : cardParts.humidity
               ? Math.max(card.humidity * textLine, card.humidityIcon)
               : undefined,
         Math.max(card.step, card.setpointValue * textLine),
     ].filter((height): height is number => height !== undefined);
     const humidity = card.humidityIcon + card.humidityGapUnits * spacing + TEXT_EM.percent * card.humidity;
     const readings =
-        (shows.actual ? TEXT_EM.temperature * card.actual : 0) +
-        (shows.humidity ? (shows.actual ? card.stepGapUnits * spacing : 0) + humidity : 0);
+        (cardParts.actual ? TEXT_EM.temperature * card.actual : 0) +
+        (cardParts.humidity ? (cardParts.actual ? card.stepGapUnits * spacing : 0) + humidity : 0);
     const bar =
         2 * card.step +
         2 * card.stepGapUnits * spacing +
@@ -312,11 +312,11 @@ function compactNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
     const compact = sizes.compact;
-    const shows = shown.compact;
-    const head = cardHeadNeed(sizes.cardHead, shows.chips, measures);
-    const values = Math.max(shows.actual ? compact.actual * ACTUAL_LINE : 0, compact.setpointValue * textLine);
+    const compactParts = shown.compact;
+    const head = cardHeadNeed(sizes.cardHead, compactParts.chips, measures);
+    const values = Math.max(compactParts.actual ? compact.actual * ACTUAL_LINE : 0, compact.setpointValue * textLine);
     const valuesWidth =
-        (shows.actual ? TEXT_EM.temperature * compact.actual + compact.valueGapUnits * spacing : 0) +
+        (compactParts.actual ? TEXT_EM.temperature * compact.actual + compact.valueGapUnits * spacing : 0) +
         TEXT_EM.label * compact.setpointLabel +
         compact.setpointGapUnits * spacing +
         TEXT_EM.temperature * compact.setpointValue;
