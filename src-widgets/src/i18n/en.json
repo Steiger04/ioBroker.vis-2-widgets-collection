@@ -1675,7 +1675,7 @@
     "heating_eintrag_runter": "Move entry down",
     "heating_eintrag_oeffnen": "Open %s",
     "heating_eintraege_verschieden": "The selected widgets have different entries. Select one widget to edit the list.",
-    "heating_basis_leer": "Base field: leave it empty. Entry n stores it with its number appended (\"soll1\", \"soll2\" and so on), counted by \"eintragAnzahl\".",
+    "heating_basis_leer": "Base field: leave it empty. Entry n stores it under this name with its number appended (1, 2 and so on), counted by \"eintragAnzahl\".",
     "heating_heizkreise_eine": "1 heating circuit",
     "heating_heizkreise": "%s heating circuits",
     "heating_heizkreise_feld": "Heating circuits",

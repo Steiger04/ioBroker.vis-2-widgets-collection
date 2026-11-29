@@ -38,7 +38,7 @@ import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { THERMOSTAT_START_SIZE, vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
 import { entryListDeclarationOf } from './heating/entryListShape';
-import { meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
+import { DEVICE, meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, valveKeys } from './heating/valveListShape';
 import {
     ROOM_OVERVIEW_START_SIZE,
@@ -787,6 +787,23 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
         ).map(entry => entry.name);
 
         expect(stale).toEqual([]);
+    });
+});
+
+describe('the hidden base fields of the house types in the assistant’s view (ADR-0121 Nachtrag 2026-11-28)', () => {
+    it.each([
+        'HeatingRoomOverviewCollectionWidget',
+        'HeatingFloorCollectionWidget',
+        'HeatingServiceMessagesCollectionWidget',
+    ] as const)('%s: names only the counter, a label that fits every Bedeutung of every subset', name => {
+        const subset = name === 'HeatingServiceMessagesCollectionWidget' ? DEVICE : ROOM_THERMOSTAT;
+        const labels = describedFields(infos.get(name)!, I18N_PREFIX)
+            .filter(field => (subset.meanings as readonly (string | undefined)[]).includes(field.name))
+            .map(field => field.label ?? '');
+        const quoted = new Set(labels.flatMap(label => [...label.matchAll(/"([^"]*)"/g)].map(match => match[1])));
+
+        expect(labels).toHaveLength(subset.meanings.length);
+        expect([...quoted]).toEqual(['eintragAnzahl']);
     });
 });
 
