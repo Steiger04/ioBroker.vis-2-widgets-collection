@@ -9,7 +9,7 @@ require('dotenv').config({ quiet: true });
  * Synchronizes and translates i18n keys across all language files.
  * - Detects missing keys in non-reference languages
  * - Adds missing keys with placeholder values
- * - Auto-translates via z.ai API (per-language mode)
+ * - Auto-translates via the Anthropic API (Claude, per language in chunks)
  * - Reports sync status and statistics
  *
  * Usage:
@@ -17,8 +17,8 @@ require('dotenv').config({ quiet: true });
  *
  * Options:
  *   --todos              Add missing keys with [TODO] placeholder prefix
- *   --fix                Auto-translate ALL [TODO] entries via z.ai (per-language)
- *   --model <model>      LLM model for translation (default: glm-5.3)
+ *   --fix                Auto-translate ALL [TODO] entries via Claude (per language)
+ *   --model <model>      Claude model for translation (default: claude-sonnet-5-5)
  *   --sync               Reconcile keys, then translate all TODO entries
  *   --dry-run            Show what would happen without making changes
  *   --verbose            Show detailed logs during execution
@@ -26,13 +26,14 @@ require('dotenv').config({ quiet: true });
  *   --help               Show this help message
  *
  * Environment Variables:
- *   ZAI_API_KEY          z.ai API key for translation (required for --fix)
+ *   ANTHROPIC_API_KEY    Anthropic API key for translation (required for --fix/--sync)
  *
  * @module scripts/i18n-sync
  */
 
 const fs = require('fs');
 const path = require('path');
+const Anthropic = require('@anthropic-ai/sdk').default;
 
 // Configuration
 const I18N_DIR = path.join(__dirname, '..', 'src-widgets', 'src', 'i18n');
@@ -40,22 +41,33 @@ const REFERENCE_LANG = 'en';
 const PLACEHOLDER_PREFIX = '[TODO] ';
 
 // ============================================
-// Constants
+// Anthropic API Configuration
 // ============================================
-const API_TIMEOUT_MS = 600_000;
-const VALID_MODELS = ['glm-5.3', 'glm-5.2', 'glm-4.7-flash', 'glm-4.7-flashx', 'glm-4.6', 'glm-4.5'];
-const MAX_RETRIES = 3;
-const RETRY_DELAY_MS = 1000;
-const PROGRESS_FEEDBACK_INTERVAL_MS = 30000; // Show progress every 30 seconds
 
-// ============================================
-// Z.AI API Configuration
-// ============================================
-const ZAI_CONFIG = {
-    apiKey: process.env.ZAI_API_KEY || '',
-    baseUrl: 'https://api.z.ai/api/coding/paas/v4',
-    model: 'glm-5.3',
+/**
+ * Translation models with their prices in USD per million tokens (for the cost
+ * estimate after a run). Haiku 5.5 is listed at its price for prompts up to 100K tokens.
+ */
+const MODEL_PRICES = {
+    'claude-sonnet-5-5': { input: 2, output: 10 },
+    'claude-opus-5-5': { input: 4, output: 20 },
+    'claude-haiku-5-5': { input: 0.1, output: 0.5 },
 };
+const VALID_MODELS = Object.keys(MODEL_PRICES);
+const DEFAULT_MODEL = 'claude-sonnet-5-5';
+// Translation needs no deep reasoning; low effort keeps thinking tokens small
+const EFFORT = 'low';
+// Models that support the server-side fallback when a request is declined (Haiku 5.5 has none)
+const FALLBACK_MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5'];
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
+const CHUNK_SIZE = 80; // texts per request
+const GLOSSARY_SIZE = 60; // existing translations sent along as terminology reference
+// Longer texts (guides, help paragraphs) share many words by chance and cost many tokens
+const GLOSSARY_MAX_TEXT_LENGTH = 200;
+const MAX_TOKENS = 16000;
+const API_TIMEOUT_MS = 300_000;
+const API_MAX_RETRIES = 3; // the SDK retries 408/409/429/5xx and connection errors
 // ============================================
 
 // All supported languages
@@ -149,7 +161,7 @@ function parseArgs() {
     const args = process.argv.slice(2);
 
     // Extract --model parameter
-    let model = ZAI_CONFIG.model; // Default from config
+    let model = DEFAULT_MODEL;
     const modelIndex = args.indexOf('--model');
     if (modelIndex !== -1 && args[modelIndex + 1]) {
         model = args[modelIndex + 1];
@@ -198,54 +210,52 @@ Usage:
 
 Options:
   --todos              Add missing keys with [TODO] placeholder prefix
-  --fix                Auto-translate ALL [TODO] entries via z.ai (per-language)
+  --fix                Auto-translate ALL [TODO] entries via Claude (per language)
   --dedupe             Remove duplicate keys from all language files
-    --model <model>      LLM model for translation (default: glm-5.3)
-    --sync               Reconcile language keys, then translate all TODO entries
+  --model <model>      Claude model for translation (default: ${DEFAULT_MODEL})
+  --sync               Reconcile language keys, then translate all TODO entries
   --dry-run            Show what would happen without making changes
   --verbose            Show detailed logs during execution
   --report             Show detailed report of all keys
   --help               Show this help message
 
-Available Models:
-    glm-5.3             Best quality (default)
-    glm-5.2             Previous generation
-  glm-4.7-flash       Free tier (1 concurrent request)
-  glm-4.7-flashx      Fast + cheap ($0.07/$0.40)
-  glm-4.6             Balanced performance
-  glm-4.5             Standard
+Available Models (USD per million input/output tokens):
+  claude-sonnet-5-5    Default - very good quality ($2/$10)
+  claude-opus-5-5      Highest quality ($4/$20)
+  claude-haiku-5-5     Cheapest ($0.10/$0.50)
 
 Environment Variables:
-  ZAI_API_KEY         Your z.ai API key (required for --fix)
+  ANTHROPIC_API_KEY    Your Anthropic API key (required for --fix and --sync)
 
 Examples:
   node scripts/i18n-sync.js                                # Check for sync issues
   node scripts/i18n-sync.js --todos                        # Mark missing keys
   node scripts/i18n-sync.js --todos --dry-run              # Preview TODO additions
-    node scripts/i18n-sync.js --fix                          # Auto-translate (glm-5.3)
-  ZAI_API_KEY=xxx node scripts/i18n-sync.js --fix          # With API key
-  node scripts/i18n-sync.js --fix --model glm-4.7-flash    # Translate with free model
+  node scripts/i18n-sync.js --fix                          # Auto-translate (${DEFAULT_MODEL})
+  node scripts/i18n-sync.js --fix --model claude-opus-5-5  # Translate with Opus
   node scripts/i18n-sync.js --fix --dry-run                # Preview translations
   node scripts/i18n-sync.js --fix --verbose                # Translate with details
-    node scripts/i18n-sync.js --sync                         # Fully synchronize and translate
-    node scripts/i18n-sync.js --sync --dry-run               # Preview a full synchronization
+  node scripts/i18n-sync.js --sync                         # Fully synchronize and translate
+  node scripts/i18n-sync.js --sync --dry-run               # Preview a full synchronization
   node scripts/i18n-sync.js --report                       # Show detailed report
   node scripts/i18n-sync.js --dedupe                       # Remove duplicate keys
   node scripts/i18n-sync.js --dedupe --dry-run             # Preview duplicate removal
   node scripts/i18n-sync.js --dedupe --verbose             # Show all duplicates
 
 Configuration:
-  Set your z.ai API key via environment variable:
+  Put the key into the .env file in the repository root (loaded via dotenv):
+    ANTHROPIC_API_KEY=your-api-key-here
 
-  Windows (PowerShell):
-    $env:ZAI_API_KEY = "your-api-key-here"
+  or export it in the shell:
+    export ANTHROPIC_API_KEY="your-api-key-here"
 
-  Linux/macOS:
-    export ZAI_API_KEY="your-api-key-here"
-
-Per-Language Mode:
-  --fix uses ONE API call per language for reliable translations.
-  This avoids token limits and provides better error isolation.
+Translation Mode:
+  --fix translates each language in chunks of ${CHUNK_SIZE} texts. Every request
+  carries up to ${GLOSSARY_SIZE} existing short translations that share terms or the
+  widget family with the chunk, as terminology reference, and returns
+  schema-checked JSON (one field per text). Translations
+  that drop or add a placeholder (%s, %d, {name}) are rejected and stay [TODO].
+  After the run the token usage and an approximate cost are printed.
 
 Dry-Run Mode:
   Combine --dry-run with --todos, --fix or --dedupe to preview changes
@@ -571,308 +581,286 @@ function printDedupeReport(results, dryRun = false) {
     return totalDuplicates;
 }
 
+const SYSTEM_PROMPT = `You translate the user interface of the ioBroker vis-2 widget collection: widgets for a smart-home visualization editor (charts, gauges, sliders, switches, heating controls, dialogs, a theme editor).
+
+Rules:
+- Translate naturally and concisely for a software UI. Keep the form of the English text: labels stay short labels, sentences stay sentences.
+- Keep placeholders exactly as they are: %s, %d, {name}, {{name}}.
+- Keep markup, line breaks, punctuation and leading/trailing spaces.
+- Leave product names, technical identifiers and code untranslated (ioBroker, vis-2, ECharts, MUI, OID, JSON, CSS, HTML, units such as px or °C).
+- Reuse the terminology of the existing translations you are given, so the same English term is always translated the same way.
+- Follow the target language's conventions for capitalization and quotation marks.`;
+
 /**
- * Sleep helper for retry delays
- * @param {number} ms - Milliseconds to wait
- * @returns {Promise<void>}
+ * Placeholder signature of a text, matching the parity check in
+ * src-widgets/src/i18n/placeholders.test.ts.
+ * @param {string} text
+ * @returns {string}
  */
-function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+function placeholderSignature(text) {
+    return (text.match(/%[sd]|\{[a-zA-Z]+\}/g) ?? []).sort().join(' ');
 }
 
 /**
- * Robust JSON parsing for API responses
- * Handles: pure JSON, markdown code blocks, additional explanations
- * @param {string} content
- * @returns {Object}
- * @throws {Error} If content cannot be parsed as JSON
+ * Number of leading `_`-separated segments two keys share (echarts_axis_min / echarts_axis_max → 2)
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
  */
-function parseJsonRobustly(content) {
-    // Versuch 1: Direktes JSON
-    try {
-        return JSON.parse(content);
-    } catch (e) {
-        // Weiter zu Versuch 2
+function sharedKeySegments(a, b) {
+    const left = a.split('_');
+    const right = b.split('_');
+    let count = 0;
+    while (count < left.length && count < right.length && left[count] === right[count]) {
+        count++;
     }
-
-    // Versuch 2: JSON aus Markdown-Code-Block extrahieren
-    const codeBlockMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
-    if (codeBlockMatch) {
-        try {
-            return JSON.parse(codeBlockMatch[1].trim());
-        } catch (e) {
-            // Weiter zu Versuch 3
-        }
-    }
-
-    // Versuch 3: Erstes JSON-Objekt im Text finden
-    const jsonObjectMatch = content.match(/\{[\s\S]*\}/);
-    if (jsonObjectMatch) {
-        try {
-            return JSON.parse(jsonObjectMatch[0]);
-        } catch (e) {
-            // Weiter zu Fehler
-        }
-    }
-
-    throw new Error(`Failed to parse API response as JSON. Response preview: ${content.substring(0, 200)}...`);
+    return count;
 }
 
 /**
- * Translate texts for a single language with retry logic and progress feedback
- * @param {string} lang - Target language code
- * @param {string[]} texts - Array of texts to translate
- * @param {string} model - LLM model
- * @param {boolean} verbose - Verbose logging
- * @returns {Promise<string[]>} - Array of translated texts
+ * Distinctive words of an English text (lowercase, at least 5 letters; hyphenated terms stay whole)
+ * @param {string} text
+ * @returns {Set<string>}
  */
-async function translateSingleLanguage(lang, texts, model, verbose = verboseMode) {
+function termsOf(text) {
+    return new Set((text.toLowerCase().match(/[a-z][a-z-]{3,}[a-z]/g) ?? []).filter(word => word.length >= 5));
+}
+
+/**
+ * Existing translations closest to a chunk, sent along so the model reuses the
+ * established terminology. Ranked by shared English terms (a term counts double),
+ * then by shared key segments (same widget family).
+ * @param {string} lang
+ * @param {TodoEntry[]} chunk
+ * @param {Object<string, LanguageData>} languages
+ * @returns {Array<{en: string, translation: string}>}
+ */
+function buildGlossary(lang, chunk, languages) {
+    const target = languages[lang]?.data ?? {};
+    const reference = languages[REFERENCE_LANG]?.data ?? {};
+    const chunkKeys = new Set(chunk.map(entry => entry.key));
+    const chunkTerms = new Set(chunk.flatMap(entry => [...termsOf(entry.originalText)]));
+    const candidates = [];
+
+    for (const [key, translation] of Object.entries(target)) {
+        if (chunkKeys.has(key) || typeof translation !== 'string' || translation.startsWith(PLACEHOLDER_PREFIX)) {
+            continue;
+        }
+        const english = reference[key];
+        if (typeof english !== 'string' || !english || english.length > GLOSSARY_MAX_TEXT_LENGTH) {
+            continue;
+        }
+        let keySegments = 0;
+        for (const entry of chunk) {
+            keySegments = Math.max(keySegments, sharedKeySegments(key, entry.key));
+        }
+        const sharedTerms = [...termsOf(english)].filter(term => chunkTerms.has(term)).length;
+        const score = sharedTerms * 2 + keySegments;
+        if (score > 0) {
+            candidates.push({ key, score, en: english, translation });
+        }
+    }
+
+    candidates.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+    return candidates.slice(0, GLOSSARY_SIZE).map(({ en, translation }) => ({ en, translation }));
+}
+
+/**
+ * Create the Anthropic client; fails early with a clear message when no key is configured.
+ * @returns {Anthropic}
+ */
+function createClient() {
+    if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+        throw new Error(
+            'Anthropic API key not configured. Set ANTHROPIC_API_KEY in the .env file (repository root) or the environment.',
+        );
+    }
+    return new Anthropic({ timeout: API_TIMEOUT_MS, maxRetries: API_MAX_RETRIES });
+}
+
+/**
+ * Human-readable description of an API or network error
+ * @param {unknown} error
+ * @returns {string}
+ */
+function describeError(error) {
+    if (error instanceof Anthropic.AuthenticationError) {
+        return 'authentication failed - check ANTHROPIC_API_KEY';
+    }
+    if (error instanceof Anthropic.PermissionDeniedError) {
+        return 'permission denied - the API key has no access to this model';
+    }
+    if (error instanceof Anthropic.RateLimitError) {
+        return 'rate limit reached (after SDK retries) - try again later';
+    }
+    if (error instanceof Anthropic.APIError) {
+        return `API error ${error.status ?? ''}: ${error.message}`.trim();
+    }
+    return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Translate one chunk of texts with a single request. The response is constrained to a
+ * JSON object with one string field per text; a chunk that hits max_tokens is split in half.
+ * @param {Anthropic} client
+ * @param {string} lang
+ * @param {TodoEntry[]} chunk
+ * @param {string} model
+ * @param {Object<string, LanguageData>} languages
+ * @param {{input: number, output: number, requests: number}} usage - accumulated in place
+ * @returns {Promise<Array<string|undefined>>} - translations in chunk order
+ */
+async function translateChunk(client, lang, chunk, model, languages, usage) {
     const langName = LANG_NAMES[lang] || lang;
+    const ids = chunk.map((_, index) => String(index));
+    const texts = Object.fromEntries(
+        chunk.map((entry, index) => [ids[index], { key: entry.key, text: entry.originalText }]),
+    );
+    const glossary = buildGlossary(lang, chunk, languages);
 
-    const prompt = `You are a professional UI/software translator.
+    const glossarySection = glossary.length
+        ? `Existing ${langName} translations from the same widget family - reuse their terminology:\n${JSON.stringify(glossary)}\n\n`
+        : '';
+    const prompt = `Translate the English UI texts below into ${langName} (${lang}).
+Each entry has an id, its i18n key (context only, do not translate it) and the English text. Return one translation per id.
 
-TASK: Translate the following ${texts.length} English texts to ${langName} (${lang}).
-
-INPUT: A JSON array of English strings.
-OUTPUT: A JSON array of translated strings in the SAME ORDER.
-
-CRITICAL RULES:
-1. Return ONLY a valid JSON array - no markdown, no code blocks, no explanations
-2. Output array MUST have EXACTLY ${texts.length} elements
-3. Maintain exact same order as input
-4. Preserve placeholders exactly: {0}, {count}, %s, {{variable}}, %d
-5. Keep technical terms, brand names, and proper nouns untranslated
-6. Translate naturally for UI/software context (concise, user-friendly)
-
-Input JSON array:
+${glossarySection}Texts to translate:
 ${JSON.stringify(texts)}`;
 
-    let lastError = null;
-
-    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-        if (verbose && attempt > 1) {
-            console.log(`    🔄 Retry attempt ${attempt}/${MAX_RETRIES} for ${lang}...`);
-        }
-
-        // Progress feedback during long waits
-        const startTime = Date.now();
-        let progressIntervalId = null;
-
-        const startProgressFeedback = () => {
-            progressIntervalId = setInterval(() => {
-                const elapsed = Math.round((Date.now() - startTime) / 1000);
-                console.log(`    ⏳ Still waiting for API response (${elapsed}s elapsed)...`);
-            }, PROGRESS_FEEDBACK_INTERVAL_MS);
-        };
-
-        const stopProgressFeedback = () => {
-            if (progressIntervalId) {
-                clearInterval(progressIntervalId);
-                progressIntervalId = null;
-            }
-        };
-
-        // Timeout with AbortController
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
-
-        let response;
-        try {
-            if (verbose) {
-                console.log(`    📤 Sending translation request to API...`);
-            }
-            startProgressFeedback();
-
-            response = await fetch(`${ZAI_CONFIG.baseUrl}/chat/completions`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${ZAI_CONFIG.apiKey}`,
+    const params = {
+        model,
+        max_tokens: MAX_TOKENS,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: prompt }],
+        output_config: {
+            effort: EFFORT,
+            format: {
+                type: 'json_schema',
+                schema: {
+                    type: 'object',
+                    properties: Object.fromEntries(ids.map(id => [id, { type: 'string' }])),
+                    required: ids,
+                    additionalProperties: false,
                 },
-                body: JSON.stringify({
-                    model: model,
-                    messages: [
-                        {
-                            role: 'system',
-                            content:
-                                'You are a professional translator. Always respond with valid JSON only. No markdown code blocks, no explanations. Your response must be a complete, valid JSON array.',
-                        },
-                        { role: 'user', content: prompt },
-                    ],
-                    temperature: 0.3,
-                    stream: false,
-                }),
-                signal: controller.signal,
-            });
-        } catch (error) {
-            stopProgressFeedback();
-            clearTimeout(timeoutId);
-
-            if (error.name === 'AbortError') {
-                lastError = new Error(`API request timed out after ${API_TIMEOUT_MS / 1000} seconds`);
-            } else {
-                lastError = error;
-            }
-
-            // Check if we should retry
-            if (attempt < MAX_RETRIES && isRetryableError(error)) {
-                const delay = RETRY_DELAY_MS * Math.pow(2, attempt - 1); // Exponential backoff
-                if (verbose) {
-                    console.log(`    ⚠️ Request failed, retrying in ${delay / 1000}s...`);
-                }
-                await sleep(delay);
-                continue;
-            }
-            throw lastError;
-        }
-
-        stopProgressFeedback();
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            lastError = new Error(`Z.AI API error: ${response.status} - ${errorText}`);
-
-            // Retry on server errors (5xx) or rate limiting (429)
-            if (attempt < MAX_RETRIES && (response.status >= 500 || response.status === 429)) {
-                const delay = RETRY_DELAY_MS * Math.pow(2, attempt - 1);
-                if (verbose) {
-                    console.log(`    ⚠️ API error ${response.status}, retrying in ${delay / 1000}s...`);
-                }
-                await sleep(delay);
-                continue;
-            }
-            throw lastError;
-        }
-
-        const data = await response.json();
-        const content = data.choices[0]?.message?.content?.trim();
-
-        if (!content) {
-            lastError = new Error('Empty response from API - no content received');
-
-            if (attempt < MAX_RETRIES) {
-                const delay = RETRY_DELAY_MS * Math.pow(2, attempt - 1);
-                if (verbose) {
-                    console.log(`    ⚠️ Empty response, retrying in ${delay / 1000}s...`);
-                }
-                await sleep(delay);
-                continue;
-            }
-            throw lastError;
-        }
-
-        if (verbose) {
-            console.log(`    📥 Response received (${data.usage?.total_tokens || 'N/A'} tokens)`);
-        }
-
-        // Parse JSON response
-        let parsed;
-        try {
-            parsed = parseJsonRobustly(content);
-        } catch (parseError) {
-            lastError = new Error(`Failed to parse API response: ${parseError.message}`);
-
-            if (attempt < MAX_RETRIES) {
-                const delay = RETRY_DELAY_MS * Math.pow(2, attempt - 1);
-                if (verbose) {
-                    console.log(`    ⚠️ Parse error, retrying in ${delay / 1000}s...`);
-                }
-                await sleep(delay);
-                continue;
-            }
-            throw lastError;
-        }
-
-        // Validate it's an array with correct length
-        if (!Array.isArray(parsed)) {
-            throw new Error(`Expected JSON array, got ${typeof parsed}`);
-        }
-        if (parsed.length !== texts.length) {
-            throw new Error(`Array length mismatch: expected ${texts.length}, got ${parsed.length}`);
-        }
-
-        return parsed;
+            },
+        },
+    };
+    if (FALLBACK_MODELS.includes(model)) {
+        // A declined request is re-run server-side on a fallback model chosen by refusal category
+        params.betas = [FALLBACK_BETA];
+        params.fallbacks = 'default';
     }
 
-    throw lastError || new Error('Translation failed after all retries');
+    const response = await client.beta.messages.create(params);
+    usage.requests++;
+    usage.input += response.usage?.input_tokens ?? 0;
+    usage.output += response.usage?.output_tokens ?? 0;
+
+    if (response.stop_reason === 'max_tokens') {
+        if (chunk.length === 1) {
+            throw new Error(`text of ${chunk[0].key} exceeds ${MAX_TOKENS} output tokens`);
+        }
+        const middle = Math.ceil(chunk.length / 2);
+        const first = await translateChunk(client, lang, chunk.slice(0, middle), model, languages, usage);
+        const second = await translateChunk(client, lang, chunk.slice(middle), model, languages, usage);
+        return [...first, ...second];
+    }
+    if (response.stop_reason === 'refusal') {
+        throw new Error(`request declined (${response.stop_details?.category ?? 'no category'})`);
+    }
+
+    const content = response.content
+        .filter(block => block.type === 'text')
+        .map(block => block.text)
+        .join('');
+    const parsed = JSON.parse(content);
+    return ids.map(id => parsed[id]);
 }
 
 /**
- * Check if an error is retryable (network issues, timeouts)
- * @param {Error} error
- * @returns {boolean}
- */
-function isRetryableError(error) {
-    // Network errors, abort errors (timeouts), and fetch failures are retryable
-    if (!error) return false;
-    const retryableCodes = ['ECONNRESET', 'ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN'];
-    return (
-        error.name === 'AbortError' ||
-        error.code === 'UND_ERR_CONNECT_TIMEOUT' ||
-        retryableCodes.includes(error.code) ||
-        (error.message &&
-            (error.message.includes('network') ||
-                error.message.includes('ECONNRESET') ||
-                error.message.includes('timeout')))
-    );
-}
-
-/**
- * Per-Language Batch translation: One API call per language
+ * Translate all TODO entries per language, in chunks of CHUNK_SIZE texts
  * @param {Object<string, TodoEntry[]>} todoByLang
  * @param {string} model
+ * @param {Object<string, LanguageData>} languages - source of the terminology reference
  * @param {boolean} verbose
- * @returns {Promise<Object>}
+ * @returns {Promise<Object<string, Array<string|undefined>>>} - per language, translations in entry order (undefined = failed)
  */
-async function perLanguageTranslate(todoByLang, model, verbose = verboseMode) {
+async function perLanguageTranslate(todoByLang, model, languages, verbose = verboseMode) {
     if (Object.keys(todoByLang).length === 0) {
         return {};
     }
 
-    // Prüfe API-Key
-    if (!ZAI_CONFIG.apiKey) {
-        throw new Error('Z.AI API key not configured. Please set ZAI_API_KEY environment variable.');
-    }
-
-    const languages = Object.keys(todoByLang);
+    const client = createClient();
+    const langCodes = Object.keys(todoByLang);
     const totalTexts = Object.values(todoByLang).flat().length;
+    const usage = { input: 0, output: 0, requests: 0 };
 
-    console.log(`\n🚀 Starting per-language translation...`);
-    console.log(`   Model: ${model}`);
-    console.log(`   Languages: ${languages.length}`);
+    console.log(`\n🚀 Starting translation with Claude...`);
+    console.log(`   Model: ${model} (effort: ${EFFORT})`);
+    console.log(`   Languages: ${langCodes.length}`);
     console.log(`   Total texts: ${totalTexts}`);
-    console.log(`   API calls: ${languages.length}\n`);
+    console.log(`   Chunk size: ${CHUNK_SIZE}\n`);
 
     const translations = {};
     let successCount = 0;
     let errorCount = 0;
 
-    for (let i = 0; i < languages.length; i++) {
-        const lang = languages[i];
+    for (let i = 0; i < langCodes.length; i++) {
+        const lang = langCodes[i];
         const langName = LANG_NAMES[lang] || lang;
         const entries = todoByLang[lang];
-        const texts = entries.map(e => e.originalText);
+        const result = new Array(entries.length);
 
-        console.log(`  [${i + 1}/${languages.length}] Translating ${lang} (${langName}): ${texts.length} texts...`);
+        console.log(`  [${i + 1}/${langCodes.length}] Translating ${lang} (${langName}): ${entries.length} texts...`);
 
-        try {
-            const translatedTexts = await translateSingleLanguage(lang, texts, model, verbose);
-            translations[lang] = translatedTexts;
-            successCount += texts.length;
-            console.log(`    ✓ ${lang} completed successfully`);
-        } catch (error) {
-            console.error(`    ✗ ${lang} failed: ${error.message}`);
-            translations[lang] = null; // Mark as failed
-            errorCount += texts.length;
+        for (let offset = 0; offset < entries.length; offset += CHUNK_SIZE) {
+            const chunk = entries.slice(offset, offset + CHUNK_SIZE);
+            const label = `${offset + 1}-${offset + chunk.length}`;
+            if (verbose) {
+                console.log(`    📤 Requesting texts ${label}...`);
+            }
+
+            let translated;
+            try {
+                translated = await translateChunk(client, lang, chunk, model, languages, usage);
+            } catch (error) {
+                if (error instanceof Anthropic.AuthenticationError) {
+                    // No later request can succeed either
+                    throw new Error(describeError(error));
+                }
+                console.error(`    ✗ ${lang} texts ${label} failed: ${describeError(error)}`);
+                continue;
+            }
+
+            chunk.forEach((entry, index) => {
+                const text = translated[index];
+                if (typeof text !== 'string' || !text.trim()) {
+                    console.error(`    ✗ ${lang}.${entry.key}: empty translation`);
+                } else if (placeholderSignature(text) !== placeholderSignature(entry.originalText)) {
+                    console.error(`    ✗ ${lang}.${entry.key}: placeholders changed ("${text}") - kept as TODO`);
+                } else {
+                    result[offset + index] = text;
+                }
+            });
         }
+
+        const translatedInLang = result.filter(text => text !== undefined).length;
+        successCount += translatedInLang;
+        errorCount += entries.length - translatedInLang;
+        translations[lang] = result;
+        console.log(`    ✓ ${lang}: ${translatedInLang}/${entries.length} translated`);
     }
 
     console.log(`\n  📊 Translation Progress: ${successCount}/${totalTexts} texts`);
-
     if (errorCount > 0) {
-        console.log(`  ⚠️  ${errorCount} texts failed to translate`);
+        console.log(`  ⚠️  ${errorCount} texts failed to translate (they stay [TODO])`);
     }
+
+    const price = MODEL_PRICES[model];
+    const cost = (usage.input * price.input + usage.output * price.output) / 1_000_000;
+    console.log(
+        `  💰 Usage: ${usage.requests} requests, ${usage.input} input / ${usage.output} output tokens ≈ $${cost.toFixed(3)} (estimate at ${model} prices)`,
+    );
 
     return translations;
 }
@@ -1009,15 +997,19 @@ async function fixWithTranslation(languages, model, dryRun = false, verbose = fa
         console.log(`     Total languages: ${langCount}`);
         console.log(`     Total entries: ${totalCount}`);
         console.log(`     Model: ${model}`);
-        console.log(`     API calls: ${langCount} (per-language mode)`);
+        const requestCount = Object.values(todoByLang).reduce(
+            (sum, entries) => sum + Math.ceil(entries.length / CHUNK_SIZE),
+            0,
+        );
+        console.log(`     API requests: ${requestCount} (chunks of up to ${CHUNK_SIZE} texts per language)`);
 
         return { translatedCount: 0, errorCount: 0, plannedCount: totalCount, dryRun: true };
     }
 
-    // Step 2: Per-Language-Übersetzung (1 API-Call pro Sprache)
+    // Step 2: translate per language in chunks
     let translations = {};
     try {
-        translations = await perLanguageTranslate(todoByLang, model, verbose);
+        translations = await perLanguageTranslate(todoByLang, model, languages, verbose);
         console.log('✓ All translations received!\n');
     } catch (error) {
         console.error(`\n✗ Translation failed: ${error.message}`);
@@ -1231,7 +1223,7 @@ async function main() {
         console.log(`  ${args.dryRun ? 'Would add' : 'Added'} ${reconciliation.added} missing keys`);
         console.log(`  ${args.dryRun ? 'Would remove' : 'Removed'} ${reconciliation.removed} extra keys\n`);
 
-        console.log('🔄 Auto-translating [TODO] entries via z.ai (per-language mode)...\n');
+        console.log('🔄 Auto-translating [TODO] entries via Claude...\n');
         console.log(`   Model: ${args.model}`);
 
         const result = await fixWithTranslation(languages, args.model, args.dryRun, args.verbose);
@@ -1262,7 +1254,7 @@ async function main() {
         if (args.dryRun) {
             console.log('🔍 DRY-RUN MODE - No changes will be made\n');
         }
-        console.log('🔄 Auto-translating [TODO] entries via z.ai (per-language mode)...\n');
+        console.log('🔄 Auto-translating [TODO] entries via Claude...\n');
         console.log(`   Model: ${args.model}`);
 
         const result = await fixWithTranslation(languages, args.model, args.dryRun, args.verbose);
