@@ -107,7 +107,7 @@ function ValveList({
         addedEntry: zone === undefined ? undefined : m => ({ [valveKeys(m).zone]: zone }),
         focusList: unassigned
             ? onEmptied
-            : () => listRef.current?.querySelector<HTMLElement>(`button[aria-label="${addLabel}"]`)?.focus(),
+            : () => listRef.current?.querySelector<HTMLElement>('[data-valve-add] button')?.focus(),
     });
     const Editor = vis2EditorOf(props);
     const removeLabel = translate('heating_ventil_entfernen');
@@ -187,13 +187,20 @@ function ValveList({
                     </EditButton>
                 </Box>
             ))}
-            <EditButton
-                operation={operation}
-                edit={{ kind: 'add' }}
-                label={addLabel}
+            {/* Marks the add for the focus: its text may hold any character, a selector on it would not. */}
+            <Box
+                component="span"
+                data-valve-add
+                sx={{ display: 'contents' }}
             >
-                <AddIcon />
-            </EditButton>
+                <EditButton
+                    operation={operation}
+                    edit={{ kind: 'add' }}
+                    label={addLabel}
+                >
+                    <AddIcon />
+                </EditButton>
+            </Box>
             {operation.differs && <InfoBox text={translate('heating_ventile_verschieden')} />}
         </Box>
     );
