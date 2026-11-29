@@ -1304,7 +1304,6 @@
     "theme_studio_hint_success": "图表调色板“主题（自动）”的系列颜色 4 以及控件的状态指示器。",
     "theme_studio_hint_text_primary": "所有文本颜色的默认值。在设置之前跟随主颜色。",
     "theme_studio_hint_text_secondary": "次要文本，如单位、说明文字和提示。",
-    "theme_studio_hint_warning": "图表调色板“主题（自动）”的系列颜色 3 以及控件的状态指示器。在供暖小部件中：加热（温暖），而非警告。",
     "theme_studio_text_follows_primary": "跟随主颜色",
     "theme_studio_secondary_derived": "派生自主项",
     "theme_studio_presets_active": "%s · 使用中",
@@ -1315,7 +1314,7 @@
     "theme_studio_help_weights": "设置部件在 Light、Regular、Medium 和 Bold 角色下使用的字体粗细。",
     "theme_studio_help_css_vars": "将每个主题值公开为 CSS 变量（默认前缀 --vis2c，例如 --vis2c-palette-primary-main）— 用于在 vis-2 中编写您自己的 CSS。若无自定义 CSS 则无需此功能。",
     "theme_config_wizard": "Theme Studio",
-    "theme_config_wizard_ai_guide": "A one-time order that changes the theme of the whole widget collection; it is not a widget that stays on the page. Set only the fields that should change; whatever you leave out keeps its current value. The current theme is the JSON text of the state vis-2-widgets-collection.0.theme: read it before you place an order, so that you can tell the user what the theme was. \"reset\": true starts from the default look. \"preset\" replaces only the colours with those of a preset of the Theme Studio; the user may name a preset in their own language, pick the listed value by its meaning. All other fields are applied after reset and preset, so a single colour lies on top of a preset. Colours: hex like #1976d2, rgb() or hsl(); no colour names. In the heating widgets, \"error\" colours faults and notices, \"warning\" heating (warmth, not a warning) and \"info\" cool, such as an open window. \"fontFamily\": one of the listed names. \"fontSize\": 8 to 24, \"cornerRadius\": 0 to 96, \"spacing\": 0 to 16 (px). The frame of all widgets that have no value of their own for it: \"noHeader\", \"noHeaderIcon\", \"noFooter\", \"noCard\", \"outlined\" and \"outlinedFrame\" are true or false and mean what their name says (\"noCard\": true shows the widgets without card), \"basePadding\": 0 to 10 (spacing units) and \"baseElevation\": whole number 0 to 24 (shadow); a reset clears them, a preset leaves them. A value that cannot be used is skipped, the rest still applies. Add the order to the page the user is looking at. It takes effect at once, in every project of the installation, and then removes itself from the page, so do not read, update or delete it afterwards. It needs no position, size or other data.",
+    "theme_config_wizard_ai_guide": "A one-time order that changes the theme of the whole widget collection; it is not a widget that stays on the page. Set only the fields that should change; whatever you leave out keeps its current value. The current theme is the JSON text of the state vis-2-widgets-collection.0.theme: read it before you place an order, so that you can tell the user what the theme was. \"reset\": true starts from the default look. \"preset\" replaces only the colours with those of a preset of the Theme Studio; the user may name a preset in their own language, pick the listed value by its meaning. All other fields are applied after reset and preset, so a single colour lies on top of a preset. Colours: hex like #1976d2, rgb() or hsl(); no colour names. In the heating widgets, \"error\" colours faults and notices and \"info\" cool, such as an open window; \"warning\" does not colour them. \"fontFamily\": one of the listed names. \"fontSize\": 8 to 24, \"cornerRadius\": 0 to 96, \"spacing\": 0 to 16 (px). The frame of all widgets that have no value of their own for it: \"noHeader\", \"noHeaderIcon\", \"noFooter\", \"noCard\", \"outlined\" and \"outlinedFrame\" are true or false and mean what their name says (\"noCard\": true shows the widgets without card), \"basePadding\": 0 to 10 (spacing units) and \"baseElevation\": whole number 0 to 24 (shadow); a reset clears them, a preset leaves them. A value that cannot be used is skipped, the rest still applies. Add the order to the page the user is looking at. It takes effect at once, in every project of the installation, and then removes itself from the page, so do not read, update or delete it afterwards. It needs no position, size or other data.",
     "theme_config_wizard_help": "将整个 widget 集合的主题更改一次，然后移除自身。",
     "theme_config_wizard_not_confirmed": "主题更改未确认。请删除此小部件并重试。",
     "theme_studio_feintuning_hint": "内置字体仅附带真正的 400 和 700 字重——其他字重由浏览器合成，效果可能模糊。",
@@ -1585,5 +1584,6 @@
     "heating_kreise_liste": "回路 %s",
     "heating_ventil_mittel": "阀门平均",
     "heating_kachel_heizzone": "个供暖区域",
-    "heating_kachel_heizzonen": "个供暖区域"
+    "heating_kachel_heizzonen": "个供暖区域",
+    "theme_studio_hint_warning": "图表调色板“主题（自动）”的系列颜色 3 以及控件的状态指示器。"
 }
