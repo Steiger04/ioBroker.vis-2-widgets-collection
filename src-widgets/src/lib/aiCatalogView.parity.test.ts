@@ -38,8 +38,19 @@ import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { THERMOSTAT_START_SIZE, vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
 import { entryListDeclarationOf } from './heating/entryListShape';
-import { DEVICE, meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
-import { CIRCUIT_LIST, valveKeys } from './heating/valveListShape';
+import {
+    BOOST_HOLIDAY,
+    DEVICE,
+    HISTORY,
+    meaningKeys,
+    ROOM_THERMOSTAT,
+    VALVE_LIST,
+    VALVE_STATE,
+    type MeaningSubset,
+} from './heating/meaningCatalog';
+import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
+import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
+import { aiGuideExampleOf } from './testing/aiGuideExample';
 import {
     ROOM_OVERVIEW_START_SIZE,
     roomOverviewLeastBox,
@@ -871,32 +882,98 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
     });
 });
 
-/** The house types: list entries numbered after the room-thermostat subset (ADR-0121 Nachtrag 2026-11-28). */
-type HouseType = Extract<WidgetName, 'HeatingRoomOverviewCollectionWidget' | 'HeatingFloorCollectionWidget'>;
+/** The heating types (the second `common.visWidgets` entry). */
+type HeatingType = Extract<WidgetName, (typeof heatingWidgets)[number]>;
 
-/**
- * The keys a house type stores under number n, as its lists name them: entry n of the zones, and
- * valve n (Raumübersicht) or circuit n with its label (Fußbodenheizung).
- */
-const NUMBERED_KEYS: Readonly<Record<HouseType, (n: number) => readonly string[]>> = {
-    HeatingRoomOverviewCollectionWidget: n => [
-        ...entryListDeclarationOf(ROOM_THERMOSTAT).list.keysOf(n),
-        ...Object.values(valveKeys(n)),
-    ],
-    HeatingFloorCollectionWidget: n => [
-        ...entryListDeclarationOf(ROOM_THERMOSTAT).list.keysOf(n),
-        ...CIRCUIT_LIST.keysOf(n),
-    ],
+/** The keys of valve n where the valves belong to no list entry: its id, object and Ventilzustand. */
+const singleValveKeys = (n: number): string[] => [
+    valveKeys(n).field,
+    valveKeys(n).object,
+    ...VALVE_NUMBERED_LIST.optionalKeysOf!(n),
+];
+
+/** What the KI-Leitfaden of a heating type binds (ADR-0121 Nachtrag 2026-11-28, stage-3 ticket 19). */
+interface GuideScheme {
+    /** The subset whose Bedeutungen it names by their base field. */
+    readonly subset: MeaningSubset;
+    /**
+     * The keys it stores under number n, as its lists name them: entry n (house types), valve n
+     * with its Ventilzustand, and — Fußbodenheizung — circuit n with its label.
+     */
+    readonly numbered: (n: number) => readonly string[];
+    /** Whether its entries are numbered: a house type, counted by `eintragAnzahl`. */
+    readonly entries: boolean;
+    /** Whether it reads the Ventilzustand of its valves (the Verlauf draws only their level). */
+    readonly valveStates: boolean;
+}
+
+/** Each heating type's scheme. */
+const GUIDE_SCHEMES: Readonly<Record<HeatingType, GuideScheme>> = {
+    HeatingThermostatCollectionWidget: {
+        subset: ROOM_THERMOSTAT,
+        numbered: singleValveKeys,
+        entries: false,
+        valveStates: true,
+    },
+    HeatingRoomOverviewCollectionWidget: {
+        subset: ROOM_THERMOSTAT,
+        numbered: n => [
+            ...entryListDeclarationOf(ROOM_THERMOSTAT).list.keysOf(n),
+            ...VALVE_NUMBERED_LIST.keysOf(n),
+            ...VALVE_NUMBERED_LIST.optionalKeysOf!(n),
+        ],
+        entries: true,
+        valveStates: true,
+    },
+    HeatingFloorCollectionWidget: {
+        subset: ROOM_THERMOSTAT,
+        numbered: n => [
+            ...entryListDeclarationOf(ROOM_THERMOSTAT).list.keysOf(n),
+            ...CIRCUIT_LIST.keysOf(n),
+            ...CIRCUIT_LIST.optionalKeysOf!(n),
+        ],
+        entries: true,
+        valveStates: true,
+    },
+    HeatingBoostHolidayCollectionWidget: {
+        subset: BOOST_HOLIDAY,
+        numbered: singleValveKeys,
+        entries: false,
+        valveStates: true,
+    },
+    HeatingHistoryCollectionWidget: {
+        subset: HISTORY,
+        numbered: singleValveKeys,
+        entries: false,
+        valveStates: false,
+    },
+    HeatingDeviceStatusCollectionWidget: {
+        subset: DEVICE,
+        numbered: singleValveKeys,
+        entries: false,
+        valveStates: true,
+    },
+    HeatingServiceMessagesCollectionWidget: {
+        subset: DEVICE,
+        numbered: n => [
+            ...entryListDeclarationOf(DEVICE).list.keysOf(n),
+            ...VALVE_NUMBERED_LIST.keysOf(n),
+            ...VALVE_NUMBERED_LIST.optionalKeysOf!(n),
+        ],
+        entries: true,
+        valveStates: true,
+    },
 };
 
-describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
-    '%s: the numbering scheme in the assistant’s view (ADR-0121 Nachtrag 2026-11-28)',
+describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
+    '%s: its KI-Leitfaden against its fields and the numbering scheme (ADR-0121 Nachtrag 2026-11-28)',
     name => {
+        const scheme = GUIDE_SCHEMES[name];
         const described = (): DescribedField[] => describedFields(infos.get(name)!, I18N_PREFIX);
         const guide = (): string => guideFieldsOf(described())[0]?.label ?? '';
         /** What the assistant reads about the keys: the guide and the labels of the hidden base fields. */
         const texts = (): string[] => {
-            const bases = new Set<string>([...ROOM_THERMOSTAT.meanings, VALVE_LIST.field]);
+            const bases = new Set<string>([...scheme.subset.meanings, VALVE_LIST.field, VALVE_STATE.field]);
             return [
                 guide(),
                 ...described()
@@ -923,9 +1000,7 @@ describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
             }
             const numbered = /^([a-z][a-zA-Z]*?)(\d{1,2})(?:[A-Z][a-zA-Z]*)?$/.exec(word);
             return (
-                numbered !== null &&
-                declared.has(numbered[1]) &&
-                NUMBERED_KEYS[name](Number(numbered[2])).includes(word)
+                numbered !== null && declared.has(numbered[1]) && scheme.numbered(Number(numbered[2])).includes(word)
             );
         };
         /**
@@ -942,28 +1017,23 @@ describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
                 meaningKeys('soll').mapping.slice('soll'.length),
                 'states',
             ]);
+        const main = scheme.subset.main;
 
         it('names only keys it stores: declared, or numbered after a declared base', () => {
             const words = texts().flatMap(quotedOf);
             const values = proseValues();
 
             expect(words.filter(word => !isStoredKey(word) && !values.has(word))).toEqual([]);
-            expect(words).toEqual(expect.arrayContaining(['eintragAnzahl', 'soll1', 'ventilAnzahl', 'ventil1Zone']));
         });
 
-        it('names every Bedeutung of the subset by its base field', () => {
+        it('names every Bedeutung of its subset by its base field', () => {
             const words = new Set(quotedOf(guide()));
 
-            expect(ROOM_THERMOSTAT.meanings.filter(meaning => !words.has(meaning))).toEqual([]);
+            expect(scheme.subset.meanings.filter(meaning => !words.has(meaning))).toEqual([]);
         });
 
         it('names the set ID literally', () => {
             expect(guide()).toContain(`"${infos.get(name)!.visSet}"`);
-        });
-
-        it('stores the name and the second line of zone n under its number', () => {
-            expect(guide()).toContain('"bezeichnung1"');
-            expect(guide()).toContain('"unterzeile1"');
         });
 
         it('leaves the mappings to the Lese-Naht and the prefill to the editor', () => {
@@ -973,19 +1043,59 @@ describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(
             );
         });
 
-        it('names the operating-mode pair of a zone as recognition binds it', () => {
-            const entry = ROLE_TABLE.find(one => one.pair)!;
+        it('stores the valves as a numbered list, with their Ventilzustand where the type reads it', () => {
+            const words = quotedOf(guide());
 
-            expect(guide()).toContain(`take the state with the role "${entry.roles[0]}" as "${entry.meaning}"`);
-            expect(guide()).toContain(
-                `as "${entry.pair}" a further writable state of the same channel whose value list ("states") equals that of "${entry.meaning}", whatever its role`,
+            expect(words).toEqual(expect.arrayContaining(['ventil1', 'ventilAnzahl']));
+            if (scheme.valveStates) {
+                expect(words).toEqual(expect.arrayContaining(['ventilZustand1', 'ventilZustand2']));
+                expect(guide()).toContain('the base field "ventilZustand" stays empty');
+            } else {
+                expect(guide()).not.toContain('ventilZustand');
+            }
+        });
+
+        it.runIf(scheme.entries)(
+            'numbers its entries: counter, main Bedeutung, name and second line of entry n',
+            () => {
+                const words = quotedOf(guide());
+
+                expect(words).toEqual(
+                    expect.arrayContaining(['eintragAnzahl', `${main}1`, 'bezeichnung1', 'unterzeile1', 'ventil1Zone']),
+                );
+            },
+        );
+
+        it.runIf(scheme.subset.meanings.includes('betriebsartSetzen'))(
+            'names the operating-mode pair as recognition binds it',
+            () => {
+                const entry = ROLE_TABLE.find(one => one.pair)!;
+
+                expect(guide()).toContain(`take the state with the role "${entry.roles[0]}" as "${entry.meaning}"`);
+                expect(guide()).toContain(
+                    `as "${entry.pair}" a further writable state of the same channel whose value list ("states") equals that of "${entry.meaning}", whatever its role`,
+                );
+            },
+        );
+
+        it('keeps the Homematic-Zusatz off unless the user asks for it, the Suchbereich empty unless named', () => {
+            const declares = (field: string): boolean => described().some(one => one.name === field);
+            if (!declares(CENTRAL_SWITCH)) {
+                expect(guide()).not.toContain(CENTRAL_SWITCH);
+                return;
+            }
+            const example = aiGuideExampleOf(`${infos.get(name)!.visWidgetLabel}_ai_guide`, key => key);
+
+            expect(guide()).toContain(`"${CENTRAL_SWITCH}" stays unset unless the user asks for`);
+            expect(guide()).toContain(`set "${CENTRAL_SWITCH}" to true`);
+            expect(Object.keys(example)).not.toContain(CENTRAL_SWITCH);
+            expect(guide().includes(`"${SEARCH_RANGE}" stays empty unless the user names`)).toBe(
+                declares(SEARCH_RANGE),
             );
+            expect(Object.keys(example)).not.toContain(SEARCH_RANGE);
         });
     },
 );
-
-/** The heating types (the second `common.visWidgets` entry). */
-type HeatingType = Extract<WidgetName, (typeof heatingWidgets)[number]>;
 
 /** The start size of each heating type, as its start-size constant states it. */
 const START_SIZES: Readonly<Record<HeatingType, MeasuredBox>> = {
