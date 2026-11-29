@@ -15,9 +15,11 @@
  * set-point with their labels — and its ± in the family's Abblendung (`DIMMED_OPACITY`, ADR-0124
  * Nachtrag 2026-11-29); ± stays operable, the open symbol (navigation, not the zone) stays as it is.
  *
- * Colour (ADR-0124 Nachtrag 2026-11-28): ± in the Bedienakzent, name and values as Werttext,
- * labels, the bar's border and the open symbol in the Neutralstufe (quiet, as the tile's open
- * symbol). No Collection surface: its corners follow the rule of the pills.
+ * Colour (ADR-0124 Nachtrag 2026-11-28, Nachtrag 2026-11-29 design review): the bar stands as the
+ * Erhöhte Fläche of the first level, without a line; ± in the Bedienakzent without an edge
+ * (`StepButton`), name and values as Werttext stepped against the level, labels and the open symbol
+ * in the level's label (quiet, as the tile's open symbol), its hover laid over the bar's surface. No
+ * Collection surface: its corners follow the rule of the pills.
  */
 import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, IconButton, Typography, useTheme } from '@mui/material';
@@ -27,7 +29,8 @@ import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingForm
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { useReducedMotion } from '../lib/heating/motion';
 import { StepButton } from '../lib/heating/StepButton';
-import { neutralColors } from '../lib/heating/tones';
+import { useWerttext } from '../lib/heating/neutralSurface';
+import { hoverOnSurface, neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';
@@ -62,7 +65,10 @@ export interface ZoneDetailProps {
  */
 export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }: ZoneDetailProps): ReactElement {
     const theme = useTheme();
-    const quiet = neutralColors(theme);
+    // The bar stands as the Erhöhte Fläche's first level: its labels take that level's label, its
+    // Werttexte are stepped against it.
+    const level = neutralColors(theme).raised.first;
+    const werttext = useWerttext('first');
     const reducedMotion = useReducedMotion();
     const { design } = sizes;
     const reading = zone.zone;
@@ -90,14 +96,14 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
         <Box sx={{ display: 'flex', flex: 'none', alignItems: 'baseline', gap: design.detailLabelGapUnits, ...fade }}>
             <Typography
                 component="span"
-                sx={{ fontSize: design.detailLabel, color: quiet.label, whiteSpace: 'nowrap' }}
+                sx={{ fontSize: design.detailLabel, color: level.label, whiteSpace: 'nowrap' }}
             >
                 {label}
             </Typography>
             <Typography
                 component="span"
                 {...{ [marker]: '' }}
-                sx={{ fontSize: design.detailValue, fontWeight: 600, whiteSpace: 'nowrap' }}
+                sx={{ fontSize: design.detailValue, fontWeight: 600, whiteSpace: 'nowrap', color: werttext }}
             >
                 {value}
             </Typography>
@@ -115,8 +121,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                 minWidth: 0,
                 boxSizing: 'border-box',
                 p: design.detailPadUnits,
-                border: 1,
-                borderColor: quiet.line,
+                bgcolor: level.surface,
                 borderRadius: `${design.detailRadius}px`,
             }}
         >
@@ -125,7 +130,12 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                     component="span"
                     data-heating-detail-name=""
                     noWrap
-                    sx={{ fontSize: design.detailName, lineHeight: `${design.detailNameLine}px`, fontWeight: 600 }}
+                    sx={{
+                        fontSize: design.detailName,
+                        lineHeight: `${design.detailNameLine}px`,
+                        fontWeight: 600,
+                        color: werttext,
+                    }}
                 >
                     {zone.name}
                 </Typography>
@@ -137,7 +147,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                         sx={{
                             fontSize: design.detailLabel,
                             lineHeight: `${design.detailLabelLine}px`,
-                            color: quiet.label,
+                            color: level.label,
                         }}
                     >
                         {circuits}
@@ -160,14 +170,14 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                     <Typography
                         component="span"
                         data-heating-setpoint-label=""
-                        sx={{ fontSize: design.detailLabel, color: quiet.label, whiteSpace: 'nowrap' }}
+                        sx={{ fontSize: design.detailLabel, color: level.label, whiteSpace: 'nowrap' }}
                     >
                         {translate('heating_soll')}
                     </Typography>
                     <Typography
                         component="span"
                         data-heating-setpoint=""
-                        sx={{ fontSize: design.setpointValue, fontWeight: 600, whiteSpace: 'nowrap' }}
+                        sx={{ fontSize: design.setpointValue, fontWeight: 600, whiteSpace: 'nowrap', color: werttext }}
                     >
                         {setpoint.number === undefined
                             ? NO_VALUE
@@ -187,9 +197,10 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                     flex: 'none',
                     width: design.step,
                     height: design.step,
-                    color: quiet.label,
+                    color: level.label,
                     transition: reducedMotion ? 'none' : undefined,
-                    '&:hover': { bgcolor: quiet.hover },
+                    // Laid over the bar's surface: together they give the level's hover.
+                    '&:hover': { bgcolor: hoverOnSurface(level.surface, level.hover) },
                 }}
             >
                 <OpenInFull sx={{ fontSize: theme.typography.pxToRem(design.stepIcon) }} />
