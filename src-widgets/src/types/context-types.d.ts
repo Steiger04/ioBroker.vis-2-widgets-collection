@@ -792,6 +792,34 @@ export type HeatingFloorCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Boost und Urlaub (heating family).
+ */
+export type HeatingBoostHolidayCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHeatingBoostHolidayCollectionWidget']
+>;
+
+/**
+ * React Context props for Verlauf (heating family).
+ */
+export type HeatingHistoryCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHeatingHistoryCollectionWidget']
+>;
+
+/**
+ * React Context props for Gerätestatus (heating family).
+ */
+export type HeatingDeviceStatusCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHeatingDeviceStatusCollectionWidget']
+>;
+
+/**
+ * React Context props for Servicemeldungen (heating family).
+ */
+export type HeatingServiceMessagesCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHeatingServiceMessagesCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -823,7 +851,11 @@ export type AllCollectionContextProps =
     | EchartsCollectionContextProps
     | HeatingThermostatCollectionContextProps
     | HeatingRoomOverviewCollectionContextProps
-    | HeatingFloorCollectionContextProps;
+    | HeatingFloorCollectionContextProps
+    | HeatingBoostHolidayCollectionContextProps
+    | HeatingHistoryCollectionContextProps
+    | HeatingDeviceStatusCollectionContextProps
+    | HeatingServiceMessagesCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

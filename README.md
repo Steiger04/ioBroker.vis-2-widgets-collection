@@ -101,6 +101,7 @@ reads them from there.
 - (steiger04) Squared corner and the square content area at padding 0 work again when the Theme Studio sets corner radii
 - (steiger04) Heating: the AI assistant inserts the room thermostat, room overview and floor heating at their start size
 - (steiger04) Heating: the floor heating dims an unreachable heating zone, its ± buttons included, like the room thermostat and room overview; it stays operable and keeps showing its last values
+- (steiger04) Heating: new boost and holiday, history, device status and service messages types in the heating palette group
 
 ### 3.3.1 (2026-11-17)
 
