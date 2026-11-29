@@ -13,7 +13,7 @@
  * writes nothing.
  */
 import { act, type ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -28,6 +28,7 @@ import {
     valuesOf,
 } from '../lib/testing/heatingTestDevices';
 import { DEVICE } from '../lib/heating/meaningCatalog';
+import { serviceMessageSocket, type ServiceMessageSocket } from '../lib/testing/serviceMessageSocket';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingDeviceStatusCollectionWidget from './HeatingDeviceStatusCollectionWidget';
 
@@ -105,11 +106,18 @@ afterEach(() => {
  *
  * @param data - The stored data (`rxData` and `props.widget.data`).
  * @param values - The subscribed state values (`<id>.val/.ack/.ts/.lc/.q`).
+ * @param withSocket - The socket of the host; the plain fake socket where left out.
+ * @param box - The Content-Box; {@link BOX} where left out.
  * @returns The container.
  */
-async function mount(data: Record<string, unknown>, values: Record<string, unknown> = {}): Promise<HTMLElement> {
+async function mount(
+    data: Record<string, unknown>,
+    values: Record<string, unknown> = {},
+    withSocket: unknown = socket,
+    box: ContentBox = BOX,
+): Promise<HTMLElement> {
     const instance = new (HeatingDeviceStatusCollectionWidget as unknown as new (props: unknown) => WidgetInstance)({
-        context: { socket, themeType: 'light', lang: 'en', theme: Theme('light') },
+        context: { socket: withSocket, themeType: 'light', lang: 'en', theme: Theme('light') },
     });
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -117,7 +125,7 @@ async function mount(data: Record<string, unknown>, values: Record<string, unkno
     instance.state = { rxData: data, rxStyle: {}, values, editMode: false };
     await act(() => {
         root.render(
-            <InjectedContentBoxContext.Provider value={BOX}>
+            <InjectedContentBoxContext.Provider value={box}>
                 {instance.renderWidgetBody({
                     id: 'preview-heating-device-status',
                     widget: { data, style: {} },
@@ -530,5 +538,174 @@ describe('HeatingDeviceStatusCollectionWidget: its panel', () => {
         expect(bindingFields().map(({ name }) => name)).toEqual(
             expect.arrayContaining(['bezeichnung', 'unterzeile', 'ventilAnzahl', 'ventil', 'ventilZustand']),
         );
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: Servicemeldungen der Zentrale (Zusatz)', () => {
+    /** When the Servicemeldungen occurred in these tests (their `lc`). */
+    const T1 = 1_000;
+    const T2 = 5_000;
+
+    /** A fresh fake socket with the object view, the Zusatz's subscription and its reports. */
+    let faked: ServiceMessageSocket;
+    let zentrale: ServiceMessageSocket['socket'] & { getState: () => Promise<null>; setObject: () => Promise<void> };
+
+    beforeEach(() => {
+        faked = serviceMessageSocket(PREFIX);
+        zentrale = {
+            ...faked.socket,
+            getState: (): Promise<null> => Promise.resolve(null),
+            setObject: (): Promise<void> => Promise.resolve(),
+        };
+    });
+
+    /** The Meldungsbox's rows with what they end in: „Quittieren“, „Quittiert“ or nothing. */
+    const rowsOfBox = (container: HTMLElement): [string, string | null, string, string, string][] =>
+        [...container.querySelectorAll('[data-heating-messages] [data-heating-message]')].map(message => [
+            message.getAttribute('data-heating-message') ?? '',
+            message.getAttribute('data-tone'),
+            message.querySelector('[data-heating-message-text]')?.textContent ?? '',
+            message.querySelector('[data-heating-message-since]')?.textContent ?? '',
+            message.querySelector('[data-heating-acknowledge]')
+                ? 'quittieren'
+                : message.querySelector('[data-heating-acknowledged]')
+                  ? `quittiert${message.hasAttribute('data-acknowledged') ? ' (muted)' : ''}`
+                  : '',
+        ]);
+
+    const since = (lc: number): string => `heating_meldung_seit(${formatSince(lc, Date.now(), 'en')})`;
+
+    it('reads no object and subscribes no Servicemeldung while it is off', async () => {
+        const container = await mount(WTH2_DATA, reports({ ...WTH2_QUIET, [wth2('0.UNREACH')]: [true, T1] }), zentrale);
+
+        expect(zentrale.getObjectViewSystem).not.toHaveBeenCalled();
+        expect(faked.subscribed().filter(id => id.endsWith('_ALARM'))).toEqual([]);
+        expect(rowsOfBox(container)).toEqual([
+            ['unerreichbar', 'störung', 'heating_hinweis_keine_verbindung', since(T1), ''],
+        ]);
+    });
+
+    /** Clicks an element of the container. */
+    const click = async (element: Element | null): Promise<void> => {
+        expect(element).toBeTruthy();
+        await act(async () => {
+            (element as HTMLElement).click();
+            await Promise.resolve();
+        });
+    };
+
+    it('makes „Nicht erreichbar“ and its Servicemeldung one row with „Quittieren“, which writes 2 unacknowledged', async () => {
+        const container = await mount(
+            { ...WTH2_DATA, servicemeldungenZentrale: true },
+            reports({ ...WTH2_QUIET, [wth2('0.UNREACH')]: [true, T2] }),
+            zentrale,
+        );
+        await faked.report(wth2('0.UNREACH_ALARM'), 1, T1);
+
+        expect(rowsOfBox(container)).toEqual([
+            ['unerreichbar', 'störung', 'heating_hinweis_keine_verbindung', since(T1), 'quittieren'],
+        ]);
+
+        await click(container.querySelector('[data-heating-acknowledge]'));
+        expect(zentrale.setState).toHaveBeenCalledTimes(1);
+        expect(zentrale.setState).toHaveBeenCalledWith(wth2('0.UNREACH_ALARM'), { val: 2, ack: false });
+        // Reported, not claimed: nothing changes until the central unit reports 2.
+        expect(rowsOfBox(container)[0][4]).toBe('quittieren');
+
+        await faked.report(wth2('0.UNREACH_ALARM'), 2, T1);
+        expect(rowsOfBox(container)).toEqual([
+            ['unerreichbar', 'störung', 'heating_hinweis_keine_verbindung', since(T1), 'quittiert (muted)'],
+        ]);
+        // The cause holds: the chip still counts it.
+        expect(chipOf(container)).toEqual(['heating_status_unerreichbar', 'störung']);
+    });
+
+    it('gives a Servicemeldung without a bound Bedeutung a row of its own with its translated text', async () => {
+        const { konfigurationAusstehend: _unbound, ...data } = WTH2_DATA;
+        // Wider than the design: the chip says the translation key, longer than its text.
+        const container = await mount({ ...data, servicemeldungenZentrale: true }, reports(WTH2_QUIET), zentrale, {
+            width: 640,
+            height: 780,
+        });
+        await faked.report(wth2('0.CONFIG_PENDING_ALARM'), 1, T2);
+
+        expect(rowsOfBox(container)).toEqual([
+            [
+                `zentrale:${wth2('0.CONFIG_PENDING_ALARM')}`,
+                'hinweis',
+                'heating_servicemeldung_config_pending',
+                since(T2),
+                'quittieren',
+            ],
+        ]);
+        expect(chipOf(container)).toEqual(['heating_servicemeldung_config_pending', 'hinweis']);
+    });
+
+    it('looks at its own device only and shows only its _ALARM states', async () => {
+        const container = await mount({ ...WTH2_DATA, servicemeldungenZentrale: true }, reports(WTH2_QUIET), zentrale);
+        await faked.report(falmot('0.UNREACH_ALARM'), 1, T1);
+        await faked.report(falmot('0.CONFIG_PENDING_ALARM'), 1, T1);
+
+        expect(zentrale.getObjectViewSystem).toHaveBeenCalledWith('state', wth2(''), `${wth2('')}\u9999`);
+        expect(faked.subscribed().filter(id => id.endsWith('_ALARM'))).toEqual([
+            wth2('0.CONFIG_PENDING_ALARM'),
+            wth2('0.LOW_BAT_ALARM'),
+            wth2('0.UNREACH_ALARM'),
+            wth2('0.UPDATE_PENDING_ALARM'),
+        ]);
+        expect(rowsOfBox(container)).toEqual([]);
+        expect(container.querySelector('[data-heating-messages-quiet]')).not.toBeNull();
+    });
+
+    it('reads nothing for the Zusatz while its device is unbound', async () => {
+        await mount({ servicemeldungenZentrale: true }, {}, zentrale);
+
+        expect(zentrale.getObjectViewSystem).not.toHaveBeenCalled();
+        expect(zentrale.setState).not.toHaveBeenCalled();
+    });
+
+    it('says the central unit is not reachable instead of a quiet „Alles in Ordnung“', async () => {
+        zentrale.getObjectViewSystem.mockImplementation(() => Promise.reject(new Error('timeout')));
+        const container = await mount({ ...WTH2_DATA, servicemeldungenZentrale: true }, reports(WTH2_QUIET), zentrale);
+
+        expect(container.querySelector('[data-heating-central-unreachable]')?.textContent).toBe(
+            'heating_zentrale_nicht_erreichbar',
+        );
+        expect(container.querySelector('[data-heating-messages-quiet]')).toBeNull();
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: the panel group of the Zusatz', () => {
+    type Field = {
+        name: string;
+        type?: string;
+        default?: unknown;
+        hidden?: (data: Record<string, unknown>) => boolean;
+    };
+    const group = (): Field[] =>
+        (HeatingDeviceStatusCollectionWidget.getWidgetInfo().visAttrs as { name: string; fields: Field[] }[]).find(
+            attrs => attrs.name === 'central_service_messages',
+        )?.fields ?? [];
+
+    it('holds the switch, off by default, and the InfoBoxes — no Suchbereich: its device is its binding', () => {
+        expect(group().map(field => [field.name, field.type, field.default])).toEqual([
+            ['servicemeldungenZentrale', 'checkbox', false],
+            ['servicemeldungenZentrale:hinweis', 'custom', undefined],
+            ['servicemeldungenZentrale:ohneGeraet', 'custom', undefined],
+        ]);
+    });
+
+    it('says the Zusatz needs the device only while it is on and the reachability is unbound', () => {
+        const hidden = group().find(field => field.name === 'servicemeldungenZentrale:ohneGeraet')?.hidden;
+
+        expect(
+            [
+                {},
+                { servicemeldungenZentrale: true },
+                { servicemeldungenZentrale: true, erreichbarkeit: 'nothing_selected' },
+                { servicemeldungenZentrale: true, erreichbarkeit: wth2('0.UNREACH') },
+                { servicemeldungenZentrale: false },
+            ].map(hidden!),
+        ).toEqual([true, false, false, true, true]);
     });
 });

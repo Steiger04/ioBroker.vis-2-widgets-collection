@@ -7,7 +7,11 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
-import { deviceStatusBindingFields, deviceStatusValueFields } from '../lib/heating/deviceStatusFields';
+import {
+    deviceStatusBindingFields,
+    deviceStatusCentralFields,
+    deviceStatusValueFields,
+} from '../lib/heating/deviceStatusFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { valveStatePickFields } from '../lib/heating/valveListShape';
@@ -56,6 +60,11 @@ class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHea
                     name: 'binding',
                     label: 'heating_group_binding',
                     fields: deviceStatusBindingFields(),
+                },
+                {
+                    name: 'central_service_messages',
+                    label: 'heating_group_zusatz',
+                    fields: deviceStatusCentralFields(),
                 },
                 {
                     name: 'device_status',

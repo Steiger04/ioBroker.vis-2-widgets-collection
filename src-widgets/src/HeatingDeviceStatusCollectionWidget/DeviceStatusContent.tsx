@@ -35,6 +35,8 @@ import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { belongsToDevice, deviceSearchRange } from '../lib/heating/centralServiceMessages';
+import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import { messagesOf } from '../lib/heating/deviceMessages';
@@ -43,10 +45,12 @@ import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
+import { boundMeaningIds, mergeMessages } from '../lib/heating/mergedMessages';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatSince } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
+import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
 import { useDeviceName } from '../lib/heating/useDeviceName';
 import { boundIdOf } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneHint } from '../lib/heating/zoneStatus';
@@ -118,7 +122,16 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
 
     // The device's data, read once for the entry number (ADR-0121).
     const device = readDevice(data, values, entry);
-    const messages = messagesOf(device);
+    const mainId = boundIdOf(data, meaningKeys('erreichbarkeit', entry).field);
+    // The Homematic-Zusatz looks at this device only, and only behind its switch.
+    const range = deviceSearchRange(mainId);
+    const central = useCentralServiceMessages(socket, {
+        enabled: data[CENTRAL_SWITCH] === true && range !== undefined,
+        suchbereich: range,
+    });
+    const own = central.messages.filter(message => belongsToDevice(message, [mainId]));
+    // One row per cause: a Meldung and the Servicemeldung of its cause merged, then those of their own.
+    const messages = mergeMessages(messagesOf(device), own, boundMeaningIds(data, entry));
     const groups = deviceStatusGroups(device, lang);
     const readings = deviceStatusValues(device, lang);
     const unreachable = device.meaning('erreichbarkeit').neutral === 'unerreichbar';
@@ -128,12 +141,13 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
 
     const header = headerKeys(entry);
     const ownName = data[header.name];
-    const deviceName = useDeviceName(socket, boundIdOf(data, meaningKeys('erreichbarkeit', entry).field));
+    const deviceName = useDeviceName(socket, mainId);
     const name = typeof ownName === 'string' && ownName ? ownName : deviceName;
     const subLine = data[header.subLine];
     const secondLine = typeof subLine === 'string' && subLine ? subLine : undefined;
     const typeName = translate(DEVICE_STATUS_TYPE_NAME);
-    const [worst] = messages;
+    // Acknowledged rows still count: their cause holds.
+    const worst = messages.find(message => message.level === 'störung') ?? messages[0];
     const chips: KartenkopfChip[] = worst ? [{ text: worst.shortText, tone: worst.level }] : [];
     const line: ZoneHint = worst
         ? { text: worst.text, message: worst.level }
@@ -144,6 +158,8 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
         ...(worst ? { chip: worst.shortText } : {}),
         secondLine: secondLine !== undefined,
         messages: messages.length,
+        acknowledge: messages.some(message => message.serviceMessage !== undefined),
+        centralUnreachable: central.unreachable,
         groups: groups.map(group => group.rows.length),
         values: readings.length,
         tile: {
@@ -190,6 +206,8 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
                     now={now}
                     lang={lang}
                     sizes={sizes.parts}
+                    onAcknowledge={id => void central.acknowledge(id)}
+                    centralUnreachable={central.unreachable}
                 />
             </Box>
             {groups.length ? (

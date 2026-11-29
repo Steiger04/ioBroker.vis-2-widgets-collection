@@ -87,6 +87,10 @@ const DEVICE_STATUS_DESIGN = {
     messageSign: 22,
     /** Between two Meldungen, and between the triangle and the texts, in spacing units. */
     messageGapUnits: 1,
+    /** „Quittieren“ at the end of a Meldung (Zusatz): its height, its font and its side padding (units). */
+    action: 32,
+    actionFont: 12.5,
+    actionPadUnits: 1.5,
     /** A group heading and the gap below it. */
     groupHeading: 11.5,
     groupGapUnits: 1,
@@ -112,10 +116,11 @@ const DEVICE_STATUS_DESIGN = {
 
 /**
  * The texts the plan counts, in characters: a Meldung's text („Device unreachable“ reserve, then an
- * ellipsis), a row's label, value and capsule, an Einfach value and its label.
+ * ellipsis), „Quittieren“ / „Acknowledge“ at its end, a row's label, value and capsule, an Einfach value and its label.
  */
 const TEXT_CHARS = {
     message: 16,
+    action: 11,
     rowLabel: 12,
     rowValue: 6,
     rowMark: 9,
@@ -131,6 +136,10 @@ export interface DeviceStatusShapeInput {
     readonly secondLine?: boolean;
     /** The active Meldungen; 0 for the quiet box. */
     readonly messages?: number;
+    /** Whether a Meldung ends in „Quittieren“ or „Quittiert“ (Homematic-Zusatz). */
+    readonly acknowledge?: boolean;
+    /** Whether the Zusatz says the central unit is not reachable: a line below the Meldungen. */
+    readonly centralUnreachable?: boolean;
     /** The rows of each condition group shown, in order. */
     readonly groups?: readonly number[];
     /** The values Einfach shows (Batterie, Funk, Ventil where bound). */
@@ -146,6 +155,8 @@ interface DeviceStatusShape {
     readonly chip: KartenkopfChipText | undefined;
     readonly secondLine: boolean;
     readonly messages: number;
+    readonly acknowledge: boolean;
+    readonly centralUnreachable: boolean;
     readonly groups: readonly number[];
     readonly values: number;
     readonly tile: CountTileText;
@@ -156,6 +167,8 @@ const shapeOf = (input: DeviceStatusShapeInput = {}): DeviceStatusShape => ({
     chip: input.chip,
     secondLine: input.secondLine ?? false,
     messages: Math.max(0, input.messages ?? 0),
+    acknowledge: input.acknowledge ?? false,
+    centralUnreachable: input.centralUnreachable ?? false,
     groups: (input.groups ?? []).filter(rows => rows > 0),
     values: Math.max(0, input.values ?? 0),
     tile: input.tile ?? { main: 'OK', line: { text: '' } },
@@ -213,19 +226,39 @@ function sizesAt(scale: number): DeviceStatusSizes {
     };
 }
 
-/** The Meldungsbox's need: every Meldung with its „seit“ line, or the quiet box. */
-function messageBoxNeed(p: DeviceStatusPartSizes, messages: number, measures: ThemeMeasures): MeasuredBox {
+/**
+ * The Meldungsbox's need: every Meldung with its „seit“ line — and, with the Zusatz, „Quittieren“ at
+ * its end and the line for an unreachable central unit below —, or the quiet box.
+ */
+function messageBoxNeed(
+    p: DeviceStatusPartSizes,
+    {
+        messages,
+        acknowledge,
+        centralUnreachable,
+    }: Pick<DeviceStatusShape, 'messages' | 'acknowledge' | 'centralUnreachable'>,
+    measures: ThemeMeasures,
+): MeasuredBox {
     const { spacing, textLine } = measures;
+    const action = acknowledge && messages > 0;
     const text = p.messageTitle * textLine + (messages ? p.messageSince * textLine : 0);
-    const item = Math.max(p.messageSign, text) + 2 * p.messagePadYUnits * spacing;
+    const item = Math.max(p.messageSign, text, action ? p.action : 0) + 2 * p.messagePadYUnits * spacing;
     const count = Math.max(1, messages);
     return {
         width:
             2 * p.messagePadXUnits * spacing +
             p.messageSign +
             p.messageGapUnits * spacing +
-            textWidth(TEXT_CHARS.message, p.messageTitle),
-        height: count * item + (count - 1) * p.messageGapUnits * spacing,
+            textWidth(TEXT_CHARS.message, p.messageTitle) +
+            (action
+                ? p.messageGapUnits * spacing +
+                  2 * p.actionPadUnits * spacing +
+                  textWidth(TEXT_CHARS.action, p.actionFont)
+                : 0),
+        height:
+            count * item +
+            (count - 1) * p.messageGapUnits * spacing +
+            (centralUnreachable && messages ? p.messageGapUnits * spacing + p.messageSince * textLine : 0),
     };
 }
 
@@ -270,7 +303,7 @@ function vollNeed(sizes: DeviceStatusSizes, shape: DeviceStatusShape, whole: boo
         },
         shape.measures,
     );
-    const box = messageBoxNeed(p, shape.messages, shape.measures);
+    const box = messageBoxNeed(p, shape, shape.measures);
     const { groups } = shape;
     let groupsHeight = 0;
     if (groups.length) {

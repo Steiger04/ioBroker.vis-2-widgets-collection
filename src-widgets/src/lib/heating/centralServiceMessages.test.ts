@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { ANLAGE_FALMOT, ANLAGE_WTH2, heatingTestDevices } from '../testing/heatingTestDevices';
 import {
     belongsToDevice,
+    deviceSearchRange,
     isServiceMessageObject,
     knownServiceMessageCause,
     knownServiceMessageKey,
@@ -42,6 +43,20 @@ describe('searchRangeOf', () => {
             start: '0_userdata.0.collection-test-states.heizung.',
             end: '0_userdata.0.collection-test-states.heizung.\u9999',
         });
+    });
+});
+
+describe('deviceSearchRange', () => {
+    it('is the device of a bound data point: its id without channel and data point, with the dot', () => {
+        expect(deviceSearchRange(`${WTH2}.0.UNREACH`)).toBe(`${WTH2}.`);
+        expect(deviceSearchRange('hm-rpc.1.000A0000000B01.0.UNREACH')).toBe('hm-rpc.1.000A0000000B01.');
+    });
+
+    it('is none while unbound or for an id without a device part, never every hm-rpc instance', () => {
+        expect(deviceSearchRange(undefined)).toBeUndefined();
+        expect(deviceSearchRange('')).toBeUndefined();
+        expect(deviceSearchRange('reachable')).toBeUndefined();
+        expect(deviceSearchRange('status.reachable')).toBeUndefined();
     });
 });
 

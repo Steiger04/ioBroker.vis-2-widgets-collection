@@ -6,7 +6,8 @@
  * Bedeutung is an id field with its `<field>Object` (typed by the `${string}Object` index of the
  * common-object fields), a Wertezuordnung is stored under `<bedeutung>Zuordnung`. The valve list is
  * `ventil1…ventilN` with `ventil{m}Object`, counted by `ventilAnzahl`, without a zone reference; each
- * valve may carry its Ventilzustand `ventilZustand{m}` with its object and Wertezuordnung.
+ * valve may carry its Ventilzustand `ventilZustand{m}` with its object and Wertezuordnung. The
+ * Homematic-Zusatz switch `servicemeldungenZentrale` looks at the bound device.
  */
 export interface HeatingDeviceStatusFieldsRxData {
     /** The device's name in its Kartenkopf; unset shows the translated type name. */
@@ -41,6 +42,12 @@ export interface HeatingDeviceStatusFieldsRxData {
      * @default 0
      */
     ventilAnzahl?: number;
+    /**
+     * The Homematic-Zusatz „Servicemeldungen der Zentrale“ for the bound device; no Suchbereich.
+     *
+     * @default false
+     */
+    servicemeldungenZentrale?: boolean;
     /**
      * Upper bound of the size stages.
      *

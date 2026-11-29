@@ -13,14 +13,33 @@
  *   reference, each valve with its optional Ventilzustand.
  * - The widget values are the family's `ansicht` and `inhaltsabstand`
  *   (`lib/heating/heatingValueFields`).
+ * - The Homematic-Zusatz „Servicemeldungen der Zentrale“ is the family's group
+ *   (`lib/heating/centralServiceMessagesFields`) without a Suchbereich — the Gerätestatus looks at the
+ *   device of its binding —, plus an InfoBox while the switch is on and the reachability unbound:
+ *   without the main Bedeutung no device is known, the Zusatz reads nothing.
  */
+import type React from 'react';
+
+import { InfoBox } from '../../components/controls';
+import { guardWidgetData } from '../fieldFactories';
+import { translate } from '../translate';
 import { heatingBindingFields } from './bindingFields';
+import { CENTRAL_SWITCH, centralServiceMessagesFields } from './centralServiceMessagesFields';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
-import { DEVICE } from './meaningCatalog';
+import { DEVICE, meaningKeys } from './meaningCatalog';
 import { heatingValveListFields } from './valveListFields';
+import { boundIdOf } from './zoneReading';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
-import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
+
+/** The InfoBox of the Zusatz without a device: no data key carries a colon. */
+export const CENTRAL_WITHOUT_DEVICE_FIELD = 'servicemeldungenZentrale:ohneGeraet';
+
+/** The InfoBox while the Zusatz is on and the reachability unbound. */
+function WithoutDevice(): React.JSX.Element {
+    return <InfoBox text={translate('heating_zusatz_ohne_geraet')} />;
+}
 
 /**
  * The binding fields of the Gerätestatus.
@@ -38,4 +57,24 @@ export function deviceStatusBindingFields(): RxWidgetInfoAttributesField[] {
  */
 export function deviceStatusValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [heatingViewField(), heatingContentInsetField()];
+}
+
+/**
+ * The Zusatz group of the Gerätestatus.
+ *
+ * @returns The switch and its InfoBox, then the InfoBox without a device.
+ */
+export function deviceStatusCentralFields(): RxWidgetInfoAttributesField[] {
+    return [
+        ...centralServiceMessagesFields({ searchRange: false, notice: 'heating_zusatz_geraetestatus_hinweis' }),
+        {
+            name: CENTRAL_WITHOUT_DEVICE_FIELD,
+            type: 'custom',
+            label: '',
+            noBinding: true,
+            hidden: (data: WidgetData) =>
+                data[CENTRAL_SWITCH] !== true || boundIdOf(data, meaningKeys('erreichbarkeit').field) !== undefined,
+            component: guardWidgetData(() => <WithoutDevice />),
+        },
+    ];
 }

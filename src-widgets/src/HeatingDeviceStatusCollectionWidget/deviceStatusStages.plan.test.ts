@@ -94,6 +94,16 @@ describe('deviceStatusStage: Voll holds while Kartenkopf, Meldungsbox and four r
         expect(least.height).toBeCloseTo(44 * 0.983315 + (14 + 38) * 0.956522, 2);
     });
 
+    it('widens a Meldung by „Quittieren“ when a row ends in it (Zusatz): 311.7 px at the design', () => {
+        // The Meldung 197.2 px, then the gap 8 px and the button: 2 × 12 px padding and 11 characters of
+        // 12.5 px (82.5 px) — 311.7 px, at 0.956522 298.15 px, wider than the Kartenkopf's 279.26 px.
+        const shape = { ...DEVICE_STATUS_START_SHAPE, acknowledge: true };
+
+        expect(deviceStatusLeastBox('voll', shape).width).toBeCloseTo(298.15, 2);
+        expect(deviceStatusLeastBox('voll', shape).height).toBeCloseTo(302.71, 2);
+        expect(stageOf(290, 303, shape)).toBe('einfach');
+    });
+
     it('compared with the canvas: holds Voll below its 360 × 460 px', () => {
         expect(stageOf(360, 460)).toBe('voll');
         expect(stageOf(340, 320)).toBe('voll');

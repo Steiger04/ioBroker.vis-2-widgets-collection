@@ -6,7 +6,10 @@
  * @remarks
  * - **Meldungsbox:** each active Meldung toned as the family tones a Meldung — a Störung filled, a
  *   Hinweis tinted, both with the warning triangle (as the Hinweiszeile) — with its „seit“ line; without
- *   one a quiet Erhöhte Fläche „Alles in Ordnung“ with a check mark in the Neutralstufe.
+ *   one a quiet Erhöhte Fläche „Alles in Ordnung“ with a check mark in the Neutralstufe. With the
+ *   Homematic-Zusatz a row with an open Servicemeldung ends in „Quittieren“, one with an acknowledged
+ *   one in „Quittiert“, its triangle and texts muted at the family's one strength until the cause is
+ *   gone (`lib/heating/AcknowledgeButton`; ADR-0124 Nachtrag 2026-11-29).
  * - **Groups:** a heading in the Neutralstufe's label colour above an Erhöhte Fläche (first level) of
  *   rows, the rows parted by the Haarlinie. A row's label is quiet, its value a Werttext stepped against
  *   the level; a value that makes a Meldung is a capsule in its tone. No dots, no state border, no
@@ -22,11 +25,14 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import { RowAcknowledge } from '../lib/heating/AcknowledgeButton';
+import { useReducedMotion } from '../lib/heating/motion';
 import { OnRaisedSurface, useNeutralColors, useToneColors, useWerttext } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { neutralColors } from '../lib/heating/tones';
+import { dimmedSx } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
-import type { DeviceMessage } from '../lib/heating/deviceMessages';
+import type { MergedMessage } from '../lib/heating/mergedMessages';
 import type { DeviceStatusGroup, DeviceStatusReading, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
 import type { DeviceStatusPartSizes } from './deviceStatusStages';
 
@@ -37,10 +43,11 @@ const ELLIPSIS = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', wh
  * One Meldung of the box, in its tone.
  *
  * @param props - Component props.
- * @param props.message - The Meldung.
+ * @param props.message - The Meldung, with its Servicemeldung where the Zusatz merged one in.
  * @param props.now - The current time (ms), for its „seit“.
  * @param props.lang - The host language.
  * @param props.sizes - The sizes.
+ * @param props.onAcknowledge - Acknowledges a Servicemeldung by its id.
  * @returns The Meldung.
  */
 function MessageItem({
@@ -48,17 +55,24 @@ function MessageItem({
     now,
     lang,
     sizes,
+    onAcknowledge,
 }: {
-    message: DeviceMessage;
+    message: MergedMessage;
     now: number;
     lang: string;
     sizes: DeviceStatusPartSizes;
+    onAcknowledge?: (id: string) => void;
 }): ReactElement {
     const colors = useToneColors(message.level);
+    const reducedMotion = useReducedMotion();
+    const service = message.serviceMessage;
+    const acknowledged = service?.status === 'quittiert';
+    const muted = dimmedSx(acknowledged, reducedMotion);
     return (
         <Box
-            data-heating-message={message.cause}
+            data-heating-message={message.key}
             data-tone={message.level}
+            data-acknowledged={acknowledged ? '' : undefined}
             sx={{
                 display: 'flex',
                 alignItems: 'center',
@@ -74,9 +88,9 @@ function MessageItem({
             <WarningAmberRounded
                 aria-hidden
                 data-heating-message-sign=""
-                sx={{ fontSize: sizes.messageSign, flex: 'none', color: 'inherit' }}
+                sx={{ fontSize: sizes.messageSign, flex: 'none', color: 'inherit', ...muted }}
             />
-            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, ...muted }}>
                 <Box
                     component="span"
                     data-heating-message-text=""
@@ -94,6 +108,11 @@ function MessageItem({
                     </Box>
                 )}
             </Box>
+            <RowAcknowledge
+                status={service?.status}
+                onAcknowledge={service && onAcknowledge ? () => onAcknowledge(service.id) : undefined}
+                sizes={sizes}
+            />
         </Box>
     );
 }
@@ -102,10 +121,13 @@ function MessageItem({
  * The Meldungsbox: the active Meldungen in precedence order, or the quiet „Alles in Ordnung“.
  *
  * @param props - Component props.
- * @param props.messages - The active Meldungen, Störungen first.
+ * @param props.messages - The rows of the active Meldungen, Störungen first, Servicemeldungen merged in.
  * @param props.now - The current time (ms).
  * @param props.lang - The host language.
  * @param props.sizes - The sizes.
+ * @param props.onAcknowledge - Acknowledges a Servicemeldung by its id.
+ * @param props.centralUnreachable - Whether the Zusatz could not read the central unit: then the box
+ *   says so instead of „Alles in Ordnung“, and below the Meldungen.
  * @returns The box.
  */
 export function MessageBox({
@@ -113,13 +135,38 @@ export function MessageBox({
     now,
     lang,
     sizes,
+    onAcknowledge,
+    centralUnreachable = false,
 }: {
-    messages: readonly DeviceMessage[];
+    messages: readonly MergedMessage[];
     now: number;
     lang: string;
     sizes: DeviceStatusPartSizes;
+    onAcknowledge?: (id: string) => void;
+    centralUnreachable?: boolean;
 }): ReactElement {
     const quiet = neutralColors(useTheme());
+    const unreachableText = translate('heating_zentrale_nicht_erreichbar');
+    if (messages.length === 0 && centralUnreachable) {
+        // Nothing to say „Alles in Ordnung“ about while the central unit's Servicemeldungen are unknown.
+        return (
+            <Box
+                data-heating-messages=""
+                data-heating-central-unreachable=""
+                sx={{
+                    px: sizes.messagePadXUnits,
+                    py: sizes.messagePadYUnits,
+                    borderRadius: `${sizes.messageRadius}px`,
+                    bgcolor: quiet.raised.first.surface,
+                    color: quiet.raised.first.label,
+                    fontSize: sizes.messageTitle,
+                    ...ELLIPSIS,
+                }}
+            >
+                {unreachableText}
+            </Box>
+        );
+    }
     if (messages.length === 0) {
         return (
             <Box
@@ -157,13 +204,23 @@ export function MessageBox({
         >
             {messages.map(message => (
                 <MessageItem
-                    key={message.cause}
+                    key={message.key}
                     message={message}
                     now={now}
                     lang={lang}
                     sizes={sizes}
+                    onAcknowledge={onAcknowledge}
                 />
             ))}
+            {centralUnreachable ? (
+                <Box
+                    component="span"
+                    data-heating-central-unreachable=""
+                    sx={{ ...ELLIPSIS, fontSize: sizes.messageSince, color: quiet.label }}
+                >
+                    {unreachableText}
+                </Box>
+            ) : null}
         </Box>
     );
 }

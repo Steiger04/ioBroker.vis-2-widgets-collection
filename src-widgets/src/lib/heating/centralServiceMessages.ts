@@ -73,6 +73,21 @@ export function searchRangeOf(suchbereich: string | undefined): SearchRange {
 /** The device of a data point without its objects: its id without channel and data point. */
 const deviceIdWithoutObjects = (id: string): string => id.split('.').slice(0, -2).join('.');
 
+/**
+ * The Suchbereich of one device (the Gerätestatus): the device of its bound main data point by the
+ * rule without objects — the id without channel and data point —, ending in a dot so a device whose
+ * id merely begins alike stays out. The objects then name the device (`serviceMessageDevice`) and a
+ * caller keeps only what belongs to it (`belongsToDevice`).
+ *
+ * @param boundId - The bound main data point; none while unbound.
+ * @returns The beginning of the ids to look at; none while unbound or without a device part — never
+ *   the empty Suchbereich, which would mean every hm-rpc instance.
+ */
+export function deviceSearchRange(boundId: string | undefined): string | undefined {
+    const deviceId = boundId ? deviceIdWithoutObjects(boundId) : '';
+    return deviceId ? `${deviceId}.` : undefined;
+}
+
 /** The values of a `common.states` value list, as numbers where they are numbers. */
 function listedValues(states: unknown): number[] | undefined {
     if (Array.isArray(states)) {

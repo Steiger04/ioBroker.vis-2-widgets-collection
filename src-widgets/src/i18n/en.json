@@ -1614,6 +1614,8 @@
     "heating_servicemeldungen_zentrale": "Service messages of the central unit",
     "heating_suchbereich": "Search range",
     "heating_zusatz_servicemeldungen_hinweis": "Homematic: lists the service messages of the central unit. Acknowledging writes to the central unit. An empty search range means every Homematic instance (hm-rpc).",
+    "heating_zusatz_geraetestatus_hinweis": "Homematic: reads the service messages of the central unit for this device. Acknowledging writes to the central unit.",
+    "heating_zusatz_ohne_geraet": "Bind the device's reachability: the add-on reads the service messages of that device.",
     "heating_quittieren": "Acknowledge",
     "heating_quittiert": "Acknowledged",
     "heating_alle_quittieren": "Acknowledge all",
