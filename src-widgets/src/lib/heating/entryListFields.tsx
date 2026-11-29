@@ -66,7 +66,7 @@ export interface EntryListOptions {
  *   its valves, `ventilAnzahl`), then the hidden base field of every Bedeutung of the subset.
  */
 export function heatingEntryListFields(
-    declaration: EntryListDeclaration,
+    declaration: EntryListDeclaration<unknown>,
     { valves = false }: EntryListOptions = {},
 ): RxWidgetInfoAttributesField[] {
     const { subset } = declaration;

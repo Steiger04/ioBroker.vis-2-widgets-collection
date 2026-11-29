@@ -46,6 +46,8 @@ export interface EntryDialogProps {
     description: DialogDescription;
     /** The open entry's number; none closes the dialog. */
     entry: number | undefined;
+    /** The translation key of the list's default name (`entryName`); „Heizzone n“ where left out. */
+    defaultName?: string;
     /** The opening widget's stored Inhaltsabstand (spacing units), kept around the content. */
     inset: unknown;
     /** The entry the focus returns to on closing. */
@@ -60,12 +62,20 @@ export interface EntryDialogProps {
  * @param props - Component props, see {@link EntryDialogProps}.
  * @param props.description - The content's dialog description.
  * @param props.entry - The open entry's number; none closes the dialog.
+ * @param props.defaultName - The list's default name of an entry without a Bezeichnung.
  * @param props.inset - The opening widget's stored Inhaltsabstand.
  * @param props.opener - The entry the focus returns to.
  * @param props.onClose - Closes the dialog.
  * @returns The dialog.
  */
-export default function EntryDialog({ description, entry, inset, opener, onClose }: EntryDialogProps): ReactElement {
+export default function EntryDialog({
+    description,
+    entry,
+    defaultName,
+    inset,
+    opener,
+    onClose,
+}: EntryDialogProps): ReactElement {
     const {
         widget: { data },
     } = useContext(CollectionContext);
@@ -95,7 +105,7 @@ export default function EntryDialog({ description, entry, inset, opener, onClose
             open={open}
             onClose={onClose}
             title={typeName}
-            label={shown === undefined ? typeName : entryName(data as WidgetData, shown)}
+            label={shown === undefined ? typeName : entryName(data as WidgetData, shown, defaultName)}
             size={description.size}
             inset={contentInsetPx(theme, inset)}
         >

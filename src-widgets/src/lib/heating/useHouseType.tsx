@@ -20,6 +20,7 @@ import { translate } from '../translate';
 import { useClock } from './clock';
 import EntryDialog, { type DialogDescription } from './EntryDialog';
 import { readHouseEntries, type HouseEntry } from './houseEntries';
+import type { EntryListDeclaration } from './entryListShape';
 import { headerKeys } from './meaningCatalog';
 import type { StateValues } from './zoneReading';
 
@@ -51,6 +52,7 @@ export interface HouseType {
 /**
  * Reads a house type's entries and keeps its entry dialog.
  *
+ * @param declaration - The type's list declaration: how an entry is read and named.
  * @param data - The widget data as the widget reads it.
  * @param values - The host's values map.
  * @param lang - The host language.
@@ -59,6 +61,7 @@ export interface HouseType {
  * @returns See {@link HouseType}.
  */
 export function useHouseType(
+    declaration: EntryListDeclaration,
     data: WidgetData,
     values: StateValues,
     lang: string,
@@ -75,7 +78,7 @@ export function useHouseType(
         setDialogEntry(entry);
     };
     const now = useClock(counting);
-    const entries = readHouseEntries(data, values, { now, lang });
+    const entries = readHouseEntries(declaration, data, values, { now, lang });
     const anyCounting = entries.some(({ status }) => status.counting);
     if (anyCounting !== counting) {
         setCounting(anyCounting);
@@ -95,6 +98,7 @@ export function useHouseType(
             <EntryDialog
                 description={description}
                 entry={dialogEntry}
+                defaultName={declaration.defaultName}
                 inset={data.inhaltsabstand}
                 opener={opener}
                 onClose={() => setDialogEntry(undefined)}

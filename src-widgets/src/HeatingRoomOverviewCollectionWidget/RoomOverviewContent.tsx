@@ -39,6 +39,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { messageChip } from '../lib/heating/houseEntries';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import { ROOM_OVERVIEW_ENTRIES } from '../lib/heating/roomOverviewFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
@@ -81,7 +82,7 @@ export default function RoomOverviewContent(): ReactElement {
         dialogEntry,
         openEntry,
         dialog,
-    } = useHouseType(data, values, lang, TYPE_NAME, thermostatDialog);
+    } = useHouseType(ROOM_OVERVIEW_ENTRIES, data, values, lang, TYPE_NAME, thermostatDialog);
 
     const summary = roomOverviewSummary(entries.map(({ status, zone }) => ({ status, valveMean: zone.valveMean })));
     const summaryLine = summaryText(summary);
