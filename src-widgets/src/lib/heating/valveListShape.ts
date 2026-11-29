@@ -17,13 +17,16 @@
  * 2026-11-29): the panel (zone choice, the valves of an entry, „Ventile ohne Zone“), the circuits
  * of the Fußbodenheizung and the Heizzonen-Lesung's valve mean read through it.
  */
-import { createIdField } from '../commonObjectFields';
+import { applyOidChangeAsync, commitOidChange, createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
 import { VALVE_LIST, VALVE_STATE } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
+import { prefillValveCompanionAsync } from './companionPrefill';
 import { recogniseValveState } from './recognition';
 
 import type { PickDerivation, PickedObject } from '../commonObjectFields';
+import type { ValveCompanion } from './companionPrefill';
+import type { Connection } from '@iobroker/gui-components';
 import type { DataPickFields, OidPickField } from '../pickedWidgetData';
 import type { MeaningKeys } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
@@ -122,18 +125,6 @@ export const circuitZonePatch = (m: number, zone: number | undefined): WidgetDat
 });
 
 /**
- * The id field of valve `m`: the shared pick under the numbered name, with the valve's pick
- * options ({@link VALVE_PICK_OPTIONS}).
- *
- * @param m - The valve number (1-based).
- * @returns The field the panel renders natively.
- */
-export const valveIdField = (m: number): RxWidgetInfoAttributesField => ({
-    ...createIdField(valveKeys(m).field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
-    label: VALVE_LIST.label,
-});
-
-/**
  * The options of the pick of valve `m`'s Ventilzustand: a Hilfs-ID with „real range only“ that
  * derives its Wertezuordnung from the picked data point (`recogniseValveState`), wherever it is
  * picked — its id field, the prefill on the valve's pick, the Lese-Naht.
@@ -150,6 +141,56 @@ export const valveStatePickOptions = (m: number): { inventRange: false; pickDeri
         { keys: [mapping] },
     );
     return { inventRange: false, pickDerivation };
+};
+
+/**
+ * Valve `m`'s Ventilzustand as a companion its valve's pick prefills (`lib/heating/companionPrefill`).
+ *
+ * @param m - The valve number (1-based).
+ */
+const valveStateCompanion = (m: number): ValveCompanion => ({
+    field: valveStateKeys(m).field,
+    allowedTypes: VALVE_STATE.valueTypes,
+    options: valveStatePickOptions(m),
+    recognises: (object, channel) => recogniseValveState(object, channel) !== undefined,
+});
+
+/**
+ * What a pick of valve `m` stores beyond the shared pick: its Ventilzustand from the valve's channel,
+ * only into an empty field (ADR-0119 Nachtrag 2026-11-29). The id field's pick and the multi-pick of
+ * circuits run it alike.
+ *
+ * @param socket - The object access of the pick.
+ * @param data - The widget data after the valve's own pick; changed in place.
+ * @param m - The valve number (1-based).
+ */
+export const prefillValveStateAsync = (socket: Connection, data: WidgetData, m: number): Promise<void> =>
+    prefillValveCompanionAsync(socket, data, data[valveKeys(m).field], valveStateCompanion(m));
+
+/**
+ * The id field of valve `m`: the shared pick under the numbered name, with the valve's pick
+ * options ({@link VALVE_PICK_OPTIONS}), then the prefill of its Ventilzustand
+ * ({@link prefillValveStateAsync}).
+ *
+ * @param m - The valve number (1-based).
+ * @returns The field the panel renders natively.
+ */
+export const valveIdField = (m: number): RxWidgetInfoAttributesField => {
+    const { field } = valveKeys(m);
+    return {
+        ...createIdField(field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
+        label: VALVE_LIST.label,
+        onChange: async (
+            _field: RxWidgetInfoAttributesField,
+            data: WidgetData,
+            changeData: (newData: WidgetData) => void,
+            socket: Connection,
+        ): Promise<void> => {
+            await applyOidChangeAsync(socket, data, VALVE_LIST.valueTypes, field, VALVE_PICK_OPTIONS);
+            await prefillValveStateAsync(socket, data, m);
+            commitOidChange(data, changeData);
+        },
+    };
 };
 
 /**

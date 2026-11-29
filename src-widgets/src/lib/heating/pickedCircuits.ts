@@ -1,20 +1,21 @@
 /**
  * A multi-pick of the circuit list as one patch: every picked valve id becomes a new circuit at the
- * end of the list (ADR-0121 Nachtrag 2026-11-28; ADR-0119: nothing is prefilled).
+ * end of the list (ADR-0121 Nachtrag 2026-11-28; ADR-0119: nothing the user states is prefilled).
  *
  * @module lib/heating/pickedCircuits
  * @remarks
  * Per id: the add of the circuit list (`CIRCUIT_LIST`, it clears what a former circuit left under
  * the new number — zone and label included), the id, and the object a pick of that circuit's id
  * field stores (`ventil{m}Object`, the shared pick with the valve's pick options
- * `VALVE_PICK_OPTIONS`, as in `valveIdField`). No zone and no label: the user states the
- * Kreiszuordnung. The ids come in natural id order (`MultiIdDialog`), so the channels of one
+ * `VALVE_PICK_OPTIONS`, as in `valveIdField`), with the Ventilzustand that pick prefills from the
+ * valve's channel (`prefillValveStateAsync`, ADR-0119 Nachtrag 2026-11-29). No zone and no label:
+ * the user states the Kreiszuordnung. The ids come in natural id order (`MultiIdDialog`), so the channels of one
  * actuator become circuits 1…n in channel order.
  */
 import { applyOidChangeAsync } from '../commonObjectFields';
 import { VALVE_LIST } from './meaningCatalog';
 import { numberedListAppend } from './numberedList';
-import { CIRCUIT_LIST, VALVE_PICK_OPTIONS, valveKeys } from './valveListShape';
+import { CIRCUIT_LIST, prefillValveStateAsync, VALVE_PICK_OPTIONS, valveKeys, valveStateKeys } from './valveListShape';
 
 import type { Connection } from '@iobroker/gui-components';
 import type { WidgetData } from '@iobroker/types-vis-2';
@@ -48,16 +49,19 @@ export const pickedCircuitsAsync = async (
     for (const { entry: m, item: id } of added) {
         patch[valveKeys(m).field] = id;
     }
-    // What the pick of each circuit's id field stores: its object, nothing else (a Hilfs-ID).
-    const objects = await Promise.all(
+    // What the pick of each circuit's id field stores: its object (a Hilfs-ID) and the Ventilzustand
+    // it prefills.
+    const stored = await Promise.all(
         added.map(async ({ entry: m, item: id }) => {
             const { field, object } = valveKeys(m);
             const picked: WidgetData = { [field]: id };
             await applyOidChangeAsync(socket, picked, VALVE_LIST.valueTypes, field, VALVE_PICK_OPTIONS);
-            return [object, picked[object] ?? null] as const;
+            await prefillValveStateAsync(socket, picked, m);
+            const state = Object.values(valveStateKeys(m)).filter(key => picked[key] !== undefined);
+            return [object, ...state].map(key => [key, picked[key] ?? null] as const);
         }),
     );
-    for (const [key, value] of objects) {
+    for (const [key, value] of stored.flat()) {
         patch[key] = value;
     }
     return { patch, first: added[0].entry };

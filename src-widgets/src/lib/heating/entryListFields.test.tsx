@@ -638,11 +638,11 @@ describe('list editor — the valves in the detail of an entry', () => {
     /** The list editor of the Raumübersicht: the detail lists the valves of the entry's zone. */
     const WITH_VALVES: EntryListOptions = { valves: true };
 
-    /** The valve rows the detail shows, in order. */
+    /** The valve rows the detail shows, in order (each valve's Ventilzustand field left out). */
     const valveRows = (container: HTMLElement): string[] =>
-        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')].map(
-            input => input.dataset.editor ?? '',
-        );
+        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')]
+            .map(input => input.dataset.editor ?? '')
+            .filter(name => /^ventil\d+$/.test(name));
 
     it('shows in the detail of entry n only the valves with zone n', () => {
         const container = mount({ w1: { ...THREE, ventilAnzahl: 3, ventil3: 'valve.3', ventil3Zone: 2 } }, WITH_VALVES);
