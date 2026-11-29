@@ -8,10 +8,11 @@
  * empty track (never 0 %); nicht belegt draws a dashed track with „–“, a circuit without valve id
  * „–“ over a plain track. Outside the selected zone the bar is dimmed. Only shown, never written.
  *
- * Colour (ADR-0124 Nachtrag 2026-11-28): the fill of an open circuit in the tone heizt (its opaque
- * sign colour — the tinted surface would not stand out from the track), the value as Werttext (the
- * widget's text colour), dashed outline and label in the Neutralstufe; the track stands as the
- * Erhöhte Fläche of the first level, without a line (ADR-0124 Nachtrag 2026-11-29 design review).
+ * Colour (ADR-0124 Nachtrag 2026-11-28): the value as Werttext (the widget's text colour), dashed
+ * outline and label in the Neutralstufe; the track stands as the Erhöhte Fläche of the first level,
+ * without a line (ADR-0124 Nachtrag 2026-11-29 design review). The fill of an open circuit is a
+ * measured value, not a Tönung: the Werttext of the track it lies on, stepped against that level
+ * (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the family“).
  *
  * What the bars show for the circuits — one bar each, a label of at most the longest default label
  * before its ellipsis — is the plan's input through {@link circuitBarsShown} (ADR-0122 Nachtrag
@@ -21,8 +22,9 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../lib/heating/motion';
+import { useWerttext } from '../lib/heating/neutralSurface';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
-import { neutralColors, toneColors } from '../lib/heating/tones';
+import { MIN_GRAPHIC_CONTRAST, neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { Circuit } from './floorCircuits';
 import {
@@ -72,6 +74,8 @@ export interface CircuitBarProps {
 export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarProps): ReactElement {
     const theme = useTheme();
     const quiet = neutralColors(theme);
+    // The fill lies on the track, the first level of the Erhöhte Fläche, and stands on it as a graphic.
+    const fillColor = useWerttext('first', MIN_GRAPHIC_CONTRAST);
     const reducedMotion = useReducedMotion();
     const { design } = sizes;
     const { state, level } = circuit;
@@ -134,7 +138,7 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
                             left: 0,
                             right: 0,
                             bottom: 0,
-                            bgcolor: toneColors(theme, 'heizt').text,
+                            bgcolor: fillColor,
                             transition: reducedMotion ? 'none' : 'height 0.3s',
                         }}
                     />

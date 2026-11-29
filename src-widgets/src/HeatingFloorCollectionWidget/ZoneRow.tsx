@@ -11,9 +11,10 @@
  * bar and value in the family's Abblendung (`DIMMED_OPACITY`); the triangle that reports it stays, the
  * row stays operable.
  *
- * Colour (ADR-0124 Nachtrag 2026-11-28): the bar's fill in the tone heizt (its opaque sign colour,
- * as the circuit bars), its track the Erhöhte Fläche of the first level without a line (Nachtrag
- * 2026-11-29 design review), name and value as Werttext, the triangle in the Meldung's tone. No Collection surface: its corners follow the rule of the pills.
+ * Colour (ADR-0124 Nachtrag 2026-11-28): the bar's fill in the Werttext of its track, as the circuit
+ * bars (a valve mean is a value, not a Tönung — Nachtrag 2026-11-29 „the warm tone leaves the
+ * family“), its track the Erhöhte Fläche of the first level without a line (Nachtrag 2026-11-29
+ * design review), name and value as Werttext, the triangle in the Meldung's tone. No Collection surface: its corners follow the rule of the pills.
  */
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -22,7 +23,8 @@ import EntrySurface from '../lib/heating/EntrySurface';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
-import { neutralColors, toneColors } from '../lib/heating/tones';
+import { useWerttext } from '../lib/heating/neutralSurface';
+import { MIN_GRAPHIC_CONTRAST, neutralColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
@@ -54,6 +56,8 @@ export interface ZoneRowProps {
 export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProps): ReactElement {
     const theme = useTheme();
     const quiet = neutralColors(theme);
+    // The fill lies on the track, the first level of the Erhöhte Fläche, and stands on it as a graphic.
+    const fillColor = useWerttext('first', MIN_GRAPHIC_CONTRAST);
     const reducedMotion = useReducedMotion();
     const { design } = sizes;
     const mean = zone.zone.valveMean;
@@ -130,7 +134,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        bgcolor: toneColors(theme, 'heizt').text,
+                        bgcolor: fillColor,
                         transition: reducedMotion ? 'none' : 'width 0.3s',
                     }}
                 />

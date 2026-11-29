@@ -771,12 +771,27 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         );
     };
 
-    it('fills an open circuit in the tone heizt, its track as an Erhöhte Fläche without a line, its label in the Neutralstufe', async () => {
+    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
+    const drawnOnPaper = (color: string): string => {
+        const [pr, pg, pb] = decomposeColor(theme.palette.background.paper).values;
+        const [r, g, b, alpha = 1] = decomposeColor(color).values;
+        const mix = (under: number, over: number): number => Math.round(under * (1 - alpha) + over * alpha);
+        return `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
+    };
+    /** The first level of the Erhöhte Fläche at rest and under the pointer, drawn on the paper. */
+    const firstLevel = (): string[] => [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
+
+    it('fills an open circuit in the Werttext of its track, the track as an Erhöhte Fläche without a line, its label in the Neutralstufe', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const fill = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-fill]')!;
         const label = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-label]')!;
 
-        expect(css(getComputedStyle(fill).backgroundColor)).toBe(css(heizt.text));
+        // A valve level is a value, not a Tönung (ADR-0124 Nachtrag 2026-11-29): the Werttext on the first level.
+        expect(css(getComputedStyle(fill).backgroundColor)).toBe(css(werttextOn(theme, undefined, 'first')));
+        expect(css(getComputedStyle(fill).backgroundColor)).not.toBe(css(heizt.text));
+        for (const surface of firstLevel()) {
+            expect(getContrastRatio(getComputedStyle(fill).backgroundColor, surface)).toBeGreaterThanOrEqual(3);
+        }
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
         // An open (1) and a closed (2) circuit: every belegt track alike.
         for (const m of [1, 2]) {
@@ -798,7 +813,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(['', 'transparent', 'rgba(0,0,0,0)']).toContain(css(track.backgroundColor));
     });
 
-    it('draws the Einfach bar as an Erhöhte Fläche track without a line, its fill in the tone heizt', async () => {
+    it('draws the Einfach bar as an Erhöhte Fläche track without a line, its fill in the Werttext of its track', async () => {
         const container = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues());
         const track = container.querySelector<HTMLElement>(
             '[data-heating-zone-row="1"] [data-heating-zone-row-track]',
@@ -806,7 +821,37 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
 
         expect(css(getComputedStyle(track).backgroundColor)).toBe(css(quiet.raised.first.surface));
         expect(lineless(track)).toBe(true);
-        expect(css(getComputedStyle(track.firstElementChild!).backgroundColor)).toBe(css(heizt.text));
+        expect(css(getComputedStyle(track.firstElementChild!).backgroundColor)).toBe(
+            css(werttextOn(theme, undefined, 'first')),
+        );
+    });
+
+    it('fills circuit and Einfach bar in a readable vis-2 text colour as it is, like the value above them', async () => {
+        const voll = await mount(fbzOg(), zoneValues(), { color: 'rgb(33, 33, 33)' });
+        const fill = bar(voll, 1)!.querySelector<HTMLElement>('[data-heating-circuit-fill]')!;
+        expect(css(getComputedStyle(fill).backgroundColor)).toBe('rgb(33,33,33)');
+
+        const einfach = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues(), { color: 'rgb(33, 33, 33)' });
+        const track = einfach.querySelector<HTMLElement>('[data-heating-zone-row="1"] [data-heating-zone-row-track]')!;
+        expect(css(getComputedStyle(track.firstElementChild!).backgroundColor)).toBe('rgb(33,33,33)');
+    });
+
+    it('keeps a fill ≥ 3:1 on its track as a graphic even where the vis-2 text colour reads less on the paper', async () => {
+        // A pale grey reads 1.7:1 on the white paper: the value above keeps it, the fill is stepped.
+        const pale = 'rgb(200, 200, 200)';
+        const voll = await mount(fbzOg(), zoneValues(), { color: pale });
+        const einfach = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues(), { color: pale });
+        const fills = [
+            bar(voll, 1)!.querySelector<HTMLElement>('[data-heating-circuit-fill]')!,
+            einfach.querySelector<HTMLElement>('[data-heating-zone-row="1"] [data-heating-zone-row-track]')!
+                .firstElementChild as HTMLElement,
+        ];
+
+        for (const fill of fills) {
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(fill).backgroundColor, surface)).toBeGreaterThanOrEqual(3);
+            }
+        }
     });
 
     /** How a part stands off the widget: its surface, its edge's colour, width and style. */
@@ -826,15 +871,6 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(css(quiet.hairline)).not.toBe(css(quiet.line));
     });
 
-    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
-    const drawnOnPaper = (color: string): string => {
-        const [pr, pg, pb] = decomposeColor(theme.palette.background.paper).values;
-        const [r, g, b, alpha = 1] = decomposeColor(color).values;
-        const mix = (under: number, over: number): number => Math.round(under * (1 - alpha) + over * alpha);
-        return `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
-    };
-    /** The first level of the Erhöhte Fläche at rest and under the pointer, drawn on the paper. */
-    const firstLevel = (): string[] => [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
     /** The Werttexte of a resting zone button: its name and actual temperature. */
     const zoneWerttexte = (button: HTMLElement): HTMLElement[] =>
         ['[data-heating-zone-name]', '[data-heating-zone-actual]'].map(selector =>
@@ -952,6 +988,9 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
             css(quiet.raised.first.surface),
             true,
         ]);
+        expect(
+            css(getComputedStyle(track.querySelector<HTMLElement>('[data-heating-circuit-fill]')!).backgroundColor),
+        ).toBe(css(werttextOn(theme, undefined, 'first')));
         expect(
             getComputedStyle(bar(mini, 4)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!).borderTopStyle,
         ).toBe('dashed');

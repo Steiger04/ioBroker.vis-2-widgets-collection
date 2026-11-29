@@ -71,9 +71,13 @@ export function useNeutralColors(): NeutralColors {
  *
  * @param level - The level, for a part that draws the surface itself and so lies outside its own
  * {@link OnRaisedSurface}; else the level the part lies on.
+ * @param minContrast - The least contrast asked on the level (a valve fill as a graphical object,
+ * `MIN_GRAPHIC_CONTRAST`); none for a text.
  * @returns The Werttext's colour on a level; `undefined` on the widget's card.
  */
-export function useWerttext(level?: RaisedLevelName): string | undefined {
+export function useWerttext(level: RaisedLevelName, minContrast?: number): string;
+export function useWerttext(level?: RaisedLevelName, minContrast?: number): string | undefined;
+export function useWerttext(level?: RaisedLevelName, minContrast?: number): string | undefined {
     const theme = useTheme();
     const surface = useContext(NeutralSurfaceContext);
     const { widget } = useContext(CollectionContext);
@@ -82,7 +86,7 @@ export function useWerttext(level?: RaisedLevelName): string | undefined {
         return undefined;
     }
     const color = (widget?.style as { color?: unknown } | undefined)?.color;
-    return werttextOn(theme, typeof color === 'string' && color.trim() ? color : undefined, on);
+    return werttextOn(theme, typeof color === 'string' && color.trim() ? color : undefined, on, minContrast);
 }
 
 /** The level the calling part lies on: `undefined` on the widget's card. */

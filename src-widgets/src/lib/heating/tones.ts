@@ -82,8 +82,8 @@ export interface ToneColors {
 /** WCAG AA for normal text — the chips' 12 px text. */
 const MIN_CONTRAST = 4.5;
 
-/** WCAG AA for graphical objects — the ring's arc against the card. */
-const MIN_GRAPHIC_CONTRAST = 3;
+/** WCAG AA for graphical objects — the ring's arc against the card, a valve fill against its track. */
+export const MIN_GRAPHIC_CONTRAST = 3;
 
 /** How much stronger the hover tint of an accent surface is than its rest tint. */
 const HOVER_TINT_FACTOR = 1.75;
@@ -719,14 +719,20 @@ export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
  * (ADR-0124 Nachtrag 2026-11-29 design review, no. 6). The Werttext rule (the source) stays; only the readability
  * step is added.
  *
+ * A valve fill drawn in the Werttext (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the family“)
+ * is a graphical object on its track: `minContrast` raises the contrast asked to at least 3:1 there,
+ * even where the source reads less on the paper.
+ *
  * @param theme - The resolved collection theme (`useCollectionTheme`).
  * @param color - The widget's text colour (vis-2 „Farbe“); none for the theme's text colour.
  * @param level - The level the Werttext lies on.
+ * @param minContrast - The least contrast asked on the level whatever the source reads on the paper;
+ * none for a text.
  * @returns The source where it holds, else the stepped opaque colour; a source no colour calculation
  * reads stays as it is.
  */
-export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName): string {
-    return memo(theme, `werttext:${level}:${color ?? ''}`, () => {
+export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName, minContrast = 0): string {
+    return memo(theme, `werttext:${level}:${minContrast}:${color ?? ''}`, () => {
         const { mode, fallback, base, cards } = groundOf(theme);
         const source = color ?? theme.palette.text?.primary;
         if (typeof source !== 'string' || alphaOf(source, 1) === undefined) {
@@ -735,7 +741,7 @@ export function werttextOn(theme: Theme, color: string | undefined, level: Raise
         const surfaces = raisedBackdrops(theme, level);
         const text = rgbaOf(source, fallback.text);
         const onPaper = composite(base, text, 1);
-        const target = Math.min(MIN_CONTRAST, getContrastRatio(onPaper, cards[0]));
+        const target = Math.max(minContrast, Math.min(MIN_CONTRAST, getContrastRatio(onPaper, cards[0])));
         if (surfaces.every(surface => getContrastRatio(drawnOver(surface, source), surface) >= target)) {
             return source;
         }
