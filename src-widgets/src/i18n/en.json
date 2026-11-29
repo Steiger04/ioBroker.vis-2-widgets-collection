@@ -1459,6 +1459,7 @@
     "heating_verlauf_heute": "Today",
     "heating_verlauf_woche": "7 days",
     "heating_verlauf_ist_jetzt": "Actual now %s",
+    "heating_verlauf_jetzt": "Actual now",
     "heating_verlauf_legende_ist": "Actual",
     "heating_verlauf_legende_soll": "Set point",
     "heating_verlauf_legende_ventil": "Valve",

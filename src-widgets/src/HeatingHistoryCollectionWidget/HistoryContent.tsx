@@ -19,9 +19,16 @@
  *   einschalten“, after a failed or timed-out fetch „Verlauf nicht erreichbar“ (a new try with the
  *   next fetch).
  *
+ * - **Stages** (`historyStages`, the type's plan — the one size source): Voll as above; Einfach the
+ *   Kartenkopf's name with „Ist jetzt“ and the reported Ist beside it, below today's small curve of
+ *   Ist (`todayCurveOption`, the same hull, reduced) from the same fetch; the tile the Ist with the
+ *   footer line „Ist jetzt“ (`lib/heating/countTile`). A tap on Einfach — as on the tile — opens the
+ *   Mini-Dialog with the size-stage module again, which draws Voll there from the same fetch; inside
+ *   the dialog Einfach opens nothing (ADR-0122 Nr. 7). Closing that dialog returns the range to Heute,
+ *   so the widget fetches today again.
+ *
  * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
- * the Eckeneinzug; the type's rule holds Voll for every box for now, its parts at the sizes of
- * `historyVollSizes`. Nothing is written by reading, fetching or rendering.
+ * the Eckeneinzug. Nothing is written by reading, fetching or rendering.
  */
 import DateRangeOutlined from '@mui/icons-material/DateRangeOutlined';
 import ShowChartOutlined from '@mui/icons-material/ShowChartOutlined';
@@ -29,21 +36,24 @@ import TodayOutlined from '@mui/icons-material/TodayOutlined';
 import { Box, Typography, useTheme, type SxProps, type Theme } from '@mui/material';
 import { BarChart, LineChart } from 'echarts/charts';
 import { use } from 'echarts/core';
-import { useContext, useMemo, useState, type ReactElement } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
+import { countTileContent } from '../lib/heating/CountTileContent';
+import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
-import { segmentWidth } from '../lib/heating/partSizes';
+import MiniDialog, { InMiniDialogContext } from '../lib/heating/MiniDialog';
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
-import SizeStages from '../lib/heating/SizeStages';
+import SizeStages, { contentInsetPx, themeMeasures, type SizeStagesProps } from '../lib/heating/SizeStages';
+import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
 import { valveKeys, valveNumbersOf } from '../lib/heating/valveListShape';
 import { boundIdOf, readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';
 import { translate } from '../lib/translate';
-import { historyColors, historyOption, type HistoryColors } from './historyOption';
+import { historyColors, historyOption, todayCurveOption, type HistoryColors } from './historyOption';
 import {
     latestValue,
     valueAt,
@@ -53,7 +63,14 @@ import {
     type LiveValue,
     type SeriesShape,
 } from './historySeries';
-import { HISTORY_FULL_SIZE, historyStage, historyVollSizes, type HistoryVollSizes } from './historyStages';
+import {
+    HISTORY_FULL_SIZE,
+    historyPlan,
+    historyStage,
+    NOW_VALUE_LINE,
+    type HistoryShapeInput,
+    type HistorySizes,
+} from './historyStages';
 import { useRecordedHistory, type HistoryIds, type ReadyHistory, type RecordedSeries } from './useRecordedHistory';
 import type { HeatingHistoryCollectionContextProps } from '../types';
 
@@ -66,6 +83,9 @@ use([LineChart, BarChart]);
 
 /** The translation key of the type name. */
 export const HISTORY_TYPE_NAME = 'heating_history_collection_widget';
+
+/** The label of the reported Ist in Einfach and in the tile's footer line. */
+export const ACTUAL_NOW = 'heating_verlauf_jetzt';
 
 /** The range segment's parts with their symbols. */
 const RANGES: readonly { key: HistoryRange; label: string; symbol: SegmentSymbol }[] = [
@@ -93,11 +113,20 @@ interface LegendEntry {
 }
 
 /** The swatch of a series in the legend: its line, its dashed step or its bar. */
-function Swatch({ entry, colors }: { entry: LegendEntry; colors: HistoryColors }): ReactElement {
-    const line = { width: 16, height: 0, borderTop: 2 };
+function Swatch({
+    entry,
+    colors,
+    sizes,
+}: {
+    entry: LegendEntry;
+    colors: HistoryColors;
+    sizes: HistorySizes;
+}): ReactElement {
+    const line = { width: sizes.design.legendSwatch, height: 0, borderTop: 2 };
+    const bar = sizes.design.legendBar;
     const sx: SxProps<Theme> =
         entry.key === 'ventil'
-            ? { width: 10, height: 10, borderRadius: '2px', bgcolor: colors.ventil }
+            ? { width: bar, height: bar, borderRadius: '2px', bgcolor: colors.ventil }
             : entry.key === 'soll'
               ? { ...line, borderTopStyle: 'dashed', borderColor: colors.soll }
               : { ...line, borderTopStyle: 'solid', borderColor: colors.ist };
@@ -124,12 +153,18 @@ function Legend({
     step: number;
     colors: HistoryColors;
     lang: string;
-    sizes: HistoryVollSizes;
+    sizes: HistorySizes;
 }): ReactElement {
     return (
         <Box
             data-heating-region="legend"
-            sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, fontSize: sizes.legendFont }}
+            sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                columnGap: sizes.design.legendColumnGapUnits,
+                rowGap: 0.5,
+                fontSize: sizes.legendFont,
+            }}
         >
             {entries.map(entry => {
                 const { points } = entry;
@@ -151,11 +186,17 @@ function Legend({
                         key={entry.key}
                         data-heating-history-legend={entry.key}
                         component="span"
-                        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, whiteSpace: 'nowrap' }}
+                        sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: sizes.design.legendGapUnits,
+                            whiteSpace: 'nowrap',
+                        }}
                     >
                         <Swatch
                             entry={entry}
                             colors={colors}
+                            sizes={sizes}
                         />
                         <Box
                             component="span"
@@ -178,13 +219,15 @@ function Legend({
 }
 
 /** A notice in the chart's place. */
-function ChartNotice({ text, colors }: { text: string; colors: HistoryColors }): ReactElement {
+function ChartNotice({ text, colors, font }: { text: string; colors: HistoryColors; font?: number }): ReactElement {
     return (
         <Box
             data-heating-history-notice=""
             sx={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-            <Typography sx={{ color: colors.label, textAlign: 'center' }}>{text}</Typography>
+            <Typography sx={{ color: colors.label, textAlign: 'center', ...(font ? { fontSize: font } : {}) }}>
+                {text}
+            </Typography>
         </Box>
     );
 }
@@ -202,7 +245,7 @@ interface RecordedChartProps {
     readonly valveMean?: number;
     readonly colors: HistoryColors;
     readonly lang: string;
-    readonly sizes: HistoryVollSizes;
+    readonly sizes: HistorySizes;
 }
 
 /** A reported value as the live end takes it. */
@@ -243,8 +286,9 @@ function RecordedChart(props: RecordedChartProps): ReactElement {
                 },
                 colors,
                 lang,
+                axisFont: sizes.axisFont,
             }),
-        [ready, series, colors, lang],
+        [ready, series, colors, lang, sizes.axisFont],
     );
 
     const legend: LegendEntry[] = [
@@ -305,10 +349,214 @@ function RecordedChart(props: RecordedChartProps): ReactElement {
     );
 }
 
+/** Props of {@link TodayCurve}. */
+interface TodayCurveProps {
+    readonly ready: ReadyHistory;
+    readonly now: number;
+    readonly istValue?: number;
+    readonly istTs?: number;
+    readonly colors: HistoryColors;
+}
+
+/**
+ * Today's small curve of Ist from the landed fetch, its end live (Einfach).
+ *
+ * @param props - See {@link TodayCurveProps}.
+ * @param props.ready - The landed fetch.
+ * @param props.now - Now, ms.
+ * @param props.istValue - The reported Ist, the curve's live end.
+ * @param props.istTs - When Ist was reported.
+ * @param props.colors - The colours of the colour rule.
+ * @returns The curve.
+ */
+function TodayCurve({ ready, now, istValue, istTs, colors }: TodayCurveProps): ReactElement {
+    const option = useMemo(() => {
+        const ist = ready.ist ? withLiveEnd(ready.ist, reportedAt(istValue, istTs), now, ready.win, 'linie') : [];
+        return todayCurveOption({ points: ist, now, colors });
+    }, [ready, istValue, istTs, now, colors]);
+    return (
+        <Box
+            data-heating-region="curve"
+            sx={{ flex: 1, minHeight: 0, minWidth: 0 }}
+        >
+            <EChart
+                option={option}
+                renderer="svg"
+            />
+        </Box>
+    );
+}
+
+/** What both stages draw beyond their sizes. */
+interface StageContent {
+    readonly name: string;
+    readonly secondLine: string | undefined;
+    readonly istText: string;
+    readonly segmentParts: SegmentPart[];
+    readonly colors: HistoryColors;
+    /** The chart (Voll) and the curve (Einfach) or the notice in their place. */
+    readonly body: (stage: DrawnStage, sizes: HistorySizes) => ReactElement | null;
+}
+
+/**
+ * Voll: the head row with Kartenkopf and range segment, the legend and the chart.
+ *
+ * @param props - Component props.
+ * @param props.content - What it draws.
+ * @param props.sizes - The plan's sizes.
+ * @returns The stage.
+ */
+function VollStage({ content, sizes }: { content: StageContent; sizes: HistorySizes }): ReactElement {
+    return (
+        <Box
+            data-heating-stage-content=""
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: sizes.design.gapUnits,
+                width: '100%',
+                height: '100%',
+                minWidth: 0,
+                minHeight: 0,
+            }}
+        >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: sizes.head.rowGapUnits, minWidth: 0 }}>
+                <Box
+                    data-heating-region="head"
+                    sx={{ flex: 1, minWidth: 0 }}
+                >
+                    <Kartenkopf
+                        form="zeile"
+                        name={content.name}
+                        secondLine={content.secondLine}
+                        chips={[]}
+                        sizes={sizes.head}
+                        symbol={<ShowChartOutlined sx={{ fontSize: sizes.head.icon }} />}
+                    />
+                </Box>
+                <Box sx={{ flex: 'none', width: sizes.segmentWidth }}>
+                    <Segment
+                        parts={content.segmentParts}
+                        label={translate('heating_verlauf_bereich')}
+                        sizes={sizes.segment}
+                    />
+                </Box>
+            </Box>
+            {content.body('voll', sizes)}
+        </Box>
+    );
+}
+
+/** Props of {@link EinfachStage}. */
+interface EinfachStageProps {
+    readonly content: StageContent;
+    readonly sizes: HistorySizes;
+    /** Whether the Mini-Dialog opened from Einfach is open. */
+    readonly open: boolean;
+    /** Opens it; the opener is where the focus returns. */
+    readonly onOpen: (opener: HTMLElement) => void;
+}
+
+/**
+ * Einfach: the Kartenkopf's name with „Ist jetzt“ and the reported Ist beside it, today's curve
+ * below. In the widget the whole stage is one tap surface that opens the Mini-Dialog; inside the
+ * dialog it opens nothing (ADR-0122 Nr. 7).
+ *
+ * @param props - See {@link EinfachStageProps}.
+ * @param props.content - What it draws.
+ * @param props.sizes - The plan's sizes.
+ * @param props.open - Whether its Mini-Dialog is open.
+ * @param props.onOpen - Opens it.
+ * @returns The stage.
+ */
+function EinfachStage({ content, sizes, open, onOpen }: EinfachStageProps): ReactElement {
+    const inDialog = useContext(InMiniDialogContext);
+    const { design: d } = sizes;
+    const frame: SxProps<Theme> = {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: d.gapUnits,
+        width: '100%',
+        height: '100%',
+        minWidth: 0,
+        minHeight: 0,
+        borderRadius: 1,
+    };
+    const parts = (
+        <>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: sizes.head.rowGapUnits, minWidth: 0 }}>
+                <Box
+                    data-heating-region="head"
+                    sx={{ flex: 1, minWidth: 0 }}
+                >
+                    <Kartenkopf
+                        form="zeile"
+                        name={content.name}
+                        chips={[]}
+                        sizes={sizes.head}
+                    />
+                </Box>
+                <Box
+                    data-heating-history-now=""
+                    sx={{
+                        display: 'inline-flex',
+                        alignItems: 'baseline',
+                        gap: d.nowGapUnits,
+                        minWidth: 0,
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    <Box
+                        component="span"
+                        sx={{
+                            fontSize: d.nowLabel,
+                            color: content.colors.label,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                        }}
+                    >
+                        {translate(ACTUAL_NOW)}
+                    </Box>
+                    <Box
+                        component="span"
+                        sx={{
+                            flex: 'none',
+                            fontSize: d.nowValue,
+                            lineHeight: NOW_VALUE_LINE,
+                            color: content.colors.ist,
+                        }}
+                    >
+                        {content.istText}
+                    </Box>
+                </Box>
+            </Box>
+            {content.body('einfach', sizes)}
+        </>
+    );
+    return inDialog ? (
+        <Box
+            data-heating-stage-content=""
+            sx={frame}
+        >
+            {parts}
+        </Box>
+    ) : (
+        <EntrySurface
+            data-heating-stage-content=""
+            name={content.name}
+            open={open}
+            onOpen={onOpen}
+            sx={frame}
+        >
+            {parts}
+        </EntrySurface>
+    );
+}
+
 /**
  * The content of the Verlauf.
  *
- * @returns The content (empty before the first measurement).
+ * @returns The content (empty before the first measurement), and the Mini-Dialog Einfach opens.
  */
 export default function HistoryContent(): ReactElement {
     const {
@@ -319,7 +567,6 @@ export default function HistoryContent(): ReactElement {
     } = useContext(CollectionContext) as HeatingHistoryCollectionContextProps;
     const data = rxData as WidgetData;
     const theme = useTheme();
-    const sizes = historyVollSizes();
 
     const header = headerKeys();
     const ownName = data[header.name];
@@ -336,21 +583,32 @@ export default function HistoryContent(): ReactElement {
 
     const [range, setRange] = useState<HistoryRange>('heute');
     const sollId = boundIdOf(data, meaningKeys('soll').field);
+    const ventile = valveNumbersOf(data).flatMap(m => boundIdOf(data, valveKeys(m).field) ?? []);
     const ids: HistoryIds = {
         ist: boundIdOf(data, meaningKeys('ist').field) ?? '',
         ...(sollId === undefined ? {} : { soll: sollId }),
-        ventile: valveNumbersOf(data).flatMap(m => boundIdOf(data, valveKeys(m).field) ?? []),
+        ventile,
     };
     const history = useRecordedHistory(socket, ids, range);
+
+    // The Mini-Dialog Einfach opens: above the stages, so it survives a stage change; closing it
+    // returns the focus to Einfach (after the dialog's focus trap has let go) and the range to Heute.
+    const [open, setOpen] = useState(false);
+    const opener = useRef<HTMLElement | null>(null);
+    const wasOpen = useRef(false);
+    useEffect(() => {
+        if (wasOpen.current && !open) {
+            opener.current?.focus();
+        }
+        wasOpen.current = open;
+    }, [open]);
 
     const widgetColor = (style as { color?: unknown } | undefined)?.color;
     const ownColor = typeof widgetColor === 'string' && widgetColor.trim() ? widgetColor : undefined;
     const colors = useMemo(() => historyColors(theme, ownColor), [theme, ownColor]);
 
-    const istNow =
-        ist.number === undefined
-            ? undefined
-            : translate('heating_verlauf_ist_jetzt', formatReading(ist.number, 'temperature', lang, ist.unit));
+    const istText = ist.number === undefined ? NO_VALUE : formatReading(ist.number, 'temperature', lang, ist.unit);
+    const istNow = ist.number === undefined ? undefined : translate('heating_verlauf_ist_jetzt', istText);
     const secondLine = [typeof subLine === 'string' ? subLine : '', istNow ?? ''].filter(Boolean).join(' · ');
 
     const segmentParts: SegmentPart[] = RANGES.map(part => ({
@@ -361,30 +619,49 @@ export default function HistoryContent(): ReactElement {
         onClick: () => setRange(part.key),
     }));
 
-    let body: ReactElement | null = null;
-    if (history.status === 'unreachable') {
-        body = (
-            <ChartNotice
-                text={translate('heating_verlauf_nicht_erreichbar')}
-                colors={colors}
-            />
-        );
-    } else if (history.status === 'ready' && !history.ist) {
-        body = (
-            <ChartNotice
-                text={translate('heating_verlauf_ist_aufzeichnung')}
-                colors={colors}
-            />
-        );
-    } else if (history.status === 'ready') {
+    const istReported = ist.kind === 'reported';
+    const body = (stage: DrawnStage, sizes: HistorySizes): ReactElement | null => {
+        const font = stage === 'einfach' ? sizes.design.nowLabel : undefined;
+        if (history.status === 'unreachable') {
+            return (
+                <ChartNotice
+                    text={translate('heating_verlauf_nicht_erreichbar')}
+                    colors={colors}
+                    font={font}
+                />
+            );
+        }
+        if (history.status !== 'ready') {
+            return null;
+        }
+        if (!history.ist) {
+            return (
+                <ChartNotice
+                    text={translate('heating_verlauf_ist_aufzeichnung')}
+                    colors={colors}
+                    font={font}
+                />
+            );
+        }
+        if (stage === 'einfach') {
+            return (
+                <TodayCurve
+                    ready={history}
+                    now={now}
+                    istValue={istReported ? ist.number : undefined}
+                    istTs={istReported ? ist.ts : undefined}
+                    colors={colors}
+                />
+            );
+        }
         // A new range starts without a pointer.
-        body = (
+        return (
             <RecordedChart
                 key={history.range}
                 ready={history}
                 now={now}
-                istValue={ist.kind === 'reported' ? ist.number : undefined}
-                istTs={ist.kind === 'reported' ? ist.ts : undefined}
+                istValue={istReported ? ist.number : undefined}
+                istTs={istReported ? ist.ts : undefined}
                 istUnit={ist.unit}
                 sollValue={soll.kind === 'reported' ? soll.number : undefined}
                 sollTs={soll.kind === 'reported' ? soll.ts : undefined}
@@ -395,64 +672,71 @@ export default function HistoryContent(): ReactElement {
                 sizes={sizes}
             />
         );
-    }
+    };
+    const content: StageContent = {
+        name: name ?? typeName,
+        secondLine: secondLine || undefined,
+        istText,
+        segmentParts,
+        colors,
+        body,
+    };
 
-    const stage = (
-        <Box
-            data-heating-stage-content=""
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: sizes.gapUnits,
-                width: '100%',
-                height: '100%',
-                minWidth: 0,
-                minHeight: 0,
-            }}
-        >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: sizes.head.rowGapUnits, minWidth: 0 }}>
-                <Box
-                    data-heating-region="head"
-                    sx={{ flex: 1, minWidth: 0 }}
-                >
-                    <Kartenkopf
-                        form="zeile"
-                        name={name ?? typeName}
-                        secondLine={secondLine || undefined}
-                        chips={[]}
-                        sizes={sizes.head}
-                        symbol={<ShowChartOutlined sx={{ fontSize: sizes.head.icon }} />}
-                    />
-                </Box>
-                <Box
-                    sx={{
-                        flex: 'none',
-                        width: segmentWidth(sizes.segment, RANGES.length, parseFloat(theme.spacing(1))),
-                    }}
-                >
-                    <Segment
-                        parts={segmentParts}
-                        label={translate('heating_verlauf_bereich')}
-                        sizes={sizes.segment}
-                    />
-                </Box>
-            </Box>
-            {body}
-        </Box>
-    );
+    // What the plan reads beyond the box: the legend's entries, the tile's text, the theme's measures.
+    const shape: HistoryShapeInput = {
+        legend: 1 + (sollId === undefined ? 0 : 1) + (ventile.length ? 1 : 0),
+        tile: { main: istText, line: { text: translate(ACTUAL_NOW) } },
+        measures: themeMeasures(theme),
+    };
+    const renderStage = (stage: DrawnStage, box: MeasuredBox): ReactElement => {
+        const { sizes } = historyPlan(stage, box, shape);
+        return stage === 'voll' ? (
+            <VollStage
+                content={content}
+                sizes={sizes}
+            />
+        ) : (
+            <EinfachStage
+                content={content}
+                sizes={sizes}
+                open={open}
+                onOpen={element => {
+                    opener.current = element;
+                    setOpen(true);
+                }}
+            />
+        );
+    };
+
+    const stages: SizeStagesProps<HistoryShapeInput> = {
+        rule: historyStage,
+        data: shape,
+        ansicht: data.ansicht,
+        inset: data.inhaltsabstand,
+        renderStage,
+        renderTile: area => countTileContent(historyPlan('mini', area, shape).tile),
+        name,
+        typeName,
+        status: { tone: 'neutral' },
+        fullSize: HISTORY_FULL_SIZE,
+    };
 
     return (
-        <SizeStages
-            rule={historyStage}
-            data={null}
-            ansicht={data.ansicht}
-            inset={data.inhaltsabstand}
-            renderStage={() => stage}
-            renderTile={() => ({ main: name ?? typeName })}
-            name={name}
-            typeName={typeName}
-            status={{ tone: 'neutral' }}
-            fullSize={HISTORY_FULL_SIZE}
-        />
+        <>
+            <SizeStages {...stages} />
+            <MiniDialog
+                open={open}
+                onClose={() => {
+                    setOpen(false);
+                    setRange('heute');
+                }}
+                title={typeName}
+                label={name ?? typeName}
+                size={HISTORY_FULL_SIZE}
+                inset={contentInsetPx(theme, data.inhaltsabstand)}
+            >
+                <SizeStages {...stages} />
+            </MiniDialog>
+        </>
     );
 }
