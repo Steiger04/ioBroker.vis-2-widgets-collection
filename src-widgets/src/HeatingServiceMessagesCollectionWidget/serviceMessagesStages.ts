@@ -1,18 +1,43 @@
 /**
- * The sizes of the Servicemeldungen: its Voll design size, its start size and its size rule (ADR-0122).
+ * The sizes of the Servicemeldungen: its size rule, its stages and the plan of a box (ADR-0122 Nr. 1,
+ * Nachtrag „Maßstab und Anordnungswahl“, Nachtrag 2026-11-29 grilling of stage 3).
  *
  * @module HeatingServiceMessagesCollectionWidget/serviceMessagesStages
  * @remarks
- * The one place the type's sizes come from. For now the rule holds Voll for every box, the start
- * size is the design's (480 × 520) plus the standard Inhaltsabstand and the parts take their design
- * measures at factor 1 ({@link serviceMessagesSizes}); the type's plan function replaces all three
- * (its size-stage ticket). Pure; no component.
+ * The one place the type's sizes come from; no part sets a size of its own. The thresholds follow
+ * from the content's need at the least Maßstab (Nr. 6), not from the canvas's outer sizes (voll from
+ * 420 × 330, einfach from 340 × 190 — inventory, compared in the plan's test); the rule reads the box
+ * inside the Inhaltsabstand.
+ *
+ * The list counts a reserve of rows, never the live Meldungen: a Meldung that comes or goes changes
+ * neither the stage nor the Maßstab — fewer rows leave room below, more rows scroll.
+ *
+ * - **Voll:** the Kartenkopf as a row (symbol, name, second line, the Meldungs-Chip), the list and the
+ *   footer (the central unit's duty cycle, „Alle quittieren“). Voll holds while the Kartenkopf,
+ *   {@link VOLL_LEAST_ROWS} rows and the footer fit at the least Maßstab; it draws at the largest
+ *   Maßstab at which the Kartenkopf, {@link VOLL_DESIGN_ROWS} rows (the design's list) and the footer
+ *   fit (at most 2.0), never below the least.
+ * - **Einfach:** the Kartenkopf as a row (name and chip), the first row and „und n weitere“. It holds
+ *   while all three fit at the least Maßstab.
+ * - **Mini:** the family's count tile (`lib/heating/countTile`): the number of the open Meldungen,
+ *   its footer line in the tone of the worst where it keeps 11 px.
+ *
+ * With the Homematic-Zusatz on, every row reserves its „Quittieren“ and the footer shows (its
+ * „Alle quittieren“). The bounds are the family's (`SCALE_BOUNDS`: no font below 11 px, at most 2.0;
+ * the type has no ±). Text widths are estimated by the family's estimate per character (`textWidth`),
+ * the Kartenkopf by its need (`kartenkopfNeed`); texts that do not fit end with an ellipsis. Measures
+ * named `…Units` are in the theme's spacing units, the others in px; the plan counts the units with
+ * the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
-import { kartenkopfSizes, type KartenkopfSizes } from '../lib/heating/partSizes';
-import type { MeasuredBox, SizeRule } from '../lib/heating/stageRule';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
+import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { KARTENKOPF_DAMPED_TEXTS, kartenkopfSizes, textWidth, type KartenkopfSizes } from '../lib/heating/partSizes';
+import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
+import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content; the dialog's size. */
+/** The Voll design size of the content (the canvas's 480 × 520); the dialog's size. */
 export const SERVICE_MESSAGES_FULL_SIZE: MeasuredBox = { width: 480, height: 520 };
 
 /**
@@ -24,14 +49,19 @@ export const SERVICE_MESSAGES_START_SIZE: MeasuredBox = {
     height: SERVICE_MESSAGES_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
 };
 
-/**
- * The type's size rule: Voll for every box until its plan chooses the stage.
- *
- * @returns Voll.
- */
-export const serviceMessagesStage: SizeRule<null> = () => 'voll';
+/** What the Voll design shows: the second line and the duty-cycle footer, without the Zusatz. */
+export const SERVICE_MESSAGES_START_SHAPE = {
+    secondLine: true,
+    footer: true,
+} as const satisfies ServiceMessagesShapeInput;
 
-/** The design measures of a row of the list and of the footer, in px (spacing in units). */
+/** The rows Voll keeps in view at the least; the rest scrolls. */
+export const VOLL_LEAST_ROWS = 2;
+
+/** The rows the Maßstab draws: the design's list. */
+export const VOLL_DESIGN_ROWS = 4;
+
+/** The design measures of the list's parts, in px (spacing in units); the plan scales every one. */
 export const SERVICE_MESSAGES_DESIGN = {
     /** A row's height. */
     row: 72,
@@ -49,24 +79,234 @@ export const SERVICE_MESSAGES_DESIGN = {
     footer: 44,
     footerFont: 12.5,
     empty: 15,
+    /** Einfach's „und n weitere“. */
+    more: 12.5,
     /** Between symbol and text, between head, list and footer. */
     gapUnits: 1.5,
+    /** Einfach: between Kartenkopf, row and „und n weitere“. */
+    einfachGapUnits: 1,
 } as const;
+
+/**
+ * The texts the plan counts, in characters: a row's text, a button's label, the footer's duty cycle
+ * — each its reserve, then an ellipsis.
+ */
+const TEXT_CHARS = {
+    text: 16,
+    action: 12,
+    footer: 16,
+} as const;
+
+/** What the plan reads beyond the box. */
+export interface ServiceMessagesShapeInput {
+    /** Whether the Kartenkopf shows its second line (Voll). */
+    readonly secondLine?: boolean;
+    /** Whether the footer shows: the duty cycle is bound or the Zusatz is on. */
+    readonly footer?: boolean;
+    /** Whether the rows end in „Quittieren“: the Zusatz is on. */
+    readonly actions?: boolean;
+    /** What the tile says: the count and its footer line; „0“ and a quiet line when left out. */
+    readonly tile?: CountTileText;
+    /** The theme's measures; the standard where left out. */
+    readonly measures?: ThemeMeasures;
+}
+
+/** The shape with every value set. */
+interface ServiceMessagesShape {
+    readonly secondLine: boolean;
+    readonly footer: boolean;
+    readonly actions: boolean;
+    readonly tile: CountTileText;
+    readonly measures: ThemeMeasures;
+}
+
+const shapeOf = (input: ServiceMessagesShapeInput = {}): ServiceMessagesShape => ({
+    secondLine: input.secondLine ?? false,
+    footer: input.footer ?? false,
+    actions: input.actions ?? false,
+    tile: input.tile ?? { main: '0', line: { text: '' } },
+    measures: input.measures ?? STANDARD_THEME_MEASURES,
+});
 
 /** The measures of the list's parts as drawn. */
 export type ServiceMessagesPartSizes = { readonly [Key in keyof typeof SERVICE_MESSAGES_DESIGN]: number };
 
-/** Every size the Voll stage draws with. */
+/** The sizes the parts of the Servicemeldungen draw at: the Maßstab and every measure at it. */
 export interface ServiceMessagesSizes {
+    readonly scale: number;
+    /** The Kartenkopf at the damped factor. */
     readonly head: KartenkopfSizes;
+    /** The rows, the footer and Einfach's line at the Maßstab. */
     readonly list: ServiceMessagesPartSizes;
 }
 
+/** The least Maßstab of both stages: every text of the rows, buttons and footer keeps 11 px, the Kartenkopf damped. */
+const LEAST = leastScale({
+    controls: [],
+    texts: [
+        SERVICE_MESSAGES_DESIGN.text,
+        SERVICE_MESSAGES_DESIGN.detail,
+        SERVICE_MESSAGES_DESIGN.actionFont,
+        SERVICE_MESSAGES_DESIGN.footerFont,
+        SERVICE_MESSAGES_DESIGN.more,
+    ],
+    damped: KARTENKOPF_DAMPED_TEXTS,
+});
+
 /**
- * The sizes of the Voll stage: the design's, at factor 1 until the plan scales them.
+ * The sizes at a Maßstab.
  *
+ * @param scale - The Maßstab.
  * @returns The sizes.
  */
-export function serviceMessagesSizes(): ServiceMessagesSizes {
-    return { head: kartenkopfSizes(1), list: SERVICE_MESSAGES_DESIGN };
+function sizesAt(scale: number): ServiceMessagesSizes {
+    return { scale, head: kartenkopfSizes(headScale(scale)), list: scaled(SERVICE_MESSAGES_DESIGN, scale) };
+}
+
+/** A button's width: its padding on both sides and its label's reserve. */
+const actionWidth = (p: ServiceMessagesPartSizes, spacing: number): number =>
+    2 * p.actionPadUnits * spacing + textWidth(TEXT_CHARS.action, p.actionFont);
+
+/** A row's width: symbol, gap, the text's reserve and, with the Zusatz, a gap and „Quittieren“. */
+const rowWidth = (p: ServiceMessagesPartSizes, shape: ServiceMessagesShape): number => {
+    const { spacing } = shape.measures;
+    return (
+        p.symbol +
+        p.gapUnits * spacing +
+        textWidth(TEXT_CHARS.text, p.text) +
+        (shape.actions ? p.gapUnits * spacing + actionWidth(p, spacing) : 0)
+    );
+};
+
+/**
+ * Voll's need at a Maßstab: the Kartenkopf, some rows and the footer, a gap between each.
+ *
+ * @param sizes - The sizes at the Maßstab.
+ * @param shape - What the plan reads beyond the box.
+ * @param rows - The rows counted.
+ * @returns Its width and height in px.
+ */
+function vollNeed(sizes: ServiceMessagesSizes, shape: ServiceMessagesShape, rows: number): MeasuredBox {
+    const { list: p } = sizes;
+    const { spacing, textLine } = shape.measures;
+    const gap = p.gapUnits * spacing;
+    const head = kartenkopfNeed(
+        sizes.head,
+        { form: 'zeile', symbol: true, secondLine: shape.secondLine, chips: [null] },
+        shape.measures,
+    );
+    const footerWidth =
+        textWidth(TEXT_CHARS.footer, p.footerFont) + (shape.actions ? gap + actionWidth(p, spacing) : 0);
+    return {
+        width: Math.max(head.width, rowWidth(p, shape), shape.footer ? footerWidth : 0),
+        height:
+            head.height +
+            gap +
+            Math.max(rows * p.row, p.empty * textLine) +
+            (shape.footer ? gap + Math.max(p.footer, p.action) : 0),
+    };
+}
+
+/**
+ * Einfach's need at a Maßstab: the Kartenkopf's row (name and chip), one row and „und n weitere“.
+ *
+ * @param sizes - The sizes at the Maßstab.
+ * @param shape - What the plan reads beyond the box.
+ * @returns Its width and height in px.
+ */
+function einfachNeed(sizes: ServiceMessagesSizes, shape: ServiceMessagesShape): MeasuredBox {
+    const { list: p } = sizes;
+    const { spacing, textLine } = shape.measures;
+    const gap = p.einfachGapUnits * spacing;
+    const head = kartenkopfNeed(sizes.head, { form: 'zeile', chips: [null] }, shape.measures);
+    return {
+        width: Math.max(head.width, rowWidth(p, shape)),
+        height: head.height + gap + p.row + gap + p.more * textLine,
+    };
+}
+
+/** A drawn stage's need at a Maßstab: Voll with the rows it keeps in view or with the design's. */
+const needAt = (stage: DrawnStage, scale: number, shape: ServiceMessagesShape, rows: number): MeasuredBox =>
+    stage === 'voll' ? vollNeed(sizesAt(scale), shape, rows) : einfachNeed(sizesAt(scale), shape);
+
+/** Whether a drawn stage fits a box at a Maßstab. */
+const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: ServiceMessagesShape, rows: number): boolean =>
+    boxHolds(box)(needAt(stage, scale, shape, rows));
+
+/**
+ * The Servicemeldungen' size rule (ADR-0122 Nr. 5): Voll while Kartenkopf, two rows and the footer fit
+ * at the least Maßstab, else Einfach while its row, one row and „und n weitere“ fit, else the tile.
+ *
+ * @param box - The measured box inside the Inhaltsabstand.
+ * @param input - What the content shows.
+ * @returns The stage the box allows.
+ */
+export function serviceMessagesStage(box: MeasuredBox, input: ServiceMessagesShapeInput = {}): SizeStage {
+    const shape = shapeOf(input);
+    if (fits('voll', box, LEAST, shape, VOLL_LEAST_ROWS)) {
+        return 'voll';
+    }
+    return fits('einfach', box, LEAST, shape, 1) ? 'einfach' : 'mini';
+}
+
+/**
+ * The least box a drawn stage holds in, at the least Maßstab.
+ *
+ * @param stage - The drawn stage.
+ * @param input - What the content shows.
+ * @returns The least box in px.
+ */
+export function serviceMessagesLeastBox(stage: DrawnStage, input: ServiceMessagesShapeInput = {}): MeasuredBox {
+    return needAt(stage, LEAST, shapeOf(input), VOLL_LEAST_ROWS);
+}
+
+/** The plan of a drawn stage. */
+export interface ServiceMessagesStagePlan {
+    readonly stage: DrawnStage;
+    readonly sizes: ServiceMessagesSizes;
+}
+
+/** The plan of the Mini stage: the family's count tile. */
+export interface ServiceMessagesMiniPlan {
+    readonly stage: 'mini';
+    readonly tile: CountTilePlan;
+}
+
+/** The whole plan of the Servicemeldungen for a box. */
+export type ServiceMessagesPlan = ServiceMessagesStagePlan | ServiceMessagesMiniPlan;
+
+/**
+ * The Servicemeldungen' plan: from the effective stage, the box and what the content shows to the
+ * Maßstab and the sizes of every part — the largest Maßstab at which the stage's design content fits,
+ * never below the least.
+ *
+ * @param stage - The effective stage (Mini for the tile).
+ * @param box - The measured box inside the Inhaltsabstand; for the tile the area the hull leaves it.
+ * @param input - What the content shows.
+ * @returns The plan.
+ */
+export function serviceMessagesPlan(
+    stage: 'mini',
+    box: TileArea,
+    input?: ServiceMessagesShapeInput,
+): ServiceMessagesMiniPlan;
+export function serviceMessagesPlan(
+    stage: DrawnStage,
+    box: MeasuredBox,
+    input?: ServiceMessagesShapeInput,
+): ServiceMessagesStagePlan;
+export function serviceMessagesPlan(
+    stage: SizeStage,
+    box: MeasuredBox | TileArea,
+    input: ServiceMessagesShapeInput = {},
+): ServiceMessagesPlan {
+    const shape = shapeOf(input);
+    if (stage === 'mini') {
+        return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
+    }
+    const scale = Math.max(
+        LEAST,
+        fittingScale(at => fits(stage, box, at, shape, VOLL_DESIGN_ROWS)),
+    );
+    return { stage, sizes: sizesAt(scale) };
 }

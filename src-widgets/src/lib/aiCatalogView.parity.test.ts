@@ -60,7 +60,11 @@ import {
     DEVICE_STATUS_START_SIZE,
     deviceStatusLeastBox,
 } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
-import { SERVICE_MESSAGES_START_SIZE } from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
+import {
+    SERVICE_MESSAGES_START_SHAPE,
+    SERVICE_MESSAGES_START_SIZE,
+    serviceMessagesLeastBox,
+} from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 import { KARTENKOPF_DESIGN } from './heating/partSizes';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
@@ -1226,8 +1230,8 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         reason: "starts in its Voll stage with the design's Meldung and two groups: Voll's least height (Kartenkopf, Meldungsbox and the first group's heading with four rows at the least Maßstab; the rest scrolls) inside the standard Inhaltsabstand",
     },
     HeatingServiceMessagesCollectionWidget: {
-        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
-        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
+        px: serviceMessagesLeastBox('voll', SERVICE_MESSAGES_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
+        reason: "starts in its Voll stage with the design's second line and duty-cycle footer: Voll's least height (Kartenkopf, two rows and the footer at the least Maßstab; the rest scrolls) inside the standard Inhaltsabstand",
     },
 };
 
