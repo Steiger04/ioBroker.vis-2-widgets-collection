@@ -196,7 +196,7 @@ const rowsOf = (container: HTMLElement): [string, string, string | null][] =>
 
 /** „Gerät · seit“ as a row names it. */
 const detail = (device: string, lc: number): string =>
-    `${device} · heating_meldung_seit(${formatSince(lc, Date.now(), 'en')})`;
+    `heating_meldung_geraet_seit(${device}|${formatSince(lc, Date.now(), 'en')})`;
 
 /** Three devices as the assistant writes them: reachability ids and one name only. */
 const threeDevices = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -326,7 +326,7 @@ describe('HeatingServiceMessagesCollectionWidget: the name of a device', () => {
             reporting({ [N.erreichbarkeit]: [false, T1], [own]: [false, T2], [M.fehlercode]: [3, T3] }),
         );
 
-        expect(rowsOf(container).map(([, rowDetail]) => rowDetail.split(' · ')[0])).toEqual([
+        expect(rowsOf(container).map(([, rowDetail]) => /\((.*)\|/.exec(rowDetail)?.[1])).toEqual([
             'Hall',
             'heating_geraet(2)',
             'Neutral thermostat',

@@ -1,6 +1,7 @@
 /**
  * The name of the device a bound data point belongs to, read from its objects at runtime (stage-3
- * spec „Gerätestatus (Typ)“: the Kartenkopf names the device without a Bezeichnung).
+ * spec „Gerätestatus (Typ)“: the Kartenkopf names the device without a Bezeichnung; „Servicemeldungen
+ * (Typ)“: a listed device without a Bezeichnung is named by it before „Gerät n“).
  *
  * @module lib/heating/useDeviceName
  * @remarks
@@ -8,12 +9,12 @@
  * name a Homematic adapter writes as „Thermostat Bad:0“ — named from its `common.name` in the host
  * language (`textOf`). The objects are read one by one, nearest first, up to the device; reading
  * writes nothing and enumerates nothing (guard rail „Neutraler Kern“). Without a device above, or
- * while the objects are read, there is no name.
+ * while the objects are read, there is no name. One data point ({@link useDeviceName}) or the main
+ * data points of a list ({@link useDeviceNames}).
  */
 import { useEffect, useState } from 'react';
 
-import { ancestorsOf } from './centralServiceMessages';
-import { textOf } from './objectName';
+import { ancestorsOf, textOf } from './objectName';
 
 import type { Connection } from '@iobroker/gui-components';
 
@@ -63,4 +64,40 @@ export function useDeviceName(socket: Pick<Connection, 'getObject'>, id: string 
         };
     }, [socket, id]);
     return read && read.id === id ? read.name : undefined;
+}
+
+/** No names yet. */
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
+
+/**
+ * The device names of several bound data points — the devices of a list —, read once per set of ids.
+ *
+ * @param socket - The object access.
+ * @param ids - The data points; unbound ones `undefined`.
+ * @returns The device name per id that has one; empty until the names are first read. Until a
+ *   changed set of ids is read, the names read before stay, so a name does not flicker to its default.
+ */
+export function useDeviceNames(
+    socket: Pick<Connection, 'getObject'>,
+    ids: readonly (string | undefined)[],
+): ReadonlyMap<string, string> {
+    const signature = [...new Set(ids.filter((id): id is string => !!id))].sort().join('\n');
+    const [names, setNames] = useState<ReadonlyMap<string, string>>(NO_NAMES);
+    useEffect(() => {
+        if (!signature) {
+            return undefined;
+        }
+        let current = true;
+        void Promise.all(signature.split('\n').map(async id => [id, await deviceNameAsync(socket, id)] as const)).then(
+            read => {
+                if (current) {
+                    setNames(new Map(read.filter((pair): pair is readonly [string, string] => !!pair[1])));
+                }
+            },
+        );
+        return () => {
+            current = false;
+        };
+    }, [socket, signature]);
+    return names;
 }

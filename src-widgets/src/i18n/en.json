@@ -1482,7 +1482,7 @@
     "heating_geraet_keine_meldungen": "1 device · no messages",
     "heating_geraete_keine_meldungen": "%s devices · no messages",
     "heating_keine_meldungen": "No messages",
-    "heating_meldung_seit": "since %s",
+    "heating_meldung_geraet_seit": "%s · since %s",
     "heating_duty_cycle_zentrale_fuss": "%s duty cycle of the central unit",
     "heating_group_binding": "Binding",
     "heating_group_thermostat": "Thermostat",

@@ -7,7 +7,7 @@
  * @remarks
  * - **Devices:** entries n = 1 … `eintragAnzahl` of the list declaration, each read by the
  *   Gerätelesung; a device is named by its Bezeichnung, else by its device object (the device of
- *   its `erreichbarkeit{n}`, `lib/heating/deviceName`), else „Gerät n“.
+ *   its `erreichbarkeit{n}`, `lib/heating/useDeviceName`), else „Gerät n“.
  * - **Kartenkopf** (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
  * - **List:** one row per (device, cause), Störungen first, then the newest (`serviceMessageRows`),
@@ -24,7 +24,7 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
-import { useDeviceNames } from '../lib/heating/deviceName';
+import { useDeviceNames } from '../lib/heating/useDeviceName';
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
@@ -117,12 +117,15 @@ export default function ServiceMessagesContent(): ReactElement {
                         <ServiceMessageRow
                             key={row.key}
                             row={row}
-                            detail={[
-                                row.device,
-                                ...(row.since === undefined
-                                    ? []
-                                    : [translate('heating_meldung_seit', formatSince(row.since, now, lang))]),
-                            ].join(' · ')}
+                            detail={
+                                row.since === undefined
+                                    ? row.device
+                                    : translate(
+                                          'heating_meldung_geraet_seit',
+                                          row.device,
+                                          formatSince(row.since, now, lang),
+                                      )
+                            }
                             sizes={sizes.list}
                         />
                     ))
