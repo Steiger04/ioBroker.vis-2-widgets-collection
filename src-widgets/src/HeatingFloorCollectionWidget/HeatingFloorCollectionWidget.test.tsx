@@ -18,13 +18,15 @@
 import { act, type ReactElement } from 'react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
+import { decomposeColor, getContrastRatio } from '@mui/material/styles';
+
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
-import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { accentColors, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
 import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -753,34 +755,200 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
     const heizt = toneColors(theme, 'heizt');
     /** A colour as the browser writes it, without spaces. */
     const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+    /** Whether a part draws no visible edge: no border, a zero width or a transparent colour. */
+    const lineless = (element: HTMLElement): boolean => {
+        const style = getComputedStyle(element);
+        const color = css(style.borderTopColor);
+        return (
+            ['', 'none'].includes(style.borderTopStyle) ||
+            style.borderTopWidth === '0px' ||
+            color === 'transparent' ||
+            /^rgba\(\d+,\d+,\d+,0\)$/.test(color)
+        );
+    };
 
-    it('fills an open circuit in the tone heizt, its track and label in the Neutralstufe', async () => {
+    it('fills an open circuit in the tone heizt, its track as an Erhöhte Fläche without a line, its label in the Neutralstufe', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const fill = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-fill]')!;
-        const track = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!;
         const label = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-label]')!;
 
         expect(css(getComputedStyle(fill).backgroundColor)).toBe(css(heizt.text));
-        expect(css(getComputedStyle(track).borderTopColor)).toBe(css(quiet.line));
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
+        // An open (1) and a closed (2) circuit: every belegt track alike.
+        for (const m of [1, 2]) {
+            const track = bar(container, m)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!;
+            expect(css(getComputedStyle(track).backgroundColor)).toBe(css(quiet.raised.first.surface));
+            expect(lineless(track)).toBe(true);
+        }
     });
 
-    it('draws a circuit nicht belegt with a dashed Neutralstufe outline', async () => {
+    it('draws a circuit nicht belegt with a dashed Neutralstufe outline and no surface', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const track = getComputedStyle(bar(container, 4)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!);
 
-        expect([track.borderTopStyle, css(track.borderTopColor)]).toEqual(['dashed', css(quiet.line)]);
+        expect([track.borderTopStyle, css(track.borderTopColor), track.borderTopWidth]).toEqual([
+            'dashed',
+            css(quiet.line),
+            '1px',
+        ]);
+        expect(['', 'transparent', 'rgba(0,0,0,0)']).toContain(css(track.backgroundColor));
     });
 
-    it('draws the selected zone button in the accent, the others in the Neutralstufe', async () => {
-        const container = await mount(fbzOg(), zoneValues());
-        const [selected, other] = zoneButtons(container).map(button => getComputedStyle(button));
+    it('draws the Einfach bar as an Erhöhte Fläche track without a line, its fill in the tone heizt', async () => {
+        const container = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues());
+        const track = container.querySelector<HTMLElement>(
+            '[data-heating-zone-row="1"] [data-heating-zone-row-track]',
+        )!;
 
-        expect([css(selected.backgroundColor), css(selected.borderTopColor)]).toEqual([
-            css(accent.surface),
-            css(accent.line),
+        expect(css(getComputedStyle(track).backgroundColor)).toBe(css(quiet.raised.first.surface));
+        expect(lineless(track)).toBe(true);
+        expect(css(getComputedStyle(track.firstElementChild!).backgroundColor)).toBe(css(heizt.text));
+    });
+
+    /** How a part stands off the widget: its surface, its edge's colour, width and style. */
+    const lookOf = (element: HTMLElement): [string, string, string, string] => {
+        const style = getComputedStyle(element);
+        return [css(style.backgroundColor), css(style.borderTopColor), style.borderTopWidth, style.borderTopStyle];
+    };
+
+    it('draws the selected zone button in the accent, the others as an Erhöhte Fläche with a Haarlinie', async () => {
+        const container = await mount(fbzOg(), zoneValues());
+        const [selected, ...others] = zoneButtons(container);
+
+        expect(lookOf(selected).slice(0, 2)).toEqual([css(accent.surface), css(accent.line)]);
+        expect(others.map(lookOf)).toEqual(
+            Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
+        );
+        expect(css(quiet.hairline)).not.toBe(css(quiet.line));
+    });
+
+    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
+    const drawnOnPaper = (color: string): string => {
+        const [pr, pg, pb] = decomposeColor(theme.palette.background.paper).values;
+        const [r, g, b, alpha = 1] = decomposeColor(color).values;
+        const mix = (under: number, over: number): number => Math.round(under * (1 - alpha) + over * alpha);
+        return `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
+    };
+    /** The first level of the Erhöhte Fläche at rest and under the pointer, drawn on the paper. */
+    const firstLevel = (): string[] => [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
+    /** The Werttexte of a resting zone button: its name and actual temperature. */
+    const zoneWerttexte = (button: HTMLElement): HTMLElement[] =>
+        ['[data-heating-zone-name]', '[data-heating-zone-actual]'].map(selector =>
+            button.querySelector<HTMLElement>(selector)!,
+        );
+
+    it('keeps the values of a resting zone button ≥ 4.5:1 on its surface with a readable vis-2 text colour', async () => {
+        const container = await mount(fbzOg(), zoneValues(), { color: 'rgb(33, 33, 33)' });
+        const [, office] = zoneButtons(container);
+
+        for (const werttext of zoneWerttexte(office)) {
+            expect(css(getComputedStyle(werttext).color)).toBe('rgb(33,33,33)');
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('steps the theme text colour on a resting zone button until it loses no contrast against the paper; the selected one keeps the accent text', async () => {
+        // The theme text colour follows the primary #3399CC: 3.20:1 on the paper, less on the raised button unstepped.
+        const target = getContrastRatio(theme.palette.text.primary, theme.palette.background.paper);
+        const container = await mount(fbzOg(), zoneValues());
+        const [bath, office] = zoneButtons(container);
+
+        expect(css(werttextOn(theme, undefined, 'first'))).not.toBe(css(theme.palette.text.primary));
+        for (const werttext of zoneWerttexte(office)) {
+            expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+            }
+        }
+        expect(zoneWerttexte(bath).map(werttext => css(getComputedStyle(werttext).color))).toEqual([
+            css(accent.text),
+            css(accent.text),
         ]);
-        expect(css(other.borderTopColor)).toBe(css(quiet.line));
+    });
+
+    /** The detail bar of the selected zone. */
+    const detailBar = (container: HTMLElement): HTMLElement =>
+        container.querySelector<HTMLElement>('[data-heating-detail]')!;
+    /** The labels of the detail bar: its circuits, „Ist“, „Ventil Ø“ and „Soll“. */
+    const detailLabels = (detail: HTMLElement): HTMLElement[] => [
+        detail.querySelector<HTMLElement>('[data-heating-detail-circuits]')!,
+        detail.querySelector<HTMLElement>('[data-heating-detail-actual]')!.previousElementSibling as HTMLElement,
+        detail.querySelector<HTMLElement>('[data-heating-detail-mean]')!.previousElementSibling as HTMLElement,
+        detail.querySelector<HTMLElement>('[data-heating-setpoint-label]')!,
+    ];
+    /** The Werttexte of the detail bar: name, actual temperature, valve mean and set-point. */
+    const detailWerttexte = (detail: HTMLElement): HTMLElement[] =>
+        ['name', 'actual', 'mean']
+            .map(part => detail.querySelector<HTMLElement>(`[data-heating-detail-${part}]`)!)
+            .concat(detail.querySelector<HTMLElement>('[data-heating-setpoint]')!);
+
+    it('stands the detail bar as an Erhöhte Fläche without a line; its ± without an edge in the accent', async () => {
+        const container = await mount(fbzOg(), zoneValues());
+        const detail = detailBar(container);
+
+        expect(css(getComputedStyle(detail).backgroundColor)).toBe(css(quiet.raised.first.surface));
+        expect(lineless(detail)).toBe(true);
+        for (const direction of ['down', 'up'] as const) {
+            expect(lineless(stepOf(container, direction)!)).toBe(true);
+            expect(css(getComputedStyle(stepOf(container, direction)!).backgroundColor)).toBe(css(accent.surface));
+        }
+    });
+
+    it('keeps the detail bar’s labels and values ≥ 4.5:1 on its surface, its open symbol in the level’s label', async () => {
+        const container = await mount(fbzOg(), zoneValues(), { color: 'rgb(33, 33, 33)' });
+        const detail = detailBar(container);
+        const open = detail.querySelector<HTMLElement>('[data-heating-detail-open]')!;
+
+        for (const label of detailLabels(detail)) {
+            expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
+        }
+        expect(css(getComputedStyle(open).color)).toBe(css(quiet.raised.first.label));
+        for (const werttext of detailWerttexte(detail)) {
+            expect(css(getComputedStyle(werttext).color)).toBe('rgb(33,33,33)');
+        }
+        for (const text of [...detailLabels(detail), ...detailWerttexte(detail), open]) {
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(text).color, surface)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('steps the theme text colour on the detail bar until it loses no contrast against the paper', async () => {
+        const target = getContrastRatio(theme.palette.text.primary, theme.palette.background.paper);
+        const container = await mount(fbzOg(), zoneValues());
+
+        for (const werttext of detailWerttexte(detailBar(container))) {
+            expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+            }
+        }
+    });
+
+    it('stands the zone buttons, the detail bar and the tracks the same way in the Mini-Dialog', async () => {
+        dialogBox = { width: 1500, height: 600 };
+        const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 150, height: 100 });
+        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        const mini = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+        const [selected, ...others] = zoneButtons(mini);
+
+        expect(mini.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(lookOf(selected).slice(0, 2)).toEqual([css(accent.surface), css(accent.line)]);
+        expect(others.map(lookOf)).toEqual(
+            Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
+        );
+        expect(css(getComputedStyle(detailBar(mini)).backgroundColor)).toBe(css(quiet.raised.first.surface));
+        expect(lineless(detailBar(mini))).toBe(true);
+        const track = bar(mini, 1)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!;
+        expect([css(getComputedStyle(track).backgroundColor), lineless(track)]).toEqual([
+            css(quiet.raised.first.surface),
+            true,
+        ]);
+        expect(
+            getComputedStyle(bar(mini, 4)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!).borderTopStyle,
+        ).toBe('dashed');
     });
 
     it('fills ± with the accent surface and draws the Kartenkopf symbol in the accent line', async () => {
@@ -791,13 +959,19 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(css(getComputedStyle(symbol!).color)).toBe(css(accent.line));
     });
 
-    it('paints values in the vis-2 text colour', async () => {
-        const container = await mount(fbzOg(), zoneValues(), { color: 'rgb(213, 21, 21)' });
+    it('paints values in the vis-2 text colour, stepped on the detail bar against its surface', async () => {
+        const red = 'rgb(213, 21, 21)';
+        const container = await mount(fbzOg(), zoneValues(), { color: red });
         const value = bar(container, 1)!.querySelector('[data-heating-circuit-value]')!;
         const setpoint = container.querySelector('[data-heating-detail] [data-heating-setpoint]')!;
 
+        // On the widget's paper the vis-2 colour itself; on the raised bar stepped until it holds 4.5:1.
         expect(css(getComputedStyle(value).color)).toBe('rgb(213,21,21)');
-        expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
+        expect(css(werttextOn(theme, red, 'first'))).not.toBe('rgb(213,21,21)');
+        expect(css(getComputedStyle(setpoint).color)).toBe(css(werttextOn(theme, red, 'first')));
+        for (const surface of firstLevel()) {
+            expect(getContrastRatio(getComputedStyle(setpoint).color, surface)).toBeGreaterThanOrEqual(4.5);
+        }
     });
 
     describe('the triangle of a zone with a Meldung: a Störung fills it, a Hinweis tints it', () => {

@@ -1215,14 +1215,51 @@ describe('HeatingThermostatCollectionWidget: Voll draws at its Maßstab (ADR-012
         expect(px(dial!.querySelector('[data-heating-setpoint]'), 'fontSize')).toBe(plan.dial.font);
     });
 
-    it("leaves the ring's scale labels out while they would fall below 11 px", async () => {
-        const labels = async (box: { width: number; height: number }): Promise<number> =>
-            (await mount(statusData(), reporting({ soll: 21 }), box)).querySelectorAll('[data-heating-dial] text')
-                .length;
+    it.each([
+        ['Mittel of the finding (330 × 620 px outer)', { width: 282, height: 572 }],
+        ['Mittel in the narrowest grid section', { width: 272, height: 608 }],
+        ['Groß at its least box', { width: 360, height: 505 }],
+        ['Breit at its least box', { width: 622, height: 252 }],
+        ['Groß at the start box', { width: 396, height: 636 }],
+    ])("draws the ring's scale labels in %s: at least 11 px, inside the dial, off the ticks", async (_case, box) => {
+        const container = await mount(statusData(), reporting({ soll: 21 }), box);
+        const svg = container.querySelector<SVGSVGElement>('[data-heating-dial] svg')!;
+        const [minX, minY, viewWidth, viewHeight] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+        const perUnit = parseFloat(svg.style.width) / viewWidth;
+        const [cx, cy] = [minX + viewWidth / 2, minY + viewHeight / 2];
+        // The long ticks' outer end, read from the drawn path, with their round cap.
+        const major = [...container.querySelectorAll<SVGPathElement>('[data-heating-dial] path')][1];
+        const points = major
+            .getAttribute('d')!
+            .match(/-?\d+(\.\d+)?/g)!
+            .map(Number);
+        let ticksEnd = 0;
+        for (let at = 0; at < points.length; at += 2) {
+            ticksEnd = Math.max(ticksEnd, Math.hypot(points[at] - cx, points[at + 1] - cy));
+        }
+        const ticksOuter = ticksEnd + parseFloat(major.style.strokeWidth) / 2;
+        const labels = [...container.querySelectorAll<SVGTextElement>('[data-heating-dial] text')];
 
-        // The narrowest grid section: a ring of 272 px, its 12 px labels at 10.2 px.
-        expect(await labels({ width: 272, height: 608 })).toBe(0);
-        expect(await labels({ width: 396, height: 636 })).toBeGreaterThan(0);
+        expect(labels.map(label => label.textContent)).toEqual(['5', '10', '15', '20', '25', '30']);
+        for (const label of labels) {
+            const font = parseFloat(label.style.fontSize);
+            // The digits' box, centred on its point: 0.6 em per digit and 0.75 em high — lining
+            // figures of the usual UI fonts (Roboto: 0.56 em advance, 0.71 em high).
+            const halfWidth = 0.3 * font * label.textContent.length;
+            const halfHeight = 0.375 * font;
+            const [x, y] = [Number(label.getAttribute('x')), Number(label.getAttribute('y'))];
+            const nearest = Math.hypot(
+                Math.max(0, Math.abs(x - cx) - halfWidth),
+                Math.max(0, Math.abs(y - cy) - halfHeight),
+            );
+
+            expect(font * perUnit).toBeGreaterThanOrEqual(11 - 1e-6);
+            expect(x - halfWidth).toBeGreaterThanOrEqual(minX);
+            expect(x + halfWidth).toBeLessThanOrEqual(minX + viewWidth);
+            expect(y - halfHeight).toBeGreaterThanOrEqual(minY);
+            expect(y + halfHeight).toBeLessThanOrEqual(minY + viewHeight);
+            expect(nearest).toBeGreaterThan(ticksOuter);
+        }
     });
 
     it('fills a tall, narrow box with the ring: 332 px instead of 280 px', async () => {

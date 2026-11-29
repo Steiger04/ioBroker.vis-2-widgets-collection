@@ -10,7 +10,8 @@
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the fill of an open circuit in the tone heizt (its opaque
  * sign colour — the tinted surface would not stand out from the track), the value as Werttext (the
- * widget's text colour), track, dashed outline and label in the Neutralstufe.
+ * widget's text colour), dashed outline and label in the Neutralstufe; the track stands as the
+ * Erhöhte Fläche of the first level, without a line (ADR-0124 Nachtrag 2026-11-29 design review).
  *
  * What the bars show for the circuits — one bar each, a label of at most the longest default label
  * before its ellipsis — is the plan's input through {@link circuitBarsShown} (ADR-0122 Nachtrag
@@ -115,11 +116,12 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
                     minHeight: design.barTrack,
                     boxSizing: 'border-box',
                     overflow: 'hidden',
-                    border: 1,
-                    borderStyle: state === 'unassigned' ? 'dashed' : 'solid',
-                    borderColor: quiet.line,
                     borderRadius: `${design.barRadius}px`,
-                    ...(state === 'unassigned' ? {} : { bgcolor: quiet.surface }),
+                    // Nicht belegt keeps its dashed 2:1 line and no surface; any other track stands as the
+                    // Erhöhte Fläche, without a line.
+                    ...(state === 'unassigned'
+                        ? { border: 1, borderStyle: 'dashed', borderColor: quiet.line }
+                        : { bgcolor: quiet.raised.first.surface }),
                 }}
             >
                 {filled ? (
