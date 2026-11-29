@@ -1500,6 +1500,7 @@
     "heating_neutral_ok": "OK",
     "heating_ventil": "Válvula",
     "heating_ventil_basis": "Valve base field: leave it empty. Store valve n in \"ventil1\", \"ventil2\" … and their number in \"ventilAnzahl\".",
+    "heating_ventil_zustand_basis": "Valve state base field: leave it empty. Store the state of valve n in \"ventilZustand1\", \"ventilZustand2\" … beside \"ventil1\", \"ventil2\" …; optional.",
     "heating_ventile": "Válvulas",
     "heating_ventil_hinzufuegen": "Adicionar válvula",
     "heating_ventil_entfernen": "Remover válvula",
