@@ -38,10 +38,9 @@ import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import { translate } from '../translate';
 import { entryCountOf } from './entryListShape';
 import { EditButton, EditorSlot } from './panelParts';
-import { numberedListCountOf } from './numberedList';
 import { NO_VALUE } from './readingFormat';
 import { useNumberedListOperation } from './useNumberedListOperation';
-import { circuitAssignmentOf, VALVE_NUMBERED_LIST, valveIdField, valveKeys } from './valveListShape';
+import { circuitAssignmentOf, VALVE_NUMBERED_LIST, valveIdField, valveKeys, valveNumbersOf } from './valveListShape';
 
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
@@ -94,7 +93,7 @@ function ValveList({
     const shown: readonly number[] = unassigned
         ? assignment.unassigned
         : zone === undefined
-          ? Array.from({ length: numberedListCountOf(VALVE_NUMBERED_LIST, first) }, (_, i) => i + 1)
+          ? valveNumbersOf(first)
           : assignment.valvesOf(zone);
     const addLabel = translate('heating_ventil_hinzufuegen');
     const listRef = useRef<HTMLDivElement>(null);

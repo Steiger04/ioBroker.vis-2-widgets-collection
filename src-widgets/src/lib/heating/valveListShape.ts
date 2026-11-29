@@ -66,6 +66,15 @@ export const VALVE_NUMBERED_LIST: NumberedList = {
 };
 
 /**
+ * The numbers of the valves a widget stores, in valve order: 1…`ventilAnzahl`.
+ *
+ * @param data - The widget data.
+ * @returns The counted valve numbers.
+ */
+export const valveNumbersOf = (data: WidgetData): number[] =>
+    Array.from({ length: numberedListCountOf(VALVE_NUMBERED_LIST, data) }, (_, i) => i + 1);
+
+/**
  * The circuits of the Fußbodenheizung as a numbered list: the valves with every key of theirs
  * ({@link VALVE_NUMBERED_LIST}) plus the circuit's label ({@link circuitLabelKey}), so an add, a
  * move and a remove carry the label and the zone along. Its order is the circuit number.
@@ -134,7 +143,7 @@ export const circuitAssignmentOf = (data: WidgetData, entries: number): CircuitA
         const zone = optionalNumber(data[valveKeys(m).zone]);
         return zone !== undefined && Number.isInteger(zone) && zone >= 1 && zone <= entries ? zone : undefined;
     };
-    const valves = Array.from({ length: numberedListCountOf(VALVE_NUMBERED_LIST, data) }, (_, i) => i + 1);
+    const valves = valveNumbersOf(data);
     return {
         zoneOf,
         valvesOf: n => valves.filter(m => zoneOf(m) === n),
