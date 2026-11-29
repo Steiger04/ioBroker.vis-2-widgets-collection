@@ -19,11 +19,8 @@ const UNREACH = 'dev.0.thermostat.0.UNREACH';
 const RSSI = 'dev.0.thermostat.0.RSSI_DEVICE';
 
 /** One reported value: `val`, `q = 0`, `lc`. */
-const reported = (id: string, val: unknown, lc = 10): StateValues => ({
-    [`${id}.val`]: val,
-    [`${id}.q`]: 0,
-    [`${id}.lc`]: lc,
-});
+const reported = (id: string, val: unknown, lc = 10): StateValues =>
+    ({ [`${id}.val`]: val, [`${id}.q`]: 0, [`${id}.lc`]: lc }) as StateValues;
 
 describe('the Bedeutungen of a device', () => {
     const DATA: WidgetData = {
