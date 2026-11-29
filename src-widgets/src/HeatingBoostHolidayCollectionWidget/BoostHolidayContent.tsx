@@ -190,6 +190,7 @@ export default function BoostHolidayContent(): ReactElement {
                 <HolidaySurface
                     {...holiday}
                     ampm={lang === 'en'}
+                    lang={lang}
                     texts={{
                         title: translate('heating_urlaub'),
                         begin: translate('heating_urlaub_von'),

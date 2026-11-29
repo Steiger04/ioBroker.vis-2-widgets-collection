@@ -134,3 +134,31 @@ describe('HolidaySurface: the date-time field', () => {
         expect(openEnd()).toEqual({ modal: false, toolbar: false });
     });
 });
+
+/** The open picker's weekday names (from the first column on) and its toolbar title. */
+const pickerTexts = (): { weekdays: string[]; toolbar: string } => ({
+    weekdays: [...document.body.querySelectorAll('.MuiDayCalendar-weekDayLabel')].map(
+        node => node.getAttribute('aria-label') ?? '',
+    ),
+    toolbar: document.body.querySelector('.MuiPickersToolbar-root > :first-child')?.textContent ?? '',
+});
+
+describe('HolidaySurface: the date-time field speaks the widget’s language', () => {
+    it('names the weekdays from Monday on and its toolbar in German with the vis-2 language de', () => {
+        mountBody(InMiniDialog, scene(), { lang: 'de' });
+        openEnd();
+
+        const { weekdays, toolbar } = pickerTexts();
+        expect(weekdays.slice(0, 2)).toEqual(['Montag', 'Dienstag']);
+        expect(toolbar).toBe('Datum & Uhrzeit auswählen');
+    });
+
+    it('falls back to English for a language without its own locale', () => {
+        mountBody(InMiniDialog, scene(), { lang: 'xx' });
+        openEnd();
+
+        const { weekdays, toolbar } = pickerTexts();
+        expect(weekdays.slice(0, 2)).toEqual(['Sunday', 'Monday']);
+        expect(toolbar).toBe('Select date & time');
+    });
+});

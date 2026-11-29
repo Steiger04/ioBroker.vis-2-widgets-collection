@@ -10,7 +10,8 @@
  *   locked where it may not be toggled now, the reason beside it.
  * - **Status line** „Geplant ab … bis …“, „Läuft bis …“, else none.
  * - **VON / BIS** as date-time fields (MUI X `DateTimePicker`, only value, change, earliest time and
- *   the 12-hour clock by language) on the surface; inside the Mini-Dialog the mobile form
+ *   the 12-hour clock by language; month and weekday names and the pickers' texts in the vis-2
+ *   language, `lib/heating/pickerLocale`) on the surface; inside the Mini-Dialog the mobile form
  *   (`MobileDateTimePicker`, ADR-0122 Nachtrag 2026-11-29), elsewhere the responsive picker, whose
  *   mobile form opens on a touch device.
  * - **Pills** (`lib/heating/PillRow`) set BIS; the one matching BIS in the Bedienakzent.
@@ -27,6 +28,7 @@ import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { useContext, type ReactElement } from 'react';
 
 import { InMiniDialogContext } from '../lib/heating/MiniDialog';
+import { pickerLocale } from '../lib/heating/pickerLocale';
 import { OnRaisedSurface, useAccentColors, useNeutralColors, useWerttext } from '../lib/heating/neutralSurface';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import { StepButton } from '../lib/heating/StepButton';
@@ -62,6 +64,8 @@ export interface HolidaySurfaceProps {
     };
     /** The 12-hour clock (by the host language). */
     readonly ampm: boolean;
+    /** The vis-2 language: the pickers' month and weekday names and texts. */
+    readonly lang: string;
     /** The translated texts. */
     readonly texts: {
         readonly title: string;
@@ -131,6 +135,7 @@ function TimeField({
  * @param props.problem - Why the switch stays locked.
  * @param props.draft - The fields to fill.
  * @param props.ampm - The 12-hour clock.
+ * @param props.lang - The vis-2 language.
  * @param props.texts - The translated texts.
  * @param props.sizes - The surface's sizes.
  * @param props.pillSizes - The pills' sizes.
@@ -143,6 +148,7 @@ export default function HolidaySurface({
     problem,
     draft,
     ampm,
+    lang,
     texts,
     sizes,
     pillSizes,
@@ -202,7 +208,10 @@ export default function HolidaySurface({
                     </Typography>
                 ) : null}
                 {draft ? (
-                    <LocalizationProvider dateAdapter={AdapterDateFns}>
+                    <LocalizationProvider
+                        dateAdapter={AdapterDateFns}
+                        {...pickerLocale(lang)}
+                    >
                         <Box
                             sx={{
                                 display: 'grid',
