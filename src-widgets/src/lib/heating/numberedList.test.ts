@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
-import { entryListOf } from './entryListShape';
+import { entryListDeclarationOf } from './entryListShape';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { numberedListPatch, numberedListSignature } from './numberedList';
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST } from './valveListShape';
@@ -169,14 +169,14 @@ const EDITS: readonly EditCase[] = [
     },
     {
         name: 'entries: add clears what a former entry left and touches no valve',
-        list: entryListOf(ROOM_THERMOSTAT),
+        list: entryListDeclarationOf(ROOM_THERMOSTAT).list,
         data: { ...ENTRIES, soll4: 'stale', bezeichnung4: 'stale' },
         edit: { kind: 'add' },
         stored: { ...ENTRIES, eintragAnzahl: 4 },
     },
     {
         name: 'entries: remove moves the later entries up, the zone references follow',
-        list: entryListOf(ROOM_THERMOSTAT),
+        list: entryListDeclarationOf(ROOM_THERMOSTAT).list,
         data: ENTRIES,
         edit: { kind: 'remove', entry: 1 },
         stored: {
@@ -198,7 +198,7 @@ const EDITS: readonly EditCase[] = [
     },
     {
         name: 'entries: move swaps two entries, the zone references follow',
-        list: entryListOf(ROOM_THERMOSTAT),
+        list: entryListDeclarationOf(ROOM_THERMOSTAT).list,
         data: ENTRIES,
         edit: { kind: 'move', entry: 3, to: 2 },
         stored: {
@@ -263,14 +263,14 @@ const SIGNATURES: readonly SignatureCase[] = [
     },
     {
         name: 'entries: a differing zone reference of a valve',
-        list: entryListOf(ROOM_THERMOSTAT),
+        list: entryListDeclarationOf(ROOM_THERMOSTAT).list,
         data: ENTRIES,
         moved: { ventil2Zone: 2 },
         outside: { ventil2: 'v.other', komfort: 21 },
     },
     {
         name: 'entries: a differing Unterzeile',
-        list: entryListOf(ROOM_THERMOSTAT),
+        list: entryListDeclarationOf(ROOM_THERMOSTAT).list,
         data: ENTRIES,
         moved: { unterzeile3: 'Device C' },
         outside: { soll4: 'beyond the counter' },

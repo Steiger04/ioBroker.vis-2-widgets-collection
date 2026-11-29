@@ -37,7 +37,7 @@ import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { THERMOSTAT_START_SIZE, vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
-import { entryListOf } from './heating/entryListShape';
+import { entryListDeclarationOf } from './heating/entryListShape';
 import { meaningKeys, ROOM_THERMOSTAT, VALVE_LIST } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, valveKeys } from './heating/valveListShape';
 import {
@@ -842,10 +842,13 @@ type HouseType = Extract<WidgetName, 'HeatingRoomOverviewCollectionWidget' | 'He
  */
 const NUMBERED_KEYS: Readonly<Record<HouseType, (n: number) => readonly string[]>> = {
     HeatingRoomOverviewCollectionWidget: n => [
-        ...entryListOf(ROOM_THERMOSTAT).keysOf(n),
+        ...entryListDeclarationOf(ROOM_THERMOSTAT).list.keysOf(n),
         ...Object.values(valveKeys(n)),
     ],
-    HeatingFloorCollectionWidget: n => [...entryListOf(ROOM_THERMOSTAT).keysOf(n), ...CIRCUIT_LIST.keysOf(n)],
+    HeatingFloorCollectionWidget: n => [
+        ...entryListDeclarationOf(ROOM_THERMOSTAT).list.keysOf(n),
+        ...CIRCUIT_LIST.keysOf(n),
+    ],
 };
 
 describe.each(Object.keys(NUMBERED_KEYS) as HouseType[])(

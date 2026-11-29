@@ -37,20 +37,6 @@ export const entryKeysOf = (subset: MeaningSubset, n: number): string[] => [
     ...Object.values(headerKeys(n)),
 ];
 
-/**
- * The list entries of a house type as a numbered list.
- *
- * @param subset - The Bedeutungen each entry offers.
- * @returns The list: counter `eintragAnzahl`, limit 99, the entry's keys, the valves' zone as
- *   reference.
- */
-export const entryListOf = (subset: MeaningSubset): NumberedList => ({
-    counter: ENTRY_LIST.counter,
-    max: ENTRY_LIST.max,
-    keysOf: n => entryKeysOf(subset, n),
-    references: { counter: VALVE_LIST.counter, keyOf: m => valveKeys(m).zone },
-});
-
 /** A Haus-Typ's list, declared once: what each entry offers and how the entries are stored. */
 export interface EntryListDeclaration {
     /** The Bedeutungen each entry offers. */
@@ -63,11 +49,17 @@ export interface EntryListDeclaration {
  * The list declaration of a Haus-Typ whose entries offer a subset.
  *
  * @param subset - The Bedeutungen each entry offers.
- * @returns The subset with its list ({@link entryListOf}).
+ * @returns The subset with its list: counter `eintragAnzahl`, limit 99, the entry's keys
+ *   ({@link entryKeysOf}), the valves' zone as reference.
  */
 export const entryListDeclarationOf = (subset: MeaningSubset): EntryListDeclaration => ({
     subset,
-    list: entryListOf(subset),
+    list: {
+        counter: ENTRY_LIST.counter,
+        max: ENTRY_LIST.max,
+        keysOf: n => entryKeysOf(subset, n),
+        references: { counter: VALVE_LIST.counter, keyOf: m => valveKeys(m).zone },
+    },
 });
 
 /**
