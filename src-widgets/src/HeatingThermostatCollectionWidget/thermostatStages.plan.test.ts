@@ -177,7 +177,7 @@ describe('thermostatPlan: Einfach', () => {
     it('keeps Quer with the segment where Kompakt would draw larger (789 × 290 px outer: 741 × 242 px)', () => {
         const box = { width: 741, height: 242 };
         // Without an operating mode to show, Kompakt draws larger than Quer here.
-        const withoutModes = thermostatPlan('einfach', box, true, { shown: { modes: false } });
+        const withoutModes = thermostatPlan('einfach', box, true, { shown: { modes: 0 } });
         const plan = thermostatPlan('einfach', box, true);
 
         expect(withoutModes).toMatchObject({ arrangement: 'kompakt' });
@@ -237,6 +237,93 @@ describe('thermostatPlan: Einfach', () => {
             arrangement: 'kompakt',
             sizes: { scale: 40 / 52, step: 40 },
         });
+    });
+});
+
+describe('thermostatPlan: the operating-mode segment with its symbols (ADR-0124 Nachtrag 2026-11-29 design review)', () => {
+    /**
+     * The segment's width at a Maßstab, from the design canvas: three parts of 2 × the spacing unit
+     * of padding, a 16 px symbol, a 6 px gap and a word of nine characters at 0.6 × 13.5 px each, 3 px
+     * between the parts and inside the frame — all at the Maßstab — and the frame's line of 1 px.
+     */
+    const segmentAt = (scale: number, spacing = 8): number =>
+        scale * (3 * (2 * spacing + 16 + 6 + 9 * 0.6 * 13.5) + 2 * 3 + 2 * 3) + 2;
+    /** The least Maßstab of Quer with the segment: its 13.5 px keep 11 px. */
+    const QUER_SEGMENT_LEAST = 11 / 13.5;
+    /** A theme's measures with its own spacing unit, else the standard theme's. */
+    const spaced = (
+        spacing: number,
+    ): { measures: { spacing: number; text: number; textLine: number; h3: number } } => ({
+        measures: { spacing, text: 16, textLine: 1.5, h3: 48 },
+    });
+
+    it.each([
+        ['at its least height', 741, 135],
+        ['at its least width', 388, 600],
+        ['59 px higher', 741, 194],
+    ])(
+        'fits the segment into the width of Quer %s (%i × %i px), its text at 11 px or more, ± at 40 px or more',
+        (_case, width, height) => {
+            const plan = thermostatPlan('einfach', { width, height }, true);
+
+            expect(plan).toMatchObject({ arrangement: 'quer', modes: true });
+            expect(segmentAt(plan.sizes.scale)).toBeLessThanOrEqual(width);
+            expect(plan.sizes.segment.font).toBeGreaterThanOrEqual(11 - 1e-9);
+            expect(plan.sizes.step).toBeGreaterThanOrEqual(40 - 1e-9);
+        },
+    );
+
+    it.each([
+        // Before the segment counted its width: from 287, 290 and 297 px (the head block and the
+        // set-point without ±); now from the segment's width at 11 / 13.5: 292.6, 302.4 and 322.0 px.
+        [10, 293],
+        [12, 303],
+        [16, 322],
+    ])(
+        'moves Quer with the segment for a set-point without ± to the width of its segment in a theme with a %i px spacing unit (now from %i px)',
+        (spacing, least) => {
+            const at = (width: number): unknown =>
+                thermostatPlan('einfach', { width, height: 600 }, false, spaced(spacing));
+
+            expect(segmentAt(QUER_SEGMENT_LEAST, spacing)).toBeLessThanOrEqual(least);
+            expect(segmentAt(QUER_SEGMENT_LEAST, spacing)).toBeGreaterThan(least - 1);
+            expect(at(least)).toMatchObject({ arrangement: 'quer', modes: true });
+            expect(at(least - 1)).not.toMatchObject({ arrangement: 'quer', modes: true });
+        },
+    );
+
+    it('counts the segment by the parts it shows: two parts fit where three do not', () => {
+        const box = { width: 300, height: 600 };
+
+        expect(thermostatPlan('einfach', box, false, { ...spaced(16), shown: { modes: 3 } })).not.toMatchObject({
+            modes: true,
+        });
+        expect(thermostatPlan('einfach', box, false, { ...spaced(16), shown: { modes: 2 } })).toMatchObject({
+            arrangement: 'quer',
+            modes: true,
+        });
+    });
+
+    it("widens Groß's column to the segment where the segment is wider than 392 px × Maßstab (a 16 px spacing unit)", () => {
+        const plan = thermostatPlan('voll', { width: 900, height: 900 }, true, spaced(16));
+        if (plan.arrangement !== 'gross') {
+            throw new Error(`expected Groß, got ${plan.arrangement}`);
+        }
+
+        // Before: the column 392 × 1.564 = 613.1 px, the segment 616.2 px.
+        expect(plan.column).toBeGreaterThanOrEqual(segmentAt(plan.sizes.scale, 16));
+        // Groß's least box: the segment at 11 / 12 (the readings label binds) is 362.0 px, the column 359.3 px.
+        expect(vollLeastBox('gross', spaced(16)).width).toBe(362);
+    });
+
+    it('moves none of the standard thresholds: the column and Quer stay wider than the segment', () => {
+        // Groß 360 px, Breit 617 px, Quer with the segment 388 px (284 px without ±), as before.
+        expect(vollLeastBox('gross').width).toBe(360);
+        expect(vollLeastBox('breit').width).toBe(617);
+        expect(thermostatPlan('einfach', { width: 388, height: 600 }, true)).toMatchObject({ modes: true });
+        expect(thermostatPlan('einfach', { width: 387, height: 600 }, true)).not.toMatchObject({ modes: true });
+        expect(thermostatPlan('einfach', { width: 284, height: 600 }, false)).toMatchObject({ modes: true });
+        expect(thermostatPlan('einfach', { width: 283, height: 600 }, false)).not.toMatchObject({ modes: true });
     });
 });
 
@@ -322,6 +409,18 @@ const DESIGN_SIZES = {
     },
     hint: { font: 13, sign: 16, gapUnits: 0.75, padXUnits: 1.25, padYUnits: 0.5, radius: 10 },
     pills: { height: 44, font: 13.5, gap: 7, padUnits: 1, radius: 14, rowGapUnits: 1 },
+    // The operating-mode segment as on the design canvas: a pill's frame, 3 px inside, 16 px symbols.
+    segment: {
+        height: 44,
+        radius: 14,
+        font: 13.5,
+        pad: 3,
+        gap: 3,
+        partRadius: 11,
+        icon: 16,
+        iconGap: 6,
+        partPadUnits: 1,
+    },
     readings: {
         value: 16,
         icon: 16,

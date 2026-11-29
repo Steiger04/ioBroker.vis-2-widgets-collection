@@ -1521,6 +1521,118 @@ describe('HeatingThermostatCollectionWidget: operating mode', () => {
     });
 });
 
+describe('HeatingThermostatCollectionWidget: the operating-mode segment (ADR-0124 Nachtrag 2026-11-29 design review)', () => {
+    /** The tones of the theme the widget draws in: the host's light theme without a user theme. */
+    const theme = resolveCollectionTheme(Theme('light'), undefined, {});
+    const quiet = neutralColors(theme);
+    const accent = accentColors(theme);
+    /** A colour as the browser writes it, without spaces. */
+    const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+    /** The segment block in the modes slot. */
+    const segmentOf = (container: HTMLElement): HTMLElement | null =>
+        container.querySelector<HTMLElement>('[data-heating-slot="modes"] [data-heating-segment]');
+    /** The segment's parts, in display order. */
+    const partsOf = (segment: HTMLElement): HTMLElement[] => [
+        ...segment.querySelectorAll<HTMLElement>('[data-heating-pill]'),
+    ];
+
+    it('draws Auto, Manuell and Boost as one named group, the chosen part pressed', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const segment = segmentOf(container)!;
+
+        expect(segment).not.toBeNull();
+        expect([segment.getAttribute('role'), segment.getAttribute('aria-label')]).toEqual([
+            'group',
+            'heating_betriebsart',
+        ]);
+        expect(partsOf(segment).map(part => part.getAttribute('data-heating-pill'))).toEqual([
+            'auto',
+            'manuell',
+            'boost',
+        ]);
+        expect(partsOf(segment).map(part => part.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+    });
+
+    it('puts a symbol before the word of each part: clock, sliders, bolt', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 0 }));
+        const parts = partsOf(segmentOf(container)!);
+
+        expect(
+            parts.map(part => {
+                const symbol = part.querySelector('[data-heating-segment-symbol]');
+                return [
+                    symbol?.getAttribute('data-heating-segment-symbol'),
+                    symbol?.getAttribute('aria-hidden'),
+                    part.firstElementChild === symbol,
+                ];
+            }),
+        ).toEqual([
+            ['clock', 'true', true],
+            ['sliders', 'true', true],
+            ['bolt', 'true', true],
+        ]);
+        expect(parts.map(part => part.textContent)).toEqual([
+            'heating_neutral_auto',
+            'heating_neutral_manuell',
+            'heating_neutral_boost',
+        ]);
+    });
+
+    it('frames the group with the 2:1 line and the faint Neutralstufe surface; its parts draw no line', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const segment = segmentOf(container)!;
+        const frame = getComputedStyle(segment);
+
+        expect([css(frame.borderTopColor), css(frame.backgroundColor)]).toEqual([css(quiet.line), css(quiet.surface)]);
+        expect(partsOf(segment).map(part => getComputedStyle(part).borderTopWidth)).toEqual(['0px', '0px', '0px']);
+    });
+
+    it('tints the chosen part in the Bedienakzent; the others take no surface of their own and the Neutralstufe label', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const [auto, manuell] = partsOf(segmentOf(container)!).map(part => getComputedStyle(part));
+
+        expect([css(manuell.backgroundColor), css(manuell.color)]).toEqual([css(accent.surface), css(accent.text)]);
+        expect([css(auto.backgroundColor), css(auto.color)]).toEqual(['transparent', css(quiet.label)]);
+    });
+
+    it('chooses the operating mode by a tap as before: one held write per part', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const [auto, , boost] = partsOf(segmentOf(container)!);
+
+        await press(auto);
+        await press(boost);
+        expect(writes()).toEqual([
+            [neutral('betriebsart'), 0],
+            [neutral('boost'), true],
+        ]);
+    });
+
+    it('shows the same segment in Quer', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 0 }), { width: 741, height: 194 });
+
+        expect(container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement')).toBe(
+            'quer',
+        );
+        const segment = segmentOf(container)!;
+        expect(partsOf(segment).map(part => part.getAttribute('data-heating-pill'))).toEqual([
+            'auto',
+            'manuell',
+            'boost',
+        ]);
+        expect(partsOf(segment).every(part => part.querySelector('[data-heating-segment-symbol]'))).toBe(true);
+    });
+
+    it('keeps the running Urlaub in its own pill row below the segment', async () => {
+        // The neutral device reports Urlaub as operating mode 2.
+        const container = await mount(statusData(), reporting({ betriebsart: 2 }));
+        const urlaub = modePill(container, 'urlaub')!;
+
+        expect(urlaub).not.toBeNull();
+        expect(segmentOf(container)!.contains(urlaub)).toBe(false);
+        expect(urlaub.closest('[data-heating-pills]')).not.toBeNull();
+    });
+});
+
 describe('HeatingThermostatCollectionWidget: the plan counts what the content shows', () => {
     const arrangementOf = (container: HTMLElement): string | null | undefined =>
         container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement');
