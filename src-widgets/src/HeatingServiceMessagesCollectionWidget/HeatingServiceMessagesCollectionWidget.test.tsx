@@ -476,6 +476,35 @@ describe('HeatingServiceMessagesCollectionWidget: Servicemeldungen der Zentrale 
         expect(headOf(container).second).toBe('heating_meldungen_an_geraet(2)');
     });
 
+    it('opens no dialog on „Quittieren“ in the row of a listed device; a foreign device has no tap surface', async () => {
+        const unreach = `${WTH2}.0.UNREACH`;
+        const { container } = await mountWidget(
+            zusatz({ eintragAnzahl: 1, erreichbarkeit1: unreach }),
+            reporting({ [unreach]: [true, T2] }),
+        );
+        await faked.report(`${unreach}_ALARM`, 1, T1);
+        await faked.report(`${FALMOT}.0.UNREACH_ALARM`, 1, T2);
+        const listed = container.querySelector('[data-heating-message-row][data-entry="1"]');
+        const foreign = [...container.querySelectorAll('[data-heating-message-row]')].find(
+            row => !row.hasAttribute('data-entry'),
+        );
+
+        expect(listed?.querySelector('[data-heating-entry-open]')).toBeTruthy();
+        expect(foreign?.querySelector('[data-heating-entry-open]')).toBeNull();
+        expect(foreign?.querySelector('button:not([data-heating-acknowledge])')).toBeNull();
+
+        // „Quittieren“ stands in a layer above the row's tap surface, so a pointer reaches it, not the surface.
+        const surfaceLevel = Number(getComputedStyle(listed!.querySelector('[data-heating-entry-open]')!).zIndex);
+        const layer = listed!.querySelector('[data-heating-acknowledge]')!.parentElement!;
+        expect(getComputedStyle(layer).position).toBe('relative');
+        expect(Number(getComputedStyle(layer).zIndex)).toBeGreaterThan(surfaceLevel);
+
+        await click(listed?.querySelector('[data-heating-acknowledge]'));
+
+        expect(socket.setState.mock.calls).toEqual([[`${unreach}_ALARM`, { val: 2, ack: false }]]);
+        expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    });
+
     it('writes 2 with ack false to exactly the one Servicemeldung of a row', async () => {
         const { container } = await mountWidget(zusatz(), reporting());
         await faked.report(`${WTH2}.0.UNREACH_ALARM`, 1, T1);

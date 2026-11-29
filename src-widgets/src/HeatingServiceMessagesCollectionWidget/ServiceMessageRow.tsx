@@ -14,10 +14,16 @@
  * Meldung. The text stays in the Werttext, the „Gerät · seit“ line in the Neutralstufe's label colour;
  * both end with an ellipsis where they do not fit. No Statuspunkt, no state border, no warning colour.
  * Its sizes come from the type's sizes.
+ *
+ * A row of a listed device is a tap surface (`lib/heating/EntrySurface`, ADR-0122 Nr. 10): a tap, or
+ * Enter and Space, opens the Gerätestatus of its entry; „Quittieren“ and „Quittiert“ stand raised above
+ * it, so tapping them opens nothing. A row of a foreign device has no surface and opens nothing.
  */
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box } from '@mui/material';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+
+import EntrySurface, { Raised } from '../lib/heating/EntrySurface';
 
 import { useReducedMotion } from '../lib/heating/motion';
 import { useNeutralColors, useToneColors } from '../lib/heating/neutralSurface';
@@ -37,6 +43,10 @@ export interface ServiceMessageRowProps {
     sizes: ServiceMessagesPartSizes;
     /** Acknowledges the row's Servicemeldung; given while it is open. */
     onAcknowledge?: () => void;
+    /** Whether the entry dialog of the row's device is open. */
+    open?: boolean;
+    /** Opens the entry dialog of the row's device; none for a foreign device (no tap surface). */
+    onOpen?: (opener: HTMLElement) => void;
 }
 
 /** A text on one line, cut with an ellipsis. */
@@ -50,23 +60,75 @@ const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', wh
  * @param props.detail - „Gerät · seit“.
  * @param props.sizes - The list's sizes.
  * @param props.onAcknowledge - Acknowledges its open Servicemeldung.
+ * @param props.open - Whether its device's entry dialog is open.
+ * @param props.onOpen - Opens its device's entry dialog.
  * @returns The row.
  */
-export default function ServiceMessageRow({ row, detail, sizes, onAcknowledge }: ServiceMessageRowProps): ReactElement {
+export default function ServiceMessageRow({
+    row,
+    detail,
+    sizes,
+    onAcknowledge,
+    open = false,
+    onOpen,
+}: ServiceMessageRowProps): ReactElement {
     const tone = useToneColors(row.level);
     const quiet = useNeutralColors();
     const reducedMotion = useReducedMotion();
     const acknowledged = row.serviceMessage?.status === 'quittiert';
     const muted = dimmedSx(acknowledged, reducedMotion);
 
-    return (
-        <Box
-            data-heating-message-row=""
-            data-tone={row.level}
-            data-entry={row.entry}
-            data-acknowledged={acknowledged ? '' : undefined}
-            sx={{ display: 'flex', alignItems: 'center', gap: sizes.gapUnits, flex: 'none', height: sizes.row }}
-        >
+    // „Quittieren“ / „Quittiert“ stand raised above the row's tap surface: a tap on them opens nothing.
+    let action: ReactNode = null;
+    if (onAcknowledge && row.serviceMessage?.status === 'offen') {
+        action = (
+            <AcknowledgeButton
+                kind="row"
+                label={translate('heating_quittieren')}
+                onClick={onAcknowledge}
+                sizes={sizes}
+            />
+        );
+    } else if (acknowledged) {
+        action = (
+            <Box
+                component="span"
+                data-heating-acknowledged=""
+                sx={{ flex: 'none', fontSize: sizes.actionFont, color: quiet.label, whiteSpace: 'nowrap' }}
+            >
+                {translate('heating_quittiert')}
+            </Box>
+        );
+    }
+    const rowData = {
+        'data-heating-message-row': '',
+        'data-tone': row.level,
+        'data-entry': row.entry,
+        'data-acknowledged': acknowledged ? '' : undefined,
+    };
+    const rowSx = { display: 'flex', alignItems: 'center', gap: sizes.gapUnits, flex: 'none', height: sizes.row };
+    const frame = (children: ReactNode): ReactElement =>
+        onOpen ? (
+            <EntrySurface
+                {...rowData}
+                name={[row.device, row.text].join(' · ')}
+                open={open}
+                onOpen={onOpen}
+                sx={rowSx}
+            >
+                {children}
+            </EntrySurface>
+        ) : (
+            <Box
+                {...rowData}
+                sx={rowSx}
+            >
+                {children}
+            </Box>
+        );
+
+    return frame(
+        <>
             <Box
                 aria-hidden
                 sx={{
@@ -100,23 +162,7 @@ export default function ServiceMessageRow({ row, detail, sizes, onAcknowledge }:
                     {detail}
                 </Box>
             </Box>
-            {onAcknowledge && row.serviceMessage?.status === 'offen' ? (
-                <AcknowledgeButton
-                    kind="row"
-                    label={translate('heating_quittieren')}
-                    onClick={onAcknowledge}
-                    sizes={sizes}
-                />
-            ) : null}
-            {acknowledged ? (
-                <Box
-                    component="span"
-                    data-heating-acknowledged=""
-                    sx={{ flex: 'none', fontSize: sizes.actionFont, color: quiet.label, whiteSpace: 'nowrap' }}
-                >
-                    {translate('heating_quittiert')}
-                </Box>
-            ) : null}
-        </Box>
+            <Raised>{action}</Raised>
+        </>,
     );
 }
