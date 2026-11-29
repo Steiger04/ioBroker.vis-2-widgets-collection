@@ -98,6 +98,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'urlaub:anzeige',
         reason: 'Boost und Urlaub notice: says the Urlaub only shows without a writable end or trigger, stores nothing (ADR-0120)',
     },
+    {
+        name: 'servicemeldungenZentrale:hinweis',
+        reason: 'Homematic-Zusatz notice: says Quittieren writes to the central unit, stores nothing (ADR-0118)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

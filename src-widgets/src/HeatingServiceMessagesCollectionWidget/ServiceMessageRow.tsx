@@ -4,6 +4,11 @@
  *
  * @module HeatingServiceMessagesCollectionWidget/ServiceMessageRow
  * @remarks
+ * With the Homematic-Zusatz a row with an open Servicemeldung ends in „Quittieren“ — a button in the
+ * Bedienakzent, without asking back —, one with an acknowledged one in „Quittiert“: the row stays in
+ * its place, its symbol and texts muted at the family's one strength (`DIMMED_OPACITY`), until the
+ * central unit no longer reports it (ADR-0124 Nachtrag 2026-11-29 colour rule).
+ *
  * The symbol is a round surface in the tone of the Meldung — a Störung filled, a Hinweis tinted, the
  * family's tone module — with the warning triangle in its text colour, as the Hinweiszeile marks a
  * Meldung. The text stays in the Werttext, the „Gerät · seit“ line in the Neutralstufe's label colour;
@@ -14,7 +19,11 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import { useReducedMotion } from '../lib/heating/motion';
 import { useNeutralColors, useToneColors } from '../lib/heating/neutralSurface';
+import { dimmedSx } from '../lib/heating/zoneStatus';
+import { translate } from '../lib/translate';
+import AcknowledgeButton from './AcknowledgeButton';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';
 import type { ServiceMessageRow as Row } from './serviceMessageRows';
 
@@ -26,6 +35,8 @@ export interface ServiceMessageRowProps {
     detail: string;
     /** The list's sizes. */
     sizes: ServiceMessagesPartSizes;
+    /** Acknowledges the row's Servicemeldung; given while it is open. */
+    onAcknowledge?: () => void;
 }
 
 /** A text on one line, cut with an ellipsis. */
@@ -38,17 +49,22 @@ const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', wh
  * @param props.row - The row.
  * @param props.detail - „Gerät · seit“.
  * @param props.sizes - The list's sizes.
+ * @param props.onAcknowledge - Acknowledges its open Servicemeldung.
  * @returns The row.
  */
-export default function ServiceMessageRow({ row, detail, sizes }: ServiceMessageRowProps): ReactElement {
+export default function ServiceMessageRow({ row, detail, sizes, onAcknowledge }: ServiceMessageRowProps): ReactElement {
     const tone = useToneColors(row.level);
     const quiet = useNeutralColors();
+    const reducedMotion = useReducedMotion();
+    const acknowledged = row.serviceMessage?.status === 'quittiert';
+    const muted = dimmedSx(acknowledged, reducedMotion);
 
     return (
         <Box
             data-heating-message-row=""
             data-tone={row.level}
             data-entry={row.entry}
+            data-acknowledged={acknowledged ? '' : undefined}
             sx={{ display: 'flex', alignItems: 'center', gap: sizes.gapUnits, flex: 'none', height: sizes.row }}
         >
             <Box
@@ -63,11 +79,12 @@ export default function ServiceMessageRow({ row, detail, sizes }: ServiceMessage
                     borderRadius: '50%',
                     bgcolor: tone.surface,
                     color: tone.text,
+                    ...muted,
                 }}
             >
                 <WarningAmberRounded sx={{ fontSize: sizes.sign, color: 'inherit' }} />
             </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, ...muted }}>
                 <Box
                     component="span"
                     data-heating-message-text=""
@@ -83,6 +100,23 @@ export default function ServiceMessageRow({ row, detail, sizes }: ServiceMessage
                     {detail}
                 </Box>
             </Box>
+            {onAcknowledge && row.serviceMessage?.status === 'offen' ? (
+                <AcknowledgeButton
+                    kind="row"
+                    label={translate('heating_quittieren')}
+                    onClick={onAcknowledge}
+                    sizes={sizes}
+                />
+            ) : null}
+            {acknowledged ? (
+                <Box
+                    component="span"
+                    data-heating-acknowledged=""
+                    sx={{ flex: 'none', fontSize: sizes.actionFont, color: quiet.label, whiteSpace: 'nowrap' }}
+                >
+                    {translate('heating_quittiert')}
+                </Box>
+            ) : null}
         </Box>
     );
 }

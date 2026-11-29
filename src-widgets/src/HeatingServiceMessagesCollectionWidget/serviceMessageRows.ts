@@ -8,11 +8,15 @@
  * - **Rows:** every active Meldung of every listed device, by the Meldungs-Regel
  *   (`lib/heating/deviceMessages`) over its Gerätelesung — so a quiet device lists none. A row names
  *   its device and since when the Meldung holds (its data point's `lc`).
+ * - **With the Homematic-Zusatz:** a Servicemeldung stands at the first listed device one of whose
+ *   bound ids lies below its device (`belongsToDevice`) and merges with that device's Meldungen —
+ *   one row per cause (`lib/heating/mergedMessages`); every other one stands at its foreign device,
+ *   named from the central unit, without an entry (not tappable).
  * - **Order:** Störungen before Hinweise, then the newest first; a Meldung whose `lc` the host does not
  *   know goes last within its level. Rows that tie keep the list's order and the precedence of the
  *   cause table.
- * - **Kartenkopf:** the second line counts the rows and the devices they stand at („n Meldungen an k
- *   Geräten“), without a row the devices watched („k Geräte · keine Meldungen“); the Meldungs-Chip
+ * - **Kartenkopf:** the second line counts the rows and the devices they stand at, foreign devices
+ *   included („n Meldungen an k Geräten“), without a row the devices watched („k Geräte · keine Meldungen“); the Meldungs-Chip
  *   of the family counts the rows in the tone of the worst, none without a row.
  * - **Footer:** „x % Duty Cycle der Zentrale“ while `dutyCycleZentrale` is bound, „–“ in place of the
  *   value until it reports.
@@ -20,55 +24,100 @@
  * Counted from what the devices report, never stored. Pure; no component.
  */
 import { translate } from '../lib/translate';
+import { belongsToDevice } from '../lib/heating/centralServiceMessages';
 import { messagesOf, type MeaningSource, type MessageCause, type MessageLevel } from '../lib/heating/deviceMessages';
+import { mergeMessages, type BoundMeaningIds, type MergedMessage } from '../lib/heating/mergedMessages';
 import { messageChip } from '../lib/heating/houseEntries';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 
+import type { CentralServiceMessage } from '../lib/heating/useCentralServiceMessages';
 import type { KartenkopfChip } from '../lib/heating/Kartenkopf';
 import type { MeaningReading } from '../lib/heating/zoneReading';
 
-/** A listed device: its entry number, its name and its Gerätelesung. */
+/** A listed device: its entry number, its name, its Gerätelesung and its bound ids. */
 export interface ListedDevice {
     readonly entry: number;
     readonly name: string;
     readonly reading: MeaningSource;
+    /** The ids bound to its Bedeutungen: where its Servicemeldungen stand and which cause they join. */
+    readonly bound?: BoundMeaningIds;
 }
 
-/** One row of the list: one Meldung at one device. */
+/** One row of the list: one Meldung, Servicemeldung or both of one cause at one device. */
 export interface ServiceMessageRow {
-    /** Unique within the list: device and cause. */
+    /** Unique within the list: device and cause (or Servicemeldung). */
     readonly key: string;
-    /** The entry number of the listed device it stands at. */
-    readonly entry: number;
-    readonly cause: MessageCause;
+    /** The entry number of the listed device it stands at; none at a foreign device. */
+    readonly entry?: number;
+    /** Unique per device, listed or foreign: what the Kartenkopf counts devices by. */
+    readonly deviceKey: string;
+    /** The cause of the core; none for a Servicemeldung of its own. */
+    readonly cause?: MessageCause;
     readonly level: MessageLevel;
     /** The Meldung's text. */
     readonly text: string;
     /** The device's name. */
     readonly device: string;
-    /** Since when it holds: its data point's `lc`, where the host knows it. */
+    /** Since when it holds: the earliest `lc` of its data points, where the host knows it. */
     readonly since: number | undefined;
+    /** Its Servicemeldung, to acknowledge; none for a Meldung of the core alone. */
+    readonly serviceMessage?: MergedMessage['serviceMessage'];
+}
+
+/** A merged row at a device. */
+const rowOf = (message: MergedMessage, at: { key: string; entry?: number; device: string }): ServiceMessageRow => ({
+    key: `${at.key}:${message.key}`,
+    ...(at.entry === undefined ? {} : { entry: at.entry }),
+    deviceKey: at.key,
+    ...(message.cause ? { cause: message.cause } : {}),
+    level: message.level,
+    text: message.text,
+    device: at.device,
+    since: message.since,
+    ...(message.serviceMessage ? { serviceMessage: message.serviceMessage } : {}),
+});
+
+/**
+ * The rows of the listed devices, in list order and, per device, in the cause table's order; then
+ * the foreign devices' Servicemeldungen, by device in their order.
+ *
+ * @param devices - The listed devices.
+ * @param serviceMessages - The Servicemeldungen of the Zusatz; none while it is off.
+ * @returns One row per active Meldung and cause, and per Servicemeldung of its own.
+ */
+export function deviceMessageRows(
+    devices: readonly ListedDevice[],
+    serviceMessages: readonly CentralServiceMessage[] = [],
+): ServiceMessageRow[] {
+    const atDevice = new Map<number, CentralServiceMessage[]>();
+    const foreign = new Map<string, CentralServiceMessage[]>();
+    for (const message of serviceMessages) {
+        const listed = devices.find(({ bound }) => bound && belongsToDevice(message, Object.values(bound)));
+        if (listed) {
+            atDevice.set(listed.entry, [...(atDevice.get(listed.entry) ?? []), message]);
+        } else {
+            foreign.set(message.device.id, [...(foreign.get(message.device.id) ?? []), message]);
+        }
+    }
+    const listedRows = devices.flatMap(({ entry, name, reading, bound }) =>
+        mergeMessages(messagesOf(reading), atDevice.get(entry) ?? [], bound ?? {}).map(message =>
+            rowOf(message, { key: `${entry}`, entry, device: name }),
+        ),
+    );
+    const foreignRows = [...foreign].flatMap(([id, messages]) =>
+        mergeMessages([], messages, {}).map(message =>
+            rowOf(message, { key: `zentrale:${id}`, device: messages[0]?.device.name ?? id }),
+        ),
+    );
+    return [...listedRows, ...foreignRows];
 }
 
 /**
- * The rows of the listed devices, in list order and, per device, in the cause table's order.
+ * Whether a row's Servicemeldung is open: acknowledgeable.
  *
- * @param devices - The listed devices.
- * @returns One row per active Meldung.
+ * @param row - The row.
  */
-export function deviceMessageRows(devices: readonly ListedDevice[]): ServiceMessageRow[] {
-    return devices.flatMap(({ entry, name, reading }) =>
-        messagesOf(reading).map(message => ({
-            key: `${entry}:${message.cause}`,
-            entry,
-            cause: message.cause,
-            level: message.level,
-            text: message.text,
-            device: name,
-            since: message.since,
-        })),
-    );
-}
+export const acknowledgeable = (row: ServiceMessageRow): boolean => row.serviceMessage?.status === 'offen';
 
 /**
  * The rows in the list's order: Störungen before Hinweise, then the newest first.
@@ -108,7 +157,7 @@ export function serviceMessagesSummary(rows: readonly ServiceMessageRow[], devic
                   : translate('heating_geraete_keine_meldungen', String(devices));
         return { text };
     }
-    const at = new Set(rows.map(row => row.entry)).size;
+    const at = new Set(rows.map(row => row.deviceKey)).size;
     const text =
         at > 1
             ? translate('heating_meldungen_an_geraeten', String(rows.length), String(at))

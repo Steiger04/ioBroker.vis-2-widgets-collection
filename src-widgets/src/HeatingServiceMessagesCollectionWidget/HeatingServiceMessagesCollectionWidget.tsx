@@ -7,6 +7,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
+import { centralServiceMessagesFields } from '../lib/heating/centralServiceMessagesFields';
 import {
     SERVICE_MESSAGES_ENTRIES,
     serviceMessagesBindingFields,
@@ -64,6 +65,14 @@ class HeatingServiceMessagesCollectionWidget extends Generic<
                     name: 'binding',
                     label: 'heating_group_binding',
                     fields: serviceMessagesBindingFields(),
+                },
+                {
+                    name: 'central_service_messages',
+                    label: 'heating_group_zusatz',
+                    fields: centralServiceMessagesFields({
+                        searchRange: true,
+                        notice: 'heating_zusatz_servicemeldungen_hinweis',
+                    }),
                 },
                 {
                     name: 'service_messages',
