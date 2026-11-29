@@ -18,7 +18,15 @@ import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { THEME_PRESETS } from '../theme/presets';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
-import { accentColors, HEATING_TONES, neutralColors, toneColors } from './tones';
+import {
+    accentColors,
+    accentOnRaised,
+    HEATING_TONES,
+    neutralColors,
+    stackedTint,
+    toneColors,
+    werttextOn,
+} from './tones';
 
 /** WCAG AA for normal text. */
 const AA = 4.5;
@@ -220,6 +228,18 @@ describe('a pure function', () => {
         expect(JSON.stringify(theme.palette)).toBe(before);
     });
 
+    it('derives each theme once: the same theme object gives the same colours, a rebuilt theme its own', () => {
+        const theme = resolve(modern('dark'));
+        expect(neutralColors(theme)).toBe(neutralColors(theme));
+        expect(accentColors(theme, 'first')).toBe(accentColors(theme, 'first'));
+        expect(toneColors(theme, 'hinweis', 'first')).toBe(toneColors(theme, 'hinweis', 'first'));
+        // The vis-2 host rebuilds the theme (moving a widget in the editor): a new object is derived anew.
+        const rebuilt = resolve(modern('dark'), { palette: { primary: { main: '#ff0000' } } });
+        expect(neutralColors(rebuilt)).not.toBe(neutralColors(theme));
+        expect(neutralColors(rebuilt).raised.first.surface).not.toBe(neutralColors(theme).raised.first.surface);
+        expect(neutralColors(resolve(modern('dark')))).toEqual(neutralColors(theme));
+    });
+
     it('stays readable instead of throwing on theme colours no calculation reads', () => {
         const theme = createTheme({
             palette: { mode: 'dark', background: { paper: 'transparent' }, text: { secondary: 'var(--host-text)' } },
@@ -330,6 +350,318 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         }
     });
 
+    /** The Erhöhte Fläche against the surface beneath (ADR-0124 Nachtrag 2026-11-29 design review). */
+    const RAISED = 1.3;
+    /** The Haarlinie against the surface beneath. */
+    const HAIRLINE = 1.5;
+    /** A hover against its resting surface: one step stronger. */
+    const HOVER_STEP = 1.1;
+    /**
+     * How far above its threshold a translucent level may lie on the card where it stands off most. One
+     * tint over cards of different lightness cannot meet the threshold exactly on each: the contrast
+     * ratio grows as the card darkens, so on the plain dark paper it lies up to about 1.2 times above
+     * the threshold it meets on the lightest card (vis-2 modern dark: surface 1.48:1; with a deep
+     * primary: Haarlinie 1.78:1, the second level over the hovered first 1.57:1 — it meets its
+     * threshold over four surfaces, two cards with the first at rest and hovered). An opaque level
+     * stepped against the lightest card lay 1.67 times above it (2.17:1 on the plain modern dark
+     * paper), hence translucent, close to the threshold (ADR-0124 Nachtrag 2026-11-29 design review,
+     * no. 1).
+     */
+    const CEILING = 1.21;
+    /** Whether a colour is opaque: no alpha, or alpha 1. */
+    const opaque = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) === 1;
+    /** Whether a colour is translucent: an alpha below 1. */
+    const translucent = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) < 1;
+    /** One card and every level as drawn over it, opaque. */
+    interface Places {
+        card: string;
+        first: string;
+        firstHover: string;
+        second: string;
+        secondHover: string;
+        /**
+         * The second level at rest over the hovered first: a pointer on the Stepper-Leiste's middle hits
+         * the entry card's tap surface, and the card takes its hover beneath the bar.
+         */
+        secondOnHover: string;
+        hairline: string;
+    }
+    const placesOf = (theme: Theme): Places[] => {
+        const { raised } = neutralColors(theme);
+        return cards(theme).map(card => {
+            const first = over(card, raised.first.surface);
+            const second = over(first, raised.second.surface);
+            return {
+                card,
+                first,
+                firstHover: over(card, raised.first.hover),
+                second,
+                secondHover: over(first, raised.second.hover),
+                secondOnHover: over(over(card, raised.first.hover), raised.second.surface),
+                hairline: over(card, neutralColors(theme).hairline),
+            };
+        });
+    };
+
+    it.each(cases)(
+        '$name: translucent Erhöhte Fläche ≥ 1.3:1 over every card, its second level ≥ 1.3:1 over the first, Haarlinie ≥ 1.5:1, hovers a step stronger',
+        ({ theme }) => {
+            const { raised, hairline } = neutralColors(theme);
+            const { first, second } = raised;
+            for (const color of [first.surface, first.hover, second.surface, second.hover, hairline]) {
+                expect(translucent(color), color).toBe(true);
+            }
+            for (const place of placesOf(theme)) {
+                expect(getContrastRatio(place.first, place.card)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(place.firstHover, place.card)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(place.hairline, place.card)).toBeGreaterThanOrEqual(HAIRLINE);
+                expect(getContrastRatio(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
+                // The first level beneath at rest or hovered: the second stands off both.
+                expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(place.firstHover, place.first)).toBeGreaterThanOrEqual(HOVER_STEP);
+                expect(getContrastRatio(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
+            }
+        },
+    );
+
+    it.each(cases)(
+        '$name: no level lies far above its threshold on any card, also not on the plain dark paper',
+        ({ theme }) => {
+            for (const place of placesOf(theme)) {
+                expect(getContrastRatio(place.first, place.card)).toBeLessThanOrEqual(RAISED * CEILING);
+                // The second level meets its threshold over the hovered first, the lighter (dark) or darker
+                // (light) of the two it may lie on; over the resting first it lies a hover step further off.
+                expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeLessThanOrEqual(RAISED * CEILING);
+                expect(getContrastRatio(place.hairline, place.card)).toBeLessThanOrEqual(HAIRLINE * CEILING);
+            }
+        },
+    );
+
+    it.each(cases)(
+        '$name: every level lies lighter than the one beneath in dark mode, darker in light mode',
+        ({ theme }) => {
+            const sign = theme.palette.mode === 'dark' ? 1 : -1;
+            /** Whether `color` lies on the mode's side of `beneath`. */
+            const above = (color: string, beneath: string): boolean =>
+                sign * (getLuminance(color) - getLuminance(beneath)) > 0;
+            for (const place of placesOf(theme)) {
+                expect(above(place.first, place.card)).toBe(true);
+                expect(above(place.hairline, place.card)).toBe(true);
+                expect(above(place.firstHover, place.first)).toBe(true);
+                expect(above(place.second, place.first)).toBe(true);
+                expect(above(place.secondOnHover, place.firstHover)).toBe(true);
+                expect(above(place.secondHover, place.second)).toBe(true);
+                // The Haarlinie stands out of the card further than the surface it edges.
+                expect(above(place.hairline, place.first)).toBe(true);
+            }
+        },
+    );
+
+    it.each(cases)(
+        '$name: each level of the Erhöhte Fläche carries its own label, ≥ 4.5:1 on its surface and its hover over every card',
+        ({ theme }) => {
+            const { raised } = neutralColors(theme);
+            expect(opaque(raised.first.label), raised.first.label).toBe(true);
+            expect(opaque(raised.second.label), raised.second.label).toBe(true);
+            for (const place of placesOf(theme)) {
+                for (const surface of [place.first, place.firstHover]) {
+                    expect(getContrastRatio(raised.first.label, surface)).toBeGreaterThanOrEqual(AA);
+                }
+                for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
+                    expect(getContrastRatio(raised.second.label, surface)).toBeGreaterThanOrEqual(AA);
+                }
+            }
+        },
+    );
+
+    it.each(cases)(
+        '$name: a bare Bedienakzent sign on the second level (the Stepper-Leiste) ≥ 4.5:1 at rest and hovered, also on a hovered card',
+        ({ theme }) => {
+            const { raised } = neutralColors(theme);
+            const sign = accentOnRaised(theme, 'second');
+            expect(opaque(sign), sign).toBe(true);
+            for (const card of cards(theme)) {
+                const first = over(card, raised.first.surface);
+                // One pointer: on a sign it hovers the area around it, on the bar's middle the card beneath.
+                const bars = [
+                    over(first, raised.second.surface),
+                    over(first, raised.second.hover),
+                    over(over(card, raised.first.hover), raised.second.surface),
+                ];
+                for (const bar of bars) {
+                    expect(getContrastRatio(sign, bar)).toBeGreaterThanOrEqual(AA);
+                }
+            }
+        },
+    );
+
+    it('keeps the Bedienakzent’s hue for the bare sign: blue for the vis-2 modern blue primary, in both modes', () => {
+        for (const mode of ['dark', 'light'] as const) {
+            const [r, g, b] = channels(accentOnRaised(resolve(modern(mode)), 'second'));
+            expect(b, mode).toBeGreaterThan(r);
+            expect(b, mode).toBeGreaterThan(g);
+        }
+    });
+
+    describe('Werttext on the Erhöhte Fläche: stepped until it loses no contrast against the paper, never above 4.5:1', () => {
+        /** Werttext sources: the theme text colour, a vis-2 red, a readable dark grey, a pale and a deep colour. */
+        const sources = (theme: Theme): string[] => [
+            theme.palette.text.primary,
+            'rgb(213, 21, 21)',
+            'rgb(33, 33, 33)',
+            '#e8f4ff',
+            '#06061a',
+        ];
+        /** The Werttext's own contrast on the widget's paper. */
+        const onPaper = (theme: Theme, color: string): number =>
+            getContrastRatio(over(cards(theme)[0], color), cards(theme)[0]);
+
+        it.each(cases)('$name: on each level at rest and hovered over every card', ({ theme }) => {
+            for (const source of sources(theme)) {
+                const target = Math.min(AA, onPaper(theme, source));
+                const first = werttextOn(theme, source, 'first');
+                const second = werttextOn(theme, source, 'second');
+                for (const place of placesOf(theme)) {
+                    for (const surface of [place.first, place.firstHover]) {
+                        expect(
+                            getContrastRatio(over(surface, first), surface),
+                            `${source} on ${surface}`,
+                        ).toBeGreaterThanOrEqual(target);
+                    }
+                    for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
+                        expect(
+                            getContrastRatio(over(surface, second), surface),
+                            `${source} on ${surface}`,
+                        ).toBeGreaterThanOrEqual(target);
+                    }
+                }
+            }
+        });
+
+        it('keeps a Werttext that already holds: rgb(33, 33, 33) stays itself on the light levels', () => {
+            const theme = resolve(modern('light'));
+            expect(werttextOn(theme, 'rgb(33, 33, 33)', 'first')).toBe('rgb(33, 33, 33)');
+            expect(werttextOn(theme, 'rgb(33, 33, 33)', 'second')).toBe('rgb(33, 33, 33)');
+        });
+
+        it("darkens the vis-2 modern light primary text in light mode and lightens the dark one's in dark mode", () => {
+            const light = resolve(modern('light'));
+            const dark = resolve(modern('dark'));
+            const lightText = light.palette.text.primary;
+            const darkText = dark.palette.text.primary;
+            expect(getLuminance(werttextOn(light, lightText, 'first'))).toBeLessThan(getLuminance(lightText));
+            expect(getLuminance(werttextOn(dark, darkText, 'first'))).toBeGreaterThan(getLuminance(darkText));
+        });
+
+        it('takes the theme text colour without a widget colour and leaves a colour no calculation reads as it is', () => {
+            const theme = resolve(modern('dark'));
+            expect(werttextOn(theme, undefined, 'first')).toBe(werttextOn(theme, theme.palette.text.primary, 'first'));
+            expect(werttextOn(theme, 'var(--host-text)', 'first')).toBe('var(--host-text)');
+        });
+    });
+
+    describe('a Tönung or the Bedienakzent on the Erhöhte Fläche: laid over the level, not over the paper', () => {
+        /** The tones drawn as a tint (a filled Störung is opaque). */
+        const TINTED = ['neutral', 'heizt', 'kühl', 'hinweis'] as const;
+        /** The first level beneath, at rest and hovered (an entry card under the pointer), over every card. */
+        const firstLevels = (theme: Theme): string[] =>
+            placesOf(theme).flatMap(place => [place.first, place.firstHover]);
+        /** Whether `color` lies on the mode's side of `beneath` or on it: never darker in dark mode, never lighter in light mode. */
+        const notBelow = (theme: Theme, color: string, beneath: string): boolean =>
+            (theme.palette.mode === 'dark' ? 1 : -1) * (getLuminance(color) - getLuminance(beneath)) >= 0;
+
+        it.each(cases)(
+            '$name: a tinted chip or Hinweiszeile never lies darker (dark) or lighter (light) than the level, its text ≥ 4.5:1 on it and on the bare level',
+            ({ theme }) => {
+                for (const tone of TINTED) {
+                    const colors = toneColors(theme, tone, 'first');
+                    expect(translucent(colors.surface), `${tone}: ${colors.surface}`).toBe(true);
+                    expect(opaque(colors.text), colors.text).toBe(true);
+                    for (const level of firstLevels(theme)) {
+                        const drawn = over(level, colors.surface);
+                        expect(notBelow(theme, drawn, level), `${tone} ${drawn} on ${level}`).toBe(true);
+                        expect(getContrastRatio(colors.text, drawn), `${tone} on ${level}`).toBeGreaterThanOrEqual(AA);
+                        expect(getContrastRatio(colors.text, level), `${tone} on ${level}`).toBeGreaterThanOrEqual(AA);
+                    }
+                }
+            },
+        );
+
+        it.each(cases)('$name: a filled Störung keeps its opaque slot colour on a level', ({ theme }) => {
+            expect(toneColors(theme, 'störung', 'first')).toEqual(toneColors(theme, 'störung'));
+        });
+
+        it.each(cases)(
+            '$name: an accent surface (selected zone button, round ± on the detail bar) never lies below the level, its hover a step further, text ≥ 4.5:1 on both, line ≥ 3:1 on the level',
+            ({ theme }) => {
+                const accent = accentColors(theme, 'first');
+                expect(translucent(accent.surface), accent.surface).toBe(true);
+                expect(translucent(accent.hover), accent.hover).toBe(true);
+                for (const level of firstLevels(theme)) {
+                    const rest = over(level, accent.surface);
+                    expect(notBelow(theme, rest, level), `${rest} on ${level}`).toBe(true);
+                    expect(getContrastRatio(accent.text, rest)).toBeGreaterThanOrEqual(AA);
+                    expect(getContrastRatio(accent.line, level)).toBeGreaterThanOrEqual(3);
+                }
+                // One pointer: on the accent part it hovers the part, not the level beneath.
+                for (const { first } of placesOf(theme)) {
+                    const rest = over(first, accent.surface);
+                    const hover = over(first, accent.hover);
+                    expect(notBelow(theme, hover, rest), `${hover} over ${rest}`).toBe(true);
+                    expect(getLuminance(hover)).not.toBe(getLuminance(rest));
+                    expect(getContrastRatio(accent.text, hover)).toBeGreaterThanOrEqual(AA);
+                }
+            },
+        );
+
+        it.each(cases)(
+            '$name: the accent stacked on the first level (the selected zone button) draws as the two laid one over the other',
+            ({ theme }) => {
+                const { first } = neutralColors(theme).raised;
+                const accent = accentColors(theme, 'first');
+                for (const tint of [accent.surface, accent.hover]) {
+                    const stacked = stackedTint(first.surface, tint);
+                    for (const place of placesOf(theme)) {
+                        const once = channels(over(place.card, stacked));
+                        const twice = channels(over(place.first, tint));
+                        once.forEach((channel, index) =>
+                            expect(Math.abs(channel - twice[index])).toBeLessThanOrEqual(1),
+                        );
+                    }
+                }
+            },
+        );
+
+        it('vis-2 modern dark: the Hinweis tint and the accent surface sank below the entry card as holes; laid over it they lie lighter', () => {
+            const theme = resolve(modern('dark'));
+            const level = placesOf(theme)[0].first;
+            // Mixed against the paper (as on the card): darker than the level they lie on.
+            expect(getLuminance(toneColors(theme, 'hinweis').surface)).toBeLessThan(getLuminance(level));
+            expect(getLuminance(accentColors(theme).surface)).toBeLessThan(getLuminance(level));
+            // Mixed over the level: lighter, and the Hinweis text keeps 4.5:1 (on the paper's tint it fell to 3.9:1 on the level).
+            const hinweis = toneColors(theme, 'hinweis', 'first');
+            expect(getLuminance(over(level, hinweis.surface))).toBeGreaterThan(getLuminance(level));
+            expect(getLuminance(over(level, accentColors(theme, 'first').surface))).toBeGreaterThan(
+                getLuminance(level),
+            );
+            expect(getContrastRatio(toneColors(theme, 'hinweis').text, level)).toBeLessThan(AA);
+            expect(getContrastRatio(hinweis.text, over(level, hinweis.surface))).toBeGreaterThanOrEqual(AA);
+        });
+
+        it('leaves the tones and the accent on the card as they were', () => {
+            const theme = resolve(modern('dark'));
+            expect(toneColors(theme, 'hinweis').surface).toBe('rgb(52, 35, 44)');
+            expect(toneColors(theme, 'hinweis', undefined)).toEqual(toneColors(theme, 'hinweis'));
+            expect(accentColors(theme, undefined)).toEqual(accentColors(theme));
+        });
+    });
+
+    it('keeps the label on the card as it was: the vis-2 modern dark label stays rgb(157, 178, 205)', () => {
+        // Measured before the Erhöhte Fläche (dev 48ccb678): a label on the card is not stepped against a level it does not lie on.
+        expect(neutralColors(resolve(modern('dark'))).label).toBe('rgb(157, 178, 205)');
+        expect(neutralColors(resolve(modern('light'))).label).toBe('rgb(77, 108, 146)');
+    });
+
     it("lifts the default theme's line out of the card: modernDark's navy divider lay below it at 1.1:1", () => {
         const theme = resolve(modern('dark'));
         const { line } = neutralColors(theme);
@@ -339,16 +671,16 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         }
     });
 
-    it("carries the primary hue: Smaragd's quiet parts lean green, Bernstein's warm", () => {
+    it("carries the primary hue: Smaragd's quiet parts and surfaces lean green, Bernstein's warm", () => {
         const preset = (id: string): UserTheme => THEME_PRESETS.find(entry => entry.id === id)!.theme;
         const green = neutralColors(resolve(modern('dark'), preset('smaragd')));
-        for (const color of [green.line, green.tick, green.label]) {
+        for (const color of [green.line, green.tick, green.label, green.raised.first.surface, green.hairline]) {
             const [r, g, b] = channels(color);
             expect(g).toBeGreaterThan(r);
             expect(g).toBeGreaterThan(b);
         }
         const warm = neutralColors(resolve(modern('dark'), preset('bernstein')));
-        for (const color of [warm.line, warm.tick, warm.label]) {
+        for (const color of [warm.line, warm.tick, warm.label, warm.raised.first.surface, warm.hairline]) {
             const [r, , b] = channels(color);
             expect(r).toBeGreaterThan(b);
         }

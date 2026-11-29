@@ -9,7 +9,8 @@
  * or Enter and Space on it, opens the entry in the entry dialog (`lib/heating/EntrySurface`, ADR-0122
  * Nr. 10). Values read through the entry's Heizzonen-Lesung like the full card („–“ while bound and not
  * reported; no actual temperature while unbound); an unreachable device draws them dimmed. Every size
- * comes from the plan (`roomOverviewStages`).
+ * comes from the plan (`roomOverviewStages`). Like the full card it stands as an Erhöhte Fläche with
+ * its Haarlinie (ADR-0124 Nachtrag 2026-11-29 design review, `EntrySurface raised`).
  *
  * What the card shows of its entry — chip or triangle, actual temperature — is one rule beside it; the
  * plan reads it for all entries through {@link compactCardsShown} (ADR-0122 Nachtrag 2026-11-29 K7:
@@ -23,6 +24,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { useWerttext } from '../lib/heating/neutralSurface';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
@@ -120,7 +122,10 @@ export default function CompactEntryCard({
     onOpen,
 }: CompactEntryCardProps): ReactElement {
     const theme = useTheme();
-    const quiet = neutralColors(theme);
+    // The card stands as the Erhöhte Fläche's first level: its own labels take that level's label.
+    const { label } = neutralColors(theme).raised.first;
+    // Its values are Werttexte on that level, stepped against it (the name in the Kartenkopf likewise).
+    const werttext = useWerttext('first');
     const reducedMotion = useReducedMotion();
     const { compact } = sizes;
     const { chip, sign, actual } = compactCardContent({ zone, status }, lang);
@@ -131,6 +136,7 @@ export default function CompactEntryCard({
             name={name}
             open={open}
             onOpen={onOpen}
+            raised
             data-heating-entry={entry}
             data-heating-compact=""
             sx={{
@@ -141,8 +147,6 @@ export default function CompactEntryCard({
                 minWidth: 0,
                 boxSizing: 'border-box',
                 p: compact.padUnits,
-                border: 1,
-                borderColor: quiet.line,
                 borderRadius: `${compact.radius}px`,
             }}
         >
@@ -159,7 +163,7 @@ export default function CompactEntryCard({
                     <MessageSign
                         width={compact.markWidth}
                         height={compact.markHeight}
-                        color={messageSignColor(theme, sign.message)}
+                        color={messageSignColor(theme, sign.message, 'first')}
                         label={sign.text}
                         data-heating-entry-sign="triangle"
                         data-tone={sign.message}
@@ -183,6 +187,7 @@ export default function CompactEntryCard({
                         sx={{
                             fontSize: compact.actual,
                             fontWeight: 500,
+                            color: werttext,
                             lineHeight: ACTUAL_LINE,
                             whiteSpace: 'nowrap',
                         }}
@@ -202,14 +207,14 @@ export default function CompactEntryCard({
                     <Typography
                         component="span"
                         data-heating-setpoint-label=""
-                        sx={{ fontSize: compact.setpointLabel, color: quiet.label }}
+                        sx={{ fontSize: compact.setpointLabel, color: label }}
                     >
                         {translate('heating_soll')}
                     </Typography>
                     <Typography
                         component="span"
                         data-heating-setpoint=""
-                        sx={{ fontSize: compact.setpointValue, fontWeight: 600, whiteSpace: 'nowrap' }}
+                        sx={{ fontSize: compact.setpointValue, fontWeight: 600, whiteSpace: 'nowrap', color: werttext }}
                     >
                         {setpoint.number === undefined
                             ? NO_VALUE

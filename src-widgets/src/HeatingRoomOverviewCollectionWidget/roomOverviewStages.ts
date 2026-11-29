@@ -16,7 +16,8 @@
  *
  * - **Voll:** the Kartenkopf (symbol, name, second line, Meldungs-Chip) above a raster of entry cards
  *   in 1–3 columns (never more than entries). A column count holds while all entries fit without
- *   scrolling at the least Maßstab (± 40 px — the design's —, no text below 11 px); of those the one
+ *   scrolling at the least Maßstab (± 40 px — the design's —, their Stepper-Leiste keys floored at a
+ *   44 px hit area; no text below 11 px); of those the one
  *   with the largest Maßstab draws (at most 2.0), the larger count on a tie. Kartenkopf, the card's head
  *   row and the short line follow damped.
  * - **Einfach:** the Kartenkopf as a row (name and chip) above compact cards in a scroll area. It holds
@@ -78,7 +79,10 @@ const CARD_DESIGN = {
     humidity: 13.5,
     humidityIcon: 16,
     humidityGapUnits: 0.5,
-    /** The set-point bar: its label, its value and the gap between them, the ± keys and their symbol. */
+    /**
+     * The Stepper-Leiste: the set-point's label, its value and the gap between them, the ± keys (edge
+     * and height of the bar, floored at {@link STEPPER_KEY_MIN}) and their symbol.
+     */
     setpointLabel: 12,
     setpointValue: 16,
     setpointGapUnits: 0.75,
@@ -87,6 +91,13 @@ const CARD_DESIGN = {
     /** Between ± and the set-point, and between actual temperature and humidity. */
     stepGapUnits: 1,
 } as const;
+
+/**
+ * The least hit area of a Stepper-Leiste key in px (ADR-0124 Nachtrag 2026-11-29 design review): the
+ * key takes the planned ± edge, but never less — at the Maßstäbe where the edge falls below it, the
+ * key (and with it the bar) stays this large and the plan counts it.
+ */
+const STEPPER_KEY_MIN = 44;
 
 /** The compact card's design measures (Einfach): no ±. */
 const COMPACT_DESIGN = {
@@ -149,7 +160,7 @@ export function roomOverviewSizes(scale: number): RoomOverviewSizes {
         head: kartenkopfSizes(head),
         cardHead: kartenkopfSizes(head * CARD_HEAD_FACTOR),
         line: scaled(ZONE_LINE_DESIGN, head),
-        card: scaled(CARD_DESIGN, scale),
+        card: { ...scaled(CARD_DESIGN, scale), step: Math.max(STEPPER_KEY_MIN, CARD_DESIGN.step * scale) },
         compact: scaled(COMPACT_DESIGN, scale),
         gapUnits: RASTER_GAP_UNITS * scale,
     };
@@ -257,7 +268,8 @@ function cardHeadNeed(k: KartenkopfSizes, chips: readonly KartenkopfChipText[], 
 
 /**
  * The entry card (Voll) at a Maßstab: its head row, the short line where one shows, the readings row
- * where one shows, the set-point bar with ± — a gap between each, the padding around.
+ * where one shows, the Stepper-Leiste (its keys at least 44 px) — a gap between each, the padding
+ * around.
  *
  * @param scale - The Maßstab.
  * @param shape - What the plan reads beyond the box.

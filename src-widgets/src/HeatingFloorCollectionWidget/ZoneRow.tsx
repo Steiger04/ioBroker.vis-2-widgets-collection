@@ -12,8 +12,8 @@
  * row stays operable.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the bar's fill in the tone heizt (its opaque sign colour,
- * as the circuit bars), its track in the Neutralstufe, name and value as Werttext, the triangle in
- * the Meldung's tone. No Collection surface: its corners follow the rule of the pills.
+ * as the circuit bars), its track the Erhöhte Fläche of the first level without a line (Nachtrag
+ * 2026-11-29 design review), name and value as Werttext, the triangle in the Meldung's tone. No Collection surface: its corners follow the rule of the pills.
  */
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -117,9 +117,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                     height: design.rowTrack,
                     borderRadius: 999,
                     overflow: 'hidden',
-                    bgcolor: quiet.surface,
-                    border: 1,
-                    borderColor: quiet.line,
+                    bgcolor: quiet.raised.first.surface,
                     boxSizing: 'border-box',
                     ...fade,
                 }}

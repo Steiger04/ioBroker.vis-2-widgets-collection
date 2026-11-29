@@ -120,7 +120,8 @@ The floor heating has no color fields of its own; it follows the color rule of t
 
 - **Control accent** (primary color): the ±, the selected zone button and the symbol in the card head.
 - **Widget text colour:** names, actual, set point and the % values.
-- **Neutral shade:** captions, the bars' track, the dashed unassigned circuit, the borders of buttons and detail bar, the open symbol of the detail bar and of the tile.
+- **Neutral shade:** captions, the dashed unassigned circuit, the open symbol of the detail bar and of the tile.
+- **Raised surface** (see [Colors](En-Heating-Thermostat-Widget.md#colors) of the room thermostat): the zone buttons, the detail bar, the circuit bars' track and the bars of the zone rows stand off by a tone, not by a border. Only a resting zone button adds a hairline; the selected one keeps its border and tint in the control accent, mixed over its surface, as do the round ± of the detail bar.
 - **Colouring heating** (warning color): only the fill of an open circuit, the bar of the zone row and the chip "k of b circuits open" for k > 0; messages in the error color with the warning triangle.
 - **No dots.** Zone buttons and detail bar are no collection surfaces; their corners follow the rule of the room thermostat's pills.
 

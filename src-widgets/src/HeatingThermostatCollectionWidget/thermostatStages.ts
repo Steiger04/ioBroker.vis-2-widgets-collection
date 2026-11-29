@@ -9,8 +9,8 @@
  * Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27, standard 2 × 12 px), so a widget dropped at the start
  * size 440 × 700 px (≈ 416 × 636 px of Content-Box in the standard frame, 392 × 612 px inside the
  * inset) starts in Voll/Groß. Voll holds while one of its arrangements holds the content it shows at
- * the least Maßstab (`vollHolds`): with the standard content Mittel from 247 × 292 px, Groß from
- * 360 × 500 px, Breit from 617 × 247 px — the narrowest grid section (296 px, 272 px inside the
+ * the least Maßstab (`vollHolds`): with the standard content Mittel from 252 × 297 px, Groß from
+ * 360 × 505 px, Breit from 622 × 252 px (the ring's scale labels at 11 px included) — the narrowest grid section (296 px, 272 px inside the
  * standard Inhaltsabstand) stays Voll. The box after the frame
  * counts without correction (Nr. 4): a large padding, Rahmenvorgabe or Inhaltsabstand may move the
  * widget one stage down.
@@ -29,7 +29,7 @@
  * Einfach (`thermostatEinfachPlan`): Quer and Kompakt each take the largest Maßstab at which their
  * parts fit the box (`querNeed`, `kompaktNeed`); Einfach holds while one of them fits at its least
  * Maßstab (± 40 px). Quer with the operating-mode segment draws wherever it fits at its least
- * Maßstab (the pills' text 11 px); elsewhere of Quer without it and Kompakt the one with the larger
+ * Maßstab (the segment's text 11 px, its width with the symbols counted); elsewhere of Quer without it and Kompakt the one with the larger
  * Maßstab.
  *
  * The tile (`thermostatTile`) follows the same rule in the area the hull leaves it: ± as soon as they
@@ -43,8 +43,12 @@ import {
     kartenkopfSizes,
     PILL_DESIGN,
     pillSizes,
+    SEGMENT_DESIGN,
+    segmentSizes,
+    segmentWidth,
     type KartenkopfSizes,
     type PillSizes,
+    type SegmentSizes,
 } from '../lib/heating/partSizes';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
@@ -80,7 +84,7 @@ export const SETPOINT_FIT = {
     /** The dial: the bottom padding of its centred column, and the gap and actual line below the set-point. */
     dialPadding: 26,
     dialBelow: 4 + 28,
-    /** The dial: ± from its bottom edge and the gap between them. */
+    /** The dial: ± from the ring's bottom edge and the gap between them. */
     dialStepsBottom: 2,
     dialStepsGap: 20,
 } as const;
@@ -149,6 +153,8 @@ export interface ThermostatSizes {
     /** The hint line: damped beside the arrangement, at the Maßstab in the tile's footer. */
     readonly hint: HintLineSizes;
     readonly pills: PillSizes;
+    /** The operating-mode segment. */
+    readonly segment: SegmentSizes;
     readonly readings: ReadingSizes;
     readonly gaps: ThermostatGaps;
 }
@@ -179,6 +185,7 @@ export function thermostatSizes(
         head: kartenkopfSizes(head),
         hint: place === 'tile' ? scaled(design.hint.tile, scale) : scaled(design.hint.line, head),
         pills: pillSizes(scale),
+        segment: segmentSizes(scale),
         readings: scaled(design.readings, scale),
         gaps: scaled(design.gaps, scale),
     };
@@ -187,14 +194,15 @@ export function thermostatSizes(
 /**
  * The parts the content shows (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“ Nr. 3, 6: the need
  * counts the content, no fixed reserves): the hint line (none, a quiet line, or a Meldung with its
- * padding), the actual temperature, the pills, the operating-mode segment, the running Urlaub's row
- * and the readings bar.
+ * padding), the actual temperature, the pills, the operating-mode segment's parts (its width counts
+ * them), the running Urlaub's row and the readings bar.
  */
 export interface ThermostatShown {
     readonly hint: HintKind;
     readonly actual: boolean;
     readonly pills: boolean;
-    readonly modes: boolean;
+    /** The operating-mode segment's parts (Auto, Manuell, Boost); 0 without the segment. */
+    readonly modes: number;
     readonly holiday: boolean;
     readonly readings: boolean;
 }
@@ -204,7 +212,7 @@ const STANDARD_SHOWN: ThermostatShown = {
     hint: 'line',
     actual: true,
     pills: true,
-    modes: true,
+    modes: 3,
     holiday: false,
     readings: true,
 };
@@ -269,7 +277,7 @@ function lineBelow(sizes: ThermostatSizes, shape: ThermostatShape): number {
  * @param shown - The parts the content shows.
  * @returns 0, 1 or 2.
  */
-const segmentRows = (shown: ThermostatShown): number => Number(shown.modes) + Number(shown.holiday);
+const segmentRows = (shown: ThermostatShown): number => Number(shown.modes > 0) + Number(shown.holiday);
 
 /**
  * What the Kartenkopf shows in each form, as the plan counts it (`kartenkopfNeed`): always the status
@@ -286,7 +294,7 @@ const HEAD_SHOWN = {
 /**
  * The least Maßstab of Einfach (ADR-0122 Nachtrag Nr. 2): ± keep 40 px and the texts it shows 11 px —
  * the actual temperature (the theme's text at the Maßstab), the Kartenkopf and a Meldung's hint line
- * at their damped factor; the set-point is far larger. With the operating-mode segment its pills'
+ * at their damped factor; the set-point is far larger. With the operating-mode segment its parts'
  * 13.5 px as well.
  *
  * @param shape - What the plan reads beyond the box.
@@ -298,7 +306,7 @@ function einfachLeast(shape: ThermostatShape, segment = false): number {
     const message = shown.hint === 'message';
     return leastScale({
         controls: [THERMOSTAT_DESIGN.step.stage],
-        texts: [...(shown.actual && !message ? [measures.text] : []), ...(segment ? [PILL_DESIGN.font] : [])],
+        texts: [...(shown.actual && !message ? [measures.text] : []), ...(segment ? [SEGMENT_DESIGN.font] : [])],
         damped: [...KARTENKOPF_DAMPED_TEXTS, ...(message ? [THERMOSTAT_DESIGN.hint.line.font] : [])],
     });
 }
@@ -326,7 +334,7 @@ function setpointRow(scale: number, writable: boolean, measures: ThemeMeasures):
 /**
  * What Quer needs at a Maßstab: the head block — the stacked Kartenkopf and the line below it in a
  * column beside the set-point row — and, with the segment, its rows below it (the running Urlaub's
- * as well).
+ * as well) and its width with the symbols (ADR-0124 Nachtrag 2026-11-29 design review).
  *
  * @param scale - The Maßstab.
  * @param writable - Whether ± stand beside the set-point.
@@ -343,7 +351,11 @@ function querNeed(scale: number, writable: boolean, segment: boolean, shape: The
     const row = setpointRow(scale, writable, measures);
     const rows = segment ? segmentRows(shape.shown) : 0;
     return {
-        width: head.width + gaps.querHead + row.width,
+        // The segment with its symbols below the head block and the set-point row needs its width.
+        width: Math.max(
+            head.width + gaps.querHead + row.width,
+            segment ? segmentWidth(sizes.segment, shape.shown.modes, measures.spacing) : 0,
+        ),
         height:
             Math.max(column, row.height) +
             (rows ? gaps.region + rows * sizes.pills.height + (rows - 1) * gaps.modes : 0),
@@ -510,15 +522,61 @@ const dialLeast = (shape: ThermostatShape): number =>
 const VOLL_COLUMN = 392;
 
 /**
- * The ring's scale labels: their size in the ring's units at the design (px at the dial's factor 1;
- * the design canvas: 11.5 — at 12 they still show at the start size's dial).
- * They are a part of the dial shown while they keep 11 px at the dial's factor — like the
- * operating-mode segment in Quer — so they never bound the Maßstab.
+ * The width of the column of Groß and Breit at a Maßstab: the design's column times the Maßstab,
+ * wider where the operating-mode segment with its symbols needs more (ADR-0124 Nachtrag 2026-11-29
+ * design review: its width enters the plan like every part).
+ *
+ * @param scale - The Maßstab.
+ * @param shape - What the plan reads beyond the box.
+ * @returns The width in px.
  */
-export const DIAL_LABEL = 12;
+const vollColumn = (scale: number, shape: ThermostatShape): number =>
+    Math.max(VOLL_COLUMN * scale, segmentWidth(segmentSizes(scale), shape.shown.modes, shape.measures.spacing));
 
-/** The dial's factor from which its scale labels keep 11 px. */
-const DIAL_LABELS_LEAST = leastScale({ controls: [], texts: [DIAL_LABEL] });
+/**
+ * The ring's scale labels (ADR-0122 Nachtrag 2026-11-29 „ring numbers always“): their size at the
+ * design (px at the ring's factor 1; the design canvas: 11.5), and the band they stand in, in the
+ * ring's 320 units at that size — beyond the long ticks' outer end (`ticksOuter`) up to the box's
+ * edge (160), their centre `centre` units beyond the ticks (153: the design canvas's 152 left the
+ * „30“ on the diagonal touching the long tick's round cap). The band grows with the labels' size, so
+ * labels kept at 11 px on a smaller ring stand off the ticks and inside the box as at the design.
+ */
+export const DIAL_LABELS = { font: 12, ticksOuter: 143, centre: 10, band: 160 - 143 } as const;
+
+/** The least size of the scale labels in px (ADR-0122 Nachtrag Nr. 2: no text below 11 px). */
+const DIAL_LABELS_MIN = SCALE_BOUNDS.minText;
+
+/**
+ * The scale labels' size at a ring's factor: the design's 12 px at the factor, never below 11 px.
+ *
+ * @param k - The ring's factor (its edge over the design's 320 px).
+ * @returns The size in px.
+ */
+const dialLabelFont = (k: number): number => Math.max(DIAL_LABELS_MIN, DIAL_LABELS.font * k);
+
+/**
+ * The dial's box for a ring's factor: the ring with its ticks and, beyond, the labels' band at their
+ * size — at the design's box while the labels follow the factor, wider where they keep 11 px (the
+ * plan reserves that room, the ring yields it).
+ *
+ * @param k - The ring's factor.
+ * @returns The box's edge in px.
+ */
+const dialBox = (k: number): number =>
+    2 * (DIAL_LABELS.ticksOuter * k + (DIAL_LABELS.band / DIAL_LABELS.font) * dialLabelFont(k));
+
+/**
+ * The ring's factor in a dial box: the inverse of {@link dialBox} — the design's while the labels
+ * follow the factor, else the ring less the band of labels at 11 px.
+ *
+ * @param size - The box's edge in px.
+ * @returns The ring's factor.
+ */
+const ringFactor = (size: number): number =>
+    Math.min(
+        size / DIAL_DESIGN,
+        (size - 2 * (DIAL_LABELS.band / DIAL_LABELS.font) * DIAL_LABELS_MIN) / (2 * DIAL_LABELS.ticksOuter),
+    );
 
 /**
  * The least Maßstab of an arrangement of Voll (ADR-0122 Nachtrag Nr. 2): ± keep 40 px and none of
@@ -614,9 +672,10 @@ interface VollNeed extends MeasuredBox {
  */
 function vollNeed(arrangement: VollArrangement, scale: number, shape: ThermostatShape): VollNeed {
     const part = partHeights(thermostatSizes(scale, 'stage', shape.measures), shape);
-    // The design's least dial at the Maßstab, never smaller than its instrument holds.
-    const dial = Math.max(DIAL_LEAST[arrangement] * scale, DIAL_DESIGN * dialLeast(shape));
-    const column = VOLL_COLUMN * scale;
+    // The design's least ring at the Maßstab, never smaller than its instrument holds — in a box with
+    // the room its scale labels need.
+    const dial = dialBox(Math.max((DIAL_LEAST[arrangement] * scale) / DIAL_DESIGN, dialLeast(shape)));
+    const column = vollColumn(scale, shape);
     // The content beside the dial: Kartenkopf, hint line and the column of controls.
     const content = part.headFull + part.hint + part.controls;
     switch (arrangement) {
@@ -725,7 +784,8 @@ function vollArrangement(box: MeasuredBox, shape: ThermostatShape): { arrangemen
 
 /**
  * The dial of an arrangement of Voll in a box at its Maßstab: as large as the room the other parts
- * leave it, at most twice the design, with its instrument at the dial's factor.
+ * leave it, at most twice the design; its ring yields the room its scale labels need at 11 px
+ * (`ringFactor`), its instrument stands at the ring's factor.
  *
  * @param need - The arrangement's need at its Maßstab.
  * @param box - The box.
@@ -735,13 +795,16 @@ function vollArrangement(box: MeasuredBox, shape: ThermostatShape): { arrangemen
 function vollDial(need: VollNeed, box: MeasuredBox, measures: ThemeMeasures): ThermostatDial {
     const room = need.dialRoom(box);
     // Not rounded: a dial rounded down would draw ± below 40 px at the least Maßstab.
-    const size = Math.min(room.width, room.height, SCALE_BOUNDS.max * DIAL_DESIGN);
-    const k = size / DIAL_DESIGN;
+    const size = Math.min(room.width, room.height, dialBox(SCALE_BOUNDS.max));
+    const k = ringFactor(size);
+    const ring = k * DIAL_DESIGN;
     const sizes = thermostatSizes(k, 'stage', measures);
     const fit = SETPOINT_FIT;
     return {
         size,
-        font: thermostatDialFont(size),
+        ring,
+        labelFont: dialLabelFont(k),
+        font: thermostatDialFont(ring),
         step: sizes.step,
         stepIcon: sizes.stepIcon,
         actual: sizes.actual,
@@ -750,8 +813,6 @@ function vollDial(need: VollNeed, box: MeasuredBox, measures: ThemeMeasures): Th
         padding: Math.round(fit.dialPadding * k),
         stepsBottom: fit.dialStepsBottom * k,
         stepsGap: Math.round(fit.dialStepsGap * k),
-        // Exactly at the least factor: the dial's size is not rounded.
-        labels: k >= DIAL_LABELS_LEAST,
     };
 }
 
@@ -768,7 +829,7 @@ function vollPlan(box: MeasuredBox, shape: ThermostatShape): ThermostatVollPlan 
     const dial = vollDial(vollNeed(arrangement, scale, shape), box, shape.measures);
     return arrangement === 'mittel'
         ? { arrangement, sizes, dial }
-        : { arrangement, sizes, dial, column: VOLL_COLUMN * scale };
+        : { arrangement, sizes, dial, column: vollColumn(scale, shape) };
 }
 
 /** The optional parts of the Raumthermostat tile. */
@@ -893,17 +954,17 @@ function thermostatSetpointFont(area: TileArea, tile: ThermostatTileFit, shape: 
 }
 
 /**
- * The set-point's font size in the dial: the design's 48 px at the dial's factor (its edge over the
+ * The set-point's font size in the dial: the design's 48 px at the ring's factor (its edge over the
  * design's 320 px) while it fits, else as large as keeps its far corner inside the ring's inner edge
  * — the set-point, the gap and the actual line stand centred above the dial's bottom padding, all at
  * that factor (ADR-0122: the stage's box holds its parts).
  *
- * @param size - The dial's edge length in px.
+ * @param ring - The ring's edge length in px.
  * @returns The font size in px.
  */
-function thermostatDialFont(size: number): number {
+function thermostatDialFont(ring: number): number {
     const fit = SETPOINT_FIT;
-    const k = size / DIAL_DESIGN;
+    const k = ring / DIAL_DESIGN;
     const inside = (font: number): boolean => {
         const top = (fit.dialPadding / 2) * k + (fit.lineHeight * font + fit.dialBelow * k) / 2;
         return Math.hypot((fit.glyphsPerFontPx * font) / 2, top) <= fit.dialInner * k;
@@ -916,12 +977,17 @@ function thermostatDialFont(size: number): number {
 }
 
 /**
- * The dial of an arrangement of Voll: its edge length, and the instrument inside it at the dial's
- * factor (its edge over the design's 320 px) — the set-point's font, ±, their symbol, the actual
- * temperature and its gaps.
+ * The dial of an arrangement of Voll: its box's edge length, the ring in it with its scale labels, and
+ * the instrument inside at the ring's factor (its edge over the design's 320 px) — the set-point's
+ * font, ±, their symbol, the actual temperature and its gaps.
  */
 export interface ThermostatDial {
+    /** The dial's box in px: the ring and its scale labels. */
     readonly size: number;
+    /** The ring's edge in px (the design's 320-unit box at the ring's factor), centred in the box. */
+    readonly ring: number;
+    /** The scale labels' size in px: the design's 12 px at the ring's factor, at least 11 px. */
+    readonly labelFont: number;
     readonly font: number;
     /** The ± edge in px. */
     readonly step: number;
@@ -935,11 +1001,9 @@ export interface ThermostatDial {
     readonly actualGap: number;
     /** The bottom padding of the centred set-point column in px. */
     readonly padding: number;
-    /** ± from the dial's bottom edge and the gap between them, in px. */
+    /** ± from the ring's bottom edge and the gap between them, in px. */
     readonly stepsBottom: number;
     readonly stepsGap: number;
-    /** Whether the scale labels show: while they keep 11 px at the dial's factor. */
-    readonly labels: boolean;
 }
 
 /** The Raumthermostat tile's parts, the set-point's font size beside them and the hull's head factor. */

@@ -100,30 +100,32 @@ describe('Startstufe: the Raumthermostat starts in Voll (ADR-0122 Nr. 9, Nachtra
 
 describe('Größenstufen: Voll from the need of its content at the least Maßstab', () => {
     /*
-     * The least Maßstab is where ± (52 px) keep 40 px: 0.769. Mittel's need there: the dial at
-     * 320 × 0.769 = 246.2 px wide (its own least 200 × 0.769 is smaller); high the dial, the
-     * Kartenkopf row (its 30 px chip, damped), two gaps of 12 px × 0.769 and no hint line, since the
-     * standard data carry no Meldung — 291.4 px.
+     * The least Maßstab is where ± (52 px) keep 40 px: 0.769. Mittel's need there: the dial's box —
+     * its ring at 320 × 0.769 = 246.2 px (its own least 200 × 0.769 is smaller), whose scale labels
+     * keep 11 px: ticks to 143 × 0.769 = 110.0 px from the centre and the labels' band of 17 / 12 × 11
+     * = 15.6 px beyond, 251.2 px wide (ADR-0122 Nachtrag 2026-11-29 „ring numbers always“); high the
+     * dial, the Kartenkopf row (its 30 px chip, damped), two gaps of 12 px × 0.769 and no hint line,
+     * since the standard data carry no Meldung — 296.4 px.
      */
     it.each([
-        ['Voll at Mittel’s least box', 247, 292, true],
-        ['not Voll one px too narrow', 246, 292, false],
-        ['not Voll one px too low', 247, 291, false],
+        ['Voll at Mittel’s least box', 252, 297, true],
+        ['not Voll one px too narrow', 251, 297, false],
+        ['not Voll one px too low', 252, 296, false],
     ])('%s (%i × %i px)', (_case, width, height, voll) => {
         expect(stageOf(width, height) === 'voll').toBe(voll);
     });
 
     /*
      * Breit's least Maßstab is where its readings label (12 px) keeps 11 px: 0.917. Its need there:
-     * the dial (246.2 px, the instrument's least), a gap (11.0) and the column (392 × 0.917 = 359.3)
-     * — 616.5 px wide; high the dial, since the column's Kartenkopf, hint line, pills, operating
+     * the dial (251.2 px, the instrument's least ring with its scale labels at 11 px), a gap (11.0)
+     * and the column (392 × 0.917 = 359.3) — 621.5 px wide; high the dial, since the column's Kartenkopf, hint line, pills, operating
      * modes, readings and their gaps stay lower. A wide, low box too low for Mittel holds Voll as
      * Breit.
      */
     it.each([
-        ['Voll as Breit at its least box', 617, 247, 'voll'],
-        ['not Voll one px too narrow for Breit', 616, 247, 'einfach'],
-        ['not Voll one px too low for Breit', 617, 246, 'einfach'],
+        ['Voll as Breit at its least box', 622, 252, 'voll'],
+        ['not Voll one px too narrow for Breit', 621, 252, 'einfach'],
+        ['not Voll one px too low for Breit', 622, 251, 'einfach'],
     ])('%s (%i × %i px)', (_case, width, height, stage) => {
         expect(stageOf(width, height)).toBe(stage);
     });
@@ -162,12 +164,13 @@ describe('Größenstufen: the actual temperature in the least Maßstab', () => {
 describe('Anordnungen: the arrangement within a stage', () => {
     it.each([
         // Groß at its least Maßstab (the readings label's 12 px keep 11 px: 0.917): its column
-        // 392 × 0.917 = 359.3 px wide; high the dial (246.2 px), the full Kartenkopf, the hint line,
-        // pills, operating modes, readings and their gaps as the standard data show them — 499.x px.
-        ['Groß at its least box', 360, 500, 'gross'],
-        ['Mittel one px too narrow for Groß', 359, 500, 'mittel'],
-        ['Mittel one px too low for Groß', 360, 499, 'mittel'],
-        ['Breit at its least box', 617, 247, 'breit'],
+        // 392 × 0.917 = 359.3 px wide; high the dial (251.2 px with its scale labels), the full
+        // Kartenkopf, the hint line, pills, operating modes, readings and their gaps as the standard
+        // data show them — 504.x px.
+        ['Groß at its least box', 360, 505, 'gross'],
+        ['Mittel one px too narrow for Groß', 359, 505, 'mittel'],
+        ['Mittel one px too low for Groß', 360, 504, 'mittel'],
+        ['Breit at its least box', 622, 252, 'breit'],
         // 852 px wide: Breit draws at 1.322; Groß reaches a larger Maßstab from 665 px high.
         ['Breit while it draws larger than Groß', 852, 664, 'breit'],
         ['Groß once it draws larger than Breit', 852, 665, 'gross'],
@@ -330,8 +333,8 @@ describe('Passform: the set-point stays inside the ring of the dial', () => {
      * stand centred above a bottom padding of 26 units. The set-point's far corner must stay inside
      * the inner edge.
      */
-    const cornerInside = (size: number, font: number): boolean => {
-        const k = size / 320;
+    const cornerInside = (ring: number, font: number): boolean => {
+        const k = ring / 320;
         const block = MEASURED.lineHeight * font + (4 + 28) * k;
         const top = 13 * k + block / 2;
         const half = (MEASURED.glyphsPerFontPx * font) / 2;
@@ -339,15 +342,15 @@ describe('Passform: the set-point stays inside the ring of the dial', () => {
     };
 
     it.each([
-        ['Mittel at its least box', 247, 292],
+        ['Mittel at its least box', 252, 297],
         ['Mittel at 330 × 450 px outer (acceptance)', 304, 424],
-        ['Groß at its least box', 360, 500],
+        ['Groß at its least box', 360, 505],
         ['Groß at the start box', 392, 612],
         ['Groß at its largest dial', 2000, 2000],
     ] as const)('%s', (_case, width, height) => {
         const { dial } = thermostatPlan('voll', { width, height }, true);
 
-        expect(cornerInside(dial.size, dial.font)).toBe(true);
+        expect(cornerInside(dial.ring, dial.font)).toBe(true);
     });
 
     it('draws the set-point at the design’s 48 px times the dial’s factor: 96 px in the largest dial', () => {

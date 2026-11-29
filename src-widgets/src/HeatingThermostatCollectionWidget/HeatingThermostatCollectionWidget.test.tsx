@@ -1215,14 +1215,51 @@ describe('HeatingThermostatCollectionWidget: Voll draws at its Maßstab (ADR-012
         expect(px(dial!.querySelector('[data-heating-setpoint]'), 'fontSize')).toBe(plan.dial.font);
     });
 
-    it("leaves the ring's scale labels out while they would fall below 11 px", async () => {
-        const labels = async (box: { width: number; height: number }): Promise<number> =>
-            (await mount(statusData(), reporting({ soll: 21 }), box)).querySelectorAll('[data-heating-dial] text')
-                .length;
+    it.each([
+        ['Mittel of the finding (330 × 620 px outer)', { width: 282, height: 572 }],
+        ['Mittel in the narrowest grid section', { width: 272, height: 608 }],
+        ['Groß at its least box', { width: 360, height: 505 }],
+        ['Breit at its least box', { width: 622, height: 252 }],
+        ['Groß at the start box', { width: 396, height: 636 }],
+    ])("draws the ring's scale labels in %s: at least 11 px, inside the dial, off the ticks", async (_case, box) => {
+        const container = await mount(statusData(), reporting({ soll: 21 }), box);
+        const svg = container.querySelector<SVGSVGElement>('[data-heating-dial] svg')!;
+        const [minX, minY, viewWidth, viewHeight] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+        const perUnit = parseFloat(svg.style.width) / viewWidth;
+        const [cx, cy] = [minX + viewWidth / 2, minY + viewHeight / 2];
+        // The long ticks' outer end, read from the drawn path, with their round cap.
+        const major = [...container.querySelectorAll<SVGPathElement>('[data-heating-dial] path')][1];
+        const points = major
+            .getAttribute('d')!
+            .match(/-?\d+(\.\d+)?/g)!
+            .map(Number);
+        let ticksEnd = 0;
+        for (let at = 0; at < points.length; at += 2) {
+            ticksEnd = Math.max(ticksEnd, Math.hypot(points[at] - cx, points[at + 1] - cy));
+        }
+        const ticksOuter = ticksEnd + parseFloat(major.style.strokeWidth) / 2;
+        const labels = [...container.querySelectorAll<SVGTextElement>('[data-heating-dial] text')];
 
-        // The narrowest grid section: a ring of 272 px, its 12 px labels at 10.2 px.
-        expect(await labels({ width: 272, height: 608 })).toBe(0);
-        expect(await labels({ width: 396, height: 636 })).toBeGreaterThan(0);
+        expect(labels.map(label => label.textContent)).toEqual(['5', '10', '15', '20', '25', '30']);
+        for (const label of labels) {
+            const font = parseFloat(label.style.fontSize);
+            // The digits' box, centred on its point: 0.6 em per digit and 0.75 em high — lining
+            // figures of the usual UI fonts (Roboto: 0.56 em advance, 0.71 em high).
+            const halfWidth = 0.3 * font * label.textContent.length;
+            const halfHeight = 0.375 * font;
+            const [x, y] = [Number(label.getAttribute('x')), Number(label.getAttribute('y'))];
+            const nearest = Math.hypot(
+                Math.max(0, Math.abs(x - cx) - halfWidth),
+                Math.max(0, Math.abs(y - cy) - halfHeight),
+            );
+
+            expect(font * perUnit).toBeGreaterThanOrEqual(11 - 1e-6);
+            expect(x - halfWidth).toBeGreaterThanOrEqual(minX);
+            expect(x + halfWidth).toBeLessThanOrEqual(minX + viewWidth);
+            expect(y - halfHeight).toBeGreaterThanOrEqual(minY);
+            expect(y + halfHeight).toBeLessThanOrEqual(minY + viewHeight);
+            expect(nearest).toBeGreaterThan(ticksOuter);
+        }
     });
 
     it('fills a tall, narrow box with the ring: 332 px instead of 280 px', async () => {
@@ -1518,6 +1555,118 @@ describe('HeatingThermostatCollectionWidget: operating mode', () => {
         expect(modeKeys(container)).toEqual(['auto', 'manuell', 'boost']);
         // The segment stands in the middle below the head row.
         expect(container.querySelector('[data-heating-region="middle"] [data-heating-slot="modes"]')).not.toBeNull();
+    });
+});
+
+describe('HeatingThermostatCollectionWidget: the operating-mode segment (ADR-0124 Nachtrag 2026-11-29 design review)', () => {
+    /** The tones of the theme the widget draws in: the host's light theme without a user theme. */
+    const theme = resolveCollectionTheme(Theme('light'), undefined, {});
+    const quiet = neutralColors(theme);
+    const accent = accentColors(theme);
+    /** A colour as the browser writes it, without spaces. */
+    const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+    /** The segment block in the modes slot. */
+    const segmentOf = (container: HTMLElement): HTMLElement | null =>
+        container.querySelector<HTMLElement>('[data-heating-slot="modes"] [data-heating-segment]');
+    /** The segment's parts, in display order. */
+    const partsOf = (segment: HTMLElement): HTMLElement[] => [
+        ...segment.querySelectorAll<HTMLElement>('[data-heating-pill]'),
+    ];
+
+    it('draws Auto, Manuell and Boost as one named group, the chosen part pressed', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const segment = segmentOf(container)!;
+
+        expect(segment).not.toBeNull();
+        expect([segment.getAttribute('role'), segment.getAttribute('aria-label')]).toEqual([
+            'group',
+            'heating_betriebsart',
+        ]);
+        expect(partsOf(segment).map(part => part.getAttribute('data-heating-pill'))).toEqual([
+            'auto',
+            'manuell',
+            'boost',
+        ]);
+        expect(partsOf(segment).map(part => part.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+    });
+
+    it('puts a symbol before the word of each part: clock, sliders, bolt', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 0 }));
+        const parts = partsOf(segmentOf(container)!);
+
+        expect(
+            parts.map(part => {
+                const symbol = part.querySelector('[data-heating-segment-symbol]');
+                return [
+                    symbol?.getAttribute('data-heating-segment-symbol'),
+                    symbol?.getAttribute('aria-hidden'),
+                    part.firstElementChild === symbol,
+                ];
+            }),
+        ).toEqual([
+            ['clock', 'true', true],
+            ['sliders', 'true', true],
+            ['bolt', 'true', true],
+        ]);
+        expect(parts.map(part => part.textContent)).toEqual([
+            'heating_neutral_auto',
+            'heating_neutral_manuell',
+            'heating_neutral_boost',
+        ]);
+    });
+
+    it('frames the group with the 2:1 line and the faint Neutralstufe surface; its parts draw no line', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const segment = segmentOf(container)!;
+        const frame = getComputedStyle(segment);
+
+        expect([css(frame.borderTopColor), css(frame.backgroundColor)]).toEqual([css(quiet.line), css(quiet.surface)]);
+        expect(partsOf(segment).map(part => getComputedStyle(part).borderTopWidth)).toEqual(['0px', '0px', '0px']);
+    });
+
+    it('tints the chosen part in the Bedienakzent; the others take no surface of their own and the Neutralstufe label', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const [auto, manuell] = partsOf(segmentOf(container)!).map(part => getComputedStyle(part));
+
+        expect([css(manuell.backgroundColor), css(manuell.color)]).toEqual([css(accent.surface), css(accent.text)]);
+        expect([css(auto.backgroundColor), css(auto.color)]).toEqual(['transparent', css(quiet.label)]);
+    });
+
+    it('chooses the operating mode by a tap as before: one held write per part', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 1 }));
+        const [auto, , boost] = partsOf(segmentOf(container)!);
+
+        await press(auto);
+        await press(boost);
+        expect(writes()).toEqual([
+            [neutral('betriebsart'), 0],
+            [neutral('boost'), true],
+        ]);
+    });
+
+    it('shows the same segment in Quer', async () => {
+        const container = await mount(statusData(), reporting({ betriebsart: 0 }), { width: 741, height: 194 });
+
+        expect(container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement')).toBe(
+            'quer',
+        );
+        const segment = segmentOf(container)!;
+        expect(partsOf(segment).map(part => part.getAttribute('data-heating-pill'))).toEqual([
+            'auto',
+            'manuell',
+            'boost',
+        ]);
+        expect(partsOf(segment).every(part => part.querySelector('[data-heating-segment-symbol]'))).toBe(true);
+    });
+
+    it('keeps the running Urlaub in its own pill row below the segment', async () => {
+        // The neutral device reports Urlaub as operating mode 2.
+        const container = await mount(statusData(), reporting({ betriebsart: 2 }));
+        const urlaub = modePill(container, 'urlaub')!;
+
+        expect(urlaub).not.toBeNull();
+        expect(segmentOf(container)!.contains(urlaub)).toBe(false);
+        expect(urlaub.closest('[data-heating-pills]')).not.toBeNull();
     });
 });
 

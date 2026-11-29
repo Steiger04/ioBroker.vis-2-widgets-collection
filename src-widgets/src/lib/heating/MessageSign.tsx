@@ -12,7 +12,7 @@
 import { Box, type Theme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { toneColors } from './tones';
+import { toneColors, type RaisedLevelName } from './tones';
 import type { ZoneMessage } from './zoneStatus';
 
 /**
@@ -20,10 +20,12 @@ import type { ZoneMessage } from './zoneStatus';
  *
  * @param theme - The resolved collection theme.
  * @param message - The Meldung.
+ * @param on - The level of the Erhöhte Fläche the triangle lies on (a zone button, a compact entry
+ * card); none on the widget's card. A Hinweis's sign colour is then stepped against that level.
  * @returns The opaque colour.
  */
-export function messageSignColor(theme: Theme, message: ZoneMessage): string {
-    const colors = toneColors(theme, message);
+export function messageSignColor(theme: Theme, message: ZoneMessage, on?: RaisedLevelName): string {
+    const colors = toneColors(theme, message, on);
     return message === 'störung' ? colors.surface : colors.text;
 }
 
