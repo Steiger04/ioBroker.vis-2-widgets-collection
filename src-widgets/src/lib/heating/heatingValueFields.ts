@@ -17,6 +17,9 @@ import { CONTENT_INSET } from './contentInset';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
+/** The defaults of the family's temperatures (°C): what a field starts with and an unset value reads as. */
+export const HEATING_TEMPERATURE_DEFAULTS = { komfort: 21, absenk: 17 } as const;
+
 /**
  * The temperatures of the family.
  *
@@ -28,7 +31,7 @@ export function heatingTemperatureFields(): (RxWidgetInfoAttributesField | Exten
             name: 'komfort',
             type: 'number',
             label: 'heating_komfort',
-            default: 21,
+            default: HEATING_TEMPERATURE_DEFAULTS.komfort,
             step: 0.5,
             // An emptied temperature writes the default, not 0 °C.
             emptiedReadsUnset: true,
@@ -37,7 +40,7 @@ export function heatingTemperatureFields(): (RxWidgetInfoAttributesField | Exten
             name: 'absenk',
             type: 'number',
             label: 'heating_absenk',
-            default: 17,
+            default: HEATING_TEMPERATURE_DEFAULTS.absenk,
             step: 0.5,
             emptiedReadsUnset: true,
         },

@@ -18,10 +18,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
+import { formatUntil } from '../lib/heating/readingFormat';
 import { accentColors, MIN_GRAPHIC_CONTRAST, werttextOn } from '../lib/heating/tones';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
-import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
+import {
+    ANLAGE_WTH2,
+    heatingTestDevices,
+    NEUTRAL_BOOST_HOLIDAY_DEVICE,
+    NEUTRAL_DEVICE,
+    valuesOf,
+} from '../lib/testing/heatingTestDevices';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingBoostHolidayCollectionWidget from './HeatingBoostHolidayCollectionWidget';
 
@@ -618,6 +625,340 @@ describe('HeatingBoostHolidayCollectionWidget: colour rule (ADR-0124 Nachtrag 20
         expect([css(end.backgroundColor), css(end.color)]).toEqual([css(accent.surface), css(accent.text)]);
         const chosen = getComputedStyle(durationPill(running, 15)!);
         expect([css(chosen.backgroundColor), css(chosen.color)]).toEqual([css(accent.surface), css(accent.text)]);
+    });
+});
+
+/** A state of the neutral boost-holiday device bound to a Bedeutung. */
+const bh = (meaning: keyof typeof NEUTRAL_BOOST_HOLIDAY_DEVICE.binding): string =>
+    `${PREFIX}${NEUTRAL_BOOST_HOLIDAY_DEVICE.binding[meaning]}`;
+
+/** The neutral boost-holiday device as a zone: Urlaub with Beginn, Ende (timestamps) and its temperature. */
+const holidayData = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    soll: bh('soll'),
+    betriebsart: bh('betriebsart'),
+    urlaub: bh('urlaub'),
+    urlaubBeginn: bh('urlaubBeginn'),
+    urlaubEnde: bh('urlaubEnde'),
+    urlaubTemperatur: bh('urlaubTemperatur'),
+    betriebsartZuordnung: { auto: [0], manuell: [1], urlaub: [2] },
+    urlaubZuordnung: { an: [true], aus: [false] },
+    urlaubBeginnZuordnung: { zeitformat: 'timestamp' },
+    urlaubEndeZuordnung: { zeitformat: 'timestamp' },
+    ...extra,
+});
+
+/** The clock of the Urlaub tests: Sunday, 29 November 2026, 12:00 local time. */
+const NOW = new Date(2026, 10, 29, 12, 0, 0).getTime();
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+/** The Urlaub surface. */
+const holiday = (container: HTMLElement): HTMLElement =>
+    container.querySelector<HTMLElement>('[data-heating-surface="holiday"]')!;
+
+/** The Urlaub surface's status line; `null` without one. */
+const holidayStatusOf = (container: HTMLElement): string | null =>
+    holiday(container).querySelector('[data-heating-holiday-status]')?.textContent ?? null;
+
+describe('HeatingBoostHolidayCollectionWidget: Urlaub geplant and running (status rule, clock set)', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('says „Geplant ab … bis …“ while the reported Beginn lies ahead, and the chip says Urlaub only from the Beginn on', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const begin = NOW + 30_000;
+        const end = NOW + 7 * DAY;
+        const container = await mount(
+            holidayData(),
+            reportingIds({ [bh('urlaub')]: true, [bh('urlaubBeginn')]: begin, [bh('urlaubEnde')]: end }),
+        );
+
+        expect(holidayStatusOf(container)).toBe(
+            `heating_urlaub_geplant(${formatUntil(begin, 'en')}|${formatUntil(end, 'en')})`,
+        );
+        expect(chipOf(container)?.[0]).not.toBe('heating_status_urlaub');
+        expect(chipOf(container)?.[0]).not.toBe('heating_neutral_urlaub');
+        // The hint line goes on with the operating mode until the Beginn.
+        expect(hintOf(container)).toBe('heating_hinweis_auto');
+
+        // The clock passes the Beginn: the Urlaub runs.
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
+        expect(holidayStatusOf(container)).toBe(`heating_urlaub_laeuft_bis(${formatUntil(end, 'en')})`);
+        expect(chipOf(container)).toEqual(['heating_status_urlaub', 'neutral']);
+    });
+
+    it('keeps the chip off Urlaub while planned also where the operating mode already reads urlaub', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(
+            holidayData({ urlaub: '' }),
+            reportingIds({
+                [bh('betriebsart')]: 2,
+                [bh('urlaubBeginn')]: NOW + DAY,
+                [bh('urlaubEnde')]: NOW + 2 * DAY,
+            }),
+        );
+
+        expect(holidayStatusOf(container)).toContain('heating_urlaub_geplant');
+        expect(chipOf(container)).toBeNull();
+    });
+
+    it('shows no status line without an Urlaub', async () => {
+        const container = await mount(holidayData(), reportingIds({ [bh('urlaub')]: false }));
+
+        expect(holidayStatusOf(container)).toBeNull();
+    });
+});
+
+/** A pill of the Urlaub surface by its key. */
+const holidayPill = (container: HTMLElement, key: string): HTMLElement | null =>
+    holiday(container).querySelector<HTMLElement>(`[data-heating-pill="${key}"]`);
+
+/** The Urlaub switch's input. */
+const holidaySwitch = (container: HTMLElement): HTMLInputElement | null =>
+    holiday(container).querySelector<HTMLInputElement>('[data-heating-holiday-switch] input');
+
+/** A step of the temperature's Stepper-Leiste. */
+const temperatureStep = (container: HTMLElement, direction: 'down' | 'up'): HTMLButtonElement | null =>
+    holiday(container).querySelector<HTMLButtonElement>(
+        `[data-heating-holiday-temperature] [data-heating-step="${direction}"]`,
+    );
+
+/** The temperature the stepper shows. */
+const temperatureOf = (container: HTMLElement): string =>
+    holiday(container).querySelector('[data-heating-holiday-temperature-value]')?.textContent ?? '';
+
+/** The installation's HmIP-WTH-2 as a zone with its Urlaub, each mapping as the hint table stores it. */
+const wth2HolidayData = (): Record<string, unknown> => ({
+    soll: wth2('1.SET_POINT_TEMPERATURE'),
+    betriebsart: wth2('1.SET_POINT_MODE'),
+    betriebsartSetzen: wth2('1.CONTROL_MODE'),
+    urlaub: wth2('1.PARTY_MODE'),
+    urlaubBeginn: wth2('1.PARTY_TIME_START'),
+    urlaubEnde: wth2('1.PARTY_TIME_END'),
+    urlaubTemperatur: wth2('1.PARTY_SET_POINT_TEMPERATURE'),
+    betriebsartZuordnung: { auto: [0], manuell: [1], urlaub: [2] },
+    betriebsartSetzenZuordnung: { auto: [0], manuell: [1] },
+    urlaubZuordnung: { an: [true], aus: [false] },
+    urlaubBeginnZuordnung: { zeitformat: 'YYYY_MM_DD HH:mm' },
+    urlaubEndeZuordnung: { zeitformat: 'YYYY_MM_DD HH:mm' },
+});
+
+describe('HeatingBoostHolidayCollectionWidget: switching Urlaub on writes the ordered sequence', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('neutral device with every parameter: Beginn, Ende, temperature, then Urlaub = an, as timestamps', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(holidayData({ absenk: 16 }), reportingIds({ [bh('urlaub')]: false }));
+
+        expect(temperatureOf(container)).toContain('16');
+        await press(holidayPill(container, 'woche'));
+        await press(temperatureStep(container, 'down'));
+        expect(temperatureOf(container)).toContain('15.5');
+        // The draft writes nothing.
+        expect(writes()).toEqual([]);
+
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([
+            [bh('urlaubBeginn'), NOW],
+            [bh('urlaubEnde'), NOW + 7 * DAY],
+            [bh('urlaubTemperatur'), 15.5],
+            [bh('urlaub'), true],
+        ]);
+    });
+
+    it('WTH-2: PARTY_TIME_START, PARTY_TIME_END in its pattern, SET_POINT_MODE = 2, the set-point last; never the party temperature', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(wth2HolidayData(), allValues());
+
+        await press(holidayPill(container, 'wochenende'));
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([
+            [wth2('1.PARTY_TIME_START'), '2026_11_29 12:00'],
+            [wth2('1.PARTY_TIME_END'), '2026_12_01 12:00'],
+            [wth2('1.SET_POINT_MODE'), 2],
+            [wth2('1.SET_POINT_TEMPERATURE'), 17],
+        ]);
+        expect(writes().some(([id]) => id === wth2('1.PARTY_SET_POINT_TEMPERATURE'))).toBe(false);
+    });
+
+    it('without a bound Beginn: no VON, the Urlaub starts at once and the pills count from now', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(
+            holidayData({ urlaubBeginn: '', urlaubTemperatur: '' }),
+            reportingIds({ [bh('urlaub')]: false }),
+        );
+
+        expect(holiday(container).querySelector('[data-heating-holiday-field="begin"]')).toBeNull();
+        expect(holiday(container).querySelector('[data-heating-holiday-field="end"]')).not.toBeNull();
+        await press(holidayPill(container, 'zweiWochen'));
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([
+            [bh('urlaubEnde'), NOW + 14 * DAY],
+            [bh('urlaub'), true],
+            [bh('soll'), 17],
+        ]);
+    });
+
+    it('keeps the switch locked without an Ende and says why', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(holidayData(), reportingIds({ [bh('urlaub')]: false }));
+
+        expect(holidaySwitch(container)?.disabled).toBe(true);
+        expect(holiday(container).querySelector('[data-heating-holiday-problem]')?.textContent).toBe(
+            'heating_urlaub_problem_ende',
+        );
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([]);
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: an active Urlaub', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('writes the whole sequence again when its Ende or temperature changes', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const begin = NOW + DAY;
+        const container = await mount(
+            holidayData(),
+            reportingIds({
+                [bh('urlaub')]: true,
+                [bh('urlaubBeginn')]: begin,
+                [bh('urlaubEnde')]: begin + 2 * DAY,
+                [bh('urlaubTemperatur')]: 15,
+            }),
+        );
+
+        expect(holidaySwitch(container)?.checked).toBe(true);
+        expect(temperatureOf(container)).toContain('15');
+        await press(holidayPill(container, 'woche'));
+        expect(writes()).toEqual([
+            [bh('urlaubBeginn'), begin],
+            [bh('urlaubEnde'), begin + 7 * DAY],
+            [bh('urlaubTemperatur'), 15],
+            [bh('urlaub'), true],
+        ]);
+
+        socket.setState.mockClear();
+        await press(temperatureStep(container, 'up'));
+        expect(writes()).toEqual([
+            [bh('urlaubBeginn'), begin],
+            [bh('urlaubEnde'), begin + 7 * DAY],
+            [bh('urlaubTemperatur'), 15.5],
+            [bh('urlaub'), true],
+        ]);
+    });
+
+    it('switches off with Urlaub = aus where it is writable — also a geplant one', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(
+            holidayData(),
+            reportingIds({ [bh('urlaub')]: true, [bh('urlaubBeginn')]: NOW + DAY, [bh('urlaubEnde')]: NOW + 3 * DAY }),
+        );
+
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([[bh('urlaub'), false]]);
+    });
+
+    it('WTH-2: switches off by returning to Auto through „Betriebsart setzen“', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(
+            wth2HolidayData(),
+            reportingIds({
+                [wth2('1.SET_POINT_MODE')]: 2,
+                [wth2('1.PARTY_MODE')]: true,
+                [wth2('1.PARTY_TIME_START')]: '2026_11_28 12:00',
+                [wth2('1.PARTY_TIME_END')]: '2026_12_02 12:00',
+            }),
+        );
+
+        expect(holidayStatusOf(container)).toContain('heating_urlaub_laeuft_bis');
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([[wth2('1.CONTROL_MODE'), 0]]);
+    });
+
+    it('writes nothing after the sequence: the set-point has no debounced ± chain in this type', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(holidayData({ urlaubTemperatur: '' }), reportingIds({ [bh('urlaub')]: false }));
+
+        await press(holidayPill(container, 'woche'));
+        await press(temperatureStep(container, 'up'));
+        await press(holidaySwitch(container));
+        const sequence = writes();
+        expect(sequence.at(-1)).toEqual([bh('soll'), 17.5]);
+
+        // Past the write chain's debounce (300 ms): no late set-point arrives behind the sequence.
+        await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+        expect(writes()).toEqual(sequence);
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: Urlaub without a writable Ende or trigger only shows', () => {
+    it.each([
+        ['no Ende', { urlaubEnde: '' }],
+        ['no trigger', { urlaub: '', betriebsartZuordnung: { auto: [0], manuell: [1] } }],
+    ])('%s: no fields, a locked switch, nothing written', async (_case, extra) => {
+        const container = await mount(holidayData(extra), reportingIds({ [bh('urlaub')]: false }));
+
+        expect(holiday(container).querySelector('[data-heating-holiday-field]')).toBeNull();
+        expect(holiday(container).querySelector('[data-heating-pill]')).toBeNull();
+        expect(holidaySwitch(container)?.disabled).toBe(true);
+        expect(writes()).toEqual([]);
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: the panel says when Urlaub only shows', () => {
+    /** The panel's notice field and whether it hides for the given data. */
+    const notice = (): { index: number; hidden: (data: Record<string, unknown>) => boolean } => {
+        const fields =
+            HeatingBoostHolidayCollectionWidget.getWidgetInfo().visAttrs.find(group => group.name === 'binding')
+                ?.fields ?? [];
+        const index = fields.findIndex(field => field.name === 'urlaub:anzeige');
+        const field = fields[index] as unknown as { hidden: (data: Record<string, unknown>) => boolean };
+        return { index, hidden: field.hidden };
+    };
+    /** The objects a pick stores beside the ids (writable unless named). */
+    const stored = (readOnly: string[] = []): Record<string, unknown> =>
+        Object.fromEntries(
+            (['soll', 'urlaub', 'urlaubEnde'] as const).map(field => [
+                `${field}Object`,
+                { _id: bh(field), write: !readOnly.includes(field), type: field === 'urlaub' ? 'boolean' : 'number' },
+            ]),
+        );
+
+    it('stands after the Urlaubstemperatur', () => {
+        const names =
+            HeatingBoostHolidayCollectionWidget.getWidgetInfo()
+                .visAttrs.find(group => group.name === 'binding')
+                ?.fields.map(field => field.name) ?? [];
+
+        expect(notice().index).toBe(names.indexOf('urlaubTemperatur') + 1);
+    });
+
+    it('shows its InfoBox without a writable Ende or trigger, hides while Urlaub may be planned or the zone is unbound', () => {
+        const { hidden } = notice();
+        const planned = { ...holidayData({ urlaubBeginn: '', urlaubTemperatur: '' }), ...stored() };
+
+        expect(hidden(planned)).toBe(true);
+        expect(hidden({ ...planned, urlaubEnde: '' })).toBe(false);
+        expect(hidden({ ...planned, ...stored(['urlaub']), betriebsartZuordnung: { auto: [0] } })).toBe(false);
+        expect(hidden({})).toBe(true);
     });
 });
 

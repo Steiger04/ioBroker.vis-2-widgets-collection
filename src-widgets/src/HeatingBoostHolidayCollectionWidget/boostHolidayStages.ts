@@ -60,12 +60,36 @@ const BOOST_DESIGN = {
 /** The Boost surface's sizes. */
 export type BoostSizes = { readonly [Key in keyof typeof BOOST_DESIGN]: number };
 
+/**
+ * The Urlaub surface's design measures (the design canvas, artboard Modi: the surface beside the Boost
+ * card); `…Units` in the theme's spacing units, else px.
+ */
+const HOLIDAY_DESIGN = {
+    /** The surface: its padding, its corner radius. */
+    padUnits: 2,
+    radius: 16,
+    /** Between the surface's rows (title, status, fields, pills, temperature). */
+    gapUnits: 1.5,
+    /** The title „Urlaub“, the status line and the labels beside the values. */
+    title: 13.5,
+    status: 12.5,
+    /** The Stepper-Leiste: its height (a key's edge), its radius, the sign, the temperature. */
+    stepper: 40,
+    stepperRadius: 12,
+    stepIcon: 20,
+    value: 18,
+} as const;
+
+/** The Urlaub surface's sizes. */
+export type HolidaySizes = { readonly [Key in keyof typeof HOLIDAY_DESIGN]: number };
+
 /** The sizes of every part of Voll. */
 export interface BoostHolidaySizes {
     readonly head: KartenkopfSizes;
     readonly hint: HintLineSizes;
     readonly pills: PillSizes;
     readonly boost: BoostSizes;
+    readonly holiday: HolidaySizes;
     /** Between the regions (head, hint line, surfaces) and between the two surfaces, in spacing units. */
     readonly gapUnits: number;
 }
@@ -81,6 +105,7 @@ export function boostHolidaySizes(): BoostHolidaySizes {
         hint: HINT_LINE_DESIGN.line,
         pills: pillSizes(1),
         boost: BOOST_DESIGN,
+        holiday: HOLIDAY_DESIGN,
         gapUnits: 1.5,
     };
 }
