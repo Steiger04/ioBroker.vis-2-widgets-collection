@@ -15,12 +15,11 @@
  * nothing. Under `prefers-reduced-motion` there is no ripple and no transition.
  */
 import { Box, ButtonBase, useTheme } from '@mui/material';
-import { decomposeColor, recomposeColor } from '@mui/material/styles';
 import type { ReactElement, ReactNode } from 'react';
 
 import { useReducedMotion } from './motion';
 import type { SegmentSizes } from './partSizes';
-import { accentColors, neutralColors } from './tones';
+import { accentColors, hoverOnSurface, neutralColors } from './tones';
 
 /** One part of the segment. */
 export interface SegmentPart {
@@ -40,27 +39,6 @@ export interface SegmentPart {
 export interface SegmentSymbol {
     readonly name: string;
     readonly draw: (size: number) => ReactNode;
-}
-
-/**
- * The tint a resting part lays over the frame's faint surface while hovered: both together give the
- * Neutralstufe's hover, on which its label keeps 4.5:1 (`lib/heating/tones`) — the hover laid on the
- * surface as it is would stack to a stronger tint (down to 4.0:1 in a dark preset). Both are
- * translucent tints of one colour, so the rest is `1 − (1 − hover) / (1 − surface)`.
- *
- * @param surface - The frame's surface.
- * @param hover - The Neutralstufe's hover.
- * @returns The part's hover tint; the hover itself over an opaque surface.
- */
-function hoverOnSurface(surface: string, hover: string): string {
-    const under = decomposeColor(surface).values[3] ?? 1;
-    const tint = decomposeColor(hover);
-    if (under >= 1) {
-        return hover;
-    }
-    const alpha = Math.max(0, 1 - (1 - (tint.values[3] ?? 1)) / (1 - under));
-    const [red, green, blue] = tint.values;
-    return recomposeColor({ type: 'rgba', values: [red, green, blue, Math.round(alpha * 10000) / 10000] });
 }
 
 /** Props of {@link Segment}. */

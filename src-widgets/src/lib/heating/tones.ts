@@ -40,7 +40,15 @@
  * Pure and component-free; never throws on an unreadable theme colour.
  */
 
-import { darken, decomposeColor, getContrastRatio, getLuminance, hslToRgb, lighten } from '@mui/material/styles';
+import {
+    darken,
+    decomposeColor,
+    getContrastRatio,
+    getLuminance,
+    hslToRgb,
+    lighten,
+    recomposeColor,
+} from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
 import { alphaOf } from '../helper/colorDerivation';
@@ -195,6 +203,28 @@ function slotOf(theme: Theme, tone: HeatingTone): unknown {
         case 'neutral':
             return theme.palette.text?.secondary;
     }
+}
+
+/**
+ * The tint a part lays over a translucent surface while hovered, so both together give `hover`: a
+ * resting part inside the operating-mode segment over the frame's faint surface (`lib/heating/Segment`),
+ * on which the Neutralstufe's label keeps 4.5:1 — the hover laid on the surface as it is would stack
+ * to a stronger tint (down to 4.0:1 in a dark preset). Both are translucent tints of one colour, so
+ * the rest is `1 − (1 − hover) / (1 − surface)`.
+ *
+ * @param surface - The surface beneath, a translucent tint (or opaque).
+ * @param hover - The hover both together should give, a translucent tint of the same colour.
+ * @returns The part's hover tint; the hover itself over an opaque surface.
+ */
+export function hoverOnSurface(surface: string, hover: string): string {
+    const under = decomposeColor(surface).values[3] ?? 1;
+    const tint = decomposeColor(hover);
+    if (under >= 1) {
+        return hover;
+    }
+    const alpha = Math.max(0, 1 - (1 - (tint.values[3] ?? 1)) / (1 - under));
+    const [red, green, blue] = tint.values;
+    return recomposeColor({ type: 'rgba', values: [red, green, blue, Math.round(alpha * 10000) / 10000] });
 }
 
 /**
