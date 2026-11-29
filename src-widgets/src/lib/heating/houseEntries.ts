@@ -6,9 +6,9 @@
  * @remarks
  * One reading for every house type — the Raumübersicht and the Fußbodenheizung show the same
  * entries, each a Heizzone:
- * - entries n = 1 … `eintragAnzahl`, each read through its own Heizzonen-Lesung (`zoneReading`,
- *   bound to n) and the shared status rule (`zoneStatus`); an entry without a Bezeichnung is named
- *   „Heizzone n“;
+ * - entries n = 1 … `eintragAnzahl`, each read through the list declaration's entry reading — the
+ *   Heizzonen-Lesung (`zoneReading`, bound to n) — and the shared status rule (`zoneStatus`); an
+ *   entry without a Bezeichnung is named by the declaration's default name, „Heizzone n“;
  * - the Meldungs-Chip „n Meldungen“ — n counts the entries with a Meldung (the Meldung their status
  *   leads with); `störung` as soon as one entry has a Störung, else `hinweis`; none without.
  *
@@ -17,7 +17,8 @@
 import { translate } from '../translate';
 import { entryName } from './entryName';
 import { entryCountOf } from './entryListShape';
-import { readZone, type StateValues, type ZoneReading } from './zoneReading';
+import type { EntryListDeclaration } from './entryListShape';
+import type { StateValues, ZoneReading } from './zoneReading';
 import { zoneStatus, type ZoneMessage, type ZoneStatus, type ZoneStatusContext } from './zoneStatus';
 import type { KartenkopfChip } from './Kartenkopf';
 
@@ -38,18 +39,24 @@ export interface HouseEntry {
 /**
  * Reads the list entries of a house type.
  *
+ * @param declaration - The type's list declaration: its entry reading and default name.
  * @param data - The widget data as the widget reads it (with the Lese-Naht's objects and mappings).
  * @param values - The host's values map.
  * @param context - When the status is read.
  * @returns The entries in entry order.
  */
-export function readHouseEntries(data: WidgetData, values: StateValues, context: ZoneStatusContext): HouseEntry[] {
+export function readHouseEntries(
+    declaration: EntryListDeclaration,
+    data: WidgetData,
+    values: StateValues,
+    context: ZoneStatusContext,
+): HouseEntry[] {
     return Array.from({ length: entryCountOf(data) }, (_, index) => {
         const entry = index + 1;
-        const zone = readZone(data, values, entry);
+        const zone = declaration.readEntry(data, values, entry);
         return {
             entry,
-            name: entryName(data, entry),
+            name: entryName(data, entry, declaration.defaultName),
             zone,
             status: zoneStatus(zone, context),
         };

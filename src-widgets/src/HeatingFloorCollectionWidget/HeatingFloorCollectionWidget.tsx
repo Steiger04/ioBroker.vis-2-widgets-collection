@@ -16,6 +16,7 @@ import {
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
+import { withValveStatePickFields } from '../lib/heating/valveListShape';
 
 import HeatingFloorCollection from './HeatingFloorCollection';
 import { FLOOR_HEATING_START_SIZE } from './floorHeatingStages';
@@ -41,9 +42,9 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFloorCollectionWidget']> {
     /**
      * The Lese-Naht of the zones: every Bedeutung of the subset for n = 1 … `eintragAnzahl`, from the
-     * list declaration the fields are built from.
+     * list declaration the fields are built from; and the circuits' Ventilzustand.
      */
-    static dataPickFieldsOf = numberedMeaningPickFields(FLOOR_HEATING_ENTRIES);
+    static dataPickFieldsOf = withValveStatePickFields(numberedMeaningPickFields(FLOOR_HEATING_ENTRIES));
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

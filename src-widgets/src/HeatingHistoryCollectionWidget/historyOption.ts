@@ -5,7 +5,7 @@
  * @module HeatingHistoryCollectionWidget/historyOption
  * @remarks
  * Ist is a line in the Werttext, Soll a dashed step in the Bedienakzent, the valve muted Werttext
- * bars on an axis of its own (0–100 %), the grid and the axis labels in the Neutralstufe — no new
+ * bars on an axis of its own (0–100 %, only beside its bars), the grid and the axis labels in the Neutralstufe — no new
  * palette role, no warning colour. The temperature axis runs from the data in whole kelvin with a
  * 1-K grid; Heute spans midnight to midnight, 7 Tage draws a column per day. A series without an
  * Aufzeichnung is left out. The axis pointer reads the chart under the pointer or a tap; the values
@@ -15,7 +15,7 @@
 import { alpha, type Theme } from '@mui/material/styles';
 
 import { accentColors, neutralColors } from '../lib/heating/tones';
-import type { HistoryPoint, HistoryRange, RangeWindow } from './historySeries';
+import { rangeWindow, type HistoryPoint, type HistoryRange, type RangeWindow } from './historySeries';
 
 import type { EChartsOption } from 'echarts';
 
@@ -70,6 +70,8 @@ export interface HistoryOptionInput {
     readonly colors: HistoryColors;
     /** The host language, for the time labels. */
     readonly lang: string;
+    /** The axis labels' font in px, from the type's plan. */
+    readonly axisFont: number;
 }
 
 const DAY = 24 * 3_600_000;
@@ -105,10 +107,11 @@ function temperatureBounds(series: HistorySeriesSet): { min: number; max: number
  * @param input.series - The series; a missing one has no Aufzeichnung.
  * @param input.colors - The colours of the colour rule.
  * @param input.lang - The host language, for the time labels.
+ * @param input.axisFont - The axis labels' font in px.
  * @returns The option for the `EChart` hull.
  */
-export function historyOption({ win, range, series, colors, lang }: HistoryOptionInput): EChartsOption {
-    const label = { color: colors.label, fontSize: 11 };
+export function historyOption({ win, range, series, colors, lang, axisFont }: HistoryOptionInput): EChartsOption {
+    const label = { color: colors.label, fontSize: axisFont };
     const week = range === 'woche';
     return {
         animation: false,
@@ -144,14 +147,19 @@ export function historyOption({ win, range, series, colors, lang }: HistoryOptio
                 axisLabel: label,
                 splitLine: { show: true, lineStyle: { color: colors.raster } },
             },
-            {
-                type: 'value',
-                min: 0,
-                max: 100,
-                position: 'right',
-                axisLabel: { ...label, formatter: '{value} %' },
-                splitLine: { show: false },
-            },
+            // The valve axis only beside its bars.
+            ...(series.ventil
+                ? [
+                      {
+                          type: 'value' as const,
+                          min: 0,
+                          max: 100,
+                          position: 'right' as const,
+                          axisLabel: { ...label, formatter: '{value} %' },
+                          splitLine: { show: false },
+                      },
+                  ]
+                : []),
         ],
         series: [
             ...(series.ventil
@@ -191,6 +199,51 @@ export function historyOption({ win, range, series, colors, lang }: HistoryOptio
                       },
                   ]
                 : []),
+        ],
+    };
+}
+
+/** What the small curve of Einfach is built from. */
+export interface TodayCurveInput {
+    /** The Ist series of the landed fetch, its live end included (Heute or 7 Tage). */
+    readonly points: readonly HistoryPoint[];
+    /** Now, ms: today is the day it lies in. */
+    readonly now: number;
+    readonly colors: HistoryColors;
+}
+
+/** The small curve's room above and below the line, so a flat stretch does not lie on the edge. */
+const CURVE_EDGE = 2;
+
+/**
+ * The small curve of Einfach: today's Ist as a line in the Werttext, from midnight to midnight,
+ * without axes, grid, legend or pointer — the same hull and colour rule as the chart, reduced. A fetch
+ * over 7 Tage gives its part from today's midnight, so the curve needs no fetch of its own.
+ *
+ * @param input - What the curve is built from.
+ * @param input.points - The Ist series.
+ * @param input.now - Now, ms.
+ * @param input.colors - The colours of the colour rule.
+ * @returns The option for the `EChart` hull.
+ */
+export function todayCurveOption({ points, now, colors }: TodayCurveInput): EChartsOption {
+    const today = rangeWindow('heute', now);
+    const ist = points.filter(([time]) => time >= today.start);
+    return {
+        animation: false,
+        grid: { left: 0, right: 0, top: CURVE_EDGE, bottom: CURVE_EDGE },
+        xAxis: { type: 'time', show: false, min: today.start, max: today.axisEnd },
+        yAxis: { type: 'value', show: false, ...temperatureBounds({ ist }) },
+        series: [
+            {
+                id: 'ist',
+                type: 'line',
+                data: ist.map(([time, value]) => [time, value]),
+                showSymbol: false,
+                silent: true,
+                lineStyle: { color: colors.ist, width: 2 },
+                itemStyle: { color: colors.ist },
+            },
         ],
     };
 }

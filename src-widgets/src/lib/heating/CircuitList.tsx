@@ -5,17 +5,18 @@
  * @module lib/heating/CircuitList
  * @remarks
  * Per circuit its number, the valve pick, its label `ventil{m}Bezeichnung` (a native text field
- * through vis-2's `Editor`, called, not mounted; empty reads „Kreis m“) and its zone choice („nicht
+ * through vis-2's `Editor`, called, not mounted; empty reads „Kreis m“), its zone choice („nicht
  * belegt“ first, then the zones by `bezeichnung{n}` or „Heizzone n“; a compact MUI `Select` writing
  * `ventil{m}Zone`, `null` for „nicht belegt“, read through the Kreiszuordnung and written through the
- * list operation's multi-pick guard), moved up and down
- * because the order is the circuit number.
+ * list operation's multi-pick guard) and its Ventilzustand as the valve list shows it (`ValveState`:
+ * id field, and while bound its Wertezuordnung), moved up and down because the order is the circuit
+ * number.
  *
  * Add, move and remove are edits of the circuit list (`CIRCUIT_LIST`) through the list operation
  * (`lib/heating/useNumberedListOperation`), so label and zone move with their circuit; every edit
  * hands the focus to the list. A multi-pick (`lib/heating/MultiIdDialog`) appends circuits in
- * natural id order, prefilling nothing (`lib/heating/pickedCircuits`), in one patch. Every edit —
- * the valve pick, label and zone choice included — is locked while the selected widgets hold
+ * natural id order, prefilling only each circuit's Ventilzustand (`lib/heating/pickedCircuits`), in
+ * one patch. Every edit — the valve pick, label, zone choice and Ventilzustand included — is locked while the selected widgets hold
  * different circuits (zones and labels included); an InfoBox says why. The list follows the vis-2
  * host theme (`StateEditorSurface`), its menus included.
  */
@@ -40,6 +41,7 @@ import MultiIdDialog from './MultiIdDialog';
 import { EditButton, EditorSlot, ListButton } from './panelParts';
 import { pickedCircuitsAsync } from './pickedCircuits';
 import { useNumberedListOperation } from './useNumberedListOperation';
+import { ValveState } from './ValveList';
 import {
     circuitAssignmentOf,
     CIRCUIT_LIST,
@@ -240,6 +242,16 @@ function CircuitList({ data, onDataChange, props }: CircuitListProps): React.JSX
                                     onChange={operation.update}
                                 />
                             </Box>
+                        </Box>
+                        <Box sx={{ pl: 3 }}>
+                            <ValveState
+                                m={m}
+                                Editor={Editor}
+                                disabled={differs}
+                                data={data}
+                                onDataChange={operation.update}
+                                props={props}
+                            />
                         </Box>
                     </Box>
                 ))}

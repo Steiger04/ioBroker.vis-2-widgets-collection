@@ -41,6 +41,7 @@ import { messageChip, zoneMessages } from '../lib/heating/houseEntries';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import { FLOOR_HEATING_ENTRIES } from '../lib/heating/floorHeatingFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import CircuitBar, { circuitBarsShown } from './CircuitBar';
@@ -84,7 +85,7 @@ export default function FloorHeatingContent(): ReactElement {
         dialogEntry,
         openEntry,
         dialog,
-    } = useHouseType(data, values, lang, TYPE_NAME, thermostatDialog);
+    } = useHouseType(FLOOR_HEATING_ENTRIES, data, values, lang, TYPE_NAME, thermostatDialog);
 
     // The selection is view state: back to the first zone when the selected one goes.
     const [selected, setSelected] = useState(1);

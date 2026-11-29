@@ -16,7 +16,8 @@
  *
  * The valve list (`ventil{m}`, counter `ventilAnzahl`) is a counted list, not a single Bedeutung
  * field; its names live in {@link VALVE_LIST}. The Ventilzustand is a companion of each valve there,
- * not a Bedeutung of the catalogue (ADR-0119 Nachtrag 2026-11-29).
+ * not a Bedeutung of the catalogue (ADR-0119 Nachtrag 2026-11-29); its names and its Wertezuordnung
+ * live in {@link VALVE_STATE}.
  */
 import type { AllowedType } from '../allowedOidTypes';
 
@@ -71,7 +72,10 @@ export type NeutralKey =
     | 'aktiv'
     | 'keiner'
     | 'ja'
-    | 'nein';
+    | 'nein'
+    | 'justiert'
+    | 'adaption'
+    | 'stoerung';
 
 /**
  * The label key of each neutral value. Literal keys — like every translation key of the family — so
@@ -99,6 +103,9 @@ export const NEUTRAL_LABELS: Readonly<Record<NeutralKey, string>> = {
     keiner: 'heating_neutral_keiner',
     ja: 'heating_neutral_ja',
     nein: 'heating_neutral_nein',
+    justiert: 'heating_neutral_justiert',
+    adaption: 'heating_neutral_adaption',
+    stoerung: 'heating_neutral_stoerung',
 };
 
 /** The additions a Wertezuordnung may carry: a duration's unit or a point in time's format. */
@@ -391,4 +398,26 @@ export const VALVE_LIST = {
     listLabel: 'heating_ventile',
     /** The host subscribes up to two trailing digits (ADR-0121). */
     max: 99,
+} as const;
+
+/**
+ * The Ventilzustand: a companion of each valve of the valve list, not a Bedeutung (ADR-0119
+ * Nachtrag 2026-11-29) — optional, prefilled on the valve's pick from the same channel.
+ *
+ * Stored as `ventilZustand{m}` with `ventilZustand{m}Object` and `ventilZustand{m}Zuordnung`: an id
+ * key must end in its number, because the host subscribes a data key only when the key minus up to
+ * two trailing digits names a declared id field (vis-2 `isIdAttribute`) — the hidden base field
+ * `ventilZustand` declares them all, as `ventil` declares the valves.
+ */
+export const VALVE_STATE = {
+    /** The base field: `ventilZustand1…N`, numbered like the valves. */
+    field: 'ventilZustand',
+    /** A device reports its valve state as a number of a value list, or as text. */
+    valueTypes: ANY_VALUE,
+    /** Its Wertezuordnung: adjusted, adaption running, fault. */
+    mapping: values('justiert', 'adaption', 'stoerung'),
+    /** The label of one valve's state. */
+    label: 'heating_ventil_zustand',
+    /** The label of the hidden base field: read only by the assistant (ADR-0121). */
+    baseLabel: 'heating_ventil_zustand_basis',
 } as const;

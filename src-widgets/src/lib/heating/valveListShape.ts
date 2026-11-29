@@ -17,12 +17,20 @@
  * 2026-11-29): the panel (zone choice, the valves of an entry, „Ventile ohne Zone“), the circuits
  * of the Fußbodenheizung and the Heizzonen-Lesung's valve mean read through it.
  */
-import { createIdField } from '../commonObjectFields';
+import { applyOidChangeAsync, commitOidChange, createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
-import { VALVE_LIST } from './meaningCatalog';
+import { VALVE_LIST, VALVE_STATE } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
+import { prefillValveCompanionAsync } from './companionPrefill';
+import { recogniseValveState } from './recognition';
 
+import type { PickDerivation, PickedObject } from '../commonObjectFields';
+import type { ValveCompanion } from './companionPrefill';
+import type { Connection } from '@iobroker/gui-components';
+import type { DataPickFields, OidPickField } from '../pickedWidgetData';
+import type { MeaningKeys } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
+import type { MappedField } from './ValueMappingField';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
 /** The stored keys of one valve. */
@@ -47,6 +55,18 @@ export const valveKeys = (m: number): ValveKeys => {
 };
 
 /**
+ * The stored keys of valve `m`'s Ventilzustand (`VALVE_STATE`): optional, so they are no
+ * {@link ValveKeys} — a valve without them stores and writes as before.
+ *
+ * @param m - The valve number (1-based).
+ * @returns `ventilZustand{m}`, `ventilZustand{m}Object` and `ventilZustand{m}Zuordnung`.
+ */
+export const valveStateKeys = (m: number): MeaningKeys => {
+    const field = `${VALVE_STATE.field}${m}`;
+    return { field, object: `${field}Object`, mapping: `${field}Zuordnung` };
+};
+
+/**
  * The stored label of circuit `m` (Fußbodenheizung only).
  *
  * @param m - The valve number (1-based): the circuit number.
@@ -56,13 +76,15 @@ export const circuitLabelKey = (m: number): string => `${valveKeys(m).field}Beze
 
 /**
  * The valves as a numbered list: every key of a valve ({@link valveKeys}: id, object, zone
- * reference) moves with it; its label does not — only a circuit has one ({@link CIRCUIT_LIST}).
- * Named apart from the Bedeutung's catalog entry `VALVE_LIST`, whose counter and limit it takes.
+ * reference) moves with it, its Ventilzustand too ({@link valveStateKeys}, optional: written only
+ * where held); its label does not — only a circuit has one ({@link CIRCUIT_LIST}). Named apart from
+ * the Bedeutung's catalog entry `VALVE_LIST`, whose counter and limit it takes.
  */
 export const VALVE_NUMBERED_LIST: NumberedList = {
     counter: VALVE_LIST.counter,
     max: VALVE_LIST.max,
     keysOf: m => Object.values(valveKeys(m)),
+    optionalKeysOf: m => Object.values(valveStateKeys(m)),
 };
 
 /**
@@ -103,16 +125,134 @@ export const circuitZonePatch = (m: number, zone: number | undefined): WidgetDat
 });
 
 /**
+ * The options of the pick of valve `m`'s Ventilzustand: a Hilfs-ID with „real range only“ that
+ * derives its Wertezuordnung from the picked data point (`recogniseValveState`), wherever it is
+ * picked — its id field, the prefill on the valve's pick, the Lese-Naht.
+ *
+ * @param m - The valve number (1-based).
+ */
+export const valveStatePickOptions = (m: number): { inventRange: false; pickDerivation: PickDerivation } => {
+    const { mapping } = valveStateKeys(m);
+    const pickDerivation = Object.assign(
+        ({ object, channel }: PickedObject) => {
+            const recognised = recogniseValveState(object, channel);
+            return recognised ? { [mapping]: recognised } : undefined;
+        },
+        { keys: [mapping] },
+    );
+    return { inventRange: false, pickDerivation };
+};
+
+/**
+ * Valve `m`'s Ventilzustand as a companion its valve's pick prefills (`lib/heating/companionPrefill`).
+ *
+ * @param m - The valve number (1-based).
+ */
+const valveStateCompanion = (m: number): ValveCompanion => ({
+    field: valveStateKeys(m).field,
+    allowedTypes: VALVE_STATE.valueTypes,
+    options: valveStatePickOptions(m),
+    recognises: (object, channel) => recogniseValveState(object, channel) !== undefined,
+});
+
+/**
+ * What a pick of valve `m` stores beyond the shared pick: its Ventilzustand from the valve's channel,
+ * only into an empty field (ADR-0119 Nachtrag 2026-11-29). The id field's pick and the multi-pick of
+ * circuits run it alike.
+ *
+ * @param socket - The object access of the pick.
+ * @param data - The widget data after the valve's own pick; changed in place.
+ * @param m - The valve number (1-based).
+ */
+export const prefillValveStateAsync = (socket: Connection, data: WidgetData, m: number): Promise<void> =>
+    prefillValveCompanionAsync(socket, data, data[valveKeys(m).field], valveStateCompanion(m));
+
+/**
  * The id field of valve `m`: the shared pick under the numbered name, with the valve's pick
- * options ({@link VALVE_PICK_OPTIONS}).
+ * options ({@link VALVE_PICK_OPTIONS}), then the prefill of its Ventilzustand
+ * ({@link prefillValveStateAsync}).
  *
  * @param m - The valve number (1-based).
  * @returns The field the panel renders natively.
  */
-export const valveIdField = (m: number): RxWidgetInfoAttributesField => ({
-    ...createIdField(valveKeys(m).field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
-    label: VALVE_LIST.label,
+export const valveIdField = (m: number): RxWidgetInfoAttributesField => {
+    const { field } = valveKeys(m);
+    return {
+        ...createIdField(field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
+        label: VALVE_LIST.label,
+        onChange: async (
+            _field: RxWidgetInfoAttributesField,
+            data: WidgetData,
+            changeData: (newData: WidgetData) => void,
+            socket: Connection,
+        ): Promise<void> => {
+            await applyOidChangeAsync(socket, data, VALVE_LIST.valueTypes, field, VALVE_PICK_OPTIONS);
+            await prefillValveStateAsync(socket, data, m);
+            commitOidChange(data, changeData);
+        },
+    };
+};
+
+/**
+ * The id field of valve `m`'s Ventilzustand, rendered in the valve list beside the valve.
+ *
+ * @param m - The valve number (1-based).
+ * @returns The field the panel renders natively.
+ */
+export const valveStateIdField = (m: number): RxWidgetInfoAttributesField => ({
+    ...createIdField(valveStateKeys(m).field, VALVE_STATE.valueTypes, valveStatePickOptions(m)),
+    label: VALVE_STATE.label,
 });
+
+/**
+ * Valve `m`'s Ventilzustand as the Lese-Naht reads it: the object and the Wertezuordnung its pick
+ * would have stored.
+ *
+ * @param m - The valve number (1-based).
+ */
+export const valveStatePickField = (m: number): OidPickField => ({
+    name: valveStateKeys(m).field,
+    allowedTypes: VALVE_STATE.valueTypes,
+    ...valveStatePickOptions(m),
+});
+
+/**
+ * The Lese-Naht of every counted valve's Ventilzustand: a widget class with a valve list hands it
+ * (with its other data-built fields) to `Generic`'s `dataPickFieldsOf`.
+ *
+ * @param data - The widget data.
+ * @returns The Ventilzustand of valves 1…`ventilAnzahl`.
+ */
+export const valveStatePickFields: DataPickFields = (data: WidgetData): OidPickField[] =>
+    valveNumbersOf(data).map(valveStatePickField);
+
+/**
+ * A house type's Lese-Naht: its own data-built fields and every counted valve's Ventilzustand.
+ *
+ * @param fields - The type's own data-built fields (its entries' Bedeutungen).
+ * @returns Both, in that order.
+ */
+export const withValveStatePickFields =
+    (fields: DataPickFields): DataPickFields =>
+    (data: WidgetData): OidPickField[] => [...fields(data), ...valveStatePickFields(data)];
+
+/** The mapped field of each valve's Ventilzustand, built once per number (a stable Lese-Naht reading). */
+const valveStateMappedFields = new Map<number, MappedField>();
+
+/**
+ * Valve `m`'s Ventilzustand as its Wertezuordnung cell edits it: keys, shape and pick.
+ *
+ * @param m - The valve number (1-based).
+ * @returns The same object for the same number.
+ */
+export const valveStateMapped = (m: number): MappedField => {
+    let mapped = valveStateMappedFields.get(m);
+    if (!mapped) {
+        mapped = { keys: valveStateKeys(m), shape: VALVE_STATE.mapping, pick: valveStatePickField(m) };
+        valveStateMappedFields.set(m, mapped);
+    }
+    return mapped;
+};
 
 /** The Kreiszuordnung of one widget: which list entry — which Heizzone — each valve belongs to. */
 export interface CircuitAssignment {

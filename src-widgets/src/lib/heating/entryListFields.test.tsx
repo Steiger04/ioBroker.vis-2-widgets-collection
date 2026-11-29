@@ -58,7 +58,7 @@ import {
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { heatingEntryListFields, type EntryListOptions } from './entryListFields';
-import { entryListDeclarationOf } from './entryListShape';
+import { entryListDeclarationOf, type EntryListDeclaration } from './entryListShape';
 import { resetEntrySelection } from './entrySelection';
 import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
@@ -99,10 +99,18 @@ let stored: Record<string, WidgetData>;
 /** Every patch a field wrote. */
 let patches: WidgetData[];
 
-type HostProps = { widgets: Record<string, WidgetData>; options: EntryListOptions | undefined };
+type HostProps = {
+    widgets: Record<string, WidgetData>;
+    options: EntryListOptions | undefined;
+    declaration?: EntryListDeclaration<unknown>;
+};
 
 /** The attribute panel around the list editor, with vis-2's patch handling. */
-function Host({ widgets: initial, options }: HostProps): React.JSX.Element {
+function Host({
+    widgets: initial,
+    options,
+    declaration = entryListDeclarationOf(ROOM_THERMOSTAT),
+}: HostProps): React.JSX.Element {
     const [widgets, setWidgets] = useState(initial);
     useEffect(() => {
         stored = widgets;
@@ -159,7 +167,7 @@ function Host({ widgets: initial, options }: HostProps): React.JSX.Element {
     };
     return (
         <Vis2GroupBody
-            fields={heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT), options) as Vis2PanelField[]}
+            fields={heatingEntryListFields(declaration, options) as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -630,11 +638,11 @@ describe('list editor — the valves in the detail of an entry', () => {
     /** The list editor of the Raumübersicht: the detail lists the valves of the entry's zone. */
     const WITH_VALVES: EntryListOptions = { valves: true };
 
-    /** The valve rows the detail shows, in order. */
+    /** The valve rows the detail shows, in order (each valve's Ventilzustand field left out). */
     const valveRows = (container: HTMLElement): string[] =>
-        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')].map(
-            input => input.dataset.editor ?? '',
-        );
+        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')]
+            .map(input => input.dataset.editor ?? '')
+            .filter(name => /^ventil\d+$/.test(name));
 
     it('shows in the detail of entry n only the valves with zone n', () => {
         const container = mount({ w1: { ...THREE, ventilAnzahl: 3, ventil3: 'valve.3', ventil3Zone: 2 } }, WITH_VALVES);
@@ -832,5 +840,49 @@ describe('list editor — the valves in the detail of an entry', () => {
         expect(entryFields[entryFields.indexOf('ventilAnzahl') - 1]).toMatch(/^eintrag:/);
         expect(valveFields(floorHeatingBindingFields())).toHaveLength(1);
         expect(valveFields(heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT)))).toEqual([]);
+    });
+});
+
+describe('list editor — a declaration without Heizzonen (stage 3: devices as entries)', () => {
+    /** A stand-in list of devices: its own default name, no zone reference of the valves. */
+    const DEVICES = entryListDeclarationOf(
+        { main: 'erreichbarkeit', meanings: ['erreichbarkeit', 'batterieSchwach'] },
+        { defaultName: 'heating_test_device', valveZone: false, readEntry: () => undefined },
+    );
+    const TWO_DEVICES: WidgetData = {
+        eintragAnzahl: 2,
+        erreichbarkeit1: 'dev.A.UNREACH',
+        bezeichnung1: 'Hall',
+        erreichbarkeit2: 'dev.B.UNREACH',
+        ventilAnzahl: 1,
+        ventil1: 'valve.1',
+        ventil1Zone: 2,
+    };
+
+    it('names an unnamed entry by the declaration, edits the list and leaves every valve alone', () => {
+        const props: HostProps = { widgets: { w1: TWO_DEVICES }, options: undefined, declaration: DEVICES };
+        const mounted = renderComponent(Host, props);
+        handle = mounted;
+        const { container } = mounted;
+
+        expect(listed(container)).toEqual(['1Hall', '2t:heating_test_device|2']);
+
+        click(container.querySelector('[data-entry="1"]'));
+        click(button(container, 'heating_eintrag_hoch'));
+        expect(patches).toEqual([]);
+        click(button(container, 'heating_eintrag_runter'));
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1).toEqual({
+            eintragAnzahl: 2,
+            erreichbarkeit1: 'dev.B.UNREACH',
+            erreichbarkeit2: 'dev.A.UNREACH',
+            bezeichnung2: 'Hall',
+            ventilAnzahl: 1,
+            ventil1: 'valve.1',
+            ventil1Zone: 2,
+        });
+        expect(listed(container)).toEqual(['1t:heating_test_device|1', '2Hall']);
+        expect(detailFields(container)).toEqual(expect.arrayContaining(['erreichbarkeit2', 'batterieSchwach2']));
     });
 });

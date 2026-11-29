@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { alpha, createTheme } from '@mui/material/styles';
 
 import { accentColors, neutralColors } from '../lib/heating/tones';
-import { historyColors, historyOption, VALVE_BAR_OPACITY, type HistoryColors } from './historyOption';
+import { historyColors, historyOption, todayCurveOption, VALVE_BAR_OPACITY, type HistoryColors } from './historyOption';
 import { rangeWindow, type HistoryPoint } from './historySeries';
 
 import type { EChartsOption } from 'echarts';
@@ -83,6 +83,7 @@ describe('historyOption', () => {
         series: { ist: IST, soll: SOLL, ventil: VENTIL },
         colors: COLORS,
         lang: 'de',
+        axisFont: 11.5,
     });
 
     it('draws Ist as a line in its colour, Soll as a dashed step, the valve as bars on its own axis', () => {
@@ -127,16 +128,25 @@ describe('historyOption', () => {
             series: { ist: IST },
             colors: COLORS,
             lang: 'de',
+            axisFont: 11.5,
         });
 
         expect(xAxis(week)).toMatchObject({ min: at(0, 0, 23), max: at(0, 0, 30), interval: 24 * 3_600_000 });
         expect(xAxis(week).splitLine).toMatchObject({ show: true, lineStyle: { color: COLORS.raster } });
     });
 
-    it('leaves out a series without an Aufzeichnung and its valve axis stays', () => {
-        const only = historyOption({ win, range: 'heute', series: { ist: IST }, colors: COLORS, lang: 'de' });
+    it('leaves out a series without an Aufzeichnung, and without the valve series its axis', () => {
+        const only = historyOption({
+            win,
+            range: 'heute',
+            series: { ist: IST },
+            colors: COLORS,
+            lang: 'de',
+            axisFont: 11.5,
+        });
 
         expect(seriesOf(only).map(s => s.id)).toEqual(['ist']);
+        expect(yAxes(only)).toHaveLength(1);
         expect(yAxes(only)[0]).toMatchObject({ min: 19, max: 22 });
     });
 
@@ -147,6 +157,7 @@ describe('historyOption', () => {
             series: { ist: [[at(6), 20]] },
             colors: COLORS,
             lang: 'de',
+            axisFont: 11.5,
         });
 
         expect(yAxes(flat)[0]).toMatchObject({ min: 20, max: 21 });
@@ -155,5 +166,45 @@ describe('historyOption', () => {
     it('reads the axis under the mouse or a tap (echarts’ default trigger) without showing a tooltip', () => {
         expect(option.tooltip).toMatchObject({ trigger: 'axis', showContent: false });
         expect((option.tooltip as { triggerOn?: string }).triggerOn).toBeUndefined();
+    });
+
+    it('writes the axis labels at the font the plan gives them', () => {
+        const big = historyOption({
+            win,
+            range: 'heute',
+            series: { ist: IST, ventil: VENTIL },
+            colors: COLORS,
+            lang: 'de',
+            axisFont: 23,
+        });
+
+        expect((xAxis(big).axisLabel as { fontSize?: number }).fontSize).toBe(23);
+        expect(yAxes(big).map(axis => (axis.axisLabel as { fontSize?: number }).fontSize)).toEqual([23, 23]);
+    });
+});
+
+describe('todayCurveOption: the small curve of Einfach', () => {
+    const today = rangeWindow('heute', at(10));
+
+    it('draws only Ist as a line in the Werttext, without axes, grid margins or pointer', () => {
+        const option = todayCurveOption({ points: IST, now: at(10), colors: COLORS });
+
+        expect(seriesOf(option)).toHaveLength(1);
+        expect(byId(option, 'ist')).toMatchObject({
+            type: 'line',
+            data: IST,
+            showSymbol: false,
+            lineStyle: { color: COLORS.ist },
+        });
+        expect(xAxis(option)).toMatchObject({ show: false, min: today.start, max: today.axisEnd });
+        expect(option.yAxis).toMatchObject({ show: false, min: 19, max: 22 });
+        expect(option.grid).toMatchObject({ left: 0, right: 0, top: 2, bottom: 2 });
+        expect(option.tooltip).toBeUndefined();
+    });
+
+    it('draws today’s part of a fetch over 7 Tage: the points from midnight', () => {
+        const week: HistoryPoint[] = [[at(23, 0, 28), 18], ...IST];
+
+        expect(byId(todayCurveOption({ points: week, now: at(10), colors: COLORS }), 'ist')?.data).toEqual(IST);
     });
 });
