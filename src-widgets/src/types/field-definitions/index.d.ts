@@ -20,6 +20,10 @@ import type { ThemeOrderFieldsRxData } from './theme-order-fields';
 import type { HeatingThermostatFieldsRxData } from './heating-thermostat-fields';
 import type { HeatingRoomOverviewFieldsRxData } from './heating-room-overview-fields';
 import type { HeatingFloorFieldsRxData } from './heating-floor-fields';
+import type { HeatingBoostHolidayFieldsRxData } from './heating-boost-holiday-fields';
+import type { HeatingHistoryFieldsRxData } from './heating-history-fields';
+import type { HeatingDeviceStatusFieldsRxData } from './heating-device-status-fields';
+import type { HeatingServiceMessagesFieldsRxData } from './heating-service-messages-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -146,6 +150,18 @@ export interface FieldDefinitions {
 
     /** Fußbodenheizung field types (numbered zones, circuits, widget values) */
     heatingFloor: HeatingFloorFieldsRxData;
+
+    /** Boost und Urlaub field types (scaffold: Kartenkopf texts, widget values) */
+    heatingBoostHoliday: HeatingBoostHolidayFieldsRxData;
+
+    /** Verlauf field types (scaffold: Kartenkopf texts, widget values) */
+    heatingHistory: HeatingHistoryFieldsRxData;
+
+    /** Gerätestatus field types (scaffold: Kartenkopf texts, widget values) */
+    heatingDeviceStatus: HeatingDeviceStatusFieldsRxData;
+
+    /** Servicemeldungen field types (scaffold: Kartenkopf texts, widget values) */
+    heatingServiceMessages: HeatingServiceMessagesFieldsRxData;
 }
 
 /**

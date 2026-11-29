@@ -49,6 +49,11 @@ import {
     FLOOR_HEATING_START_SIZE,
     floorHeatingLeastBox,
 } from '../HeatingFloorCollectionWidget/floorHeatingStages';
+import { BOOST_HOLIDAY_START_SIZE } from '../HeatingBoostHolidayCollectionWidget/boostHolidayStages';
+import { HISTORY_START_SIZE } from '../HeatingHistoryCollectionWidget/historyStages';
+import { DEVICE_STATUS_START_SIZE } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
+import { SERVICE_MESSAGES_START_SIZE } from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
+import { KARTENKOPF_DESIGN } from './heating/partSizes';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import type { MeasuredBox } from './heating/stageRule';
@@ -106,6 +111,10 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
     HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
     HeatingFloorCollectionWidget: 'HeatingFloorCollection',
+    HeatingBoostHolidayCollectionWidget: 'HeatingBoostHolidayCollection',
+    HeatingHistoryCollectionWidget: 'HeatingHistoryCollection',
+    HeatingDeviceStatusCollectionWidget: 'HeatingDeviceStatusCollection',
+    HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -286,8 +295,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(17);
-        expect(PLACEABLE_WIDGETS).toHaveLength(16);
+        expect(PLACEABLE_TYPES).toHaveLength(21);
+        expect(PLACEABLE_WIDGETS).toHaveLength(20);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -954,6 +963,10 @@ const START_SIZES: Readonly<Record<HeatingType, MeasuredBox>> = {
     HeatingThermostatCollectionWidget: THERMOSTAT_START_SIZE,
     HeatingRoomOverviewCollectionWidget: ROOM_OVERVIEW_START_SIZE,
     HeatingFloorCollectionWidget: FLOOR_HEATING_START_SIZE,
+    HeatingBoostHolidayCollectionWidget: BOOST_HOLIDAY_START_SIZE,
+    HeatingHistoryCollectionWidget: HISTORY_START_SIZE,
+    HeatingDeviceStatusCollectionWidget: DEVICE_STATUS_START_SIZE,
+    HeatingServiceMessagesCollectionWidget: SERVICE_MESSAGES_START_SIZE,
 };
 
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
@@ -992,22 +1005,53 @@ describe('the start size in the KI-Leitfaden of every heating type (ADR-0122 Nac
     });
 });
 
+/**
+ * Types whose texts exist in en.json only, until the language sync of their delivery stage (a
+ * heating stage adds them to en.json ticket by ticket and syncs the other languages once). Each
+ * stays checked in en.json; the first check below keeps the list honest.
+ */
+const AWAITING_LANGUAGE_SYNC: readonly WidgetName[] = [
+    'HeatingBoostHolidayCollectionWidget',
+    'HeatingHistoryCollectionWidget',
+    'HeatingDeviceStatusCollectionWidget',
+    'HeatingServiceMessagesCollectionWidget',
+];
+
+/**
+ * The types a language file is checked for: en.json carries every type's texts.
+ *
+ * @param file - The language file.
+ * @returns The placeable types without those awaiting the language sync, all of them for en.json.
+ */
+const languageCheckedTypes = (file: string): readonly WidgetName[] =>
+    file === 'en.json' ? PLACEABLE_TYPES : PLACEABLE_TYPES.filter(name => !AWAITING_LANGUAGE_SYNC.includes(name));
+
 describe('Every language file: what the assistant and the palette read in each interface language', () => {
+    it.each(AWAITING_LANGUAGE_SYNC)('%s still awaits the language sync: some language file lacks its help', name => {
+        const help = infos.get(name)!.visHelp!;
+
+        expect((en as Record<string, string>)[help]).toBeTruthy();
+        expect(LANGUAGE_FILES.filter(file => !(help in readLanguage(file)))).not.toEqual([]);
+    });
+
     describe.each(LANGUAGE_FILES)('%s', file => {
         const translate = translatorOf(readLanguage(file));
 
-        it.each(PLACEABLE_TYPES)('%s: lists a translated help of one sentence and at most 120 characters', name => {
-            const type = catalogType(infos.get(name)!, I18N_PREFIX);
-            const help = listEntry(type, translate).help;
+        it.each(languageCheckedTypes(file))(
+            '%s: lists a translated help of one sentence and at most 120 characters',
+            name => {
+                const type = catalogType(infos.get(name)!, I18N_PREFIX);
+                const help = listEntry(type, translate).help;
 
-            // Translated: a text of the file, not the key the host would show for a miss.
-            expect(help).toBeTruthy();
-            expect(help).not.toBe(type.help);
-            expect(sentencesOf(help!)).toHaveLength(1);
-            expect(lengthOf(help!)).toBeLessThanOrEqual(HELP_MAX_LENGTH);
-        });
+                // Translated: a text of the file, not the key the host would show for a miss.
+                expect(help).toBeTruthy();
+                expect(help).not.toBe(type.help);
+                expect(sentencesOf(help!)).toHaveLength(1);
+                expect(lengthOf(help!)).toBeLessThanOrEqual(HELP_MAX_LENGTH);
+            },
+        );
 
-        it.each(PLACEABLE_TYPES)('%s: describes the KI-Leitfaden with the English text', name => {
+        it.each(languageCheckedTypes(file))('%s: describes the KI-Leitfaden with the English text', name => {
             const guideIn = (language: Translate): string | undefined =>
                 guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX, language))[0]?.label;
 
@@ -1030,7 +1074,7 @@ describe('Every language file: what the assistant and the palette read in each i
 
         // Heating types bind through hidden base fields (ADR-0121: the assistant sees only the declared
         // base fields); a label without its key reaches the assistant raw (and the host logs a miss).
-        it.each(PLACEABLE_TYPES.filter(name => (heatingWidgets as readonly string[]).includes(name)))(
+        it.each(languageCheckedTypes(file).filter(name => (heatingWidgets as readonly string[]).includes(name)))(
             '%s: translates the label of every field that has one',
             name => {
                 const info = infos.get(name)!;
@@ -1158,6 +1202,24 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
     HeatingFloorCollectionWidget: {
         px: floorHeatingLeastBox('voll', FLOOR_HEATING_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
         reason: "starts in its Voll stage with the design's twelve circuits and four zones: Voll's least height (Kartenkopf, the bars at their least track, one row of zone buttons and the detail bar at the least Maßstab) inside the standard Inhaltsabstand",
+    },
+    // The four types of stage 3 draw their Kartenkopf only until their size-stage tickets give them a
+    // plan: their least height is the Kartenkopf's symbol row inside the standard Inhaltsabstand.
+    HeatingBoostHolidayCollectionWidget: {
+        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
+        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
+    },
+    HeatingHistoryCollectionWidget: {
+        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
+        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
+    },
+    HeatingDeviceStatusCollectionWidget: {
+        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
+        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
+    },
+    HeatingServiceMessagesCollectionWidget: {
+        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
+        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
     },
 };
 

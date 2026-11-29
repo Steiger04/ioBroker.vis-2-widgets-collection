@@ -43,6 +43,10 @@ export const heatingWidgets = [
     'HeatingThermostatCollectionWidget',
     'HeatingRoomOverviewCollectionWidget',
     'HeatingFloorCollectionWidget',
+    'HeatingBoostHolidayCollectionWidget',
+    'HeatingHistoryCollectionWidget',
+    'HeatingDeviceStatusCollectionWidget',
+    'HeatingServiceMessagesCollectionWidget',
 ] as const;
 
 // Every module exposed as a vis-2 component: the collection set, then the heating set.

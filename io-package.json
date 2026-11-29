@@ -179,7 +179,11 @@
         "components": [
           "HeatingThermostatCollectionWidget",
           "HeatingRoomOverviewCollectionWidget",
-          "HeatingFloorCollectionWidget"
+          "HeatingFloorCollectionWidget",
+          "HeatingBoostHolidayCollectionWidget",
+          "HeatingHistoryCollectionWidget",
+          "HeatingDeviceStatusCollectionWidget",
+          "HeatingServiceMessagesCollectionWidget"
         ]
       }
     },

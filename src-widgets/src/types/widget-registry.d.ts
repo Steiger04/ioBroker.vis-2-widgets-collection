@@ -182,6 +182,40 @@ export interface WidgetFieldMappings {
     tplHeatingFloorCollectionWidget: ['base', 'common', 'commonObject', 'heatingFloor'];
 
     /**
+     * Boost und Urlaub - a Heizzone's Boost and Urlaub, planned and started (ADR-0118 Nachtrag 2026-11-29)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only, as with the Raumthermostat: the main Bedeutung is
+     * `soll`, not `oid`.
+     */
+    tplHeatingBoostHolidayCollectionWidget: ['base', 'common', 'commonObject', 'heatingBoostHoliday'];
+
+    /**
+     * Verlauf - a Heizzone's Ist, Soll and valve from the Aufzeichnung (ADR-0118 Nachtrag 2026-11-29)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: the main Bedeutung is `ist`, not `oid`.
+     */
+    tplHeatingHistoryCollectionWidget: ['base', 'common', 'commonObject', 'heatingHistory'];
+
+    /**
+     * Gerätestatus - one device with its condition (ADR-0118 Nachtrag 2026-11-29)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: the main Bedeutung is `erreichbarkeit`, not `oid`.
+     */
+    tplHeatingDeviceStatusCollectionWidget: ['base', 'common', 'commonObject', 'heatingDeviceStatus'];
+
+    /**
+     * Servicemeldungen - the active Meldungen of a list of devices (ADR-0118 Nachtrag 2026-11-29, ADR-0121)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only, as with the Raumübersicht: an entry's main
+     * Bedeutung is `erreichbarkeit{n}`, not `oid`.
+     */
+    tplHeatingServiceMessagesCollectionWidget: ['base', 'common', 'commonObject', 'heatingServiceMessages'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks
