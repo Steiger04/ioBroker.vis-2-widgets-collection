@@ -175,6 +175,28 @@ function cardsOf(mode: 'dark' | 'light', base: Rgba): string[] {
     return mode === 'dark' ? [paper, composite(base, { rgb: [255, 255, 255], alpha: 1 }, MAX_CARD_OVERLAY)] : [paper];
 }
 
+/**
+ * Every colour derived from a theme, per theme object and request: the derivations step in small
+ * increments over every card, so each runs once per theme instead of on every render (a sign on the
+ * Stepper-Leiste read the Neutralstufe twice per render). Keyed weakly by the theme object: the vis-2
+ * host rebuilds the theme when a widget moves in the editor, and a rebuilt theme simply derives anew.
+ * The results are shared between callers and read-only.
+ */
+const derived = new WeakMap<Theme, Map<string, unknown>>();
+
+/** The colours `derive` gives for `theme` under `key`, derived on the first request only. */
+function memo<T>(theme: Theme, key: string, derive: () => T): T {
+    let entries = derived.get(theme);
+    if (!entries) {
+        entries = new Map();
+        derived.set(theme, entries);
+    }
+    if (!entries.has(key)) {
+        entries.set(key, derive());
+    }
+    return entries.get(key) as T;
+}
+
 /** What every derivation of a theme starts from: its mode, the never-throw fallbacks, the paper and every card. */
 interface Ground {
     mode: 'dark' | 'light';
@@ -393,24 +415,26 @@ export function stackedTint(lower: string, upper: string): string {
  * it, and the sign.
  */
 export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName): ToneColors {
-    const { mode, fallback, base } = groundOf(theme);
-    const slot = rgbaOf(slotOf(theme, tone), fallback.text);
-    const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
+    return memo(theme, `tone:${tone}:${on ?? 'card'}`, () => {
+        const { mode, fallback, base } = groundOf(theme);
+        const slot = rgbaOf(slotOf(theme, tone), fallback.text);
+        const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
 
-    if (tone === 'störung') {
-        const surface = composite(base, slot, 1);
-        return { surface, text: blackOrWhite(surface), mark };
-    }
-    if (on) {
-        const backdrops = raisedBackdrops(theme, on);
-        const slotOnPaper = composite(base, slot, 1);
-        const [surface] = tintsOver(slotOnPaper, [TINT_ALPHA[mode]], backdrops, mode === 'dark');
-        const drawn = backdrops.map(backdrop => drawnOver(backdrop, surface));
-        return { surface, text: readableOnAll([...drawn, ...backdrops], slotOnPaper, MIN_CONTRAST), mark };
-    }
-    const surface = composite(base, slot, TINT_ALPHA[mode]);
-    const slotOnSurface = composite(rgbaOf(surface, fallback.paper), slot, 1);
-    return { surface, text: readableOn(surface, slotOnSurface), mark };
+        if (tone === 'störung') {
+            const surface = composite(base, slot, 1);
+            return { surface, text: blackOrWhite(surface), mark };
+        }
+        if (on) {
+            const backdrops = raisedBackdrops(theme, on);
+            const slotOnPaper = composite(base, slot, 1);
+            const [surface] = tintsOver(slotOnPaper, [TINT_ALPHA[mode]], backdrops, mode === 'dark');
+            const drawn = backdrops.map(backdrop => drawnOver(backdrop, surface));
+            return { surface, text: readableOnAll([...drawn, ...backdrops], slotOnPaper, MIN_CONTRAST), mark };
+        }
+        const surface = composite(base, slot, TINT_ALPHA[mode]);
+        const slotOnSurface = composite(rgbaOf(surface, fallback.paper), slot, 1);
+        return { surface, text: readableOn(surface, slotOnSurface), mark };
+    });
 }
 
 /** The colours of the Bedienakzent. */
@@ -444,37 +468,39 @@ export interface AccentColors {
  * @returns Line, surface, hover and text colours (surface and hover translucent on a level).
  */
 export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
-    const { mode, fallback, base, cards } = groundOf(theme);
-    const paper = cards[0];
-    const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
-    const primaryOnPaper = composite(base, primary, 1);
+    return memo(theme, `accent:${on ?? 'card'}`, () => {
+        const { mode, fallback, base, cards } = groundOf(theme);
+        const paper = cards[0];
+        const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
+        const primaryOnPaper = composite(base, primary, 1);
 
-    if (on) {
-        const backdrops = raisedBackdrops(theme, on);
-        const [surface, hover] = tintsOver(
-            primaryOnPaper,
-            [TINT_ALPHA[mode], TINT_ALPHA[mode] * HOVER_TINT_FACTOR],
-            backdrops,
-            mode === 'dark',
-        );
-        // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
-        const drawn = [
-            ...backdrops.map(backdrop => drawnOver(backdrop, surface)),
-            ...restingBackdrops(theme, on).map(backdrop => drawnOver(backdrop, hover)),
-        ];
-        return {
-            line: readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST),
-            surface,
-            hover,
-            text: readableOnAll(drawn, primaryOnPaper, MIN_CONTRAST),
-        };
-    }
-    const surface = composite(base, primary, TINT_ALPHA[mode]);
-    const hover = composite(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
-    // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
-    const onHover = readableOn(hover, primaryOnPaper);
-    const text = getContrastRatio(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
-    return { line: readableOn(paper, primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
+        if (on) {
+            const backdrops = raisedBackdrops(theme, on);
+            const [surface, hover] = tintsOver(
+                primaryOnPaper,
+                [TINT_ALPHA[mode], TINT_ALPHA[mode] * HOVER_TINT_FACTOR],
+                backdrops,
+                mode === 'dark',
+            );
+            // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
+            const drawn = [
+                ...backdrops.map(backdrop => drawnOver(backdrop, surface)),
+                ...restingBackdrops(theme, on).map(backdrop => drawnOver(backdrop, hover)),
+            ];
+            return {
+                line: readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST),
+                surface,
+                hover,
+                text: readableOnAll(drawn, primaryOnPaper, MIN_CONTRAST),
+            };
+        }
+        const surface = composite(base, primary, TINT_ALPHA[mode]);
+        const hover = composite(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
+        // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
+        const onHover = readableOn(hover, primaryOnPaper);
+        const text = getContrastRatio(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
+        return { line: readableOn(paper, primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
+    });
 }
 
 /** One level of the Erhöhte Fläche: its resting surface and its hover. */
@@ -555,100 +581,105 @@ export interface NeutralColors {
  * with its opaque label), and a translucent pill surface and hover.
  */
 export function neutralColors(theme: Theme): NeutralColors {
-    const { mode, fallback, base, cards } = groundOf(theme);
-    const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
+    return memo(theme, 'neutral', () => {
+        const { mode, fallback, base, cards } = groundOf(theme);
+        const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
 
-    const secondaryOnPaper = composite(base, rgbaOf(theme.palette.text?.secondary, fallback.text), 1);
-    const hue = rgbaOf(composite(rgbaOf(secondaryOnPaper, fallback.text), primary, NEUTRAL_HUE_SHARE), fallback.text);
+        const secondaryOnPaper = composite(base, rgbaOf(theme.palette.text?.secondary, fallback.text), 1);
+        const hue = rgbaOf(
+            composite(rgbaOf(secondaryOnPaper, fallback.text), primary, NEUTRAL_HUE_SHARE),
+            fallback.text,
+        );
 
-    /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
-    const quiet = (minContrast: number): string => {
-        for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
-            const candidate = composite(base, hue, opacity);
-            if (cards.every(card => getContrastRatio(candidate, card) >= minContrast)) {
-                return candidate;
+        /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
+        const quiet = (minContrast: number): string => {
+            for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
+                const candidate = composite(base, hue, opacity);
+                if (cards.every(card => getContrastRatio(candidate, card) >= minContrast)) {
+                    return candidate;
+                }
             }
-        }
-        return readableOnAll(cards, composite(base, hue, 1), minContrast);
-    };
+            return readableOnAll(cards, composite(base, hue, 1), minContrast);
+        };
 
-    const translucent = (opacity: number): string => {
-        const alpha = Math.round(opacity * primary.alpha * 1000) / 1000;
-        const [r, g, b] = primary.rgb.map(channel => Math.round(channel));
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    };
-    const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
-    const surface = translucent(surfaceOpacity);
-    const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
-    const beneath = cards.flatMap(card => {
-        const under = rgbaOf(card, fallback.paper);
-        return [
-            card,
-            composite(under, primary, surfaceOpacity),
-            composite(under, primary, surfaceOpacity * HOVER_TINT_FACTOR),
-        ];
+        const translucent = (opacity: number): string => {
+            const alpha = Math.round(opacity * primary.alpha * 1000) / 1000;
+            const [r, g, b] = primary.rgb.map(channel => Math.round(channel));
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        };
+        const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
+        const surface = translucent(surfaceOpacity);
+        const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
+        const beneath = cards.flatMap(card => {
+            const under = rgbaOf(card, fallback.paper);
+            return [
+                card,
+                composite(under, primary, surfaceOpacity),
+                composite(under, primary, surfaceOpacity * HOVER_TINT_FACTOR),
+            ];
+        });
+
+        // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
+        // light mode — it keeps its distance to whatever card it lies on nearly constant.
+        const lighter = mode === 'dark';
+        const fullHue = composite(base, hue, 1);
+        /**
+         * The faintest tint of `rgb` — over each place's `under`, compared with its `against` — that reaches
+         * `minContrast` on the mode's side everywhere; none when even the full colour does not.
+         */
+        const faintest = (rgb: Rgba['rgb'], places: readonly Place[], minContrast: number): string | undefined => {
+            const [r, g, b] = rgb.map(channel => Math.round(channel));
+            for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
+                const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
+                const tint = rgbaOf(candidate, fallback.text);
+                const reaches = places.every(({ under, against }) => {
+                    const drawn = composite(rgbaOf(under, fallback.paper), tint, 1);
+                    const side = lighter
+                        ? getLuminance(drawn) > getLuminance(against)
+                        : getLuminance(drawn) < getLuminance(against);
+                    return side && getContrastRatio(drawn, against) >= minContrast;
+                });
+                if (reaches) {
+                    return candidate;
+                }
+            }
+            return undefined;
+        };
+        /** The hue as a tint stepped until it reaches `minContrast` at every place; past the full hue, white or black. */
+        const raise = (places: readonly Place[], minContrast: number): string =>
+            faintest(hue.rgb, places, minContrast) ??
+            faintest(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast) ??
+            (lighter ? '#fff' : '#000');
+        /** A level over each of the opaque `unders`: its rest, its hover a step stronger, its label on both. */
+        const level = (unders: readonly string[]): RaisedLevel => {
+            const rest = raise(
+                unders.map(under => ({ under, against: under })),
+                MIN_RAISED_CONTRAST,
+            );
+            const over = raise(
+                unders.map(under => ({ under, against: drawnOver(under, rest) })),
+                MIN_RAISED_HOVER_CONTRAST,
+            );
+            const drawn = unders.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
+            return { surface: rest, hover: over, label: readableOnAll(drawn, fullHue, MIN_CONTRAST) };
+        };
+        const first = level(cards);
+        // The second level over the first at rest and hovered: it stands off the first in either state.
+        const second = level(backdropsOf(cards, { first }, 'first'));
+
+        return {
+            line: quiet(MIN_LINE_CONTRAST),
+            tick: quiet(MIN_GRAPHIC_CONTRAST),
+            label: readableOnAll(beneath, fullHue, MIN_CONTRAST),
+            surface,
+            hover,
+            raised: { first, second },
+            hairline: raise(
+                cards.map(card => ({ under: card, against: card })),
+                MIN_HAIRLINE_CONTRAST,
+            ),
+        };
     });
-
-    // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
-    // light mode — it keeps its distance to whatever card it lies on nearly constant.
-    const lighter = mode === 'dark';
-    const fullHue = composite(base, hue, 1);
-    /**
-     * The faintest tint of `rgb` — over each place's `under`, compared with its `against` — that reaches
-     * `minContrast` on the mode's side everywhere; none when even the full colour does not.
-     */
-    const faintest = (rgb: Rgba['rgb'], places: readonly Place[], minContrast: number): string | undefined => {
-        const [r, g, b] = rgb.map(channel => Math.round(channel));
-        for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
-            const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
-            const tint = rgbaOf(candidate, fallback.text);
-            const reaches = places.every(({ under, against }) => {
-                const drawn = composite(rgbaOf(under, fallback.paper), tint, 1);
-                const side = lighter
-                    ? getLuminance(drawn) > getLuminance(against)
-                    : getLuminance(drawn) < getLuminance(against);
-                return side && getContrastRatio(drawn, against) >= minContrast;
-            });
-            if (reaches) {
-                return candidate;
-            }
-        }
-        return undefined;
-    };
-    /** The hue as a tint stepped until it reaches `minContrast` at every place; past the full hue, white or black. */
-    const raise = (places: readonly Place[], minContrast: number): string =>
-        faintest(hue.rgb, places, minContrast) ??
-        faintest(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast) ??
-        (lighter ? '#fff' : '#000');
-    /** A level over each of the opaque `unders`: its rest, its hover a step stronger, its label on both. */
-    const level = (unders: readonly string[]): RaisedLevel => {
-        const rest = raise(
-            unders.map(under => ({ under, against: under })),
-            MIN_RAISED_CONTRAST,
-        );
-        const over = raise(
-            unders.map(under => ({ under, against: drawnOver(under, rest) })),
-            MIN_RAISED_HOVER_CONTRAST,
-        );
-        const drawn = unders.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
-        return { surface: rest, hover: over, label: readableOnAll(drawn, fullHue, MIN_CONTRAST) };
-    };
-    const first = level(cards);
-    // The second level over the first at rest and hovered: it stands off the first in either state.
-    const second = level(backdropsOf(cards, { first }, 'first'));
-
-    return {
-        line: quiet(MIN_LINE_CONTRAST),
-        tick: quiet(MIN_GRAPHIC_CONTRAST),
-        label: readableOnAll(beneath, fullHue, MIN_CONTRAST),
-        surface,
-        hover,
-        raised: { first, second },
-        hairline: raise(
-            cards.map(card => ({ under: card, against: card })),
-            MIN_HAIRLINE_CONTRAST,
-        ),
-    };
 }
 
 /** A level of the Erhöhte Fläche: the first on the widget's card, the second on a first-level part. */
@@ -668,9 +699,11 @@ export type RaisedLevelName = 'first' | 'second';
  * @returns The opaque sign colour.
  */
 export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
-    const { fallback, base } = groundOf(theme);
-    const primaryOnPaper = composite(base, rgbaOf(theme.palette.primary?.main, fallback.primary), 1);
-    return readableOnAll(raisedBackdrops(theme, level), primaryOnPaper, MIN_CONTRAST);
+    return memo(theme, `accentOnRaised:${level}`, () => {
+        const { fallback, base } = groundOf(theme);
+        const primaryOnPaper = composite(base, rgbaOf(theme.palette.primary?.main, fallback.primary), 1);
+        return readableOnAll(raisedBackdrops(theme, level), primaryOnPaper, MIN_CONTRAST);
+    });
 }
 
 /**
@@ -689,24 +722,26 @@ export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
  * reads stays as it is.
  */
 export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName): string {
-    const { mode, fallback, base, cards } = groundOf(theme);
-    const source = color ?? theme.palette.text?.primary;
-    if (typeof source !== 'string' || alphaOf(source, 1) === undefined) {
-        return typeof source === 'string' ? source : fallback.text;
-    }
-    const surfaces = raisedBackdrops(theme, level);
-    const text = rgbaOf(source, fallback.text);
-    const onPaper = composite(base, text, 1);
-    const target = Math.min(MIN_CONTRAST, getContrastRatio(onPaper, cards[0]));
-    if (surfaces.every(surface => getContrastRatio(drawnOver(surface, source), surface) >= target)) {
-        return source;
-    }
-    const lighter = mode === 'dark';
-    for (let step = 1; step * CONTRAST_STEP < 1; step++) {
-        const candidate = lighter ? lighten(onPaper, step * CONTRAST_STEP) : darken(onPaper, step * CONTRAST_STEP);
-        if (surfaces.every(surface => getContrastRatio(candidate, surface) >= target)) {
-            return candidate;
+    return memo(theme, `werttext:${level}:${color ?? ''}`, () => {
+        const { mode, fallback, base, cards } = groundOf(theme);
+        const source = color ?? theme.palette.text?.primary;
+        if (typeof source !== 'string' || alphaOf(source, 1) === undefined) {
+            return typeof source === 'string' ? source : fallback.text;
         }
-    }
-    return lighter ? '#fff' : '#000';
+        const surfaces = raisedBackdrops(theme, level);
+        const text = rgbaOf(source, fallback.text);
+        const onPaper = composite(base, text, 1);
+        const target = Math.min(MIN_CONTRAST, getContrastRatio(onPaper, cards[0]));
+        if (surfaces.every(surface => getContrastRatio(drawnOver(surface, source), surface) >= target)) {
+            return source;
+        }
+        const lighter = mode === 'dark';
+        for (let step = 1; step * CONTRAST_STEP < 1; step++) {
+            const candidate = lighter ? lighten(onPaper, step * CONTRAST_STEP) : darken(onPaper, step * CONTRAST_STEP);
+            if (surfaces.every(surface => getContrastRatio(candidate, surface) >= target)) {
+                return candidate;
+            }
+        }
+        return lighter ? '#fff' : '#000';
+    });
 }

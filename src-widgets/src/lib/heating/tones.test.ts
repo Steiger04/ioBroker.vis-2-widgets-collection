@@ -228,6 +228,18 @@ describe('a pure function', () => {
         expect(JSON.stringify(theme.palette)).toBe(before);
     });
 
+    it('derives each theme once: the same theme object gives the same colours, a rebuilt theme its own', () => {
+        const theme = resolve(modern('dark'));
+        expect(neutralColors(theme)).toBe(neutralColors(theme));
+        expect(accentColors(theme, 'first')).toBe(accentColors(theme, 'first'));
+        expect(toneColors(theme, 'hinweis', 'first')).toBe(toneColors(theme, 'hinweis', 'first'));
+        // The vis-2 host rebuilds the theme (moving a widget in the editor): a new object is derived anew.
+        const rebuilt = resolve(modern('dark'), { palette: { primary: { main: '#ff0000' } } });
+        expect(neutralColors(rebuilt)).not.toBe(neutralColors(theme));
+        expect(neutralColors(rebuilt).raised.first.surface).not.toBe(neutralColors(theme).raised.first.surface);
+        expect(neutralColors(resolve(modern('dark')))).toEqual(neutralColors(theme));
+    });
+
     it('stays readable instead of throwing on theme colours no calculation reads', () => {
         const theme = createTheme({
             palette: { mode: 'dark', background: { paper: 'transparent' }, text: { secondary: 'var(--host-text)' } },
