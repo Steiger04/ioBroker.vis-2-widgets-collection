@@ -1,7 +1,7 @@
 /**
  * Thin echarts v6 React wrapper.
  *
- * @module EchartsCollectionWidget/EChart
+ * @module lib/history/EChart
  * @remarks
  * Lifecycle: `init` (Canvas) → `setOption` (with the {@link REPLACE_MERGE} list — series add/remove,
  * disabling dataZoom/visualMap, X/Y-axis add/remove, title/legend edge-key switches, family switches,
@@ -33,7 +33,7 @@ import { Box } from '@mui/material';
 import { init, type ECharts } from 'echarts/core';
 import type { EChartsOption } from 'echarts';
 
-import './echartsRegistration';
+import './echartsBasis';
 import { REPLACE_MERGE } from './replaceMerge';
 import { zoomIdleAction } from './zoomIdleReset';
 

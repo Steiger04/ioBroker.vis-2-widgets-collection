@@ -1,7 +1,7 @@
 /**
  * The `replaceMerge` contract of the {@link EChart} wrapper (ADR-0036).
  *
- * @module EchartsCollectionWidget/replaceMerge
+ * @module lib/history/replaceMerge
  * @remarks
  * Components whose presence in the option is CONDITIONAL (array add/remove or a GUI toggle). Each
  * mainType here is REPLACED on `setOption`, so an absent or shrunk component is actually removed —

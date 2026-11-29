@@ -15,11 +15,12 @@ import type { Theme } from '@mui/material/styles';
 import type { Connection } from '@iobroker/gui-components';
 
 import Generic from '../../Generic';
-import EChart from '../EChart';
+import EChart from '../../lib/history/EChart';
+import '../echartsRegistration';
 import { emptyPlaceholderReason, PLACEHOLDER_I18N_KEY } from '../emptyPlaceholder';
 import { frameInheritColor, resolveFrameCss } from '../frameStyle';
 import { isUsableOid } from '../useChartPipeline';
-import { parseZoomIdleSeconds } from '../zoomIdleReset';
+import { parseZoomIdleSeconds } from '../../lib/history/zoomIdleReset';
 import { usePreviewOption } from './usePreviewOption';
 import { useEditorTheme } from './useEditorTheme';
 import { previewSeriesExtents, type PreviewExtents } from './previewExtents';
