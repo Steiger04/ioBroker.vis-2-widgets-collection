@@ -8,18 +8,20 @@
  * A pill names its action, optionally a detail (the value it writes), and lights while the reported
  * state equals what it would set (`aria-pressed`). The lit pill takes the Bedienakzent's surface and
  * text (`lib/heating/tones`, ADR-0124 Nachtrag 2026-11-27: a choice, not a state), the others stay
- * quiet in the Neutralstufe — its line, its label and a faint surface (Nachtrag 2). The caller
+ * quiet in the Neutralstufe — its line, its label and a faint surface (Nachtrag 2). On a level of the
+ * Erhöhte Fläche the accent is mixed over that level and the label stepped against it
+ * (`lib/heating/neutralSurface`); on the widget's card both stay as they were. The caller
  * decides which pills
  * exist — only those with a writable target — and what a tap writes; a pill without an action only
  * shows a state (disabled, still lit) — and the row's sizes (`lib/heating/partSizes`, from the
  * type's plan). An empty row draws nothing.
  * Under `prefers-reduced-motion` there is no ripple and no transition.
  */
-import { Box, ButtonBase, useTheme } from '@mui/material';
+import { Box, ButtonBase } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from './motion';
-import { accentColors, neutralColors } from './tones';
+import { useAccentColors, useNeutralColors } from './neutralSurface';
 import type { PillSizes } from './partSizes';
 
 /** One pill of the row. */
@@ -56,13 +58,14 @@ export interface PillRowProps {
  * @returns The row; `null` without a pill.
  */
 export default function PillRow({ pills, label, sizes }: PillRowProps): ReactElement | null {
-    const theme = useTheme();
     const reducedMotion = useReducedMotion();
+    // Where it lies: on the widget's card, or on a level of the Erhöhte Fläche (the accent mixed over
+    // that level, the label stepped against it).
+    const lit = useAccentColors();
+    const quiet = useNeutralColors();
     if (!pills.length) {
         return null;
     }
-    const lit = accentColors(theme);
-    const quiet = neutralColors(theme);
 
     return (
         <Box

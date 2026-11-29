@@ -200,8 +200,22 @@ function deviceValueLabel(object: StoredMeaningObject, value: DeviceValue): stri
     return typeof label === 'string' && label !== '' ? label : String(value);
 }
 
-/** Reads one Bedeutung of the zone. */
-function readMeaning(data: WidgetData, values: StateValues, field: MeaningField, entry?: number): MeaningReading {
+/**
+ * Reads one Bedeutung of a binding: the one-field reading the Heizzonen-Lesung and the Gerätelesung
+ * (`lib/heating/deviceReading`) share.
+ *
+ * @param data - The widget data (with the Lese-Naht's objects and mappings).
+ * @param values - The host's values map.
+ * @param field - The Bedeutung.
+ * @param entry - The entry number of a list entry (ADR-0121); none for a single binding.
+ * @returns What the binding's data say about the Bedeutung.
+ */
+export function readMeaning(
+    data: WidgetData,
+    values: StateValues,
+    field: MeaningField,
+    entry?: number,
+): MeaningReading {
     const keys = meaningKeys(field, entry);
     const id = boundIdOf(data, keys.field);
     const state: MeaningState = id === undefined ? { kind: 'unbound' } : readDataPoint(values, id);
@@ -265,12 +279,26 @@ export function readValves(data: WidgetData, values: StateValues): ValveReading[
     });
 }
 
+/**
+ * Reads the bound valves of a binding, in valve order: without an entry number every bound valve,
+ * with entry `n` only the valves of zone `n` by the Kreiszuordnung — a valve without a zone belongs
+ * to no entry.
+ *
+ * @param data - The widget data.
+ * @param values - The host's values map.
+ * @param entry - The entry number of a list entry (ADR-0121); none for a single binding.
+ * @returns One reading per bound valve of the binding.
+ */
+export function readBoundValves(data: WidgetData, values: StateValues, entry?: number): ValveReading[] {
+    const ofEntry = entry === undefined ? undefined : circuitAssignmentOf(data, entryCountOf(data)).valvesOf(entry);
+    return readValves(data, values).filter(
+        valve => valve.state.kind !== 'unbound' && (ofEntry === undefined || ofEntry.includes(valve.m)),
+    );
+}
+
 /** The mean of the zone's bound valves that have reported a number. */
 function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): number | null | undefined {
-    const ofZone = entry === undefined ? undefined : circuitAssignmentOf(data, entryCountOf(data)).valvesOf(entry);
-    const bound = readValves(data, values).filter(
-        valve => valve.state.kind !== 'unbound' && (ofZone === undefined || ofZone.includes(valve.m)),
-    );
+    const bound = readBoundValves(data, values, entry);
     if (bound.length === 0) {
         return undefined;
     }

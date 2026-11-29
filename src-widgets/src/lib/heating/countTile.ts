@@ -14,7 +14,7 @@
  * (0.6 em each, a reserve over the digits' ≈ 0.48 em measured on the Raumthermostat's set-point).
  * Pure; no component.
  */
-import { hintLineHeight, type HintLineSizes } from './HintLine';
+import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from './HintLine';
 import { fittingScale, headScale, leastScale, scaled } from './scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from './SizeStages';
 import type { ZoneHint } from './zoneStatus';
@@ -25,8 +25,8 @@ export const COUNT_TILE_DESIGN = {
     main: 32,
     /** The count's line height, a factor of its font. */
     mainLine: 1.2,
-    /** The footer line: the Raumthermostat tile footer's sizes. */
-    footer: { font: 12, sign: 14, gapUnits: 0.75, radius: 10, padXUnits: 0.75, padYUnits: 0.25 },
+    /** The footer line: the Hinweiszeile's in a tile's footer. */
+    footer: HINT_LINE_DESIGN.tile,
 } as const satisfies { main: number; mainLine: number; footer: HintLineSizes };
 
 /** The width of one character of the count, in em of its font. */
