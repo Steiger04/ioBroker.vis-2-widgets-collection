@@ -1,17 +1,23 @@
 /**
- * The field module of the Boost und Urlaub: its Kartenkopf texts and its widget values (spec stage 3
+ * The field module of the Boost und Urlaub: its binding and its widget values (spec stage 3
  * „Was gespeichert wird“, ADR-0118 Nachtrag 2026-11-29).
  *
  * @module lib/heating/boostHolidayFields
  * @remarks
  * - `bezeichnung` and `unterzeile` name the zone in its Kartenkopf (ADR-0123 Nachtrag 2026-11-29).
- * - The binding — the Boost-und-Urlaub subset with its main Bedeutung `soll` and the valve list —
- *   joins with the type's own ticket; until then the type reads only whether `soll` holds an id.
+ * - The binding is the Boost-und-Urlaub subset of the meaning catalogue (`BOOST_HOLIDAY`: the
+ *   Raumthermostat's with its main Bedeutung `soll`, plus `boostDauer`, `urlaubBeginn`,
+ *   `urlaubTemperatur`) from the binding building block (`lib/heating/bindingFields`), unnumbered —
+ *   one Heizzone — and the valve list as in the Raumthermostat (`lib/heating/valveListFields`).
+ * - After the Urlaubstemperatur the InfoBox that the Urlaub only shows (`lib/heating/holidayNoticeField`).
  * - The widget values are the family's `komfort`, `absenk` (the holiday temperature starts at it),
  *   `ansicht` and `inhaltsabstand` (`lib/heating/heatingValueFields`).
  */
+import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
-import { headerKeys } from './meaningCatalog';
+import { holidayNoticeField } from './holidayNoticeField';
+import { BOOST_HOLIDAY, meaningKeys } from './meaningCatalog';
+import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -19,14 +25,14 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 /**
  * The binding fields of the Boost und Urlaub.
  *
- * @returns Bezeichnung and Unterzeile.
+ * @returns Main Bedeutung, Bezeichnung, Unterzeile, the other Bedeutungen with the Urlaub notice, then
+ *   the valve list.
  */
 export function boostHolidayBindingFields(): RxWidgetInfoAttributesField[] {
-    const header = headerKeys();
-    return [
-        { name: header.name, type: 'text', label: 'heating_bezeichnung' },
-        { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-    ];
+    const fields = heatingBindingFields(BOOST_HOLIDAY);
+    // The notice that the Urlaub only shows stands beside its last parameter.
+    const after = fields.findIndex(field => field.name === meaningKeys('urlaubTemperatur').field) + 1;
+    return [...fields.slice(0, after), holidayNoticeField(), ...fields.slice(after), ...heatingValveListFields()];
 }
 
 /**

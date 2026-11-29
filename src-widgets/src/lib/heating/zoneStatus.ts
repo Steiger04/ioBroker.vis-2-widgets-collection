@@ -43,7 +43,9 @@
  * - **Abblendung** ({@link DIMMED_OPACITY}): `unreachable` decides it; the types draw it.
  * - **Urlaub aktiv**: Urlaub reported and mapped → its value; else the operating mode reads
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
- *   „no period“.
+ *   „no period“. **Geplant** (ADR-0120 Nachtrag 2026-11-29): active with a reported Beginn still
+ *   ahead — chip, hint line and short line say nothing of the Urlaub until its Beginn (nor the
+ *   operating mode's text `urlaub`); `plannedHoliday` carries it for the Urlaub surface.
  */
 import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
 import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
@@ -116,8 +118,15 @@ export interface ZoneStatus {
     readonly mode?: NeutralKey;
     /** Boost runs (ADR-0120 „Boost läuft“) — the chip's rule, also lighting the pill Boost. */
     readonly boosting: boolean;
-    /** The running Urlaub with its end where it lies ahead; none while no Urlaub runs. */
+    /** The running Boost's remaining time (ms), counted on from its last report; none while unknown. */
+    readonly boostRemaining?: number;
+    /** The running Urlaub with its end where it lies ahead; none while no Urlaub runs (also while geplant). */
     readonly holiday?: { readonly end: number | undefined };
+    /**
+     * The geplant Urlaub (ADR-0120 Nachtrag 2026-11-29): active by its reading, its reported Beginn
+     * still ahead; with its end where it lies ahead. None otherwise.
+     */
+    readonly plannedHoliday?: { readonly begin: number; readonly end: number | undefined };
     /** What the tile's sign and accessible name show. */
     readonly tile: TileStatus;
     /** A remaining time counts on screen: render again every second. */
@@ -175,21 +184,32 @@ function boostOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined): 
     return running ? { remaining: rest.left ? rest.remaining : undefined } : undefined;
 }
 
-/** The running Urlaub with its end where it lies ahead, or none. */
-function holidayOf(
-    zone: ZoneReading,
-    now: number,
-    mode: NeutralKey | undefined,
-): { end: number | undefined } | undefined {
+/** A reported point in time of the Urlaub, read in its stored time format; none without one. */
+function timePointOf(zone: ZoneReading, field: 'urlaubBeginn' | 'urlaubEnde'): number | undefined {
+    const reading = zone.meaning(field);
+    const format = reading.mapping?.zeitformat;
+    return reading.kind === 'reported' && format ? parseTimePoint(reading.value, format) : undefined;
+}
+
+/** An active Urlaub: its end where it lies ahead, and its Beginn where that still lies ahead (geplant). */
+interface Holiday {
+    readonly end: number | undefined;
+    readonly plannedBegin: number | undefined;
+}
+
+/** The active Urlaub — running or geplant — with its end where it lies ahead, or none. */
+function holidayOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined): Holiday | undefined {
     const holiday = zone.meaning('urlaub').neutral;
-    const running = holiday === 'an' || holiday === 'aus' ? holiday === 'an' : mode === 'urlaub';
-    if (!running) {
+    const active = holiday === 'an' || holiday === 'aus' ? holiday === 'an' : mode === 'urlaub';
+    if (!active) {
         return undefined;
     }
-    const endReading = zone.meaning('urlaubEnde');
-    const format = endReading.mapping?.zeitformat;
-    const end = endReading.kind === 'reported' && format ? parseTimePoint(endReading.value, format) : undefined;
-    return { end: end !== undefined && end > now ? end : undefined };
+    const end = timePointOf(zone, 'urlaubEnde');
+    const begin = timePointOf(zone, 'urlaubBeginn');
+    return {
+        end: end !== undefined && end > now ? end : undefined,
+        plannedBegin: begin !== undefined && begin > now ? begin : undefined,
+    };
 }
 
 /** The chip's tone as the tile's dot shows it: a Meldung's tone has its own sign. */
@@ -219,11 +239,15 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     const off = zoneOff(zone);
     const isOff = mode === 'aus' || (off?.kind === 'minimum' && setpoint !== undefined && setpoint === off.value);
     const boost = boostOf(zone, now, mode);
-    const holiday = holidayOf(zone, now, mode);
+    const activeHoliday = holidayOf(zone, now, mode);
+    // A geplant Urlaub is no Urlaub yet: chip, hint line and short line name it from its Beginn on.
+    const planned = activeHoliday?.plannedBegin;
+    const holiday = activeHoliday && planned === undefined ? { end: activeHoliday.end } : undefined;
     const valve = zone.valveMean;
 
-    // The operating mode's display text, once it has reported.
-    const modeText = modeReading.kind === 'reported' ? modeReading.text : undefined;
+    // The operating mode's display text, once it has reported — not its Urlaub while that is geplant.
+    const plannedMode = planned !== undefined && mode === 'urlaub';
+    const modeText = modeReading.kind === 'reported' && !plannedMode ? modeReading.text : undefined;
     const remaining = boost?.remaining === undefined ? undefined : formatDuration(boost.remaining);
 
     let chip: ZoneChip | undefined;
@@ -302,7 +326,7 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     } else if (meldung || windowOpen || isOff || boost || holiday) {
         line = hint;
     } else {
-        const modePart = modeReading.kind === 'unbound' ? undefined : (modeText ?? NO_VALUE);
+        const modePart = modeReading.kind === 'unbound' || plannedMode ? undefined : (modeText ?? NO_VALUE);
         const valvePart =
             valve === undefined
                 ? undefined
@@ -323,7 +347,9 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         off: isOff,
         ...(mode ? { mode } : {}),
         boosting: boost !== undefined,
+        ...(boost?.remaining === undefined ? {} : { boostRemaining: boost.remaining }),
         ...(holiday ? { holiday } : {}),
+        ...(planned === undefined ? {} : { plannedHoliday: { begin: planned, end: activeHoliday?.end } }),
         tile: { tone: dotTone(chip?.tone), ...(message ? { message } : {}), ...(label ? { label } : {}) },
         counting: remaining !== undefined,
     };

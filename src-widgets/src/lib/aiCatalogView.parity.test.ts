@@ -50,7 +50,11 @@ import {
     floorHeatingLeastBox,
 } from '../HeatingFloorCollectionWidget/floorHeatingStages';
 import { BOOST_HOLIDAY_START_SIZE } from '../HeatingBoostHolidayCollectionWidget/boostHolidayStages';
-import { HISTORY_START_SIZE } from '../HeatingHistoryCollectionWidget/historyStages';
+import {
+    HISTORY_START_SHAPE,
+    HISTORY_START_SIZE,
+    historyLeastBox,
+} from '../HeatingHistoryCollectionWidget/historyStages';
 import { DEVICE_STATUS_START_SIZE } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
 import { SERVICE_MESSAGES_START_SIZE } from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 import { KARTENKOPF_DESIGN } from './heating/partSizes';
@@ -1210,8 +1214,8 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
     },
     HeatingHistoryCollectionWidget: {
-        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
-        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
+        px: historyLeastBox('voll', HISTORY_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
+        reason: "starts in its Voll stage with the design's three legend entries: Voll's least height (head row with segment, legend and chart at the least Maßstab) inside the standard Inhaltsabstand",
     },
     HeatingDeviceStatusCollectionWidget: {
         px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
