@@ -26,7 +26,6 @@ import type { Connection } from '@iobroker/gui-components';
 import { translate } from '../translate';
 import {
     ACKNOWLEDGED,
-    ancestorsOf,
     isServiceMessageObject,
     knownServiceMessageKey,
     searchRangeOf,
@@ -36,6 +35,7 @@ import {
     type ServiceMessageDevice,
     type ServiceMessageStatus,
 } from './centralServiceMessages';
+import { ancestorsOf } from './objectName';
 
 /** What of the socket the Zusatz uses. */
 export type ServiceMessageSocket = Pick<
