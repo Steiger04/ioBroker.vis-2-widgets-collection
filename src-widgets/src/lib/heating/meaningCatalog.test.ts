@@ -5,11 +5,20 @@
  * @remarks
  * Observed through the catalogue's public reading: the Bedeutungen a type's subset offers, with
  * the shape of their Wertezuordnung and the stored keys of the numbering scheme (ADR-0121). The
- * expected values are the stage-1 spec's table „Form der Wertezuordnung“ and its field names.
+ * expected values are the stage-1 spec's table „Form der Wertezuordnung“ and its field names, and
+ * the stage-3 spec's „Was gespeichert wird“ (field names Q24, subsets Q37).
  */
 import { describe, expect, it } from 'vitest';
 
-import { MEANINGS, ROOM_THERMOSTAT, meaningKeys } from './meaningCatalog';
+import {
+    BOOST_HOLIDAY,
+    DEVICE,
+    HISTORY,
+    MEANINGS,
+    NEUTRAL_LABELS,
+    ROOM_THERMOSTAT,
+    meaningKeys,
+} from './meaningCatalog';
 
 /** The Wertezuordnung of a Bedeutung as the spec's table reads: neutral keys and additions. */
 const mappingOf = (field: string): { keys: readonly string[]; additions: readonly string[] } | undefined => {
@@ -72,21 +81,92 @@ describe('meaning catalogue — the subset of the Raumthermostat', () => {
     });
 });
 
-describe('meaning catalogue — Bedeutungen no type offers yet', () => {
-    it('holds Boost-Dauer, Urlaub Beginn and Urlaubstemperatur outside the Raumthermostat, marked unassigned', () => {
-        const outside = (Object.keys(MEANINGS) as (keyof typeof MEANINGS)[]).filter(
-            field => !ROOM_THERMOSTAT.meanings.includes(field),
-        );
-
-        expect(outside).toEqual(['boostDauer', 'urlaubBeginn', 'urlaubTemperatur']);
-        expect(outside.every(field => MEANINGS[field].unassigned)).toBe(true);
-        expect(ROOM_THERMOSTAT.meanings.some(field => MEANINGS[field].unassigned)).toBe(false);
+describe('meaning catalogue — the subsets of stage 3 (ADR-0119 Nachtrag 2026-11-29)', () => {
+    it('binds a device by its reachability, with the maintenance and energy Bedeutungen', () => {
+        expect(DEVICE.main).toBe('erreichbarkeit');
+        expect(DEVICE.meanings).toEqual([
+            'erreichbarkeit',
+            'funkausfallFrueher',
+            'funkGeraet',
+            'funkZentrale',
+            'dutyCycle',
+            'batterieSchwach',
+            'batteriestand',
+            'konfigurationAusstehend',
+            'firmware',
+            'frostschutz',
+            'fehlercode',
+        ]);
     });
 
-    it('gives Boost-Dauer a unit and Urlaub Beginn a time format', () => {
-        expect(mappingOf('boostDauer')).toEqual({ keys: [], additions: ['einheit'] });
-        expect(mappingOf('urlaubBeginn')).toEqual({ keys: [], additions: ['zeitformat'] });
-        expect(mappingOf('urlaubTemperatur')).toBeUndefined();
+    it('gives Boost und Urlaub the Raumthermostat subset plus duration, start and holiday temperature', () => {
+        expect(BOOST_HOLIDAY.main).toBe('soll');
+        expect(BOOST_HOLIDAY.meanings.filter(field => !ROOM_THERMOSTAT.meanings.includes(field))).toEqual([
+            'boostDauer',
+            'urlaubBeginn',
+            'urlaubTemperatur',
+        ]);
+        expect(ROOM_THERMOSTAT.meanings.every(field => BOOST_HOLIDAY.meanings.includes(field))).toBe(true);
+    });
+
+    it('gives the Verlauf the actual value as main Bedeutung and the set point', () => {
+        expect(HISTORY).toEqual({ main: 'ist', meanings: ['ist', 'soll'] });
+    });
+
+    it('carries the neutral keys and additions of the spec „Was gespeichert wird“', () => {
+        const fields = [
+            'konfigurationAusstehend',
+            'funkGeraet',
+            'funkZentrale',
+            'dutyCycle',
+            'firmware',
+            'frostschutz',
+            'fehlercode',
+            'funkausfallFrueher',
+            'dutyCycleZentrale',
+            'boostDauer',
+            'urlaubBeginn',
+            'urlaubTemperatur',
+        ];
+
+        expect(Object.fromEntries(fields.map(field => [field, mappingOf(field)]))).toEqual({
+            konfigurationAusstehend: { keys: ['ausstehend', 'ok'], additions: [] },
+            funkGeraet: undefined,
+            funkZentrale: undefined,
+            dutyCycle: { keys: ['erreicht', 'ok'], additions: [] },
+            firmware: { keys: ['verfuegbar', 'aktuell'], additions: [] },
+            frostschutz: { keys: ['aktiv', 'aus'], additions: [] },
+            fehlercode: { keys: ['keiner'], additions: [] },
+            funkausfallFrueher: { keys: ['ja', 'nein'], additions: [] },
+            dutyCycleZentrale: undefined,
+            boostDauer: { keys: [], additions: ['einheit'] },
+            urlaubBeginn: { keys: [], additions: ['zeitformat'] },
+            urlaubTemperatur: undefined,
+        });
+    });
+
+    it('takes numbers for the radio levels, the central duty cycle and the error code', () => {
+        for (const field of ['funkGeraet', 'funkZentrale', 'dutyCycleZentrale', 'fehlercode'] as const) {
+            expect(MEANINGS[field].valueTypes, field).toEqual(['number']);
+        }
+    });
+
+    it('leaves only the central duty cycle outside every subset — a widget binding of the Servicemeldungen', () => {
+        const subsets = [ROOM_THERMOSTAT, DEVICE, BOOST_HOLIDAY, HISTORY];
+        const outside = (Object.keys(MEANINGS) as (keyof typeof MEANINGS)[]).filter(
+            field => !subsets.some(subset => subset.meanings.includes(field)),
+        );
+
+        expect(outside).toEqual(['dutyCycleZentrale']);
+    });
+
+    it('labels every Bedeutung with a heating_ key and every neutral value with a heating_neutral_ key', () => {
+        for (const field of Object.values(MEANINGS)) {
+            expect(field.label).toMatch(/^heating_[a-z_]+$/);
+            for (const key of field.mapping?.keys ?? []) {
+                expect(NEUTRAL_LABELS[key], key).toBe(`heating_neutral_${key}`);
+            }
+        }
     });
 
     it('names no field with a trailing digit (the host digit rule)', () => {

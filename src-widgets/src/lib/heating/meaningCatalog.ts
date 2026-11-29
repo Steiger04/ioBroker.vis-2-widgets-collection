@@ -15,7 +15,8 @@
  * the number before every suffix ({@link meaningKeys}).
  *
  * The valve list (`ventil{m}`, counter `ventilAnzahl`) is a counted list, not a single Bedeutung
- * field; its names live in {@link VALVE_LIST}. Valve fault (adaption) is not part of stage 1.
+ * field; its names live in {@link VALVE_LIST}. The Ventilzustand is a companion of each valve there,
+ * not a Bedeutung of the catalogue (ADR-0119 Nachtrag 2026-11-29).
  */
 import type { AllowedType } from '../allowedOidTypes';
 
@@ -37,7 +38,16 @@ export type MeaningField =
     | 'fenster'
     | 'batterieSchwach'
     | 'batteriestand'
-    | 'erreichbarkeit';
+    | 'erreichbarkeit'
+    | 'konfigurationAusstehend'
+    | 'funkGeraet'
+    | 'funkZentrale'
+    | 'dutyCycle'
+    | 'firmware'
+    | 'frostschutz'
+    | 'fehlercode'
+    | 'funkausfallFrueher'
+    | 'dutyCycleZentrale';
 
 /** The neutral values of a Wertezuordnung (ADR-0120 Nachtrag „Spec Stufe 1 schreiben“). */
 export type NeutralKey =
@@ -53,7 +63,15 @@ export type NeutralKey =
     | 'erreichbar'
     | 'unerreichbar'
     | 'schwach'
-    | 'ok';
+    | 'ok'
+    | 'ausstehend'
+    | 'erreicht'
+    | 'verfuegbar'
+    | 'aktuell'
+    | 'aktiv'
+    | 'keiner'
+    | 'ja'
+    | 'nein';
 
 /**
  * The label key of each neutral value. Literal keys — like every translation key of the family — so
@@ -73,6 +91,14 @@ export const NEUTRAL_LABELS: Readonly<Record<NeutralKey, string>> = {
     unerreichbar: 'heating_neutral_unerreichbar',
     schwach: 'heating_neutral_schwach',
     ok: 'heating_neutral_ok',
+    ausstehend: 'heating_neutral_ausstehend',
+    erreicht: 'heating_neutral_erreicht',
+    verfuegbar: 'heating_neutral_verfuegbar',
+    aktuell: 'heating_neutral_aktuell',
+    aktiv: 'heating_neutral_aktiv',
+    keiner: 'heating_neutral_keiner',
+    ja: 'heating_neutral_ja',
+    nein: 'heating_neutral_nein',
 };
 
 /** The additions a Wertezuordnung may carry: a duration's unit or a point in time's format. */
@@ -110,8 +136,6 @@ export interface ThermostatMeaning {
     readonly writeOnly: boolean;
     /** The translation key of its label. */
     readonly label: string;
-    /** In the catalogue, but no type offers it yet (a later stage decides). */
-    readonly unassigned?: true;
 }
 
 /** Any of the four value types — the Bedeutungen whose device encoding the Wertezuordnung maps. */
@@ -133,7 +157,7 @@ const meaning = (
     field: MeaningField,
     label: string,
     valueTypes: readonly AllowedType[],
-    extra: Partial<Pick<ThermostatMeaning, 'mapping' | 'writeOnly' | 'unassigned'>> = {},
+    extra: Partial<Pick<ThermostatMeaning, 'mapping' | 'writeOnly'>> = {},
 ): ThermostatMeaning => ({ field, label, valueTypes, writeOnly: false, ...extra });
 
 /**
@@ -159,20 +183,16 @@ export const MEANINGS: Readonly<Record<MeaningField, ThermostatMeaning>> = {
     boostRestzeit: meaning('boostRestzeit', 'heating_boost_restzeit', NUMBER_OR_TEXT, {
         mapping: additions('einheit', 'zeitformat'),
     }),
-    // ADR-0120's writable boost parameter; stage 4 (Boost und Urlaub) assigns it.
-    boostDauer: meaning('boostDauer', 'heating_boost_dauer', NUMBER, {
-        mapping: additions('einheit'),
-        unassigned: true,
-    }),
+    // ADR-0120's writable boost parameter; offered by Boost und Urlaub (stage 3).
+    boostDauer: meaning('boostDauer', 'heating_boost_dauer', NUMBER, { mapping: additions('einheit') }),
     urlaub: meaning('urlaub', 'heating_urlaub', ANY_VALUE, { mapping: switchable('an', 'an', 'aus') }),
-    // Stage 4 (Boost und Urlaub) assigns it: the Raumthermostat starts no Urlaub.
+    // Offered by Boost und Urlaub (stage 3): the Raumthermostat starts no Urlaub.
     urlaubBeginn: meaning('urlaubBeginn', 'heating_urlaub_beginn', NUMBER_OR_TEXT, {
         mapping: additions('zeitformat'),
-        unassigned: true,
     }),
     urlaubEnde: meaning('urlaubEnde', 'heating_urlaub_ende', NUMBER_OR_TEXT, { mapping: additions('zeitformat') }),
-    // Stage 4 (Boost und Urlaub) assigns it.
-    urlaubTemperatur: meaning('urlaubTemperatur', 'heating_urlaub_temperatur', NUMBER, { unassigned: true }),
+    // Offered by Boost und Urlaub (stage 3).
+    urlaubTemperatur: meaning('urlaubTemperatur', 'heating_urlaub_temperatur', NUMBER),
     fenster: meaning('fenster', 'heating_fenster', ANY_VALUE, { mapping: switchable('offen', 'zu', 'offen') }),
     batterieSchwach: meaning('batterieSchwach', 'heating_batterie_schwach', ANY_VALUE, {
         mapping: switchable('schwach', 'schwach', 'ok'),
@@ -181,6 +201,35 @@ export const MEANINGS: Readonly<Record<MeaningField, ThermostatMeaning>> = {
     erreichbarkeit: meaning('erreichbarkeit', 'heating_erreichbarkeit', ANY_VALUE, {
         mapping: switchable('erreichbar', 'erreichbar', 'unerreichbar'),
     }),
+    // The Wartungs-Bedeutungen of a device (stage 3, ADR-0119 Nachtrag 2026-11-29): each a reported
+    // condition; which of them is a Störung or a Hinweis is the Meldungs-Regel's call.
+    konfigurationAusstehend: meaning('konfigurationAusstehend', 'heating_konfiguration_ausstehend', ANY_VALUE, {
+        mapping: switchable('ausstehend', 'ausstehend', 'ok'),
+    }),
+    // The radio level at the device and at the central unit, in dBm.
+    funkGeraet: meaning('funkGeraet', 'heating_funk_geraet', NUMBER),
+    funkZentrale: meaning('funkZentrale', 'heating_funk_zentrale', NUMBER),
+    // The device's own duty-cycle limit (reached or not); the central unit's load is dutyCycleZentrale.
+    dutyCycle: meaning('dutyCycle', 'heating_duty_cycle', ANY_VALUE, {
+        mapping: switchable('erreicht', 'erreicht', 'ok'),
+    }),
+    firmware: meaning('firmware', 'heating_firmware', ANY_VALUE, {
+        mapping: switchable('verfuegbar', 'verfuegbar', 'aktuell'),
+    }),
+    frostschutz: meaning('frostschutz', 'heating_frostschutz', ANY_VALUE, {
+        mapping: switchable('aktiv', 'aktiv', 'aus'),
+    }),
+    // Error codes differ per device: only „keiner“ is named (its device values, preset 0); any other
+    // reported value is a fault and shows its value-list label or the number.
+    fehlercode: meaning('fehlercode', 'heating_fehlercode', NUMBER, {
+        mapping: { keys: ['keiner'], additions: [], preset: { keiner: [0] } },
+    }),
+    funkausfallFrueher: meaning('funkausfallFrueher', 'heating_funkausfall_frueher', ANY_VALUE, {
+        mapping: switchable('ja', 'ja', 'nein'),
+    }),
+    // The central unit's duty cycle in percent: a widget binding of the Servicemeldungen, in no subset
+    // (it belongs to no device of the list).
+    dutyCycleZentrale: meaning('dutyCycleZentrale', 'heating_duty_cycle_zentrale', NUMBER),
 };
 
 /** The subset of the catalogue a heating type offers. */
@@ -210,6 +259,53 @@ export const ROOM_THERMOSTAT: MeaningSubset = {
         'batteriestand',
         'erreichbarkeit',
     ],
+};
+
+/**
+ * The subset of a device (stage-3 spec „Teilmengen“, ADR-0119 Nachtrag 2026-11-29): the Gerätestatus
+ * and each entry of the Servicemeldungen bind one device by its reachability; picking it prefills the
+ * whole device. Its valves carry their Ventilzustand in the valve list, not here.
+ */
+export const DEVICE: MeaningSubset = {
+    main: 'erreichbarkeit',
+    meanings: [
+        'erreichbarkeit',
+        'funkausfallFrueher',
+        'funkGeraet',
+        'funkZentrale',
+        'dutyCycle',
+        'batterieSchwach',
+        'batteriestand',
+        'konfigurationAusstehend',
+        'firmware',
+        'frostschutz',
+        'fehlercode',
+    ],
+};
+
+/**
+ * The subset of Boost und Urlaub (stage-3 spec „Teilmengen“): the Raumthermostat's, plus the
+ * parameters its ordered writes need — Boost-Dauer, Urlaub Beginn and Urlaubstemperatur — each
+ * beside its kin in panel order.
+ */
+export const BOOST_HOLIDAY: MeaningSubset = {
+    main: 'soll',
+    meanings: ROOM_THERMOSTAT.meanings.flatMap((field): MeaningField[] => {
+        switch (field) {
+            case 'boostRestzeit':
+                return [field, 'boostDauer'];
+            case 'urlaubEnde':
+                return ['urlaubBeginn', field, 'urlaubTemperatur'];
+            default:
+                return [field];
+        }
+    }),
+};
+
+/** The subset of the Verlauf (stage-3 spec „Teilmengen“): the actual value as main Bedeutung, the set point. */
+export const HISTORY: MeaningSubset = {
+    main: 'ist',
+    meanings: ['ist', 'soll'],
 };
 
 /** The stored keys of one Bedeutung. */
