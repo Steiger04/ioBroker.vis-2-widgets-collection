@@ -10,10 +10,10 @@
  * Texts are keys (the dom project's `visRxWidget` stub).
  */
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { ANLAGE_FALMOT, ANLAGE_WTH2, heatingTestDevices } from '../testing/heatingTestDevices';
-import { objectViewOver, type ObjectViewSystem } from '../testing/objectView';
+import { ANLAGE_FALMOT, ANLAGE_WTH2 } from '../testing/heatingTestDevices';
+import { serviceMessageSocket, type ServiceMessageSocket } from '../testing/serviceMessageSocket';
 import { renderHook } from '../testing/testHarness';
 import { useCentralServiceMessages, type CentralServiceMessages } from './useCentralServiceMessages';
 
@@ -35,59 +35,17 @@ const ALARMS = [
 /** When a Servicemeldung occurred in these tests (its `lc`). */
 const OCCURRED = Date.UTC(2026, 10, 28, 6, 30);
 
-type Handler = ioBroker.StateChangeHandler;
-
-/** A faked socket over the test devices, a new report of a state, and the ids subscribed. */
-interface FakeSocket {
-    socket: {
-        getObjectViewSystem: Mock<ObjectViewSystem>;
-        getObject: Mock<(id: string) => Promise<ioBroker.Object | null>>;
-        subscribeState: Mock<(ids: string | string[], handler: Handler) => Promise<void>>;
-        unsubscribeState: Mock<(ids: string | string[], handler?: Handler) => void>;
-        setState: Mock<(id: string, state: ioBroker.SettableState) => Promise<void>>;
-    };
+/** A faked socket over the test devices that records every call; reports default to {@link OCCURRED}. */
+function fakeSocket(extra: Record<string, ioBroker.Object> = {}): {
+    socket: ServiceMessageSocket['socket'];
     report: (id: string, val: number, lc?: number) => Promise<void>;
     subscribed: () => string[];
+} {
+    const faked = serviceMessageSocket(PREFIX, extra);
+    return { ...faked, report: (id, val, lc = OCCURRED) => faked.report(id, val, lc) };
 }
 
-/** A faked socket over the test devices that records every call. */
-function fakeSocket(extra: Record<string, ioBroker.Object> = {}): FakeSocket {
-    const devices = heatingTestDevices(PREFIX);
-    const objects = { ...devices.objects, ...extra };
-    const states: Record<string, ioBroker.State | undefined> = { ...devices.states } as never;
-    const handlers = new Map<string, Set<Handler>>();
-    const view = objectViewOver(objects);
-    const socket = {
-        getObjectViewSystem: vi.fn(view),
-        getObject: vi.fn((id: string) => Promise.resolve(objects[id] ?? null)),
-        subscribeState: vi.fn((ids: string | string[], handler: Handler) => {
-            const list = Array.isArray(ids) ? ids : [ids];
-            list.forEach(id => handlers.set(id, (handlers.get(id) ?? new Set()).add(handler)));
-            // As the socket client: the current values first.
-            return Promise.resolve().then(() => list.forEach(id => handler(id, states[id] ?? null)));
-        }),
-        unsubscribeState: vi.fn((ids: string | string[], handler?: Handler) => {
-            (Array.isArray(ids) ? ids : [ids]).forEach(id => handler && handlers.get(id)?.delete(handler));
-        }),
-        setState: vi.fn((_id: string, _state: ioBroker.SettableState): Promise<void> => Promise.resolve()),
-    };
-    /** A new report of a state, to everyone subscribed. */
-    const report = async (id: string, val: number, lc = OCCURRED): Promise<void> => {
-        states[id] = { val, ack: true, ts: lc, lc, from: 'system.adapter.hm-rega.0', q: 0 };
-        await act(async () => {
-            handlers.get(id)?.forEach(handler => handler(id, states[id] ?? null));
-            await Promise.resolve();
-        });
-    };
-    const subscribed = (): string[] =>
-        [...handlers]
-            .filter(([, set]) => set.size)
-            .map(([id]) => id)
-            .sort();
-    return { socket, report, subscribed };
-}
-
-type Socket = FakeSocket['socket'];
+type Socket = ServiceMessageSocket['socket'];
 
 /** Lets the view, the device lookups and the subscription answer. */
 const settle = (): Promise<void> =>
