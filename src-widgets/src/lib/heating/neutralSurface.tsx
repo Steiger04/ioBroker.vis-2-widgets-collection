@@ -15,13 +15,26 @@
  * (as the entry dialog does).
  *
  * A Werttext on a level is stepped against it as well ({@link useWerttext}, `werttextOn`): its source
- * stays the widget's text colour, else the theme's; on the widget's card it is left to the frame.
+ * stays the widget's text colour, else the theme's; on the widget's card it is left to the frame. A
+ * Tönung or the Bedienakzent on a level is mixed over that level, not against the paper
+ * ({@link useToneColors}, {@link useAccentColors}): a chip or the Hinweiszeile on an entry card, a
+ * round ± on the detail bar.
  */
 import { useTheme } from '@mui/material';
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import { neutralColors, werttextOn, type NeutralColors, type RaisedLevelName } from './tones';
+import {
+    accentColors,
+    neutralColors,
+    toneColors,
+    werttextOn,
+    type AccentColors,
+    type HeatingTone,
+    type NeutralColors,
+    type RaisedLevelName,
+    type ToneColors,
+} from './tones';
 
 /** The surface a part lies on: the widget's card, or a level of the Erhöhte Fläche. */
 export type NeutralSurface = 'card' | RaisedLevelName;
@@ -70,4 +83,35 @@ export function useWerttext(level?: RaisedLevelName): string | undefined {
     }
     const color = (widget?.style as { color?: unknown } | undefined)?.color;
     return werttextOn(theme, typeof color === 'string' && color.trim() ? color : undefined, on);
+}
+
+/** The level the calling part lies on: `undefined` on the widget's card. */
+function useLevel(): RaisedLevelName | undefined {
+    const surface = useContext(NeutralSurfaceContext);
+    return surface === 'card' ? undefined : surface;
+}
+
+/**
+ * The colours of a tone where the calling part lies (`toneColors`): on the widget's card mixed against
+ * the paper, on a level of the Erhöhte Fläche over that level.
+ *
+ * @param tone - The tone; none for a part without one (a quiet Hinweiszeile).
+ * @returns The tone's colours; `undefined` without a tone.
+ */
+export function useToneColors(tone: HeatingTone): ToneColors;
+export function useToneColors(tone: HeatingTone | undefined): ToneColors | undefined;
+export function useToneColors(tone: HeatingTone | undefined): ToneColors | undefined {
+    const theme = useTheme();
+    const level = useLevel();
+    return tone ? toneColors(theme, tone, level) : undefined;
+}
+
+/**
+ * The Bedienakzent where the calling part lies (`accentColors`): on the widget's card mixed against
+ * the paper, on a level of the Erhöhte Fläche over that level.
+ *
+ * @returns The Bedienakzent's colours.
+ */
+export function useAccentColors(): AccentColors {
+    return accentColors(useTheme(), useLevel());
 }

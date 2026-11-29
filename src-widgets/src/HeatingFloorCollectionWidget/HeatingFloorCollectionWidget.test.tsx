@@ -26,7 +26,7 @@ import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentB
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
-import { accentColors, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
+import { accentColors, neutralColors, stackedTint, toneColors, werttextOn } from '../lib/heating/tones';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
 import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -752,6 +752,10 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
     const theme = resolveCollectionTheme(Theme('light'), undefined, {});
     const accent = accentColors(theme);
     const quiet = neutralColors(theme);
+    /** The Bedienakzent on the first level: the selected zone button and the detail bar's ± lie on it. */
+    const accentOnFirst = accentColors(theme, 'first');
+    /** The selected zone button: a first-level part tinted in the accent, mixed over the level, not the paper. */
+    const selectedSurface = stackedTint(quiet.raised.first.surface, accentOnFirst.surface);
     const heizt = toneColors(theme, 'heizt');
     /** A colour as the browser writes it, without spaces. */
     const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
@@ -815,7 +819,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         const container = await mount(fbzOg(), zoneValues());
         const [selected, ...others] = zoneButtons(container);
 
-        expect(lookOf(selected).slice(0, 2)).toEqual([css(accent.surface), css(accent.line)]);
+        expect(lookOf(selected).slice(0, 2)).toEqual([css(selectedSurface), css(accent.line)]);
         expect(others.map(lookOf)).toEqual(
             Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
         );
@@ -863,8 +867,8 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
             }
         }
         expect(zoneWerttexte(bath).map(werttext => css(getComputedStyle(werttext).color))).toEqual([
-            css(accent.text),
-            css(accent.text),
+            css(accentOnFirst.text),
+            css(accentOnFirst.text),
         ]);
     });
 
@@ -892,7 +896,9 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(lineless(detail)).toBe(true);
         for (const direction of ['down', 'up'] as const) {
             expect(lineless(stepOf(container, direction)!)).toBe(true);
-            expect(css(getComputedStyle(stepOf(container, direction)!).backgroundColor)).toBe(css(accent.surface));
+            expect(css(getComputedStyle(stepOf(container, direction)!).backgroundColor)).toBe(
+                css(accentOnFirst.surface),
+            );
         }
     });
 
@@ -935,7 +941,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         const [selected, ...others] = zoneButtons(mini);
 
         expect(mini.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
-        expect(lookOf(selected).slice(0, 2)).toEqual([css(accent.surface), css(accent.line)]);
+        expect(lookOf(selected).slice(0, 2)).toEqual([css(selectedSurface), css(accent.line)]);
         expect(others.map(lookOf)).toEqual(
             Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
         );
@@ -951,11 +957,12 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         ).toBe('dashed');
     });
 
-    it('fills ± with the accent surface and draws the Kartenkopf symbol in the accent line', async () => {
+    it('fills ± on the detail bar with the accent surface laid over the bar and draws the Kartenkopf symbol in the accent line', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const symbol = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-head-symbol]');
 
-        expect(css(getComputedStyle(stepOf(container, 'up')!).backgroundColor)).toBe(css(accent.surface));
+        expect(css(getComputedStyle(stepOf(container, 'up')!).backgroundColor)).toBe(css(accentOnFirst.surface));
+        expect(css(accentOnFirst.surface)).not.toBe(css(accent.surface));
         expect(css(getComputedStyle(symbol!).color)).toBe(css(accent.line));
     });
 
@@ -995,8 +1002,9 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
             expect(signColor(container, '[data-heating-zone="1"] [data-heating-zone-sign]')).toBe(
                 css(toneColors(theme, 'störung').surface),
             );
+            // On the zone button, a first-level part: the Hinweis sign stepped against that level.
             expect(signColor(container, '[data-heating-zone="2"] [data-heating-zone-sign]')).toBe(
-                css(toneColors(theme, 'hinweis').text),
+                css(toneColors(theme, 'hinweis', 'first').text),
             );
         });
 

@@ -13,11 +13,10 @@
  * height with {@link hintLineHeight}.
  */
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
-import { Box, useTheme } from '@mui/material';
+import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useNeutralColors } from './neutralSurface';
-import { toneColors } from './tones';
+import { useNeutralColors, useToneColors } from './neutralSurface';
 import type { ZoneHint } from './zoneStatus';
 
 /** The sizes of the Hinweiszeile. */
@@ -81,8 +80,8 @@ export interface HintLineProps {
  * @returns The line.
  */
 export default function HintLine({ hint, sizes, align = 'center' }: HintLineProps): ReactElement {
-    const theme = useTheme();
-    const colors = hint.message ? toneColors(theme, hint.message) : undefined;
+    // On an entry card the toned line is mixed over the card's surface, not against the paper.
+    const colors = useToneColors(hint.message);
     const quiet = useNeutralColors();
 
     return (

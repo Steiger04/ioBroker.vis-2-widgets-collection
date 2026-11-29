@@ -11,7 +11,8 @@
  * triangle that reports it and the button's frame stay, the button stays operable.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the selected button in the Bedienakzent (border and tint,
- * `aria-pressed`); the others stand as the Erhöhte Fläche of the first level with its Haarlinie, the
+ * `aria-pressed`) — a first-level part too, the accent tint mixed over that level, not against the
+ * paper (`stackedTint`), so it never reads darker than the resting buttons beside it; the others stand as the Erhöhte Fläche of the first level with its Haarlinie, the
  * level's hover under the pointer, their values as Werttext stepped against that level (ADR-0124
  * Nachtrag 2026-11-29 design review); the triangle in the Meldung's tone. No Collection surface: its
  * corners follow the rule of the pills.
@@ -23,7 +24,7 @@ import { useReducedMotion } from '../lib/heating/motion';
 import { readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { useWerttext } from '../lib/heating/neutralSurface';
-import { accentColors, neutralColors } from '../lib/heating/tones';
+import { accentColors, neutralColors, stackedTint } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
@@ -52,8 +53,11 @@ export interface ZoneButtonProps {
  */
 export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: ZoneButtonProps): ReactElement {
     const theme = useTheme();
-    const accent = accentColors(theme);
+    // The selected button's edge lies on the card; its tint and text on the first level it stands as.
+    const line = accentColors(theme).line;
+    const accent = accentColors(theme, 'first');
     const quiet = neutralColors(theme);
+    const { first } = quiet.raised;
     // A resting button stands as the Erhöhte Fläche: its Werttexte are stepped against that level.
     const werttext = useWerttext('first');
     const ink = selected ? accent.text : werttext;
@@ -85,15 +89,15 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 borderStyle: 'solid',
                 borderRadius: `${design.zoneRadius}px`,
                 ...(selected
-                    ? { borderColor: accent.line, bgcolor: accent.surface }
+                    ? { borderColor: line, bgcolor: stackedTint(first.surface, accent.surface) }
                     : {
                           borderColor: quiet.hairline,
-                          bgcolor: quiet.raised.first.surface,
+                          bgcolor: first.surface,
                           // The translucent Haarlinie lies over the card beneath, not over the button's own surface.
                           backgroundClip: 'padding-box',
                       }),
                 transition: reducedMotion ? 'none' : undefined,
-                '&:hover': { bgcolor: selected ? accent.hover : quiet.raised.first.hover },
+                '&:hover': { bgcolor: selected ? stackedTint(first.surface, accent.hover) : first.hover },
             }}
         >
             <Typography
@@ -124,7 +128,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 <MessageSign
                     width={design.zoneSign}
                     height={design.zoneSignHeight}
-                    color={messageSignColor(theme, message)}
+                    color={messageSignColor(theme, message, 'first')}
                     data-heating-zone-sign=""
                 />
             ) : null}

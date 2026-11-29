@@ -163,7 +163,7 @@ export default function CompactEntryCard({
                     <MessageSign
                         width={compact.markWidth}
                         height={compact.markHeight}
-                        color={messageSignColor(theme, sign.message)}
+                        color={messageSignColor(theme, sign.message, 'first')}
                         label={sign.text}
                         data-heating-entry-sign="triangle"
                         data-tone={sign.message}

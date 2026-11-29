@@ -23,12 +23,12 @@
  * it shows — symbol, second line, the chips' texts — at its sizes, as it draws; every type's plan
  * takes the Kartenkopf's width and height from there.
  */
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import MessageSign from './MessageSign';
-import { useNeutralColors, useWerttext } from './neutralSurface';
-import { accentColors, toneColors, type HeatingTone } from './tones';
+import { useAccentColors, useNeutralColors, useToneColors, useWerttext } from './neutralSurface';
+import type { HeatingTone } from './tones';
 import { textWidth, type KartenkopfSizes } from './partSizes';
 
 /** The form of the Kartenkopf. */
@@ -147,9 +147,9 @@ export function kartenkopfNeed(
  * @returns The chip.
  */
 function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes }): ReactElement {
-    const theme = useTheme();
     const quiet = chip.tone === 'neutral';
-    const colors = toneColors(theme, chip.tone);
+    // On an entry card a tinted chip is mixed over the card's surface, not against the paper.
+    const colors = useToneColors(chip.tone);
     const label = useNeutralColors().label;
 
     return (
@@ -198,8 +198,7 @@ function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes })
  * @returns The head.
  */
 export default function Kartenkopf({ name, secondLine, chips, form, symbol, sizes }: KartenkopfProps): ReactElement {
-    const theme = useTheme();
-    const accent = accentColors(theme);
+    const accent = useAccentColors();
     const quiet = useNeutralColors();
     // The name is a Werttext: stepped on a level of the Erhöhte Fläche, left to the frame on the card.
     const werttext = useWerttext();

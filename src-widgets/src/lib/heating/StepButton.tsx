@@ -11,7 +11,8 @@
  * wherever the set-point is large (ring, tile, detail bar); **sign** — a bare sign in the Bedienakzent
  * at an end of a Stepper-Leiste (`lib/heating/StepperBar`), no surface of its own at rest, under the
  * pointer the bar's hover as an area around the sign. A locked button of either form takes MUI's
- * disabled look: no surface, a grey symbol.
+ * disabled look: no surface, a grey symbol. A round key on a level of the Erhöhte Fläche (the detail
+ * bar) mixes its accent surface over that level, not against the paper (`useAccentColors`).
  */
 import Add from '@mui/icons-material/Add';
 import Remove from '@mui/icons-material/Remove';
@@ -19,7 +20,8 @@ import { IconButton, useTheme, type Theme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from './motion';
-import { accentColors, accentOnRaised, hoverOnSurface, neutralColors } from './tones';
+import { useAccentColors } from './neutralSurface';
+import { accentOnRaised, hoverOnSurface, neutralColors } from './tones';
 import { translate } from '../translate';
 
 /** Props of {@link StepButton}. */
@@ -82,7 +84,8 @@ export function StepButton({
 }: StepButtonProps): ReactElement {
     const reducedMotion = useReducedMotion();
     const theme = useTheme();
-    const accent = accentColors(theme);
+    // A round key on a level of the Erhöhte Fläche (the detail bar) lays its accent over that level.
+    const accent = useAccentColors();
     const iconSx = { fontSize: theme.typography.pxToRem(iconSize) };
     return (
         <IconButton

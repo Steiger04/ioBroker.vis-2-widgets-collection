@@ -19,7 +19,7 @@ import { decomposeColor, getContrastRatio } from '@mui/material/styles';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, accentOnRaised, neutralColors, werttextOn } from '../lib/heating/tones';
+import { accentColors, accentOnRaised, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -808,6 +808,26 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
             }
         }
         expect(card(full, 1)!.querySelector('[data-heating-stepper-surface]')).not.toBeNull();
+    });
+
+    it('mixes a tinted chip and the toned short line on a card over the card, not over the paper', async () => {
+        const data = statusEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
+        const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
+        const chip = card(container, 2)!.querySelector<HTMLElement>('[data-heating-chip]')!;
+        const line = card(container, 2)!.querySelector<HTMLElement>('[data-heating-hint]')!;
+        const heizt = toneColors(theme, 'heizt', 'first');
+        const hinweis = toneColors(theme, 'hinweis', 'first');
+
+        expect([chip.getAttribute('data-tone'), line.getAttribute('data-tone')]).toEqual(['heizt', 'hinweis']);
+        expect([css(getComputedStyle(chip).backgroundColor), css(getComputedStyle(chip).color)]).toEqual([
+            css(heizt.surface),
+            css(heizt.text),
+        ]);
+        expect([css(getComputedStyle(line).backgroundColor), css(getComputedStyle(line).color)]).toEqual([
+            css(hinweis.surface),
+            css(hinweis.text),
+        ]);
+        expect(css(heizt.surface)).not.toBe(css(toneColors(theme, 'heizt').surface));
     });
 
     it('draws the Kartenkopf symbol in the accent line', async () => {

@@ -17,6 +17,7 @@ import { ThemeProvider } from '@mui/material';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { createTestRoot } from '../testing/testRoots';
 import HintLine, { hintLineHeight, type HintLineProps, type HintLineSizes } from './HintLine';
+import { OnRaisedSurface } from './neutralSurface';
 import { neutralColors, toneColors } from './tones';
 
 const theme = resolveCollectionTheme(Theme('light'), undefined, {});
@@ -33,15 +34,18 @@ const css = (color: string | null | undefined): string => (color ?? '').replace(
  * @param props - The line's props; its sizes default to {@link SIZES}.
  * @returns The line's element.
  */
-function mount(props: Omit<HintLineProps, 'sizes'> & { sizes?: HintLineSizes }): HTMLElement {
+function mount(props: Omit<HintLineProps, 'sizes'> & { sizes?: HintLineSizes }, raised = false): HTMLElement {
     const container = document.createElement('div');
     document.body.appendChild(container);
+    const line = (
+        <HintLine
+            sizes={SIZES}
+            {...props}
+        />
+    );
     const element: ReactElement = (
         <ThemeProvider theme={theme}>
-            <HintLine
-                sizes={SIZES}
-                {...props}
-            />
+            {raised ? <OnRaisedSurface level="first">{line}</OnRaisedSurface> : line}
         </ThemeProvider>
     );
     act(() => {
@@ -72,6 +76,19 @@ describe('HintLine', () => {
         expect(css(getComputedStyle(line).backgroundColor)).toBe(css(colors.surface));
         expect(getComputedStyle(line).fontWeight).toBe('600');
     });
+
+    it.each(['störung', 'hinweis'] as const)(
+        'on an entry card (the Erhöhte Fläche) mixes a %s over the card, not over the paper',
+        message => {
+            const line = mount({ hint: { text: 'Batterie schwach', message } }, true);
+            const colors = toneColors(theme, message, 'first');
+
+            expect(css(getComputedStyle(line).color)).toBe(css(colors.text));
+            expect(css(getComputedStyle(line).backgroundColor)).toBe(css(colors.surface));
+            // A Hinweis is a tint: laid over the card it differs from the paper's; a filled Störung stays.
+            expect(css(colors.surface) === css(toneColors(theme, message).surface)).toBe(message === 'störung');
+        },
+    );
 
     it('stands centred across the width by default, at the start in its own width', () => {
         const centred = getComputedStyle(mount({ hint: { text: 'Heizt' } }));

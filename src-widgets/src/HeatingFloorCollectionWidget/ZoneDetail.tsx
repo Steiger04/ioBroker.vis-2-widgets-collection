@@ -16,8 +16,8 @@
  * Nachtrag 2026-11-29); ± stays operable, the open symbol (navigation, not the zone) stays as it is.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28, Nachtrag 2026-11-29 design review): the bar stands as the
- * Erhöhte Fläche of the first level, without a line; ± in the Bedienakzent without an edge
- * (`StepButton`), name and values as Werttext stepped against the level, labels and the open symbol
+ * Erhöhte Fläche of the first level, without a line, and names that level for its content
+ * (`OnRaisedSurface`); ± in the Bedienakzent without an edge, its surface mixed over the bar (`StepButton`), name and values as Werttext stepped against the level, labels and the open symbol
  * in the level's label (quiet, as the tile's open symbol), its hover laid over the bar's surface. No
  * Collection surface: its corners follow the rule of the pills.
  */
@@ -29,7 +29,7 @@ import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingForm
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { useReducedMotion } from '../lib/heating/motion';
 import { StepButton } from '../lib/heating/StepButton';
-import { useWerttext } from '../lib/heating/neutralSurface';
+import { OnRaisedSurface, useWerttext } from '../lib/heating/neutralSurface';
 import { hoverOnSurface, neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
@@ -125,86 +125,93 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                 borderRadius: `${design.detailRadius}px`,
             }}
         >
-            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto', ...fade }}>
-                <Typography
-                    component="span"
-                    data-heating-detail-name=""
-                    noWrap
-                    sx={{
-                        fontSize: design.detailName,
-                        lineHeight: `${design.detailNameLine}px`,
-                        fontWeight: 600,
-                        color: werttext,
-                    }}
-                >
-                    {zone.name}
-                </Typography>
-                {circuits ? (
+            <OnRaisedSurface level="first">
+                <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto', ...fade }}>
                     <Typography
                         component="span"
-                        data-heating-detail-circuits=""
+                        data-heating-detail-name=""
                         noWrap
                         sx={{
-                            fontSize: design.detailLabel,
-                            lineHeight: `${design.detailLabelLine}px`,
-                            color: level.label,
+                            fontSize: design.detailName,
+                            lineHeight: `${design.detailNameLine}px`,
+                            fontWeight: 600,
+                            color: werttext,
                         }}
                     >
-                        {circuits}
+                        {zone.name}
                     </Typography>
-                ) : null}
-            </Box>
-            {actual !== undefined
-                ? labelled(translate('heating_messwert_ist'), actual, 'data-heating-detail-actual')
-                : null}
-            {mean !== undefined
-                ? labelled(
-                      translate('heating_ventil_mittel'),
-                      mean === null ? NO_VALUE : formatReading(mean, 'percent', lang),
-                      'data-heating-detail-mean',
-                  )
-                : null}
-            <Box sx={{ display: 'flex', flex: 'none', alignItems: 'center', gap: design.stepGapUnits, ...fade }}>
-                {stepButton('down')}
-                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.detailLabelGapUnits }}>
-                    <Typography
-                        component="span"
-                        data-heating-setpoint-label=""
-                        sx={{ fontSize: design.detailLabel, color: level.label, whiteSpace: 'nowrap' }}
-                    >
-                        {translate('heating_soll')}
-                    </Typography>
-                    <Typography
-                        component="span"
-                        data-heating-setpoint=""
-                        sx={{ fontSize: design.setpointValue, fontWeight: 600, whiteSpace: 'nowrap', color: werttext }}
-                    >
-                        {setpoint.number === undefined
-                            ? NO_VALUE
-                            : formatReading(setpoint.number, 'temperature', lang, setpoint.unit)}
-                    </Typography>
+                    {circuits ? (
+                        <Typography
+                            component="span"
+                            data-heating-detail-circuits=""
+                            noWrap
+                            sx={{
+                                fontSize: design.detailLabel,
+                                lineHeight: `${design.detailLabelLine}px`,
+                                color: level.label,
+                            }}
+                        >
+                            {circuits}
+                        </Typography>
+                    ) : null}
                 </Box>
-                {stepButton('up')}
-            </Box>
-            <IconButton
-                data-heating-detail-open=""
-                aria-label={translate('heating_eintrag_oeffnen', zone.name)}
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                disableRipple={reducedMotion}
-                onClick={event => onOpen(event.currentTarget)}
-                sx={{
-                    flex: 'none',
-                    width: design.step,
-                    height: design.step,
-                    color: level.label,
-                    transition: reducedMotion ? 'none' : undefined,
-                    // Laid over the bar's surface: together they give the level's hover.
-                    '&:hover': { bgcolor: hoverOnSurface(level.surface, level.hover) },
-                }}
-            >
-                <OpenInFull sx={{ fontSize: theme.typography.pxToRem(design.stepIcon) }} />
-            </IconButton>
+                {actual !== undefined
+                    ? labelled(translate('heating_messwert_ist'), actual, 'data-heating-detail-actual')
+                    : null}
+                {mean !== undefined
+                    ? labelled(
+                          translate('heating_ventil_mittel'),
+                          mean === null ? NO_VALUE : formatReading(mean, 'percent', lang),
+                          'data-heating-detail-mean',
+                      )
+                    : null}
+                <Box sx={{ display: 'flex', flex: 'none', alignItems: 'center', gap: design.stepGapUnits, ...fade }}>
+                    {stepButton('down')}
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.detailLabelGapUnits }}>
+                        <Typography
+                            component="span"
+                            data-heating-setpoint-label=""
+                            sx={{ fontSize: design.detailLabel, color: level.label, whiteSpace: 'nowrap' }}
+                        >
+                            {translate('heating_soll')}
+                        </Typography>
+                        <Typography
+                            component="span"
+                            data-heating-setpoint=""
+                            sx={{
+                                fontSize: design.setpointValue,
+                                fontWeight: 600,
+                                whiteSpace: 'nowrap',
+                                color: werttext,
+                            }}
+                        >
+                            {setpoint.number === undefined
+                                ? NO_VALUE
+                                : formatReading(setpoint.number, 'temperature', lang, setpoint.unit)}
+                        </Typography>
+                    </Box>
+                    {stepButton('up')}
+                </Box>
+                <IconButton
+                    data-heating-detail-open=""
+                    aria-label={translate('heating_eintrag_oeffnen', zone.name)}
+                    aria-haspopup="dialog"
+                    aria-expanded={open}
+                    disableRipple={reducedMotion}
+                    onClick={event => onOpen(event.currentTarget)}
+                    sx={{
+                        flex: 'none',
+                        width: design.step,
+                        height: design.step,
+                        color: level.label,
+                        transition: reducedMotion ? 'none' : undefined,
+                        // Laid over the bar's surface: together they give the level's hover.
+                        '&:hover': { bgcolor: hoverOnSurface(level.surface, level.hover) },
+                    }}
+                >
+                    <OpenInFull sx={{ fontSize: theme.typography.pxToRem(design.stepIcon) }} />
+                </IconButton>
+            </OnRaisedSurface>
         </Box>
     );
 }
