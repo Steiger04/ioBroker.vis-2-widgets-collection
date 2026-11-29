@@ -332,8 +332,10 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
             actual,
             tile: {
                 main: font => dimmed(setpointAt(font)),
-                decrease: stepButton('down', sizes),
-                increase: stepButton('up', sizes),
+                // ± fades inside its raised layer (`Raised`), so it stays above the tile button; the
+                // plan gives the tile ± only while the set-point is writable (`thermostatTile`).
+                decrease: dimmed(stepButton('down', sizes)),
+                increase: dimmed(stepButton('up', sizes)),
             },
         };
     };

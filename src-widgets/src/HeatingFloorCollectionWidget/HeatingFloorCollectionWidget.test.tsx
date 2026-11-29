@@ -566,15 +566,28 @@ describe('HeatingFloorCollectionWidget: an unreachable zone fades and stays oper
         expect(faded(office.querySelector('[data-heating-zone-actual]'))).toBe(false);
     });
 
-    it('fades the detail bar’s name and values, keeps ± operable and the last set-point shown', async () => {
+    /** The opacity the element is drawn with inside `top`: its own times its ancestors' up to `top`. */
+    const effectiveOpacity = (element: Element, top: Element): number => {
+        let product = 1;
+        for (let at: Element | null = element; at && at !== top; at = at.parentElement) {
+            product *= Number(getComputedStyle(at).opacity || 1);
+        }
+        return product;
+    };
+
+    it('fades the detail bar’s name, values and ± (operable), not its open symbol; the last set-point stays shown', async () => {
         const container = await mount(unreachable(), values());
         const detail = container.querySelector('[data-heating-detail]')!;
 
         for (const part of ['name', 'actual', 'mean']) {
             expect(faded(detail.querySelector(`[data-heating-detail-${part}]`)?.parentElement ?? null)).toBe(true);
         }
-        expect(faded(detail.querySelector('[data-heating-setpoint]')!.parentElement)).toBe(true);
-        expect(faded(stepOf(container, 'up'))).toBe(false);
+        expect(effectiveOpacity(detail.querySelector('[data-heating-setpoint]')!, detail)).toBeCloseTo(0.4);
+        // ± fades with the zone (ADR-0124 Nachtrag 2026-11-29, family question); the open symbol is navigation.
+        for (const direction of ['down', 'up'] as const) {
+            expect(effectiveOpacity(stepOf(container, direction)!, detail)).toBeCloseTo(0.4);
+        }
+        expect(effectiveOpacity(detail.querySelector('[data-heating-detail-open]')!, detail)).toBe(1);
         expect(detailOf(container).setpoint).toBe('21.0 °C');
 
         await press(stepOf(container, 'up'));
@@ -587,7 +600,8 @@ describe('HeatingFloorCollectionWidget: an unreachable zone fades and stays oper
         await press(zoneButtons(container)[1]);
         const detail = container.querySelector('[data-heating-detail]')!;
 
-        expect(faded(detail.querySelector('[data-heating-setpoint]')!.parentElement)).toBe(false);
+        expect(effectiveOpacity(detail.querySelector('[data-heating-setpoint]')!, detail)).toBe(1);
+        expect(effectiveOpacity(stepOf(container, 'up')!, detail)).toBe(1);
         expect(faded(detail.querySelector('[data-heating-detail-name]')!.parentElement)).toBe(false);
     });
 

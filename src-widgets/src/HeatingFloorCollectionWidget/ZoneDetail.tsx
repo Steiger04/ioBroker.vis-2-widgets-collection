@@ -12,8 +12,8 @@
  * the detail bar opens); it writes nothing. Nothing else is written: never a valve.
  *
  * An unreachable zone draws its name, its circuits and its values — actual, valve mean, the last
- * set-point with their labels — in the family's Abblendung (`DIMMED_OPACITY`); ± and the open symbol
- * stay as they are and operable.
+ * set-point with their labels — and its ± in the family's Abblendung (`DIMMED_OPACITY`, ADR-0124
+ * Nachtrag 2026-11-29); ± stays operable, the open symbol (navigation, not the zone) stays as it is.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): ± in the Bedienakzent, name and values as Werttext,
  * labels, the bar's border and the open symbol in the Neutralstufe (quiet, as the tile's open
@@ -72,7 +72,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
     const write = useSetpointWrite(reading);
     const actual = readingText(reading.meaning('ist'), 'temperature', lang);
     const mean = reading.valveMean;
-    // An unreachable zone fades its name and values (the Abblendung), not its controls.
+    // An unreachable zone fades its name, values and ± (the Abblendung), not its open symbol.
     const fade = dimmedSx(zone.status.unreachable, reducedMotion);
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
@@ -154,9 +154,9 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                       'data-heating-detail-mean',
                   )
                 : null}
-            <Box sx={{ display: 'flex', flex: 'none', alignItems: 'center', gap: design.stepGapUnits }}>
+            <Box sx={{ display: 'flex', flex: 'none', alignItems: 'center', gap: design.stepGapUnits, ...fade }}>
                 {stepButton('down')}
-                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.detailLabelGapUnits, ...fade }}>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.detailLabelGapUnits }}>
                     <Typography
                         component="span"
                         data-heating-setpoint-label=""

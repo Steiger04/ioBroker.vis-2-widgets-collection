@@ -1161,6 +1161,34 @@ describe('HeatingThermostatCollectionWidget: ± and the scale', () => {
         expect(writes()).toEqual([[neutral('soll'), 20.5]]);
         expect(tile.querySelector('[data-heating-tile] button[aria-expanded="true"]')).toBeNull();
     });
+
+    it('draws the tile’s ± at the Abblendung, above the tile button and operable', async () => {
+        // ± fades with the zone in every type (ADR-0124 Nachtrag 2026-11-29, family question).
+        const opacityIn = (element: Element, top: Element): number => {
+            let product = 1;
+            for (let at: Element | null = element; at && at !== top; at = at.parentElement) {
+                product *= Number(getComputedStyle(at).opacity || 1);
+            }
+            return product;
+        };
+        const reachable = await mount(statusData(), reporting({ soll: 21 }), { width: 214, height: 84 });
+        const reachableTile = reachable.querySelector('[data-heating-tile]')!;
+        expect(opacityIn(stepButton(reachable, 'up')!, reachableTile)).toBe(1);
+
+        const container = await mount(statusData(), reporting({ soll: 21, erreichbarkeit: false }), {
+            width: 214,
+            height: 84,
+        });
+        const tile = container.querySelector('[data-heating-tile]')!;
+        for (const direction of ['down', 'up'] as const) {
+            expect(opacityIn(stepButton(container, direction)!, tile)).toBeCloseTo(0.4);
+        }
+
+        await press(stepButton(container, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[neutral('soll'), 21.5]]);
+        expect(tile.querySelector('[data-heating-tile] > button')?.getAttribute('aria-expanded')).toBe('false');
+    });
 });
 
 describe('HeatingThermostatCollectionWidget: Voll draws at its Maßstab (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“)', () => {
