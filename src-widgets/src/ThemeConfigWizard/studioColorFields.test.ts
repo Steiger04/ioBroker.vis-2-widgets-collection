@@ -223,15 +223,21 @@ describe('field texts', () => {
         expect(hints.every(key => key.startsWith('theme_studio_hint_'))).toBe(true);
     });
 
+    /** The English hint of the field at `path`. */
+    const hintOf = (path: string): string =>
+        (en as Record<string, string>)[STUDIO_COLOR_FIELDS.find(entry => entry.path === path)!.hintKey];
+
     // ADR-0124 no. 7: whoever changes a status colour learns that the heating widgets take it.
     it.each([
         { path: 'palette.error.main', meaning: 'faults and notices' },
-        { path: 'palette.warning.main', meaning: 'heating (warmth), not a warning' },
         { path: 'palette.info.main', meaning: 'cool, e.g. window open' },
     ])('names what $path means in the heating widgets', ({ path, meaning }) => {
-        const hint = (en as Record<string, string>)[STUDIO_COLOR_FIELDS.find(entry => entry.path === path)!.hintKey];
+        expect(hintOf(path)).toContain(`In the heating widgets: ${meaning}.`);
+    });
 
-        expect(hint).toContain(`In the heating widgets: ${meaning}.`);
+    // ADR-0124 Nachtrag 2026-11-29 („the warm tone leaves the family“): the heating widgets read no warning colour.
+    it('names no heating meaning for the warning colour', () => {
+        expect(hintOf('palette.warning.main')).not.toMatch(/heating/i);
     });
 
     it.each([

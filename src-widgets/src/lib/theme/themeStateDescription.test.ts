@@ -140,17 +140,19 @@ describe('theme state description (AI channel for MCP clients)', () => {
         expect(description).toContain('A single invalid value is ignored');
     });
 
-    // ADR-0124 no. 7: a client that changes a status colour learns that the heating widgets take it.
-    it('says in one sentence which studio colours the heating widgets take, and that warning means warmth there', () => {
+    // ADR-0124 no. 7: a client that changes a status colour learns that the heating widgets take it;
+    // since the Nachtrag 2026-11-29 („the warm tone leaves the family“) warning is none of them.
+    it('says in one sentence which studio colours the heating widgets take, and that warning colours none of them', () => {
         const sentences = description.split('. ').filter(part => part.includes('heating widgets'));
         const studioPaths = STUDIO_COLOR_FIELDS.map(field => field.path);
 
         expect(sentences).toHaveLength(1);
-        for (const slot of ['palette.error', 'palette.warning', 'palette.info']) {
+        for (const slot of ['palette.error', 'palette.info']) {
             expect(studioPaths).toContain(`${slot}.main`);
             expect(sentences[0], slot).toContain(slot);
         }
-        expect(sentences[0]).toContain('not a warning');
+        expect(sentences[0]).toContain('palette.warning does not colour them');
+        expect(sentences[0]).not.toContain('warmth');
     });
 });
 
