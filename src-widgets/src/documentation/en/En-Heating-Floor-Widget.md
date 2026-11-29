@@ -56,14 +56,14 @@ The widget values apply to all heating zones and also in their entry dialog, as 
 
 - **Name:** the widget's name, without one the type name "Floor heating".
 - **Second line** (only in Full, with the type's symbol): the widget's sub-line and "12 heating circuits · 8 assigned". A circuit is assigned when it has an existing heating zone.
-- **Chip "k of b circuits open":** k counts the assigned circuits that reported an opening above 0, b the assigned circuits. It takes the colouring heating for k > 0, else it is neutral without a capsule. As long as no assigned circuit has reported a value, it is left out.
+- **Chip "k of b circuits open":** k counts the assigned circuits that reported an opening above 0, b the assigned circuits. It is a count, not a state: neutral without a capsule, also for k > 0. As long as no assigned circuit has reported a value, it is left out.
 - **Message chip** "n messages" as in the room overview, as soon as a heating zone has a message.
 
 ### Circuits
 
 The bars stand in circuit number order, above each its value in %, below it "Circuit N" or its label.
 
-- **Assigned and reported:** The bar fills from below by the opening, an open circuit in the colouring heating, a closed one stays empty with "0 %".
+- **Assigned and reported:** The bar fills from below by the opening, an open circuit in the widget's text colour like the value above it, a closed one stays empty with "0 %".
 - **Not reported yet:** "–" above an empty bar, never 0 %.
 - **Not assigned:** dashed with "–", even if the data point reports a value.
 - **Without a valve data point:** "–".
@@ -98,7 +98,7 @@ The widget chooses its arrangement by the measured content area, i.e. after fram
 | Mini   | Tile        | below that                                                               | "k of b", footer "heating circuits open", warning triangle with a message               |
 
 - **Full:** Each bar is as wide as the longest default label ("Circuit 12") in the language of vis-2 needs; a label of your own ends with an ellipsis. The bars fill the height the other parts leave. The widget draws at the largest scale its area allows.
-- **Zone row:** name (with the warning triangle with a message), a horizontal bar of the valve mean in the colouring heating and the mean in %, "–" without a report or without a valve. No ±; a tap or Enter or Space opens the entry dialog. If all rows fit, they grow with the scale, else they scroll at the least scale.
+- **Zone row:** name (with the warning triangle with a message), a horizontal bar of the valve mean in the widget's text colour and the mean in %, "–" without a report or without a valve. No ±; a tap or Enter or Space opens the entry dialog. If all rows fit, they grow with the scale, else they scroll at the least scale.
 - **Tile:** "k of b" open circuits, without a reported circuit "– of b"; the footer appears where it keeps 11 px. The whole tile is a button and opens the Mini dialog.
 - **Examples** (content area after frame and standard content inset): Twelve circuits and four heating zones show Full from about 715 × 307 px with the German label "Kreis 12", with "Circuit 12" (English) from about 873 px width; eight heating zones need a second row of zone buttons and about 47 px more height. Simple holds from about 170 × 61 px; each chip in the card head widens this threshold by its text length. The start size gives 952 × 436 px and so Full, also with the longest label "Circuito 12" (Spanish, Italian, Portuguese, from about 952 px).
 
@@ -119,10 +119,10 @@ In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with t
 The floor heating has no color fields of its own; it follows the color rule of the heating widgets, see the color table under [Colors](En-Heating-Thermostat-Widget.md#colors) of the room thermostat. In its own parts this means:
 
 - **Control accent** (primary color): the ±, the selected zone button and the symbol in the card head.
-- **Widget text colour:** names, actual, set point and the % values.
+- **Widget text colour:** names, actual, set point, the % values and the fill of the bars — a valve's opening is a measured value, not a colouring. On the track it is lightened or darkened where needed until it stands off by at least 3:1.
 - **Neutral shade:** captions, the dashed unassigned circuit, the open symbol of the detail bar and of the tile.
 - **Raised surface** (see [Colors](En-Heating-Thermostat-Widget.md#colors) of the room thermostat): the zone buttons, the detail bar, the circuit bars' track and the bars of the zone rows stand off by a tone, not by a border. Only a resting zone button adds a hairline; the selected one keeps its border and tint in the control accent, mixed over its surface, as do the round ± of the detail bar.
-- **Colouring heating** (warning color): only the fill of an open circuit, the bar of the zone row and the chip "k of b circuits open" for k > 0; messages in the error color with the warning triangle.
+- **No colouring heating:** fills, zone row bars and the chip "k of b circuits open" carry no state colour, the warning color does not occur; messages in the error color with the warning triangle.
 - **No dots.** Zone buttons and detail bar are no collection surfaces; their corners follow the rule of the room thermostat's pills.
 
 ## Frame and Hidden Fields

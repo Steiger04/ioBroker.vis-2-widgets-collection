@@ -247,13 +247,13 @@ In der Stufe Mini ist die ganze Kachel ein Knopf: Tippen, Enter oder Leertaste �
 
 Die Heizungs-Widgets haben keine eigenen Farbfelder und keinen eigenen Theme-Schlüssel. Jede Färbung kommt aus der Palette des Themes, also aus dem Theme-Studio, sonst aus dem vis-2-Theme:
 
-| Färbung | Theme-Farbe                                           | Wo                                                                                           |
-| ------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Störung | Fehlerfarbe `palette.error`, gefüllt, mit Warndreieck | Chip „Nicht erreichbar“, Hinweiszeile „Kein Funkkontakt …“, Statuszeichen der Kachel         |
-| Hinweis | Fehlerfarbe `palette.error`, getönt, mit Warndreieck  | Hinweiszeile „Batterie schwach …“, Batteriewert der Messwertleiste, Statuszeichen der Kachel |
-| heizt   | Warnfarbe `palette.warning`                           | Chip „Heizt“ und „Boost“                                                                     |
-| kühl    | Infofarbe `palette.info`                              | Chip „Fenster offen“, Fensterwert der Messwertleiste                                         |
-| neutral | Neutralstufe (siehe unten), ohne Kapsel               | übrige Chips, ruhige Hinweiszeile                                                            |
+| Färbung | Theme-Farbe                                                      | Wo                                                                                           |
+| ------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Störung | Fehlerfarbe `palette.error`, gefüllt, mit Warndreieck            | Chip „Nicht erreichbar“, Hinweiszeile „Kein Funkkontakt …“, Statuszeichen der Kachel         |
+| Hinweis | Fehlerfarbe `palette.error`, getönt, mit Warndreieck             | Hinweiszeile „Batterie schwach …“, Batteriewert der Messwertleiste, Statuszeichen der Kachel |
+| heizt   | gedämpfte Textfarbe `palette.text.secondary`, getönt, mit Kapsel | Chip „Heizt“ und „Boost“                                                                     |
+| kühl    | Infofarbe `palette.info`                                         | Chip „Fenster offen“, Fensterwert der Messwertleiste                                         |
+| neutral | Neutralstufe (siehe unten), ohne Kapsel                          | übrige Chips, ruhige Hinweiszeile                                                            |
 
 Was du einstellst oder wählst, trägt keine dieser Färbungen, sondern den **Bedienakzent** aus der Primärfarbe `palette.primary`: Ring (Bogen, Griff und Spur), die gewählte Pill und das Betriebsart-Segment, die ± und das Symbol im Kartenkopf (ohne eigene Fläche, in der Linienfarbe des Akzents). Er zeigt eine Einstellung, keinen Zustand, und bleibt deshalb in jedem Zustand gleich, auch bei offenem Fenster. Seine Stufen entstehen wie bei den Färbungen: die Primärfarbe selbst für Bogen und Griff (mindestens 3:1 zur Karte), getönt für Flächen, Zeichen und Schrift darauf mit mindestens 4,5:1. So passt das Widget im Standard-Theme wie in jeder Vorlage des Theme-Studios zu deinen übrigen Widgets.
 
@@ -263,10 +263,10 @@ Die ruhigen Teile — Linien, die Skala, Beschriftungen, die nicht gewählten Pi
 
 Innere Teile der Familie — die Karten der [Raumübersicht](De-Heating-Room-Overview-Widget.md#farben), Zonen-Knöpfe, Detailleiste und Balkenspuren der [Fußbodenheizung](De-Heating-Floor-Widget.md#farben) — heben sich als **Erhöhte Fläche** ab: ein durchscheinender Ton derselben Neutralstufe, im dunklen Theme heller, im hellen dunkler als die Karte darunter, mindestens 1,3:1 zu ihr. Eine Fläche auf einer solchen Fläche (die Soll-Leiste einer Karte) hebt sich noch einmal um 1,3:1 ab; beim Überfahren wird eine Fläche eine Stufe kräftiger. Karte und ruhender Zonen-Knopf tragen dazu eine **Haarlinie**, eine feine Kante mit 1,5:1, deutlich ruhiger als die Linie. Beschriftungen, Werte und der Bedienakzent halten auf jeder Fläche ihre Kontraste; Färbungen und Akzentflächen darauf werden über diese Fläche gemischt, nicht über die Karte. Der Raumthermostat selbst zeigt keine erhöhte Fläche.
 
-Die Heizungs-Widgets nehmen `palette.error` für Störungen und Hinweise, `palette.warning` für Heizen (Wärme, keine Warnung) und `palette.info` für kühl, etwa ein offenes Fenster. Die Schrift auf diesen Färbungen erreicht in Hell und Dunkel mindestens 4,5:1: Gefüllt nimmt sie Schwarz oder Weiß, getönt wird die Farbe aufgehellt bzw. abgedunkelt, bis der Kontrast reicht.
+Die Heizungs-Widgets nehmen `palette.error` für Störungen und Hinweise und `palette.info` für kühl, etwa ein offenes Fenster. „Heizt“ und „Boost“ haben keinen eigenen Farbton: eine getönte Kapsel in der gedämpften Textfarbe, vom neutralen Chip ohne Kapsel durch ihre Form getrennt; wie stark eine Zone heizt, zeigt ihr Ventilwert. Die Warnfarbe `palette.warning` färbt die Heizungs-Widgets nicht. Die Schrift auf diesen Färbungen erreicht in Hell und Dunkel mindestens 4,5:1: Gefüllt nimmt sie Schwarz oder Weiß, getönt wird die Farbe aufgehellt bzw. abgedunkelt, bis der Kontrast reicht.
 
 - **Beispiel Rosa-Stich:** Der Entwurf zeigt Störungen in einem Rot mit Rosa-Stich. Das ist eine Theme-Wahl: Setze im [Theme-Studio](De-Theme-Studio.md#sektion-status--text) die Fehlerfarbe auf `#FF6B7F` (dunkles Theme) bzw. `#D12C4D` (helles Theme). Ohne eigene Wahl gilt die Fehlerfarbe des vis-2-Themes.
-- **Geteilte Farben:** Fehler-, Warn- und Infofarbe gelten für alle Collection-Widgets. Eine neue Fehlerfarbe ändert auch die Reihenfarbe 6 im ECharts-Widget und die Fehleranzeigen der übrigen Widgets.
+- **Geteilte Farben:** Fehler- und Infofarbe gelten für alle Collection-Widgets. Eine neue Fehlerfarbe ändert auch die Reihenfarbe 6 im ECharts-Widget und die Fehleranzeigen der übrigen Widgets.
 - **Theme-Studio öffnen:** Den Knopf **Theme-Studio** gibt es nur in der Palettengruppe „Widget-Sammlung“, nicht in „Widget-Sammlung · Heizung“. Das Theme gilt für beide Gruppen.
 
 ## Rahmen und ausgeblendete Felder

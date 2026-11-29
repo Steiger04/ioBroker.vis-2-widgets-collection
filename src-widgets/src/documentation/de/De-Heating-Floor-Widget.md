@@ -56,14 +56,14 @@ Die Widget-Werte gelten für alle Heizzonen und auch in deren Eintrags-Dialog, w
 
 - **Name:** die Bezeichnung des Widgets, ohne sie der Typname „Fußbodenheizung“.
 - **Zweite Zeile** (nur in Voll, mit dem Symbol des Typs): die Unterzeile des Widgets und „12 Heizkreise · 8 belegt“. Belegt ist ein Kreis mit einer vorhandenen Heizzone.
-- **Chip „k von b Kreisen offen“:** k zählt die belegten Kreise, die eine Öffnung über 0 gemeldet haben, b die belegten Kreise. Er trägt die Färbung heizt bei k > 0, sonst ist er neutral ohne Kapsel. Solange kein belegter Kreis einen Wert gemeldet hat, entfällt er.
+- **Chip „k von b Kreisen offen“:** k zählt die belegten Kreise, die eine Öffnung über 0 gemeldet haben, b die belegten Kreise. Er ist eine Zahl, kein Zustand: neutral ohne Kapsel, auch bei k > 0. Solange kein belegter Kreis einen Wert gemeldet hat, entfällt er.
 - **Meldungs-Chip** „n Meldungen“ wie in der Raumübersicht, sobald eine Heizzone eine Meldung hat.
 
 ### Kreise
 
 Die Balken stehen in Kreisnummer-Reihenfolge, über jedem der Wert in %, darunter „Kreis N“ oder seine Bezeichnung.
 
-- **Belegt und gemeldet:** Der Balken füllt sich von unten nach der Öffnung, ein offener Kreis in der Färbung heizt, ein geschlossener bleibt leer mit „0 %“.
+- **Belegt und gemeldet:** Der Balken füllt sich von unten nach der Öffnung, ein offener Kreis in der Textfarbe des Widgets wie der Wert darüber, ein geschlossener bleibt leer mit „0 %“.
 - **Noch nicht gemeldet:** „–“ über einem leeren Balken, nie 0 %.
 - **Nicht belegt:** gestrichelt mit „–“, auch wenn der Datenpunkt einen Wert meldet.
 - **Ohne Ventil-Datenpunkt:** „–“.
@@ -98,7 +98,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 | Mini    | Kachel      | darunter                                                                                | „k von b“, Fußzeile „Heizkreise offen“, Warndreieck bei einer Meldung                         |
 
 - **Voll:** Jeder Balken ist so breit, wie die längste Standard-Beschriftung („Kreis 12“) in der Sprache von vis-2 braucht; eine eigene Bezeichnung endet mit Auslassung. Die Balken füllen die Höhe, die die übrigen Teile lassen. Das Widget zeichnet beim größten Maßstab, den seine Fläche erlaubt.
-- **Zonenzeile:** Name (mit Warndreieck bei einer Meldung), ein waagerechter Balken des Ventil-Mittels in der Färbung heizt und das Mittel in %, „–“ ohne Meldung oder ohne Ventil. Keine ±; ein Tipp oder Enter bzw. Leertaste öffnet den Eintrags-Dialog. Passen alle Zeilen, wachsen sie mit dem Maßstab, sonst scrollen sie beim kleinsten Maßstab.
+- **Zonenzeile:** Name (mit Warndreieck bei einer Meldung), ein waagerechter Balken des Ventil-Mittels in der Textfarbe des Widgets und das Mittel in %, „–“ ohne Meldung oder ohne Ventil. Keine ±; ein Tipp oder Enter bzw. Leertaste öffnet den Eintrags-Dialog. Passen alle Zeilen, wachsen sie mit dem Maßstab, sonst scrollen sie beim kleinsten Maßstab.
 - **Kachel:** „k von b“ offene Kreise, ohne gemeldeten Kreis „– von b“; die Fußzeile erscheint, wo sie 11 px behält. Die ganze Kachel ist ein Knopf und öffnet den Mini-Dialog.
 - **Beispiele** (Inhaltsfläche nach Rahmen und Standard-Inhaltsabstand): Zwölf Kreise und vier Heizzonen zeigen Voll ab etwa 715 × 307 px mit der Beschriftung „Kreis 12“, mit „Circuit 12“ (Englisch) ab etwa 873 px Breite; acht Heizzonen brauchen eine zweite Reihe Zonen-Knöpfe und etwa 47 px mehr Höhe. Einfach gilt ab etwa 170 × 61 px; jeder Chip im Kartenkopf verbreitert diese Schwelle um seine Textlänge. Die Startgröße ergibt 952 × 436 px und damit Voll, auch mit der längsten Beschriftung „Circuito 12“ (Spanisch, Italienisch, Portugiesisch, ab etwa 952 px).
 
@@ -119,10 +119,10 @@ In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-D
 Die Fußbodenheizung hat keine eigenen Farbfelder; sie folgt der Farbregel der Heizungs-Widgets, siehe die Farbtabelle unter [Farben](De-Heating-Thermostat-Widget.md#farben) beim Raumthermostat. In ihren eigenen Teilen heißt das:
 
 - **Bedienakzent** (Primärfarbe): die ±, der gewählte Zonen-Knopf und das Symbol im Kartenkopf.
-- **Textfarbe des Widgets:** Namen, Ist, Soll und die %-Werte.
+- **Textfarbe des Widgets:** Namen, Ist, Soll, die %-Werte und die Füllung der Balken — die Öffnung eines Ventils ist ein Messwert, keine Färbung. Auf der Spur wird sie bei Bedarf aufgehellt bzw. abgedunkelt, bis sie sich mit mindestens 3:1 abhebt.
 - **Neutralstufe:** Beschriftungen, der gestrichelte nicht belegte Kreis, das Öffnen-Symbol der Detailleiste und der Kachel.
 - **Erhöhte Fläche** (siehe [Farben](De-Heating-Thermostat-Widget.md#farben) beim Raumthermostat): die Zonen-Knöpfe, die Detailleiste, die Spur der Kreisbalken und die Balken der Zonenzeilen heben sich durch einen Farbton ab, nicht durch einen Rand. Nur der ruhende Zonen-Knopf trägt dazu eine Haarlinie; der gewählte behält Rand und Tönung im Bedienakzent, über seiner Fläche gemischt, ebenso die runden ± der Detailleiste.
-- **Färbung heizt** (Warnfarbe): nur die Füllung eines geöffneten Kreises, der Balken der Zonenzeile und der Chip „k von b Kreisen offen“ bei k > 0; Meldungen in der Fehlerfarbe mit Warndreieck.
+- **Keine Färbung heizt:** Füllungen, Zonenzeilen-Balken und der Chip „k von b Kreisen offen“ tragen keine Zustandsfarbe, die Warnfarbe kommt nicht vor; Meldungen in der Fehlerfarbe mit Warndreieck.
 - **Keine Punkte.** Zonen-Knöpfe und Detailleiste sind keine Collection-Flächen; ihre Ecken folgen der Regel der Pills des Raumthermostats.
 
 ## Rahmen und ausgeblendete Felder

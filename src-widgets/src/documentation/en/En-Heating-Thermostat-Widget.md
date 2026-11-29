@@ -247,13 +247,13 @@ In the stage Mini the whole tile is a button: a tap, Enter or Space opens the Mi
 
 The heating widgets have no color fields and no theme key of their own. Every colouring comes from the theme's palette, i.e. from the Theme Studio, otherwise from the vis-2 theme:
 
-| Colouring | Theme color                                                | Where                                                                                 |
-| --------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Fault     | Error color `palette.error`, filled, with warning triangle | Chip "Not reachable", hint line "No radio connection …", status sign of the tile      |
-| Notice    | Error color `palette.error`, tinted, with warning triangle | Hint line "Battery low …", battery value of the readings bar, status sign of the tile |
-| Heating   | Warning color `palette.warning`                            | Chips "Heating" and "Boost"                                                           |
-| Cool      | Info color `palette.info`                                  | Chip "Window open", window value of the readings bar                                  |
-| Neutral   | Neutral shade (see below), without a capsule               | Other chips, quiet hint line                                                          |
+| Colouring | Theme color                                                       | Where                                                                                 |
+| --------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Fault     | Error color `palette.error`, filled, with warning triangle        | Chip "Not reachable", hint line "No radio connection …", status sign of the tile      |
+| Notice    | Error color `palette.error`, tinted, with warning triangle        | Hint line "Battery low …", battery value of the readings bar, status sign of the tile |
+| Heating   | Muted text color `palette.text.secondary`, tinted, with a capsule | Chips "Heating" and "Boost"                                                           |
+| Cool      | Info color `palette.info`                                         | Chip "Window open", window value of the readings bar                                  |
+| Neutral   | Neutral shade (see below), without a capsule                      | Other chips, quiet hint line                                                          |
 
 What you set or choose takes none of these colourings but the **control accent** from the primary color `palette.primary`: the ring (arc, handle and track), the chosen pill and the operating-mode segment, the ± and the symbol in the card head (without a surface of its own, in the accent's line colour). It shows a setting, not a state, so it stays the same in every state, also with a window open. Its shades are built like the colourings': the primary color itself for arc and handle (at least 3:1 on the card), tinted for surfaces, signs and text on them at least 4.5:1. So the widget matches your other widgets in the default theme as in every Theme Studio preset.
 
@@ -263,10 +263,10 @@ The quiet parts — lines, the scale, captions, the pills not chosen, the neutra
 
 Inner parts of the family — the cards of the [room overview](En-Heating-Room-Overview-Widget.md#colors), the zone buttons, detail bar and bar tracks of the [floor heating](En-Heating-Floor-Widget.md#colors) — stand off as a **raised surface**: a translucent tone of the same neutral shade, lighter than the card beneath in a dark theme, darker in a light one, at least 1.3:1 to it. A surface on such a surface (a card's set point bar) stands off once more by 1.3:1; under the pointer a surface turns one step stronger. Card and resting zone button add a **hairline**, a fine edge at 1.5:1, clearly quieter than the line. Captions, values and the control accent keep their contrasts on every surface; colourings and accent surfaces on it are mixed over that surface, not over the card. The room thermostat itself shows no raised surface.
 
-The heating widgets take `palette.error` for faults and notices, `palette.warning` for heating (warmth, not a warning) and `palette.info` for cool, such as an open window. The text on these colourings reaches at least 4.5:1 in light and dark: filled it takes black or white, tinted the color is lightened or darkened until the contrast suffices.
+The heating widgets take `palette.error` for faults and notices and `palette.info` for cool, such as an open window. "Heating" and "Boost" have no hue of their own: a tinted capsule in the muted text color, set apart from the neutral chip without a capsule by its shape; how strongly a zone heats shows in its valve value. The warning color `palette.warning` does not colour the heating widgets. The text on these colourings reaches at least 4.5:1 in light and dark: filled it takes black or white, tinted the color is lightened or darkened until the contrast suffices.
 
 - **Example pink cast:** The design shows faults in a red with a pink cast. That is a theme choice: in the [Theme Studio](En-Theme-Studio.md#status--text-section) set the error color to `#FF6B7F` (dark theme) or `#D12C4D` (light theme). Without a choice of your own the error color of the vis-2 theme applies.
-- **Shared colors:** Error, warning and info color apply to all collection widgets. A new error color also changes series color 6 in the ECharts widget and the error indicators of the other widgets.
+- **Shared colors:** Error and info color apply to all collection widgets. A new error color also changes series color 6 in the ECharts widget and the error indicators of the other widgets.
 - **Opening the Theme Studio:** The **Theme Studio** button exists only in the palette group "Widget collection", not in "Widget collection · Heating". The theme applies to both groups.
 
 ## Frame and Hidden Fields

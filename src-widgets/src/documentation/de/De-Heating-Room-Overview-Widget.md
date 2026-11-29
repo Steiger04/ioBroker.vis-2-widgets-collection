@@ -140,7 +140,7 @@ Die Raumübersicht hat keine eigenen Farbfelder; sie folgt der Farbregel der Hei
 - **Textfarbe des Widgets:** Namen, Ist, Soll und Luftfeuchte.
 - **Neutralstufe:** Beschriftungen wie „Sollwert“, die ruhige Kurzzeile und neutrale Chips ohne Kapsel.
 - **Erhöhte Fläche** (siehe [Farben](De-Heating-Thermostat-Widget.md#farben) beim Raumthermostat): Jede Karte, voll wie kompakt, hebt sich durch einen Farbton mit einer feinen Haarlinie ab, nicht durch einen kräftigen Rand; die Soll-Leiste liegt als zweite, noch etwas stärker abgehobene Fläche darauf. Chips und Kurzzeile auf einer Karte werden über deren Fläche gemischt und lesen sich nie dunkler als sie.
-- **Färbungen nur für Zustände:** „Heizt“ und „Boost“ in der Warnfarbe, „Fenster offen“ in der Infofarbe, Störung und Hinweis in der Fehlerfarbe (Meldungs-Chip, Kurzzeile, Warndreieck).
+- **Färbungen nur für Zustände:** „Heizt“ und „Boost“ als neutrale Kapsel ohne eigenen Farbton, „Fenster offen“ in der Infofarbe, Störung und Hinweis in der Fehlerfarbe (Meldungs-Chip, Kurzzeile, Warndreieck).
 - **Keine Punkte** und kein Zustand am Kartenrand, auch nicht bei offenem Fenster. Die Karten sind keine Collection-Flächen; ihre Ecken folgen der Regel der Pills des Raumthermostats.
 
 ## Rahmen und ausgeblendete Felder
