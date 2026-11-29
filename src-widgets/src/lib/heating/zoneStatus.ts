@@ -15,15 +15,18 @@
  * (`neutral`) · Boost with its remaining time where known (`heizt`) · Urlaub (`neutral`) · with a
  * reported valve „Heizt“ above 0 (`heizt`), else „Hält“ · the operating mode (`neutral`). A bound
  * valve that has not reported counts as none; there is no „Heizt“ from set-point above actual. A
- * Hinweis (battery low) leaves the chip alone. A Boost chip that counts down names the text a plan
+ * Hinweis (battery low) leaves the chip alone, and so does a valve's Ventilzustand: its opening
+ * stays reported, „Heizt“ follows from it alone. A Boost chip that counts down names the text a plan
  * counts instead (`planText`, its longest form), so an arrangement does not change with the seconds.
  *
  * Hint line, by precedence: the first Meldung of the Meldungs-Regel (`lib/heating/deviceMessages`
- * — Störung „Keine Funkverbindung seit …“ with the reachability's `lc`, then Hinweis battery low;
+ * — Störung „Keine Funkverbindung seit …“ with the reachability's `lc`, then Störung „Ventil
+ * gestört“ / „Ventil-Adaption läuft“ from a valve's Ventilzustand (ADR-0119 Nachtrag 2026-11-29, only
+ * where it is bound), then Hinweis battery low;
  * level, texts and their precedence stand once in its cause table) · window open with the reported
  * set-point · Aus · Boost · Urlaub until its end · the operating mode's text. Only Störung and Hinweis tone it (ADR-0124 Nr. 2); the tile's
  * Meldung is the hint line's. Chip and hint line keep their own precedence lists, as the spec states
- * them: they share most steps but not all (no battery in the chip, no valve in the hint line).
+ * them: they share most steps but not all (no battery in the chip, no valve level in the hint line).
  *
  * Short line (Kurzzeile) of a list entry (ADR-0123 Nachtrag 2026-11-28): the hint line in short
  * form, by the same precedence and with the same Meldung — the battery's text shortened — whose quiet

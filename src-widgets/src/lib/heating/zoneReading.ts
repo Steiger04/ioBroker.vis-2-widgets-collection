@@ -29,7 +29,9 @@
  * - **Valves:** without an entry number every bound valve counts (single-room types); with entry
  *   `n` only the valves of zone `n` by the Kreiszuordnung (`circuitAssignmentOf`) — a valve without
  *   a zone belongs to no entry. The reading only averages their values. Each valve on its own reads
- *   through {@link readValves} — a floor distributor's circuits, in circuit order.
+ *   through {@link readValves} — a floor distributor's circuits, in circuit order — with its
+ *   Ventilzustand `ventilZustand{m}` through the same one-field reading as a Bedeutung (ADR-0119
+ *   Nachtrag 2026-11-29); the mean leaves the state alone.
  */
 import isOidReadOnly from '../helper/isOidReadOnly';
 import { translate } from '../translate';

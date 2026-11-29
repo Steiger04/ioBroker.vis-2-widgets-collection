@@ -13,7 +13,7 @@
  *
  * Beside them it lists the device's bound valves as the Heizzonen-Lesung reads them — every bound
  * valve of a single device, only the valves of zone `n` for entry `n` — each on its own instead of
- * their mean. What the readings mean as Meldungen is the Meldungs-Regel's call
+ * their mean, with its Ventilzustand. What the readings mean as Meldungen is the Meldungs-Regel's call
  * (`lib/heating/deviceMessages`).
  */
 import { readBoundValves, readMeaning, type MeaningReading, type StateValues, type ValveReading } from './zoneReading';
