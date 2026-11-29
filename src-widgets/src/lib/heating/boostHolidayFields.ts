@@ -9,12 +9,14 @@
  *   Raumthermostat's with its main Bedeutung `soll`, plus `boostDauer`, `urlaubBeginn`,
  *   `urlaubTemperatur`) from the binding building block (`lib/heating/bindingFields`), unnumbered —
  *   one Heizzone — and the valve list as in the Raumthermostat (`lib/heating/valveListFields`).
+ * - After the Urlaubstemperatur the InfoBox that the Urlaub only shows (`lib/heating/holidayNoticeField`).
  * - The widget values are the family's `komfort`, `absenk` (the holiday temperature starts at it),
  *   `ansicht` and `inhaltsabstand` (`lib/heating/heatingValueFields`).
  */
 import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
-import { BOOST_HOLIDAY } from './meaningCatalog';
+import { holidayNoticeField } from './holidayNoticeField';
+import { BOOST_HOLIDAY, meaningKeys } from './meaningCatalog';
 import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -23,10 +25,14 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 /**
  * The binding fields of the Boost und Urlaub.
  *
- * @returns Main Bedeutung, Bezeichnung, Unterzeile, the other Bedeutungen, then the valve list.
+ * @returns Main Bedeutung, Bezeichnung, Unterzeile, the other Bedeutungen with the Urlaub notice, then
+ *   the valve list.
  */
 export function boostHolidayBindingFields(): RxWidgetInfoAttributesField[] {
-    return [...heatingBindingFields(BOOST_HOLIDAY), ...heatingValveListFields()];
+    const fields = heatingBindingFields(BOOST_HOLIDAY);
+    // The notice that the Urlaub only shows stands beside its last parameter.
+    const after = fields.findIndex(field => field.name === meaningKeys('urlaubTemperatur').field) + 1;
+    return [...fields.slice(0, after), holidayNoticeField(), ...fields.slice(after), ...heatingValveListFields()];
 }
 
 /**

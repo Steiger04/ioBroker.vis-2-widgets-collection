@@ -15,7 +15,11 @@
  *   ordered sequence duration → Boost (`lib/heating/useOrderedWrite`), „Boost beenden“ the family's
  *   Boost rule. The chosen pill is the card's own state, never stored, preselected by the reported
  *   duration.
- * - **Urlaub surface:** its place for now; its ticket fills it.
+ * - **Urlaub surface** (`HolidaySurface`, its draft and writes in `useHolidaySurface`, what it shows
+ *   and writes in `holidaySurfaceModel`): switch, VON/BIS, pills and the temperature as a draft that
+ *   writes nothing; switching on writes the ordered sequence Beginn → Ende → Urlaubstemperatur →
+ *   trigger (→ set-point), the status line names a geplant or running Urlaub. Both surfaces share one
+ *   ordered write: while one writes, the other's controls are locked.
  *
  * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug; the type's rule holds Voll for every box for now and its sizes come from
@@ -29,14 +33,18 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
+import { HEATING_TEMPERATURE_DEFAULTS } from '../lib/heating/heatingValueFields';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import SizeStages from '../lib/heating/SizeStages';
 import { useOrderedWrite } from '../lib/heating/useOrderedWrite';
 import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
+import optionalNumber from '../lib/helper/optionalNumber';
 import { translate } from '../lib/translate';
 import { BOOST_HOLIDAY_FULL_SIZE, boostHolidaySizes, boostHolidayStage } from './boostHolidayStages';
 import BoostSurface, { type BoostRing } from './BoostSurface';
+import HolidaySurface from './HolidaySurface';
+import { useHolidaySurface } from './useHolidaySurface';
 import { boostFullCircle, boostStartSteps, boostSurface } from './boostSurfaceModel';
 import type { HeatingBoostHolidayCollectionContextProps } from '../types';
 import type { Pill } from '../lib/heating/PillRow';
@@ -78,7 +86,16 @@ export default function BoostHolidayContent(): ReactElement {
     // The Boost surface: what it shows and may write; the chosen pill and the largest remaining time
     // seen since the start are the card's own state.
     const boost = boostSurface(zone, status);
-    const { write, writing } = useOrderedWrite(zone);
+    const ordered = useOrderedWrite(zone);
+    const { write, writing } = ordered;
+    const holiday = useHolidaySurface(
+        zone,
+        status,
+        now,
+        lang,
+        optionalNumber(data.absenk) ?? HEATING_TEMPERATURE_DEFAULTS.absenk,
+        ordered,
+    );
     const [chosen, setChosen] = useState<number | undefined>(undefined);
     const minutes = chosen ?? boost.preselected;
     const [peak, setPeak] = useState<number | undefined>(undefined);
@@ -170,10 +187,18 @@ export default function BoostHolidayContent(): ReactElement {
                     sizes={sizes.boost}
                     pillSizes={sizes.pills}
                 />
-                {/* The Urlaub surface's place: its own ticket fills it. */}
-                <Box
-                    data-heating-surface="holiday"
-                    sx={{ flex: 1, minWidth: 0 }}
+                <HolidaySurface
+                    {...holiday}
+                    ampm={lang === 'en'}
+                    texts={{
+                        title: translate('heating_urlaub'),
+                        begin: translate('heating_urlaub_von'),
+                        end: translate('heating_urlaub_bis'),
+                        pills: translate('heating_urlaub_ende'),
+                        temperature: translate('heating_urlaub_temperatur'),
+                    }}
+                    sizes={sizes.holiday}
+                    pillSizes={sizes.pills}
                 />
             </Box>
         </Box>
