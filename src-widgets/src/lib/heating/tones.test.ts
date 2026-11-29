@@ -132,26 +132,109 @@ describe('slots: each tone reads only its own palette slot', () => {
     });
 });
 
-describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 2026-11-29)', () => {
-    const themes: [string, Theme][] = [
-        ['vis-2 modern dark', resolve(modern('dark'))],
-        ['vis-2 modern light', resolve(modern('light'))],
-        ['MUI default dark', resolve(createTheme({ palette: { mode: 'dark' } }))],
-    ];
+/** The strongest elevation overlay the frame allows (baseElevation 24, MUI getOverlayAlpha). */
+const MAX_OVERLAY = 0.16;
 
-    it.each(themes)(
-        '%s: heizt tints like neutral on the card and on every level, never with the warning colour',
-        (_name, theme) => {
-            for (const on of [undefined, 'first', 'second'] as const) {
-                expect(toneColors(theme, 'heizt', on)).toEqual(toneColors(theme, 'neutral', on));
+/** `color` (any alpha) over the opaque `base`, as opaque `rgb()`. */
+const over = (base: string, color: string, extra = 1): string => {
+    const [br, bg, bb] = decomposeColor(base).values;
+    const parsed = decomposeColor(color);
+    const alpha = (parsed.values[3] ?? 1) * extra;
+    const mix = (b: number, c: number): number => Math.round(b * (1 - alpha) + c * alpha);
+    return `rgb(${mix(br, parsed.values[0])}, ${mix(bg, parsed.values[1])}, ${mix(bb, parsed.values[2])})`;
+};
+/** The card as drawn: the paper, and in dark mode also with the strongest elevation overlay. */
+const cards = (theme: Theme): string[] => {
+    const paper = over('rgb(0, 0, 0)', theme.palette.background.paper);
+    return theme.palette.mode === 'dark' ? [paper, over(paper, 'rgb(255, 255, 255)', MAX_OVERLAY)] : [paper];
+};
+
+/**
+ * A tone's surface as drawn on every card: opaque as it is; translucent (the capsule of heizt) over each
+ * card — over MUI's default paper where the theme's paper is no colour a calculation reads.
+ */
+const drawnOnCards = (theme: Theme, surface: string): string[] => {
+    if ((decomposeColor(surface).values[3] ?? 1) === 1) {
+        return [surface];
+    }
+    try {
+        return cards(theme).map(card => over(card, surface));
+    } catch {
+        return [over(theme.palette.mode === 'dark' ? '#121212' : '#ffffff', surface)];
+    }
+};
+
+/** Every surface a tone may lie on, opaque: every card, the first level and the second, at rest and hovered. */
+const groundsOf = (theme: Theme): Record<'card' | 'first' | 'second', string[]> => {
+    const { raised } = neutralColors(theme);
+    const firsts = cards(theme).map(card => [over(card, raised.first.surface), over(card, raised.first.hover)]);
+    return {
+        card: cards(theme),
+        first: firsts.flat(),
+        second: firsts.flatMap(([first, firstHover]) => [
+            over(first, raised.second.surface),
+            over(first, raised.second.hover),
+            over(firstHover, raised.second.surface),
+        ]),
+    };
+};
+
+describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 2026-11-29)', () => {
+    /** The Erhöhte Fläche's threshold, which the capsule meets as well. */
+    const RAISED = 1.3;
+    const hosts: [string, Theme][] = [
+        ['vis-2 modern dark', modern('dark')],
+        ['vis-2 modern light', modern('light')],
+        ['MUI default dark', createTheme({ palette: { mode: 'dark' } })],
+        ['MUI default light', createTheme({ palette: { mode: 'light' } })],
+    ];
+    const users: [string, UserTheme][] = [
+        ['no user theme', {}],
+        ...THEME_PRESETS.map((preset): [string, UserTheme] => [`preset ${preset.id}`, preset.theme]),
+    ];
+    const cases = hosts.flatMap(([hostName, host]) =>
+        users.map(([userName, user]) => ({ name: `${hostName} + ${userName}`, theme: resolve(host, user) })),
+    );
+
+    it.each(cases)(
+        '$name: the capsule stands off ≥ 1.3:1 from every surface it may lie on, its text ≥ 4.5:1 on it',
+        ({ theme }) => {
+            const grounds = groundsOf(theme);
+            for (const on of ['card', 'first', 'second'] as const) {
+                const colors = toneColors(theme, 'heizt', on === 'card' ? undefined : on);
+                const capsules = grounds[on].map(ground => [ground, over(ground, colors.surface)]);
+                const holds = capsules.every(
+                    ([ground, capsule]) =>
+                        getContrastRatio(capsule, ground) >= RAISED && getContrastRatio(colors.text, capsule) >= AA,
+                );
+                if (on === 'second' && !holds) {
+                    // No chip lies on the second level; where both cannot hold there (a dark theme lays the
+                    // capsule too light for any text), the text wins: the tint every tone takes on a level.
+                    expect(colors, on).toEqual(toneColors(theme, 'neutral', 'second'));
+                } else {
+                    expect(holds, on).toBe(true);
+                }
             }
         },
     );
 
-    it('the vis-2 modern dark heizt surface is a grey tint of the paper, not the amber of the warning colour', () => {
-        const [r, g, b] = channels(toneColors(resolve(modern('dark')), 'heizt').surface);
-        // The amber tint lies with red above green above blue; the neutral one keeps the paper's cool
-        // cast (#121A26: red below green below blue).
+    it('holds the capsule rule on the second level where its text still reads there (vis-2 modern light)', () => {
+        const theme = resolve(modern('light'));
+        const { surface, text } = toneColors(theme, 'heizt', 'second');
+        for (const ground of groundsOf(theme).second) {
+            expect(getContrastRatio(over(ground, surface), ground)).toBeGreaterThanOrEqual(RAISED);
+            expect(getContrastRatio(text, over(ground, surface))).toBeGreaterThanOrEqual(AA);
+        }
+    });
+
+    it('takes the neutral hue, no warning colour: a user warning changes nothing, neutral keeps its own tint', () => {
+        const theme = resolve(modern('dark'));
+        const warned = resolve(modern('dark'), { palette: { warning: { main: '#ff8a00' } } });
+        expect(toneColors(warned, 'heizt')).toEqual(toneColors(theme, 'heizt'));
+        expect(toneColors(theme, 'neutral')).toEqual(toneColors(resolve(modern('dark')), 'neutral'));
+        // The vis-2 modern dark capsule lies lighter than the paper with the paper's cool cast (#121A26:
+        // red below green below blue), not with the amber's red above blue.
+        const [r, g, b] = channels(over(cards(theme)[0], toneColors(theme, 'heizt').surface));
         expect(r).toBeLessThan(g);
         expect(g).toBeLessThan(b);
     });
@@ -193,8 +276,11 @@ describe('readability: at least 4.5:1 for every tone', () => {
     );
 
     it.each(cases)('$name', ({ host, user, tone }) => {
-        const { surface, text } = toneColors(resolve(host, user), tone);
-        expect(getContrastRatio(text, surface)).toBeGreaterThanOrEqual(AA);
+        const theme = resolve(host, user);
+        const { surface, text } = toneColors(theme, tone);
+        for (const drawn of drawnOnCards(theme, surface)) {
+            expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+        }
     });
 
     const extremes: [string, UserTheme][] = [
@@ -241,7 +327,9 @@ describe('readability: at least 4.5:1 for every tone', () => {
             const theme = resolve(host, user);
             for (const tone of HEATING_TONES) {
                 const { surface, text } = toneColors(theme, tone);
-                expect(getContrastRatio(text, surface)).toBeGreaterThanOrEqual(AA);
+                for (const drawn of drawnOnCards(theme, surface)) {
+                    expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+                }
             }
         }
     });
@@ -275,7 +363,9 @@ describe('a pure function', () => {
         });
         for (const tone of HEATING_TONES) {
             const { surface, text } = toneColors(theme, tone);
-            expect(getContrastRatio(text, surface)).toBeGreaterThanOrEqual(AA);
+            for (const drawn of drawnOnCards(theme, surface)) {
+                expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+            }
         }
     });
 });
@@ -335,22 +425,6 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
     const LINE = 2;
     /** Scale ticks against the card (graphical objects). */
     const TICK = 3;
-    /** The strongest elevation overlay the frame allows (baseElevation 24, MUI getOverlayAlpha). */
-    const MAX_OVERLAY = 0.16;
-
-    /** `color` (any alpha) over the opaque `base`, as opaque `rgb()`. */
-    const over = (base: string, color: string, extra = 1): string => {
-        const [br, bg, bb] = decomposeColor(base).values;
-        const parsed = decomposeColor(color);
-        const alpha = (parsed.values[3] ?? 1) * extra;
-        const mix = (b: number, c: number): number => Math.round(b * (1 - alpha) + c * alpha);
-        return `rgb(${mix(br, parsed.values[0])}, ${mix(bg, parsed.values[1])}, ${mix(bb, parsed.values[2])})`;
-    };
-    /** The card as drawn: the paper, and in dark mode also with the strongest elevation overlay. */
-    const cards = (theme: Theme): string[] => {
-        const paper = over('rgb(0, 0, 0)', theme.palette.background.paper);
-        return theme.palette.mode === 'dark' ? [paper, over(paper, 'rgb(255, 255, 255)', MAX_OVERLAY)] : [paper];
-    };
 
     const hosts: [string, Theme][] = [
         ['vis-2 modern dark', modern('dark')],

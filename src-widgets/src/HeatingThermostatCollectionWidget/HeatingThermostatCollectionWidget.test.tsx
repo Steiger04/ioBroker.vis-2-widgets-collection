@@ -14,6 +14,8 @@
 import { act, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { decomposeColor, getContrastRatio } from '@mui/material/styles';
+
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
@@ -2055,17 +2057,24 @@ describe('HeatingThermostatCollectionWidget: the Neutralstufe (ADR-0124 Nachtrag
         expect(getComputedStyle(quietChip).backgroundColor).toBe('');
         expect(css(getComputedStyle(quietChip).color)).toBe(css(quiet.label));
 
-        // „Heizt“ is a neutral capsule (ADR-0124 Nachtrag 2026-11-29): the neutral tint, no warning hue.
+        // „Heizt“ is a neutral capsule (ADR-0124 Nachtrag 2026-11-29): no warning hue, standing off the
+        // card as clearly as the Erhöhte Fläche (1.3:1), its text readable.
         const heating = await mount(statusData(), reporting({}));
         const heatingChip = heating.querySelector<HTMLElement>('[data-heating-chip]')!;
         const theme = resolveCollectionTheme(Theme('light'), undefined, {});
-        const neutral = toneColors(theme, 'neutral');
+        const heizt = toneColors(theme, 'heizt');
         expect(heatingChip.getAttribute('data-tone')).toBe('heizt');
         expect([css(getComputedStyle(heatingChip).backgroundColor), css(getComputedStyle(heatingChip).color)]).toEqual([
-            css(neutral.surface),
-            css(neutral.text),
+            css(heizt.surface),
+            css(heizt.text),
         ]);
-        expect(getComputedStyle(heatingChip).backgroundColor).not.toBe('');
+        const paper = theme.palette.background.paper;
+        const [pr, pg, pb] = decomposeColor(paper).values;
+        const [r, g, b, alpha = 1] = decomposeColor(heizt.surface).values;
+        const mix = (beneath: number, top: number): number => Math.round(beneath * (1 - alpha) + top * alpha);
+        const capsule = `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
+        expect(getContrastRatio(capsule, paper)).toBeGreaterThanOrEqual(1.3);
+        expect(getContrastRatio(heizt.text, capsule)).toBeGreaterThanOrEqual(4.5);
     });
 
     it('draws the quiet pills in the Neutralstufe: line, label and a faint surface', async () => {

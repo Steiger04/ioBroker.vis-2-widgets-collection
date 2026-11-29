@@ -11,8 +11,13 @@
  * capsule), and `warning` is read nowhere (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
  * family“). No theme key, no colour field, nothing in widget data.
  *
+ * - **Capsule** (heizt): stepped like the Erhöhte Fläche — a translucent tint of the slot colour whose
+ *   alpha is raised until, over every surface the chip may lie on, it stands 1.3:1 off it; its text
+ *   4.5:1 on it. On the second level, where the two cannot both hold in a dark theme, the text wins
+ *   and the capsule takes the tint below.
+ *
  * - **Filled** (Störung): the slot colour as surface, black or white text, whichever contrasts more.
- * - **Tinted** (Hinweis, heizt, kühl, neutral): the slot colour at alpha 0.16 (dark) / 0.10
+ * - **Tinted** (Hinweis, kühl, neutral): the slot colour at alpha 0.16 (dark) / 0.10
  *   (light) on the paper; the text is the slot colour, lightened on a dark surface and darkened
  *   on a light one in small steps until it reaches 4.5:1 — at the end of the steps it is white
  *   or black, so every theme colour stays readable.
@@ -72,7 +77,8 @@ export const HEATING_TONES: readonly HeatingTone[] = ['neutral', 'heizt', 'kühl
 export interface ToneColors {
     /**
      * Surface colour (chip, hint line, filled sign): opaque on the widget's card and for a filled
-     * Störung, translucent on a level of the Erhöhte Fläche (laid over the level).
+     * Störung, translucent on a level of the Erhöhte Fläche (laid over the level) and for the capsule of
+     * heizt everywhere (laid over the card or the level).
      */
     surface: string;
     /** Opaque text colour, at least 4.5:1 on `surface`. */
@@ -312,6 +318,54 @@ function readableOnAll(surfaces: readonly string[], color: string, minContrast: 
     return towardsWhite ? '#fff' : '#000';
 }
 
+/**
+ * The faintest tint of `rgb` — over each place's `under`, compared with its `against` — that reaches
+ * `minContrast` on the mode's side everywhere (lighter in dark mode, darker in light mode); none when
+ * even the full colour does not.
+ */
+function faintestTint(
+    rgb: Rgba['rgb'],
+    places: readonly Place[],
+    minContrast: number,
+    lighter: boolean,
+): string | undefined {
+    const [r, g, b] = rgb.map(channel => Math.round(channel));
+    for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
+        const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
+        const reaches = places.every(({ under, against }) => {
+            const drawn = drawnOver(under, candidate);
+            const side = lighter
+                ? getLuminance(drawn) > getLuminance(against)
+                : getLuminance(drawn) < getLuminance(against);
+            return side && getContrastRatio(drawn, against) >= minContrast;
+        });
+        if (reaches) {
+            return candidate;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * The stepping of the Erhöhte Fläche: a tint of `rgb` whose alpha is stepped from faint to full until it
+ * reaches `minContrast` at every place on the mode's side; past the full colour, white or black as the
+ * tint. The levels and the Haarlinie take it ({@link neutralColors}), and the capsule of `heizt`
+ * ({@link toneColors}).
+ *
+ * @param rgb - The opaque hue to tint with.
+ * @param places - Where the tint is drawn and what it is compared with.
+ * @param minContrast - The contrast to reach at every place.
+ * @param lighter - Dark mode: the tint lies lighter; light mode: darker.
+ * @returns The translucent tint.
+ */
+function raisedTint(rgb: Rgba['rgb'], places: readonly Place[], minContrast: number, lighter: boolean): string {
+    return (
+        faintestTint(rgb, places, minContrast, lighter) ??
+        faintestTint(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast, lighter) ??
+        (lighter ? '#fff' : '#000')
+    );
+}
+
 /** The palette slot colour a tone derives from. */
 function slotOf(theme: Theme, tone: HeatingTone): unknown {
     switch (tone) {
@@ -413,7 +467,9 @@ export function stackedTint(lower: string, upper: string): string {
  * level instead (ADR-0124 Nachtrag 2026-11-29 design review: a shade stepped on the paper is stepped
  * against the surface it lies on): a translucent tint at the same alpha that never sinks below the
  * level ({@link tintsOver}), its text stepped until 4.5:1 on the tint and on the bare level, at rest
- * and hovered over every card. A filled Störung stays opaque everywhere.
+ * and hovered over every card. A filled Störung stays opaque everywhere. The capsule of heizt is
+ * stepped like the Erhöhte Fläche ({@link raisedTint}): translucent, 1.3:1 off every surface it may lie
+ * on (every card, or the level at rest and hovered over every card), its text 4.5:1 on it.
  *
  * @param theme - The resolved collection theme (`useCollectionTheme`).
  * @param tone - The tone the chip, dot or hint line names.
@@ -423,13 +479,34 @@ export function stackedTint(lower: string, upper: string): string {
  */
 export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName): ToneColors {
     return memo(theme, `tone:${tone}:${on ?? 'card'}`, () => {
-        const { mode, fallback, base } = groundOf(theme);
+        const { mode, fallback, base, cards } = groundOf(theme);
         const slot = rgbaOf(slotOf(theme, tone), fallback.text);
         const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
 
         if (tone === 'störung') {
             const surface = composite(base, slot, 1);
             return { surface, text: blackOrWhite(surface), mark };
+        }
+        if (tone === 'heizt') {
+            // A neutral capsule stands off as clearly as the Erhöhte Fläche: its tint stepped until 1.3:1
+            // against every surface it may lie on (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
+            // family“).
+            const unders = on ? raisedBackdrops(theme, on) : cards;
+            const slotOnPaper = composite(base, slot, 1);
+            const surface = raisedTint(
+                rgbaOf(slotOnPaper, fallback.text).rgb,
+                unders.map(under => ({ under, against: under })),
+                MIN_RAISED_CONTRAST,
+                mode === 'dark',
+            );
+            const drawn = unders.map(under => drawnOver(under, surface));
+            const text = readableOnAll(drawn, slotOnPaper, MIN_CONTRAST);
+            // On the second level of a dark theme the stepped capsule can lie so light that no text reaches
+            // 4.5:1 on it over every surface beneath; there the text wins and the capsule takes the tint
+            // every tone takes on a level (below). No heating part puts a chip on the second level.
+            if (!on || drawn.every(capsule => getContrastRatio(text, capsule) >= MIN_CONTRAST)) {
+                return { surface, text, mark };
+            }
         }
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
@@ -630,33 +707,8 @@ export function neutralColors(theme: Theme): NeutralColors {
         // light mode — it keeps its distance to whatever card it lies on nearly constant.
         const lighter = mode === 'dark';
         const fullHue = composite(base, hue, 1);
-        /**
-         * The faintest tint of `rgb` — over each place's `under`, compared with its `against` — that reaches
-         * `minContrast` on the mode's side everywhere; none when even the full colour does not.
-         */
-        const faintest = (rgb: Rgba['rgb'], places: readonly Place[], minContrast: number): string | undefined => {
-            const [r, g, b] = rgb.map(channel => Math.round(channel));
-            for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
-                const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
-                const tint = rgbaOf(candidate, fallback.text);
-                const reaches = places.every(({ under, against }) => {
-                    const drawn = composite(rgbaOf(under, fallback.paper), tint, 1);
-                    const side = lighter
-                        ? getLuminance(drawn) > getLuminance(against)
-                        : getLuminance(drawn) < getLuminance(against);
-                    return side && getContrastRatio(drawn, against) >= minContrast;
-                });
-                if (reaches) {
-                    return candidate;
-                }
-            }
-            return undefined;
-        };
-        /** The hue as a tint stepped until it reaches `minContrast` at every place; past the full hue, white or black. */
         const raise = (places: readonly Place[], minContrast: number): string =>
-            faintest(hue.rgb, places, minContrast) ??
-            faintest(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast) ??
-            (lighter ? '#fff' : '#000');
+            raisedTint(hue.rgb, places, minContrast, lighter);
         /** A level over each of the opaque `unders`: its rest, its hover a step stronger, its label on both. */
         const level = (unders: readonly string[]): RaisedLevel => {
             const rest = raise(
