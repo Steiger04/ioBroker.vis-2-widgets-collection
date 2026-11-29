@@ -34,6 +34,9 @@ export interface HintLineSizes {
     readonly radius: number;
 }
 
+/** What a Hinweiszeile is for a type's plan: no line, a quiet line or a Meldung (toned and padded). */
+export type HintKind = 'none' | 'line' | 'message';
+
 /**
  * The Hinweiszeile's height in px as it draws, for a type's plan: its text line, with a Meldung also
  * the triangle and the padding of its toned surface.
@@ -47,7 +50,7 @@ export interface HintLineSizes {
  */
 export function hintLineHeight(
     sizes: HintLineSizes,
-    kind: 'none' | 'line' | 'message',
+    kind: HintKind,
     measures: { readonly spacing: number; readonly textLine: number },
 ): number {
     if (kind === 'none') {

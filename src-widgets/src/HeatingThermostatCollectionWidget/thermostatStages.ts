@@ -46,7 +46,7 @@ import {
     type KartenkopfSizes,
     type PillSizes,
 } from '../lib/heating/partSizes';
-import { hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
+import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
@@ -191,7 +191,7 @@ export function thermostatSizes(
  * and the readings bar.
  */
 export interface ThermostatShown {
-    readonly hint: 'none' | 'line' | 'message';
+    readonly hint: HintKind;
     readonly actual: boolean;
     readonly pills: boolean;
     readonly modes: boolean;

@@ -30,7 +30,7 @@
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
-import { hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
+import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
 import { KARTENKOPF_DESIGN, kartenkopfSizes, PILL_DESIGN, type KartenkopfSizes } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
@@ -163,7 +163,7 @@ export function roomOverviewSizes(scale: number): RoomOverviewSizes {
  */
 export interface EntryCardShown {
     readonly chips: readonly KartenkopfChipText[];
-    readonly line: 'none' | 'line' | 'message';
+    readonly line: HintKind;
     readonly actual: boolean;
     readonly humidity: boolean;
 }
