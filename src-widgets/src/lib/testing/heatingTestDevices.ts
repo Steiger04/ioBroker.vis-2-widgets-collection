@@ -274,7 +274,7 @@ const MAINTENANCE_BINDING = {
     dutyCycle: `${MAINTENANCE}.status.dutyCycleReached`,
     fehlercode: `${MAINTENANCE}.status.errorCode`,
     ventil1: `${MAINTENANCE}.valve.level`,
-    ventil1Zustand: `${MAINTENANCE}.valve.state`,
+    ventilZustand1: `${MAINTENANCE}.valve.state`,
 } as const;
 
 /** The states of the neutral maintenance device. */
@@ -325,7 +325,7 @@ const MAINTENANCE_STATES: StateDescription[] = [
         val: 40,
     },
     {
-        id: MAINTENANCE_BINDING.ventil1Zustand,
+        id: MAINTENANCE_BINDING.ventilZustand1,
         common: {
             name: 'Valve state',
             role: 'value',

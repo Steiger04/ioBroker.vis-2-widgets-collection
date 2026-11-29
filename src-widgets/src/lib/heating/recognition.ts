@@ -23,7 +23,7 @@
  */
 import { convertToOidType } from '../../hooks/useValueState';
 import { parentIdOf } from '../commonObjectFields';
-import { HINT_TABLE } from './hintTable';
+import { HINT_TABLE, VALVE_STATE_HINTS } from './hintTable';
 import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { ROLE_TABLE } from './roleTable';
 import { booleanMapping } from './valueMapping';
@@ -139,14 +139,22 @@ const valueListKey = (object: ioBroker.Object): Map<string, string> | undefined 
 const sameValueList = (one: Map<string, string>, other: Map<string, string>): boolean =>
     one.size === other.size && [...one].every(([value, label]) => other.get(value) === label);
 
+/** The channel type and the data point name a hint entry recognises a data point by. */
+const hintKeyOf = (
+    object: ioBroker.Object,
+    channel: ioBroker.Object | undefined,
+): { channelType: string; name: string | undefined } | undefined => {
+    const channelType: unknown = channel?.type === 'channel' ? channel.native?.TYPE : undefined;
+    return typeof channelType === 'string' ? { channelType, name: object._id.split('.').pop() } : undefined;
+};
+
 /** The hint-table path: the entry for the data point name in its channel's type. */
 const byHint = (object: ioBroker.Object, channel: ioBroker.Object | undefined): Recognition | undefined => {
-    const channelType: unknown = channel?.type === 'channel' ? channel.native?.TYPE : undefined;
-    if (typeof channelType !== 'string') {
+    const key = hintKeyOf(object, channel);
+    if (!key) {
         return undefined;
     }
-    const name = object._id.split('.').pop();
-    const entry = HINT_TABLE.find(one => one.channelType === channelType && one.name === name);
+    const entry = HINT_TABLE.find(one => one.channelType === key.channelType && one.name === key.name);
     return entry && (entry.mapping ? { meaning: entry.meaning, mapping: entry.mapping } : { meaning: entry.meaning });
 };
 
@@ -235,3 +243,19 @@ export const mappingPickDerivation = (field: MeaningField, entry?: number): Pick
         { keys: [mappingKey] },
     );
 };
+
+/**
+ * Recognises a valve's Ventilzustand (ADR-0119 Nachtrag 2026-11-29): the hint table's entry for the
+ * data point name in its channel's type (`VALVE_STATE_HINTS`). No role names it.
+ *
+ * @param object - The state object.
+ * @param channel - Its channel object; none when unknown — then nothing is recognised.
+ * @returns Its Wertezuordnung; `undefined` when the data point is no Ventilzustand the table knows.
+ */
+export function recogniseValveState(
+    object: ioBroker.Object,
+    channel: ioBroker.Object | undefined,
+): ValueMapping | undefined {
+    const key = hintKeyOf(object, channel);
+    return key && VALVE_STATE_HINTS.find(one => one.channelType === key.channelType && one.name === key.name)?.mapping;
+}

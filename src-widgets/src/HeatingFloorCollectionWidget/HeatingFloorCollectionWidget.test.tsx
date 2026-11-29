@@ -1064,6 +1064,49 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
     });
 });
 
+describe('HeatingFloorCollectionWidget: the Ventilzustand of a circuit (stage-3 ticket 04)', () => {
+    const theme = resolveCollectionTheme(Theme('light'), undefined, {});
+    /** A colour as the browser writes it, without spaces. */
+    const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+    /** The `VALVE_STATE` data point of circuit (channel) `m` of „FBZ OG“. */
+    const valveState = (m: number): string => `${PREFIX}${ANLAGE_FALMOT.id}.${m}.VALVE_STATE`;
+    /** The Störungsmarke of circuit `m`; none without. */
+    const signOf = (container: HTMLElement, m: number): HTMLElement | null =>
+        bar(container, m)?.querySelector<HTMLElement>('[data-heating-circuit-sign]') ?? null;
+
+    it('marks a circuit with VALVE_STATE 5 in the Meldungsfarbe, named „Kreis m gestört“', async () => {
+        const container = await mount(fbzOg({ ventilZustand1: valveState(1) }), zoneValues({ [valveState(1)]: 5 }));
+
+        const sign = signOf(container, 1);
+        expect(sign?.getAttribute('aria-label')).toBe('heating_kreis_stoerung(1)');
+        // On the track, a first-level part: a Störung fills it in its opaque surface colour.
+        expect(css(getComputedStyle(sign!).backgroundColor)).toBe(css(toneColors(theme, 'störung').surface));
+        expect(signOf(container, 2)).toBeNull();
+        // The zone of the circuit carries the Störung on its button too.
+        expect(buttonsOf(container)[0][3]).toBe(true);
+    });
+
+    it('names a circuit in adaption „Kreis m: Ventil-Adaption läuft“', async () => {
+        const container = await mount(fbzOg({ ventilZustand8: valveState(8) }), zoneValues({ [valveState(8)]: 2 }));
+
+        expect(signOf(container, 8)?.getAttribute('aria-label')).toBe('heating_kreis_adaption(8)');
+    });
+
+    it('marks nothing for VALVE_STATE 0 or 4, nor without the state key: the bars as before', async () => {
+        const before = barsOf(await mount(fbzOg(), zoneValues()));
+        for (const val of [0, 4]) {
+            const container = await mount(
+                fbzOg({ ventilZustand1: valveState(1) }),
+                zoneValues({ [valveState(1)]: val }),
+            );
+
+            expect(signOf(container, 1)).toBeNull();
+            expect(barsOf(container)).toEqual(before);
+        }
+        expect(signOf(await mount(fbzOg(), zoneValues({ [valveState(1)]: 5 })), 1)).toBeNull();
+    });
+});
+
 describe('HeatingFloorCollectionWidget: the assignment the circuit list maintains', () => {
     /**
      * „FBZ OG“ as the panel builds it: the three zones, then the edits of the circuit list in turn —

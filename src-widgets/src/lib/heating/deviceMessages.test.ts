@@ -219,3 +219,67 @@ describe('the state rows of the HmIP-WTH-2', () => {
         ]);
     });
 });
+
+describe('the Ventilzustand (stage-3 ticket 04)', () => {
+    /** Two valves with a mapped Ventilzustand each, the device reachable flag bound. */
+    const DATA: WidgetData = {
+        erreichbarkeit: 'dev.0.unreach',
+        erreichbarkeitZuordnung: { erreichbar: [false], unerreichbar: [true] },
+        ventilAnzahl: 2,
+        ventil1: 'dev.0.1.LEVEL',
+        ventilZustand1: 'dev.0.1.VALVE_STATE',
+        ventilZustand1Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
+        ventil2: 'dev.0.2.LEVEL',
+        ventilZustand2: 'dev.0.2.VALVE_STATE',
+        ventilZustand2Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
+    };
+    /** The values: the device reachable unless said, each valve state with its own lc. */
+    const values = (one: number, two: number, unreachable = false): StateValues => ({
+        'dev.0.unreach.val': unreachable,
+        'dev.0.unreach.lc': 1,
+        'dev.0.1.VALVE_STATE.val': one,
+        'dev.0.1.VALVE_STATE.lc': 30,
+        'dev.0.2.VALVE_STATE.val': two,
+        'dev.0.2.VALVE_STATE.lc': 20,
+    });
+    const causes = (one: number, two: number, unreachable?: boolean): string[] =>
+        messagesOf(readDevice(DATA, values(one, two, unreachable))).map(({ cause }) => cause);
+
+    it('reports a valve in adaption as a Störung „Ventil-Adaption läuft“', () => {
+        expect(messagesOf(readDevice(DATA, values(3, 4)))).toEqual([
+            {
+                cause: 'ventilAdaption',
+                level: 'störung',
+                text: 'heating_meldung_ventil_adaption',
+                shortText: 'heating_kurz_ventil_adaption',
+                since: 30,
+            },
+        ]);
+    });
+
+    it('reports a faulty valve as „Ventil gestört“, since the first of them changed', () => {
+        expect(messagesOf(readDevice(DATA, values(5, 7)))).toEqual([
+            {
+                cause: 'ventilStoerung',
+                level: 'störung',
+                text: 'heating_meldung_ventil_stoerung',
+                shortText: 'heating_kurz_ventil_stoerung',
+                since: 20,
+            },
+        ]);
+    });
+
+    it('is no Meldung while not available (0, unmapped) or adjusted (4)', () => {
+        expect(causes(0, 4)).toEqual([]);
+    });
+
+    it('ranks right behind unreachable: unreachable, fault, adaption', () => {
+        expect(causes(3, 6, true)).toEqual(['unerreichbar', 'ventilStoerung', 'ventilAdaption']);
+    });
+
+    it('says nothing without a Ventilzustand: the valves of a binding without it report nothing', () => {
+        const plain = { ventilAnzahl: 1, ventil1: 'dev.0.1.LEVEL' };
+
+        expect(messagesOf(readDevice(plain, { 'dev.0.1.LEVEL.val': 30 }))).toEqual([]);
+    });
+});

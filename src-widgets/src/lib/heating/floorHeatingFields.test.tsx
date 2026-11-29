@@ -49,6 +49,7 @@ import type {
 } from '@iobroker/types-vis-2';
 
 import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '../testing/heatingTestDevices';
+import { objectViewOver } from '../testing/objectView';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { resetEntrySelection } from './entrySelection';
@@ -71,6 +72,7 @@ const objects = heatingTestDevices().objects;
 /** A fake object database over the heating test devices. */
 const socket = {
     getObject: (id: string): Promise<unknown> => Promise.resolve(objects[id]),
+    getObjectView: (start: string, end: string, type: ioBroker.ObjectType) => objectViewOver(objects)(type, start, end),
 } as unknown as Connection;
 
 type ChangeField = RxWidgetInfoAttributesField & { name: string };
@@ -530,5 +532,58 @@ describe('zones and circuits — the list editor renumbers the circuits’ zones
 
         expect(container.querySelectorAll('[data-valve-list]')).toHaveLength(0);
         expect(container.querySelectorAll('[data-circuit-list]')).toHaveLength(1);
+    });
+});
+
+describe('circuit list — the Ventilzustand of each circuit (stage-3 ticket 04)', () => {
+    /** The `VALVE_STATE` data point of circuit (channel) `m` of „FBZ OG“. */
+    const valveState = (m: number): string => `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}.${m}.VALVE_STATE`;
+
+    it('shows the Ventilzustand field in every circuit row', () => {
+        const container = mount({ w1: THREE });
+
+        expect(
+            [1, 2, 3].map(
+                m =>
+                    circuitList(container).querySelector<HTMLInputElement>(
+                        `[data-circuit="${m}"] [data-editor="ventilZustand${m}"]`,
+                    ) !== null,
+            ),
+        ).toEqual([true, true, true]);
+    });
+
+    it("prefills each picked circuit's Ventilzustand from its channel in the one patch of the multi-pick", async () => {
+        const container = mount({ w1: ZONES });
+        click(button(container, 'heating_kreise_mehrfach'));
+        const props = dialog.props;
+        if (!props) {
+            throw new Error('no ID dialog');
+        }
+
+        act(() => {
+            props.onOk([level(2), level(1)], null);
+            props.onClose();
+        });
+        await vi.waitFor(() => expect(patches.length).toBeGreaterThan(0));
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1).toMatchObject({
+            ventilZustand1: valveState(1),
+            ventilZustand1Object: { _id: valveState(1) },
+            ventilZustand1Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
+            ventilZustand2: valveState(2),
+        });
+    });
+
+    it('moves a circuit with its Ventilzustand', () => {
+        const container = mount({
+            w1: { ...THREE, ventilZustand1: valveState(1), ventilZustand1Zuordnung: { stoerung: [5] } },
+        });
+
+        click(button(container, 'heating_kreis_runter', 1));
+
+        expect(stored.w1).toMatchObject({ ventilZustand2: valveState(1), ventilZustand2Zuordnung: { stoerung: [5] } });
+        expect(stored.w1).not.toHaveProperty('ventilZustand1');
+        expect(stored.w1).not.toHaveProperty('ventilZustand1Zuordnung');
     });
 });

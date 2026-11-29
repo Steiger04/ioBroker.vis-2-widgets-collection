@@ -216,3 +216,40 @@ describe('valve mean of the zone', () => {
         expect(readZone({ ventilAnzahl: 1, ventil1: 'v.1', ventil2: 'v.2' }, values).valveMean).toBe(20);
     });
 });
+
+describe('Ventilzustand of each valve (ADR-0119 Nachtrag 2026-11-29)', () => {
+    /** Two valves of zone 1; valve 1 with a bound and mapped Ventilzustand, valve 2 without one. */
+    const data: WidgetData = {
+        eintragAnzahl: 1,
+        ventilAnzahl: 2,
+        ventil1: 'v.1.LEVEL',
+        ventil1Zone: 1,
+        ventilZustand1: 'v.1.VALVE_STATE',
+        ventilZustand1Object: { _id: 'v.1.VALVE_STATE', commonStates: { 0: 'STATE_NOT_AVAILABLE', 3: 'ADAPTION' } },
+        ventilZustand1Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
+        ventil2: 'v.2.LEVEL',
+        ventil2Zone: 1,
+    };
+    const values: StateValues = {
+        'v.1.LEVEL.val': 20,
+        'v.2.LEVEL.val': 40,
+        'v.1.VALVE_STATE.val': 3,
+        'v.1.VALVE_STATE.lc': 1000,
+    };
+
+    it('reads each valve’s Ventilzustand through its Wertezuordnung; the mean stays the openings’', () => {
+        const zone = readZone(data, values, 1);
+        const [first, second] = zone.valves;
+
+        expect(first.condition).toMatchObject({ kind: 'reported', neutral: 'adaption', lc: 1000 });
+        expect(second.condition.kind).toBe('unbound');
+        expect(zone.valveMean).toBe(30);
+    });
+
+    it('shows an unmapped Ventilzustand by its value-list label and makes no neutral value of it', () => {
+        const reading = readZone(data, { ...values, 'v.1.VALVE_STATE.val': 0 }).valves[0].condition;
+
+        expect(reading.neutral).toBeUndefined();
+        expect(reading.text).toBe('STATE_NOT_AVAILABLE');
+    });
+});

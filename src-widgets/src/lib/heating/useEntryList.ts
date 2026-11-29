@@ -19,7 +19,7 @@ import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroke
  * The parameters of one list editor: the type's list declaration (the detail shows the binding of
  * its subset) and the editor's options.
  */
-export interface EntryListSpec extends EntryListDeclaration {
+export interface EntryListSpec extends EntryListDeclaration<unknown> {
     /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */
     readonly valves: boolean;
 }

@@ -29,11 +29,22 @@
  * - **Valves:** without an entry number every bound valve counts (single-room types); with entry
  *   `n` only the valves of zone `n` by the Kreiszuordnung (`circuitAssignmentOf`) — a valve without
  *   a zone belongs to no entry. The reading only averages their values. Each valve on its own reads
- *   through {@link readValves} — a floor distributor's circuits, in circuit order.
+ *   through {@link readValves} — a floor distributor's circuits, in circuit order — with its
+ *   Ventilzustand `ventilZustand{m}` through the same one-field reading as a Bedeutung (ADR-0119
+ *   Nachtrag 2026-11-29); the mean leaves the state alone.
  */
 import isOidReadOnly from '../helper/isOidReadOnly';
 import { translate } from '../translate';
-import { meaningKeys, MEANINGS, NEUTRAL_LABELS, type MeaningField, type NeutralKey } from './meaningCatalog';
+import {
+    meaningKeys,
+    MEANINGS,
+    NEUTRAL_LABELS,
+    VALVE_STATE,
+    type MappingShape,
+    type MeaningField,
+    type MeaningKeys,
+    type NeutralKey,
+} from './meaningCatalog';
 import { NO_VALUE } from './readingFormat';
 import {
     deviceValueOfNeutral,
@@ -43,7 +54,7 @@ import {
     type ValueMapping,
 } from './valueMapping';
 import { entryCountOf } from './entryListShape';
-import { circuitAssignmentOf, valveKeys, valveNumbersOf } from './valveListShape';
+import { circuitAssignmentOf, valveKeys, valveNumbersOf, valveStateKeys } from './valveListShape';
 
 import type { OidObjectMeta } from '../../types';
 import type { VisRxWidgetStateValues, WidgetData } from '@iobroker/types-vis-2';
@@ -121,9 +132,11 @@ export interface ZoneReading {
      * @returns What the zone's data say about it.
      */
     readonly meaning: (field: MeaningField) => MeaningReading;
+    /** The zone's bound valves, in valve order, each with its Ventilzustand. */
+    readonly valves: readonly ValveReading[];
     /**
      * The mean of the zone's bound valves that have reported a number: `undefined` without a bound
-     * valve, `null` while none has reported a number.
+     * valve, `null` while none has reported a number. Their Ventilzustand does not enter it.
      */
     readonly valveMean: number | null | undefined;
 }
@@ -201,26 +214,25 @@ function deviceValueLabel(object: StoredMeaningObject, value: DeviceValue): stri
 }
 
 /**
- * Reads one Bedeutung of a binding: the one-field reading the Heizzonen-Lesung and the Gerätelesung
- * (`lib/heating/deviceReading`) share.
+ * Reads one stored id field with its object and Wertezuordnung: the one-field reading the
+ * Heizzonen-Lesung, the Gerätelesung (`lib/heating/deviceReading`) and each valve's Ventilzustand
+ * share.
  *
  * @param data - The widget data (with the Lese-Naht's objects and mappings).
  * @param values - The host's values map.
- * @param field - The Bedeutung.
- * @param entry - The entry number of a list entry (ADR-0121); none for a single binding.
- * @returns What the binding's data say about the Bedeutung.
+ * @param keys - The stored keys: id field, object, Wertezuordnung.
+ * @param shape - The shape of its Wertezuordnung; none for a field without fixed values.
+ * @returns What the data say about the field.
  */
-export function readMeaning(
+export function readField(
     data: WidgetData,
     values: StateValues,
-    field: MeaningField,
-    entry?: number,
+    keys: MeaningKeys,
+    shape: MappingShape | undefined,
 ): MeaningReading {
-    const keys = meaningKeys(field, entry);
     const id = boundIdOf(data, keys.field);
     const state: MeaningState = id === undefined ? { kind: 'unbound' } : readDataPoint(values, id);
     const object = storedObject(data[keys.object]);
-    const shape = MEANINGS[field].mapping;
     const mapping = shape ? readValueMapping(data[keys.mapping], shape) : undefined;
     const neutral =
         state.kind === 'reported' && shape ? neutralOfDeviceValue(mapping, shape.keys, state.value) : undefined;
@@ -249,6 +261,25 @@ export function readMeaning(
     };
 }
 
+/**
+ * Reads one Bedeutung of a binding: the one-field reading ({@link readField}) under the
+ * Bedeutung's keys and with its catalogue Wertezuordnung.
+ *
+ * @param data - The widget data (with the Lese-Naht's objects and mappings).
+ * @param values - The host's values map.
+ * @param field - The Bedeutung.
+ * @param entry - The entry number of a list entry (ADR-0121); none for a single binding.
+ * @returns What the binding's data say about the Bedeutung.
+ */
+export function readMeaning(
+    data: WidgetData,
+    values: StateValues,
+    field: MeaningField,
+    entry?: number,
+): MeaningReading {
+    return readField(data, values, meaningKeys(field, entry), MEANINGS[field].mapping);
+}
+
 /** What one valve of the flat list says right now. */
 export interface ValveReading {
     /** The valve number (1-based): the circuit number of a floor distributor. */
@@ -257,6 +288,11 @@ export interface ValveReading {
     readonly state: MeaningState;
     /** The reported level, where it is a finite number. */
     readonly level: number | undefined;
+    /**
+     * Its Ventilzustand (`ventilZustand{m}`) through its Wertezuordnung; `unbound` without one — the
+     * valve then has no state (ADR-0119 Nachtrag 2026-11-29).
+     */
+    readonly condition: MeaningReading;
 }
 
 /**
@@ -275,6 +311,7 @@ export function readValves(data: WidgetData, values: StateValues): ValveReading[
             m,
             state,
             level: state.kind === 'reported' && isFiniteNumber(state.value) ? state.value : undefined,
+            condition: readField(data, values, valveStateKeys(m), VALVE_STATE.mapping),
         };
     });
 }
@@ -296,9 +333,8 @@ export function readBoundValves(data: WidgetData, values: StateValues, entry?: n
     );
 }
 
-/** The mean of the zone's bound valves that have reported a number. */
-function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): number | null | undefined {
-    const bound = readBoundValves(data, values, entry);
+/** The mean of the bound valves that have reported a number. */
+function valveMeanOf(bound: readonly ValveReading[]): number | null | undefined {
     if (bound.length === 0) {
         return undefined;
     }
@@ -316,7 +352,9 @@ function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): num
  */
 export function readZone(data: WidgetData, values: StateValues, entry?: number): ZoneReading {
     const read = new Map<MeaningField, MeaningReading>();
+    let valves: readonly ValveReading[] | undefined;
     let valveMean: { value: number | null | undefined } | undefined;
+    const boundValves = (): readonly ValveReading[] => (valves ??= readBoundValves(data, values, entry));
     return {
         meaning: field => {
             let reading = read.get(field);
@@ -326,8 +364,11 @@ export function readZone(data: WidgetData, values: StateValues, entry?: number):
             }
             return reading;
         },
+        get valves() {
+            return boundValves();
+        },
         get valveMean() {
-            valveMean ??= { value: valveMeanOf(data, values, entry) };
+            valveMean ??= { value: valveMeanOf(boundValves()) };
             return valveMean.value;
         },
     };

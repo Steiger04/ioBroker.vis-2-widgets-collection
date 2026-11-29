@@ -206,7 +206,7 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
                                         component="span"
                                         sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                     >
-                                        {entryName(first, entry)}
+                                        {entryName(first, entry, spec.defaultName)}
                                     </Box>
                                 </Box>
                             );
