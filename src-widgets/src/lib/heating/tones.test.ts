@@ -364,7 +364,8 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
      * primary: Haarlinie 1.78:1, the second level over the hovered first 1.57:1 — it meets its
      * threshold over four surfaces, two cards with the first at rest and hovered). An opaque level
      * stepped against the lightest card lay 1.67 times above it (2.17:1 on the plain modern dark
-     * paper) — Orchestrator-Entscheidung 2026-11-29: translucent, close to the threshold.
+     * paper), hence translucent, close to the threshold (ADR-0124 Nachtrag 2026-11-29 design review,
+     * no. 1).
      */
     const CEILING = 1.21;
     /** Whether a colour is opaque: no alpha, or alpha 1. */

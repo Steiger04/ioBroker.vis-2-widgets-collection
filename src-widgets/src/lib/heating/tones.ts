@@ -31,16 +31,20 @@
  * more shades of the Neutralstufe, built from the same hue as a translucent tint whose alpha is
  * stepped until, drawn over every card, it stands 1.3:1 off it (`raised.first`: entry card, zone
  * button, detail bar, tracks), again 1.3:1 off that level at rest and hovered over every card
- * (`raised.second`: the Stepper-Leiste on an entry card), each hover 1.1:1 off its rest; the Haarlinie (`hairline`) 1.5:1
- * off every card. Translucent, they keep their distance to the card they lie on nearly constant
- * (Orchestrator-Entscheidung 2026-11-29: an opaque level stepped against the lightest card lay at
- * 2.17:1 on the plain dark paper). They lie lighter than what is beneath in dark mode, darker in
- * light mode. Each level carries its own opaque label, 4.5:1 on its surface and hover over every card.
+ * (`raised.second`: the Stepper-Leiste on an entry card), each hover 1.1:1 off its rest; the
+ * Haarlinie (`hairline`) 1.5:1 off every card. Translucent, they keep their distance to the card they
+ * lie on nearly constant (ADR-0124 Nachtrag 2026-11-29 design review, no. 1: an opaque level stepped
+ * against the lightest card lay at 2.17:1 on the plain dark paper). They lie lighter than what is
+ * beneath in dark mode, darker in light mode. Each level carries its own opaque label, 4.5:1 on its
+ * surface and hover over every card. A Tönung or the Bedienakzent lying on a level is mixed over that
+ * level, not against the paper (`toneColors` / `accentColors` with the level).
  *
  * Every other returned colour is opaque, so the contrast holds whatever lies beneath the surface —
- * except the Neutralstufe's pill surface and hover: a faint translucent primary that takes on the
- * card it lies on; the labels on it are checked against every card beneath.
- * Pure and component-free; never throws on an unreadable theme colour.
+ * except the Neutralstufe's pill surface and hover (a faint translucent primary that takes on the
+ * card it lies on; the labels on it are checked against every card beneath) and the tints of a tone
+ * or the accent on a level (checked against the level over every card).
+ * Pure and component-free, each derivation computed once per theme object; never throws on an
+ * unreadable theme colour.
  */
 
 import {
@@ -712,7 +716,7 @@ export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
  * colour, else the theme's — as it is where it holds; else stepped (lightened in dark mode, darkened
  * in light mode) until, on the level's surface at rest and hovered over every card, it reaches its own
  * contrast on the widget's paper — no loss against the paper, but never more than 4.5:1 asked
- * (Orchestrator-Entscheidung 2026-11-29). The Werttext rule (the source) stays; only the readability
+ * (ADR-0124 Nachtrag 2026-11-29 design review, no. 6). The Werttext rule (the source) stays; only the readability
  * step is added.
  *
  * @param theme - The resolved collection theme (`useCollectionTheme`).
