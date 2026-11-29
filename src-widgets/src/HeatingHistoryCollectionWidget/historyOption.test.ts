@@ -99,7 +99,7 @@ describe('historyOption', () => {
             lineStyle: { color: COLORS.soll, type: 'dashed' },
         });
         expect(byId(option, 'ventil')).toMatchObject({
-            type: 'bar',
+            type: 'custom',
             yAxisIndex: 1,
             data: VENTIL,
             itemStyle: { color: COLORS.ventil },

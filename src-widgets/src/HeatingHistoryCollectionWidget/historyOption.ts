@@ -5,7 +5,7 @@
  * @module HeatingHistoryCollectionWidget/historyOption
  * @remarks
  * Ist is a line in the Werttext, Soll a dashed step in the Bedienakzent, the valve muted Werttext
- * bars on an axis of its own (0–100 %, only beside its bars), the grid and the axis labels in the Neutralstufe — no new
+ * bars on an axis of its own (0–100 %, only beside its bars; each as wide as its step), the grid and the axis labels in the Neutralstufe — no new
  * palette role, no warning colour. The temperature axis runs from the data in whole kelvin with a
  * 1-K grid; Heute spans midnight to midnight, 7 Tage draws a column per day. A series without an
  * Aufzeichnung is left out. The axis pointer reads the chart under the pointer or a tap; the values
@@ -17,7 +17,7 @@ import { alpha, type Theme } from '@mui/material/styles';
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import { rangeWindow, type HistoryPoint, type HistoryRange, type RangeWindow } from './historySeries';
 
-import type { EChartsOption } from 'echarts';
+import type { CustomSeriesRenderItem, EChartsOption } from 'echarts';
 
 /** How strong the valve bars draw the Werttext: muted, under the lines. */
 export const VALVE_BAR_OPACITY = 0.3;
@@ -75,6 +75,36 @@ export interface HistoryOptionInput {
 }
 
 const DAY = 24 * 3_600_000;
+
+/** The gap between two valve bars: at most this many px, at most this share of a step. */
+const BAR_GAP = { px: 2, share: 0.3 };
+
+/**
+ * Draws a valve bar over its whole step, whatever the number of bars: echarts' own bars take their
+ * width from the data's spacing and stretch the time axis around a lone bar (one value at 00:04
+ * drew half a day wide and shifted 0:00 off the edge). The step is the window's; a point stands at
+ * its step's middle or, in the open step, at the fetch's end, so its step is counted from the
+ * window's start.
+ *
+ * @param win - The window of the fetch.
+ * @returns The custom series' renderItem.
+ */
+const valveBar =
+    (win: RangeWindow): CustomSeriesRenderItem =>
+    (_params, api) => {
+        const time = Number(api.value(0));
+        const level = Number(api.value(1));
+        const stepStart = win.start + Math.floor((time - win.start) / win.step) * win.step;
+        const [left, top] = api.coord([stepStart, level]);
+        const [right, bottom] = api.coord([stepStart + win.step, 0]);
+        const step = right - left;
+        const gap = Math.min(BAR_GAP.px, step * BAR_GAP.share);
+        return {
+            type: 'rect',
+            shape: { x: left + gap / 2, y: top, width: Math.max(step - gap, 0), height: bottom - top },
+            style: { fill: api.visual('color') as string },
+        };
+    };
 
 /** Writes a time label in the host language. */
 const timeLabel = (lang: string, options: Intl.DateTimeFormatOptions): ((value: number) => string) => {
@@ -166,10 +196,12 @@ export function historyOption({ win, range, series, colors, lang, axisFont }: Hi
                 ? [
                       {
                           id: 'ventil',
-                          type: 'bar' as const,
+                          type: 'custom' as const,
                           yAxisIndex: 1,
+                          encode: { x: 0, y: 1 },
+                          clip: true,
                           data: series.ventil.map(([time, value]) => [time, value]),
-                          barWidth: '70%',
+                          renderItem: valveBar(win),
                           itemStyle: { color: colors.ventil },
                       },
                   ]

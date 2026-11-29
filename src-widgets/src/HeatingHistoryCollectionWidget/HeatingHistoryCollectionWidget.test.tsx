@@ -473,6 +473,110 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
         expect(optionOf(container)?.yAxis).toHaveLength(1);
     });
 
+    describe('with a laid-out chart (600 × 300 px)', () => {
+        /** The chart's laid-out geometry: where a time lies, the grid and each valve bar's width. */
+        interface Geometry {
+            x: (time: number) => number;
+            grid: { x: number; width: number };
+            barWidths: number[];
+        }
+
+        const geometryOf = (container: HTMLElement): Geometry => {
+            const el = container.querySelector('[data-heating-region="chart"] div') as HTMLElement;
+            const chart = getInstanceByDom(el) as unknown as {
+                convertToPixel: (finder: object, value: number) => number;
+                getModel: () => {
+                    getComponent: (type: string) => {
+                        coordinateSystem: { getRect: () => { x: number; width: number } };
+                    };
+                    getSeriesByIndex: (i: number) => {
+                        id: string;
+                        getData: () => {
+                            count: () => number;
+                            getItemGraphicEl: (i: number) => { getBoundingRect: () => { width: number } } | undefined;
+                        };
+                    };
+                    getSeriesCount: () => number;
+                };
+            };
+            const model = chart.getModel();
+            const valve = Array.from({ length: model.getSeriesCount() }, (_, i) => model.getSeriesByIndex(i)).find(
+                series => series.id === 'ventil',
+            );
+            const data = valve?.getData();
+            return {
+                x: time => chart.convertToPixel({ xAxisIndex: 0 }, time),
+                grid: model.getComponent('grid').coordinateSystem.getRect(),
+                barWidths: Array.from({ length: data?.count() ?? 0 }, (_, i) =>
+                    Math.round(data?.getItemGraphicEl(i)?.getBoundingRect().width ?? 0),
+                ),
+            };
+        };
+
+        beforeEach(() => {
+            vi.setSystemTime(at(0, 4, 30));
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600);
+            vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it.each([
+            ['one valve value', [{ ts: at(0, 1, 30), val: 40 }]],
+            [
+                'two valve values',
+                [
+                    { ts: at(0, 1, 30), val: 40 },
+                    { ts: at(0, 3, 30), val: 60 },
+                ],
+            ],
+            ['no valve', undefined],
+        ])('keeps Heute at 0–24 h with %s, each bar as wide as its step', async (_case, valve) => {
+            env.objects = objectsWith({ [IST]: 'history.0', [VENTIL_1]: 'history.0' });
+            env.history = historyOver({
+                [IST]: [{ ts: at(0, 1, 30), val: 20 }],
+                ...(valve ? { [VENTIL_1]: valve } : {}),
+            });
+            const container = await mount({ ist: IST, ...(valve ? { ventilAnzahl: 1, ventil1: VENTIL_1 } : {}) });
+            const { x, grid, barWidths } = geometryOf(container);
+
+            expect(x(at(0, 0, 30))).toBeCloseTo(grid.x, 0);
+            expect(x(at(0, 0, 31))).toBeCloseTo(grid.x + grid.width, 0); // 31 Nov = 1 Dec, the next midnight
+            const step = x(at(0, 5, 30)) - x(at(0, 0, 30));
+            for (const width of barWidths) {
+                expect(width).toBeGreaterThanOrEqual(Math.floor(step * 0.6));
+                expect(width).toBeLessThanOrEqual(Math.ceil(step));
+            }
+            expect(barWidths).toHaveLength(valve ? 1 : 0);
+        });
+
+        it('keeps 7 Tage at its full window with one valve value, the bar an hour wide', async () => {
+            env.objects = objectsWith({ [IST]: 'history.0', [VENTIL_1]: 'history.0' });
+            env.history = historyOver({
+                [IST]: [{ ts: at(0, 1, 30), val: 20 }],
+                [VENTIL_1]: [{ ts: at(0, 1, 30), val: 40 }],
+            });
+            const container = await mount({ ist: IST, ventilAnzahl: 1, ventil1: VENTIL_1 });
+            await act(() => {
+                (container.querySelector('[data-heating-pill="woche"]') as HTMLElement).click();
+                return Promise.resolve();
+            });
+            for (let i = 0; i < 3; i++) {
+                await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+            }
+            const { x, grid, barWidths } = geometryOf(container);
+
+            expect(x(at(0, 0, 24))).toBeCloseTo(grid.x, 0);
+            expect(x(at(0, 0, 31))).toBeCloseTo(grid.x + grid.width, 0);
+            const hour = x(at(1, 0, 30)) - x(at(0, 0, 30));
+            expect(barWidths).toHaveLength(1);
+            expect(barWidths[0]).toBeGreaterThanOrEqual(Math.floor(hour * 0.6));
+            expect(barWidths[0]).toBeLessThanOrEqual(Math.ceil(hour));
+        });
+    });
+
     it('writes nothing while it fetches and draws', async () => {
         env.objects = objectsWith({ [IST]: 'history.0', [SOLL]: 'history.0' });
         await mount(ZONE);
