@@ -12,13 +12,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
-import { entryListOf } from './entryListShape';
+import { entryListDeclarationOf } from './entryListShape';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { numberedListPatch } from './numberedList';
 
 import type { NumberedListEdit } from './numberedList';
 
-const ENTRIES = entryListOf(ROOM_THERMOSTAT);
+const ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT).list;
 
 /** The binding of one entry as a pick would store it: id, object, a mapping, the names. */
 const entry = (n: number, id: string): WidgetData => ({

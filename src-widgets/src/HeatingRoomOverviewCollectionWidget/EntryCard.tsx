@@ -4,12 +4,16 @@
  * @module HeatingRoomOverviewCollectionWidget/EntryCard
  * @remarks
  * Name and status chip in one row (the Kartenkopf in its row form, the chip by the status rule), the
- * short line (`lib/heating/ZoneLine`), the actual temperature with its unit and the humidity where it
+ * short line (the Hinweiszeile in short form, `lib/heating/HintLine`), the actual temperature with its unit and the humidity where it
  * is bound, and the set-point bar with ± (`lib/heating/StepButton`). Every value reads through the
  * entry's Heizzonen-Lesung: „–“ while bound and not reported, nothing for an unbound Bedeutung —
  * the set-point bar stays and shows „–“ without ± for an entry without `soll{n}`. ± writes only the
  * entry's `soll{n}` (`lib/heating/setpointSteps`), locked while it has not reported. An unreachable
  * device draws its values dimmed and stays operable.
+ *
+ * What the card shows of its entry — chip, short line, actual temperature, humidity — is one rule
+ * beside it; the plan reads it for all entries through {@link entryCardsShown} (ADR-0122 Nachtrag
+ * 2026-11-29 K7: data, no sizes).
  *
  * A tap on the card, or Enter and Space on it, opens the entry in the entry dialog
  * (`lib/heating/EntrySurface`, ADR-0122 Nr. 10); ± stand above that surface and open nothing.
@@ -23,20 +27,69 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import EntrySurface, { Raised } from '../lib/heating/EntrySurface';
+import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
-import ZoneLine from '../lib/heating/ZoneLine';
 import { translate } from '../lib/translate';
+import type { HouseEntry } from '../lib/heating/houseEntries';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ZoneStatus } from '../lib/heating/zoneStatus';
-import { ACTUAL_LINE, type RoomOverviewSizes } from './roomOverviewStages';
+import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
+import { ACTUAL_LINE, type EntryCardShown, type RoomOverviewSizes } from './roomOverviewStages';
 
-/** The opacity of an unreachable device's values (the design's dimming, as the Raumthermostat's). */
-export const DIMMED_OPACITY = 0.4;
+/** An entry as its card reads it: its Heizzonen-Lesung and its status. */
+export type CardEntry = Pick<HouseEntry, 'zone' | 'status'>;
+
+/** What the card shows of its entry: its chip, its short line, its actual temperature and humidity. */
+interface EntryCardContent {
+    readonly chip: ZoneChip | undefined;
+    readonly line: ZoneHint | undefined;
+    /** The actual temperature's text; none while unbound. */
+    readonly actual: string | undefined;
+    /** The humidity's text; none while unbound. */
+    readonly humidity: string | undefined;
+}
+
+/**
+ * What the card shows of one entry.
+ *
+ * @param entry - The entry.
+ * @param entry.zone - Its Heizzonen-Lesung.
+ * @param entry.status - Its status.
+ * @param lang - The host language.
+ * @returns Its chip, short line, actual temperature and humidity.
+ */
+function entryCardContent({ zone, status }: CardEntry, lang: string): EntryCardContent {
+    return {
+        chip: status.chip,
+        line: status.line,
+        actual: readingText(zone.meaning('ist'), 'temperature', lang),
+        humidity: readingText(zone.meaning('luftfeuchte'), 'percent', lang),
+    };
+}
+
+/**
+ * What the entry cards show for these entries (data, no sizes): the texts of their chips as the plan counts them, the
+ * strongest short line — a Meldung over a quiet one — and whether one shows its actual temperature
+ * and its humidity. The plan's input; the card draws by the same rule.
+ *
+ * @param entries - The entries.
+ * @param lang - The host language.
+ * @returns What the cards show.
+ */
+export function entryCardsShown(entries: readonly CardEntry[], lang: string): EntryCardShown {
+    const contents = entries.map(entry => entryCardContent(entry, lang));
+    const lines = contents.flatMap(({ line }) => (line ? [line] : []));
+    return {
+        chips: contents.flatMap(({ chip }) => (chip ? [chip.planText ?? chip.text] : [])),
+        line: lines.some(({ message }) => message) ? 'message' : lines.length ? 'line' : 'none',
+        actual: contents.some(({ actual }) => actual !== undefined),
+        humidity: contents.some(({ humidity }) => humidity !== undefined),
+    };
+}
 
 /** Props of {@link EntryCard}. */
 export interface EntryCardProps {
@@ -91,12 +144,11 @@ export default function EntryCard({
     const steps = setpointSteps(zone);
     const write = useSetpointWrite(zone);
     const step = (direction: SetpointStepKey): void => stepSetpoint(steps, write, direction);
-    const actual = readingText(zone.meaning('ist'), 'temperature', lang);
-    const humidity = readingText(zone.meaning('luftfeuchte'), 'percent', lang);
+    const { chip, line, actual, humidity } = entryCardContent({ zone, status }, lang);
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
-            <Raised>
+            <Raised dimmed={status.unreachable}>
                 <StepButton
                     direction={direction}
                     size={design.step}
@@ -107,16 +159,14 @@ export default function EntryCard({
             </Raised>
         ) : null;
 
-    // An unreachable device draws its values dimmed and stays operable (no pointer or focus change).
+    // An unreachable device draws its values dimmed and stays operable (no pointer or focus change);
+    // a part holding a raised ± is never dimmed whole — the ± dims on its own raised layer (`Raised`).
     const dimmed = (content: ReactNode): ReactNode => (
         <Box
             data-heating-dimmed={status.unreachable ? '' : undefined}
             sx={{
                 display: 'contents',
-                '& > *': {
-                    opacity: status.unreachable ? DIMMED_OPACITY : 1,
-                    transition: reducedMotion ? 'none' : 'opacity 0.3s',
-                },
+                '& > *': dimmedSx(status.unreachable, reducedMotion),
             }}
         >
             {content}
@@ -124,12 +174,12 @@ export default function EntryCard({
     );
 
     return (
-        <Box
+        <EntrySurface
+            name={name}
+            open={open}
+            onOpen={onOpen}
             data-heating-entry={entry}
             sx={{
-                position: 'relative',
-                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
-                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: design.gapUnits,
@@ -144,13 +194,14 @@ export default function EntryCard({
             <Kartenkopf
                 form="zeile"
                 name={name}
-                chips={status.chip ? [status.chip] : []}
+                chips={chip ? [chip] : []}
                 sizes={sizes.cardHead}
             />
-            {status.line ? (
-                <ZoneLine
-                    line={status.line}
+            {line ? (
+                <HintLine
+                    hint={line}
                     sizes={sizes.line}
+                    align="start"
                 />
             ) : null}
             {dimmed(
@@ -196,18 +247,18 @@ export default function EntryCard({
                     </Box>
                 ) : null,
             )}
-            {dimmed(
-                <Box
-                    data-heating-setpoint-bar=""
-                    sx={{
-                        mt: 'auto',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: design.stepGapUnits,
-                    }}
-                >
-                    {stepButton('down')}
+            <Box
+                data-heating-setpoint-bar=""
+                sx={{
+                    mt: 'auto',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: design.stepGapUnits,
+                }}
+            >
+                {stepButton('down')}
+                {dimmed(
                     <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.setpointGapUnits, minWidth: 0 }}>
                         <Typography
                             component="span"
@@ -225,15 +276,10 @@ export default function EntryCard({
                                 ? NO_VALUE
                                 : formatReading(setpoint.number, 'temperature', lang, setpoint.unit)}
                         </Typography>
-                    </Box>
-                    {stepButton('up')}
-                </Box>,
-            )}
-            <EntrySurface
-                name={name}
-                open={open}
-                onOpen={onOpen}
-            />
-        </Box>
+                    </Box>,
+                )}
+                {stepButton('up')}
+            </Box>
+        </EntrySurface>
     );
 }

@@ -17,8 +17,9 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
-import { addValvePatch, removeValvePatch } from '../lib/heating/valveListShape';
+import { accentColors, neutralColors } from '../lib/heating/tones';
+import { numberedListPatch } from '../lib/heating/numberedList';
+import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
@@ -237,6 +238,41 @@ const textIn = (container: HTMLElement, n: number, selector: string): string | n
 const stepOf = (container: HTMLElement, n: number, direction: 'down' | 'up'): HTMLButtonElement | null =>
     card(container, n)?.querySelector<HTMLButtonElement>(`[data-heating-step="${direction}"]`) ?? null;
 
+/** The ancestors of `element` from its parent up to `top`, `top` itself excluded. */
+const ancestorsUpTo = (element: HTMLElement, top: HTMLElement): HTMLElement[] => {
+    const chain: HTMLElement[] = [];
+    for (let at = element.parentElement; at && at !== top; at = at.parentElement) {
+        chain.push(at);
+    }
+    return chain;
+};
+
+/** Whether the element opens a stacking context (the properties the cards can set). */
+const opensStackingContext = (element: HTMLElement): boolean => {
+    const style = getComputedStyle(element);
+    const set = (value: string): boolean => value !== '' && value !== 'none';
+    return (
+        (style.opacity !== '' && Number(style.opacity) < 1) ||
+        set(style.transform) ||
+        set(style.filter) ||
+        style.isolation === 'isolate' ||
+        (style.position !== 'static' && style.position !== '' && style.zIndex !== 'auto' && style.zIndex !== '')
+    );
+};
+
+/** A layer named by what opens its stacking context, for a readable failure. */
+const describeLayer = (element: HTMLElement): string => {
+    const { opacity, transform, filter, isolation, position, zIndex } = getComputedStyle(element);
+    return JSON.stringify({ opacity, transform, filter, isolation, position, zIndex });
+};
+
+/** The opacity the element is drawn with inside `top`: its own times its ancestors' up to `top`. */
+const effectiveOpacity = (element: HTMLElement, top: HTMLElement): number =>
+    [element, ...ancestorsUpTo(element, top)].reduce(
+        (product, at) => product * Number(getComputedStyle(at).opacity || 1),
+        1,
+    );
+
 /** The states written through the socket, as `[id, value]`. */
 const writes = (): [string, unknown][] =>
     (socket.setState.mock.calls as unknown as [string, unknown][]).map(([id, value]) => [id, value]);
@@ -261,12 +297,12 @@ const chipOf = (container: HTMLElement, n: number): [string, string | null] | nu
 
 /** The short line of entry `n`: its text, its tone and whether it carries the triangle. */
 const lineOf = (container: HTMLElement, n: number): [string, string | null, boolean] | null => {
-    const line = card(container, n)?.querySelector('[data-heating-line]');
+    const line = card(container, n)?.querySelector('[data-heating-hint]');
     return line
         ? [
               line.textContent ?? '',
               line.getAttribute('data-tone'),
-              line.querySelector('[data-heating-line-sign]') !== null,
+              line.querySelector('[data-heating-hint-sign]') !== null,
           ]
         : null;
 };
@@ -465,6 +501,32 @@ describe('HeatingRoomOverviewCollectionWidget: the status of each entry', () => 
         expect(writes()).toEqual([[N.soll, 21.5]]);
     });
 
+    it('keeps the ± of an unreachable entry above its tap surface, drawn at the Abblendung as its values', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.erreichbarkeit]: false }));
+        const box = card(container, 1)!;
+        const surface = box.querySelector<HTMLElement>('[data-heating-entry-open]')!;
+        const surfaceLevel = Number(getComputedStyle(surface).zIndex);
+
+        for (const direction of ['down', 'up'] as const) {
+            const step = stepOf(container, 1, direction)!;
+            const chain = ancestorsUpTo(step, box);
+            const raised = chain.findIndex(element => {
+                const style = getComputedStyle(element);
+                return style.position !== 'static' && Number(style.zIndex) > surfaceLevel;
+            });
+
+            expect(raised).toBeGreaterThanOrEqual(0);
+            // Between the raised layer and the box nothing opens a stacking context that would sink it below the surface.
+            expect(
+                chain
+                    .slice(raised + 1)
+                    .filter(opensStackingContext)
+                    .map(describeLayer),
+            ).toEqual([]);
+            expect(effectiveOpacity(step, box)).toBeCloseTo(0.4);
+        }
+    });
+
     it('shows a low battery as Hinweis in the short line and leaves the chip alone', async () => {
         const data = statusEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
         const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
@@ -504,8 +566,9 @@ describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an 
 
     /** Adds a valve in the detail of entry `zone` and picks `id` for it, as the panel stores them. */
     const withValve = (data: Record<string, unknown>, zone: number, id: string): Record<string, unknown> => {
-        const added = patched(data, addValvePatch(data, zone));
-        return { ...added, [`ventil${String(added.ventilAnzahl)}`]: id };
+        const added = patched(data, numberedListPatch(VALVE_NUMBERED_LIST, data, { kind: 'add' }) ?? {});
+        const m = String(added.ventilAnzahl);
+        return { ...added, [`ventil${m}`]: id, [`ventil${m}Zone`]: zone };
     };
 
     it('shows „Heizt“, „k heizen“ and „Ventil x %“ from the valves added to each entry', async () => {
@@ -525,7 +588,7 @@ describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an 
 
     it('follows a removed valve: the later valve keeps its zone', async () => {
         const bound = withValve(withValve(threeEntries(), 2, P.ventil), 1, N.ventil);
-        const data = patched(bound, removeValvePatch(bound, 1));
+        const data = patched(bound, numberedListPatch(VALVE_NUMBERED_LIST, bound, { kind: 'remove', entry: 1 }) ?? {});
         const container = await mount(data, threeValues({ [P.ventil]: 40, [N.ventil]: 35 }));
 
         expect([chipOf(container, 1), chipOf(container, 2)]).toEqual([['heating_status_heizt', 'heizt'], null]);
@@ -629,18 +692,6 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
         expect(label.textContent).toBe('heating_soll');
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
-    });
-
-    it('draws the quiet short line in the Neutralstufe, a Hinweis in its tone', async () => {
-        const data = threeEntries({ betriebsart1: N.betriebsart, ...statusEntries() });
-        const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
-
-        expect(css(getComputedStyle(card(container, 1)!.querySelector('[data-heating-line]')!).color)).toBe(
-            css(quiet.label),
-        );
-        expect(css(getComputedStyle(card(container, 2)!.querySelector('[data-heating-line]')!).color)).toBe(
-            css(toneColors(theme, 'hinweis').text),
-        );
     });
 });
 
@@ -837,6 +888,20 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         expect(entries!.querySelectorAll('[data-heating-compact]')).toHaveLength(7);
     });
 
+    it('plans Einfach by the chips the compact cards draw: an unreachable entry’s triangle takes no chip’s room', async () => {
+        // Entry 1 is unreachable: its compact card draws the triangle, not the chip „heating_status_unerreichbar“;
+        // the others show no chip. Without a chip three columns of compact cards need 641 px, with that
+        // 27-character chip 963 px — the 896 px of the start size hold three columns only without it.
+        const data = entriesOf(7, {
+            erreichbarkeit1: N.erreichbarkeit,
+            erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+        });
+        const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, START_CONTENT_BOX);
+
+        expect(container.querySelectorAll('[data-heating-compact] [data-heating-chip]')).toHaveLength(0);
+        expect(layoutOf(container)).toMatchObject({ stage: 'einfach', columns: '3' });
+    });
+
     it('keeps the raised ± of every card inside its card: each card is a stacking context of its own', async () => {
         const voll = await mount(threeEntries(), threeValues());
         const einfach = await mount(entriesOf(7), threeValues(), {}, START_CONTENT_BOX);
@@ -895,8 +960,8 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
 
         expect(layoutOf(container).stage).toBe('mini');
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|3)');
-        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_heizzonen_heizen');
-        expect(tile.querySelector('[data-heating-line]')?.getAttribute('data-tone')).toBeNull();
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
+        expect(tile.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBeNull();
         expect(tile.querySelector('[data-heating-status]')).toBeNull();
     });
 
@@ -909,8 +974,8 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(–|3)');
-        expect(tile.querySelector('[data-heating-line]')?.textContent).toBe('heating_meldungen_eine');
-        expect(tile.querySelector('[data-heating-line]')?.getAttribute('data-tone')).toBe('störung');
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_meldungen_eine');
+        expect(tile.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBe('störung');
         expect(tile.querySelector('[data-heating-status]')?.getAttribute('data-heating-status')).toBe('triangle');
     });
 

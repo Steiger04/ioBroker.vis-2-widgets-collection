@@ -16,12 +16,20 @@
  *   and its dialog.
  */
 import { heatingEntryListFields } from './entryListFields';
+import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
 import { heatingValveBaseField } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/**
+ * The list of the Raumübersicht, declared once: its entries are Heizzonen, each the room-thermostat
+ * binding numbered by its entry, counted by `eintragAnzahl`. The fields and the class's Lese-Naht
+ * both read it.
+ */
+export const ROOM_OVERVIEW_ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT);
 
 /**
  * The binding fields of the Raumübersicht.
@@ -34,7 +42,7 @@ export function roomOverviewBindingFields(): RxWidgetInfoAttributesField[] {
     return [
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-        ...heatingEntryListFields(ROOM_THERMOSTAT, { valves: true }),
+        ...heatingEntryListFields(ROOM_OVERVIEW_ENTRIES, { valves: true }),
         heatingValveBaseField(),
     ];
 }

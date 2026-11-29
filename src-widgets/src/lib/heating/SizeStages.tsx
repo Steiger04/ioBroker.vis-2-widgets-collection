@@ -46,6 +46,7 @@ import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
+import { Raised } from './EntrySurface';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
 import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
@@ -336,8 +337,6 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
     const quiet = neutralColors(theme);
     const factor = content.headScale ?? 1;
     const label = [name || typeName, status.label].filter(Boolean).join(', ');
-    const raised = (node: ReactNode): ReactNode =>
-        node == null ? null : <Box sx={{ position: 'relative', zIndex: 1, display: 'flex' }}>{node}</Box>;
     const hasControls = content.start != null || content.end != null;
 
     return (
@@ -392,9 +391,9 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
                     minWidth: 0,
                 }}
             >
-                {raised(content.start)}
+                <Raised>{content.start}</Raised>
                 {content.main}
-                {raised(content.end)}
+                <Raised>{content.end}</Raised>
             </Box>
             {content.line == null ? null : <Box sx={{ minWidth: 0 }}>{content.line}</Box>}
             <ButtonBase

@@ -14,7 +14,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { entryCountOf } from '../lib/heating/meaningPick';
+import { entryCountOf } from '../lib/heating/entryListShape';
 import { translate } from '../lib/translate';
 import RoomOverviewContent from './RoomOverviewContent';
 import type { HeatingRoomOverviewCollectionContextProps } from '../types';

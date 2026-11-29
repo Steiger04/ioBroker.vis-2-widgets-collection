@@ -7,8 +7,12 @@
  * The one place the type's sizes come from; no part sets a size of its own. The thresholds follow
  * from the content's need at the least Maßstab (Nr. 6), computed from the parts' design measures
  * (`lib/heating/partSizes`, the short line, the cards below), not from the design canvas's 190 / 92 px
- * cards. Widths of texts whose content varies (names, chips, temperatures) count as reserves in em
- * of their font ({@link TEXT_EM}). The rule reads the box inside the Inhaltsabstand.
+ * cards. The Kartenkopf and the cards' head rows count by the Kartenkopf's need (`kartenkopfNeed`:
+ * the family's name reserve, the chips from their texts); widths of the cards' other texts whose
+ * content varies (temperatures, the humidity, the label „Soll“) count as reserves in em of their font
+ * ({@link TEXT_EM}). What the cards show comes from the cards' own derivations (`EntryCard`,
+ * `CompactEntryCard`; Nachtrag 2026-11-29 K7: data, no sizes), what the count tile says as one object
+ * it carries on to the drawing. The rule reads the box inside the Inhaltsabstand.
  *
  * - **Voll:** the Kartenkopf (symbol, name, second line, Meldungs-Chip) above a raster of entry cards
  *   in 1–3 columns (never more than entries). A column count holds while all entries fit without
@@ -25,17 +29,12 @@
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
-import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
-import {
-    KARTENKOPF_DESIGN,
-    kartenkopfChipsWidth,
-    kartenkopfSizes,
-    PILL_DESIGN,
-    type KartenkopfSizes,
-} from '../lib/heating/partSizes';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
+import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
+import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { KARTENKOPF_DESIGN, kartenkopfSizes, PILL_DESIGN, type KartenkopfSizes } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { zoneLineHeight, type ZoneLineSizes } from '../lib/heating/ZoneLine';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content (920 × 520: six entries in three columns); the dialog's size. */
@@ -52,12 +51,11 @@ export const ROOM_OVERVIEW_START_SIZE: MeasuredBox = {
 };
 
 /**
- * The widths of texts whose content varies, in em of their font: reserves at the design.
+ * The widths of the cards' texts whose content varies, in em of their font: reserves at the design.
  * Temperatures as the Raumthermostat's set-point („21,0 °C“ measured at 3.35 em, 3.6 with a reserve
- * for wider digits and °F), the humidity („48 %“), the label „Soll“ (room for „Set point“), what a
- * name keeps before its ellipsis, and the longest status chip („Nicht erreichbar“).
+ * for wider digits and °F), the humidity („48 %“) and the label „Soll“ (room for „Set point“).
  */
-const TEXT_EM = { temperature: 3.6, percent: 2.6, label: 4.5, name: 4, chip: 8 } as const;
+const TEXT_EM = { temperature: 3.6, percent: 2.6, label: 4.5 } as const;
 
 /** The gap between the Kartenkopf and the raster, and between two cards, in spacing units. */
 const RASTER_GAP_UNITS = 1.5;
@@ -114,7 +112,7 @@ const ZONE_LINE_DESIGN = {
     radius: 8,
     padXUnits: 0.75,
     padYUnits: 0.25,
-} as const satisfies ZoneLineSizes;
+} as const satisfies HintLineSizes;
 
 /** The entry card's sizes. */
 export type CardSizes = { readonly [Key in keyof typeof CARD_DESIGN]: number };
@@ -131,7 +129,7 @@ export interface RoomOverviewSizes {
     /** An entry card's head row (name and chip), damped. */
     readonly cardHead: KartenkopfSizes;
     /** The short line, damped. */
-    readonly line: ZoneLineSizes;
+    readonly line: HintLineSizes;
     readonly card: CardSizes;
     readonly compact: CompactSizes;
     /** Between the Kartenkopf and the raster, and between two cards, in spacing units. */
@@ -158,34 +156,53 @@ export function roomOverviewSizes(scale: number): RoomOverviewSizes {
 }
 
 /**
+ * What the entry cards (Voll) show for the entries, as the card derives it (`entryCardsShown`): the
+ * texts of their status chips (each card one; the widest counts), over all of them the strongest short
+ * line (none, quiet or a Meldung) and whether one shows its actual temperature and its humidity. A
+ * chip text `null` is not known while planning.
+ */
+export interface EntryCardShown {
+    readonly chips: readonly KartenkopfChipText[];
+    readonly line: HintKind;
+    readonly actual: boolean;
+    readonly humidity: boolean;
+}
+
+/**
+ * What the compact cards (Einfach) show for the entries, as the card derives it
+ * (`compactCardsShown`): the texts of their status chips — a Meldung's triangle stands in place of
+ * the chip — and whether one shows its actual temperature.
+ */
+export interface CompactCardShown {
+    readonly chips: readonly KartenkopfChipText[];
+    readonly actual: boolean;
+}
+
+/**
  * The parts the content shows (the need counts the content, no fixed reserves): the entries, the
- * Kartenkopf's second line and Meldungs-Chip, and over all entries whether one shows a status chip
- * (or the compact card's triangle), its short line (quiet or a Meldung), its actual temperature and
- * its humidity; the tile's count and footer.
+ * Kartenkopf's second line and the texts of its chips (the Meldungs-Chip), what the entry cards and
+ * the compact cards show, and what the count tile says.
  */
 export interface RoomOverviewShown {
     readonly entries: number;
     readonly secondLine: boolean;
-    readonly headChip: boolean;
-    readonly cardChip: boolean;
-    readonly line: 'none' | 'line' | 'message';
-    readonly actual: boolean;
-    readonly humidity: boolean;
-    readonly tileMain: string;
-    readonly tileFooter: 'line' | 'message';
+    readonly headChips: readonly KartenkopfChipText[];
+    readonly card: EntryCardShown;
+    readonly compact: CompactCardShown;
+    readonly tile: CountTileText;
 }
 
-/** The standard content: six entries with chip, quiet short line, actual temperature and humidity. */
+/**
+ * The standard content: six entries with a status chip (its text not known), quiet short line, actual
+ * temperature and humidity.
+ */
 const STANDARD_SHOWN: RoomOverviewShown = {
     entries: 6,
     secondLine: true,
-    headChip: false,
-    cardChip: true,
-    line: 'line',
-    actual: true,
-    humidity: true,
-    tileMain: '0 / 6',
-    tileFooter: 'line',
+    headChips: [],
+    card: { chips: [null], line: 'line', actual: true, humidity: true },
+    compact: { chips: [null], actual: true },
+    tile: { main: '0 / 6', line: { text: '' } },
 };
 
 /** What the plan reads beyond the box: the theme's measures and the parts the content shows. */
@@ -197,7 +214,10 @@ export interface RoomOverviewShape {
 /** The shape as a caller hands it: anything left out reads the standard. */
 export interface RoomOverviewShapeInput {
     readonly measures?: ThemeMeasures;
-    readonly shown?: Partial<RoomOverviewShown>;
+    readonly shown?: Partial<Omit<RoomOverviewShown, 'card' | 'compact'>> & {
+        readonly card?: Partial<EntryCardShown>;
+        readonly compact?: Partial<CompactCardShown>;
+    };
 }
 
 /**
@@ -208,44 +228,31 @@ export interface RoomOverviewShapeInput {
  */
 const shapeOf = (input: RoomOverviewShapeInput = {}): RoomOverviewShape => ({
     measures: input.measures ?? STANDARD_THEME_MEASURES,
-    shown: { ...STANDARD_SHOWN, ...input.shown },
+    shown: {
+        ...STANDARD_SHOWN,
+        ...input.shown,
+        card: { ...STANDARD_SHOWN.card, ...input.shown?.card },
+        compact: { ...STANDARD_SHOWN.compact, ...input.shown?.compact },
+    },
 });
 
 /**
- * A Kartenkopf's height as it draws: the symbol, the name over the second line, the chip.
+ * An entry card's head row (the Kartenkopf's row form) as it draws: name and status chip — as wide as
+ * it needs with the widest of the entries' chips.
  *
  * @param k - Its sizes.
- * @param parts - Which of symbol, second line and chip show.
- * @param parts.symbol - The type symbol.
- * @param parts.second - The second line.
- * @param parts.chip - A chip.
+ * @param chips - The texts of the status chips the entries show.
  * @param measures - The theme's measures.
- * @returns The height in px.
+ * @returns Its width and height in px.
  */
-function kopfHeight(
-    k: KartenkopfSizes,
-    parts: { symbol: boolean; second: boolean; chip: boolean },
-    measures: ThemeMeasures,
-): number {
-    const lines = k.nameLine + (parts.second ? k.textGapUnits * measures.spacing + k.second * measures.textLine : 0);
-    return Math.max(parts.symbol ? k.symbol : 0, lines, parts.chip ? k.chipHeight : 0);
-}
-
-/**
- * A Kartenkopf's least width in its row form: the symbol, what the name keeps before its ellipsis and
- * the chip, which keeps its width.
- *
- * @param k - Its sizes.
- * @param parts - Which of symbol and chip show.
- * @param parts.symbol - The type symbol.
- * @param parts.chip - A chip.
- * @param measures - The theme's measures.
- * @returns The width in px.
- */
-function kopfWidth(k: KartenkopfSizes, parts: { symbol: boolean; chip: boolean }, measures: ThemeMeasures): number {
-    const gap = k.rowGapUnits * measures.spacing;
-    const chip = kartenkopfChipsWidth(k, [TEXT_EM.chip * k.chipFont], measures.spacing);
-    return (parts.symbol ? k.symbol + gap : 0) + TEXT_EM.name * k.name + (parts.chip ? gap + chip : 0);
+function cardHeadNeed(k: KartenkopfSizes, chips: readonly KartenkopfChipText[], measures: ThemeMeasures): MeasuredBox {
+    const needs = (chips.length ? chips.map(text => [text]) : [[]]).map(shown =>
+        kartenkopfNeed(k, { form: 'zeile', chips: shown }, measures),
+    );
+    return {
+        width: Math.max(...needs.map(need => need.width)),
+        height: Math.max(...needs.map(need => need.height)),
+    };
 }
 
 /**
@@ -261,20 +268,22 @@ function cardNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
     const card = sizes.card;
+    const cardParts = shown.card;
+    const head = cardHeadNeed(sizes.cardHead, cardParts.chips, measures);
     const rows = [
-        kopfHeight(sizes.cardHead, { symbol: false, second: false, chip: shown.cardChip }, measures),
-        shown.line === 'none' ? undefined : zoneLineHeight(sizes.line, shown.line, measures),
-        shown.actual
+        head.height,
+        cardParts.line === 'none' ? undefined : hintLineHeight(sizes.line, cardParts.line, measures),
+        cardParts.actual
             ? card.actual * ACTUAL_LINE
-            : shown.humidity
+            : cardParts.humidity
               ? Math.max(card.humidity * textLine, card.humidityIcon)
               : undefined,
         Math.max(card.step, card.setpointValue * textLine),
     ].filter((height): height is number => height !== undefined);
     const humidity = card.humidityIcon + card.humidityGapUnits * spacing + TEXT_EM.percent * card.humidity;
     const readings =
-        (shown.actual ? TEXT_EM.temperature * card.actual : 0) +
-        (shown.humidity ? (shown.actual ? card.stepGapUnits * spacing : 0) + humidity : 0);
+        (cardParts.actual ? TEXT_EM.temperature * card.actual : 0) +
+        (cardParts.humidity ? (cardParts.actual ? card.stepGapUnits * spacing : 0) + humidity : 0);
     const bar =
         2 * card.step +
         2 * card.stepGapUnits * spacing +
@@ -283,15 +292,16 @@ function cardNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
         TEXT_EM.temperature * card.setpointValue;
     const pad = 2 * card.padUnits * spacing;
     return {
-        width:
-            pad + Math.max(kopfWidth(sizes.cardHead, { symbol: false, chip: shown.cardChip }, measures), readings, bar),
+        width: pad + Math.max(head.width, readings, bar),
         height: pad + rows.reduce((sum, height) => sum + height, 0) + (rows.length - 1) * card.gapUnits * spacing,
     };
 }
 
 /**
  * The compact card (Einfach) at a Maßstab: the head row (name with chip or triangle), the actual
- * temperature and the set-point beside it — a gap between, the padding around.
+ * temperature and the set-point beside it — a gap between, the padding around. The head row counts
+ * the chips the compact cards show; a Meldung's triangle in place of the chip is narrower and lower
+ * than any chip and stays within the values' width.
  *
  * @param scale - The Maßstab.
  * @param shape - What the plan reads beyond the box.
@@ -302,18 +312,18 @@ function compactNeed(scale: number, shape: RoomOverviewShape): MeasuredBox {
     const { spacing, textLine } = measures;
     const sizes = roomOverviewSizes(scale);
     const compact = sizes.compact;
-    const head = kopfHeight(sizes.cardHead, { symbol: false, second: false, chip: shown.cardChip }, measures);
-    const values = Math.max(shown.actual ? compact.actual * ACTUAL_LINE : 0, compact.setpointValue * textLine);
+    const compactParts = shown.compact;
+    const head = cardHeadNeed(sizes.cardHead, compactParts.chips, measures);
+    const values = Math.max(compactParts.actual ? compact.actual * ACTUAL_LINE : 0, compact.setpointValue * textLine);
     const valuesWidth =
-        (shown.actual ? TEXT_EM.temperature * compact.actual + compact.valueGapUnits * spacing : 0) +
+        (compactParts.actual ? TEXT_EM.temperature * compact.actual + compact.valueGapUnits * spacing : 0) +
         TEXT_EM.label * compact.setpointLabel +
         compact.setpointGapUnits * spacing +
         TEXT_EM.temperature * compact.setpointValue;
     const pad = 2 * compact.padUnits * spacing;
     return {
-        width:
-            pad + Math.max(kopfWidth(sizes.cardHead, { symbol: false, chip: shown.cardChip }, measures), valuesWidth),
-        height: pad + head + compact.gapUnits * spacing + values,
+        width: pad + Math.max(head.width, valuesWidth),
+        height: pad + head.height + compact.gapUnits * spacing + values,
     };
 }
 
@@ -335,14 +345,11 @@ function arrangementNeed(stage: DrawnStage, columns: number, scale: number, shap
     const card = voll ? cardNeed(scale, shape) : compactNeed(scale, shape);
     const gap = sizes.gapUnits * measures.spacing;
     const rows = voll ? Math.ceil(shown.entries / columns) : Math.min(1, shown.entries);
-    const head = {
-        height: kopfHeight(
-            sizes.head,
-            { symbol: voll, second: voll && shown.secondLine, chip: shown.headChip },
-            measures,
-        ),
-        width: kopfWidth(sizes.head, { symbol: voll, chip: shown.headChip }, measures),
-    };
+    const head = kartenkopfNeed(
+        sizes.head,
+        { form: 'zeile', symbol: voll, secondLine: voll && shown.secondLine, chips: shown.headChips },
+        measures,
+    );
     return {
         width: Math.max(head.width, columns * card.width + (columns - 1) * gap),
         height: head.height + (rows ? gap + rows * card.height + (rows - 1) * gap : 0),
@@ -353,9 +360,9 @@ function arrangementNeed(stage: DrawnStage, columns: number, scale: number, shap
 const headTexts = (shown: RoomOverviewShown, voll: boolean): number[] => [
     KARTENKOPF_DESIGN.name,
     ...(voll && shown.secondLine ? [KARTENKOPF_DESIGN.second] : []),
-    ...(shown.headChip ? [KARTENKOPF_DESIGN.chipFont] : []),
+    ...(shown.headChips.length ? [KARTENKOPF_DESIGN.chipFont] : []),
     KARTENKOPF_DESIGN.name * CARD_HEAD_FACTOR,
-    ...(shown.cardChip ? [KARTENKOPF_DESIGN.chipFont * CARD_HEAD_FACTOR] : []),
+    ...((voll ? shown.card : shown.compact).chips.length ? [KARTENKOPF_DESIGN.chipFont * CARD_HEAD_FACTOR] : []),
 ];
 
 /**
@@ -376,16 +383,16 @@ function leastOf(stage: DrawnStage, shape: RoomOverviewShape): number {
             texts: [
                 card.setpointLabel,
                 card.setpointValue,
-                ...(shown.actual ? [card.actual] : []),
-                ...(shown.humidity ? [card.humidity] : []),
+                ...(shown.card.actual ? [card.actual] : []),
+                ...(shown.card.humidity ? [card.humidity] : []),
             ],
-            damped: [...headTexts(shown, true), ...(shown.line === 'none' ? [] : [ZONE_LINE_DESIGN.font])],
+            damped: [...headTexts(shown, true), ...(shown.card.line === 'none' ? [] : [ZONE_LINE_DESIGN.font])],
         });
     }
     const compact = COMPACT_DESIGN;
     return leastScale({
         controls: [],
-        texts: [compact.setpointLabel, compact.setpointValue, ...(shown.actual ? [compact.actual] : [])],
+        texts: [compact.setpointLabel, compact.setpointValue, ...(shown.compact.actual ? [compact.actual] : [])],
         damped: headTexts(shown, false),
     });
 }
@@ -520,11 +527,7 @@ export function roomOverviewPlan(
     if (stage === 'mini') {
         return {
             arrangement: 'mini',
-            tile: countTilePlan(box as TileArea, {
-                main: shape.shown.tileMain,
-                footer: shape.shown.tileFooter,
-                measures: shape.measures,
-            }),
+            tile: countTilePlan(box as TileArea, { text: shape.shown.tile, measures: shape.measures }),
         };
     }
     // A box too small for its stage — floored in the dialog — draws one column at the least Maßstab.

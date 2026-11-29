@@ -19,6 +19,7 @@ import { Theme } from '@iobroker/gui-components';
 import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import { CollectionContext } from './components/CollectionProvider';
+import { entryListDeclarationOf } from './lib/heating/entryListShape';
 import { numberedMeaningPickFields } from './lib/heating/meaningPick';
 import {
     ANLAGE_WTH2,
@@ -102,8 +103,7 @@ function ReadData(): React.JSX.Element {
 /** Stand-in list class: no declared field, its reading built from its data up to `eintragAnzahl`. */
 class ListStandIn extends Generic<Record<string, unknown>> {
     static dataPickFieldsOf = numberedMeaningPickFields(
-        { main: 'soll', meanings: ['soll', 'betriebsart'] },
-        'eintragAnzahl',
+        entryListDeclarationOf({ main: 'soll', meanings: ['soll', 'betriebsart'] }),
     );
 
     static getWidgetInfo(): RxWidgetInfo {

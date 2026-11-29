@@ -12,7 +12,8 @@
  *   name; the Meldungs-Chip (`lib/heating/houseEntries`). In Voll with the fixed type symbol and as second
  *   line the Unterzeile and the Zusammenfassung; in Einfach a row of name and chip.
  * - The arrangements and every size come from the plan (`roomOverviewStages`, ADR-0122 Nachtrag K7),
- *   fed with what the content shows and the theme's measures: Voll a raster of entry cards
+ *   fed with what the content shows — what the cards show by the cards' own derivations, what the tile
+ *   says as one object (Nachtrag 2026-11-29 K7) — and the theme's measures: Voll a raster of entry cards
  *   (`EntryCard`) in its column count, all entries without scrolling; Einfach compact cards
  *   (`CompactEntryCard`) in a scroll area below the standing Kartenkopf; Mini the count tile —
  *   „k of n“ heating, its footer „n Meldungen“ or „heating zones heating“ (the tile's sign is the
@@ -31,6 +32,7 @@ import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import type { CountTileText } from '../lib/heating/countTile';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { messageChip } from '../lib/heating/houseEntries';
@@ -39,8 +41,8 @@ import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
-import CompactEntryCard from './CompactEntryCard';
-import EntryCard from './EntryCard';
+import CompactEntryCard, { compactCardsShown } from './CompactEntryCard';
+import EntryCard, { entryCardsShown } from './EntryCard';
 import { roomOverviewSummary, summaryText } from './roomOverviewSummary';
 import {
     ROOM_OVERVIEW_FULL_SIZE,
@@ -86,32 +88,26 @@ export default function RoomOverviewContent(): ReactElement {
     const secondLine = secondLineOf(summaryLine);
     const chips = chip ? [chip] : [];
     // The tile: „k of n“ heating — „–“ while no valve has reported —, its footer the Meldungen or what it counts.
-    const tileMain = translate(
-        'heating_k_von_n',
-        summary.heating === undefined ? NO_VALUE : String(summary.heating),
-        String(summary.zones),
-    );
-    const tileLine = chip
-        ? { text: chip.text, message: summary.message }
-        : { text: translate('heating_heizzonen_heizen') };
+    const tile: CountTileText = {
+        main: translate(
+            'heating_k_von_n',
+            summary.heating === undefined ? NO_VALUE : String(summary.heating),
+            String(summary.zones),
+        ),
+        line: chip ? { text: chip.text, message: summary.message } : { text: translate('heating_heizzonen_heizen') },
+    };
 
-    // What the rule and the plan read beyond the box: the theme's measures and what the content shows.
+    // What the rule and the plan read beyond the box: the theme's measures and what the content shows —
+    // the cards' parts by the cards' own rule.
     const shape: RoomOverviewShapeInput = {
         measures: themeMeasures(theme),
         shown: {
             entries: entries.length,
             secondLine: secondLine !== '',
-            headChip: chip !== undefined,
-            cardChip: entries.some(({ status }) => status.chip !== undefined || status.hint?.message !== undefined),
-            line: entries.some(({ status }) => status.line?.message)
-                ? 'message'
-                : entries.some(({ status }) => status.line)
-                  ? 'line'
-                  : 'none',
-            actual: entries.some(({ zone }) => zone.meaning('ist').kind !== 'unbound'),
-            humidity: entries.some(({ zone }) => zone.meaning('luftfeuchte').kind !== 'unbound'),
-            tileMain,
-            tileFooter: chip ? 'message' : 'line',
+            headChips: chips.map(({ text }) => text),
+            card: entryCardsShown(entries, lang),
+            compact: compactCardsShown(entries, lang),
+            tile,
         },
     };
 
@@ -196,7 +192,7 @@ export default function RoomOverviewContent(): ReactElement {
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
                 renderStage={(stage, box) => stageContent(roomOverviewPlan(stage, box, shape))}
-                renderTile={area => countTileContent(roomOverviewPlan('mini', area, shape).tile, tileMain, tileLine)}
+                renderTile={area => countTileContent(roomOverviewPlan('mini', area, shape).tile)}
                 name={name}
                 typeName={typeName}
                 status={{

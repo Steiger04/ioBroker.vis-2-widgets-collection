@@ -1,6 +1,7 @@
 /**
  * The design measures of the heating family's shared parts — the Kartenkopf (ADR-0123) and the pill
- * row — and their sizes at a factor (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“).
+ * row — their sizes at a factor (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“) and the family's
+ * estimate of a text's width.
  *
  * @module lib/heating/partSizes
  * @remarks
@@ -48,25 +49,19 @@ export const KARTENKOPF_DAMPED_TEXTS = [
 ] as const;
 
 /**
- * The width the Kartenkopf's chips take in a row: each its text, padding and a triangle's room,
- * with the gap between them.
- *
- * @param head - The Kartenkopf's sizes.
- * @param textWidths - The width of each chip's text in px, in order.
- * @param spacing - One spacing unit in px.
- * @returns The width in px; 0 without a chip.
+ * The width a text takes per character and px of its font: the family's estimate of a text whose
+ * content varies, with a reserve over the theme font's average.
  */
-export const kartenkopfChipsWidth = (head: KartenkopfSizes, textWidths: readonly number[], spacing: number): number =>
-    textWidths.reduce(
-        (sum, text, index) =>
-            sum +
-            (index ? head.chipRowGapUnits * spacing : 0) +
-            text +
-            2 * head.chipPadUnits * spacing +
-            head.chipMarkWidth +
-            head.chipGap,
-        0,
-    );
+const GLYPH_EM = 0.6;
+
+/**
+ * The estimated width of a text.
+ *
+ * @param chars - Its characters.
+ * @param font - Its font in px.
+ * @returns The width in px.
+ */
+export const textWidth = (chars: number, font: number): number => chars * GLYPH_EM * font;
 
 /** The pill row's design measures. */
 export const PILL_DESIGN = {

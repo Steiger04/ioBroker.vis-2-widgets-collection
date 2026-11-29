@@ -15,7 +15,8 @@
  * (`neutral`) · Boost with its remaining time where known (`heizt`) · Urlaub (`neutral`) · with a
  * reported valve „Heizt“ above 0 (`heizt`), else „Hält“ · the operating mode (`neutral`). A bound
  * valve that has not reported counts as none; there is no „Heizt“ from set-point above actual. A
- * Hinweis (battery low) leaves the chip alone.
+ * Hinweis (battery low) leaves the chip alone. A Boost chip that counts down names the text a plan
+ * counts instead (`planText`, its longest form), so an arrangement does not change with the seconds.
  *
  * Hint line, by precedence: Störung „Keine Funkverbindung seit …“ (the reachability's `lc`) ·
  * Hinweis battery low · window open with the reported set-point · Aus · Boost · Urlaub until its
@@ -35,6 +36,7 @@
  * - **Boost läuft** (ADR-0120 and its Nachtrag): Boost reported and mapped → its value; else the
  *   remaining time > 0; else the operating mode reads `boost`. The remaining time counts on locally
  *   from its last report (`ts`), in the mapping's unit, or towards the end time of its time format.
+ * - **Abblendung** ({@link DIMMED_OPACITY}): `unreachable` decides it; the types draw it.
  * - **Urlaub aktiv**: Urlaub reported and mapped → its value; else the operating mode reads
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
  *   „no period“.
@@ -48,6 +50,25 @@ import type { NeutralKey } from './meaningCatalog';
 import type { HeatingTone } from './tones';
 import type { ZoneReading } from './zoneReading';
 
+/**
+ * The Abblendung (CONTEXT; ADR-0124 Nachtrag 2026-11-29): the opacity at which every heating type
+ * draws what an unreachable Heizzone shows — its values, its last reported set-point — while it stays
+ * operable. One strength for the family; not the fading of circuits outside a Fußbodenheizung's
+ * selected zone, which marks the selection.
+ */
+export const DIMMED_OPACITY = 0.4;
+
+/** The style of the Abblendung: its opacity while `unreachable`, faded in and out unless motion is reduced. */
+export function dimmedSx(unreachable: boolean, reducedMotion: boolean): { opacity: number; transition: string } {
+    return { opacity: unreachable ? DIMMED_OPACITY : 1, transition: reducedMotion ? 'none' : 'opacity 0.3s' };
+}
+
+/**
+ * The remaining time a Boost chip is planned with at least (ms): ten hours, the countdown's longest
+ * form below a day — hours, minutes and seconds — so a plan does not shrink while it counts down.
+ */
+const PLANNED_REMAINING = 10 * 3_600_000;
+
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
 
@@ -58,6 +79,12 @@ export type ZoneMessage = Extract<HeatingTone, 'störung' | 'hinweis'>;
 export interface ZoneChip {
     readonly text: string;
     readonly tone: HeatingTone;
+    /**
+     * The text a type's plan counts where the chip's own text changes while it shows (the Boost's
+     * countdown): its longest form, so the arrangement holds while it counts down. Its text where
+     * left out.
+     */
+    readonly planText?: string;
 }
 
 /** The hint line. */
@@ -203,6 +230,13 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         chip = {
             text: remaining ? translate('heating_status_boost_rest', remaining) : translate('heating_status_boost'),
             tone: 'heizt',
+            planText:
+                boost.remaining === undefined
+                    ? undefined
+                    : translate(
+                          'heating_status_boost_rest',
+                          formatDuration(Math.max(boost.remaining, PLANNED_REMAINING)),
+                      ),
         };
     } else if (holiday) {
         chip = { text: translate('heating_status_urlaub'), tone: 'neutral' };

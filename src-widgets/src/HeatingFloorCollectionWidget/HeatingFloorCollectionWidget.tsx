@@ -8,10 +8,13 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
-import { floorHeatingBindingFields, floorHeatingValueFields } from '../lib/heating/floorHeatingFields';
+import {
+    FLOOR_HEATING_ENTRIES,
+    floorHeatingBindingFields,
+    floorHeatingValueFields,
+} from '../lib/heating/floorHeatingFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { ENTRY_LIST, ROOM_THERMOSTAT } from '../lib/heating/meaningCatalog';
 import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
 
 import HeatingFloorCollection from './HeatingFloorCollection';
@@ -36,8 +39,11 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * one it shows what fits there. Its rows come from the start height.
  */
 class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFloorCollectionWidget']> {
-    /** The Lese-Naht of the zones: every Bedeutung of the subset for n = 1 … `eintragAnzahl`. */
-    static dataPickFieldsOf = numberedMeaningPickFields(ROOM_THERMOSTAT, ENTRY_LIST.counter);
+    /**
+     * The Lese-Naht of the zones: every Bedeutung of the subset for n = 1 … `eintragAnzahl`, from the
+     * list declaration the fields are built from.
+     */
+    static dataPickFieldsOf = numberedMeaningPickFields(FLOOR_HEATING_ENTRIES);
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

@@ -8,14 +8,16 @@
  * The tile's plan: in the area the size-stage module's hull leaves the tile (`TileArea`), the footer
  * line shows as soon as it fits at its least Maßstab (its text 11 px), then the tile draws at the
  * largest Maßstab its area holds — the count, the footer line and the hull's head row (damped, never
- * below the hull's design) grow with it. A house type's plan hands it the count's text and what the
- * footer shows; its sizes come from nowhere else. The count's width is reckoned from its characters
+ * below the hull's design) grow with it. A house type's plan hands it what the tile says — the count's
+ * text and the footer line as one object ({@link CountTileText}), which the plan carries on to the
+ * drawing (`lib/heating/CountTileContent`); its sizes come from nowhere else. The count's width is reckoned from its characters
  * (0.6 em each, a reserve over the digits' ≈ 0.48 em measured on the Raumthermostat's set-point).
  * Pure; no component.
  */
+import { hintLineHeight, type HintLineSizes } from './HintLine';
 import { fittingScale, headScale, leastScale, scaled } from './scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from './SizeStages';
-import { zoneLineHeight, type ZoneLineSizes } from './ZoneLine';
+import type { ZoneHint } from './zoneStatus';
 
 /** The count tile's design measures: the count's font and line, the footer line's sizes. */
 export const COUNT_TILE_DESIGN = {
@@ -25,17 +27,23 @@ export const COUNT_TILE_DESIGN = {
     mainLine: 1.2,
     /** The footer line: the Raumthermostat tile footer's sizes. */
     footer: { font: 12, sign: 14, gapUnits: 0.75, radius: 10, padXUnits: 0.75, padYUnits: 0.25 },
-} as const satisfies { main: number; mainLine: number; footer: ZoneLineSizes };
+} as const satisfies { main: number; mainLine: number; footer: HintLineSizes };
 
 /** The width of one character of the count, in em of its font. */
 const COUNT_EM = 0.6;
 
-/** What the count tile shows. */
-export interface CountTileInput {
+/** What the count tile says, from the house type's plan to the drawing. */
+export interface CountTileText {
     /** The count's text, e.g. „2 of 6“. */
     readonly main: string;
     /** The footer line: quiet, or a Meldung (on its toned, padded surface). */
-    readonly footer: 'line' | 'message';
+    readonly line: ZoneHint;
+}
+
+/** What the count tile shows. */
+export interface CountTileInput {
+    /** What it says. */
+    readonly text: CountTileText;
     /** The theme's measures; the standard theme's where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -47,9 +55,11 @@ export interface CountTilePlan {
     /** The count's font in px. */
     readonly mainFont: number;
     /** The footer line's sizes; none where it does not fit. */
-    readonly footer: ZoneLineSizes | undefined;
+    readonly footer: HintLineSizes | undefined;
     /** The factor the hull draws its head row at (damped, never below 1). */
     readonly headScale: number;
+    /** What the tile says, as the plan was handed it. */
+    readonly text: CountTileText;
 }
 
 /**
@@ -80,19 +90,21 @@ function countFits(
 ): boolean {
     const design = COUNT_TILE_DESIGN;
     const font = design.main * scale;
+    const { main, line } = input.text;
     const footerHeight = footer
-        ? area.rowGap + zoneLineHeight(scaled(design.footer, scale), input.footer, measures)
+        ? area.rowGap + hintLineHeight(scaled(design.footer, scale), line.message ? 'message' : 'line', measures)
         : 0;
     const height = area.height - area.head * (tileHeadScale(scale) - 1) - footerHeight;
-    return input.main.length * COUNT_EM * font <= area.width && design.mainLine * font <= height;
+    return main.length * COUNT_EM * font <= area.width && design.mainLine * font <= height;
 }
 
 /**
  * The count tile's plan for its area.
  *
  * @param area - The area the size-stage module's hull leaves the tile.
- * @param input - The count's text, what the footer shows and the theme's measures.
- * @returns The Maßstab, the count's font, the footer line's sizes where it shows and the head row's factor.
+ * @param input - What the tile says and the theme's measures.
+ * @returns The Maßstab, the count's font, the footer line's sizes where it shows, the head row's factor
+ *   and what the tile says.
  */
 export function countTilePlan(area: TileArea, input: CountTileInput): CountTilePlan {
     const design = COUNT_TILE_DESIGN;
@@ -109,5 +121,6 @@ export function countTilePlan(area: TileArea, input: CountTileInput): CountTileP
         mainFont: Math.max(design.main * least, design.main * scale),
         footer: footer ? scaled(design.footer, scale) : undefined,
         headScale: tileHeadScale(scale),
+        text: input.text,
     };
 }

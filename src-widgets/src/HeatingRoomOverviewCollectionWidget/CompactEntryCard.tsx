@@ -10,6 +10,10 @@
  * Nr. 10). Values read through the entry's Heizzonen-Lesung like the full card („–“ while bound and not
  * reported; no actual temperature while unbound); an unreachable device draws them dimmed. Every size
  * comes from the plan (`roomOverviewStages`).
+ *
+ * What the card shows of its entry — chip or triangle, actual temperature — is one rule beside it; the
+ * plan reads it for all entries through {@link compactCardsShown} (ADR-0122 Nachtrag 2026-11-29 K7:
+ * data, no sizes).
  */
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -22,9 +26,54 @@ import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import type { ZoneStatus } from '../lib/heating/zoneStatus';
-import { DIMMED_OPACITY } from './EntryCard';
-import { ACTUAL_LINE, type RoomOverviewSizes } from './roomOverviewStages';
+import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
+import type { CardEntry } from './EntryCard';
+import { ACTUAL_LINE, type CompactCardShown, type RoomOverviewSizes } from './roomOverviewStages';
+
+/** What the compact card shows of its entry: its chip or the Meldung's triangle, its actual temperature. */
+interface CompactCardContent {
+    /** The status chip; none where a Meldung's triangle stands in its place. */
+    readonly chip: ZoneChip | undefined;
+    /** The hint of a Meldung, whose triangle stands beside the name. */
+    readonly sign: ZoneHint | undefined;
+    /** The actual temperature's text; none while unbound. */
+    readonly actual: string | undefined;
+}
+
+/**
+ * What the compact card shows of one entry.
+ *
+ * @param entry - The entry.
+ * @param entry.zone - Its Heizzonen-Lesung.
+ * @param entry.status - Its status.
+ * @param lang - The host language.
+ * @returns Its chip or triangle and its actual temperature.
+ */
+function compactCardContent({ zone, status }: CardEntry, lang: string): CompactCardContent {
+    const sign = status.hint?.message ? status.hint : undefined;
+    return {
+        chip: sign ? undefined : status.chip,
+        sign,
+        actual: readingText(zone.meaning('ist'), 'temperature', lang),
+    };
+}
+
+/**
+ * What the compact cards show for these entries (data, no sizes): the texts of their chips as the plan counts them — a
+ * Meldung's triangle takes a chip's place and is not counted, it is narrower and lower than any chip —
+ * and whether one shows its actual temperature. The plan's input; the card draws by the same rule.
+ *
+ * @param entries - The entries.
+ * @param lang - The host language.
+ * @returns What the cards show.
+ */
+export function compactCardsShown(entries: readonly CardEntry[], lang: string): CompactCardShown {
+    const contents = entries.map(entry => compactCardContent(entry, lang));
+    return {
+        chips: contents.flatMap(({ chip }) => (chip ? [chip.planText ?? chip.text] : [])),
+        actual: contents.some(({ actual }) => actual !== undefined),
+    };
+}
 
 /** Props of {@link CompactEntryCard}. */
 export interface CompactEntryCardProps {
@@ -74,18 +123,17 @@ export default function CompactEntryCard({
     const quiet = neutralColors(theme);
     const reducedMotion = useReducedMotion();
     const { compact } = sizes;
-    const message = status.hint?.message;
-    const actual = readingText(zone.meaning('ist'), 'temperature', lang);
+    const { chip, sign, actual } = compactCardContent({ zone, status }, lang);
     const setpoint = zone.meaning('soll');
 
     return (
-        <Box
+        <EntrySurface
+            name={name}
+            open={open}
+            onOpen={onOpen}
             data-heating-entry={entry}
             data-heating-compact=""
             sx={{
-                position: 'relative',
-                // A stacking context of its own: the raised ± (EntrySurface) never show through a widget above.
-                isolation: 'isolate',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -103,18 +151,18 @@ export default function CompactEntryCard({
                     <Kartenkopf
                         form="zeile"
                         name={name}
-                        chips={!message && status.chip ? [status.chip] : []}
+                        chips={chip ? [chip] : []}
                         sizes={sizes.cardHead}
                     />
                 </Box>
-                {message ? (
+                {sign?.message ? (
                     <MessageSign
                         width={compact.markWidth}
                         height={compact.markHeight}
-                        color={messageSignColor(theme, message)}
-                        label={status.hint?.text}
+                        color={messageSignColor(theme, sign.message)}
+                        label={sign.text}
                         data-heating-entry-sign="triangle"
-                        data-tone={message}
+                        data-tone={sign.message}
                     />
                 ) : null}
             </Box>
@@ -125,8 +173,7 @@ export default function CompactEntryCard({
                     alignItems: 'baseline',
                     gap: compact.valueGapUnits,
                     minWidth: 0,
-                    opacity: status.unreachable ? DIMMED_OPACITY : 1,
-                    transition: reducedMotion ? 'none' : 'opacity 0.3s',
+                    ...dimmedSx(status.unreachable, reducedMotion),
                 }}
             >
                 {actual !== undefined ? (
@@ -170,11 +217,6 @@ export default function CompactEntryCard({
                     </Typography>
                 </Box>
             </Box>
-            <EntrySurface
-                name={name}
-                open={open}
-                onOpen={onOpen}
-            />
-        </Box>
+        </EntrySurface>
     );
 }

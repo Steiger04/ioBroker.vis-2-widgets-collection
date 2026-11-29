@@ -18,26 +18,28 @@
  *   bar of the valve mean, the mean in %) in a scroll area. It holds while the Kartenkopf row and
  *   one zone row fit at the least Maßstab; it draws at the largest Maßstab at which every row fits,
  *   and at the least one where they scroll.
- * - **Mini:** the house types' count tile (`lib/heating/countTile`) with „k von b“ and the footer
- *   „Heizkreise geöffnet“ where it keeps 11 px.
+ * - **Mini:** the house types' count tile (`lib/heating/countTile`) with what the content says in it
+ *   („k von b“, the footer „Heizkreise geöffnet“ where it keeps 11 px).
  *
  * The bounds are the family's (`SCALE_BOUNDS`: ± not below 40 px, no font below 11 px, at most
- * 2.0). Text widths are estimated at {@link GLYPH_EM} per character and px of font — a reserve over
- * the theme font's average; texts that do not fit end with an ellipsis. Measures named `…Units` are
+ * 2.0). Text widths are estimated by the family's estimate per character (`textWidth`), the
+ * Kartenkopf by its need (`kartenkopfNeed`: the family's name reserve, the chips from their texts);
+ * texts that do not fit end with an ellipsis. Measures named `…Units` are
  * in the theme's spacing units, the others in px; the plan counts the units with the theme's spacing
  * (`ThemeMeasures`). Pure; no component.
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
+import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
-    kartenkopfChipsWidth,
     kartenkopfSizes,
     PILL_DESIGN,
+    textWidth,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
-import { countTilePlan, type CountTilePlan } from '../lib/heating/countTile';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
@@ -125,12 +127,6 @@ export const FLOOR_HEATING_DESIGN = {
 /** The opacity of a circuit outside the selected zone (no size: never scaled). */
 export const FLOOR_HEATING_DIMMED_OPACITY = 0.35;
 
-/** The width a text takes per character and px of font: an estimate with a reserve. */
-const GLYPH_EM = 0.6;
-
-/** The width of a text of `chars` characters at a font. */
-const textWidth = (chars: number, font: number): number => chars * GLYPH_EM * font;
-
 /**
  * The texts the plan counts, in characters: what a part needs before its text ends with an
  * ellipsis (names), or what its longest value takes (readings, „100 %“).
@@ -149,8 +145,6 @@ const TEXT_CHARS = {
     meanValue: 5,
     setpointLabel: 9,
     setpointValue: 7,
-    /** The Kartenkopf's name before its ellipsis. */
-    headName: 6,
     /** An Einfach row: the name column and the mean „100 %“. */
     rowName: 10,
     rowValue: 5,
@@ -164,16 +158,19 @@ const LABEL_CHARS = 8;
 
 /** What the plan reads beyond the box. */
 export interface FloorHeatingShapeInput {
-    /** The number of circuits. */
+    /** The number of circuits (the circuit bars' derivation, `circuitBarsShown`). */
     readonly circuits?: number;
     /** The number of zones (`eintragAnzahl`). */
     readonly zones?: number;
-    /** The characters of the longest default circuit label („Kreis 12“); 8 when left out. */
+    /**
+     * The characters of the longest default circuit label („Kreis 12“; the circuit bars' derivation);
+     * 8 when left out.
+     */
     readonly labelChars?: number;
-    /** The characters of the Kartenkopf's chips, in order. */
-    readonly chips?: readonly number[];
-    /** The tile's count „k von b“; „0 / 0“ when left out. */
-    readonly tileMain?: string;
+    /** The texts of the Kartenkopf's chips, in order. */
+    readonly chips?: readonly string[];
+    /** What the tile says: „k von b“ and its footer line; „0 / 0“ and a quiet line when left out. */
+    readonly tile?: CountTileText;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -183,8 +180,8 @@ interface FloorHeatingShape {
     readonly circuits: number;
     readonly zones: number;
     readonly labelChars: number;
-    readonly chips: readonly number[];
-    readonly tileMain: string;
+    readonly chips: readonly string[];
+    readonly tile: CountTileText;
     readonly measures: ThemeMeasures;
 }
 
@@ -193,7 +190,7 @@ const shapeOf = (input: FloorHeatingShapeInput = {}): FloorHeatingShape => ({
     zones: Math.max(0, input.zones ?? 0),
     labelChars: input.labelChars ?? LABEL_CHARS,
     chips: input.chips ?? [],
-    tileMain: input.tileMain ?? '0 / 0',
+    tile: input.tile ?? { main: '0 / 0', line: { text: '' } },
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -263,19 +260,19 @@ function sizesAt(scale: number, measures: ThemeMeasures): FloorHeatingSizes {
 }
 
 /**
- * The width the Kartenkopf's chips take (`kartenkopfChipsWidth`), their texts estimated by their
- * characters.
+ * The Kartenkopf's need (`kartenkopfNeed`): in Voll the row with symbol and second line, in Einfach
+ * the row of name and chips.
  *
  * @param head - The Kartenkopf's sizes.
- * @param chips - The chips' characters.
- * @param spacing - One spacing unit in px.
- * @returns The width in px.
+ * @param stage - Voll or Einfach.
+ * @param shape - What the plan reads beyond the box.
+ * @returns Its width and height in px.
  */
-const chipsWidth = (head: KartenkopfSizes, chips: readonly number[], spacing: number): number =>
-    kartenkopfChipsWidth(
+const headNeed = (head: KartenkopfSizes, stage: DrawnStage, shape: FloorHeatingShape): MeasuredBox =>
+    kartenkopfNeed(
         head,
-        chips.map(chars => textWidth(chars, head.chipFont)),
-        spacing,
+        { form: 'zeile', symbol: stage === 'voll', secondLine: stage === 'voll', chips: shape.chips },
+        shape.measures,
     );
 
 /**
@@ -303,11 +300,7 @@ function vollWidth(sizes: FloorHeatingSizes, shape: FloorHeatingShape): number {
         labelled(TEXT_CHARS.setpointLabel, TEXT_CHARS.setpointValue, d.setpointValue) +
         d.step +
         4 * d.detailGapUnits * spacing;
-    const headRow =
-        head.symbol +
-        2 * head.rowGapUnits * spacing +
-        textWidth(TEXT_CHARS.headName, head.name) +
-        chipsWidth(head, shape.chips, spacing);
+    const headRow = headNeed(head, 'voll', shape).width;
     return Math.max(bars, headRow, shape.zones ? Math.max(detail, sizes.zoneWidth) : 0);
 }
 
@@ -339,12 +332,8 @@ function zoneRows(sizes: FloorHeatingSizes, width: number, shape: FloorHeatingSh
  */
 function vollHeight(sizes: FloorHeatingSizes, width: number, shape: FloorHeatingShape): number {
     const { design: d, head } = sizes;
-    const { spacing, textLine } = shape.measures;
-    const headHeight = Math.max(
-        head.symbol,
-        head.nameLine + head.textGapUnits * spacing + head.second * textLine,
-        head.chipHeight,
-    );
+    const { spacing } = shape.measures;
+    const headHeight = headNeed(head, 'voll', shape).height;
     const bars = d.barValueLine + d.barTrack + d.barLabelLine + 2 * d.barTextGapUnits * spacing;
     const rows = zoneRows(sizes, width, shape);
     const parts = [headHeight, bars];
@@ -378,10 +367,7 @@ function einfachWidth(sizes: FloorHeatingSizes, shape: FloorHeatingShape): numbe
         ROW_TRACK_LEAST * sizes.scale +
         sizes.rowValueWidth +
         2 * d.rowGapUnits * spacing;
-    const headRow =
-        textWidth(TEXT_CHARS.headName, head.name) +
-        (shape.chips.length ? head.rowGapUnits * spacing + chipsWidth(head, shape.chips, spacing) : 0);
-    return Math.max(row, headRow);
+    return Math.max(row, headNeed(head, 'einfach', shape).width);
 }
 
 /**
@@ -394,7 +380,7 @@ function einfachWidth(sizes: FloorHeatingSizes, shape: FloorHeatingShape): numbe
  */
 function einfachHeight(sizes: FloorHeatingSizes, rows: number, shape: FloorHeatingShape): number {
     const { design: d, head } = sizes;
-    const headRow = Math.max(head.nameLine, shape.chips.length ? head.chipHeight : 0);
+    const headRow = headNeed(head, 'einfach', shape).height;
     return headRow + (rows ? d.gapUnits * shape.measures.spacing + rows * d.rowHeight : 0);
 }
 
@@ -476,11 +462,7 @@ export function floorHeatingPlan(
 ): FloorHeatingPlan {
     const shape = shapeOf(input);
     if (stage === 'mini') {
-        // The footer „Heizkreise geöffnet“ stays a quiet line: a Meldung shows as the hull's triangle.
-        return {
-            stage,
-            tile: countTilePlan(box as TileArea, { main: shape.tileMain, footer: 'line', measures: shape.measures }),
-        };
+        return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
     if (stage === 'voll') {
         const scale = Math.max(

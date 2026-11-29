@@ -9,12 +9,18 @@
  * Wertezuordnung where it has one ({@link meaningKeys}), then Bezeichnung and Unterzeile
  * ({@link headerKeys}). The valves are no keys of an entry — a clone takes none, a removed entry
  * leaves its valves without zone — but their zone reference follows the entry's number.
+ *
+ * A Haus-Typ declares its list once ({@link EntryListDeclaration}, ADR-0121 Nachtrag 2026-11-29):
+ * subset and counter, from which both its panel fields (`heatingEntryListFields`) and its
+ * data-dependent Lese-Naht (`numberedMeaningPickFields`) are built.
  */
 import { ENTRY_LIST, headerKeys, MEANINGS, meaningKeys, VALVE_LIST } from './meaningCatalog';
+import { countUnder } from './numberedList';
 import { valveKeys } from './valveListShape';
 
 import type { MeaningSubset } from './meaningCatalog';
 import type { NumberedList } from './numberedList';
+import type { WidgetData } from '@iobroker/types-vis-2';
 
 /**
  * Every stored key of entry n of a subset.
@@ -31,16 +37,36 @@ export const entryKeysOf = (subset: MeaningSubset, n: number): string[] => [
     ...Object.values(headerKeys(n)),
 ];
 
+/** A Haus-Typ's list, declared once: what each entry offers and how the entries are stored. */
+export interface EntryListDeclaration {
+    /** The Bedeutungen each entry offers. */
+    readonly subset: MeaningSubset;
+    /** The stored list: counter, limit, the keys of an entry and the references that follow it. */
+    readonly list: NumberedList;
+}
+
 /**
- * The list entries of a house type as a numbered list.
+ * The list declaration of a Haus-Typ whose entries offer a subset.
  *
  * @param subset - The Bedeutungen each entry offers.
- * @returns The list: counter `eintragAnzahl`, limit 99, the entry's keys, the valves' zone as
- *   reference.
+ * @returns The subset with its list: counter `eintragAnzahl`, limit 99, the entry's keys
+ *   ({@link entryKeysOf}), the valves' zone as reference.
  */
-export const entryListOf = (subset: MeaningSubset): NumberedList => ({
-    counter: ENTRY_LIST.counter,
-    max: ENTRY_LIST.max,
-    keysOf: n => entryKeysOf(subset, n),
-    references: { counter: VALVE_LIST.counter, keyOf: m => valveKeys(m).zone },
+export const entryListDeclarationOf = (subset: MeaningSubset): EntryListDeclaration => ({
+    subset,
+    list: {
+        counter: ENTRY_LIST.counter,
+        max: ENTRY_LIST.max,
+        keysOf: n => entryKeysOf(subset, n),
+        references: { counter: VALVE_LIST.counter, keyOf: m => valveKeys(m).zone },
+    },
 });
+
+/**
+ * The number of list entries a widget stores: the counter `eintragAnzahl`, within 0…99 (the host
+ * subscribes up to two trailing digits).
+ *
+ * @param data - The widget data.
+ * @returns The counted entries.
+ */
+export const entryCountOf = (data: WidgetData): number => countUnder(data, ENTRY_LIST.counter, ENTRY_LIST.max);

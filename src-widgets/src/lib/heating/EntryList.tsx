@@ -6,12 +6,13 @@
  * @module lib/heating/EntryList
  * @remarks
  * - **Edits:** add, multi-pick, clone, remove, up, down — each exactly one patch of the numbered
- *   list (`lib/heating/numberedList`), computed from the first selected widget; the selection
- *   follows the edit. vis-2 turns the patch into one history step.
+ *   list, through the list operation (`lib/heating/useNumberedListOperation`: lock, patch, focus,
+ *   multi-pick guard); the selection follows the edit. vis-2 turns the patch into one history step.
  * - **Multi-pick:** an own ID dialog with multi-select (`lib/heating/MultiIdDialog`, states of the
  *   main Bedeutung's value types); every picked id becomes a prefilled entry at the end, in natural
  *   id order, all in one patch (`lib/heating/pickedEntries`). The candidates a prefill left open are
- *   recorded per entry, so the entry's detail names them. Cancel writes nothing.
+ *   recorded per picked device, so the detail of every entry holding it names them. Cancel writes
+ *   nothing.
  * - **Selection:** a click or ↑/↓ on the focused list changes only the shared selection
  *   (`lib/heating/entrySelection`) — no `onDataChange`, so vis-2 does not recalculate; the detail
  *   fields below follow. Every edit hands the focus back to the list: vis-2 deletes the selected
@@ -19,7 +20,8 @@
  * - **Multi-selection:** one patch goes into every selected widget, so every edit is locked while
  *   the selected widgets hold different lists; an InfoBox says why.
  * - **Valves without a zone** (where the entries own the valves, the Raumübersicht): below the list
- *   the valves no entry shows any more, to be removed (`lib/heating/UnassignedValves`).
+ *   the valve list filtered to „ohne Zone“ — the valves no entry shows any more, to be removed
+ *   (`lib/heating/ValveList`); when the last one goes, the focus comes back to the list.
  *
  * Editor chrome: the vis-2 host theme and its type size (`StateEditorSurface`).
  */
@@ -37,23 +39,18 @@ import { InfoBox } from '../../components/controls';
 import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '../../components/StateEditor/StateEditorSurface';
 import { translate } from '../translate';
 import { entryName } from './entryName';
-import { MEANINGS, meaningKeys } from './meaningCatalog';
+import { MEANINGS } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
-import {
-    numberedListCountOf,
-    numberedListOrderAfter,
-    numberedListPatch,
-    numberedListSelectionAfter,
-} from './numberedList';
-import { ListButton } from './panelParts';
+import { numberedListSelectionAfter } from './numberedList';
+import { EditButton, ListButton } from './panelParts';
 import { pickedEntriesAsync } from './pickedEntries';
-import { recordOpenCandidates, renumberOpenCandidates } from './prefillCandidates';
-import UnassignedValves from './UnassignedValves';
+import { recordOpenCandidates } from './prefillCandidates';
 import { useEntryList } from './useEntryList';
+import { useNumberedListOperation } from './useNumberedListOperation';
+import ValveList from './ValveList';
 
 import type { NumberedListEdit } from './numberedList';
 import type { EntryListFieldProps } from './useEntryList';
-import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** The list shows this many rows and scrolls beyond. */
 const VISIBLE_ROWS = 8;
@@ -65,12 +62,19 @@ const VISIBLE_ROWS = 8;
  * @returns The buttons, the entries and, under different lists, the InfoBox.
  */
 function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
-    const { spec, onDataChange, props } = fieldProps;
-    const { widgets, first, count, selected, select, differs } = useEntryList(fieldProps);
+    const { spec, data, onDataChange, props } = fieldProps;
+    const { widgets, first, count, selected, select } = useEntryList(fieldProps);
     const listRef = useRef<HTMLDivElement>(null);
+    const operation = useNumberedListOperation({
+        list: spec.list,
+        widgets,
+        onDataChange,
+        listRef,
+        // The selection follows the edit.
+        onEdited: (edit, patch) => select(numberedListSelectionAfter(spec.list, edit, patch)),
+    });
+    const { differs } = operation;
     const [picking, setPicking] = useState(false);
-    /** A multi-pick is being computed: a second one waits for it. */
-    const pickRunning = useRef(false);
     // Keeps the selected entry in view (an added entry is the last one); rows are one row height.
     useLayoutEffect(() => {
         const list = listRef.current;
@@ -86,47 +90,18 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
         }
     }, [selected, count]);
 
-    /** Whether an edit is offered: lists agree and the edit has a patch. */
-    const patchOf = (edit: NumberedListEdit): WidgetData | null =>
-        differs ? null : numberedListPatch(spec.list, first, edit);
-    const run = (edit: NumberedListEdit): void => {
-        const patch = patchOf(edit);
-        const order = numberedListOrderAfter(spec.list, first, edit);
-        if (!patch || !order) {
-            return;
-        }
-        // The prefill's candidates are keyed by the main field's number: they follow their entry.
-        renumberOpenCandidates(
-            entry => meaningKeys(spec.subset.main, entry).field,
-            order,
-            numberedListCountOf(spec.list, first),
-        );
-        onDataChange(patch);
-        select(numberedListSelectionAfter(spec.list, edit, patch));
-        listRef.current?.focus();
-    };
-    /** Whether the multi-pick is offered: lists agree and the list has room. */
-    const canPick = !differs && !!numberedListPatch(spec.list, first, { kind: 'add' });
-    const pick = async (ids: string[]): Promise<void> => {
-        if (pickRunning.current) {
-            return;
-        }
-        pickRunning.current = true;
-        try {
+    const pick = (ids: string[]): Promise<void> =>
+        operation.pick(async () => {
             const picked = await pickedEntriesAsync(props.context.socket, spec.subset, spec.list, first, ids);
             if (!picked) {
                 return;
             }
-            for (const { mainField, mainId, open } of picked.candidates) {
-                recordOpenCandidates(mainField, mainId, open);
+            for (const { main, mainId, open } of picked.candidates) {
+                recordOpenCandidates(main, mainId, open);
             }
-            onDataChange(picked.patch);
+            operation.write(picked.patch);
             select(picked.first);
-            listRef.current?.focus();
-        } finally {
-            pickRunning.current = false;
-        }
-    };
+        });
     const onKeyDown = (event: React.KeyboardEvent): void => {
         const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
         if (step && selected + step >= 1 && selected + step <= count) {
@@ -147,20 +122,20 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
             <Box data-entry-list>
                 <Box sx={{ display: 'flex' }}>
                     {buttons.map(([label, edit, icon]) => [
-                        <ListButton
+                        <EditButton
                             key={label}
+                            operation={operation}
+                            edit={edit}
                             label={translate(label)}
-                            disabled={!patchOf(edit)}
-                            onClick={() => run(edit)}
                         >
                             {icon}
-                        </ListButton>,
+                        </EditButton>,
                         // The multi-pick sits beside the add: both make new entries.
                         edit.kind === 'add' && (
                             <ListButton
                                 key="heating_eintraege_mehrfach"
                                 label={translate('heating_eintraege_mehrfach')}
-                                disabled={!canPick}
+                                disabled={!operation.patchOf({ kind: 'add' })}
                                 onClick={() => setPicking(true)}
                             >
                                 <MultiPickIcon />
@@ -231,7 +206,7 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
                                         component="span"
                                         sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                     >
-                                        {entryName(first, entry, spec.unnamedLabel)}
+                                        {entryName(first, entry)}
                                     </Box>
                                 </Box>
                             );
@@ -240,11 +215,12 @@ function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
                 )}
                 {differs && <InfoBox text={translate('heating_eintraege_verschieden')} />}
                 {spec.valves && (
-                    <UnassignedValves
-                        widgets={widgets}
-                        entries={count}
-                        locked={differs}
+                    <ValveList
+                        data={data}
                         onDataChange={onDataChange}
+                        props={props}
+                        filter="unassigned"
+                        locked={differs}
                         onEmptied={() => listRef.current?.focus()}
                     />
                 )}

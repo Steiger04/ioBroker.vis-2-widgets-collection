@@ -326,7 +326,7 @@ export interface MainPickPatch {
     /**
      * The Bedeutungen the prefill left empty because several data points fit, with their
      * candidates; the caller records them (`recordOpenCandidates`) for the InfoBox under the main
-     * field's key and the picked id. Absent when no device was read (emptied or unusable pick):
+     * Bedeutung and the picked id. Absent when no device was read (emptied or unusable pick):
      * then nothing is recorded.
      */
     readonly open?: OpenCandidates;
@@ -412,7 +412,7 @@ export const mainPickPrefill =
         const { patch, open } = await mainPickPatchAsync(socket, subset, data, mainId, entry);
         assignStateRowPatch(data, patch);
         if (open) {
-            recordOpenCandidates(mainField, mainId, open);
+            recordOpenCandidates(subset.main, mainId, open);
         }
         commitOidChange(data, changeData);
     };

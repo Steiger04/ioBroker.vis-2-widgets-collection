@@ -9,9 +9,12 @@ import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { ENTRY_LIST, ROOM_THERMOSTAT } from '../lib/heating/meaningCatalog';
 import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
-import { roomOverviewBindingFields, roomOverviewValueFields } from '../lib/heating/roomOverviewFields';
+import {
+    ROOM_OVERVIEW_ENTRIES,
+    roomOverviewBindingFields,
+    roomOverviewValueFields,
+} from '../lib/heating/roomOverviewFields';
 
 import HeatingRoomOverviewCollection from './HeatingRoomOverviewCollection';
 import { ROOM_OVERVIEW_START_SIZE } from './roomOverviewStages';
@@ -35,8 +38,11 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * height (no `visDefaultGrid.rows`: the assistant inserts with `visDefaultStyle` only).
  */
 class HeatingRoomOverviewCollectionWidget extends Generic<WidgetRegistry['tplHeatingRoomOverviewCollectionWidget']> {
-    /** The Lese-Naht of the entries: every Bedeutung of the subset for n = 1 … `eintragAnzahl`. */
-    static dataPickFieldsOf = numberedMeaningPickFields(ROOM_THERMOSTAT, ENTRY_LIST.counter);
+    /**
+     * The Lese-Naht of the entries: every Bedeutung of the subset for n = 1 … `eintragAnzahl`, from
+     * the list declaration the fields are built from.
+     */
+    static dataPickFieldsOf = numberedMeaningPickFields(ROOM_OVERVIEW_ENTRIES);
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

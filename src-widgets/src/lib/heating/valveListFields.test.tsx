@@ -12,12 +12,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.hoisted(() => {
+/** Texts a test sets in place of the key echo `t:<key>`; cleared after each test. */
+const texts = vi.hoisted(() => {
+    const overrides: Record<string, string> = {};
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
         static t(key: string): string {
-            return `t:${key}`;
+            return overrides[key] ?? `t:${key}`;
         }
     };
+    return overrides;
 });
 
 import { act, useEffect, useState } from 'react';
@@ -161,6 +164,9 @@ afterEach(() => {
     handle?.unmount();
     handle = undefined;
     vi.useRealTimers();
+    for (const key of Object.keys(texts)) {
+        delete texts[key];
+    }
 });
 
 describe('valve list — declaration', () => {
@@ -193,6 +199,21 @@ describe('valve list — add and remove', () => {
 
         expect(stored.w1).toEqual({ ventilAnzahl: 2, ventil1: VALVE_1, ventil1Object: { _id: VALVE_1 } });
         expect(shownValves(container)).toEqual(['ventil1', 'ventil2']);
+    });
+
+    it.each([
+        { name: 'plain', text: 'Add valve' },
+        { name: 'with a quote', text: 'Add "valve"' },
+    ])('hands the focus to the add after an add, its text $name', ({ text }) => {
+        texts.heating_ventil_hinzufuegen = text;
+        const container = mount({ w1: { ventilAnzahl: 1, ventil1: VALVE_1, ventil1Object: { _id: VALVE_1 } } });
+        const add = (): HTMLButtonElement | undefined =>
+            [...container.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === text);
+
+        click(add() ?? null);
+
+        expect(shownValves(container)).toEqual(['ventil1', 'ventil2']);
+        expect(document.activeElement).toBe(add());
     });
 
     it('adds the first valve to a widget without a counter', () => {
@@ -273,6 +294,18 @@ describe('valve list — add and remove', () => {
 
     it('locks add and remove while the selected widgets hold different valve lists', () => {
         const container = mount({ w1: THREE_VALVES, w2: { ventilAnzahl: 1, ventil1: VALVE_3 } });
+
+        expect(addButton(container)?.disabled).toBe(true);
+        expect(removeButtons(container).every(button => button.disabled)).toBe(true);
+        expect(container.querySelector('[data-info-box]')?.textContent).toBe('t:heating_ventile_verschieden');
+    });
+
+    it('locks add and remove while the selected widgets hold the same valves with different zone references', () => {
+        // A remove writes every key it moves into every selected widget: the first widget's zones too.
+        const container = mount({
+            w1: { ...THREE_VALVES, ventil1Zone: 1, ventil2Zone: 2, ventil3Zone: 3 },
+            w2: { ...THREE_VALVES, ventil1Zone: 2, ventil2Zone: 1, ventil3Zone: 3 },
+        });
 
         expect(addButton(container)?.disabled).toBe(true);
         expect(removeButtons(container).every(button => button.disabled)).toBe(true);

@@ -1,77 +1,114 @@
 /**
- * The tap surface of a house type's entry (ADR-0122 Nr. 10, Nachtrag 2026-11-28): a tap on the
- * entry, or its keyboard equivalent, opens the entry dialog.
+ * The box of a house type's entry with its tap surface (ADR-0122 Nr. 10, Nachtrag 2026-11-28 and
+ * 2026-11-29 K6): a tap on the entry, or its keyboard equivalent, opens the entry dialog.
  *
  * @module lib/heating/EntrySurface
  * @remarks
+ * The box owns the stacking rule, so no entry can forget it: it positions itself, opens a stacking
+ * context of its own and puts the surface last, after the caller's children. The caller hands only
+ * its children, the entry's name, open/onOpen and the frame (`sx`); the frame never overrides the
+ * rule.
+ *
  * One button over the whole entry, as the Mini tile's (`SizeStages`): the entry stays its visual
  * layout, the button lies over it and takes its corners. The entry's own controls (± of its
  * set-point) are buttons of their own beside it, never inside it — a button in a button is invalid
  * and a screen reader needs both targets apart; they stand above it in {@link Raised}, which also
- * catches a tap on a disabled control, so that tap opens nothing either. The button is a native
- * one: focus, Enter and Space come from the platform. Its accessible name is the entry's name.
+ * catches a tap on a disabled control, so that tap opens nothing either. The box's own stacking
+ * context keeps that raised layer inside the entry: it never shows through a widget lying above.
+ * The Abblendung (ADR-0124 Nachtrag 2026-11-29) of a raised control lies on its raised layer
+ * (`Raised dimmed`), never on a part around it: an opacity below 1 opens a stacking context, and a
+ * part holding the raised layer would sink it below the surface — the tap on ± would open the
+ * dialog instead of stepping.
+ * The button is a native one: focus, Enter and Space come from the platform. Its accessible name is
+ * the entry's name.
  *
  * In the editor the host's edit overlay takes the tap, unless the widget is locked — then it opens
  * as at runtime; there is no edit path of its own (ADR-0122 Nr. 8).
  */
-import { Box, ButtonBase, useTheme } from '@mui/material';
+import { Box, ButtonBase, useTheme, type SxProps, type Theme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import { useReducedMotion } from './motion';
 import { neutralColors } from './tones';
+import { dimmedSx } from './zoneStatus';
 
 /** Props of {@link EntrySurface}. */
 export interface EntrySurfaceProps {
-    /** The entry's name: the button's accessible name. */
+    /** The entry's content; its own controls wrapped in {@link Raised}. */
+    children?: ReactNode;
+    /** The entry's name: the surface's accessible name. */
     name: string;
     /** Whether the entry's dialog is open. */
     open: boolean;
-    /** Opens the entry's dialog; the button is where the focus returns on closing. */
+    /** Opens the entry's dialog; the surface is where the focus returns on closing. */
     onOpen: (opener: HTMLElement) => void;
+    /** The entry's frame: layout, padding, border, corners. Position and stacking stay the box's. */
+    sx?: SxProps<Theme>;
+    /** The entry's data attributes, set on the box. */
+    [data: `data-${string}`]: string | number | undefined;
 }
 
+/** The stacking rule of every entry box; applied after the caller's frame, so it always holds. */
+const STACKING = { position: 'relative', isolation: 'isolate' } as const;
+
 /**
- * The tap surface: put it into the entry's box last, the box positioned (`position: relative`).
+ * An entry's box: the children, then the tap surface over the whole box.
  *
  * @param props - Component props, see {@link EntrySurfaceProps}.
+ * @param props.children - The entry's content.
  * @param props.name - The entry's name.
  * @param props.open - Whether the entry's dialog is open.
  * @param props.onOpen - Opens the entry's dialog.
- * @returns The button over the entry.
+ * @param props.sx - The entry's frame.
+ * @returns The box with the surface as its last child.
  */
-export default function EntrySurface({ name, open, onOpen }: EntrySurfaceProps): ReactElement {
+export default function EntrySurface({ children, name, open, onOpen, sx, ...data }: EntrySurfaceProps): ReactElement {
     const reducedMotion = useReducedMotion();
     const quiet = neutralColors(useTheme());
     return (
-        <ButtonBase
-            data-heating-entry-open=""
-            aria-label={name}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            disableRipple={reducedMotion}
-            onClick={event => onOpen(event.currentTarget)}
-            sx={{
-                position: 'absolute',
-                inset: 0,
-                zIndex: 0,
-                borderRadius: 'inherit',
-                transition: reducedMotion ? 'none' : 'background-color 150ms',
-                '&:hover': { bgcolor: quiet.hover },
-                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
-            }}
-        />
+        <Box
+            {...data}
+            sx={[...(Array.isArray(sx) ? sx : [sx]), STACKING]}
+        >
+            {children}
+            <ButtonBase
+                data-heating-entry-open=""
+                aria-label={name}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                disableRipple={reducedMotion}
+                onClick={event => onOpen(event.currentTarget)}
+                sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 0,
+                    borderRadius: 'inherit',
+                    transition: reducedMotion ? 'none' : 'background-color 150ms',
+                    '&:hover': { bgcolor: quiet.hover },
+                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                }}
+            />
+        </Box>
     );
 }
 
 /**
- * An entry's own control above its tap surface: tapping it never opens the dialog.
+ * An entry's own control above its tap surface (and above the Mini tile's button): tapping it never
+ * opens the dialog.
  *
  * @param props - Component props.
  * @param props.children - The control.
+ * @param props.dimmed - Whether the control is drawn at the Abblendung; the layer itself fades, so
+ * the control stays above the surface.
  * @returns The control, raised; nothing without one.
  */
-export function Raised({ children }: { children: ReactNode }): ReactElement | null {
+export function Raised({ children, dimmed = false }: { children: ReactNode; dimmed?: boolean }): ReactElement | null {
+    const reducedMotion = useReducedMotion();
     return children == null ? null : (
-        <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flex: 'none' }}>{children}</Box>
+        <Box
+            sx={{ position: 'relative', zIndex: 1, display: 'flex', flex: 'none', ...dimmedSx(dimmed, reducedMotion) }}
+        >
+            {children}
+        </Box>
     );
 }

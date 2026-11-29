@@ -183,8 +183,9 @@ describe('writable', () => {
 });
 
 describe('valve mean of the zone', () => {
-    /** Fixture: four valves — two in zone 3, one in zone 1, one without a zone reference. */
+    /** Fixture: three entries, four valves — two in zone 3, one in zone 1, one without a zone reference. */
     const data: WidgetData = {
+        eintragAnzahl: 3,
         ventilAnzahl: 4,
         ventil1: 'v.1',
         ventil1Zone: 3,

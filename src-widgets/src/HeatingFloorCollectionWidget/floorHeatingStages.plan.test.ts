@@ -7,7 +7,7 @@
  * One pure function from the stage, the box and what the content shows (circuits, zones, chips) to
  * the Maßstab and the sizes of every part. The thresholds follow from the content's need at the
  * least Maßstab, worked by hand below (spacing 8 px, a text line of 1.5, text widths at 0.6 em per
- * character):
+ * character; the Kartenkopf by its need — a name reserve of 4 em, the chips from their texts):
  *
  * - Voll's least Maßstab is 11 / 12 (the bar label and the detail labels, 12 px; ± 44 px only bind
  *   at 40 / 44). With twelve circuits a bar needs the width of „Kreis 12“ at the label's font,
@@ -89,8 +89,8 @@ describe('Startstufe in every interface language: the real texts the plan measur
                 labelChars: fill(words.heating_kreis, String(circuits)).length,
                 // „12 von 12 Kreisen offen“ and „4 Meldungen“: every zone with a Meldung.
                 chips: [
-                    fill(words.heating_kreise_geoeffnet, String(circuits), String(circuits)).length,
-                    fill(words.heating_meldungen, String(zones)).length,
+                    fill(words.heating_kreise_geoeffnet, String(circuits), String(circuits)),
+                    fill(words.heating_meldungen, String(zones)),
                 ],
             };
 
@@ -141,11 +141,12 @@ describe('floorHeatingStage: Einfach holds while the Kartenkopf row and one zone
         expect(stageOf(170, 60)).toBe('mini');
     });
 
-    it('counts the chips of the Kartenkopf row: „4 of 6 circuits open“ (20 characters) needs 246.8 px', () => {
-        const chipped = { ...START, chips: [20] };
+    it('counts the chips of the Kartenkopf row: „4 of 6 circuits open“ (20 characters) needs 253.75 px', () => {
+        // The name's reserve of 4 em (69.37 px damped), a gap (10.95) and the chip (173.42).
+        const chipped = { ...START, chips: ['4 of 6 circuits open'] };
 
-        expect(stageOf(247, 66, chipped)).toBe('einfach');
-        expect(stageOf(246, 66, chipped)).toBe('mini');
+        expect(stageOf(254, 66, chipped)).toBe('einfach');
+        expect(stageOf(253, 66, chipped)).toBe('mini');
     });
 });
 
@@ -201,15 +202,18 @@ describe('floorHeatingPlan: the Maßstab of an arrangement and its bounds', () =
 });
 
 describe('floorHeatingPlan: the count tile', () => {
+    /** „4 of 6“ with the quiet footer line. */
+    const FOUR_OF_SIX = { main: '4 of 6', line: { text: 'circuits open' } };
+
     it('shows „k von b“ and the footer line where both fit', () => {
-        const plan = floorHeatingPlan('mini', tileArea({ width: 150, height: 94 }), { tileMain: '4 of 6' });
+        const plan = floorHeatingPlan('mini', tileArea({ width: 150, height: 94 }), { tile: FOUR_OF_SIX });
 
         expect(plan.tile.footer).toBeDefined();
         expect(plan.tile.mainFont).toBeGreaterThanOrEqual(32 * (11 / 12));
     });
 
     it('drops the footer line where „4 of 6“ would not keep it at 11 px: 6 × 0.6 × 29.3 = 105.6 px > 100 px', () => {
-        const plan = floorHeatingPlan('mini', tileArea({ width: 100, height: 64 }), { tileMain: '4 of 6' });
+        const plan = floorHeatingPlan('mini', tileArea({ width: 100, height: 64 }), { tile: FOUR_OF_SIX });
 
         expect(plan.tile.footer).toBeUndefined();
     });

@@ -23,15 +23,15 @@
  *   `commonStates` label, else the raw value — „–“ while nothing has reported.
  * - **Writable:** bound, the stored object (`<field>Object`, from the pick or the Lese-Naht) belongs
  *   to the bound id, and it is not read-only by the Sperre's rule (`isOidReadOnly`: `onlyDisplay` or
- *   `write === false`). The object check stays until the Lese-Naht covers numbered fields (stage 2,
- *   ADR-0121 Nachtrag 2026-11-27).
+ *   `write === false`). Since stage 2 the Lese-Naht covers the numbered fields of a list entry too
+ *   (ADR-0121 Nachtrag 2026-11-28), so the object is there wherever an id is; the check still
+ *   guards a stale object that belongs to another id.
  * - **Valves:** without an entry number every bound valve counts (single-room types); with entry
- *   `n` only the valves whose zone reference (`ventil{m}Zone`) is `n` — a valve without one belongs
- *   to no entry. Each valve on its own reads through {@link readValves} — a floor distributor's
- *   circuits, in circuit order.
+ *   `n` only the valves of zone `n` by the Kreiszuordnung (`circuitAssignmentOf`) — a valve without
+ *   a zone belongs to no entry. The reading only averages their values. Each valve on its own reads
+ *   through {@link readValves} — a floor distributor's circuits, in circuit order.
  */
 import isOidReadOnly from '../helper/isOidReadOnly';
-import optionalNumber from '../helper/optionalNumber';
 import { translate } from '../translate';
 import { meaningKeys, MEANINGS, NEUTRAL_LABELS, type MeaningField, type NeutralKey } from './meaningCatalog';
 import { NO_VALUE } from './readingFormat';
@@ -42,7 +42,8 @@ import {
     type DeviceValue,
     type ValueMapping,
 } from './valueMapping';
-import { valveCountOf, valveKeys } from './valveListShape';
+import { entryCountOf } from './entryListShape';
+import { circuitAssignmentOf, valveKeys, valveNumbersOf } from './valveListShape';
 
 import type { OidObjectMeta } from '../../types';
 import type { VisRxWidgetStateValues, WidgetData } from '@iobroker/types-vis-2';
@@ -240,8 +241,6 @@ export interface ValveReading {
     readonly m: number;
     /** Whether and what its data point has reported; `unbound` without a valve id. */
     readonly state: MeaningState;
-    /** Its zone reference (`ventil{m}Zone`): the entry number it belongs to; none without one. */
-    readonly zone: number | undefined;
     /** The reported level, where it is a finite number. */
     readonly level: number | undefined;
 }
@@ -254,15 +253,13 @@ export interface ValveReading {
  * @returns One reading per counted valve.
  */
 export function readValves(data: WidgetData, values: StateValues): ValveReading[] {
-    return Array.from({ length: valveCountOf(data) }, (_, index) => {
-        const m = index + 1;
+    return valveNumbersOf(data).map(m => {
         const keys = valveKeys(m);
         const id = boundIdOf(data, keys.field);
         const state: MeaningState = id === undefined ? { kind: 'unbound' } : readDataPoint(values, id);
         return {
             m,
             state,
-            zone: optionalNumber(data[keys.zone]),
             level: state.kind === 'reported' && isFiniteNumber(state.value) ? state.value : undefined,
         };
     });
@@ -270,8 +267,9 @@ export function readValves(data: WidgetData, values: StateValues): ValveReading[
 
 /** The mean of the zone's bound valves that have reported a number. */
 function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): number | null | undefined {
+    const ofZone = entry === undefined ? undefined : circuitAssignmentOf(data, entryCountOf(data)).valvesOf(entry);
     const bound = readValves(data, values).filter(
-        valve => valve.state.kind !== 'unbound' && (entry === undefined || valve.zone === entry),
+        valve => valve.state.kind !== 'unbound' && (ofZone === undefined || ofZone.includes(valve.m)),
     );
     if (bound.length === 0) {
         return undefined;

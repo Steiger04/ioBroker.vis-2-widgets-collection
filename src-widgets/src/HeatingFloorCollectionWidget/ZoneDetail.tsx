@@ -11,6 +11,10 @@
  * Raumthermostat-Inhalt in the entry dialog (ADR-0122 Nachtrag 2026-11-28: the zone button selects,
  * the detail bar opens); it writes nothing. Nothing else is written: never a valve.
  *
+ * An unreachable zone draws its name, its circuits and its values — actual, valve mean, the last
+ * set-point with their labels — in the family's Abblendung (`DIMMED_OPACITY`); ± and the open symbol
+ * stay as they are and operable.
+ *
  * Colour (ADR-0124 Nachtrag 2026-11-28): ± in the Bedienakzent, name and values as Werttext,
  * labels, the bar's border and the open symbol in the Neutralstufe (quiet, as the tile's open
  * symbol). No Collection surface: its corners follow the rule of the pills.
@@ -26,6 +30,7 @@ import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
+import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneDetail}. */
@@ -67,6 +72,8 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
     const write = useSetpointWrite(reading);
     const actual = readingText(reading.meaning('ist'), 'temperature', lang);
     const mean = reading.valveMean;
+    // An unreachable zone fades its name and values (the Abblendung), not its controls.
+    const fade = dimmedSx(zone.status.unreachable, reducedMotion);
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
@@ -80,7 +87,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
         ) : null;
 
     const labelled = (label: string, value: string, marker: string): ReactNode => (
-        <Box sx={{ display: 'flex', flex: 'none', alignItems: 'baseline', gap: design.detailLabelGapUnits }}>
+        <Box sx={{ display: 'flex', flex: 'none', alignItems: 'baseline', gap: design.detailLabelGapUnits, ...fade }}>
             <Typography
                 component="span"
                 sx={{ fontSize: design.detailLabel, color: quiet.label, whiteSpace: 'nowrap' }}
@@ -100,6 +107,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
     return (
         <Box
             data-heating-detail={zone.entry}
+            data-heating-dimmed={zone.status.unreachable ? '' : undefined}
             sx={{
                 display: 'flex',
                 alignItems: 'center',
@@ -112,7 +120,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                 borderRadius: `${design.detailRadius}px`,
             }}
         >
-            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto', ...fade }}>
                 <Typography
                     component="span"
                     data-heating-detail-name=""
@@ -148,7 +156,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                 : null}
             <Box sx={{ display: 'flex', flex: 'none', alignItems: 'center', gap: design.stepGapUnits }}>
                 {stepButton('down')}
-                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.detailLabelGapUnits }}>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.detailLabelGapUnits, ...fade }}>
                     <Typography
                         component="span"
                         data-heating-setpoint-label=""
