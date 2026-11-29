@@ -37,6 +37,7 @@ import {
     meaningKeys,
     MEANINGS,
     NEUTRAL_LABELS,
+    VALVE_STATE,
     type MappingShape,
     type MeaningField,
     type MeaningKeys,
@@ -51,7 +52,7 @@ import {
     type ValueMapping,
 } from './valueMapping';
 import { entryCountOf } from './entryListShape';
-import { circuitAssignmentOf, valveKeys, valveNumbersOf } from './valveListShape';
+import { circuitAssignmentOf, valveKeys, valveNumbersOf, valveStateKeys } from './valveListShape';
 
 import type { OidObjectMeta } from '../../types';
 import type { VisRxWidgetStateValues, WidgetData } from '@iobroker/types-vis-2';
@@ -129,9 +130,11 @@ export interface ZoneReading {
      * @returns What the zone's data say about it.
      */
     readonly meaning: (field: MeaningField) => MeaningReading;
+    /** The zone's bound valves, in valve order, each with its Ventilzustand. */
+    readonly valves: readonly ValveReading[];
     /**
      * The mean of the zone's bound valves that have reported a number: `undefined` without a bound
-     * valve, `null` while none has reported a number.
+     * valve, `null` while none has reported a number. Their Ventilzustand does not enter it.
      */
     readonly valveMean: number | null | undefined;
 }
@@ -283,6 +286,11 @@ export interface ValveReading {
     readonly state: MeaningState;
     /** The reported level, where it is a finite number. */
     readonly level: number | undefined;
+    /**
+     * Its Ventilzustand (`ventilZustand{m}`) through its Wertezuordnung; `unbound` without one — the
+     * valve then has no state (ADR-0119 Nachtrag 2026-11-29).
+     */
+    readonly condition: MeaningReading;
 }
 
 /**
@@ -301,6 +309,7 @@ export function readValves(data: WidgetData, values: StateValues): ValveReading[
             m,
             state,
             level: state.kind === 'reported' && isFiniteNumber(state.value) ? state.value : undefined,
+            condition: readField(data, values, valveStateKeys(m), VALVE_STATE.mapping),
         };
     });
 }
@@ -322,9 +331,8 @@ export function readBoundValves(data: WidgetData, values: StateValues, entry?: n
     );
 }
 
-/** The mean of the zone's bound valves that have reported a number. */
-function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): number | null | undefined {
-    const bound = readBoundValves(data, values, entry);
+/** The mean of the bound valves that have reported a number. */
+function valveMeanOf(bound: readonly ValveReading[]): number | null | undefined {
     if (bound.length === 0) {
         return undefined;
     }
@@ -342,7 +350,9 @@ function valveMeanOf(data: WidgetData, values: StateValues, entry?: number): num
  */
 export function readZone(data: WidgetData, values: StateValues, entry?: number): ZoneReading {
     const read = new Map<MeaningField, MeaningReading>();
+    let valves: readonly ValveReading[] | undefined;
     let valveMean: { value: number | null | undefined } | undefined;
+    const boundValves = (): readonly ValveReading[] => (valves ??= readBoundValves(data, values, entry));
     return {
         meaning: field => {
             let reading = read.get(field);
@@ -352,8 +362,11 @@ export function readZone(data: WidgetData, values: StateValues, entry?: number):
             }
             return reading;
         },
+        get valves() {
+            return boundValves();
+        },
         get valveMean() {
-            valveMean ??= { value: valveMeanOf(data, values, entry) };
+            valveMean ??= { value: valveMeanOf(boundValves()) };
             return valveMean.value;
         },
     };

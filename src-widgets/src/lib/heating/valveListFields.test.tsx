@@ -177,11 +177,19 @@ describe('valve list — declaration', () => {
         expect(typeof base.hidden === 'function' && (base.hidden as () => boolean)()).toBe(true);
         expect(oidPickFieldsOf([{ name: 'valves', fields: heatingValveListFields() }])).toEqual([
             { name: 'ventil', allowedTypes: ['number'], inventRange: false },
+            { name: 'ventilZustand', allowedTypes: ['boolean', 'number', 'string', 'mixed'], inventRange: false },
         ]);
     });
 
+    it('declares the base field ventilZustand, hidden, so the host subscribes ventilZustand1…99', () => {
+        const base = heatingValveListFields().find(field => field.name === 'ventilZustand') as Vis2PanelField;
+
+        expect((base as { type?: string }).type).toBe('id');
+        expect(typeof base.hidden === 'function' && (base.hidden as () => boolean)()).toBe(true);
+    });
+
     it('declares no zone reference', () => {
-        expect(heatingValveListFields().map(field => field.name)).toEqual(['ventil', 'ventilAnzahl']);
+        expect(heatingValveListFields().map(field => field.name)).toEqual(['ventil', 'ventilZustand', 'ventilAnzahl']);
     });
 });
 

@@ -11,7 +11,8 @@
  *   the detail of the selected entry and the hidden base fields of the room-thermostat subset.
  * - The valves are the flat list `ventil{m}` with their zone `ventil{m}Zone`, counted by
  *   `ventilAnzahl`: the detail of entry n lists and adds the valves of zone n (the list editor's
- *   `valves` option); the hidden base field `ventil` makes the host subscribe them.
+ *   `valves` option), each with its optional Ventilzustand `ventilZustand{m}`; the hidden base
+ *   fields `ventil` and `ventilZustand` make the host subscribe them.
  * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every entry
  *   and its dialog.
  */
@@ -19,7 +20,7 @@ import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
-import { heatingValveBaseField } from './valveListFields';
+import { heatingValveBaseFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -35,7 +36,7 @@ export const ROOM_OVERVIEW_ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT);
  * The binding fields of the Raumübersicht.
  *
  * @returns Bezeichnung, Unterzeile, the entries with the valves of each zone, and the hidden valve
- *   base field.
+ *   base fields.
  */
 export function roomOverviewBindingFields(): RxWidgetInfoAttributesField[] {
     const header = headerKeys();
@@ -43,7 +44,7 @@ export function roomOverviewBindingFields(): RxWidgetInfoAttributesField[] {
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
         ...heatingEntryListFields(ROOM_OVERVIEW_ENTRIES, { valves: true }),
-        heatingValveBaseField(),
+        ...heatingValveBaseFields(),
     ];
 }
 

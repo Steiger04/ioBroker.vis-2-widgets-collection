@@ -16,33 +16,38 @@
  * reported yet (the device's substitute value) or reports a value without a mapping makes no
  * Meldung. A Meldung's „seit“ is its data point's `lc`.
  *
- * - **Störung:** not reachable; a Fehlercode other than „keiner“ (named by its value-list label,
- *   else by its number — the family shows unmapped values honestly, ADR-0120).
+ * - **Störung:** not reachable; a valve whose Ventilzustand reads fault, then one in adaption (each
+ *   valve's companion through its Wertezuordnung, ADR-0119 Nachtrag 2026-11-29 — one Meldung however
+ *   many valves, since the earliest `lc` among them); a Fehlercode other than „keiner“ (named by its
+ *   value-list label, else by its number — the family shows unmapped values honestly, ADR-0120).
  * - **Hinweis:** battery low, configuration pending, the device's duty-cycle limit reached.
  * - **Only a state row:** radio levels, battery level, frost protection, firmware update, earlier
  *   radio failure — {@link deviceRows} gives every bound Bedeutung of a device as a displayable value.
- *
- * The Ventilzustand joins the table as a cause of its own (stage-3 ticket 04).
  */
 import { translate } from '../translate';
 import { DEVICE, type MeaningField, type NeutralKey } from './meaningCatalog';
 import { formatReading, NO_VALUE } from './readingFormat';
 
 import type { HeatingTone } from './tones';
-import type { MeaningReading } from './zoneReading';
+import type { MeaningReading, ValveReading } from './zoneReading';
 
 /** The level of a Meldung: what tones it (ADR-0124 Nr. 2). */
 export type MessageLevel = Extract<HeatingTone, 'störung' | 'hinweis'>;
 
 /** A cause of a Meldung. */
-export type MessageCause = 'unerreichbar' | 'fehlercode' | 'batterieSchwach' | 'konfigurationAusstehend' | 'dutyCycle';
+export type MessageCause =
+    | 'unerreichbar'
+    | 'ventilStoerung'
+    | 'ventilAdaption'
+    | 'fehlercode'
+    | 'batterieSchwach'
+    | 'konfigurationAusstehend'
+    | 'dutyCycle';
 
-/** One cause of the table. */
-export interface MessageCauseEntry {
+/** What every cause of the table states. */
+interface MessageCauseText {
     /** The cause. */
     readonly cause: MessageCause;
-    /** The Bedeutung whose reported value makes it: what a Servicemeldung of the same cause binds. */
-    readonly meaning: MeaningField;
     /** Its level. */
     readonly level: MessageLevel;
     /** The translation key of its text; with `%s` for a cause named by its value. */
@@ -51,15 +56,30 @@ export interface MessageCauseEntry {
     readonly shortText: string;
     /** The translation key of its text naming since when it holds (`%s`), where a hint line names it. */
     readonly sinceText?: string;
+    /** Named by its reported value: its value-list label, else its number in {@link text}. */
+    readonly byValue?: boolean;
+}
+
+/** A cause a Bedeutung's reported value makes. */
+export interface MeaningCauseEntry extends MessageCauseText {
+    /** The Bedeutung whose reported value makes it: what a Servicemeldung of the same cause binds. */
+    readonly meaning: MeaningField;
     /**
      * Whether the Bedeutung's reading makes the Meldung.
      *
      * @param reading - The Bedeutung's one-field reading.
      */
     readonly active: (reading: MeaningReading) => boolean;
-    /** Named by its reported value: its value-list label, else its number in {@link text}. */
-    readonly byValue?: boolean;
 }
+
+/** A cause the Ventilzustand of a valve makes: any of the binding's valves reading the neutral value. */
+export interface ValveCauseEntry extends MessageCauseText {
+    /** The neutral value of the Ventilzustand that makes it. */
+    readonly valveState: NeutralKey;
+}
+
+/** One cause of the table. */
+export type MessageCauseEntry = MeaningCauseEntry | ValveCauseEntry;
 
 /** Active while the Bedeutung reads the neutral value. */
 const reads =
@@ -79,6 +99,21 @@ export const MESSAGE_CAUSES: readonly MessageCauseEntry[] = [
         shortText: 'heating_status_unerreichbar',
         sinceText: 'heating_hinweis_keine_verbindung_seit',
         active: reads('unerreichbar'),
+    },
+    // A fault outranks a running adaption: the adaption ends by itself.
+    {
+        cause: 'ventilStoerung',
+        valveState: 'stoerung',
+        level: 'störung',
+        text: 'heating_meldung_ventil_stoerung',
+        shortText: 'heating_kurz_ventil_stoerung',
+    },
+    {
+        cause: 'ventilAdaption',
+        valveState: 'adaption',
+        level: 'störung',
+        text: 'heating_meldung_ventil_adaption',
+        shortText: 'heating_kurz_ventil_adaption',
     },
     {
         cause: 'fehlercode',
@@ -129,7 +164,7 @@ export function messageCause(cause: MessageCause): MessageCauseEntry {
     return entry;
 }
 
-/** A binding that answers per Bedeutung: a Gerätelesung or a Heizzonen-Lesung. */
+/** A binding that answers per Bedeutung and lists its valves: a Gerätelesung or a Heizzonen-Lesung. */
 export interface MeaningSource {
     /**
      * Reads one Bedeutung of the binding.
@@ -137,6 +172,8 @@ export interface MeaningSource {
      * @param field - The Bedeutung.
      */
     readonly meaning: (field: MeaningField) => MeaningReading;
+    /** The binding's bound valves, each with its Ventilzustand. */
+    readonly valves: readonly ValveReading[];
 }
 
 /** One active Meldung. */
@@ -157,6 +194,26 @@ function valueText(key: string, reading: MeaningReading): string {
     return reading.text !== raw ? reading.text : translate(key, raw);
 }
 
+/** The Meldung of a valve cause: one for every valve reading its state, since the earliest `lc`. */
+function valveMessages(entry: ValveCauseEntry, valves: readonly ValveReading[]): DeviceMessage[] {
+    const holding = valves.flatMap(({ condition }) =>
+        condition.kind === 'reported' && condition.neutral === entry.valveState ? [condition] : [],
+    );
+    if (holding.length === 0) {
+        return [];
+    }
+    const changes = holding.flatMap(({ lc }) => (lc === undefined ? [] : [lc]));
+    return [
+        {
+            cause: entry.cause,
+            level: entry.level,
+            text: translate(entry.text),
+            shortText: translate(entry.shortText),
+            since: changes.length ? Math.min(...changes) : undefined,
+        },
+    ];
+}
+
 /**
  * The active Meldungen of a binding, in precedence order.
  *
@@ -165,6 +222,9 @@ function valueText(key: string, reading: MeaningReading): string {
  */
 export function messagesOf(source: MeaningSource): DeviceMessage[] {
     return MESSAGE_CAUSES.flatMap(entry => {
+        if ('valveState' in entry) {
+            return valveMessages(entry, source.valves);
+        }
         const reading = source.meaning(entry.meaning);
         if (reading.kind !== 'reported' || !entry.active(reading)) {
             return [];
@@ -220,7 +280,8 @@ export function deviceRows(device: MeaningSource, lang: string): DeviceRow[] {
             return [];
         }
         const cause = MESSAGE_CAUSES.find(
-            entry => entry.meaning === field && reading.kind === 'reported' && entry.active(reading),
+            entry =>
+                'meaning' in entry && entry.meaning === field && reading.kind === 'reported' && entry.active(reading),
         );
         return [{ field, text: rowText(field, reading, lang), ...(cause ? { message: cause.level } : {}) }];
     });

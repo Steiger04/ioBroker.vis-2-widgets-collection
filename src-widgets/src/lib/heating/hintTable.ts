@@ -113,3 +113,32 @@ export const HINT_TABLE: readonly HintEntry[] = [
     { channelType: MAINTENANCE, name: 'ERROR_CODE', meaning: 'fehlercode' },
     { channelType: MAINTENANCE, name: 'STICKY_UNREACH', meaning: 'funkausfallFrueher', mapping: flag('ja', 'nein') },
 ];
+
+/** One entry for a valve's Ventilzustand: which data point beside the valve reports it. */
+export interface ValveStateHint {
+    /** The channel type: `native.TYPE` of the data point's channel object. */
+    readonly channelType: string;
+    /** The data point name: the last segment of its id. */
+    readonly name: string;
+    /** Its Wertezuordnung onto `justiert`, `adaption`, `stoerung`. */
+    readonly mapping: ValueMapping;
+}
+
+/**
+ * HmIP `VALVE_STATE`: 1–3 run to start, wait for and run the adaption, 4 adaption done, 5–7 too
+ * tight or the adjustment too big or too small; 0 („state not available“) stays unmapped, so it
+ * makes no Meldung and shows its value-list label (stage-3 spec, Protokoll Q26).
+ */
+const HMIP_VALVE_STATE: ValueMapping = { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] };
+
+/**
+ * The Ventilzustand of a valve (ADR-0119 Nachtrag 2026-11-29): a companion found in the valve's own
+ * channel on its pick, not a Bedeutung of the device. HmIP only, by data point name.
+ */
+export const VALVE_STATE_HINTS: readonly ValveStateHint[] = [
+    // Each circuit channel of the HmIP-FALMOT, beside its LEVEL (installation extract).
+    { channelType: HMIP_FLOOR_CIRCUIT, name: 'VALVE_STATE', mapping: HMIP_VALVE_STATE },
+    // Assumption (not in the installation extract): the radiator thermostat HmIP-eTRV reports it in
+    // its climate channel beside its LEVEL, with the same value list.
+    { channelType: HMIP_CLIMATE, name: 'VALVE_STATE', mapping: HMIP_VALVE_STATE },
+];
