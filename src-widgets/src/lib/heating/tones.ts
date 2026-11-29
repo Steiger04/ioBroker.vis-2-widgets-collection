@@ -163,6 +163,15 @@ function composite(base: Rgba, overlay: Rgba, opacity: number): string {
     return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
 }
 
+/**
+ * Every card a heating widget may stand on, opaque: the paper, and in dark mode also the paper under
+ * MUI's strongest elevation overlay.
+ */
+function cardsOf(mode: 'dark' | 'light', base: Rgba): string[] {
+    const paper = composite(base, base, 1);
+    return mode === 'dark' ? [paper, composite(base, { rgb: [255, 255, 255], alpha: 1 }, MAX_CARD_OVERLAY)] : [paper];
+}
+
 /** Black or white, whichever contrasts more with `surface`. */
 function blackOrWhite(surface: string): '#000' | '#fff' {
     return getContrastRatio('#000', surface) >= getContrastRatio('#fff', surface) ? '#000' : '#fff';
@@ -380,9 +389,7 @@ export function neutralColors(theme: Theme): NeutralColors {
     const fallback = FALLBACK[mode];
     const paperRgba = rgbaOf(theme.palette.background?.paper, fallback.paper);
     const base: Rgba = { rgb: paperRgba.rgb, alpha: 1 };
-    const paper = composite(base, base, 1);
-    const cards =
-        mode === 'dark' ? [paper, composite(base, { rgb: [255, 255, 255], alpha: 1 }, MAX_CARD_OVERLAY)] : [paper];
+    const cards = cardsOf(mode, base);
     const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
 
     const secondaryOnPaper = composite(base, rgbaOf(theme.palette.text?.secondary, fallback.text), 1);
@@ -478,4 +485,56 @@ export function neutralColors(theme: Theme): NeutralColors {
             MIN_HAIRLINE_CONTRAST,
         ),
     };
+}
+
+/** A level of the Erhöhte Fläche: the first on the widget's card, the second on a first-level part. */
+export type RaisedLevelName = 'first' | 'second';
+
+/**
+ * A Werttext on a level of the Erhöhte Fläche (ADR-0124 Nachtrag 2026-11-29 design review, spec
+ * „Werttexte halten ihre Schwellen auch auf jeder neuen Fläche“): its source — the widget's text
+ * colour, else the theme's — as it is where it holds; else stepped (lightened in dark mode, darkened
+ * in light mode) until, on the level's surface at rest and hovered over every card, it reaches its own
+ * contrast on the widget's paper — no loss against the paper, but never more than 4.5:1 asked
+ * (Orchestrator-Entscheidung 2026-11-29). The Werttext rule (the source) stays; only the readability
+ * step is added.
+ *
+ * @param theme - The resolved collection theme (`useCollectionTheme`).
+ * @param color - The widget's text colour (vis-2 „Farbe“); none for the theme's text colour.
+ * @param level - The level the Werttext lies on.
+ * @returns The source where it holds, else the stepped opaque colour; a source no colour calculation
+ * reads stays as it is.
+ */
+export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName): string {
+    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
+    const fallback = FALLBACK[mode];
+    const source = color ?? theme.palette.text?.primary;
+    if (typeof source !== 'string' || alphaOf(source, 1) === undefined) {
+        return typeof source === 'string' ? source : fallback.text;
+    }
+    const base: Rgba = { rgb: rgbaOf(theme.palette.background?.paper, fallback.paper).rgb, alpha: 1 };
+    const cards = cardsOf(mode, base);
+    const { raised } = neutralColors(theme);
+    const layer = (under: string, over: string): string =>
+        composite(rgbaOf(under, fallback.paper), rgbaOf(over, fallback.text), 1);
+    const surfaces = cards.flatMap(card => {
+        const first = layer(card, raised.first.surface);
+        return level === 'first'
+            ? [first, layer(card, raised.first.hover)]
+            : [layer(first, raised.second.surface), layer(first, raised.second.hover)];
+    });
+    const text = rgbaOf(source, fallback.text);
+    const onPaper = composite(base, text, 1);
+    const target = Math.min(MIN_CONTRAST, getContrastRatio(onPaper, cards[0]));
+    if (surfaces.every(surface => getContrastRatio(layer(surface, source), surface) >= target)) {
+        return source;
+    }
+    const lighter = mode === 'dark';
+    for (let step = 1; step * CONTRAST_STEP < 1; step++) {
+        const candidate = lighter ? lighten(onPaper, step * CONTRAST_STEP) : darken(onPaper, step * CONTRAST_STEP);
+        if (surfaces.every(surface => getContrastRatio(candidate, surface) >= target)) {
+            return candidate;
+        }
+    }
+    return lighter ? '#fff' : '#000';
 }

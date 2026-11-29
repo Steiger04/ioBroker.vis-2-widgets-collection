@@ -24,6 +24,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { useWerttext } from '../lib/heating/neutralSurface';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
@@ -123,6 +124,8 @@ export default function CompactEntryCard({
     const theme = useTheme();
     // The card stands as the Erhöhte Fläche's first level: its own labels take that level's label.
     const { label } = neutralColors(theme).raised.first;
+    // Its values are Werttexte on that level, stepped against it (the name in the Kartenkopf likewise).
+    const werttext = useWerttext('first');
     const reducedMotion = useReducedMotion();
     const { compact } = sizes;
     const { chip, sign, actual } = compactCardContent({ zone, status }, lang);
@@ -184,6 +187,7 @@ export default function CompactEntryCard({
                         sx={{
                             fontSize: compact.actual,
                             fontWeight: 500,
+                            color: werttext,
                             lineHeight: ACTUAL_LINE,
                             whiteSpace: 'nowrap',
                         }}
@@ -210,7 +214,7 @@ export default function CompactEntryCard({
                     <Typography
                         component="span"
                         data-heating-setpoint=""
-                        sx={{ fontSize: compact.setpointValue, fontWeight: 600, whiteSpace: 'nowrap' }}
+                        sx={{ fontSize: compact.setpointValue, fontWeight: 600, whiteSpace: 'nowrap', color: werttext }}
                     >
                         {setpoint.number === undefined
                             ? NO_VALUE

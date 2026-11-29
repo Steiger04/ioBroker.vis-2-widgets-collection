@@ -19,7 +19,7 @@ import { decomposeColor, getContrastRatio } from '@mui/material/styles';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, neutralColors } from '../lib/heating/tones';
+import { accentColors, neutralColors, werttextOn } from '../lib/heating/tones';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -743,14 +743,51 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         expect(css(getComputedStyle(symbol!).color)).toBe(css(accent.line));
     });
 
-    it('paints the values in the vis-2 text colour and keeps the label „Soll“ in the Neutralstufe', async () => {
-        const container = await mount(threeEntries(), threeValues(), { color: 'rgb(213, 21, 21)' });
-        const setpoint = card(container, 1)!.querySelector('[data-heating-setpoint]')!;
-        const label = card(container, 1)!.querySelector('[data-heating-setpoint-label]')!;
+    /** The Werttexte of a card: its name, actual temperature and set-point. */
+    const werttexteOf = (entry: HTMLElement): HTMLElement[] =>
+        ['[data-heating-head-name]', '[data-heating-entry-actual]', '[data-heating-setpoint]'].map(selector =>
+            entry.querySelector<HTMLElement>(selector)!,
+        );
 
-        expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
+    it('paints the values in the vis-2 text colour, stepped on a card against its surface, and keeps the label „Soll“ in the Neutralstufe', async () => {
+        const red = 'rgb(213, 21, 21)';
+        const container = await mount(threeEntries(), threeValues(), { color: red });
+        const entry = card(container, 1)!;
+        const label = entry.querySelector('[data-heating-setpoint-label]')!;
+        const head = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-head-name]')!;
+        const surfaces = [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
+
+        // On the widget's paper the vis-2 colour itself (5.3:1); on the card stepped until 4.5:1 (it lay at 4.1:1).
+        expect(css(getComputedStyle(head).color)).toBe('rgb(213,21,21)');
+        const stepped = werttextOn(theme, red, 'first');
+        expect(css(stepped)).not.toBe('rgb(213,21,21)');
+        for (const werttext of werttexteOf(entry)) {
+            expect(css(getComputedStyle(werttext).color)).toBe(css(stepped));
+            for (const surface of surfaces) {
+                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
         expect(label.textContent).toBe('heating_soll');
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
+    });
+
+    it('steps the theme text colour on the full and the compact card until it loses no contrast against the paper', async () => {
+        // The theme text colour follows the primary #3399CC: 3.20:1 on the paper, 2.45:1 on the card unstepped.
+        const text = theme.palette.text.primary;
+        const target = getContrastRatio(text, theme.palette.background.paper);
+        const surfaces = [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
+        const full = await mount(threeEntries(), threeValues());
+        const compact = await mount(threeEntries({ ansicht: 'einfach' }), threeValues());
+
+        expect(target).toBeLessThan(4.5);
+        for (const entry of [card(full, 1)!, compact.querySelector<HTMLElement>('[data-heating-compact]')!]) {
+            for (const werttext of werttexteOf(entry)) {
+                expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
+                for (const surface of surfaces) {
+                    expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+                }
+            }
+        }
     });
 
     it('steps the labels on a card against its surface, the labels on the widget’s card stay as they are', async () => {

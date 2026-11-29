@@ -27,7 +27,7 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import MessageSign from './MessageSign';
-import { useNeutralColors } from './neutralSurface';
+import { useNeutralColors, useWerttext } from './neutralSurface';
 import { accentColors, toneColors, type HeatingTone } from './tones';
 import { textWidth, type KartenkopfSizes } from './partSizes';
 
@@ -201,6 +201,8 @@ export default function Kartenkopf({ name, secondLine, chips, form, symbol, size
     const theme = useTheme();
     const accent = accentColors(theme);
     const quiet = useNeutralColors();
+    // The name is a Werttext: stepped on a level of the Erhöhte Fläche, left to the frame on the card.
+    const werttext = useWerttext();
     const stacked = form === 'gestapelt';
     const nameLine = name ? (
         <Typography
@@ -213,6 +215,7 @@ export default function Kartenkopf({ name, secondLine, chips, form, symbol, size
                 fontWeight: 500,
                 letterSpacing: '-0.01em',
                 lineHeight: `${sizes.nameLine}px`,
+                color: werttext,
             }}
         >
             {name}

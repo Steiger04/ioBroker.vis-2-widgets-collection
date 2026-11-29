@@ -34,6 +34,7 @@ import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingForm
 import { useReducedMotion } from '../lib/heating/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
+import { useWerttext } from '../lib/heating/neutralSurface';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
@@ -139,6 +140,8 @@ export default function EntryCard({
     const theme = useTheme();
     // The card stands as the Erhöhte Fläche's first level: its own labels take that level's label.
     const { label } = neutralColors(theme).raised.first;
+    // Its values are Werttexte on that level, stepped against it (the name in the Kartenkopf likewise).
+    const werttext = useWerttext('first');
     const reducedMotion = useReducedMotion();
     const { card: design } = sizes;
 
@@ -215,6 +218,7 @@ export default function EntryCard({
                                 sx={{
                                     fontSize: design.actual,
                                     fontWeight: 500,
+                                    color: werttext,
                                     lineHeight: ACTUAL_LINE,
                                     whiteSpace: 'nowrap',
                                 }}
@@ -239,7 +243,7 @@ export default function EntryCard({
                                 <Typography
                                     component="span"
                                     data-heating-entry-humidity=""
-                                    sx={{ fontSize: design.humidity, whiteSpace: 'nowrap' }}
+                                    sx={{ fontSize: design.humidity, whiteSpace: 'nowrap', color: werttext }}
                                 >
                                     {humidity}
                                 </Typography>
@@ -271,7 +275,12 @@ export default function EntryCard({
                         <Typography
                             component="span"
                             data-heating-setpoint=""
-                            sx={{ fontSize: design.setpointValue, fontWeight: 600, whiteSpace: 'nowrap' }}
+                            sx={{
+                                fontSize: design.setpointValue,
+                                fontWeight: 600,
+                                whiteSpace: 'nowrap',
+                                color: werttext,
+                            }}
                         >
                             {setpoint.number === undefined
                                 ? NO_VALUE

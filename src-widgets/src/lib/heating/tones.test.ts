@@ -18,7 +18,7 @@ import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { THEME_PRESETS } from '../theme/presets';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
-import { accentColors, HEATING_TONES, neutralColors, toneColors } from './tones';
+import { accentColors, HEATING_TONES, neutralColors, toneColors, werttextOn } from './tones';
 
 /** WCAG AA for normal text. */
 const AA = 4.5;
@@ -441,6 +441,63 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             }
         },
     );
+
+    describe('Werttext on the Erhöhte Fläche: stepped until it loses no contrast against the paper, never above 4.5:1', () => {
+        /** Werttext sources: the theme text colour, a vis-2 red, a readable dark grey, a pale and a deep colour. */
+        const sources = (theme: Theme): string[] => [
+            theme.palette.text.primary,
+            'rgb(213, 21, 21)',
+            'rgb(33, 33, 33)',
+            '#e8f4ff',
+            '#06061a',
+        ];
+        /** The Werttext's own contrast on the widget's paper. */
+        const onPaper = (theme: Theme, color: string): number =>
+            getContrastRatio(over(cards(theme)[0], color), cards(theme)[0]);
+
+        it.each(cases)('$name: on each level at rest and hovered over every card', ({ theme }) => {
+            for (const source of sources(theme)) {
+                const target = Math.min(AA, onPaper(theme, source));
+                const first = werttextOn(theme, source, 'first');
+                const second = werttextOn(theme, source, 'second');
+                for (const place of placesOf(theme)) {
+                    for (const surface of [place.first, place.firstHover]) {
+                        expect(
+                            getContrastRatio(over(surface, first), surface),
+                            `${source} on ${surface}`,
+                        ).toBeGreaterThanOrEqual(target);
+                    }
+                    for (const surface of [place.second, place.secondHover]) {
+                        expect(
+                            getContrastRatio(over(surface, second), surface),
+                            `${source} on ${surface}`,
+                        ).toBeGreaterThanOrEqual(target);
+                    }
+                }
+            }
+        });
+
+        it('keeps a Werttext that already holds: rgb(33, 33, 33) stays itself on the light levels', () => {
+            const theme = resolve(modern('light'));
+            expect(werttextOn(theme, 'rgb(33, 33, 33)', 'first')).toBe('rgb(33, 33, 33)');
+            expect(werttextOn(theme, 'rgb(33, 33, 33)', 'second')).toBe('rgb(33, 33, 33)');
+        });
+
+        it("darkens the vis-2 modern light primary text in light mode and lightens the dark one's in dark mode", () => {
+            const light = resolve(modern('light'));
+            const dark = resolve(modern('dark'));
+            const lightText = light.palette.text.primary;
+            const darkText = dark.palette.text.primary;
+            expect(getLuminance(werttextOn(light, lightText, 'first'))).toBeLessThan(getLuminance(lightText));
+            expect(getLuminance(werttextOn(dark, darkText, 'first'))).toBeGreaterThan(getLuminance(darkText));
+        });
+
+        it('takes the theme text colour without a widget colour and leaves a colour no calculation reads as it is', () => {
+            const theme = resolve(modern('dark'));
+            expect(werttextOn(theme, undefined, 'first')).toBe(werttextOn(theme, theme.palette.text.primary, 'first'));
+            expect(werttextOn(theme, 'var(--host-text)', 'first')).toBe('var(--host-text)');
+        });
+    });
 
     it('keeps the label on the card as it was: the vis-2 modern dark label stays rgb(157, 178, 205)', () => {
         // Measured before the Erhöhte Fläche (dev 48ccb678): a label on the card is not stepped against a level it does not lie on.
