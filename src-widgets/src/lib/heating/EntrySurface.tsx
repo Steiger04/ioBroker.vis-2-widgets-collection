@@ -15,6 +15,10 @@
  * and a screen reader needs both targets apart; they stand above it in {@link Raised}, which also
  * catches a tap on a disabled control, so that tap opens nothing either. The box's own stacking
  * context keeps that raised layer inside the entry: it never shows through a widget lying above.
+ * The Abblendung (ADR-0124 Nachtrag 2026-11-29) of a raised control lies on its raised layer
+ * (`Raised dimmed`), never on a part around it: an opacity below 1 opens a stacking context, and a
+ * part holding the raised layer would sink it below the surface — the tap on ± would open the
+ * dialog instead of stepping.
  * The button is a native one: focus, Enter and Space come from the platform. Its accessible name is
  * the entry's name.
  *
@@ -26,6 +30,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { useReducedMotion } from './motion';
 import { neutralColors } from './tones';
+import { dimmedSx } from './zoneStatus';
 
 /** Props of {@link EntrySurface}. */
 export interface EntrySurfaceProps {
@@ -93,10 +98,17 @@ export default function EntrySurface({ children, name, open, onOpen, sx, ...data
  *
  * @param props - Component props.
  * @param props.children - The control.
+ * @param props.dimmed - Whether the control is drawn at the Abblendung; the layer itself fades, so
+ * the control stays above the surface.
  * @returns The control, raised; nothing without one.
  */
-export function Raised({ children }: { children: ReactNode }): ReactElement | null {
+export function Raised({ children, dimmed = false }: { children: ReactNode; dimmed?: boolean }): ReactElement | null {
+    const reducedMotion = useReducedMotion();
     return children == null ? null : (
-        <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flex: 'none' }}>{children}</Box>
+        <Box
+            sx={{ position: 'relative', zIndex: 1, display: 'flex', flex: 'none', ...dimmedSx(dimmed, reducedMotion) }}
+        >
+            {children}
+        </Box>
     );
 }

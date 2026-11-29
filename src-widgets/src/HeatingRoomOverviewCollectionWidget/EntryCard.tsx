@@ -148,7 +148,7 @@ export default function EntryCard({
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
-            <Raised>
+            <Raised dimmed={status.unreachable}>
                 <StepButton
                     direction={direction}
                     size={design.step}
@@ -159,7 +159,8 @@ export default function EntryCard({
             </Raised>
         ) : null;
 
-    // An unreachable device draws its values dimmed and stays operable (no pointer or focus change).
+    // An unreachable device draws its values dimmed and stays operable (no pointer or focus change);
+    // a part holding a raised ± is never dimmed whole — the ± dims on its own raised layer (`Raised`).
     const dimmed = (content: ReactNode): ReactNode => (
         <Box
             data-heating-dimmed={status.unreachable ? '' : undefined}
@@ -246,18 +247,18 @@ export default function EntryCard({
                     </Box>
                 ) : null,
             )}
-            {dimmed(
-                <Box
-                    data-heating-setpoint-bar=""
-                    sx={{
-                        mt: 'auto',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: design.stepGapUnits,
-                    }}
-                >
-                    {stepButton('down')}
+            <Box
+                data-heating-setpoint-bar=""
+                sx={{
+                    mt: 'auto',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: design.stepGapUnits,
+                }}
+            >
+                {stepButton('down')}
+                {dimmed(
                     <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.setpointGapUnits, minWidth: 0 }}>
                         <Typography
                             component="span"
@@ -275,10 +276,10 @@ export default function EntryCard({
                                 ? NO_VALUE
                                 : formatReading(setpoint.number, 'temperature', lang, setpoint.unit)}
                         </Typography>
-                    </Box>
-                    {stepButton('up')}
-                </Box>,
-            )}
+                    </Box>,
+                )}
+                {stepButton('up')}
+            </Box>
         </EntrySurface>
     );
 }

@@ -5,7 +5,8 @@
  * @remarks
  * Pinned: the box positions itself and opens a stacking context of its own, whatever frame the
  * caller hands it; the surface is the box's last child, named by the entry and opening the dialog
- * with itself as the opener; an entry's own control stands raised above the surface. The places
+ * with itself as the opener; an entry's own control stands raised above the surface, dimmed on its
+ * raised layer as well (ADR-0124 Nachtrag 2026-11-29). The places
  * that use it (entry card, compact card, zone row) keep their body scenes as regression guard.
  */
 import { act, type ReactElement } from 'react';
@@ -26,14 +27,14 @@ const theme = resolveCollectionTheme(Theme('light'), undefined, {});
  * @param props - The box's props apart from its children.
  * @returns The box's element.
  */
-function mount(props: Omit<EntrySurfaceProps, 'children'>): HTMLElement {
+function mount(props: Omit<EntrySurfaceProps, 'children'>, dimmed = false): HTMLElement {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const element: ReactElement = (
         <ThemeProvider theme={theme}>
             <EntrySurface {...props}>
                 <span data-child="">Wohnzimmer</span>
-                <Raised>
+                <Raised dimmed={dimmed}>
                     <button
                         type="button"
                         data-control=""
@@ -82,6 +83,16 @@ describe('EntrySurface: the entry box', () => {
 
         expect([surface.position, raised.position]).toEqual(['absolute', 'relative']);
         expect(Number(raised.zIndex)).toBeGreaterThan(Number(surface.zIndex));
+    });
+
+    it('draws a dimmed control at the Abblendung on its raised layer, so it stays above the surface', () => {
+        const box = mount({ name: 'Wohnzimmer', open: false, onOpen: () => {}, 'data-entry-box': '' }, true);
+        const raised = box.querySelector<HTMLElement>('[data-control]')!.parentElement!;
+        const style = getComputedStyle(raised);
+
+        expect(raised.parentElement).toBe(box);
+        expect([style.opacity, style.position]).toEqual(['0.4', 'relative']);
+        expect(Number(style.zIndex)).toBeGreaterThan(Number(getComputedStyle(box.lastElementChild!).zIndex));
     });
 
     it('opens the dialog on a tap with the surface as the opener', () => {

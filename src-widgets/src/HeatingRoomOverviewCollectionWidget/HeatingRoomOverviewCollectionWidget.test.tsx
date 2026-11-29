@@ -238,6 +238,41 @@ const textIn = (container: HTMLElement, n: number, selector: string): string | n
 const stepOf = (container: HTMLElement, n: number, direction: 'down' | 'up'): HTMLButtonElement | null =>
     card(container, n)?.querySelector<HTMLButtonElement>(`[data-heating-step="${direction}"]`) ?? null;
 
+/** The ancestors of `element` from its parent up to `top`, `top` itself excluded. */
+const ancestorsUpTo = (element: HTMLElement, top: HTMLElement): HTMLElement[] => {
+    const chain: HTMLElement[] = [];
+    for (let at = element.parentElement; at && at !== top; at = at.parentElement) {
+        chain.push(at);
+    }
+    return chain;
+};
+
+/** Whether the element opens a stacking context (the properties the cards can set). */
+const opensStackingContext = (element: HTMLElement): boolean => {
+    const style = getComputedStyle(element);
+    const set = (value: string): boolean => value !== '' && value !== 'none';
+    return (
+        (style.opacity !== '' && Number(style.opacity) < 1) ||
+        set(style.transform) ||
+        set(style.filter) ||
+        style.isolation === 'isolate' ||
+        (style.position !== 'static' && style.position !== '' && style.zIndex !== 'auto' && style.zIndex !== '')
+    );
+};
+
+/** A layer named by what opens its stacking context, for a readable failure. */
+const describeLayer = (element: HTMLElement): string => {
+    const { opacity, transform, filter, isolation, position, zIndex } = getComputedStyle(element);
+    return JSON.stringify({ opacity, transform, filter, isolation, position, zIndex });
+};
+
+/** The opacity the element is drawn with inside `top`: its own times its ancestors' up to `top`. */
+const effectiveOpacity = (element: HTMLElement, top: HTMLElement): number =>
+    [element, ...ancestorsUpTo(element, top)].reduce(
+        (product, at) => product * Number(getComputedStyle(at).opacity || 1),
+        1,
+    );
+
 /** The states written through the socket, as `[id, value]`. */
 const writes = (): [string, unknown][] =>
     (socket.setState.mock.calls as unknown as [string, unknown][]).map(([id, value]) => [id, value]);
@@ -464,6 +499,32 @@ describe('HeatingRoomOverviewCollectionWidget: the status of each entry', () => 
         await press(stepOf(container, 1, 'up'));
         await debounced();
         expect(writes()).toEqual([[N.soll, 21.5]]);
+    });
+
+    it('keeps the ± of an unreachable entry above its tap surface, drawn at the Abblendung as its values', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.erreichbarkeit]: false }));
+        const box = card(container, 1)!;
+        const surface = box.querySelector<HTMLElement>('[data-heating-entry-open]')!;
+        const surfaceLevel = Number(getComputedStyle(surface).zIndex);
+
+        for (const direction of ['down', 'up'] as const) {
+            const step = stepOf(container, 1, direction)!;
+            const chain = ancestorsUpTo(step, box);
+            const raised = chain.findIndex(element => {
+                const style = getComputedStyle(element);
+                return style.position !== 'static' && Number(style.zIndex) > surfaceLevel;
+            });
+
+            expect(raised).toBeGreaterThanOrEqual(0);
+            // Between the raised layer and the box nothing opens a stacking context that would sink it below the surface.
+            expect(
+                chain
+                    .slice(raised + 1)
+                    .filter(opensStackingContext)
+                    .map(describeLayer),
+            ).toEqual([]);
+            expect(effectiveOpacity(step, box)).toBeCloseTo(0.4);
+        }
     });
 
     it('shows a low battery as Hinweis in the short line and leaves the chip alone', async () => {
