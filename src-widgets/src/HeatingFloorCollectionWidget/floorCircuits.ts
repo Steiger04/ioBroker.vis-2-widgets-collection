@@ -15,8 +15,8 @@
  * A circuit is belegt when its zone reference names one of the zones (1 … `eintragAnzahl`); one
  * beyond the zones reads as nicht belegt, there is no zone to highlight or to control — the rule of
  * the Kreiszuordnung (`lib/heating/valveListShape` `circuitAssignmentOf`). The
- * Kartenkopf counts „n Heizkreise · b belegt“ and the chip „k von b Kreisen geöffnet“ (`heizt` for
- * k > 0, else neutral) — k from reported levels only: while no belegt circuit has reported, the
+ * Kartenkopf counts „n Heizkreise · b belegt“ and the chip „k von b Kreisen geöffnet“ (neutral, a
+ * count and not a state) — k from reported levels only: while no belegt circuit has reported, the
  * chip is left out, it would claim what nothing reported. Counted, never stored. Pure; no component.
  */
 import { readValves, type StateValues } from '../lib/heating/zoneReading';
@@ -123,7 +123,8 @@ export const circuitSummaryText = (summary: CircuitSummary): string =>
  * The chip „k von b Kreisen geöffnet“.
  *
  * @param summary - The counts.
- * @returns The chip, `heizt` for k > 0, else neutral; none while no belegt circuit has reported.
+ * @returns The chip, neutral whatever k — a count, not a state (ADR-0124 Nachtrag 2026-11-29 „the warm
+ * tone leaves the family“); none while no belegt circuit has reported.
  */
 export function openChip(summary: CircuitSummary): KartenkopfChip | undefined {
     const { open, assigned } = summary;
@@ -135,7 +136,7 @@ export function openChip(summary: CircuitSummary): KartenkopfChip | undefined {
             assigned === 1
                 ? translate('heating_kreise_geoeffnet_einer', String(open))
                 : translate('heating_kreise_geoeffnet', String(open), String(assigned)),
-        tone: open > 0 ? 'heizt' : 'neutral',
+        tone: 'neutral',
     };
 }
 

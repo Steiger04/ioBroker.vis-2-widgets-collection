@@ -713,19 +713,23 @@ describe('HeatingFloorCollectionWidget: Kartenkopf', () => {
         expect([named.name, named.second]).toEqual(['FBZ OG', 'Upstairs · heating_heizkreise(12) · heating_belegt(6)']);
     });
 
-    it('counts the open circuits among those belegt: heizt above 0, neutral at 0', async () => {
-        expect(headOf(await mount(fbzOg(), zoneValues())).chips).toEqual([['heating_kreise_geoeffnet(4|6)', 'heizt']]);
+    it('counts the open circuits among those belegt in a neutral chip, a count and not a state, open or not', async () => {
+        expect(headOf(await mount(fbzOg(), zoneValues())).chips).toEqual([
+            ['heating_kreise_geoeffnet(4|6)', 'neutral'],
+        ]);
 
         const closed = zoneValues({ [level(1)]: 0, [level(5)]: 0, [level(8)]: 0, [level(12)]: 0 });
         expect(headOf(await mount(fbzOg(), closed)).chips).toEqual([['heating_kreise_geoeffnet(0|6)', 'neutral']]);
     });
 
-    it('draws the neutral chip without a capsule', async () => {
+    it('draws the count chip without a capsule, also while circuits are open', async () => {
         const closed = zoneValues({ [level(1)]: 0, [level(5)]: 0, [level(8)]: 0, [level(12)]: 0 });
-        const container = await mount(fbzOg(), closed);
-        const chip = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-chip]')!;
+        for (const values of [zoneValues(), closed]) {
+            const container = await mount(fbzOg(), values);
+            const chip = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-chip]')!;
 
-        expect(getComputedStyle(chip).backgroundColor).toBe('');
+            expect(getComputedStyle(chip).backgroundColor).toBe('');
+        }
     });
 
     it('adds the Meldungs-Chip as soon as a zone has a Meldung', async () => {
@@ -735,7 +739,7 @@ describe('HeatingFloorCollectionWidget: Kartenkopf', () => {
         });
 
         expect(headOf(await mount(data, zoneValues({ [P.batterieSchwach]: true }))).chips).toEqual([
-            ['heating_kreise_geoeffnet(4|6)', 'heizt'],
+            ['heating_kreise_geoeffnet(4|6)', 'neutral'],
             ['heating_meldungen_eine', 'hinweis'],
         ]);
     });
@@ -1190,7 +1194,7 @@ describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-
         expect(rows.contains(head)).toBe(false);
         expect(headOf(container)).toMatchObject({
             name: 'heating_floor_collection_widget',
-            chips: [['heating_kreise_geoeffnet(4|6)', 'heizt']],
+            chips: [['heating_kreise_geoeffnet(4|6)', 'neutral']],
         });
         expect(head.querySelector('[data-heating-head-symbol]')).toBeNull();
     });

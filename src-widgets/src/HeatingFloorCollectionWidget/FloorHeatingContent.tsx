@@ -256,7 +256,8 @@ export default function FloorHeatingContent(): ReactElement {
                 name={name}
                 typeName={typeName}
                 status={{
-                    tone: open?.tone === 'heizt' ? 'heizt' : 'neutral',
+                    // The count chip is neutral: the tile names no tone of its own.
+                    tone: 'neutral',
                     ...(messages.message ? { message: messages.message } : {}),
                     // The tile names a Meldung first, else what it counts.
                     ...((message ?? open) ? { label: (message ?? open)!.text } : {}),
