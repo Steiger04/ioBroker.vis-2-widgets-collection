@@ -24,9 +24,9 @@
  *
  * An entry that stands as an **Erhöhte Fläche** (`raised`, ADR-0124 Nachtrag 2026-11-29 design
  * review: the entry cards of the Raumübersicht) takes the Neutralstufe's first level as its
- * background and the Haarlinie as its edge; under the pointer the box takes the level's opaque hover
- * (the surface is a layer above the content, so it can paint no opaque colour itself); its content
- * lies on that level, so its labels are stepped against it (`lib/heating/neutralSurface`). Any other
+ * background and the Haarlinie as its edge, both translucent; under the pointer the box takes the
+ * level's hover in place of its rest (the tap surface is a layer above the content: a colour of its
+ * own would lie over the content and stack on the rest); its content lies on that level, so its labels are stepped against it (`lib/heating/neutralSurface`). Any other
  * entry lies on the card bare, its hover the faint translucent primary of a resting pill.
  *
  * In the editor the host's edit overlay takes the tap, unless the widget is locked — then it opens
@@ -97,6 +97,8 @@ export default function EntrySurface({
     const surface = raised
         ? {
               bgcolor: quiet.raised.first.surface,
+              // The translucent Haarlinie lies over the card beneath, not over the box's own surface.
+              backgroundClip: 'padding-box',
               border: 1,
               borderColor: quiet.hairline,
               transition,

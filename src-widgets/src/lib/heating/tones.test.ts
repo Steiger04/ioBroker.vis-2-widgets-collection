@@ -336,57 +336,108 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
     const HAIRLINE = 1.5;
     /** A hover against its resting surface: one step stronger. */
     const HOVER_STEP = 1.1;
+    /**
+     * How far above its threshold a translucent level may lie on the card where it stands off most. One
+     * tint over cards of different lightness cannot meet the threshold exactly on each: the contrast
+     * ratio grows as the card darkens, so on the plain dark paper it lies up to about 1.19 times above
+     * the threshold it meets on the lightest card (vis-2 modern dark: surface 1.48:1; with a deep
+     * primary: Haarlinie 1.78:1). An opaque level stepped against the lightest card lay 1.67 times
+     * above it (2.17:1 on the plain modern dark paper) — Orchestrator-Entscheidung 2026-11-29:
+     * translucent, close to the threshold.
+     */
+    const CEILING = 1.2;
     /** Whether a colour is opaque: no alpha, or alpha 1. */
     const opaque = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) === 1;
+    /** Whether a colour is translucent: an alpha below 1. */
+    const translucent = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) < 1;
+    /** Every place a level is drawn: the card beneath, the first level over it, each level at rest and hovered. */
+    /** One card and every level as drawn over it, opaque. */
+    interface Places {
+        card: string;
+        first: string;
+        firstHover: string;
+        second: string;
+        secondHover: string;
+        hairline: string;
+    }
+    const placesOf = (theme: Theme): Places[] => {
+        const { raised } = neutralColors(theme);
+        return cards(theme).map(card => {
+            const first = over(card, raised.first.surface);
+            const second = over(first, raised.second.surface);
+            return {
+                card,
+                first,
+                firstHover: over(card, raised.first.hover),
+                second,
+                secondHover: over(first, raised.second.hover),
+                hairline: over(card, neutralColors(theme).hairline),
+            };
+        });
+    };
 
     it.each(cases)(
-        '$name: Erhöhte Fläche ≥ 1.3:1 on every card, its second level ≥ 1.3:1 on the first, Haarlinie ≥ 1.5:1, hovers a step stronger, all opaque',
+        '$name: translucent Erhöhte Fläche ≥ 1.3:1 over every card, its second level ≥ 1.3:1 over the first, Haarlinie ≥ 1.5:1, hovers a step stronger',
         ({ theme }) => {
             const { raised, hairline } = neutralColors(theme);
             const { first, second } = raised;
             for (const color of [first.surface, first.hover, second.surface, second.hover, hairline]) {
-                expect(opaque(color), color).toBe(true);
+                expect(translucent(color), color).toBe(true);
             }
-            for (const card of cards(theme)) {
-                expect(getContrastRatio(first.surface, card)).toBeGreaterThanOrEqual(RAISED);
-                expect(getContrastRatio(first.hover, card)).toBeGreaterThanOrEqual(RAISED);
-                expect(getContrastRatio(hairline, card)).toBeGreaterThanOrEqual(HAIRLINE);
+            for (const place of placesOf(theme)) {
+                expect(getContrastRatio(place.first, place.card)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(place.firstHover, place.card)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(place.hairline, place.card)).toBeGreaterThanOrEqual(HAIRLINE);
+                expect(getContrastRatio(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(place.firstHover, place.first)).toBeGreaterThanOrEqual(HOVER_STEP);
+                expect(getContrastRatio(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
             }
-            expect(getContrastRatio(second.surface, first.surface)).toBeGreaterThanOrEqual(RAISED);
-            expect(getContrastRatio(first.hover, first.surface)).toBeGreaterThanOrEqual(HOVER_STEP);
-            expect(getContrastRatio(second.hover, second.surface)).toBeGreaterThanOrEqual(HOVER_STEP);
+        },
+    );
+
+    it.each(cases)(
+        '$name: no level lies far above its threshold on any card, also not on the plain dark paper',
+        ({ theme }) => {
+            for (const place of placesOf(theme)) {
+                expect(getContrastRatio(place.first, place.card)).toBeLessThanOrEqual(RAISED * CEILING);
+                expect(getContrastRatio(place.second, place.first)).toBeLessThanOrEqual(RAISED * CEILING);
+                expect(getContrastRatio(place.hairline, place.card)).toBeLessThanOrEqual(HAIRLINE * CEILING);
+            }
         },
     );
 
     it.each(cases)(
         '$name: every level lies lighter than the one beneath in dark mode, darker in light mode',
         ({ theme }) => {
-            const { raised, hairline } = neutralColors(theme);
-            const { first, second } = raised;
             const sign = theme.palette.mode === 'dark' ? 1 : -1;
             /** Whether `color` lies on the mode's side of `beneath`. */
             const above = (color: string, beneath: string): boolean =>
                 sign * (getLuminance(color) - getLuminance(beneath)) > 0;
-            for (const card of cards(theme)) {
-                expect(above(first.surface, card)).toBe(true);
-                expect(above(hairline, card)).toBe(true);
+            for (const place of placesOf(theme)) {
+                expect(above(place.first, place.card)).toBe(true);
+                expect(above(place.hairline, place.card)).toBe(true);
+                expect(above(place.firstHover, place.first)).toBe(true);
+                expect(above(place.second, place.first)).toBe(true);
+                expect(above(place.secondHover, place.second)).toBe(true);
+                // The Haarlinie stands out of the card further than the surface it edges.
+                expect(above(place.hairline, place.first)).toBe(true);
             }
-            expect(above(first.hover, first.surface)).toBe(true);
-            expect(above(second.surface, first.surface)).toBe(true);
-            expect(above(second.hover, second.surface)).toBe(true);
-            // The Haarlinie stands out of the card further than the surface it edges.
-            expect(above(hairline, first.surface)).toBe(true);
         },
     );
 
     it.each(cases)(
-        '$name: each level of the Erhöhte Fläche carries its own label, ≥ 4.5:1 on its surface and its hover',
+        '$name: each level of the Erhöhte Fläche carries its own label, ≥ 4.5:1 on its surface and its hover over every card',
         ({ theme }) => {
             const { raised } = neutralColors(theme);
-            for (const { surface, hover, label } of [raised.first, raised.second]) {
-                expect(opaque(label), label).toBe(true);
-                expect(getContrastRatio(label, surface)).toBeGreaterThanOrEqual(AA);
-                expect(getContrastRatio(label, hover)).toBeGreaterThanOrEqual(AA);
+            expect(opaque(raised.first.label), raised.first.label).toBe(true);
+            expect(opaque(raised.second.label), raised.second.label).toBe(true);
+            for (const place of placesOf(theme)) {
+                for (const surface of [place.first, place.firstHover]) {
+                    expect(getContrastRatio(raised.first.label, surface)).toBeGreaterThanOrEqual(AA);
+                }
+                for (const surface of [place.second, place.secondHover]) {
+                    expect(getContrastRatio(raised.second.label, surface)).toBeGreaterThanOrEqual(AA);
+                }
             }
         },
     );

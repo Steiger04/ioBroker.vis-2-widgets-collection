@@ -28,15 +28,18 @@
  * 0.16 white) and the labels on the resting pill surface and its hover as well.
  *
  * The **Erhöhte Fläche** and its **Haarlinie** (ADR-0124 Nachtrag 2026-11-29 design review) are two
- * more shades of the Neutralstufe, built by the same rule: the hue over the paper, stepped until it
- * stands 1.3:1 off every card (`raised.first`: entry card, zone button, detail bar, tracks), again
- * 1.3:1 off that level (`raised.second`: the Stepper-Leiste on an entry card), each hover 1.15:1 off
- * its rest; the Haarlinie (`hairline`) 1.5:1 off every card. They lie lighter than what is beneath in
- * dark mode, darker in light mode. Each level carries its own label, 4.5:1 on its surface and hover.
+ * more shades of the Neutralstufe, built from the same hue as a translucent tint whose alpha is
+ * stepped until, drawn over every card, it stands 1.3:1 off it (`raised.first`: entry card, zone
+ * button, detail bar, tracks), again 1.3:1 off that level over every card (`raised.second`: the
+ * Stepper-Leiste on an entry card), each hover 1.1:1 off its rest; the Haarlinie (`hairline`) 1.5:1
+ * off every card. Translucent, they keep their distance to the card they lie on nearly constant
+ * (Orchestrator-Entscheidung 2026-11-29: an opaque level stepped against the lightest card lay at
+ * 2.17:1 on the plain dark paper). They lie lighter than what is beneath in dark mode, darker in
+ * light mode. Each level carries its own opaque label, 4.5:1 on its surface and hover over every card.
  *
- * Every returned colour is opaque, so the contrast holds whatever lies beneath the surface — except
- * the Neutralstufe's pill surface and hover: a faint translucent primary that takes on the card it
- * lies on; the labels on it are checked against every card beneath.
+ * Every other returned colour is opaque, so the contrast holds whatever lies beneath the surface —
+ * except the Neutralstufe's pill surface and hover: a faint translucent primary that takes on the
+ * card it lies on; the labels on it are checked against every card beneath.
  * Pure and component-free; never throws on an unreadable theme colour.
  */
 
@@ -96,6 +99,9 @@ const MIN_HAIRLINE_CONTRAST = 1.5;
 /** A raised level's hover against its resting surface: one step stronger. */
 const MIN_RAISED_HOVER_CONTRAST = 1.1;
 
+/** Step of the alpha of the Erhöhte Fläche's and the Haarlinie's tint, small to land close to the threshold. */
+const RAISED_ALPHA_STEP = 0.005;
+
 /** Start alpha of a quiet line or tick over the paper, raised until it reaches its contrast. */
 const NEUTRAL_LINE_START = 0.2;
 
@@ -118,6 +124,12 @@ const FALLBACK = {
 interface Rgba {
     rgb: [number, number, number];
     alpha: number;
+}
+
+/** Where a translucent tint is drawn: over the opaque `under`, compared with the opaque `against`. */
+interface Place {
+    under: string;
+    against: string;
 }
 
 /** The alpha a colour declares (1 when it declares none or MUI cannot read it). */
@@ -289,13 +301,18 @@ export function accentColors(theme: Theme): AccentColors {
 
 /** One level of the Erhöhte Fläche: its resting surface and its hover. */
 export interface RaisedLevel {
-    /** Opaque surface colour of the level at rest. */
+    /** Translucent surface colour of the level at rest, laid over what lies beneath. */
     surface: string;
-    /** Opaque surface colour of the level under the pointer, a step stronger than {@link RaisedLevel.surface}. */
+    /**
+     * Translucent surface colour of the level under the pointer, a step stronger than
+     * {@link RaisedLevel.surface} — it replaces the rest, it is not laid on it (`hoverOnSurface` thins
+     * it for a part that lays its hover over the rest).
+     */
     hover: string;
     /**
-     * Opaque label colour on this level, at least 4.5:1 on its surface and its hover: the Neutralstufe
-     * label stepped against the surface it lies on (labels, the quiet Hinweiszeile, a neutral chip).
+     * Opaque label colour on this level, at least 4.5:1 on its surface and its hover over every card:
+     * the Neutralstufe label stepped against the surface it lies on (labels, the quiet Hinweiszeile, a
+     * neutral chip).
      */
     label: string;
 }
@@ -317,27 +334,28 @@ export interface NeutralColors {
     hover: string;
     /**
      * The Erhöhte Fläche (CONTEXT): how an inner part stands off the surface beneath by tone, not by a
-     * line — lighter in dark mode, darker in light mode, opaque.
+     * line — lighter in dark mode, darker in light mode, a translucent tint of the Neutralstufe's hue.
      */
     raised: {
         /**
          * First level, a part lying on the widget's card: entry card (Voll and compact), zone button,
-         * detail bar, circuit bar track, Einfach bar track. At rest and under the pointer at least
-         * 1.3:1 on every card; the hover at least 1.15:1 on the rest.
+         * detail bar, circuit bar track, Einfach bar track. Over every card, at rest and under the
+         * pointer at least 1.3:1 off it; the hover at least 1.1:1 off the rest.
          */
         first: RaisedLevel;
         /**
-         * Second level, a part lying on a first-level part (the Stepper-Leiste on an entry card): at
-         * rest at least 1.3:1 on the first level's rest; the hover (the area around a sign on it) at
-         * least 1.15:1 on its rest.
+         * Second level, a part lying on a first-level part (the Stepper-Leiste on an entry card): laid
+         * over the first level's rest over every card, at least 1.3:1 off it; the hover (the area
+         * around a sign on it, in place of the rest) at least 1.1:1 off the rest.
          */
         second: RaisedLevel;
     };
     /**
      * The Haarlinie (CONTEXT): the quiet edge of a first-level card or a resting button (entry card,
-     * resting zone button), opaque, at least 1.5:1 on every card — visible, clearly quieter than
-     * {@link NeutralColors.line}. Not drawn where the surface alone is enough (detail bar, track,
-     * Stepper-Leiste).
+     * resting zone button), a translucent tint, over every card at least 1.5:1 off it — visible,
+     * clearly quieter than {@link NeutralColors.line}. Drawn over the card, not over the part's own
+     * surface (the part clips its background to its padding box). Not drawn where the surface alone
+     * is enough (detail bar, track, Stepper-Leiste).
      */
     hairline: string;
 }
@@ -347,14 +365,15 @@ export interface NeutralColors {
  * (ADR-0124 Nachtrag 2 2026-11-27).
  *
  * The Erhöhte Fläche and the Haarlinie (ADR-0124 Nachtrag 2026-11-29 design review) take the same
- * hue over the paper, from nothing to full, until they reach their contrast on every surface beneath
- * and lie on the mode's side of it (lighter in dark mode, darker in light mode); a part asking for
- * more than the full hue gives steps on towards white or black. Each level carries its own label,
+ * hue as a translucent tint, its alpha stepped from faint to full until, drawn over every surface
+ * beneath, it reaches its contrast and lies on the mode's side of it (lighter in dark mode, darker in
+ * light mode); a part asking for more than the full hue takes white or black as the tint. Each level carries its own label,
  * stepped against that level only, so a label on the card keeps its colour. Types name only the role
  * (`raised.first`, `raised.second`, `hairline`), never colour values of their own.
  *
  * @param theme - The resolved collection theme (`useCollectionTheme`).
- * @returns Opaque line, tick, label, raised and hairline colours, and a translucent surface and hover.
+ * @returns Opaque line, tick and label colours, translucent raised levels and hairline (each level
+ * with its opaque label), and a translucent pill surface and hover.
  */
 export function neutralColors(theme: Theme): NeutralColors {
     const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
@@ -397,41 +416,55 @@ export function neutralColors(theme: Theme): NeutralColors {
         ];
     });
 
-    // The Erhöhte Fläche: lighter than the surface beneath in dark mode, darker in light mode.
+    // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
+    // light mode — it keeps its distance to whatever card it lies on nearly constant.
     const lighter = mode === 'dark';
-    /** The hue stepped from nothing over the paper until it stands `minContrast` off every surface beneath. */
-    const raise = (surfaces: readonly string[], minContrast: number): string => {
-        const off = (candidate: string): boolean =>
-            surfaces.every(
-                under =>
-                    getContrastRatio(candidate, under) >= minContrast &&
-                    (lighter
-                        ? getLuminance(candidate) > getLuminance(under)
-                        : getLuminance(candidate) < getLuminance(under)),
-            );
-        for (let opacity = 0; opacity < 1; opacity += CONTRAST_STEP) {
-            const candidate = composite(base, hue, opacity);
-            if (off(candidate)) {
-                return candidate;
-            }
-        }
-        const full = composite(base, hue, 1);
-        for (let coefficient = 0; coefficient < 1; coefficient += CONTRAST_STEP) {
-            const candidate = lighter ? lighten(full, coefficient) : darken(full, coefficient);
-            if (off(candidate)) {
-                return candidate;
-            }
-        }
-        return lighter ? '#fff' : '#000';
-    };
     const fullHue = composite(base, hue, 1);
-    const level = (surfaces: readonly string[]): RaisedLevel => {
-        const rest = raise(surfaces, MIN_RAISED_CONTRAST);
-        const over = raise([rest], MIN_RAISED_HOVER_CONTRAST);
-        return { surface: rest, hover: over, label: readableOnAll([rest, over], fullHue, MIN_CONTRAST) };
+    /**
+     * The faintest tint of `rgb` — over each place's `under`, compared with its `against` — that reaches
+     * `minContrast` on the mode's side everywhere; none when even the full colour does not.
+     */
+    const faintest = (rgb: Rgba['rgb'], places: readonly Place[], minContrast: number): string | undefined => {
+        const [r, g, b] = rgb.map(channel => Math.round(channel));
+        for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
+            const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
+            const tint = rgbaOf(candidate, fallback.text);
+            const reaches = places.every(({ under, against }) => {
+                const drawn = composite(rgbaOf(under, fallback.paper), tint, 1);
+                const side = lighter
+                    ? getLuminance(drawn) > getLuminance(against)
+                    : getLuminance(drawn) < getLuminance(against);
+                return side && getContrastRatio(drawn, against) >= minContrast;
+            });
+            if (reaches) {
+                return candidate;
+            }
+        }
+        return undefined;
+    };
+    /** The hue as a tint stepped until it reaches `minContrast` at every place; past the full hue, white or black. */
+    const raise = (places: readonly Place[], minContrast: number): string =>
+        faintest(hue.rgb, places, minContrast) ??
+        faintest(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast) ??
+        (lighter ? '#fff' : '#000');
+    /** `tint` over the opaque `under`, as opaque `rgb()`. */
+    const drawnOver = (under: string, tint: string): string =>
+        composite(rgbaOf(under, fallback.paper), rgbaOf(tint, fallback.text), 1);
+    /** A level over each of the opaque `unders`: its rest, its hover a step stronger, its label on both. */
+    const level = (unders: readonly string[]): RaisedLevel => {
+        const rest = raise(
+            unders.map(under => ({ under, against: under })),
+            MIN_RAISED_CONTRAST,
+        );
+        const over = raise(
+            unders.map(under => ({ under, against: drawnOver(under, rest) })),
+            MIN_RAISED_HOVER_CONTRAST,
+        );
+        const drawn = unders.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
+        return { surface: rest, hover: over, label: readableOnAll(drawn, fullHue, MIN_CONTRAST) };
     };
     const first = level(cards);
-    const second = level([first.surface]);
+    const second = level(cards.map(card => drawnOver(card, first.surface)));
 
     return {
         line: quiet(MIN_LINE_CONTRAST),
@@ -440,6 +473,9 @@ export function neutralColors(theme: Theme): NeutralColors {
         surface,
         hover,
         raised: { first, second },
-        hairline: raise(cards, MIN_HAIRLINE_CONTRAST),
+        hairline: raise(
+            cards.map(card => ({ under: card, against: card })),
+            MIN_HAIRLINE_CONTRAST,
+        ),
     };
 }

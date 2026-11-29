@@ -14,7 +14,7 @@
 import { act, type ReactElement } from 'react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getContrastRatio } from '@mui/material/styles';
+import { decomposeColor, getContrastRatio } from '@mui/material/styles';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -671,6 +671,13 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         ]);
     });
 
+    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
+    const drawnOnPaper = (color: string): string => {
+        const [pr, pg, pb] = decomposeColor(theme.palette.background.paper).values;
+        const [r, g, b, alpha = 1] = decomposeColor(color).values;
+        const mix = (under: number, over: number): number => Math.round(under * (1 - alpha) + over * alpha);
+        return `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
+    };
     /** How a card stands off the widget: its surface, its edge's colour and width. */
     const lookOf = (element: HTMLElement): [string, string, string] => {
         const style = getComputedStyle(element);
@@ -713,13 +720,13 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         const compact = await mount(threeEntries({ ansicht: 'einfach' }), threeValues(), style);
 
         for (const entry of [card(full, 1)!, compact.querySelector<HTMLElement>('[data-heating-compact]')!]) {
-            const surface = getComputedStyle(entry).backgroundColor;
+            const surface = drawnOnPaper(getComputedStyle(entry).backgroundColor);
             const label = entry.querySelector<HTMLElement>('[data-heating-setpoint-label]')!;
             const values = [
                 entry.querySelector<HTMLElement>('[data-heating-setpoint]')!,
                 entry.querySelector<HTMLElement>('[data-heating-entry-actual]')!,
             ];
-            expect(css(surface)).toBe(css(quiet.raised.first.surface));
+            expect(css(getComputedStyle(entry).backgroundColor)).toBe(css(quiet.raised.first.surface));
             expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
             expect(getContrastRatio(getComputedStyle(label).color, surface)).toBeGreaterThanOrEqual(4.5);
             for (const value of values) {
