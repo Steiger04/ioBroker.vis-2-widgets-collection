@@ -19,7 +19,7 @@ import { decomposeColor, getContrastRatio } from '@mui/material/styles';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, neutralColors, werttextOn } from '../lib/heating/tones';
+import { accentColors, accentOnRaised, neutralColors, werttextOn } from '../lib/heating/tones';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -239,6 +239,14 @@ const textIn = (container: HTMLElement, n: number, selector: string): string | n
 /** The ± button of entry `n`. */
 const stepOf = (container: HTMLElement, n: number, direction: 'down' | 'up'): HTMLButtonElement | null =>
     card(container, n)?.querySelector<HTMLButtonElement>(`[data-heating-step="${direction}"]`) ?? null;
+
+/** The Stepper-Leiste of entry `n`. */
+const barOf = (container: HTMLElement, n: number): HTMLElement | null =>
+    card(container, n)?.querySelector<HTMLElement>('[data-heating-stepper]') ?? null;
+
+/** The surface of entry `n`'s Stepper-Leiste: a layer of its own, so it fades without its keys. */
+const barSurfaceOf = (container: HTMLElement, n: number): HTMLElement | null =>
+    barOf(container, n)?.querySelector<HTMLElement>('[data-heating-stepper-surface]') ?? null;
 
 /** The ancestors of `element` from its parent up to `top`, `top` itself excluded. */
 const ancestorsUpTo = (element: HTMLElement, top: HTMLElement): HTMLElement[] => {
@@ -529,6 +537,22 @@ describe('HeatingRoomOverviewCollectionWidget: the status of each entry', () => 
         }
     });
 
+    it('fades the Stepper-Leiste with an unreachable zone, its keys on their raised layer and still operable', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.erreichbarkeit]: false }));
+        const box = card(container, 1)!;
+
+        expect(effectiveOpacity(barSurfaceOf(container, 1)!, box)).toBeCloseTo(0.4);
+        expect(
+            effectiveOpacity(card(container, 1)!.querySelector<HTMLElement>('[data-heating-setpoint]')!, box),
+        ).toBeCloseTo(0.4);
+        // The bar itself stays whole: it holds the raised keys.
+        expect(effectiveOpacity(barOf(container, 1)!, box)).toBe(1);
+        expect(effectiveOpacity(barSurfaceOf(container, 2)!, card(container, 2)!)).toBe(1);
+        await press(stepOf(container, 1, 'up'));
+        await debounced();
+        expect(writes()).toEqual([[N.soll, 21.5]]);
+    });
+
     it('shows a low battery as Hinweis in the short line and leaves the chip alone', async () => {
         const data = statusEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
         const container = await mount(data, threeValues({ [P.batterieSchwach]: true }));
@@ -658,26 +682,69 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
     /** A colour as the browser writes it, without spaces. */
     const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
 
-    it('fills ± with the accent surface, their signs in the accent text', async () => {
+    it('draws ± as a Stepper-Leiste: one bar on the second level without a line, − and + as bare accent signs at its ends', async () => {
         const container = await mount(threeEntries(), threeValues());
-        const looks = [stepOf(container, 1, 'up')!, stepOf(container, 1, 'down')!].map(element => [
-            css(getComputedStyle(element).backgroundColor),
-            css(getComputedStyle(element).color),
-        ]);
+        const bar = barOf(container, 1)!;
+        const keys = [stepOf(container, 1, 'down')!, stepOf(container, 1, 'up')!];
+        const transparent = (color: string): boolean =>
+            color === 'transparent' || (decomposeColor(color).values[3] ?? 1) === 0;
 
-        expect(looks).toEqual([
-            [css(accent.surface), css(accent.text)],
-            [css(accent.surface), css(accent.text)],
-        ]);
+        expect(card(container, 1)!.querySelectorAll('[data-heating-stepper]')).toHaveLength(1);
+        expect(keys.every(key => bar.contains(key))).toBe(true);
+        expect(css(getComputedStyle(barSurfaceOf(container, 1)!).backgroundColor)).toBe(
+            css(quiet.raised.second.surface),
+        );
+        expect(['', '0px']).toContain(getComputedStyle(bar).borderTopWidth);
+        // No surface of their own at rest: the sign in the Bedienakzent, stepped against the bar.
+        for (const key of keys) {
+            expect(transparent(getComputedStyle(key).backgroundColor), getComputedStyle(key).backgroundColor).toBe(
+                true,
+            );
+            expect(css(getComputedStyle(key).color)).toBe(css(accentOnRaised(theme, 'second')));
+        }
+        expect(css(accentOnRaised(theme, 'second'))).not.toBe(css(accent.surface));
+        // − first, + last, the set-point between them.
+        const order = [...bar.querySelectorAll('[data-heating-step], [data-heating-setpoint]')].map(
+            element => element.getAttribute('data-heating-step') ?? 'setpoint',
+        );
+        expect(order).toEqual(['down', 'setpoint', 'up']);
     });
 
-    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
-    const drawnOnPaper = (color: string): string => {
-        const [pr, pg, pb] = decomposeColor(theme.palette.background.paper).values;
+    it('gives each key of the Stepper-Leiste a hit area of at least 44 px', async () => {
+        const container = await mount(threeEntries(), threeValues());
+
+        for (const key of [stepOf(container, 1, 'down')!, stepOf(container, 1, 'up')!]) {
+            const { width, height } = getComputedStyle(key);
+            expect(parseFloat(width)).toBeGreaterThanOrEqual(44);
+            expect(parseFloat(height)).toBeGreaterThanOrEqual(44);
+        }
+    });
+
+    it('draws a locked key in MUI’s disabled look: no accent sign, no surface', async () => {
+        const container = await mount(threeEntries(), { ...threeValues(), [`${P.soll}.q`]: 0x20 });
+        const key = stepOf(container, 2, 'up')!;
+
+        expect(key.disabled).toBe(true);
+        expect(css(getComputedStyle(key).color)).toBe(css(theme.palette.action.disabled));
+        expect(css(getComputedStyle(key).color)).not.toBe(css(accentOnRaised(theme, 'second')));
+    });
+
+    it('keeps the bar of an entry without a set-point, with „–“ and no keys', async () => {
+        const container = await mount(threeEntries({ soll2: undefined }), threeValues());
+
+        expect(barOf(container, 2)!.querySelector('[data-heating-setpoint]')?.textContent).toBe('–');
+        expect(barOf(container, 2)!.querySelectorAll('[data-heating-step]')).toHaveLength(0);
+    });
+
+    /** A translucent colour over an opaque one, as drawn: opaque `rgb()`. */
+    const drawnOver = (under: string, color: string): string => {
+        const [pr, pg, pb] = decomposeColor(under).values;
         const [r, g, b, alpha = 1] = decomposeColor(color).values;
-        const mix = (under: number, over: number): number => Math.round(under * (1 - alpha) + over * alpha);
+        const mix = (beneath: number, over: number): number => Math.round(beneath * (1 - alpha) + over * alpha);
         return `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
     };
+    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
+    const drawnOnPaper = (color: string): string => drawnOver(theme.palette.background.paper, color);
     /** How a card stands off the widget: its surface, its edge's colour and width. */
     const lookOf = (element: HTMLElement): [string, string, string] => {
         const style = getComputedStyle(element);
@@ -721,19 +788,26 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
 
         for (const entry of [card(full, 1)!, compact.querySelector<HTMLElement>('[data-heating-compact]')!]) {
             const surface = drawnOnPaper(getComputedStyle(entry).backgroundColor);
+            // On the full card the set-point lies on its Stepper-Leiste, the second level.
+            const bar = entry.querySelector<HTMLElement>('[data-heating-stepper-surface]');
+            const barSurface = bar ? drawnOver(surface, getComputedStyle(bar).backgroundColor) : surface;
             const label = entry.querySelector<HTMLElement>('[data-heating-setpoint-label]')!;
-            const values = [
-                entry.querySelector<HTMLElement>('[data-heating-setpoint]')!,
-                entry.querySelector<HTMLElement>('[data-heating-entry-actual]')!,
-            ];
+            const setpoint = entry.querySelector<HTMLElement>('[data-heating-setpoint]')!;
+            const actual = entry.querySelector<HTMLElement>('[data-heating-entry-actual]')!;
             expect(css(getComputedStyle(entry).backgroundColor)).toBe(css(quiet.raised.first.surface));
-            expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
-            expect(getContrastRatio(getComputedStyle(label).color, surface)).toBeGreaterThanOrEqual(4.5);
-            for (const value of values) {
+            expect(css(getComputedStyle(label).color)).toBe(
+                css(bar ? quiet.raised.second.label : quiet.raised.first.label),
+            );
+            expect(getContrastRatio(getComputedStyle(label).color, barSurface)).toBeGreaterThanOrEqual(4.5);
+            for (const [value, beneath] of [
+                [setpoint, barSurface],
+                [actual, surface],
+            ] as const) {
                 expect(css(getComputedStyle(value).color)).toBe('rgb(33,33,33)');
-                expect(getContrastRatio(getComputedStyle(value).color, surface)).toBeGreaterThanOrEqual(4.5);
+                expect(getContrastRatio(getComputedStyle(value).color, beneath)).toBeGreaterThanOrEqual(4.5);
             }
         }
+        expect(card(full, 1)!.querySelector('[data-heating-stepper-surface]')).not.toBeNull();
     });
 
     it('draws the Kartenkopf symbol in the accent line', async () => {
@@ -748,6 +822,16 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         ['[data-heating-head-name]', '[data-heating-entry-actual]', '[data-heating-setpoint]'].map(selector =>
             entry.querySelector<HTMLElement>(selector)!,
         );
+    /** The level a Werttext lies on: the set-point of a full card on its Stepper-Leiste. */
+    const levelOf = (werttext: HTMLElement): 'first' | 'second' =>
+        werttext.closest('[data-heating-stepper]') ? 'second' : 'first';
+    /** The opaque surfaces a Werttext on `level` lies on: the level at rest and hovered over the paper. */
+    const surfacesOf = (level: 'first' | 'second'): string[] =>
+        level === 'first'
+            ? [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper)
+            : [quiet.raised.second.surface, quiet.raised.second.hover].map(color =>
+                  drawnOver(drawnOnPaper(quiet.raised.first.surface), color),
+              );
 
     it('paints the values in the vis-2 text colour, stepped on a card against its surface, and keeps the label „Soll“ in the Neutralstufe', async () => {
         const red = 'rgb(213, 21, 21)';
@@ -755,35 +839,36 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         const entry = card(container, 1)!;
         const label = entry.querySelector('[data-heating-setpoint-label]')!;
         const head = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-head-name]')!;
-        const surfaces = [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
 
         // On the widget's paper the vis-2 colour itself (5.3:1); on the card stepped until 4.5:1 (it lay at 4.1:1).
         expect(css(getComputedStyle(head).color)).toBe('rgb(213,21,21)');
-        const stepped = werttextOn(theme, red, 'first');
-        expect(css(stepped)).not.toBe('rgb(213,21,21)');
+        expect(css(werttextOn(theme, red, 'first'))).not.toBe('rgb(213,21,21)');
         for (const werttext of werttexteOf(entry)) {
-            expect(css(getComputedStyle(werttext).color)).toBe(css(stepped));
-            for (const surface of surfaces) {
+            const level = levelOf(werttext);
+            expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, red, level)));
+            for (const surface of surfacesOf(level)) {
                 expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
             }
         }
+        expect(levelOf(entry.querySelector<HTMLElement>('[data-heating-setpoint]')!)).toBe('second');
         expect(label.textContent).toBe('heating_soll');
-        expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
+        // The label „Soll“ lies on the Stepper-Leiste: the second level's label.
+        expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.second.label));
     });
 
     it('steps the theme text colour on the full and the compact card until it loses no contrast against the paper', async () => {
         // The theme text colour follows the primary #3399CC: 3.20:1 on the paper, 2.45:1 on the card unstepped.
         const text = theme.palette.text.primary;
         const target = getContrastRatio(text, theme.palette.background.paper);
-        const surfaces = [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
         const full = await mount(threeEntries(), threeValues());
         const compact = await mount(threeEntries({ ansicht: 'einfach' }), threeValues());
 
         expect(target).toBeLessThan(4.5);
         for (const entry of [card(full, 1)!, compact.querySelector<HTMLElement>('[data-heating-compact]')!]) {
             for (const werttext of werttexteOf(entry)) {
-                expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
-                for (const surface of surfaces) {
+                const level = levelOf(werttext);
+                expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, level)));
+                for (const surface of surfacesOf(level)) {
                     expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
                 }
             }
@@ -854,6 +939,31 @@ describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the ent
         // A disabled ± lets the tap through to what lies under it: its raised holder, not the surface.
         await press(step.parentElement);
         expect(dialogs()).toHaveLength(0);
+    });
+
+    it('lifts only the keys of the Stepper-Leiste above the tap surface: its middle and its surface stay beneath, a tap there opens the entry', async () => {
+        dialogBox = GROSS_BOX;
+        const container = await mount(dialogEntries(), threeValues());
+        const box = card(container, 2)!;
+        const surfaceLevel = Number(getComputedStyle(surfaceOf(container, 2)!).zIndex);
+        /** Whether a layer between `element` and the card lifts it above the tap surface. */
+        const lifted = (element: HTMLElement): boolean =>
+            [element, ...ancestorsUpTo(element, box)].some(at => {
+                const style = getComputedStyle(at);
+                return style.position !== 'static' && style.position !== '' && Number(style.zIndex) > surfaceLevel;
+            });
+
+        expect(lifted(stepOf(container, 2, 'down')!)).toBe(true);
+        expect(lifted(stepOf(container, 2, 'up')!)).toBe(true);
+        expect(lifted(box.querySelector<HTMLElement>('[data-heating-setpoint]')!)).toBe(false);
+        expect(lifted(barOf(container, 2)!)).toBe(false);
+        expect(Number(getComputedStyle(barSurfaceOf(container, 2)!).zIndex)).toBeLessThan(surfaceLevel);
+        // The bar adds no stacking context that would lift its middle or sink its keys.
+        expect(opensStackingContext(barOf(container, 2)!)).toBe(false);
+
+        await press(surfaceOf(container, 2));
+        expect(dialogs()).toHaveLength(1);
+        expect(writes()).toEqual([]);
     });
 
     it('is a native button named by the Bezeichnung: focusable, Enter and Space by the platform', async () => {

@@ -80,7 +80,7 @@ Each card reads its heating zone like the room thermostat:
 
 - **Name and status chip:** the name is `bezeichnung{n}`, else "Heating zone n". The chip follows the room thermostat's precedence, see [Status chip](En-Heating-Thermostat-Widget.md#status-chip): "Heating" only from a reported valve above 0, with the valve at 0 "Holding".
 - **Short line:** the room thermostat's [hint line](En-Heating-Thermostat-Widget.md#hint-line) in short form, with the same precedence. A low battery reads "Battery low" there and stands as a notice with a triangle in the line, the chip stays. In the quiet case it reads "operating mode · valve x %", e.g. "Auto · Valve 35 %"; an unbound part is left out, a bound one without a report shows "–".
-- **Values:** the actual temperature large with its unit, the humidity when bound, and the set point bar with −, "Set point" with its value and +.
+- **Values:** the actual temperature large with its unit, the humidity when bound, and the set point bar: a slightly raised surface across the card, − and + as signs in the control accent at its ends, "Set point" with its value between them.
 - **Not reported yet:** A bound value without a report shows "–". An entry without a bound set point shows "–" in the set point bar and no ±.
 - **Not reachable:** The card's values appear dimmed, the card stays operable, the short line names the time ("No radio connection since 01:52 PM").
 
@@ -102,7 +102,7 @@ The entry dialog shows the room thermostat's full content for the tapped heating
 
 ## Size Stages
 
-The widget chooses its arrangement by the measured content area, i.e. after frame and content inset, not by the host's size mode. The family rules of the room thermostat apply: ± never below 40 px, no font below 11 px, scale at most 2.0.
+The widget chooses its arrangement by the measured content area, i.e. after frame and content inset, not by the host's size mode. The family rules of the room thermostat apply: ± never below 40 px (the keys of the set point bar hit at least 44 px), no font below 11 px, scale at most 2.0.
 
 ### Stages and Arrangements
 
@@ -114,7 +114,7 @@ The widget chooses its arrangement by the measured content area, i.e. after fram
 
 - **Compact card:** name with status chip, with a message the warning triangle instead of the chip (fault filled, notice tinted); below it actual and set point, no ±. A tap opens the entry dialog.
 - **Tile:** Without a reported valve it shows "– of n". The whole tile is a button and opens the Mini dialog (see [Mini dialog](#mini-dialog)).
-- **Examples** (content area after frame and standard content inset): Six entries show Full with three columns from 737 × 393 px, with two columns (three rows) from 488 px width. Simple holds from 224 × 118 px; three compact columns need 693 px width, two 458 px. The start size gives 896 × 456 px: six entries in three columns, scale about 1.21. **From the seventh entry on** not all cards fit without scrolling at the start size any more; the widget shows Simple until you enlarge it.
+- **Examples** (content area after frame and standard content inset): Six entries show Full with three columns from 761 × 401 px, with two columns (three rows) from 504 px width. Simple holds from 224 × 118 px; three compact columns need 693 px width, two 458 px. The start size gives 896 × 456 px: six entries in three columns, scale about 1.21. **From the seventh entry on** not all cards fit without scrolling at the start size any more; the widget shows Simple until you enlarge it.
 
 ### Scale and Columns
 

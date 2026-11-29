@@ -8,13 +8,14 @@
  * entries, each with its status chip, a quiet short line, actual temperature and humidity; the
  * Kartenkopf with its second line and no Meldungs-Chip.
  * - Entry card (Voll) at Maßstab 1: padding 2 × 12, head row 27 (chip at 0.9 of the Kartenkopf's 30),
- *   short line 18.75, actual 33.6, set-point bar 40 (±), three gaps of 6 — 161.35 px high; wide the
- *   set-point bar: 2 × 40 + 2 × 8 + „Soll“ 4.5 em × 12 + 6 + „21,0 °C“ 3.6 em × 16 = 213.6, with the
- *   padding 237.6 px.
+ *   short line 18.75, actual 33.6, Stepper-Leiste 44 (its keys' hit area: 40 × 1 floored at 44), three
+ *   gaps of 6 — 165.35 px high; wide the Stepper-Leiste: 2 × 44 + 2 × 8 + „Soll“ 4.5 em × 12 + 6 +
+ *   „21,0 °C“ 3.6 em × 16 = 221.6, with the padding 245.6 px.
  * - Kartenkopf (Voll): max(symbol 44, 24.7 + 2 + 18.75) = 45.45 px; 12 px between it, the raster
  *   and the cards.
- * - Voll's least Maßstab is 1: its ± are 40 px at the design. Six entries in three columns need
- *   3 × 237.6 + 2 × 12 = 736.8 × 45.45 + 12 + 2 × 161.35 + 12 = 392.15 px there.
+ * - Voll's least Maßstab is 1: its ± are 40 px at the design, their hit area floored at 44 px.
+ *   Six entries in three columns need 3 × 245.6 + 2 × 12 = 760.8 × 45.45 + 12 + 2 × 165.35 + 12 =
+ *   400.15 px there.
  * - Einfach's least Maßstab is 0.9424: the card chip's 11.25 px, damped, keeps 11 px. Its compact
  *   card there is 223.3 × 81.8 px, its Kartenkopf row 24.15 px high, with the gap of 11.3 px —
  *   one row needs 223.3 × 117.3 px.
@@ -117,41 +118,41 @@ describe('Startgröße in every interface language: the chips the plan counts fr
 
 describe('Kartenkopf-Bedarf: the card head row counts the widest chip text the entries show', () => {
     it.each<[string, readonly (string | null)[], { width: number; height: number }]>([
-        ['a chip not known while planning (the standard)', [null], { width: 737, height: 393 }],
-        ['„Heizt“: the set-point bar stays wider', ['Heizt'], { width: 737, height: 393 }],
+        ['a chip not known while planning (the standard)', [null], { width: 761, height: 401 }],
+        ['„Heizt“: the Stepper-Leiste stays wider', ['Heizt'], { width: 761, height: 401 }],
         [
             '„Nicht erreichbar“ beside „Heizt“: 3 × 247.2 + 2 × 12',
             ['Heizt', 'Nicht erreichbar'],
-            { width: 766, height: 393 },
+            { width: 766, height: 401 },
         ],
-        ['no chip: the head row is its name line, 2 × 4.77 px lower', [], { width: 737, height: 383 }],
+        ['no chip: the head row is its name line, 2 × 4.77 px lower', [], { width: 761, height: 391 }],
     ])('names the least box of six entries in three columns with %s', (_case, chips, box) => {
         expect(roomOverviewLeastBox('voll', 3, { shown: { card: { chips } } })).toEqual(box);
     });
 
-    it('holds Voll from 766 × 393 px with „Nicht erreichbar“, one px narrower Einfach', () => {
+    it('holds Voll from 766 × 401 px with „Nicht erreichbar“, one px narrower Einfach', () => {
         const input: RoomOverviewShapeInput = { shown: { card: { chips: ['Nicht erreichbar'] } } };
 
-        expect(roomOverviewStage({ width: 766, height: 393 }, input)).toBe('voll');
-        expect(roomOverviewStage({ width: 765, height: 393 }, input)).toBe('einfach');
+        expect(roomOverviewStage({ width: 766, height: 401 }, input)).toBe('voll');
+        expect(roomOverviewStage({ width: 765, height: 401 }, input)).toBe('einfach');
     });
 });
 
 describe('Größenstufen: Voll while all entries fit without scrolling at the least Maßstab', () => {
-    it('names the least box of six entries in three columns: 737 × 393 px', () => {
-        expect(roomOverviewLeastBox('voll', 3, withEntries(6))).toEqual({ width: 737, height: 393 });
+    it('names the least box of six entries in three columns: 761 × 401 px', () => {
+        expect(roomOverviewLeastBox('voll', 3, withEntries(6))).toEqual({ width: 761, height: 401 });
     });
 
     it.each([
-        ['Voll at the least box', 737, 393, 'voll'],
-        ['not Voll one px too narrow', 736, 393, 'einfach'],
-        ['not Voll one px too low', 737, 392, 'einfach'],
+        ['Voll at the least box', 761, 401, 'voll'],
+        ['not Voll one px too narrow', 760, 401, 'einfach'],
+        ['not Voll one px too low', 761, 400, 'einfach'],
     ])('%s (%i × %i px)', (_case, width, height, stage) => {
         expect(roomOverviewStage({ width, height }, withEntries(6))).toBe(stage);
     });
 
-    it('draws Voll at its least box with ± of 40 px and no text below 11 px', () => {
-        const { sizes } = planOf(737, 393, withEntries(6));
+    it('draws Voll at its least box with the Stepper-Leiste’s keys at a 44 px hit area and no text below 11 px', () => {
+        const { sizes } = planOf(761, 401, withEntries(6));
         const texts = [
             sizes.head.name,
             sizes.head.second,
@@ -164,7 +165,7 @@ describe('Größenstufen: Voll while all entries fit without scrolling at the le
             sizes.card.actual,
         ];
 
-        expect(sizes.card.step).toBeGreaterThanOrEqual(SCALE_BOUNDS.minControl);
+        expect(sizes.card.step).toBe(44);
         expect(Math.min(...texts)).toBeGreaterThanOrEqual(SCALE_BOUNDS.minText);
     });
 
@@ -177,7 +178,7 @@ describe('Anordnungen: the column count with the largest Maßstab', () => {
     it.each([
         // Three columns: height-bound at ≈ 1.21; two (three rows) do not fit at the least Maßstab.
         ['three in a wide, low box', 1600, 456, 3],
-        // Three columns need 736.8 px at the least; two draw at 600 / 487.2 = 1.231.
+        // Three columns need 760.8 px at the least; two draw at 600 / 487.2 = 1.231.
         ['two in a medium box', 600, 700, 2],
         // Two columns draw at 520 / 487.2 = 1.067; one at ≈ 1.244 (height-bound, six rows).
         ['one in a tall, narrow box', 520, 1300, 1],

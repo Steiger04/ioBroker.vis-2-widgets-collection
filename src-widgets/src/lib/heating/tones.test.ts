@@ -18,7 +18,7 @@ import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { THEME_PRESETS } from '../theme/presets';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
-import { accentColors, HEATING_TONES, neutralColors, toneColors, werttextOn } from './tones';
+import { accentColors, accentOnRaised, HEATING_TONES, neutralColors, toneColors, werttextOn } from './tones';
 
 /** WCAG AA for normal text. */
 const AA = 4.5;
@@ -441,6 +441,35 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             }
         },
     );
+
+    it.each(cases)(
+        '$name: a bare Bedienakzent sign on the second level (the Stepper-Leiste) ≥ 4.5:1 at rest and hovered, also on a hovered card',
+        ({ theme }) => {
+            const { raised } = neutralColors(theme);
+            const sign = accentOnRaised(theme, 'second');
+            expect(opaque(sign), sign).toBe(true);
+            for (const card of cards(theme)) {
+                const first = over(card, raised.first.surface);
+                // One pointer: on a sign it hovers the area around it, on the bar's middle the card beneath.
+                const bars = [
+                    over(first, raised.second.surface),
+                    over(first, raised.second.hover),
+                    over(over(card, raised.first.hover), raised.second.surface),
+                ];
+                for (const bar of bars) {
+                    expect(getContrastRatio(sign, bar)).toBeGreaterThanOrEqual(AA);
+                }
+            }
+        },
+    );
+
+    it('keeps the Bedienakzent’s hue for the bare sign: blue for the vis-2 modern blue primary, in both modes', () => {
+        for (const mode of ['dark', 'light'] as const) {
+            const [r, g, b] = channels(accentOnRaised(resolve(modern(mode)), 'second'));
+            expect(b, mode).toBeGreaterThan(r);
+            expect(b, mode).toBeGreaterThan(g);
+        }
+    });
 
     describe('Werttext on the Erhöhte Fläche: stepped until it loses no contrast against the paper, never above 4.5:1', () => {
         /** Werttext sources: the theme text colour, a vis-2 red, a readable dark grey, a pale and a deep colour. */

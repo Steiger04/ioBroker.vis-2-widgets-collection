@@ -491,6 +491,42 @@ export function neutralColors(theme: Theme): NeutralColors {
 export type RaisedLevelName = 'first' | 'second';
 
 /**
+ * A bare sign in the Bedienakzent — no accent surface of its own — on a level of the Erhöhte Fläche
+ * (ADR-0124 Nachtrag 2026-11-29 design review: − and + of the Stepper-Leiste). The accent text is
+ * stepped against its own tint only; on a level it lies on that level's surface instead. So the
+ * primary on the paper is stepped (lightened in dark mode, darkened in light mode) until it reaches
+ * 4.5:1 on the level at rest and hovered (the area around the sign under the pointer), over every
+ * card. On the second level the first lies beneath at rest, or hovered while the pointer lies on the
+ * bar's middle — then the sign's area rests: one pointer hovers one of them.
+ *
+ * @param theme - The resolved collection theme (`useCollectionTheme`).
+ * @param level - The level the sign lies on.
+ * @returns The opaque sign colour.
+ */
+export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
+    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
+    const fallback = FALLBACK[mode];
+    const base: Rgba = { rgb: rgbaOf(theme.palette.background?.paper, fallback.paper).rgb, alpha: 1 };
+    const { raised } = neutralColors(theme);
+    const layer = (under: string, over: string): string =>
+        composite(rgbaOf(under, fallback.paper), rgbaOf(over, fallback.text), 1);
+    const surfaces = cardsOf(mode, base).flatMap(card => {
+        const first = layer(card, raised.first.surface);
+        const firstHover = layer(card, raised.first.hover);
+        // One pointer: on the sign it hovers the area around it, elsewhere on the part the part beneath.
+        return level === 'first'
+            ? [first, firstHover]
+            : [
+                  layer(first, raised.second.surface),
+                  layer(first, raised.second.hover),
+                  layer(firstHover, raised.second.surface),
+              ];
+    });
+    const primaryOnPaper = composite(base, rgbaOf(theme.palette.primary?.main, fallback.primary), 1);
+    return readableOnAll(surfaces, primaryOnPaper, MIN_CONTRAST);
+}
+
+/**
  * A Werttext on a level of the Erhöhte Fläche (ADR-0124 Nachtrag 2026-11-29 design review, spec
  * „Werttexte halten ihre Schwellen auch auf jeder neuen Fläche“): its source — the widget's text
  * colour, else the theme's — as it is where it holds; else stepped (lightened in dark mode, darkened

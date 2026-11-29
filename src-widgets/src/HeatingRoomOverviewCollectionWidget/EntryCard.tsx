@@ -5,7 +5,8 @@
  * @remarks
  * Name and status chip in one row (the Kartenkopf in its row form, the chip by the status rule), the
  * short line (the Hinweiszeile in short form, `lib/heating/HintLine`), the actual temperature with its unit and the humidity where it
- * is bound, and the set-point bar with ± (`lib/heating/StepButton`). Every value reads through the
+ * is bound, and the set-point in its Stepper-Leiste (`lib/heating/StepperBar`, ADR-0124 Nachtrag
+ * 2026-11-29 design review: − and + as bare Bedienakzent signs at its ends). Every value reads through the
  * entry's Heizzonen-Lesung: „–“ while bound and not reported, nothing for an unbound Bedeutung —
  * the set-point bar stays and shows „–“ without ± for an entry without `soll{n}`. ± writes only the
  * entry's `soll{n}` (`lib/heating/setpointSteps`), locked while it has not reported. An unreachable
@@ -21,7 +22,9 @@
  * Colour (ADR-0124 Nachtrag 2026-11-28): ± in the Bedienakzent, names and values as Werttext (the
  * widget's text colour), labels in the Neutralstufe; no state colour on the card, no dots. The card
  * stands as an Erhöhte Fläche with its Haarlinie (Nachtrag 2026-11-29 design review, `EntrySurface
- * raised`), not with a line. The card is no Collection surface: its corners follow the rule of the pills.
+ * raised`), not with a line; its Stepper-Leiste is the second level, so the set-point's label and value
+ * are stepped against the bar. The card is no Collection surface: its corners follow the rule of the
+ * pills, the bar and its keys take the same radius.
  */
 import WaterDropOutlined from '@mui/icons-material/WaterDropOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
@@ -34,7 +37,8 @@ import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingForm
 import { useReducedMotion } from '../lib/heating/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
-import { useWerttext } from '../lib/heating/neutralSurface';
+import StepperBar from '../lib/heating/StepperBar';
+import { useNeutralColors, useWerttext } from '../lib/heating/neutralSurface';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
@@ -155,9 +159,11 @@ export default function EntryCard({
         steps ? (
             <Raised dimmed={status.unreachable}>
                 <StepButton
+                    variant="sign"
                     direction={direction}
                     size={design.step}
                     iconSize={design.stepIcon}
+                    radius={design.radius}
                     disabled={steps[direction].locked}
                     onClick={() => step(direction)}
                 />
@@ -254,42 +260,60 @@ export default function EntryCard({
             )}
             <Box
                 data-heating-setpoint-bar=""
-                sx={{
-                    mt: 'auto',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: design.stepGapUnits,
-                }}
+                sx={{ mt: 'auto' }}
             >
-                {stepButton('down')}
-                {dimmed(
-                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: design.setpointGapUnits, minWidth: 0 }}>
-                        <Typography
-                            component="span"
-                            data-heating-setpoint-label=""
-                            sx={{ fontSize: design.setpointLabel, color: label }}
-                        >
-                            {translate('heating_soll')}
-                        </Typography>
-                        <Typography
-                            component="span"
-                            data-heating-setpoint=""
-                            sx={{
-                                fontSize: design.setpointValue,
-                                fontWeight: 600,
-                                whiteSpace: 'nowrap',
-                                color: werttext,
-                            }}
-                        >
-                            {setpoint.number === undefined
-                                ? NO_VALUE
-                                : formatReading(setpoint.number, 'temperature', lang, setpoint.unit)}
-                        </Typography>
-                    </Box>,
-                )}
-                {stepButton('up')}
+                <StepperBar
+                    start={stepButton('down')}
+                    end={stepButton('up')}
+                    dimmed={status.unreachable}
+                    height={design.step}
+                    radius={design.radius}
+                    gapUnits={design.stepGapUnits}
+                >
+                    {dimmed(
+                        <BarSetpoint
+                            text={
+                                setpoint.number === undefined
+                                    ? NO_VALUE
+                                    : formatReading(setpoint.number, 'temperature', lang, setpoint.unit)
+                            }
+                            sizes={design}
+                        />,
+                    )}
+                </StepperBar>
             </Box>
         </EntrySurface>
+    );
+}
+
+/**
+ * The set-point between the keys of the Stepper-Leiste: its label in the Neutralstufe and its value as
+ * Werttext, each stepped against the bar it lies on (the second level).
+ *
+ * @param props - Component props.
+ * @param props.text - The set-point's text („–“ while bound and not reported).
+ * @param props.sizes - The card's sizes.
+ * @returns Label and value.
+ */
+function BarSetpoint({ text, sizes }: { text: string; sizes: RoomOverviewSizes['card'] }): ReactElement {
+    const { label } = useNeutralColors();
+    const werttext = useWerttext();
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: sizes.setpointGapUnits, minWidth: 0 }}>
+            <Typography
+                component="span"
+                data-heating-setpoint-label=""
+                sx={{ fontSize: sizes.setpointLabel, color: label }}
+            >
+                {translate('heating_soll')}
+            </Typography>
+            <Typography
+                component="span"
+                data-heating-setpoint=""
+                sx={{ fontSize: sizes.setpointValue, fontWeight: 600, whiteSpace: 'nowrap', color: werttext }}
+            >
+                {text}
+            </Typography>
+        </Box>
     );
 }
