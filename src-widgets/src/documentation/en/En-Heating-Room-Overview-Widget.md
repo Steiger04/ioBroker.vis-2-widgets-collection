@@ -138,7 +138,8 @@ The room overview has no color fields of its own; it follows the color rule of t
 
 - **Control accent** (primary color): the ± and the symbol in the card head. The tile's open symbol stays muted.
 - **Widget text colour:** names, actual, set point and humidity.
-- **Neutral shade:** captions such as "Set point", the borders of the cards, the quiet short line and neutral chips without a capsule.
+- **Neutral shade:** captions such as "Set point", the quiet short line and neutral chips without a capsule.
+- **Raised surface** (see [Colors](En-Heating-Thermostat-Widget.md#colors) of the room thermostat): every card, full or compact, stands off by a tone with a fine hairline, not by a strong border; the set point bar lies on it as a second surface, raised a little further. Chips and the short line on a card are mixed over its surface and never read darker than it.
 - **Colourings for states only:** "Heating" and "Boost" in the warning color, "Window open" in the info color, fault and notice in the error color (message chip, short line, warning triangle).
 - **No dots** and no state at the card border, not even with an open window. The cards are no collection surfaces; their corners follow the rule of the room thermostat's pills.
 

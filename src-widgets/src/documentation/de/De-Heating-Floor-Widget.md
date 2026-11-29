@@ -120,7 +120,8 @@ Die Fußbodenheizung hat keine eigenen Farbfelder; sie folgt der Farbregel der H
 
 - **Bedienakzent** (Primärfarbe): die ±, der gewählte Zonen-Knopf und das Symbol im Kartenkopf.
 - **Textfarbe des Widgets:** Namen, Ist, Soll und die %-Werte.
-- **Neutralstufe:** Beschriftungen, die Spur der Balken, der gestrichelte nicht belegte Kreis, die Ränder von Knöpfen und Detailleiste, das Öffnen-Symbol der Detailleiste und der Kachel.
+- **Neutralstufe:** Beschriftungen, der gestrichelte nicht belegte Kreis, das Öffnen-Symbol der Detailleiste und der Kachel.
+- **Erhöhte Fläche** (siehe [Farben](De-Heating-Thermostat-Widget.md#farben) beim Raumthermostat): die Zonen-Knöpfe, die Detailleiste, die Spur der Kreisbalken und die Balken der Zonenzeilen heben sich durch einen Farbton ab, nicht durch einen Rand. Nur der ruhende Zonen-Knopf trägt dazu eine Haarlinie; der gewählte behält Rand und Tönung im Bedienakzent, über seiner Fläche gemischt, ebenso die runden ± der Detailleiste.
 - **Färbung heizt** (Warnfarbe): nur die Füllung eines geöffneten Kreises, der Balken der Zonenzeile und der Chip „k von b Kreisen offen“ bei k > 0; Meldungen in der Fehlerfarbe mit Warndreieck.
 - **Keine Punkte.** Zonen-Knöpfe und Detailleiste sind keine Collection-Flächen; ihre Ecken folgen der Regel der Pills des Raumthermostats.
 
