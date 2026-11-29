@@ -2,7 +2,7 @@
  * The zoom-idle-reset decision core (ADR-0054 parity Build E) — the pure half of the adapter's
  * `resetZoom` option (`ioBroker.echarts` PresetTabs select + ChartView timer).
  *
- * @module EchartsCollectionWidget/zoomIdleReset
+ * @module lib/history/zoomIdleReset
  * @remarks
  * The CONFIG decision (parse + what-to-do-with-the-timer) lives here and is tested; the timer
  * and the `dispatchAction({type:'dataZoom', start:0, end:100})` reset stay in the View

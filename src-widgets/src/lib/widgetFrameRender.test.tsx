@@ -80,7 +80,7 @@ vi.mock('../GaugeCollectionWidget/Gauge', () => ({
 }));
 
 // echarts needs a real canvas: the chart shows what it is handed instead.
-vi.mock('../EchartsCollectionWidget/EChart', () => ({
+vi.mock('./history/EChart', () => ({
     default: (props: { option: unknown }) => <pre data-echart="">{JSON.stringify(props.option)}</pre>,
 }));
 

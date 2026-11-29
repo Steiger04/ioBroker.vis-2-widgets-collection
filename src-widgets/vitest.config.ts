@@ -16,7 +16,7 @@ import react from '@vitejs/plugin-react';
 const DOM_TS_TESTS = [
     'src/components/SectionTabs.test.ts',
     'src/DialogCollectionWidget/useDialogSession.hook.test.ts',
-    'src/EchartsCollectionWidget/EChart.legendSelect.test.ts',
+    'src/lib/history/EChart.legendSelect.test.ts',
     'src/EchartsCollectionWidget/editor/sections/series/SeriesDataFields.test.ts',
     'src/EchartsCollectionWidget/timeFormat.test.ts',
     'src/EchartsCollectionWidget/editor/useSplitPane.test.ts',

@@ -13,7 +13,8 @@
  * output, tests drive them directly (the ticket's named module).
  */
 import type { EchartsAggregate, EchartsBarInterval } from '../types/field-definitions/echarts-fields';
-import { windowToOptions, type RangeOptionsInput, type SeriesPoint } from './historyLogic';
+import type { SeriesPoint } from './historyLogic';
+import { windowToOptions, type RangeOptionsInput } from '../lib/history/historyOptions';
 import type { TimeWindow } from './timeWindow';
 
 // The interval union lives in echarts-fields.d.ts (EchartsBarInterval); `'30d'` grids
