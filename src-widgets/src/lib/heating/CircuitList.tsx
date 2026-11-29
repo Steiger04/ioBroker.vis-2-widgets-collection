@@ -7,7 +7,8 @@
  * Per circuit its number, the valve pick, its label `ventil{m}Bezeichnung` (a native text field
  * through vis-2's `Editor`, called, not mounted; empty reads „Kreis m“) and its zone choice („nicht
  * belegt“ first, then the zones by `bezeichnung{n}` or „Heizzone n“; a compact MUI `Select` writing
- * `ventil{m}Zone`, `null` for „nicht belegt“, read through the Kreiszuordnung), moved up and down
+ * `ventil{m}Zone`, `null` for „nicht belegt“, read through the Kreiszuordnung and written through the
+ * list operation's multi-pick guard), moved up and down
  * because the order is the circuit number.
  *
  * Add, move and remove are edits of the circuit list (`CIRCUIT_LIST`) through the list operation
@@ -236,7 +237,7 @@ function CircuitList({ data, onDataChange, props }: CircuitListProps): React.JSX
                                     zone={assignment.zoneOf(m)}
                                     zones={zones}
                                     disabled={differs}
-                                    onChange={onDataChange}
+                                    onChange={operation.update}
                                 />
                             </Box>
                         </Box>

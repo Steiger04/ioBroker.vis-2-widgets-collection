@@ -17,8 +17,8 @@
  *   else to the list; after every other edit to the list. A row offers its focus target by the
  *   button's `rowFocus`. A button the edit removes or disables would drop the focus to `<body>`,
  *   where vis-2 deletes the selected widget on Delete.
- * - **Multi-pick guard:** while a multi-pick is computed, no edit and no second pick runs — its
- *   patch is computed from the data it started with.
+ * - **Multi-pick guard:** while a multi-pick is computed, no edit, no other write of the list's
+ *   rows and no second pick runs — its patch is computed from the data it started with.
  */
 import { useLayoutEffect, useRef } from 'react';
 
@@ -67,6 +67,11 @@ export interface NumberedListOperation {
     readonly run: (edit: NumberedListEdit) => void;
     /** Writes a patch computed elsewhere (a multi-pick) and hands the focus to the list. */
     readonly write: (patch: WidgetData) => void;
+    /**
+     * Writes a patch beside the numbered edits (a circuit's zone): nothing while a multi-pick runs,
+     * whose patch would not know it; the focus stays where it is.
+     */
+    readonly update: (patch: WidgetData) => void;
     /** Runs a multi-pick; ignored while one runs, and no edit runs meanwhile. */
     readonly pick: (task: () => Promise<void>) => Promise<void>;
 }
@@ -146,6 +151,11 @@ export function useNumberedListOperation({
         write(patch, edit.kind === 'remove' ? { row: Math.max(0, rows.indexOf(edit.entry)) } : 'list');
         onEdited?.(edit, patch);
     };
+    const update = (patch: WidgetData): void => {
+        if (!picking.current) {
+            onDataChange(patch);
+        }
+    };
     const pick = async (task: () => Promise<void>): Promise<void> => {
         if (picking.current) {
             return;
@@ -157,5 +167,5 @@ export function useNumberedListOperation({
             picking.current = false;
         }
     };
-    return { first, count, differs, patchOf, run, write: patch => write(patch), pick };
+    return { first, count, differs, patchOf, run, write: patch => write(patch), update, pick };
 }

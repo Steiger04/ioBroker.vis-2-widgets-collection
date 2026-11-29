@@ -313,4 +313,27 @@ describe('list operation — the multi-pick guard', () => {
         expect(patches).toHaveLength(1);
         expect(button(container, 'add').disabled).toBe(true);
     });
+
+    it('writes a patch beside the edits only while no pick is computed, without moving the focus', async () => {
+        const container = mount({ widgets: [THREE] });
+        let finish: () => void = () => undefined;
+
+        let running: Promise<void> = Promise.resolve();
+        act(() => {
+            running = operation.pick(() => new Promise<void>(resolve => (finish = resolve)));
+        });
+        act(() => operation.update({ z1: 5 }));
+
+        expect(patches).toEqual([]);
+
+        await act(async () => {
+            finish();
+            await running;
+        });
+        button(container, 'add').focus();
+        act(() => operation.update({ z1: 5 }));
+
+        expect(patches).toEqual([{ z1: 5 }]);
+        expect(focus(container)).toBe('add');
+    });
 });
