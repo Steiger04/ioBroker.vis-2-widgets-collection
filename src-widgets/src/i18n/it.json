@@ -1583,5 +1583,7 @@
     "heating_kreis": "Circuito %s",
     "heating_kreise_zwei": "Circuiti %s e %s",
     "heating_kreise_liste": "Circuiti %s",
-    "heating_ventil_mittel": "Valvola (media)"
+    "heating_ventil_mittel": "Valvola (media)",
+    "heating_kachel_heizzone": "zona di riscaldamento",
+    "heating_kachel_heizzonen": "zone di riscaldamento"
 }

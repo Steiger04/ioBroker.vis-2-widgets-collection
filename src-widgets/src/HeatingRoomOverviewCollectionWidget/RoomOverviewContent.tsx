@@ -16,8 +16,9 @@
  *   says as one object (Nachtrag 2026-11-29 K7) — and the theme's measures: Voll a raster of entry cards
  *   (`EntryCard`) in its column count, all entries without scrolling; Einfach compact cards
  *   (`CompactEntryCard`) in a scroll area below the standing Kartenkopf; Mini the count tile —
- *   „k of n“ heating, its footer „n Meldungen“ or „heating zones heating“ (the tile's sign is the
- *   size-stage module's).
+ *   „k of n“ heating against the entries with a valve, its footer „n Meldungen“ or „heating zones
+ *   heating“; without any valve only „n“ and „heating zones“ (the tile's sign is the size-stage
+ *   module's).
  * - The entry dialog (`lib/heating/EntryDialog`, ADR-0122 Nr. 10): a tap on a card opens the
  *   Raumthermostat-Inhalt of its entry by the content's dialog description, around it the
  *   Raumübersicht's own Inhaltsabstand. Its state lives in the content (`useHouseType`), above the
@@ -87,14 +88,29 @@ export default function RoomOverviewContent(): ReactElement {
     const chip = messageChip(summary);
     const secondLine = secondLineOf(summaryLine);
     const chips = chip ? [chip] : [];
-    // The tile: „k of n“ heating — „–“ while no valve has reported —, its footer the Meldungen or what it counts.
+    // The tile (Nachtrag 2026-11-29 „Zählkachel ohne Ventile“): „k of n“ heating against the entries with
+    // a bound valve — „–“ while none has reported —; without any bound valve only the number of entries,
+    // it would claim heating nothing can report. Its footer the Meldungen or what it counts.
+    const counting = summary.valved > 0;
     const tile: CountTileText = {
-        main: translate(
-            'heating_k_von_n',
-            summary.heating === undefined ? NO_VALUE : String(summary.heating),
-            String(summary.zones),
-        ),
-        line: chip ? { text: chip.text, message: summary.message } : { text: translate('heating_heizzonen_heizen') },
+        main: counting
+            ? translate(
+                  'heating_k_von_n',
+                  summary.heating === undefined ? NO_VALUE : String(summary.heating),
+                  String(summary.valved),
+              )
+            : String(summary.zones),
+        line: chip
+            ? { text: chip.text, message: summary.message }
+            : {
+                  text: translate(
+                      counting
+                          ? 'heating_heizzonen_heizen'
+                          : summary.zones === 1
+                            ? 'heating_kachel_heizzone'
+                            : 'heating_kachel_heizzonen',
+                  ),
+              },
     };
 
     // What the rule and the plan read beyond the box: the theme's measures and what the content shows —

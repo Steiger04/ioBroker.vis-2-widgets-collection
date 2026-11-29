@@ -1546,6 +1546,8 @@
     "heating_meldungen": "%s messages",
     "heating_k_von_n": "%s of %s",
     "heating_heizzonen_heizen": "heating zones heating",
+    "heating_kachel_heizzone": "heating zone",
+    "heating_kachel_heizzonen": "heating zones",
     "heating_heizkreise_geoeffnet": "heating circuits open",
     "heating_eintraege": "Heating zones",
     "heating_eintrag_hinzufuegen": "Add entry",

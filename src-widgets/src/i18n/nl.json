@@ -1583,5 +1583,7 @@
     "heating_kreis": "Groep %s",
     "heating_kreise_zwei": "Groepen %s en %s",
     "heating_kreise_liste": "Groepen %s",
-    "heating_ventil_mittel": "Ventiel (gemiddeld)"
+    "heating_ventil_mittel": "Ventiel (gemiddeld)",
+    "heating_kachel_heizzone": "verwarmingszone",
+    "heating_kachel_heizzonen": "verwarmingszones"
 }

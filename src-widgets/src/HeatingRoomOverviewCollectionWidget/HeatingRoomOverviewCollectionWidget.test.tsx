@@ -959,13 +959,14 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
 
         expect(layoutOf(container).stage).toBe('mini');
-        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|3)');
+        // Counted against the entries with a bound valve (Nachtrag 2026-11-29 „Zählkachel ohne Ventile“).
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|1)');
         expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
         expect(tile.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBeNull();
         expect(tile.querySelector('[data-heating-status]')).toBeNull();
     });
 
-    it('says „–“ in the tile while no valve has reported, and the Meldungen with the triangle', async () => {
+    it('counts only the entries in the tile while no entry has a valve bound, and the Meldungen with the triangle', async () => {
         const data = threeEntries({
             erreichbarkeit1: N.erreichbarkeit,
             erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
@@ -973,10 +974,55 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, TILE_BOX);
         const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
 
-        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(–|3)');
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('3');
         expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_meldungen_eine');
         expect(tile.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBe('störung');
         expect(tile.querySelector('[data-heating-status]')?.getAttribute('data-heating-status')).toBe('triangle');
+    });
+
+    it('says „n heating zones“ in the tile while no entry has a valve bound, „1 heating zone“ for one', async () => {
+        const tileOf = async (data: Record<string, unknown>): Promise<[string | null, string | null]> => {
+            const container = await mount(data, threeValues(), {}, TILE_BOX);
+            const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+            return [
+                tile.querySelector('[data-heating-tile-count]')?.textContent ?? null,
+                tile.querySelector('[data-heating-hint]')?.textContent ?? null,
+            ];
+        };
+
+        expect(await tileOf(threeEntries())).toEqual(['3', 'heating_kachel_heizzonen']);
+        expect(await tileOf(threeEntries({ eintragAnzahl: 1 }))).toEqual(['1', 'heating_kachel_heizzone']);
+    });
+
+    it('counts the tile against the entries with a valve: „1 of 2“, an entry without one left out', async () => {
+        const data = threeEntries({
+            ventilAnzahl: 2,
+            ventil1: N.ventil,
+            ventil1Zone: 1,
+            ventil2: P.ventil,
+            ventil2Zone: 2,
+        });
+        const container = await mount(data, threeValues({ [N.ventil]: 35, [P.ventil]: 0 }), {}, TILE_BOX);
+        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|2)');
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
+        // The Kartenkopf's Zusammenfassung keeps every entry.
+        expect(headOf(await mount(data, threeValues({ [N.ventil]: 35, [P.ventil]: 0 }))).second).toBe(
+            'heating_heizzonen(3) · heating_heizen_eine',
+        );
+    });
+
+    it('says „– of n“ in the tile while a bound valve has not reported yet', async () => {
+        const data = threeEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
+        const values = threeValues();
+        delete values[`${P.ventil}.val`];
+        delete values[`${P.ventil}.q`];
+        const container = await mount(data, values, {}, TILE_BOX);
+        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+
+        expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(–|1)');
+        expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
     });
 
     it('stacks the entry dialog on its own Mini-Dialog; Escape returns to the overview in the dialog', async () => {

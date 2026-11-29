@@ -1583,5 +1583,7 @@
     "heating_kreis": "Circuit %s",
     "heating_kreise_zwei": "Circuits %s et %s",
     "heating_kreise_liste": "Circuits %s",
-    "heating_ventil_mittel": "Vanne (moyenne)"
+    "heating_ventil_mittel": "Vanne (moyenne)",
+    "heating_kachel_heizzone": "zone de chauffage",
+    "heating_kachel_heizzonen": "zones de chauffage"
 }

@@ -1583,5 +1583,7 @@
     "heating_kreis": "Kreis %s",
     "heating_kreise_zwei": "Kreise %s und %s",
     "heating_kreise_liste": "Kreise %s",
-    "heating_ventil_mittel": "Ventil im Mittel"
+    "heating_ventil_mittel": "Ventil im Mittel",
+    "heating_kachel_heizzone": "Heizzone",
+    "heating_kachel_heizzonen": "Heizzonen"
 }

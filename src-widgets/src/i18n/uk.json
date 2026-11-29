@@ -1583,5 +1583,7 @@
     "heating_kreis": "Контур %s",
     "heating_kreise_zwei": "Контури %s і %s",
     "heating_kreise_liste": "Контури %s",
-    "heating_ventil_mittel": "Клапан (середнє)"
+    "heating_ventil_mittel": "Клапан (середнє)",
+    "heating_kachel_heizzone": "зона опалення",
+    "heating_kachel_heizzonen": "зон опалення"
 }

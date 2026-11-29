@@ -1583,5 +1583,7 @@
     "heating_kreis": "回路 %s",
     "heating_kreise_zwei": "回路 %s 和 %s",
     "heating_kreise_liste": "回路 %s",
-    "heating_ventil_mittel": "阀门平均"
+    "heating_ventil_mittel": "阀门平均",
+    "heating_kachel_heizzone": "个供暖区域",
+    "heating_kachel_heizzonen": "个供暖区域"
 }

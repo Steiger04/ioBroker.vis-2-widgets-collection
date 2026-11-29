@@ -1583,5 +1583,7 @@
     "heating_kreis": "Obieg %s",
     "heating_kreise_zwei": "Obiegi %s i %s",
     "heating_kreise_liste": "Obiegi %s",
-    "heating_ventil_mittel": "Zawór (średnio)"
+    "heating_ventil_mittel": "Zawór (średnio)",
+    "heating_kachel_heizzone": "strefa grzewcza",
+    "heating_kachel_heizzonen": "stref grzewczych"
 }
