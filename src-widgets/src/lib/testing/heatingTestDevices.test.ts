@@ -241,9 +241,9 @@ describe('heating test devices — the neutral maintenance and boost-holiday dev
         expect(value('batterieSchwach')).toBe(false);
         expect(value('dutyCycle')).toBe(false);
         expect(value('fehlercode')).toBe(0);
-        expect(value('ventil1Zustand')).toBe(2);
+        expect(value('ventilZustand1')).toBe(2);
         const valveState = objects[
-            `${HEATING_TEST_PREFIX}${NEUTRAL_MAINTENANCE_DEVICE.binding.ventil1Zustand}`
+            `${HEATING_TEST_PREFIX}${NEUTRAL_MAINTENANCE_DEVICE.binding.ventilZustand1}`
         ] as ioBroker.StateObject;
         expect(valveState.common.states).toEqual({ 0: 'ADJUSTED', 1: 'ADAPTING', 2: 'FAULT' });
     });
