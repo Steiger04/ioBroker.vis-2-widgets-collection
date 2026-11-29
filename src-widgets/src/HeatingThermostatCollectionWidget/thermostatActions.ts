@@ -34,6 +34,7 @@
  *   reported.
  */
 import optionalNumber from '../lib/helper/optionalNumber';
+import { boostStep } from '../lib/heating/boostStep';
 import { setpointSteps, type SetpointStepKey, type SetpointSteps } from '../lib/heating/setpointSteps';
 import { operatingModeTarget, zoneOff } from '../lib/heating/zoneOff';
 import type { MeaningField, NeutralKey } from '../lib/heating/meaningCatalog';
@@ -116,13 +117,9 @@ function modesOf(zone: ZoneReading, status: ActionStatus): ThermostatAction<Mode
     const target = operatingModeTarget(zone);
     const actions = (['auto', 'manuell'] as const).map(key => modeAction(zone, key, target, key, status.mode === key));
 
-    if (!status.boosting) {
-        actions.push(modeAction(zone, 'boost', 'boost', 'an', false));
-    } else if (zone.meaning('boostBeenden').kind !== 'unbound') {
-        actions.push(modeAction(zone, 'boost', 'boostBeenden', 'beenden', true));
-    } else {
-        actions.push(modeAction(zone, 'boost', 'boost', 'aus', true));
-    }
+    // Start or end: the family's Boost rule (`lib/heating/boostStep`).
+    const boost = boostStep(zone, status.boosting);
+    actions.push(modeAction(zone, 'boost', boost.field, boost.neutral, status.boosting));
 
     if (status.holiday) {
         const { end } = status.holiday;

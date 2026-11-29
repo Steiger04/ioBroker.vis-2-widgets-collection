@@ -34,6 +34,16 @@ export interface HintLineSizes {
     readonly radius: number;
 }
 
+/**
+ * The Hinweiszeile's design measures, for every type that places one: the line beside an arrangement
+ * (`line`, the Raumthermostat's and Boost und Urlaub's) and the smaller one in a tile's footer (`tile`).
+ * A type's plan scales them.
+ */
+export const HINT_LINE_DESIGN = {
+    line: { font: 13, sign: 16, gapUnits: 0.75, padXUnits: 1.25, padYUnits: 0.5, radius: 10 },
+    tile: { font: 12, sign: 14, gapUnits: 0.75, padXUnits: 0.75, padYUnits: 0.25, radius: 10 },
+} as const satisfies Record<'line' | 'tile', HintLineSizes>;
+
 /** What a Hinweiszeile is for a type's plan: no line, a quiet line or a Meldung (toned and padded). */
 export type HintKind = 'none' | 'line' | 'message';
 

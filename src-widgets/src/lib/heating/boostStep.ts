@@ -1,0 +1,39 @@
+/**
+ * What starts and what ends a Boost of a Heizzone (stage-1 spec „Bedienen“, ADR-0120 „Boost läuft“
+ * and its Nachtrag 2026-11-29).
+ *
+ * @module lib/heating/boostStep
+ * @remarks
+ * One rule for every heating type that starts or ends a Boost — the Raumthermostat's segment and
+ * Boost und Urlaub's Boost surface:
+ * - **Start:** `boost` = `an` — with the device's duration, or after the duration a type writes first
+ *   (an ordered write, `lib/heating/useOrderedWrite`).
+ * - **End:** `boostBeenden` = `beenden` while it is bound, else `boost` = `aus`.
+ *
+ * The step names a Bedeutung and a neutral value; whether its target is writable and maps the value
+ * is the caller's check, through the Heizzonen-Lesung (`writable`, `writeValue`). Pure.
+ */
+import type { NeutralKey } from './meaningCatalog';
+import type { ZoneReading } from './zoneReading';
+
+/** The step a tap on Boost takes: a Bedeutung of the zone and the neutral value it writes. */
+export interface BoostStep {
+    readonly field: 'boost' | 'boostBeenden';
+    readonly neutral: Extract<NeutralKey, 'an' | 'aus' | 'beenden'>;
+}
+
+/**
+ * The step that starts a Boost, or ends the running one.
+ *
+ * @param zone - The Heizzonen-Lesung of the zone.
+ * @param boosting - Whether Boost runs (the status rule's „Boost läuft“).
+ * @returns The Bedeutung and the neutral value a tap writes.
+ */
+export function boostStep(zone: ZoneReading, boosting: boolean): BoostStep {
+    if (!boosting) {
+        return { field: 'boost', neutral: 'an' };
+    }
+    return zone.meaning('boostBeenden').kind === 'unbound'
+        ? { field: 'boost', neutral: 'aus' }
+        : { field: 'boostBeenden', neutral: 'beenden' };
+}

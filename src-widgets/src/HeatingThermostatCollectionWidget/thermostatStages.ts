@@ -50,7 +50,7 @@ import {
     type PillSizes,
     type SegmentSizes,
 } from '../lib/heating/partSizes';
-import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
+import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
@@ -96,10 +96,7 @@ const THERMOSTAT_DESIGN = {
     /** The ± symbol: the theme's icon size (24 px of the standard theme, in rem). */
     stepIcon: 24,
     /** The hint line: its own and the tile footer's smaller one. */
-    hint: {
-        line: { font: 13, sign: 16, gapUnits: 0.75, padXUnits: 1.25, padYUnits: 0.5, radius: 10 },
-        tile: { font: 12, sign: 14, gapUnits: 0.75, padXUnits: 0.75, padYUnits: 0.25, radius: 10 },
-    } satisfies Record<'line' | 'tile', HintLineSizes>,
+    hint: HINT_LINE_DESIGN,
     /**
      * The readings bar: value, icon and label fonts, its gaps, the top padding above the line. The
      * label is 12 px (the design canvas: 11.5): with it Groß holds its texts at 11 px down to the

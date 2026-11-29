@@ -111,6 +111,8 @@ export interface ZoneStatus {
     readonly mode?: NeutralKey;
     /** Boost runs (ADR-0120 „Boost läuft“) — the chip's rule, also lighting the pill Boost. */
     readonly boosting: boolean;
+    /** The running Boost's remaining time (ms), counted on from its last report; none while unknown. */
+    readonly boostRemaining?: number;
     /** The running Urlaub with its end where it lies ahead; none while no Urlaub runs. */
     readonly holiday?: { readonly end: number | undefined };
     /** What the tile's sign and accessible name show. */
@@ -318,6 +320,7 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         off: isOff,
         ...(mode ? { mode } : {}),
         boosting: boost !== undefined,
+        ...(boost?.remaining === undefined ? {} : { boostRemaining: boost.remaining }),
         ...(holiday ? { holiday } : {}),
         tile: { tone: dotTone(chip?.tone), ...(message ? { message } : {}), ...(label ? { label } : {}) },
         counting: remaining !== undefined,
