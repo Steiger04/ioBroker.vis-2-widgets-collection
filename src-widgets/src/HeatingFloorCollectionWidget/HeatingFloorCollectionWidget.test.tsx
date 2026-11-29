@@ -18,13 +18,15 @@
 import { act, type ReactElement } from 'react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
+import { decomposeColor, getContrastRatio } from '@mui/material/styles';
+
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
-import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { accentColors, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
 import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -772,15 +774,67 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect([track.borderTopStyle, css(track.borderTopColor)]).toEqual(['dashed', css(quiet.line)]);
     });
 
-    it('draws the selected zone button in the accent, the others in the Neutralstufe', async () => {
-        const container = await mount(fbzOg(), zoneValues());
-        const [selected, other] = zoneButtons(container).map(button => getComputedStyle(button));
+    /** How a part stands off the widget: its surface, its edge's colour, width and style. */
+    const lookOf = (element: HTMLElement): [string, string, string, string] => {
+        const style = getComputedStyle(element);
+        return [css(style.backgroundColor), css(style.borderTopColor), style.borderTopWidth, style.borderTopStyle];
+    };
 
-        expect([css(selected.backgroundColor), css(selected.borderTopColor)]).toEqual([
-            css(accent.surface),
-            css(accent.line),
+    it('draws the selected zone button in the accent, the others as an Erhöhte Fläche with a Haarlinie', async () => {
+        const container = await mount(fbzOg(), zoneValues());
+        const [selected, ...others] = zoneButtons(container);
+
+        expect(lookOf(selected).slice(0, 2)).toEqual([css(accent.surface), css(accent.line)]);
+        expect(others.map(lookOf)).toEqual(
+            Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
+        );
+        expect(css(quiet.hairline)).not.toBe(css(quiet.line));
+    });
+
+    /** A translucent colour over the widget's paper, as drawn: opaque `rgb()`. */
+    const drawnOnPaper = (color: string): string => {
+        const [pr, pg, pb] = decomposeColor(theme.palette.background.paper).values;
+        const [r, g, b, alpha = 1] = decomposeColor(color).values;
+        const mix = (under: number, over: number): number => Math.round(under * (1 - alpha) + over * alpha);
+        return `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
+    };
+    /** The first level of the Erhöhte Fläche at rest and under the pointer, drawn on the paper. */
+    const firstLevel = (): string[] => [quiet.raised.first.surface, quiet.raised.first.hover].map(drawnOnPaper);
+    /** The Werttexte of a resting zone button: its name and actual temperature. */
+    const zoneWerttexte = (button: HTMLElement): HTMLElement[] =>
+        ['[data-heating-zone-name]', '[data-heating-zone-actual]'].map(selector =>
+            button.querySelector<HTMLElement>(selector)!,
+        );
+
+    it('keeps the values of a resting zone button ≥ 4.5:1 on its surface with a readable vis-2 text colour', async () => {
+        const container = await mount(fbzOg(), zoneValues(), { color: 'rgb(33, 33, 33)' });
+        const [, office] = zoneButtons(container);
+
+        for (const werttext of zoneWerttexte(office)) {
+            expect(css(getComputedStyle(werttext).color)).toBe('rgb(33,33,33)');
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('steps the theme text colour on a resting zone button until it loses no contrast against the paper; the selected one keeps the accent text', async () => {
+        // The theme text colour follows the primary #3399CC: 3.20:1 on the paper, less on the raised button unstepped.
+        const target = getContrastRatio(theme.palette.text.primary, theme.palette.background.paper);
+        const container = await mount(fbzOg(), zoneValues());
+        const [bath, office] = zoneButtons(container);
+
+        expect(css(werttextOn(theme, undefined, 'first'))).not.toBe(css(theme.palette.text.primary));
+        for (const werttext of zoneWerttexte(office)) {
+            expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
+            for (const surface of firstLevel()) {
+                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+            }
+        }
+        expect(zoneWerttexte(bath).map(werttext => css(getComputedStyle(werttext).color))).toEqual([
+            css(accent.text),
+            css(accent.text),
         ]);
-        expect(css(other.borderTopColor)).toBe(css(quiet.line));
     });
 
     it('fills ± with the accent surface and draws the Kartenkopf symbol in the accent line', async () => {

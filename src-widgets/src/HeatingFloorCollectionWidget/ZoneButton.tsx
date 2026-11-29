@@ -11,8 +11,10 @@
  * triangle that reports it and the button's frame stay, the button stays operable.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the selected button in the Bedienakzent (border and tint,
- * `aria-pressed`), the others with a Neutralstufe border and the values as Werttext; the triangle
- * in the Meldung's tone. No Collection surface: its corners follow the rule of the pills.
+ * `aria-pressed`); the others stand as the Erhöhte Fläche of the first level with its Haarlinie, the
+ * level's hover under the pointer, their values as Werttext stepped against that level (ADR-0124
+ * Nachtrag 2026-11-29 design review); the triangle in the Meldung's tone. No Collection surface: its
+ * corners follow the rule of the pills.
  */
 import { ButtonBase, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -20,6 +22,7 @@ import type { ReactElement } from 'react';
 import { useReducedMotion } from '../lib/heating/motion';
 import { readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { useWerttext } from '../lib/heating/neutralSurface';
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';
@@ -51,6 +54,9 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
     const theme = useTheme();
     const accent = accentColors(theme);
     const quiet = neutralColors(theme);
+    // A resting button stands as the Erhöhte Fläche: its Werttexte are stepped against that level.
+    const werttext = useWerttext('first');
+    const ink = selected ? accent.text : werttext;
     const reducedMotion = useReducedMotion();
     const { design } = sizes;
     const actual = readingText(zone.zone.meaning('ist'), 'temperature', lang);
@@ -77,11 +83,17 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 px: design.zonePadUnits,
                 border: 1,
                 borderStyle: 'solid',
-                borderColor: selected ? accent.line : quiet.line,
                 borderRadius: `${design.zoneRadius}px`,
-                ...(selected ? { bgcolor: accent.surface, color: accent.text } : { color: 'inherit' }),
+                ...(selected
+                    ? { borderColor: accent.line, bgcolor: accent.surface }
+                    : {
+                          borderColor: quiet.hairline,
+                          bgcolor: quiet.raised.first.surface,
+                          // The translucent Haarlinie lies over the card beneath, not over the button's own surface.
+                          backgroundClip: 'padding-box',
+                      }),
                 transition: reducedMotion ? 'none' : undefined,
-                '&:hover': { bgcolor: selected ? accent.hover : quiet.hover },
+                '&:hover': { bgcolor: selected ? accent.hover : quiet.raised.first.hover },
             }}
         >
             <Typography
@@ -93,7 +105,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                     minWidth: 0,
                     fontSize: design.zoneName,
                     fontWeight: 600,
-                    color: 'inherit',
+                    color: ink,
                     ...fade,
                 }}
             >
@@ -103,7 +115,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 <Typography
                     component="span"
                     data-heating-zone-actual=""
-                    sx={{ flex: 'none', fontSize: design.zoneActual, whiteSpace: 'nowrap', color: 'inherit', ...fade }}
+                    sx={{ flex: 'none', fontSize: design.zoneActual, whiteSpace: 'nowrap', color: ink, ...fade }}
                 >
                     {actual}
                 </Typography>
