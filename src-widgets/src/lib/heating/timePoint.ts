@@ -25,20 +25,36 @@ type Part = (typeof TOKENS)[keyof typeof TOKENS];
 /** Below this a timestamp counts in seconds. */
 const SECONDS_BELOW = 1e11;
 
-/** A pattern as a regular expression with the date part of each group, in order. */
-function patternOf(format: string): { regex: RegExp; parts: Part[] } {
-    const parts: Part[] = [];
-    let source = '';
+/** One piece of a pattern: a token, or a character standing for itself. */
+type Piece = { readonly token: keyof typeof TOKENS } | { readonly literal: string };
+
+/** A pattern split into its tokens and the characters between them, in order. */
+function piecesOf(format: string): Piece[] {
+    const pieces: Piece[] = [];
     let rest = format;
     while (rest) {
         const token = (Object.keys(TOKENS) as (keyof typeof TOKENS)[]).find(name => rest.startsWith(name));
         if (token) {
-            parts.push(TOKENS[token]);
-            source += token === 'YYYY' ? '(\\d{4})' : '(\\d{1,2})';
+            pieces.push({ token });
             rest = rest.slice(token.length);
         } else {
-            source += rest[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            pieces.push({ literal: rest[0] });
             rest = rest.slice(1);
+        }
+    }
+    return pieces;
+}
+
+/** A pattern as a regular expression with the date part of each group, in order. */
+function patternOf(format: string): { regex: RegExp; parts: Part[] } {
+    const parts: Part[] = [];
+    let source = '';
+    for (const piece of piecesOf(format)) {
+        if ('token' in piece) {
+            parts.push(TOKENS[piece.token]);
+            source += piece.token === 'YYYY' ? '(\\d{4})' : '(\\d{1,2})';
+        } else {
+            source += piece.literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         }
     }
     return { regex: new RegExp(`^\\s*${source}\\s*$`), parts };

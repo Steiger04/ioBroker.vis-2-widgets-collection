@@ -42,6 +42,7 @@
  *   „no period“.
  */
 import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
+import { durationMs } from './duration';
 import { parseTimePoint } from './timePoint';
 import { translate } from '../translate';
 import { zoneOff } from './zoneOff';
@@ -150,7 +151,7 @@ function remainingOf(zone: ZoneReading, now: number): { left: boolean; remaining
         // A duration without a unit: running, but its time is not known.
         return { left, remaining: undefined };
     }
-    const total = reading.number * (mapping.einheit === 'min' ? 60_000 : 1000);
+    const total = durationMs(reading.number, mapping.einheit);
     // The time of the last report: `ts`, else `lc`.
     const since = reading.ts ?? reading.lc;
     return { left, remaining: left ? total - Math.max(0, now - (since ?? now)) : undefined };
