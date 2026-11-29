@@ -286,3 +286,43 @@ describe('Nummernliste — the signature locks a list on every key an edit moves
         expect(numberedListSignature(list, { ...data, ...outside })).toBe(signature);
     });
 });
+
+describe('Nummernliste — optional keys move with their entry, written only where held', () => {
+    /** A stand-in list: entries `a{n}` with an optional companion `b{n}`. */
+    const LIST: NumberedList = {
+        counter: 'count',
+        max: 9,
+        keysOf: n => [`a${n}`],
+        optionalKeysOf: n => [`b${n}`],
+    };
+    const DATA: WidgetData = { count: 3, a1: 'A', a2: 'B', b2: 'b of B', a3: 'C' };
+
+    it('a remove without the companion at old or new places leaves it out of the patch', () => {
+        expect(numberedListPatch(LIST, { count: 2, a1: 'A', a2: 'B' }, { kind: 'remove', entry: 1 })).toEqual({
+            count: 1,
+            a1: 'B',
+            a2: null,
+        });
+    });
+
+    it('a remove moves the companion up and deletes it where it no longer belongs', () => {
+        const patch = numberedListPatch(LIST, DATA, { kind: 'remove', entry: 1 });
+
+        expect(patch).toEqual({ count: 2, a1: 'B', b1: 'b of B', a2: 'C', b2: null, a3: null });
+        expect(applied(DATA, patch)).toEqual({ count: 2, a1: 'B', b1: 'b of B', a2: 'C' });
+    });
+
+    it('a move swaps the companion, an add clears a leftover one, the signature counts it', () => {
+        expect(applied(DATA, numberedListPatch(LIST, DATA, { kind: 'move', entry: 2, to: 3 }))).toEqual({
+            count: 3,
+            a1: 'A',
+            a2: 'C',
+            a3: 'B',
+            b3: 'b of B',
+        });
+        expect(
+            applied({ ...DATA, b4: 'stale' }, numberedListPatch(LIST, { ...DATA, b4: 'stale' }, { kind: 'add' })),
+        ).toEqual({ ...DATA, count: 4 });
+        expect(numberedListSignature(LIST, { ...DATA, b2: 'other' })).not.toBe(numberedListSignature(LIST, DATA));
+    });
+});
