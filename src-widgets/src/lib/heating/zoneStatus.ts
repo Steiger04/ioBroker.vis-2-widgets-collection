@@ -174,6 +174,13 @@ function boostOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined): 
     return running ? { remaining: rest.left ? rest.remaining : undefined } : undefined;
 }
 
+/** A reported point in time of the Urlaub, read in its stored time format; none without one. */
+function timePointOf(zone: ZoneReading, field: 'urlaubBeginn' | 'urlaubEnde'): number | undefined {
+    const reading = zone.meaning(field);
+    const format = reading.mapping?.zeitformat;
+    return reading.kind === 'reported' && format ? parseTimePoint(reading.value, format) : undefined;
+}
+
 /** The running Urlaub with its end where it lies ahead, or none. */
 function holidayOf(
     zone: ZoneReading,
@@ -185,9 +192,7 @@ function holidayOf(
     if (!running) {
         return undefined;
     }
-    const endReading = zone.meaning('urlaubEnde');
-    const format = endReading.mapping?.zeitformat;
-    const end = endReading.kind === 'reported' && format ? parseTimePoint(endReading.value, format) : undefined;
+    const end = timePointOf(zone, 'urlaubEnde');
     return { end: end !== undefined && end > now ? end : undefined };
 }
 
