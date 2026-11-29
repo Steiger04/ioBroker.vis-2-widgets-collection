@@ -50,6 +50,7 @@ import { assignStateRowPatch } from '../stateRows';
 import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';
 import { boundIdOf } from './zoneReading';
 import { meaningPickOptions } from './meaningPick';
+import { textOf } from './objectName';
 import { recordOpenCandidates } from './prefillCandidates';
 import { recognisePair, recogniseState } from './recognition';
 
@@ -86,24 +87,6 @@ const devicePlaceAsync = async (socket: Connection, stateId: string): Promise<De
         return { channel: parent, root: channelId };
     }
     return { channel: parent, device: above, root: above._id };
-};
-
-/** The language of the editor, for an object name with one text per language. */
-const editorLanguage = (): ioBroker.Languages => {
-    const host = typeof window === 'undefined' ? undefined : window.visRxWidget;
-    return (host as { getLanguage?: () => ioBroker.Languages } | undefined)?.getLanguage?.() ?? 'en';
-};
-
-/** An object name as text, in the editor language or else English (as the host's `getText`). */
-const textOf = (name: ioBroker.StringOrTranslated | undefined): string => {
-    if (typeof name === 'string') {
-        return name;
-    }
-    if (!name || typeof name !== 'object') {
-        return '';
-    }
-    const texts = name as Partial<Record<ioBroker.Languages, string>>;
-    return texts[editorLanguage()] || texts.en || '';
 };
 
 /** Where the room enums live. */
