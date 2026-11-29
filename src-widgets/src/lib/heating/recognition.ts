@@ -214,7 +214,8 @@ export function recognisePair(
 /**
  * The pick derivation of a Bedeutung's id field: its Wertezuordnung, when recognition takes the
  * picked data point for this very Bedeutung and recognises a mapping — or, for a paired Bedeutung
- * (`RoleEntry.pair`), when the partner entry's labels map it, whatever recognition takes it for.
+ * (`RoleEntry.pair`), when the partner entry's labels map it, whatever recognition takes it for —
+ * else the Bedeutung's own preset (`MappingShape.preset`), where the catalogue states one.
  *
  * @param field - The Bedeutung.
  * @param entry - The entry number of a list entry (ADR-0121); none for the unnumbered case.
@@ -226,7 +227,9 @@ export const mappingPickDerivation = (field: MeaningField, entry?: number): Pick
     return Object.assign(
         ({ object, channel }: PickedObject) => {
             const recognised = recogniseState(object, channel);
-            const mapping = recognised?.meaning === field ? recognised.mapping : byPair(field, object)?.mapping;
+            const mapping =
+                (recognised?.meaning === field ? recognised.mapping : byPair(field, object)?.mapping) ??
+                MEANINGS[field].mapping?.preset;
             return mapping ? { [mappingKey]: mapping } : undefined;
         },
         { keys: [mappingKey] },

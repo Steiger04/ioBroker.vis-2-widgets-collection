@@ -90,6 +90,12 @@ export interface MappingShape {
      * Only Bedeutungen with it show a boolean data point as the switch „Wert umkehren“.
      */
     readonly trueKey?: NeutralKey;
+    /**
+     * What a pick stores when recognition finds no mapping for the picked data point: a convention
+     * of the Bedeutung itself, no technology knowledge (a Fehlercode 0 is „keiner“). Recognition's
+     * mapping, where it finds one, wins; a set mapping stays as on every pick.
+     */
+    readonly preset?: Readonly<Partial<Record<NeutralKey, readonly (string | number | boolean)[]>>>;
 }
 
 /** One Thermostat-Bedeutung of the catalogue. */
