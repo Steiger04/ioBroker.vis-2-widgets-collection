@@ -5,7 +5,7 @@
  * @module HeatingHistoryCollectionWidget/historyOption
  * @remarks
  * Ist is a line in the Werttext, Soll a dashed step in the Bedienakzent, the valve muted Werttext
- * bars on an axis of its own (0–100 %), the grid and the axis labels in the Neutralstufe — no new
+ * bars on an axis of its own (0–100 %, only beside its bars), the grid and the axis labels in the Neutralstufe — no new
  * palette role, no warning colour. The temperature axis runs from the data in whole kelvin with a
  * 1-K grid; Heute spans midnight to midnight, 7 Tage draws a column per day. A series without an
  * Aufzeichnung is left out. The axis pointer reads the chart under the pointer or a tap; the values
@@ -147,14 +147,19 @@ export function historyOption({ win, range, series, colors, lang, axisFont }: Hi
                 axisLabel: label,
                 splitLine: { show: true, lineStyle: { color: colors.raster } },
             },
-            {
-                type: 'value',
-                min: 0,
-                max: 100,
-                position: 'right',
-                axisLabel: { ...label, formatter: '{value} %' },
-                splitLine: { show: false },
-            },
+            // The valve axis only beside its bars.
+            ...(series.ventil
+                ? [
+                      {
+                          type: 'value' as const,
+                          min: 0,
+                          max: 100,
+                          position: 'right' as const,
+                          axisLabel: { ...label, formatter: '{value} %' },
+                          splitLine: { show: false },
+                      },
+                  ]
+                : []),
         ],
         series: [
             ...(series.ventil

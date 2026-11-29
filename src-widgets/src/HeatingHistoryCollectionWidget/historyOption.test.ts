@@ -135,7 +135,7 @@ describe('historyOption', () => {
         expect(xAxis(week).splitLine).toMatchObject({ show: true, lineStyle: { color: COLORS.raster } });
     });
 
-    it('leaves out a series without an Aufzeichnung and its valve axis stays', () => {
+    it('leaves out a series without an Aufzeichnung, and without the valve series its axis', () => {
         const only = historyOption({
             win,
             range: 'heute',
@@ -146,6 +146,7 @@ describe('historyOption', () => {
         });
 
         expect(seriesOf(only).map(s => s.id)).toEqual(['ist']);
+        expect(yAxes(only)).toHaveLength(1);
         expect(yAxes(only)[0]).toMatchObject({ min: 19, max: 22 });
     });
 
@@ -171,7 +172,7 @@ describe('historyOption', () => {
         const big = historyOption({
             win,
             range: 'heute',
-            series: { ist: IST },
+            series: { ist: IST, ventil: VENTIL },
             colors: COLORS,
             lang: 'de',
             axisFont: 23,

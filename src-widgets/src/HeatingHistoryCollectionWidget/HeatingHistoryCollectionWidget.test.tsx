@@ -465,6 +465,14 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
         expect(legendOf(container)).toEqual(['heating_verlauf_legende_ist–']);
     });
 
+    it('draws no valve axis without a valve', async () => {
+        env.objects = objectsWith({ [IST]: 'history.0' });
+        env.history = historyOver({ [IST]: [{ ts: at(9, 1), val: 20.5 }] });
+        const container = await mount({ ist: IST, ventilAnzahl: 0 });
+
+        expect(optionOf(container)?.yAxis).toHaveLength(1);
+    });
+
     it('writes nothing while it fetches and draws', async () => {
         env.objects = objectsWith({ [IST]: 'history.0', [SOLL]: 'history.0' });
         await mount(ZONE);
