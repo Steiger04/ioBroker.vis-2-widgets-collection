@@ -4,15 +4,20 @@
  *
  * @module lib/heating/deviceStatusFields
  * @remarks
- * - `bezeichnung` and `unterzeile` name the device in its Kartenkopf (ADR-0123 Nachtrag 2026-11-29).
- * - The binding — the device subset with its main Bedeutung `erreichbarkeit` and the valve list
- *   with their state — joins with the type's own ticket; until then the type reads only whether
- *   `erreichbarkeit` holds an id.
+ * - The binding is the device subset (`DEVICE`) through the family's binding building block
+ *   (`lib/heating/bindingFields`), unnumbered — a Gerätestatus binds one device: the main Bedeutung
+ *   `erreichbarkeit`, whose pick prefills the whole device (ADR-0119 Nachtrag 2026-11-29), with its
+ *   prefill notice, Bezeichnung and Unterzeile (ADR-0123 Nachtrag 2026-11-29), then the Wartungs-
+ *   Bedeutungen with their Wertezuordnungen.
+ * - Then the valve list as the Raumthermostat's (`lib/heating/valveListFields`): flat, without a zone
+ *   reference, each valve with its optional Ventilzustand.
  * - The widget values are the family's `ansicht` and `inhaltsabstand`
  *   (`lib/heating/heatingValueFields`).
  */
+import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
-import { headerKeys } from './meaningCatalog';
+import { DEVICE } from './meaningCatalog';
+import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -20,14 +25,10 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 /**
  * The binding fields of the Gerätestatus.
  *
- * @returns Bezeichnung and Unterzeile.
+ * @returns Main Bedeutung, Bezeichnung, Unterzeile, the other Bedeutungen, then the valve list.
  */
 export function deviceStatusBindingFields(): RxWidgetInfoAttributesField[] {
-    const header = headerKeys();
-    return [
-        { name: header.name, type: 'text', label: 'heating_bezeichnung' },
-        { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-    ];
+    return [...heatingBindingFields(DEVICE), ...heatingValveListFields()];
 }
 
 /**

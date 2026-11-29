@@ -1,7 +1,8 @@
 /**
  * The Urlaub surface's date-time fields in the body scene: inside the Mini-Dialog they open the
  * picker's mobile form (ADR-0122 Nachtrag 2026-11-29), on the card with a fine pointer the desktop
- * popper.
+ * popper; they name months and weekdays in the widget's language. Einfach plans the Urlaub in the
+ * Mini-Dialog, where Voll draws.
  *
  * @module HeatingBoostHolidayCollectionWidget/HolidaySurface.test
  * @remarks
@@ -132,5 +133,60 @@ describe('HolidaySurface: the date-time field', () => {
         mountBody(HeatingBoostHolidayCollection, scene());
 
         expect(openEnd()).toEqual({ modal: false, toolbar: false });
+    });
+});
+
+describe('HolidaySurface: Einfach plans the Urlaub in the Mini-Dialog', () => {
+    it('opens Voll with the Urlaub surface in the Mini-Dialog from the row’s „Plan“', () => {
+        const { container } = mountBody(
+            HeatingBoostHolidayCollection,
+            withContentBox(collectionScene('heating-boost-holiday', DATA, false, 'hz.z.holiday'), {
+                width: 400,
+                height: 200,
+            }),
+        );
+        expect(container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement')).toBe(
+            'einfach',
+        );
+
+        act(() => {
+            container
+                .querySelector<HTMLElement>('[data-heating-row="holiday"] [data-heating-row-button="plan"]')!
+                .click();
+        });
+
+        const dialog = document.body.querySelector('[role="dialog"]');
+        expect(dialog?.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement')).toBe(
+            'nebeneinander',
+        );
+        expect(dialog?.querySelector('[data-heating-holiday-switch]')).not.toBeNull();
+    });
+});
+
+/** The open picker's weekday names (from the first column on) and its toolbar title. */
+const pickerTexts = (): { weekdays: string[]; toolbar: string } => ({
+    weekdays: [...document.body.querySelectorAll('.MuiDayCalendar-weekDayLabel')].map(
+        node => node.getAttribute('aria-label') ?? '',
+    ),
+    toolbar: document.body.querySelector('.MuiPickersToolbar-root > :first-child')?.textContent ?? '',
+});
+
+describe('HolidaySurface: the date-time field speaks the widget’s language', () => {
+    it('names the weekdays from Monday on and its toolbar in German with the vis-2 language de', () => {
+        mountBody(InMiniDialog, scene(), { lang: 'de' });
+        openEnd();
+
+        const { weekdays, toolbar } = pickerTexts();
+        expect(weekdays.slice(0, 2)).toEqual(['Montag', 'Dienstag']);
+        expect(toolbar).toBe('Datum & Uhrzeit auswählen');
+    });
+
+    it('falls back to English for a language without its own locale', () => {
+        mountBody(InMiniDialog, scene(), { lang: 'xx' });
+        openEnd();
+
+        const { weekdays, toolbar } = pickerTexts();
+        expect(weekdays.slice(0, 2)).toEqual(['Sunday', 'Monday']);
+        expect(toolbar).toBe('Select date & time');
     });
 });

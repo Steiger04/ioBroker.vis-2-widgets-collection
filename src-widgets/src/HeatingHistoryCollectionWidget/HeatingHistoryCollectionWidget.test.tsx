@@ -76,8 +76,6 @@ const SOLL = `${PREFIX}${NEUTRAL_DEVICE.binding.soll}`;
 const VENTIL_1 = `${PREFIX}${NEUTRAL_DEVICE.binding.ventil}`;
 const VENTIL_2 = `${PREFIX}neutral-pair.thermostat.valve`;
 
-const MIN = 60_000;
-
 /** 29 Nov 2026, local time. */
 const at = (h: number, min = 0, day = 29): number => new Date(2026, 10, day, h, min).getTime();
 
@@ -218,6 +216,15 @@ const reported = (id: string, val: number, ts: number): Record<string, unknown> 
     [`${id}.q`]: 0,
 });
 
+/** The quality of a placeholder value a device has not yet reported (0x20). */
+const NOT_YET_REPORTED = 0x20;
+
+/** A placeholder value in the host's values map: not yet reported (`q` 0x20). */
+const placeholder = (id: string, val: number): Record<string, unknown> => ({
+    ...reported(id, val, NOW),
+    [`${id}.q`]: NOT_YET_REPORTED,
+});
+
 const ZONE = { ist: IST, soll: SOLL, ventilAnzahl: 2, ventil1: VENTIL_1, ventil2: VENTIL_2 };
 
 describe('HeatingHistoryCollectionWidget: without its main Bedeutung', () => {
@@ -288,7 +295,7 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
         vi.useRealTimers();
     });
 
-    it('fetches each series at the instance its object names, Heute from midnight in steps of 5 min', async () => {
+    it('fetches each series raw with its quality at the instance its object names, Heute from midnight', async () => {
         env.objects = objectsWith({
             [IST]: 'history.0',
             [SOLL]: 'sql.0',
@@ -300,20 +307,26 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
         const asked = Object.fromEntries(
             env.history.calls.map(({ id, options }) => [
                 id,
-                { instance: options.instance, aggregate: options.aggregate, step: options.step, start: options.start },
+                { instance: options.instance, aggregate: options.aggregate, q: options.q, start: options.start },
             ]),
         );
         expect(asked).toEqual({
-            [IST]: { instance: 'history.0', aggregate: 'average', step: 5 * MIN, start: at(0) },
-            [SOLL]: { instance: 'sql.0', aggregate: 'onchange', step: undefined, start: at(0) },
-            [VENTIL_1]: { instance: 'history.0', aggregate: 'average', step: 5 * MIN, start: at(0) },
-            [VENTIL_2]: { instance: 'influxdb.0', aggregate: 'average', step: 5 * MIN, start: at(0) },
+            [IST]: { instance: 'history.0', aggregate: 'none', q: true, start: at(0) },
+            [SOLL]: { instance: 'sql.0', aggregate: 'onchange', q: true, start: at(0) },
+            [VENTIL_1]: { instance: 'history.0', aggregate: 'none', q: true, start: at(0) },
+            [VENTIL_2]: { instance: 'influxdb.0', aggregate: 'none', q: true, start: at(0) },
         });
         expect(env.history.calls.every(({ options }) => (options.end ?? 0) >= NOW)).toBe(true);
     });
 
-    it('fetches 7 Tage from six days before today in steps of 1 h on the segment', async () => {
+    it('fetches 7 Tage from six days before today on the segment and means Ist per hour', async () => {
         env.objects = objectsWith({ [IST]: 'history.0' });
+        env.history = historyOver({
+            [IST]: [
+                { ts: at(6, 10, 25), val: 19 },
+                { ts: at(6, 40, 25), val: 20 },
+            ],
+        });
         const container = await mount({ ist: IST });
         env.history.calls.length = 0;
 
@@ -325,9 +338,8 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
             await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
         }
 
-        expect(env.history.calls.map(({ id, options }) => [id, options.start, options.step])).toEqual([
-            [IST, at(0, 0, 23), 60 * MIN],
-        ]);
+        expect(env.history.calls.map(({ id, options }) => [id, options.start])).toEqual([[IST, at(0, 0, 23)]]);
+        expect(seriesData(container, 'ist')).toEqual([[at(6, 30, 25), 19.5]]);
         expect(container.querySelector('[data-heating-pill="woche"]')?.getAttribute('aria-pressed')).toBe('true');
     });
 
@@ -420,6 +432,149 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
             [at(6), 21],
         ]);
         expect(soll).toMatchObject({ step: 'end', lineStyle: { type: 'dashed' } });
+    });
+
+    it('leaves the placeholder of a not yet reported value out of the recording and the live end', async () => {
+        env.objects = objectsWith({ [IST]: 'history.0', [SOLL]: 'history.0' });
+        env.history = historyOver({
+            [IST]: [
+                { ts: at(9, 1), val: 20.5 },
+                { ts: at(9, 58), val: 0, q: NOT_YET_REPORTED },
+            ],
+            [SOLL]: [
+                { ts: at(6), val: 21 },
+                { ts: at(9, 58), val: 4.5, q: NOT_YET_REPORTED },
+            ],
+        });
+        const container = await mount({ ist: IST, soll: SOLL }, { ...placeholder(IST, 0), ...placeholder(SOLL, 4.5) });
+
+        expect(seriesData(container, 'ist')).toEqual([[at(9, 2) + 30_000, 20.5]]);
+        expect(seriesData(container, 'soll')).toEqual([[at(6), 21]]);
+        expect(legendOf(container)).toEqual([
+            'heating_verlauf_legende_ist20.5 °C',
+            'heating_verlauf_legende_soll21.0 °C',
+        ]);
+        expect((optionOf(container)?.yAxis as { min?: number; max?: number }[])[0]).toMatchObject({ min: 20, max: 21 });
+    });
+
+    it('shows „–“ in the legend while the recording holds only placeholders', async () => {
+        env.objects = objectsWith({ [IST]: 'history.0' });
+        env.history = historyOver({ [IST]: [{ ts: at(9, 58), val: 0, q: NOT_YET_REPORTED }] });
+        const container = await mount({ ist: IST }, placeholder(IST, 0));
+
+        expect(legendOf(container)).toEqual(['heating_verlauf_legende_ist–']);
+    });
+
+    it('draws no valve axis without a valve', async () => {
+        env.objects = objectsWith({ [IST]: 'history.0' });
+        env.history = historyOver({ [IST]: [{ ts: at(9, 1), val: 20.5 }] });
+        const container = await mount({ ist: IST, ventilAnzahl: 0 });
+
+        expect(optionOf(container)?.yAxis).toHaveLength(1);
+    });
+
+    describe('with a laid-out chart (600 × 300 px)', () => {
+        /** The chart's laid-out geometry: where a time lies, the grid and each valve bar's width. */
+        interface Geometry {
+            x: (time: number) => number;
+            grid: { x: number; width: number };
+            barWidths: number[];
+        }
+
+        const geometryOf = (container: HTMLElement): Geometry => {
+            const el = container.querySelector('[data-heating-region="chart"] div') as HTMLElement;
+            const chart = getInstanceByDom(el) as unknown as {
+                convertToPixel: (finder: object, value: number) => number;
+                getModel: () => {
+                    getComponent: (type: string) => {
+                        coordinateSystem: { getRect: () => { x: number; width: number } };
+                    };
+                    getSeriesByIndex: (i: number) => {
+                        id: string;
+                        getData: () => {
+                            count: () => number;
+                            getItemGraphicEl: (i: number) => { getBoundingRect: () => { width: number } } | undefined;
+                        };
+                    };
+                    getSeriesCount: () => number;
+                };
+            };
+            const model = chart.getModel();
+            const valve = Array.from({ length: model.getSeriesCount() }, (_, i) => model.getSeriesByIndex(i)).find(
+                series => series.id === 'ventil',
+            );
+            const data = valve?.getData();
+            return {
+                x: time => chart.convertToPixel({ xAxisIndex: 0 }, time),
+                grid: model.getComponent('grid').coordinateSystem.getRect(),
+                barWidths: Array.from({ length: data?.count() ?? 0 }, (_, i) =>
+                    Math.round(data?.getItemGraphicEl(i)?.getBoundingRect().width ?? 0),
+                ),
+            };
+        };
+
+        beforeEach(() => {
+            vi.setSystemTime(at(0, 4, 30));
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600);
+            vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it.each([
+            ['one valve value', [{ ts: at(0, 1, 30), val: 40 }]],
+            [
+                'two valve values',
+                [
+                    { ts: at(0, 1, 30), val: 40 },
+                    { ts: at(0, 3, 30), val: 60 },
+                ],
+            ],
+            ['no valve', undefined],
+        ])('keeps Heute at 0–24 h with %s, each bar as wide as its step', async (_case, valve) => {
+            env.objects = objectsWith({ [IST]: 'history.0', [VENTIL_1]: 'history.0' });
+            env.history = historyOver({
+                [IST]: [{ ts: at(0, 1, 30), val: 20 }],
+                ...(valve ? { [VENTIL_1]: valve } : {}),
+            });
+            const container = await mount({ ist: IST, ...(valve ? { ventilAnzahl: 1, ventil1: VENTIL_1 } : {}) });
+            const { x, grid, barWidths } = geometryOf(container);
+
+            expect(x(at(0, 0, 30))).toBeCloseTo(grid.x, 0);
+            expect(x(at(0, 0, 31))).toBeCloseTo(grid.x + grid.width, 0); // 31 Nov = 1 Dec, the next midnight
+            const step = x(at(0, 5, 30)) - x(at(0, 0, 30));
+            for (const width of barWidths) {
+                expect(width).toBeGreaterThanOrEqual(Math.floor(step * 0.6));
+                expect(width).toBeLessThanOrEqual(Math.ceil(step));
+            }
+            expect(barWidths).toHaveLength(valve ? 1 : 0);
+        });
+
+        it('keeps 7 Tage at its full window with one valve value, the bar an hour wide', async () => {
+            env.objects = objectsWith({ [IST]: 'history.0', [VENTIL_1]: 'history.0' });
+            env.history = historyOver({
+                [IST]: [{ ts: at(0, 1, 30), val: 20 }],
+                [VENTIL_1]: [{ ts: at(0, 1, 30), val: 40 }],
+            });
+            const container = await mount({ ist: IST, ventilAnzahl: 1, ventil1: VENTIL_1 });
+            await act(() => {
+                (container.querySelector('[data-heating-pill="woche"]') as HTMLElement).click();
+                return Promise.resolve();
+            });
+            for (let i = 0; i < 3; i++) {
+                await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+            }
+            const { x, grid, barWidths } = geometryOf(container);
+
+            expect(x(at(0, 0, 24))).toBeCloseTo(grid.x, 0);
+            expect(x(at(0, 0, 31))).toBeCloseTo(grid.x + grid.width, 0);
+            const hour = x(at(1, 0, 30)) - x(at(0, 0, 30));
+            expect(barWidths).toHaveLength(1);
+            expect(barWidths[0]).toBeGreaterThanOrEqual(Math.floor(hour * 0.6));
+            expect(barWidths[0]).toBeLessThanOrEqual(Math.ceil(hour));
+        });
     });
 
     it('writes nothing while it fetches and draws', async () => {

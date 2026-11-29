@@ -4,9 +4,13 @@
  *
  * @module HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget.test
  * @remarks
- * The frame publishes the injected Content-Box (the scene's test seam). Pinned here: the type's own
- * notice without its main Bedeutung `erreichbarkeit`, and its Kartenkopf — the Bezeichnung, else
- * the type name, with the Unterzeile as second line.
+ * The frame publishes the injected Content-Box (the scene's test seam). Objects come from the heating
+ * test devices behind the socket: a Bedeutung stored with its id only reads its object and
+ * Wertezuordnung the way the pick would store them (Lese-Naht). Pinned here: the type's own notice
+ * without its main Bedeutung `erreichbarkeit`; its Kartenkopf — the Bezeichnung, else the device's
+ * name, else the type name, with the Unterzeile as second line and the chip of the worst Meldung;
+ * the Meldungsbox; the condition rows of the two groups, only for what is bound; and that reading
+ * writes nothing.
  */
 import { act, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +18,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
+import { formatSince } from '../lib/heating/readingFormat';
+import { installInertResizeObserver } from '../lib/testing/collectionScene';
+import {
+    ANLAGE_FALMOT,
+    ANLAGE_WTH2,
+    heatingTestDevices,
+    NEUTRAL_MAINTENANCE_DEVICE,
+    valuesOf,
+} from '../lib/testing/heatingTestDevices';
+import { DEVICE } from '../lib/heating/meaningCatalog';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingDeviceStatusCollectionWidget from './HeatingDeviceStatusCollectionWidget';
 
@@ -24,9 +38,9 @@ vi.hoisted(() => {
             return '';
         }
 
-        static t(key: string): string {
+        static t(key: string, ...args: string[]): string {
             void this.getI18nPrefix;
-            return key;
+            return args.length ? `${key}(${args.join('|')})` : key;
         }
 
         props: unknown;
@@ -52,15 +66,23 @@ vi.hoisted(() => {
     };
 });
 
+installInertResizeObserver();
+
 /** A Content-Box that holds the Voll design size. */
 const BOX: ContentBox = { width: 440, height: 780 };
 
-/** The fake socket: no objects, no states; every write is recorded. */
+/** Where the test devices live in these tests. */
+const PREFIX = 'hz.';
+
+/** The test devices: objects behind the socket, states as the host's values. */
+const DEVICES = heatingTestDevices(PREFIX);
+
+/** The fake socket: objects from the test devices; every write is recorded. */
 const socket = {
     getState: (): Promise<null> => Promise.resolve(null),
     subscribeState: (): Promise<void> => Promise.resolve(),
     unsubscribeState: (): void => undefined,
-    getObject: vi.fn((): Promise<null> => Promise.resolve(null)),
+    getObject: vi.fn((id: string): Promise<unknown> => Promise.resolve(DEVICES.objects[id])),
     setState: vi.fn((): Promise<void> => Promise.resolve()),
     setObject: vi.fn((): Promise<void> => Promise.resolve()),
 };
@@ -82,16 +104,17 @@ afterEach(() => {
  * Mounts the Gerätestatus the way vis-2 renders it, inside a frame that publishes {@link BOX}.
  *
  * @param data - The stored data (`rxData` and `props.widget.data`).
+ * @param values - The subscribed state values (`<id>.val/.ack/.ts/.lc/.q`).
  * @returns The container.
  */
-async function mount(data: Record<string, unknown>): Promise<HTMLElement> {
+async function mount(data: Record<string, unknown>, values: Record<string, unknown> = {}): Promise<HTMLElement> {
     const instance = new (HeatingDeviceStatusCollectionWidget as unknown as new (props: unknown) => WidgetInstance)({
         context: { socket, themeType: 'light', lang: 'en', theme: Theme('light') },
     });
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createTestRoot(container);
-    instance.state = { rxData: data, rxStyle: {}, values: {}, editMode: false };
+    instance.state = { rxData: data, rxStyle: {}, values, editMode: false };
     await act(() => {
         root.render(
             <InjectedContentBoxContext.Provider value={BOX}>
@@ -160,5 +183,352 @@ describe('HeatingDeviceStatusCollectionWidget: Kartenkopf', () => {
         });
 
         expect(headOf(container)).toEqual({ name: 'Thermostat Bad', second: 'Bathroom' });
+    });
+});
+
+/** A data point of the HmIP-WTH-2 of the installation extract, by `<channel>.<name>`. */
+const wth2 = (name: string): string => `${PREFIX}${ANLAGE_WTH2.id}.${name}`;
+
+/** A data point of the HmIP-FALMOT-C12 of the installation extract, by `<channel>.<name>`. */
+const falmot = (name: string): string => `${PREFIX}${ANLAGE_FALMOT.id}.${name}`;
+
+/**
+ * The test devices' values with the given data points reported (`q = 0`), keyed by id: each with its
+ * value, or with `[value, lc]` for its own `lc` (default 1000).
+ */
+const reports = (reported: Record<string, unknown>): Record<string, unknown> => {
+    const values = valuesOf(DEVICES.states);
+    for (const [id, report] of Object.entries(reported)) {
+        const [val, lc] = Array.isArray(report) ? report : [report, 1_000];
+        Object.assign(values, { [`${id}.val`]: val, [`${id}.q`]: 0, [`${id}.lc`]: lc, [`${id}.ts`]: lc });
+    }
+    return values;
+};
+
+/** The HmIP-WTH-2 bound with ids only, as the assistant writes it: no objects, no Wertezuordnungen. */
+const WTH2_DATA: Record<string, unknown> = {
+    erreichbarkeit: wth2('0.UNREACH'),
+    funkGeraet: wth2('0.RSSI_DEVICE'),
+    funkZentrale: wth2('0.RSSI_PEER'),
+    dutyCycle: wth2('0.DUTY_CYCLE'),
+    batterieSchwach: wth2('0.LOW_BAT'),
+    batteriestand: wth2('0.OPERATING_VOLTAGE'),
+    konfigurationAusstehend: wth2('0.CONFIG_PENDING'),
+    firmware: wth2('0.UPDATE_PENDING'),
+    frostschutz: wth2('1.FROST_PROTECTION'),
+};
+
+/** The WTH-2 reporting a quiet device; `RSSI_PEER` keeps the extract's substitute value. */
+const WTH2_QUIET = {
+    [wth2('0.UNREACH')]: false,
+    [wth2('0.RSSI_DEVICE')]: -67,
+    [wth2('0.DUTY_CYCLE')]: false,
+    [wth2('0.LOW_BAT')]: false,
+    [wth2('0.OPERATING_VOLTAGE')]: 2.8,
+    [wth2('0.CONFIG_PENDING')]: false,
+    [wth2('0.UPDATE_PENDING')]: false,
+    [wth2('1.FROST_PROTECTION')]: false,
+};
+
+/** One condition row: its label and its value parts, each with its tone (`null` for a quiet one). */
+interface Row {
+    readonly key: string;
+    readonly label: string;
+    readonly values: readonly (readonly [string, string | null])[];
+}
+
+/** The condition rows of a group, in order; none for a group not shown. */
+const rowsOf = (container: HTMLElement, group: 'funk' | 'ventil'): Row[] =>
+    [...container.querySelectorAll(`[data-heating-group="${group}"] [data-heating-row]`)].map(row => ({
+        key: row.getAttribute('data-heating-row') ?? '',
+        label: row.querySelector('[data-heating-row-label]')?.textContent ?? '',
+        values: [...row.querySelectorAll('[data-heating-row-value]')].map(
+            value => [value.textContent ?? '', value.getAttribute('data-tone')] as const,
+        ),
+    }));
+
+describe('HeatingDeviceStatusCollectionWidget: condition rows from raw data (HmIP-WTH-2)', () => {
+    it('shows a row per bound Bedeutung, mapped through the read seam, with units and „–“ for not reported', async () => {
+        const container = await mount(WTH2_DATA, reports(WTH2_QUIET));
+
+        expect(rowsOf(container, 'funk')).toEqual([
+            { key: 'erreichbarkeit', label: 'heating_erreichbarkeit', values: [['heating_neutral_erreichbar', null]] },
+            { key: 'funkGeraet', label: 'heating_zeile_funk_geraet', values: [['-67 dBm', null]] },
+            { key: 'funkZentrale', label: 'heating_zeile_funk_zentrale', values: [['–', null]] },
+            { key: 'dutyCycle', label: 'heating_zeile_duty_cycle', values: [['heating_neutral_ok', null]] },
+            { key: 'batterie', label: 'heating_messwert_batterie', values: [['2.8 V', null]] },
+        ]);
+        expect(rowsOf(container, 'ventil')).toEqual([
+            { key: 'frostschutz', label: 'heating_frostschutz', values: [['heating_neutral_aus', null]] },
+            {
+                key: 'konfigurationAusstehend',
+                label: 'heating_zeile_konfiguration',
+                values: [['heating_neutral_ok', null]],
+            },
+            { key: 'firmware', label: 'heating_firmware', values: [['heating_neutral_aktuell', null]] },
+        ]);
+    });
+
+    it('names the groups and leaves out the unbound rows and a group without one', async () => {
+        const container = await mount(
+            { erreichbarkeit: wth2('0.UNREACH'), funkGeraet: wth2('0.RSSI_DEVICE') },
+            reports(WTH2_QUIET),
+        );
+
+        expect(rowsOf(container, 'funk').map(({ key }) => key)).toEqual(['erreichbarkeit', 'funkGeraet']);
+        expect(container.querySelector('[data-heating-group="funk"]')?.textContent).toContain(
+            'heating_gruppe_funk_energie',
+        );
+        expect(container.querySelector('[data-heating-group="ventil"]')).toBeNull();
+    });
+
+    it('shows the battery as one row: the low flag alone, or the level toned as a Hinweis while low', async () => {
+        const flagOnly = await mount(
+            { erreichbarkeit: wth2('0.UNREACH'), batterieSchwach: wth2('0.LOW_BAT') },
+            reports({ ...WTH2_QUIET, [wth2('0.LOW_BAT')]: true }),
+        );
+        expect(rowsOf(flagOnly, 'funk').at(-1)).toEqual({
+            key: 'batterie',
+            label: 'heating_messwert_batterie',
+            values: [['heating_neutral_schwach', 'hinweis']],
+        });
+
+        const both = await mount(WTH2_DATA, reports({ ...WTH2_QUIET, [wth2('0.LOW_BAT')]: true }));
+        expect(rowsOf(both, 'funk').at(-1)?.values).toEqual([['2.8 V', 'hinweis']]);
+    });
+
+    it('has no valve part without valves', async () => {
+        const container = await mount(WTH2_DATA, reports(WTH2_QUIET));
+
+        expect(container.querySelector('[data-heating-row^="ventil"]')).toBeNull();
+    });
+});
+
+/** The Kartenkopf's chip: its text and tone; none without a chip. */
+const chipOf = (container: HTMLElement): [string, string | null] | null => {
+    const chip = container.querySelector('[data-heating-region="head"] [data-heating-chip]');
+    return chip ? [chip.textContent ?? '', chip.getAttribute('data-tone')] : null;
+};
+
+/** The Meldungen of the box: cause, tone, text and „seit“ line. */
+const messagesOf = (container: HTMLElement): [string, string | null, string, string][] =>
+    [...container.querySelectorAll('[data-heating-messages] [data-heating-message]')].map(message => [
+        message.getAttribute('data-heating-message') ?? '',
+        message.getAttribute('data-tone'),
+        message.querySelector('[data-heating-message-text]')?.textContent ?? '',
+        message.querySelector('[data-heating-message-since]')?.textContent ?? '',
+    ]);
+
+describe('HeatingDeviceStatusCollectionWidget: Meldungen (HmIP-WTH-2)', () => {
+    /** Unreachable since 1000 and the configuration pending since 2000. */
+    const failing = reports({
+        ...WTH2_QUIET,
+        [wth2('0.UNREACH')]: [true, 1_000],
+        [wth2('0.CONFIG_PENDING')]: [true, 2_000],
+    });
+
+    it('lists the active Meldungen from the reported values, Störung before Hinweis, each with its „seit“', async () => {
+        const container = await mount(WTH2_DATA, failing);
+
+        expect(messagesOf(container)).toEqual([
+            [
+                'unerreichbar',
+                'störung',
+                'heating_hinweis_keine_verbindung',
+                `heating_meldung_seit(${formatSince(1_000, Date.now(), 'en')})`,
+            ],
+            [
+                'konfigurationAusstehend',
+                'hinweis',
+                'heating_meldung_konfiguration',
+                `heating_meldung_seit(${formatSince(2_000, Date.now(), 'en')})`,
+            ],
+        ]);
+    });
+
+    it('shows the worst Meldung as the Kartenkopf’s chip in its tone', async () => {
+        expect(chipOf(await mount(WTH2_DATA, failing))).toEqual(['heating_status_unerreichbar', 'störung']);
+        expect(chipOf(await mount(WTH2_DATA, reports({ ...WTH2_QUIET, [wth2('0.DUTY_CYCLE')]: true })))).toEqual([
+            'heating_kurz_duty_cycle',
+            'hinweis',
+        ]);
+    });
+
+    it('tones the rows that make a Meldung, and draws the rows dimmed while unreachable', async () => {
+        const container = await mount(WTH2_DATA, failing);
+
+        expect(rowsOf(container, 'funk')[0].values).toEqual([['heating_neutral_unerreichbar', 'störung']]);
+        expect(rowsOf(container, 'ventil')[1].values).toEqual([['heating_neutral_ausstehend', 'hinweis']]);
+        expect(container.querySelector('[data-heating-dimmed] [data-heating-group="funk"]')).not.toBeNull();
+        expect(container.querySelector('[data-heating-region="head"] [data-heating-dimmed]')).toBeNull();
+    });
+
+    it('shows no chip and a quiet box without a Meldung, also for values not reported yet', async () => {
+        for (const values of [reports(WTH2_QUIET), valuesOf(DEVICES.states)]) {
+            const container = await mount(WTH2_DATA, values);
+
+            expect(chipOf(container)).toBeNull();
+            expect(messagesOf(container)).toEqual([]);
+            expect(container.querySelector('[data-heating-messages-quiet]')?.textContent).toBe(
+                'heating_alles_in_ordnung',
+            );
+            expect(container.querySelector('[data-heating-dimmed]')).toBeNull();
+        }
+    });
+
+    it('marks no value with a dot or a state border', async () => {
+        const html = (await mount(WTH2_DATA, failing)).innerHTML;
+
+        expect(html).not.toContain('data-heating-dot');
+        expect(html).not.toContain('border-left');
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: the device’s name', () => {
+    it('names the device above the main Bedeutung without a Bezeichnung, not its channel', async () => {
+        expect(headOf(await mount(WTH2_DATA, reports(WTH2_QUIET))).name).toBe('Thermostat Bad');
+        expect(headOf(await mount({ erreichbarkeit: falmot('0.UNREACH') }, reports({}))).name).toBe('FBZ OG');
+    });
+
+    it('keeps its Bezeichnung before the device’s name', async () => {
+        const container = await mount({ ...WTH2_DATA, bezeichnung: 'Bad' }, reports(WTH2_QUIET));
+
+        expect(headOf(container).name).toBe('Bad');
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: valves (HmIP-FALMOT-C12)', () => {
+    /** „FBZ OG“ with its twelve circuits and their VALVE_STATE, bound with ids only. */
+    const FALMOT_DATA: Record<string, unknown> = {
+        erreichbarkeit: falmot('0.UNREACH'),
+        ventilAnzahl: 12,
+        ...Object.fromEntries(
+            Array.from({ length: 12 }, (_, i) => [
+                [`ventil${i + 1}`, falmot(`${i + 1}.LEVEL`)],
+                [`ventilZustand${i + 1}`, falmot(`${i + 1}.VALVE_STATE`)],
+            ]).flat(),
+        ),
+    };
+    /** Every circuit adjusted (4), circuit 3 too tight (5) since 3000. */
+    const values = reports({
+        ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [falmot(`${i + 1}.VALVE_STATE`), 4])),
+        [falmot('3.VALVE_STATE')]: [5, 3_000],
+    });
+
+    it('shows a row per circuit with its level and Ventilzustand, the faulty one toned as a Störung', async () => {
+        const container = await mount(FALMOT_DATA, values);
+        const valveRows = rowsOf(container, 'ventil').filter(({ key }) => key.startsWith('ventil'));
+
+        expect(valveRows).toHaveLength(12);
+        expect(valveRows[0]).toEqual({
+            key: 'ventil1',
+            label: 'heating_zeile_ventil(1)',
+            values: [
+                ['31 %', null],
+                ['heating_neutral_justiert', null],
+            ],
+        });
+        expect(valveRows[2].values[1]).toEqual(['heating_neutral_stoerung', 'störung']);
+    });
+
+    it('reports the faulty circuit as a Störung in the box and the chip', async () => {
+        const container = await mount(FALMOT_DATA, values);
+
+        expect(messagesOf(container)).toEqual([
+            [
+                'ventilStoerung',
+                'störung',
+                'heating_meldung_ventil_stoerung',
+                `heating_meldung_seit(${formatSince(3_000, Date.now(), 'en')})`,
+            ],
+        ]);
+        expect(chipOf(container)).toEqual(['heating_kurz_ventil_stoerung', 'störung']);
+    });
+
+    it('shows a valve without its Ventilzustand with its level alone', async () => {
+        const container = await mount({ ...FALMOT_DATA, ventilZustand1: '' }, values);
+
+        expect(rowsOf(container, 'ventil')[0].values).toEqual([['31 %', null]]);
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: the neutral maintenance device (role path)', () => {
+    /** A state of the neutral maintenance device by the Bedeutung it binds. */
+    const neutral = (key: keyof typeof NEUTRAL_MAINTENANCE_DEVICE.binding): string =>
+        `${PREFIX}${NEUTRAL_MAINTENANCE_DEVICE.binding[key]}`;
+    /**
+     * Its ids, and the two Wertezuordnungen no table can know — set in the panel, since the device
+     * carries no hint-table name: the configuration's flag and the valve state's value list.
+     */
+    const NEUTRAL_DATA: Record<string, unknown> = {
+        erreichbarkeit: neutral('erreichbarkeit'),
+        funkGeraet: neutral('funkGeraet'),
+        funkZentrale: neutral('funkZentrale'),
+        dutyCycle: neutral('dutyCycle'),
+        batterieSchwach: neutral('batterieSchwach'),
+        batteriestand: neutral('batteriestand'),
+        konfigurationAusstehend: neutral('konfigurationAusstehend'),
+        konfigurationAusstehendZuordnung: { ausstehend: [true], ok: [false] },
+        fehlercode: neutral('fehlercode'),
+        ventilAnzahl: 1,
+        ventil1: neutral('ventil1'),
+        ventilZustand1: neutral('ventilZustand1'),
+        ventilZustand1Zuordnung: { justiert: [0], adaption: [1], stoerung: [2] },
+    };
+
+    it('reads its roles, the Fehlercode’s preset and the stored mappings, and shows an unmapped value raw', async () => {
+        const container = await mount(NEUTRAL_DATA, valuesOf(DEVICES.states));
+
+        expect(headOf(container).name).toBe('Neutral maintenance device');
+        expect(rowsOf(container, 'funk').map(({ key, values }) => [key, values])).toEqual([
+            ['erreichbarkeit', [['heating_neutral_erreichbar', null]]],
+            ['funkGeraet', [['-67 dBm', null]]],
+            ['funkZentrale', [['-72 dBm', null]]],
+            // The device's duty-cycle flag carries a generic role: without a mapping it shows as reported.
+            ['dutyCycle', [['false', null]]],
+            ['batterie', [['75 %', null]]],
+        ]);
+        expect(rowsOf(container, 'ventil').map(({ key, values }) => [key, values])).toEqual([
+            [
+                'ventil1',
+                [
+                    ['40 %', null],
+                    ['heating_neutral_stoerung', 'störung'],
+                ],
+            ],
+            ['konfigurationAusstehend', [['heating_neutral_ausstehend', 'hinweis']]],
+            ['fehlercode', [['heating_neutral_keiner', null]]],
+        ]);
+        expect(messagesOf(container).map(([cause, tone]) => [cause, tone])).toEqual([
+            ['ventilStoerung', 'störung'],
+            ['konfigurationAusstehend', 'hinweis'],
+        ]);
+    });
+
+    it('writes nothing while it reads and renders', async () => {
+        await mount(NEUTRAL_DATA, valuesOf(DEVICES.states));
+        await mount(WTH2_DATA, reports({ ...WTH2_QUIET, [wth2('0.UNREACH')]: true }));
+
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: its panel', () => {
+    /** The binding group's fields. */
+    const bindingFields = (): { name: string; type?: string }[] =>
+        (
+            HeatingDeviceStatusCollectionWidget.getWidgetInfo().visAttrs.find(group => group.name === 'binding')
+                ?.fields ?? []
+        ).map(field => field as { name: string; type?: string });
+
+    it('binds the device subset by its reachability first, then Bezeichnung, Unterzeile and the other Bedeutungen', () => {
+        const ids = bindingFields().filter(({ type }) => type === 'id');
+
+        expect(ids[0].name).toBe('erreichbarkeit');
+        expect(ids.map(({ name }) => name).filter(name => !name.startsWith('ventil'))).toEqual(DEVICE.meanings);
+        expect(bindingFields().map(({ name }) => name)).toEqual(
+            expect.arrayContaining(['bezeichnung', 'unterzeile', 'ventilAnzahl', 'ventil', 'ventilZustand']),
+        );
     });
 });

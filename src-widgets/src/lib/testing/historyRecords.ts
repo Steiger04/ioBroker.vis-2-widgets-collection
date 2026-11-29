@@ -6,14 +6,18 @@
  * @remarks
  * It answers the records of the id between `start` and `end` plus, as a history instance does by
  * default (`removeBorderValues` unset), the last record before the window and the first after it.
- * It does not aggregate: the caller's Verdichtung bins what it gets. Every call is recorded with its
- * id and options; an id listed as hanging never answers (a backend that does not respond).
+ * It does not aggregate: the caller's Verdichtung bins what it gets. Like the history adapter it
+ * answers a record's quality `q` only when the request asks for it (`q: true`). Every call is
+ * recorded with its id and options; an id listed as hanging never answers (a backend that does not
+ * respond).
  */
 
 /** A recorded value. */
 export interface RecordedValue {
     readonly ts: number;
     readonly val: ioBroker.StateValue | null;
+    /** The quality it was recorded with; none counts as good (0). */
+    readonly q?: number;
 }
 
 /** One call of the fake. */
@@ -53,7 +57,10 @@ export function historyOver(
             const before = sorted.filter(({ ts }) => ts < start).at(-1);
             const after = sorted.find(({ ts }) => ts > end);
             const inside = sorted.filter(({ ts }) => ts >= start && ts <= end);
-            return Promise.resolve([...(before ? [before] : []), ...inside, ...(after ? [after] : [])]);
+            const answered = [...(before ? [before] : []), ...inside, ...(after ? [after] : [])];
+            return Promise.resolve(
+                answered.map(({ ts, val, q }) => (options.q ? { ts, val, q: q ?? 0 } : { ts, val })),
+            );
         },
     };
 }
