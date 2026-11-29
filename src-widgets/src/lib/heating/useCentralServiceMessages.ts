@@ -123,6 +123,27 @@ async function devicesOf(
 }
 
 /**
+ * Reads the Servicemeldungen of a range and their devices.
+ *
+ * @param socket - The host's socket.
+ * @param start - The first id of the range.
+ * @param end - The last id of the range.
+ * @returns The ids of the Servicemeldungen, in id order, with their devices.
+ */
+async function enumerate(
+    socket: ServiceMessageSocket,
+    start: string,
+    end: string,
+): Promise<Map<string, ServiceMessageDevice>> {
+    const view = (await socket.getObjectViewSystem('state', start, end)) as Record<string, ioBroker.Object>;
+    const ids = Object.values(view)
+        .filter(isServiceMessageObject)
+        .map(object => object._id)
+        .sort();
+    return ids.length ? devicesOf(socket, ids, start, end) : new Map();
+}
+
+/**
  * The Homematic-Zusatz „Servicemeldungen der Zentrale“.
  *
  * @param socket - The host's socket.
@@ -151,15 +172,11 @@ export function useCentralServiceMessages(
             }
         };
         void (async () => {
-            const view = (await socket.getObjectViewSystem('state', start, end)) as Record<string, ioBroker.Object>;
-            const ids = Object.values(view)
-                .filter(isServiceMessageObject)
-                .map(object => object._id)
-                .sort();
-            const devices = ids.length ? await devicesOf(socket, ids, start, end) : new Map();
+            const devices = await enumerate(socket, start, end);
             if (!active) {
                 return;
             }
+            const ids = [...devices.keys()];
             setReported({});
             setEnumeration({ start, devices });
             if (ids.length) {
