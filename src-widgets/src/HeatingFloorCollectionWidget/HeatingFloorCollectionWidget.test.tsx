@@ -927,6 +927,30 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         }
     });
 
+    it('stands the zone buttons, the detail bar and the tracks the same way in the Mini-Dialog', async () => {
+        dialogBox = { width: 1500, height: 600 };
+        const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 150, height: 100 });
+        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        const mini = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+        const [selected, ...others] = zoneButtons(mini);
+
+        expect(mini.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(lookOf(selected).slice(0, 2)).toEqual([css(accent.surface), css(accent.line)]);
+        expect(others.map(lookOf)).toEqual(
+            Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
+        );
+        expect(css(getComputedStyle(detailBar(mini)).backgroundColor)).toBe(css(quiet.raised.first.surface));
+        expect(lineless(detailBar(mini))).toBe(true);
+        const track = bar(mini, 1)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!;
+        expect([css(getComputedStyle(track).backgroundColor), lineless(track)]).toEqual([
+            css(quiet.raised.first.surface),
+            true,
+        ]);
+        expect(
+            getComputedStyle(bar(mini, 4)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!).borderTopStyle,
+        ).toBe('dashed');
+    });
+
     it('fills ± with the accent surface and draws the Kartenkopf symbol in the accent line', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const symbol = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-head-symbol]');
