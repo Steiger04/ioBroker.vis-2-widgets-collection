@@ -330,6 +330,73 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         }
     });
 
+    /** The Erhöhte Fläche against the surface beneath (ADR-0124 Nachtrag 2026-11-29 design review). */
+    const RAISED = 1.3;
+    /** The Haarlinie against the surface beneath. */
+    const HAIRLINE = 1.5;
+    /** A hover against its resting surface: one step stronger. */
+    const HOVER_STEP = 1.1;
+    /** Whether a colour is opaque: no alpha, or alpha 1. */
+    const opaque = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) === 1;
+
+    it.each(cases)(
+        '$name: Erhöhte Fläche ≥ 1.3:1 on every card, its second level ≥ 1.3:1 on the first, Haarlinie ≥ 1.5:1, hovers a step stronger, all opaque',
+        ({ theme }) => {
+            const { raised, hairline } = neutralColors(theme);
+            const { first, second } = raised;
+            for (const color of [first.surface, first.hover, second.surface, second.hover, hairline]) {
+                expect(opaque(color), color).toBe(true);
+            }
+            for (const card of cards(theme)) {
+                expect(getContrastRatio(first.surface, card)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(first.hover, card)).toBeGreaterThanOrEqual(RAISED);
+                expect(getContrastRatio(hairline, card)).toBeGreaterThanOrEqual(HAIRLINE);
+            }
+            expect(getContrastRatio(second.surface, first.surface)).toBeGreaterThanOrEqual(RAISED);
+            expect(getContrastRatio(first.hover, first.surface)).toBeGreaterThanOrEqual(HOVER_STEP);
+            expect(getContrastRatio(second.hover, second.surface)).toBeGreaterThanOrEqual(HOVER_STEP);
+        },
+    );
+
+    it.each(cases)(
+        '$name: every level lies lighter than the one beneath in dark mode, darker in light mode',
+        ({ theme }) => {
+            const { raised, hairline } = neutralColors(theme);
+            const { first, second } = raised;
+            const sign = theme.palette.mode === 'dark' ? 1 : -1;
+            /** Whether `color` lies on the mode's side of `beneath`. */
+            const above = (color: string, beneath: string): boolean =>
+                sign * (getLuminance(color) - getLuminance(beneath)) > 0;
+            for (const card of cards(theme)) {
+                expect(above(first.surface, card)).toBe(true);
+                expect(above(hairline, card)).toBe(true);
+            }
+            expect(above(first.hover, first.surface)).toBe(true);
+            expect(above(second.surface, first.surface)).toBe(true);
+            expect(above(second.hover, second.surface)).toBe(true);
+            // The Haarlinie stands out of the card further than the surface it edges.
+            expect(above(hairline, first.surface)).toBe(true);
+        },
+    );
+
+    it.each(cases)(
+        '$name: each level of the Erhöhte Fläche carries its own label, ≥ 4.5:1 on its surface and its hover',
+        ({ theme }) => {
+            const { raised } = neutralColors(theme);
+            for (const { surface, hover, label } of [raised.first, raised.second]) {
+                expect(opaque(label), label).toBe(true);
+                expect(getContrastRatio(label, surface)).toBeGreaterThanOrEqual(AA);
+                expect(getContrastRatio(label, hover)).toBeGreaterThanOrEqual(AA);
+            }
+        },
+    );
+
+    it('keeps the label on the card as it was: the vis-2 modern dark label stays rgb(157, 178, 205)', () => {
+        // Measured before the Erhöhte Fläche (dev 48ccb678): a label on the card is not stepped against a level it does not lie on.
+        expect(neutralColors(resolve(modern('dark'))).label).toBe('rgb(157, 178, 205)');
+        expect(neutralColors(resolve(modern('light'))).label).toBe('rgb(77, 108, 146)');
+    });
+
     it("lifts the default theme's line out of the card: modernDark's navy divider lay below it at 1.1:1", () => {
         const theme = resolve(modern('dark'));
         const { line } = neutralColors(theme);
@@ -339,16 +406,16 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         }
     });
 
-    it("carries the primary hue: Smaragd's quiet parts lean green, Bernstein's warm", () => {
+    it("carries the primary hue: Smaragd's quiet parts and surfaces lean green, Bernstein's warm", () => {
         const preset = (id: string): UserTheme => THEME_PRESETS.find(entry => entry.id === id)!.theme;
         const green = neutralColors(resolve(modern('dark'), preset('smaragd')));
-        for (const color of [green.line, green.tick, green.label]) {
+        for (const color of [green.line, green.tick, green.label, green.raised.first.surface, green.hairline]) {
             const [r, g, b] = channels(color);
             expect(g).toBeGreaterThan(r);
             expect(g).toBeGreaterThan(b);
         }
         const warm = neutralColors(resolve(modern('dark'), preset('bernstein')));
-        for (const color of [warm.line, warm.tick, warm.label]) {
+        for (const color of [warm.line, warm.tick, warm.label, warm.raised.first.surface, warm.hairline]) {
             const [r, , b] = channels(color);
             expect(r).toBeGreaterThan(b);
         }

@@ -16,7 +16,8 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { neutralColors, toneColors } from './tones';
+import { useNeutralColors } from './neutralSurface';
+import { toneColors } from './tones';
 import type { ZoneHint } from './zoneStatus';
 
 /** The sizes of the Hinweiszeile. */
@@ -82,6 +83,7 @@ export interface HintLineProps {
 export default function HintLine({ hint, sizes, align = 'center' }: HintLineProps): ReactElement {
     const theme = useTheme();
     const colors = hint.message ? toneColors(theme, hint.message) : undefined;
+    const quiet = useNeutralColors();
 
     return (
         <Box
@@ -98,7 +100,7 @@ export default function HintLine({ hint, sizes, align = 'center' }: HintLineProp
                 boxSizing: 'border-box',
                 fontSize: sizes.font,
                 fontWeight: colors ? 600 : 400,
-                color: colors ? colors.text : neutralColors(theme).label,
+                color: colors ? colors.text : quiet.label,
                 ...(colors
                     ? {
                           bgcolor: colors.surface,

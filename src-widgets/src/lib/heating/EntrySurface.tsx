@@ -22,6 +22,13 @@
  * The button is a native one: focus, Enter and Space come from the platform. Its accessible name is
  * the entry's name.
  *
+ * An entry that stands as an **Erhöhte Fläche** (`raised`, ADR-0124 Nachtrag 2026-11-29 design
+ * review: the entry cards of the Raumübersicht) takes the Neutralstufe's first level as its
+ * background and the Haarlinie as its edge; under the pointer the box takes the level's opaque hover
+ * (the surface is a layer above the content, so it can paint no opaque colour itself); its content
+ * lies on that level, so its labels are stepped against it (`lib/heating/neutralSurface`). Any other
+ * entry lies on the card bare, its hover the faint translucent primary of a resting pill.
+ *
  * In the editor the host's edit overlay takes the tap, unless the widget is locked — then it opens
  * as at runtime; there is no edit path of its own (ADR-0122 Nr. 8).
  */
@@ -29,6 +36,7 @@ import { Box, ButtonBase, useTheme, type SxProps, type Theme } from '@mui/materi
 import type { ReactElement, ReactNode } from 'react';
 
 import { useReducedMotion } from './motion';
+import { OnRaisedSurface } from './neutralSurface';
 import { neutralColors } from './tones';
 import { dimmedSx } from './zoneStatus';
 
@@ -42,7 +50,15 @@ export interface EntrySurfaceProps {
     open: boolean;
     /** Opens the entry's dialog; the surface is where the focus returns on closing. */
     onOpen: (opener: HTMLElement) => void;
-    /** The entry's frame: layout, padding, border, corners. Position and stacking stay the box's. */
+    /**
+     * Whether the entry stands as an Erhöhte Fläche of the first level with its Haarlinie; the box
+     * then owns its background, edge and hover.
+     */
+    raised?: boolean;
+    /**
+     * The entry's frame: layout, padding, corners (and, unless `raised`, its border). Position,
+     * stacking and a raised entry's surface stay the box's.
+     */
     sx?: SxProps<Theme>;
     /** The entry's data attributes, set on the box. */
     [data: `data-${string}`]: string | number | undefined;
@@ -50,6 +66,9 @@ export interface EntrySurfaceProps {
 
 /** The stacking rule of every entry box; applied after the caller's frame, so it always holds. */
 const STACKING = { position: 'relative', isolation: 'isolate' } as const;
+
+/** The marker of the tap surface, by which a raised box takes its hover. */
+const SURFACE_ATTRIBUTE = 'data-heating-entry-open';
 
 /**
  * An entry's box: the children, then the tap surface over the whole box.
@@ -59,20 +78,39 @@ const STACKING = { position: 'relative', isolation: 'isolate' } as const;
  * @param props.name - The entry's name.
  * @param props.open - Whether the entry's dialog is open.
  * @param props.onOpen - Opens the entry's dialog.
+ * @param props.raised - Whether the entry stands as an Erhöhte Fläche with its Haarlinie.
  * @param props.sx - The entry's frame.
  * @returns The box with the surface as its last child.
  */
-export default function EntrySurface({ children, name, open, onOpen, sx, ...data }: EntrySurfaceProps): ReactElement {
+export default function EntrySurface({
+    children,
+    name,
+    open,
+    onOpen,
+    raised = false,
+    sx,
+    ...data
+}: EntrySurfaceProps): ReactElement {
     const reducedMotion = useReducedMotion();
     const quiet = neutralColors(useTheme());
+    const transition = reducedMotion ? 'none' : 'background-color 150ms';
+    const surface = raised
+        ? {
+              bgcolor: quiet.raised.first.surface,
+              border: 1,
+              borderColor: quiet.hairline,
+              transition,
+              [`&:has(> [${SURFACE_ATTRIBUTE}]:hover)`]: { bgcolor: quiet.raised.first.hover },
+          }
+        : undefined;
     return (
         <Box
             {...data}
-            sx={[...(Array.isArray(sx) ? sx : [sx]), STACKING]}
+            sx={[...(Array.isArray(sx) ? sx : [sx]), surface, STACKING]}
         >
-            {children}
+            {raised ? <OnRaisedSurface level="first">{children}</OnRaisedSurface> : children}
             <ButtonBase
-                data-heating-entry-open=""
+                {...{ [SURFACE_ATTRIBUTE]: '' }}
                 aria-label={name}
                 aria-haspopup="dialog"
                 aria-expanded={open}
@@ -83,8 +121,8 @@ export default function EntrySurface({ children, name, open, onOpen, sx, ...data
                     inset: 0,
                     zIndex: 0,
                     borderRadius: 'inherit',
-                    transition: reducedMotion ? 'none' : 'background-color 150ms',
-                    '&:hover': { bgcolor: quiet.hover },
+                    transition,
+                    '&:hover': raised ? undefined : { bgcolor: quiet.hover },
                     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                 }}
             />

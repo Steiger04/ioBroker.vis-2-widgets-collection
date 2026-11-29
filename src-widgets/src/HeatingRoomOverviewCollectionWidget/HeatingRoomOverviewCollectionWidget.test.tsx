@@ -14,6 +14,8 @@
 import { act, type ReactElement } from 'react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getContrastRatio } from '@mui/material/styles';
+
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
@@ -669,12 +671,62 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         ]);
     });
 
-    it('draws the card border in the Neutralstufe, also with a window open, and no dot', async () => {
-        const container = await mount(statusEntries(), threeValues({ [N.fenster]: 2 }));
-        const borders = [1, 2].map(n => css(getComputedStyle(card(container, n)!).borderTopColor));
+    /** How a card stands off the widget: its surface, its edge's colour and width. */
+    const lookOf = (element: HTMLElement): [string, string, string] => {
+        const style = getComputedStyle(element);
+        return [css(style.backgroundColor), css(style.borderTopColor), style.borderTopWidth];
+    };
+    /** The Erhöhte Fläche with its Haarlinie (ADR-0124 Nachtrag 2026-11-29 design review). */
+    const raisedLook = (): [string, string, string] => [css(quiet.raised.first.surface), css(quiet.hairline), '1px'];
 
-        expect(borders).toEqual([css(quiet.line), css(quiet.line)]);
+    it('stands each card as an Erhöhte Fläche with a Haarlinie, not the 2:1 line, also with a window open, and no dot', async () => {
+        const container = await mount(statusEntries(), threeValues({ [N.fenster]: 2 }));
+
+        expect([1, 2].map(n => lookOf(card(container, n)!))).toEqual([raisedLook(), raisedLook()]);
+        expect(css(quiet.hairline)).not.toBe(css(quiet.line));
         expect(container.querySelector('[data-heating-chip-sign="dot"]')).toBeNull();
+    });
+
+    it('stands each compact card the same way', async () => {
+        const container = await mount(threeEntries({ ansicht: 'einfach' }), threeValues());
+        const compact = [...container.querySelectorAll<HTMLElement>('[data-heating-compact]')];
+
+        expect(compact).toHaveLength(3);
+        expect(compact.map(lookOf)).toEqual(Array(3).fill(raisedLook()));
+    });
+
+    it('stands the cards the same way in the Mini-Dialog', async () => {
+        dialogBox = { width: 920, height: 460 };
+        const container = await mount(threeEntries(), threeValues(), {}, { width: 200, height: 120 });
+        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        const mini = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+
+        expect([1, 2, 3].map(n => lookOf(mini.querySelector<HTMLElement>(`[data-heating-entry="${n}"]`)!))).toEqual(
+            Array(3).fill(raisedLook()),
+        );
+    });
+
+    it('keeps the label and the Werttext ≥ 4.5:1 on the card surface, in the full and the compact card', async () => {
+        // A readable widget text colour: the Werttext follows it unchanged (ADR-0124 Werttext rule).
+        const style = { color: 'rgb(33, 33, 33)' };
+        const full = await mount(threeEntries(), threeValues(), style);
+        const compact = await mount(threeEntries({ ansicht: 'einfach' }), threeValues(), style);
+
+        for (const entry of [card(full, 1)!, compact.querySelector<HTMLElement>('[data-heating-compact]')!]) {
+            const surface = getComputedStyle(entry).backgroundColor;
+            const label = entry.querySelector<HTMLElement>('[data-heating-setpoint-label]')!;
+            const values = [
+                entry.querySelector<HTMLElement>('[data-heating-setpoint]')!,
+                entry.querySelector<HTMLElement>('[data-heating-entry-actual]')!,
+            ];
+            expect(css(surface)).toBe(css(quiet.raised.first.surface));
+            expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
+            expect(getContrastRatio(getComputedStyle(label).color, surface)).toBeGreaterThanOrEqual(4.5);
+            for (const value of values) {
+                expect(css(getComputedStyle(value).color)).toBe('rgb(33,33,33)');
+                expect(getContrastRatio(getComputedStyle(value).color, surface)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
     });
 
     it('draws the Kartenkopf symbol in the accent line', async () => {
@@ -691,7 +743,18 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
 
         expect(css(getComputedStyle(setpoint).color)).toBe('rgb(213,21,21)');
         expect(label.textContent).toBe('heating_soll');
-        expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
+        expect(css(getComputedStyle(label).color)).toBe(css(quiet.raised.first.label));
+    });
+
+    it('steps the labels on a card against its surface, the labels on the widget’s card stay as they are', async () => {
+        const data = threeEntries({ betriebsart1: N.betriebsart, ventilAnzahl: 1, ventil1: N.ventil, ventil1Zone: 1 });
+        const container = await mount(data, threeValues({ [N.betriebsart]: 1 }));
+        const shortLine = card(container, 1)!.querySelector<HTMLElement>('[data-heating-hint]')!;
+        const second = container.querySelector<HTMLElement>('[data-heating-region="head"] [data-heating-head-second]')!;
+
+        expect(shortLine.getAttribute('data-tone')).toBeNull();
+        expect(css(getComputedStyle(shortLine).color)).toBe(css(quiet.raised.first.label));
+        expect(css(getComputedStyle(second).color)).toBe(css(quiet.label));
     });
 });
 
