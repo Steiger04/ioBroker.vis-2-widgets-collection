@@ -339,18 +339,18 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
     /**
      * How far above its threshold a translucent level may lie on the card where it stands off most. One
      * tint over cards of different lightness cannot meet the threshold exactly on each: the contrast
-     * ratio grows as the card darkens, so on the plain dark paper it lies up to about 1.19 times above
+     * ratio grows as the card darkens, so on the plain dark paper it lies up to about 1.2 times above
      * the threshold it meets on the lightest card (vis-2 modern dark: surface 1.48:1; with a deep
-     * primary: Haarlinie 1.78:1). An opaque level stepped against the lightest card lay 1.67 times
-     * above it (2.17:1 on the plain modern dark paper) — Orchestrator-Entscheidung 2026-11-29:
-     * translucent, close to the threshold.
+     * primary: Haarlinie 1.78:1, the second level over the hovered first 1.57:1 — it meets its
+     * threshold over four surfaces, two cards with the first at rest and hovered). An opaque level
+     * stepped against the lightest card lay 1.67 times above it (2.17:1 on the plain modern dark
+     * paper) — Orchestrator-Entscheidung 2026-11-29: translucent, close to the threshold.
      */
-    const CEILING = 1.2;
+    const CEILING = 1.21;
     /** Whether a colour is opaque: no alpha, or alpha 1. */
     const opaque = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) === 1;
     /** Whether a colour is translucent: an alpha below 1. */
     const translucent = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) < 1;
-    /** Every place a level is drawn: the card beneath, the first level over it, each level at rest and hovered. */
     /** One card and every level as drawn over it, opaque. */
     interface Places {
         card: string;
@@ -358,6 +358,11 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         firstHover: string;
         second: string;
         secondHover: string;
+        /**
+         * The second level at rest over the hovered first: a pointer on the Stepper-Leiste's middle hits
+         * the entry card's tap surface, and the card takes its hover beneath the bar.
+         */
+        secondOnHover: string;
         hairline: string;
     }
     const placesOf = (theme: Theme): Places[] => {
@@ -371,6 +376,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 firstHover: over(card, raised.first.hover),
                 second,
                 secondHover: over(first, raised.second.hover),
+                secondOnHover: over(over(card, raised.first.hover), raised.second.surface),
                 hairline: over(card, neutralColors(theme).hairline),
             };
         });
@@ -389,6 +395,8 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 expect(getContrastRatio(place.firstHover, place.card)).toBeGreaterThanOrEqual(RAISED);
                 expect(getContrastRatio(place.hairline, place.card)).toBeGreaterThanOrEqual(HAIRLINE);
                 expect(getContrastRatio(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
+                // The first level beneath at rest or hovered: the second stands off both.
+                expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeGreaterThanOrEqual(RAISED);
                 expect(getContrastRatio(place.firstHover, place.first)).toBeGreaterThanOrEqual(HOVER_STEP);
                 expect(getContrastRatio(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
             }
@@ -400,7 +408,9 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         ({ theme }) => {
             for (const place of placesOf(theme)) {
                 expect(getContrastRatio(place.first, place.card)).toBeLessThanOrEqual(RAISED * CEILING);
-                expect(getContrastRatio(place.second, place.first)).toBeLessThanOrEqual(RAISED * CEILING);
+                // The second level meets its threshold over the hovered first, the lighter (dark) or darker
+                // (light) of the two it may lie on; over the resting first it lies a hover step further off.
+                expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeLessThanOrEqual(RAISED * CEILING);
                 expect(getContrastRatio(place.hairline, place.card)).toBeLessThanOrEqual(HAIRLINE * CEILING);
             }
         },
@@ -418,6 +428,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 expect(above(place.hairline, place.card)).toBe(true);
                 expect(above(place.firstHover, place.first)).toBe(true);
                 expect(above(place.second, place.first)).toBe(true);
+                expect(above(place.secondOnHover, place.firstHover)).toBe(true);
                 expect(above(place.secondHover, place.second)).toBe(true);
                 // The Haarlinie stands out of the card further than the surface it edges.
                 expect(above(place.hairline, place.first)).toBe(true);
@@ -435,7 +446,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 for (const surface of [place.first, place.firstHover]) {
                     expect(getContrastRatio(raised.first.label, surface)).toBeGreaterThanOrEqual(AA);
                 }
-                for (const surface of [place.second, place.secondHover]) {
+                for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
                     expect(getContrastRatio(raised.second.label, surface)).toBeGreaterThanOrEqual(AA);
                 }
             }
@@ -496,7 +507,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                             `${source} on ${surface}`,
                         ).toBeGreaterThanOrEqual(target);
                     }
-                    for (const surface of [place.second, place.secondHover]) {
+                    for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
                         expect(
                             getContrastRatio(over(surface, second), surface),
                             `${source} on ${surface}`,

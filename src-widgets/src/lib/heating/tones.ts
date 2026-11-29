@@ -30,8 +30,8 @@
  * The **Erhöhte Fläche** and its **Haarlinie** (ADR-0124 Nachtrag 2026-11-29 design review) are two
  * more shades of the Neutralstufe, built from the same hue as a translucent tint whose alpha is
  * stepped until, drawn over every card, it stands 1.3:1 off it (`raised.first`: entry card, zone
- * button, detail bar, tracks), again 1.3:1 off that level over every card (`raised.second`: the
- * Stepper-Leiste on an entry card), each hover 1.1:1 off its rest; the Haarlinie (`hairline`) 1.5:1
+ * button, detail bar, tracks), again 1.3:1 off that level at rest and hovered over every card
+ * (`raised.second`: the Stepper-Leiste on an entry card), each hover 1.1:1 off its rest; the Haarlinie (`hairline`) 1.5:1
  * off every card. Translucent, they keep their distance to the card they lie on nearly constant
  * (Orchestrator-Entscheidung 2026-11-29: an opaque level stepped against the lightest card lay at
  * 2.17:1 on the plain dark paper). They lie lighter than what is beneath in dark mode, darker in
@@ -170,6 +170,63 @@ function composite(base: Rgba, overlay: Rgba, opacity: number): string {
 function cardsOf(mode: 'dark' | 'light', base: Rgba): string[] {
     const paper = composite(base, base, 1);
     return mode === 'dark' ? [paper, composite(base, { rgb: [255, 255, 255], alpha: 1 }, MAX_CARD_OVERLAY)] : [paper];
+}
+
+/** What every derivation of a theme starts from: its mode, the never-throw fallbacks, the paper and every card. */
+interface Ground {
+    mode: 'dark' | 'light';
+    fallback: (typeof FALLBACK)['dark' | 'light'];
+    /** The paper as opaque channels. */
+    base: Rgba;
+    /** Every card a heating widget may stand on ({@link cardsOf}); the first is the plain paper. */
+    cards: string[];
+}
+
+/** The {@link Ground} of a theme. */
+function groundOf(theme: Theme): Ground {
+    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
+    const fallback = FALLBACK[mode];
+    const base: Rgba = { rgb: rgbaOf(theme.palette.background?.paper, fallback.paper).rgb, alpha: 1 };
+    return { mode, fallback, base, cards: cardsOf(mode, base) };
+}
+
+/** `tint` (any alpha) over the opaque `under`, as opaque `rgb()`; both are colours this module built. */
+function drawnOver(under: string, tint: string): string {
+    return composite(rgbaOf(under, FALLBACK.dark.paper), rgbaOf(tint, FALLBACK.dark.text), 1);
+}
+
+/**
+ * Every opaque surface a level of the Erhöhte Fläche shows over the given cards, under one pointer:
+ * the first level at rest and hovered; the second at rest and hovered over the resting first, and at
+ * rest over the hovered first — a pointer on the Stepper-Leiste's middle hits the entry card's tap
+ * surface (the card takes its hover beneath the bar), on a sign it hovers the area around the sign.
+ */
+function backdropsOf(
+    cards: readonly string[],
+    raised: { first: RaisedLevel; second?: RaisedLevel },
+    level: RaisedLevelName,
+): string[] {
+    return cards.flatMap(card => {
+        const first = drawnOver(card, raised.first.surface);
+        const firstHover = drawnOver(card, raised.first.hover);
+        if (level === 'first' || !raised.second) {
+            return [first, firstHover];
+        }
+        const { second } = raised;
+        return [
+            drawnOver(first, second.surface),
+            drawnOver(first, second.hover),
+            drawnOver(firstHover, second.surface),
+        ];
+    });
+}
+
+/**
+ * Every opaque surface a level of the Erhöhte Fläche shows in the theme, over every card, at rest
+ * and hovered ({@link backdropsOf}): what a colour drawn on that level is checked against.
+ */
+function raisedBackdrops(theme: Theme, level: RaisedLevelName): string[] {
+    return backdropsOf(groundOf(theme).cards, neutralColors(theme).raised, level);
 }
 
 /** Black or white, whichever contrasts more with `surface`. */
@@ -354,8 +411,9 @@ export interface NeutralColors {
         first: RaisedLevel;
         /**
          * Second level, a part lying on a first-level part (the Stepper-Leiste on an entry card): laid
-         * over the first level's rest over every card, at least 1.3:1 off it; the hover (the area
-         * around a sign on it, in place of the rest) at least 1.1:1 off the rest.
+         * over the first level at rest and hovered over every card (a pointer on the bar's middle
+         * hovers the entry card beneath), at least 1.3:1 off it; the hover (the area around a sign on
+         * it, in place of the rest) at least 1.1:1 off the rest.
          */
         second: RaisedLevel;
     };
@@ -385,11 +443,7 @@ export interface NeutralColors {
  * with its opaque label), and a translucent pill surface and hover.
  */
 export function neutralColors(theme: Theme): NeutralColors {
-    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
-    const fallback = FALLBACK[mode];
-    const paperRgba = rgbaOf(theme.palette.background?.paper, fallback.paper);
-    const base: Rgba = { rgb: paperRgba.rgb, alpha: 1 };
-    const cards = cardsOf(mode, base);
+    const { mode, fallback, base, cards } = groundOf(theme);
     const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
 
     const secondaryOnPaper = composite(base, rgbaOf(theme.palette.text?.secondary, fallback.text), 1);
@@ -454,9 +508,6 @@ export function neutralColors(theme: Theme): NeutralColors {
         faintest(hue.rgb, places, minContrast) ??
         faintest(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast) ??
         (lighter ? '#fff' : '#000');
-    /** `tint` over the opaque `under`, as opaque `rgb()`. */
-    const drawnOver = (under: string, tint: string): string =>
-        composite(rgbaOf(under, fallback.paper), rgbaOf(tint, fallback.text), 1);
     /** A level over each of the opaque `unders`: its rest, its hover a step stronger, its label on both. */
     const level = (unders: readonly string[]): RaisedLevel => {
         const rest = raise(
@@ -471,7 +522,8 @@ export function neutralColors(theme: Theme): NeutralColors {
         return { surface: rest, hover: over, label: readableOnAll(drawn, fullHue, MIN_CONTRAST) };
     };
     const first = level(cards);
-    const second = level(cards.map(card => drawnOver(card, first.surface)));
+    // The second level over the first at rest and hovered: it stands off the first in either state.
+    const second = level(backdropsOf(cards, { first }, 'first'));
 
     return {
         line: quiet(MIN_LINE_CONTRAST),
@@ -504,26 +556,9 @@ export type RaisedLevelName = 'first' | 'second';
  * @returns The opaque sign colour.
  */
 export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
-    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
-    const fallback = FALLBACK[mode];
-    const base: Rgba = { rgb: rgbaOf(theme.palette.background?.paper, fallback.paper).rgb, alpha: 1 };
-    const { raised } = neutralColors(theme);
-    const layer = (under: string, over: string): string =>
-        composite(rgbaOf(under, fallback.paper), rgbaOf(over, fallback.text), 1);
-    const surfaces = cardsOf(mode, base).flatMap(card => {
-        const first = layer(card, raised.first.surface);
-        const firstHover = layer(card, raised.first.hover);
-        // One pointer: on the sign it hovers the area around it, elsewhere on the part the part beneath.
-        return level === 'first'
-            ? [first, firstHover]
-            : [
-                  layer(first, raised.second.surface),
-                  layer(first, raised.second.hover),
-                  layer(firstHover, raised.second.surface),
-              ];
-    });
+    const { fallback, base } = groundOf(theme);
     const primaryOnPaper = composite(base, rgbaOf(theme.palette.primary?.main, fallback.primary), 1);
-    return readableOnAll(surfaces, primaryOnPaper, MIN_CONTRAST);
+    return readableOnAll(raisedBackdrops(theme, level), primaryOnPaper, MIN_CONTRAST);
 }
 
 /**
@@ -542,27 +577,16 @@ export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
  * reads stays as it is.
  */
 export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName): string {
-    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
-    const fallback = FALLBACK[mode];
+    const { mode, fallback, base, cards } = groundOf(theme);
     const source = color ?? theme.palette.text?.primary;
     if (typeof source !== 'string' || alphaOf(source, 1) === undefined) {
         return typeof source === 'string' ? source : fallback.text;
     }
-    const base: Rgba = { rgb: rgbaOf(theme.palette.background?.paper, fallback.paper).rgb, alpha: 1 };
-    const cards = cardsOf(mode, base);
-    const { raised } = neutralColors(theme);
-    const layer = (under: string, over: string): string =>
-        composite(rgbaOf(under, fallback.paper), rgbaOf(over, fallback.text), 1);
-    const surfaces = cards.flatMap(card => {
-        const first = layer(card, raised.first.surface);
-        return level === 'first'
-            ? [first, layer(card, raised.first.hover)]
-            : [layer(first, raised.second.surface), layer(first, raised.second.hover)];
-    });
+    const surfaces = raisedBackdrops(theme, level);
     const text = rgbaOf(source, fallback.text);
     const onPaper = composite(base, text, 1);
     const target = Math.min(MIN_CONTRAST, getContrastRatio(onPaper, cards[0]));
-    if (surfaces.every(surface => getContrastRatio(layer(surface, source), surface) >= target)) {
+    if (surfaces.every(surface => getContrastRatio(drawnOver(surface, source), surface) >= target)) {
         return source;
     }
     const lighter = mode === 'dark';
