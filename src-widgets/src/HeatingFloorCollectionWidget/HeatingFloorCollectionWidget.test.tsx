@@ -755,23 +755,54 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
     const heizt = toneColors(theme, 'heizt');
     /** A colour as the browser writes it, without spaces. */
     const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+    /** Whether a part draws no visible edge: no border, a zero width or a transparent colour. */
+    const lineless = (element: HTMLElement): boolean => {
+        const style = getComputedStyle(element);
+        const color = css(style.borderTopColor);
+        return (
+            ['', 'none'].includes(style.borderTopStyle) ||
+            style.borderTopWidth === '0px' ||
+            color === 'transparent' ||
+            /^rgba\(\d+,\d+,\d+,0\)$/.test(color)
+        );
+    };
 
-    it('fills an open circuit in the tone heizt, its track and label in the Neutralstufe', async () => {
+    it('fills an open circuit in the tone heizt, its track as an Erhöhte Fläche without a line, its label in the Neutralstufe', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const fill = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-fill]')!;
-        const track = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!;
         const label = bar(container, 1)!.querySelector<HTMLElement>('[data-heating-circuit-label]')!;
 
         expect(css(getComputedStyle(fill).backgroundColor)).toBe(css(heizt.text));
-        expect(css(getComputedStyle(track).borderTopColor)).toBe(css(quiet.line));
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
+        // An open (1) and a closed (2) circuit: every belegt track alike.
+        for (const m of [1, 2]) {
+            const track = bar(container, m)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!;
+            expect(css(getComputedStyle(track).backgroundColor)).toBe(css(quiet.raised.first.surface));
+            expect(lineless(track)).toBe(true);
+        }
     });
 
-    it('draws a circuit nicht belegt with a dashed Neutralstufe outline', async () => {
+    it('draws a circuit nicht belegt with a dashed Neutralstufe outline and no surface', async () => {
         const container = await mount(fbzOg(), zoneValues());
         const track = getComputedStyle(bar(container, 4)!.querySelector<HTMLElement>('[data-heating-circuit-track]')!);
 
-        expect([track.borderTopStyle, css(track.borderTopColor)]).toEqual(['dashed', css(quiet.line)]);
+        expect([track.borderTopStyle, css(track.borderTopColor), track.borderTopWidth]).toEqual([
+            'dashed',
+            css(quiet.line),
+            '1px',
+        ]);
+        expect(['', 'transparent', 'rgba(0,0,0,0)']).toContain(css(track.backgroundColor));
+    });
+
+    it('draws the Einfach bar as an Erhöhte Fläche track without a line, its fill in the tone heizt', async () => {
+        const container = await mount(fbzOg({ ansicht: 'einfach' }), zoneValues());
+        const track = container.querySelector<HTMLElement>(
+            '[data-heating-zone-row="1"] [data-heating-zone-row-track]',
+        )!;
+
+        expect(css(getComputedStyle(track).backgroundColor)).toBe(css(quiet.raised.first.surface));
+        expect(lineless(track)).toBe(true);
+        expect(css(getComputedStyle(track.firstElementChild!).backgroundColor)).toBe(css(heizt.text));
     });
 
     /** How a part stands off the widget: its surface, its edge's colour, width and style. */
@@ -837,17 +868,6 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         ]);
     });
 
-    /** Whether a part draws no visible edge: no border, a zero width or a transparent colour. */
-    const lineless = (element: HTMLElement): boolean => {
-        const style = getComputedStyle(element);
-        const color = css(style.borderTopColor);
-        return (
-            ['', 'none'].includes(style.borderTopStyle) ||
-            style.borderTopWidth === '0px' ||
-            color === 'transparent' ||
-            /^rgba\(\d+,\d+,\d+,0\)$/.test(color)
-        );
-    };
     /** The detail bar of the selected zone. */
     const detailBar = (container: HTMLElement): HTMLElement =>
         container.querySelector<HTMLElement>('[data-heating-detail]')!;
