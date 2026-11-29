@@ -14,7 +14,11 @@
  *
  * Only bound rows; a group without one is left out, the valve part without a valve. The battery is
  * one row (Protokoll: Selbstentscheidung ticket 08): the level where bound, else the low flag, toned
- * as a Hinweis while the flag reads low. Pure; no component.
+ * as a Hinweis while the flag reads low.
+ *
+ * Einfach shows three of these values side by side ({@link deviceStatusValues}): the battery as its
+ * row says it, the radio level at the device, and the valves' mean level, toned by the worst Meldung
+ * of their Ventilzustand. The content and the plan's input share it. Pure; no component.
  */
 import {
     deviceRows,
@@ -88,20 +92,20 @@ const valueOf = (row: DeviceRow): DeviceStatusValue => ({
     ...(row.message ? { tone: row.message } : {}),
 });
 
-/** The battery row: the level where bound, else the low flag; toned while the flag reads low. */
-function batteryRow(level: DeviceRow | undefined, low: DeviceRow | undefined): DeviceStatusRow[] {
+/** The battery's value: the level where bound, else the low flag; toned while the flag reads low. */
+function batteryValue(level: DeviceRow | undefined, low: DeviceRow | undefined): DeviceStatusValue | undefined {
     const shown = level ?? low;
     if (!shown) {
-        return [];
+        return undefined;
     }
     const tone = low?.message ?? level?.message;
-    return [
-        {
-            key: 'batterie',
-            label: translate('heating_messwert_batterie'),
-            values: [{ text: shown.text, ...(tone ? { tone } : {}) }],
-        },
-    ];
+    return { text: shown.text, ...(tone ? { tone } : {}) };
+}
+
+/** The battery row of the radio group. */
+function batteryRow(level: DeviceRow | undefined, low: DeviceRow | undefined): DeviceStatusRow[] {
+    const value = batteryValue(level, low);
+    return value ? [{ key: 'batterie', label: translate('heating_messwert_batterie'), values: [value] }] : [];
 }
 
 /** A valve's row: its level, and its Ventilzustand where bound, toned by the Meldung it makes. */
@@ -150,4 +154,49 @@ export function deviceStatusGroups(device: MeaningSource, lang: string): DeviceS
         },
     ];
     return groups.filter(group => group.rows.length > 0);
+}
+
+/** The values Einfach shows, in its order. */
+export type DeviceStatusValueKey = 'batterie' | 'funk' | 'ventil';
+
+/** One value of Einfach: its key, its label and its value part. */
+export interface DeviceStatusReading extends DeviceStatusValue {
+    readonly key: DeviceStatusValueKey;
+    /** Its label, translated. */
+    readonly label: string;
+}
+
+/**
+ * The values of Einfach: Batterie, Funk, Ventil — the unbound left out.
+ *
+ * @param device - The Gerätelesung.
+ * @param lang - The host language.
+ * @returns The battery as its row says it, the radio level at the device, the valves' mean level of
+ *   those that have reported („–“ while none has), toned by the worst Meldung of their Ventilzustand.
+ */
+export function deviceStatusValues(device: MeaningSource, lang: string): DeviceStatusReading[] {
+    const byField = new Map(deviceRows(device, lang).map(row => [row.field, row]));
+    const readings: DeviceStatusReading[] = [];
+    const battery = batteryValue(byField.get('batteriestand'), byField.get('batterieSchwach'));
+    if (battery) {
+        readings.push({ key: 'batterie', label: translate('heating_messwert_batterie'), ...battery });
+    }
+    const radio = byField.get('funkGeraet');
+    if (radio) {
+        readings.push({ key: 'funk', label: translate('heating_messwert_funk'), ...valueOf(radio) });
+    }
+    const { valves } = device;
+    if (valves.length) {
+        const levels = valves.flatMap(valve => (valve.level === undefined ? [] : [valve.level]));
+        const [message] = valveMessagesOf(valves);
+        readings.push({
+            key: 'ventil',
+            label: translate('heating_messwert_ventil'),
+            text: levels.length
+                ? formatReading(levels.reduce((sum, level) => sum + level, 0) / levels.length, 'percent', lang)
+                : NO_VALUE,
+            ...(message ? { tone: message.level } : {}),
+        });
+    }
+    return readings;
 }
