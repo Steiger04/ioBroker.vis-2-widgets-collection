@@ -156,18 +156,28 @@ export function serviceMessageName(id: string): string {
     return name.endsWith(SERVICE_MESSAGE_SUFFIX) ? name.slice(0, -SERVICE_MESSAGE_SUFFIX.length) : name;
 }
 
+/** What the Zusatz knows of a known Servicemeldung name. */
+interface KnownName {
+    /** The translation key of its text (literal, for the code scan against `en.json`). */
+    readonly text: string;
+}
+
 /**
- * The translation keys of the known names (literal keys). Both spellings of a low battery occur:
- * hm-rega knows `LOWBAT_ALARM` and `LOW_BAT_ALARM`.
+ * The known names. Both spellings of a low battery occur: hm-rega knows `LOWBAT_ALARM` and
+ * `LOW_BAT_ALARM`.
  */
-const KNOWN_NAMES: Readonly<Record<string, string>> = {
-    UNREACH: 'heating_servicemeldung_unreach',
-    STICKY_UNREACH: 'heating_servicemeldung_sticky_unreach',
-    LOW_BAT: 'heating_servicemeldung_low_bat',
-    LOWBAT: 'heating_servicemeldung_low_bat',
-    CONFIG_PENDING: 'heating_servicemeldung_config_pending',
-    UPDATE_PENDING: 'heating_servicemeldung_update_pending',
+const KNOWN_NAMES: Readonly<Record<string, KnownName>> = {
+    UNREACH: { text: 'heating_servicemeldung_unreach' },
+    STICKY_UNREACH: { text: 'heating_servicemeldung_sticky_unreach' },
+    LOW_BAT: { text: 'heating_servicemeldung_low_bat' },
+    LOWBAT: { text: 'heating_servicemeldung_low_bat' },
+    CONFIG_PENDING: { text: 'heating_servicemeldung_config_pending' },
+    UPDATE_PENDING: { text: 'heating_servicemeldung_update_pending' },
 };
+
+/** What the Zusatz knows of a name, if it knows it. */
+const knownName = (name: string): KnownName | undefined =>
+    Object.hasOwn(KNOWN_NAMES, name) ? KNOWN_NAMES[name] : undefined;
 
 /**
  * The translation key of a known Servicemeldung name.
@@ -176,7 +186,7 @@ const KNOWN_NAMES: Readonly<Record<string, string>> = {
  * @returns The key, or `undefined` for a name the Zusatz does not know (it shows the name itself).
  */
 export function knownServiceMessageKey(name: string): string | undefined {
-    return Object.hasOwn(KNOWN_NAMES, name) ? KNOWN_NAMES[name] : undefined;
+    return knownName(name)?.text;
 }
 
 /**
