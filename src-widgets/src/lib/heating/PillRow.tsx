@@ -1,6 +1,7 @@
 /**
  * A row of pills: equal columns of toggle-like buttons that each start one action (the
- * Raumthermostat's Absenk / Komfort / Aus and its operating-mode segment).
+ * Raumthermostat's Absenk / Komfort / Aus and its running Urlaub; its operating modes stand in one
+ * segment, `lib/heating/Segment`).
  *
  * @module lib/heating/PillRow
  * @remarks

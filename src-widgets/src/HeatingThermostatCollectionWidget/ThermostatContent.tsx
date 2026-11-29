@@ -26,14 +26,17 @@
  * Operating (stage-1 spec „Bedienen"): what each key writes where, and whether it may, is the
  * action module's answer (`thermostatActions`): ± (dial, big set-point, tile) and the ring of the
  * dial (Voll) step the set-point on its scale, the pills of Groß (`lib/heating/PillRow`) are
- * Absenk, Komfort and Aus, the operating-mode segment Auto, Manuell, Boost and the running Urlaub
- * (with its end, in a row of its own). The content only draws them and hangs the write of each
+ * Absenk, Komfort and Aus, the operating-mode segment (`lib/heating/Segment`) Auto, Manuell and
+ * Boost, each with its symbol, and the running Urlaub stands with its end in a pill row of its own. The content only draws them and hangs the write of each
  * action's target on it (`useThermostatWrites`): exactly one state per action through the write
  * chain (`lib/heating/useMeaningWrite`), never into a target the Heizzonen-Lesung reads as not
  * writable. A drag of the ring shows its value and writes it once on release into its target.
  * The segment stands in Groß and in Quer from sufficient height.
  */
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import ThermostatOutlined from '@mui/icons-material/ThermostatOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
@@ -45,6 +48,7 @@ import { headerKeys, NEUTRAL_LABELS } from '../lib/heating/meaningCatalog';
 import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
+import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import { setpointScale } from '../lib/heating/setpointScale';
 import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
@@ -56,7 +60,7 @@ import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
 import HintLine from '../lib/heating/HintLine';
 import { SetpointDial } from './SetpointControls';
-import { thermostatActions, type ThermostatAction } from './thermostatActions';
+import { thermostatActions, type ModeKey, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
 import {
     thermostatPlan,
@@ -85,6 +89,16 @@ const PILL_LABELS = {
     komfort: 'heating_pill_komfort',
     aus: 'heating_neutral_aus',
 } as const;
+
+/**
+ * The symbols of the operating-mode segment's parts (ADR-0124 Nachtrag 2026-11-29 design review: clock,
+ * sliders, bolt as on the design canvas), in the theme's icon set.
+ */
+const MODE_SYMBOLS: Readonly<Record<Exclude<ModeKey, 'urlaub'>, SegmentSymbol>> = {
+    auto: { name: 'clock', draw: size => <ScheduleOutlined sx={{ fontSize: size }} /> },
+    manuell: { name: 'sliders', draw: size => <TuneOutlined sx={{ fontSize: size }} /> },
+    boost: { name: 'bolt', draw: size => <BoltOutlined sx={{ fontSize: size }} /> },
+};
 
 /**
  * The dialog description of the Raumthermostat-Inhalt (ADR-0122 Nachtrag 2026-11-28, K6): its Voll
@@ -198,7 +212,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
             />
         ) : null;
 
-    // The pills of Groß (Absenk, Komfort, Aus) and the operating-mode segment.
+    // The pills of Groß (Absenk, Komfort, Aus) and the running Urlaub's row.
     const pillOf = (action: ThermostatAction, label: string, detail?: string): Pill => {
         const onClick = tapOf(action);
         return {
@@ -219,15 +233,32 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
                 : formatReading(action.value, 'temperature', lang, unit),
         ),
     );
-    const modePills: Pill[] = actions.modes.map(action =>
-        pillOf(
-            action,
-            translate(NEUTRAL_LABELS[action.key]),
-            action.end === undefined ? undefined : translate('heating_pill_bis', formatUntil(action.end, lang)),
-        ),
-    );
-    const holidayPills = modePills.filter(pill => pill.key === 'urlaub');
-    const segmentPills = modePills.filter(pill => pill.key !== 'urlaub');
+    // The running Urlaub keeps a pill row of its own, with its end.
+    const holidayPills: Pill[] = actions.modes
+        .filter(action => action.key === 'urlaub')
+        .map(action =>
+            pillOf(
+                action,
+                translate(NEUTRAL_LABELS[action.key]),
+                action.end === undefined ? undefined : translate('heating_pill_bis', formatUntil(action.end, lang)),
+            ),
+        );
+    // Auto, Manuell and Boost as the segment's parts, each with its symbol before its word.
+    const segmentParts: SegmentPart[] = actions.modes.flatMap(action => {
+        if (action.key === 'urlaub') {
+            return [];
+        }
+        const onClick = tapOf(action);
+        return [
+            {
+                key: action.key,
+                label: translate(NEUTRAL_LABELS[action.key]),
+                symbol: MODE_SYMBOLS[action.key],
+                active: action.active,
+                ...(onClick ? { onClick } : {}),
+            },
+        ];
+    });
 
     // All parts for every arrangement alike, at the sizes of the plan of the box; the arrangement
     // (`ThermostatStage`) alone decides which part stands where (ADR-0122 Nachtrag K7).
@@ -296,12 +327,12 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
                 />
             ),
             modes:
-                modePills.length > 0 ? (
+                segmentParts.length > 0 || holidayPills.length > 0 ? (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: sizes.gaps.modes }}>
-                        <PillRow
-                            pills={segmentPills}
+                        <Segment
+                            parts={segmentParts}
                             label={translate('heating_betriebsart')}
-                            sizes={sizes.pills}
+                            sizes={sizes.segment}
                         />
                         <PillRow
                             pills={holidayPills}
@@ -349,7 +380,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
             hint: status.hint ? (message ? 'message' : 'line') : 'none',
             actual: actualText !== undefined,
             pills: pills.length > 0,
-            modes: segmentPills.length > 0,
+            modes: segmentParts.length,
             holiday: holidayPills.length > 0,
             readings: readings.length > 0,
         },
