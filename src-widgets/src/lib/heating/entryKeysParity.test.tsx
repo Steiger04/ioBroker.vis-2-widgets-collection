@@ -16,11 +16,18 @@ import { describe, expect, it } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
 
 import { oidPickFieldsOf } from '../pickedWidgetData';
-import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, NEUTRAL_DEVICE } from '../testing/heatingTestDevices';
+import {
+    ANLAGE_WTH2,
+    HEATING_TEST_PREFIX,
+    heatingTestDevices,
+    NEUTRAL_DEVICE,
+    NEUTRAL_MAINTENANCE_DEVICE,
+} from '../testing/heatingTestDevices';
 import { heatingBindingFields } from './bindingFields';
 import { FLOOR_HEATING_ENTRIES } from './floorHeatingFields';
 import { mainPickPatchAsync } from './mainPickPrefill';
 import { ROOM_OVERVIEW_ENTRIES } from './roomOverviewFields';
+import { SERVICE_MESSAGES_ENTRIES } from './serviceMessagesFields';
 
 import type { EntryListDeclaration } from './entryListShape';
 
@@ -49,7 +56,11 @@ describe('entry keys — parity with what the binding fields and the pick write 
      * Every key written for entry n: the data fields of its binding block, what each id field's
      * pick stores (its object, its derivation's keys) and the patches of real main picks.
      */
-    const writtenKeysOf = async (declaration: EntryListDeclaration, n: number): Promise<string[]> => {
+    const writtenKeysOf = async (
+        declaration: EntryListDeclaration<unknown>,
+        n: number,
+        mainPicks: readonly string[] = MAIN_PICKS,
+    ): Promise<string[]> => {
         const fields = heatingBindingFields(declaration.subset, n);
         const keys = new Set<string>();
         for (const field of fields) {
@@ -61,7 +72,7 @@ describe('entry keys — parity with what the binding fields and the pick write 
             keys.add(`${pick.name}Object`);
             pick.pickDerivation?.keys.forEach(key => keys.add(key));
         }
-        for (const id of MAIN_PICKS) {
+        for (const id of mainPicks) {
             const { patch } = await mainPickPatchAsync(socket, declaration.subset, {}, id, n);
             Object.keys(patch).forEach(key => keys.add(key));
         }
@@ -86,6 +97,19 @@ describe('entry keys — parity with what the binding fields and the pick write 
         expect(parityGap(declaration.list.keysOf(3), written)).toEqual({ missing: [], extra: [] });
         // The pick reached the entry: its numbered object and a prefilled Bedeutung are among them.
         expect(written).toEqual(expect.arrayContaining(['soll3Object', 'ist3', 'betriebsart3Zuordnung']));
+    });
+
+    it('the Servicemeldungen move exactly the keys their device 3 is written with', async () => {
+        // Main picks of the device: the maintenance device's and the installation WTH-2's reachability.
+        const written = await writtenKeysOf(SERVICE_MESSAGES_ENTRIES, 3, [
+            `${HEATING_TEST_PREFIX}${NEUTRAL_MAINTENANCE_DEVICE.binding.erreichbarkeit}`,
+            `${HEATING_TEST_PREFIX}${ANLAGE_WTH2.id}.0.UNREACH`,
+        ]);
+
+        expect(parityGap(SERVICE_MESSAGES_ENTRIES.list.keysOf(3), written)).toEqual({ missing: [], extra: [] });
+        expect(written).toEqual(
+            expect.arrayContaining(['erreichbarkeit3Object', 'erreichbarkeit3Zuordnung', 'batterieSchwach3']),
+        );
     });
 
     it('finds a binding key the entry keys leave out (it would stay behind on a renumbering)', async () => {

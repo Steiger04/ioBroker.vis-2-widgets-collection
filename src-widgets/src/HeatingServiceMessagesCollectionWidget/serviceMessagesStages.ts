@@ -3,11 +3,13 @@
  *
  * @module HeatingServiceMessagesCollectionWidget/serviceMessagesStages
  * @remarks
- * The one place the type's sizes come from. For now the rule holds Voll for every box and the start
- * size is the design's (480 × 520) plus the standard Inhaltsabstand; the type's plan function
- * replaces both (its size-stage ticket). Pure; no component.
+ * The one place the type's sizes come from. For now the rule holds Voll for every box, the start
+ * size is the design's (480 × 520) plus the standard Inhaltsabstand and the parts take their design
+ * measures at factor 1 ({@link serviceMessagesSizes}); the type's plan function replaces all three
+ * (its size-stage ticket). Pure; no component.
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
+import { kartenkopfSizes, type KartenkopfSizes } from '../lib/heating/partSizes';
 import type { MeasuredBox, SizeRule } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content; the dialog's size. */
@@ -28,3 +30,39 @@ export const SERVICE_MESSAGES_START_SIZE: MeasuredBox = {
  * @returns Voll.
  */
 export const serviceMessagesStage: SizeRule<null> = () => 'voll';
+
+/** The design measures of a row of the list and of the footer, in px (spacing in units). */
+export const SERVICE_MESSAGES_DESIGN = {
+    /** A row's height. */
+    row: 72,
+    /** The round symbol and the triangle in it. */
+    symbol: 40,
+    sign: 20,
+    /** The row's text and its „Gerät · seit“ line. */
+    text: 14.5,
+    detail: 12.5,
+    /** The footer's height and font; the empty list's font. */
+    footer: 44,
+    footerFont: 12.5,
+    empty: 15,
+    /** Between symbol and text, between head, list and footer. */
+    gapUnits: 1.5,
+} as const;
+
+/** The measures of the list's parts as drawn. */
+export type ServiceMessagesPartSizes = { readonly [Key in keyof typeof SERVICE_MESSAGES_DESIGN]: number };
+
+/** Every size the Voll stage draws with. */
+export interface ServiceMessagesSizes {
+    readonly head: KartenkopfSizes;
+    readonly list: ServiceMessagesPartSizes;
+}
+
+/**
+ * The sizes of the Voll stage: the design's, at factor 1 until the plan scales them.
+ *
+ * @returns The sizes.
+ */
+export function serviceMessagesSizes(): ServiceMessagesSizes {
+    return { head: kartenkopfSizes(1), list: SERVICE_MESSAGES_DESIGN };
+}
