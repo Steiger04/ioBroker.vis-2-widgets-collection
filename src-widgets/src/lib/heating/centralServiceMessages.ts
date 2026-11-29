@@ -70,6 +70,9 @@ export function searchRangeOf(suchbereich: string | undefined): SearchRange {
     return { start, end: `${start}${RANGE_END}` };
 }
 
+/** The device of a data point without its objects: its id without channel and data point. */
+const deviceIdWithoutObjects = (id: string): string => id.split('.').slice(0, -2).join('.');
+
 /** The values of a `common.states` value list, as numbers where they are numbers. */
 function listedValues(states: unknown): number[] | undefined {
     if (Array.isArray(states)) {
@@ -114,7 +117,7 @@ export function serviceMessageDevice(
             return { id: ancestor, name: textOf(object.common.name) || lastPart(ancestor) };
         }
     }
-    const deviceId = id.split('.').slice(0, -2).join('.');
+    const deviceId = deviceIdWithoutObjects(id);
     return { id: deviceId, name: lastPart(deviceId) };
 }
 
