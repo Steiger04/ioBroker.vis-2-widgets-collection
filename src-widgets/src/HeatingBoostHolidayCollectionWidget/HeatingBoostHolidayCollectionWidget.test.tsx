@@ -10,7 +10,9 @@
  * notice without its main Bedeutung `soll`; its Kartenkopf — the Bezeichnung, else the type name,
  * with the Unterzeile as second line, and the chip of the zone's status rule; the hint line; the
  * Boost surface — its ring counting the remaining time down, its duration pills, the ordered writes
- * of „Boost starten“ (duration, then Boost) and „Boost beenden“ — and that reading writes nothing.
+ * of „Boost starten“ (duration, then Boost) and „Boost beenden“ —, the plan's stages — Voll
+ * nebeneinander or gestapelt, Einfach's rows writing as Voll writes, „Plan“ and the tile opening the
+ * Mini-Dialog — and that reading writes nothing.
  */
 import { act, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -1003,5 +1005,160 @@ describe('HeatingBoostHolidayCollectionWidget: the panel binds the Boost-und-Url
         const at = (name: string): number => names.indexOf(name);
         expect(at('boostRestzeit') < at('boostDauer') && at('boostDauer') < at('urlaub')).toBe(true);
         expect(at('urlaubBeginn') < at('urlaubEnde') && at('urlaubEnde') < at('urlaubTemperatur')).toBe(true);
+    });
+});
+
+/** The box of the Content-Box (standard Inhaltsabstand 12 px around) for a content of `width` × `height`. */
+const outer = (width: number, height: number): ContentBox => ({ width: width + 24, height: height + 24 });
+
+/** The drawn arrangement: nebeneinander, gestapelt or einfach; `null` for the tile. */
+const arrangementOf = (container: HTMLElement): string | null =>
+    container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement') ?? null;
+
+/** A row of Einfach: its text and its button's key. */
+const rowOf = (container: HTMLElement, name: 'boost' | 'holiday'): { text: string; button: string | null } => {
+    const row = container.querySelector(`[data-heating-row="${name}"]`);
+    return {
+        text: row?.querySelector('[data-heating-row-text]')?.textContent ?? '',
+        button: row?.querySelector('[data-heating-row-button]')?.getAttribute('data-heating-row-button') ?? null,
+    };
+};
+
+/** A row's button. */
+const rowButton = (container: HTMLElement, name: 'boost' | 'holiday'): HTMLButtonElement | null =>
+    container.querySelector<HTMLButtonElement>(`[data-heating-row="${name}"] [data-heating-row-button]`);
+
+describe('HeatingBoostHolidayCollectionWidget: Voll nebeneinander or gestapelt (plan)', () => {
+    it('stands the surfaces side by side at the design size and stacks them, across the width, in a high narrow box', async () => {
+        const wide = await mount(holidayData(), reportingIds({ [bh('urlaub')]: false }));
+        const narrow = (await mountWidget(holidayData(), reportingIds({ [bh('urlaub')]: false }), outer(440, 750)))
+            .container;
+
+        expect(arrangementOf(wide)).toBe('nebeneinander');
+        expect(arrangementOf(narrow)).toBe('gestapelt');
+        const region = narrow.querySelector<HTMLElement>('[data-heating-region="surfaces"]')!;
+        expect(getComputedStyle(region).flexDirection).toBe('column');
+        expect(getComputedStyle(surface(narrow)).width).toBe('100%');
+        expect(holiday(narrow).querySelector('[data-heating-holiday-switch]')).not.toBeNull();
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: Einfach (plan)', () => {
+    /** A box too small for Voll, large enough for Einfach. */
+    const EINFACH = outer(400, 200);
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('draws two rows instead of the surfaces', async () => {
+        const container = (await mountWidget(withDuration(OWN.duration), reportingIds({ [OWN.duration]: 15 }), EINFACH))
+            .container;
+
+        expect(arrangementOf(container)).toBe('einfach');
+        expect(container.querySelector('[data-heating-surface]')).toBeNull();
+        expect(rowOf(container, 'boost')).toEqual({ text: 'heating_neutral_boost · 15:00', button: 'start' });
+        expect(rowOf(container, 'holiday').text).toBe('heating_urlaub · heating_neutral_aus');
+    });
+
+    it('starts Boost with the preselected duration as Voll does: duration, then Boost', async () => {
+        const container = (
+            await mountWidget(
+                withDuration(OWN.duration),
+                reportingIds({ [neutral('boost')]: false, [OWN.duration]: 15 }),
+                EINFACH,
+            )
+        ).container;
+
+        await press(rowButton(container, 'boost'));
+        expect(writes()).toEqual([
+            [OWN.duration, 15],
+            [neutral('boost'), true],
+        ]);
+    });
+
+    it('counts a running Boost down in its row and ends it as Voll does', async () => {
+        const container = (
+            await mountWidget(
+                withDuration(OWN.duration),
+                reportingIds({ [neutral('boost')]: true, [OWN.duration]: 15, [REST]: 10 }),
+                EINFACH,
+            )
+        ).container;
+
+        expect(rowOf(container, 'boost')).toEqual({ text: 'heating_neutral_boost · 10:00', button: 'end' });
+        await press(rowButton(container, 'boost'));
+        expect(writes()).toEqual([[neutral('boost'), false]]);
+    });
+
+    it('ends an active Urlaub from its row as the switch does, its status as the value', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const end = NOW + 3 * DAY;
+        const container = (
+            await mountWidget(
+                holidayData(),
+                reportingIds({ [bh('urlaub')]: true, [bh('urlaubBeginn')]: NOW - DAY, [bh('urlaubEnde')]: end }),
+                EINFACH,
+            )
+        ).container;
+
+        expect(rowOf(container, 'holiday')).toEqual({
+            text: `heating_urlaub · heating_urlaub_laeuft_bis(${formatUntil(end, 'en')})`,
+            button: 'off',
+        });
+        await press(rowButton(container, 'holiday'));
+        expect(writes()).toEqual([[bh('urlaub'), false]]);
+    });
+
+    it('plans an Urlaub in the Mini-Dialog: „Plan“ opens it and writes nothing', async () => {
+        const container = (await mountWidget(holidayData(), reportingIds({ [bh('urlaub')]: false }), EINFACH))
+            .container;
+
+        expect(rowOf(container, 'holiday').button).toBe('plan');
+        await press(rowButton(container, 'holiday'));
+        expect(document.body.querySelector('[role="dialog"] [data-heating-dialog-title]')?.textContent).toBe(
+            'heating_boost_holiday_collection_widget',
+        );
+        expect(writes()).toEqual([]);
+    });
+
+    it('offers no „Plan“ where the Urlaub only shows', async () => {
+        const container = (await mountWidget(zoneData(), allValues(), EINFACH)).container;
+
+        expect(rowOf(container, 'holiday')).toEqual({ text: 'heating_urlaub · heating_neutral_aus', button: null });
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: the tile (plan)', () => {
+    /** A box too small for Einfach. */
+    const TILE = outer(200, 100);
+
+    /** The tile's main value and footer line. */
+    const tileOf = (container: HTMLElement): { main: string; line: string } => ({
+        main: container.querySelector('[data-heating-tile-count]')?.textContent ?? '',
+        line: container.querySelector('[data-heating-tile] [data-heating-hint]')?.textContent ?? '',
+    });
+
+    it('says there is no Übersteuerung, and opens the Mini-Dialog on a tap', async () => {
+        const container = (await mountWidget(zoneData(), reportingIds({ [neutral('boost')]: false }), TILE)).container;
+
+        expect(arrangementOf(container)).toBeNull();
+        expect(tileOf(container).main).toBe('heating_boost_urlaub_keine');
+        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        expect(document.body.querySelector('[role="dialog"] [data-heating-dialog-title]')).not.toBeNull();
+        expect(writes()).toEqual([]);
+    });
+
+    it('shows a running Boost with its remaining time', async () => {
+        const container = (
+            await mountWidget(
+                withDuration(OWN.duration),
+                reportingIds({ [neutral('boost')]: true, [OWN.duration]: 15, [REST]: 10 }),
+                TILE,
+            )
+        ).container;
+
+        expect(tileOf(container).main).toBe('10:00');
     });
 });
