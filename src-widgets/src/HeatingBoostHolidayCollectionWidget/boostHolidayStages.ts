@@ -11,7 +11,13 @@
  */
 import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { HINT_LINE_DESIGN, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfSizes, pillSizes, type KartenkopfSizes, type PillSizes } from '../lib/heating/partSizes';
+import {
+    kartenkopfSizes,
+    pillSizes,
+    STEPPER_KEY_MIN,
+    type KartenkopfSizes,
+    type PillSizes,
+} from '../lib/heating/partSizes';
 import type { MeasuredBox, SizeRule } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content; the dialog's size. */
@@ -73,7 +79,10 @@ const HOLIDAY_DESIGN = {
     /** The title „Urlaub“, the status line and the labels beside the values. */
     title: 13.5,
     status: 12.5,
-    /** The Stepper-Leiste: its height (a key's edge), its radius, the sign, the temperature. */
+    /**
+     * The Stepper-Leiste: its height (a key's edge, floored at the 44 px hit area `STEPPER_KEY_MIN`),
+     * its radius, the sign, the temperature.
+     */
     stepper: 40,
     stepperRadius: 12,
     stepIcon: 20,
@@ -105,7 +114,7 @@ export function boostHolidaySizes(): BoostHolidaySizes {
         hint: HINT_LINE_DESIGN.line,
         pills: pillSizes(1),
         boost: BOOST_DESIGN,
-        holiday: HOLIDAY_DESIGN,
+        holiday: { ...HOLIDAY_DESIGN, stepper: Math.max(STEPPER_KEY_MIN, HOLIDAY_DESIGN.stepper) },
         gapUnits: 1.5,
     };
 }
