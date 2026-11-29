@@ -22,7 +22,7 @@ import { readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
-import { DIMMED_OPACITY } from '../lib/heating/zoneStatus';
+import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneButton}. */
@@ -56,10 +56,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
     const actual = readingText(zone.zone.meaning('ist'), 'temperature', lang);
     const message = zone.status.hint?.message;
     // An unreachable zone fades its name and value (the Abblendung), nothing that reports or operates.
-    const fade = {
-        opacity: zone.status.unreachable ? DIMMED_OPACITY : 1,
-        transition: reducedMotion ? 'none' : 'opacity 0.3s',
-    };
+    const fade = dimmedSx(zone.status.unreachable, reducedMotion);
 
     return (
         <ButtonBase

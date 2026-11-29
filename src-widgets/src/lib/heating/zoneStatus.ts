@@ -57,6 +57,11 @@ import type { ZoneReading } from './zoneReading';
  */
 export const DIMMED_OPACITY = 0.4;
 
+/** The style of the Abblendung: its opacity while `unreachable`, faded in and out unless motion is reduced. */
+export function dimmedSx(unreachable: boolean, reducedMotion: boolean): { opacity: number; transition: string } {
+    return { opacity: unreachable ? DIMMED_OPACITY : 1, transition: reducedMotion ? 'none' : 'opacity 0.3s' };
+}
+
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
 

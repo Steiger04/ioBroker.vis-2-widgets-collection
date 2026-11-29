@@ -50,7 +50,7 @@ import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
-import { DIMMED_OPACITY, zoneStatus } from '../lib/heating/zoneStatus';
+import { dimmedSx, zoneStatus } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
@@ -168,10 +168,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
             data-heating-dimmed={status.unreachable ? '' : undefined}
             sx={{
                 display: 'contents',
-                '& > *': {
-                    opacity: status.unreachable ? DIMMED_OPACITY : 1,
-                    transition: reducedMotion ? 'none' : 'opacity 0.3s',
-                },
+                '& > *': dimmedSx(status.unreachable, reducedMotion),
             }}
         >
             {content}

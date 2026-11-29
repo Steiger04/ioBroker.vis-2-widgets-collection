@@ -37,7 +37,7 @@ import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import { DIMMED_OPACITY, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
+import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
 import { ACTUAL_LINE, type EntryCardShown, type RoomOverviewSizes } from './roomOverviewStages';
 
 /** An entry as its card reads it: its Heizzonen-Lesung and its status. */
@@ -165,10 +165,7 @@ export default function EntryCard({
             data-heating-dimmed={status.unreachable ? '' : undefined}
             sx={{
                 display: 'contents',
-                '& > *': {
-                    opacity: status.unreachable ? DIMMED_OPACITY : 1,
-                    transition: reducedMotion ? 'none' : 'opacity 0.3s',
-                },
+                '& > *': dimmedSx(status.unreachable, reducedMotion),
             }}
         >
             {content}

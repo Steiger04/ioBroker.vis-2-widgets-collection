@@ -24,7 +24,7 @@ import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { neutralColors, toneColors } from '../lib/heating/tones';
 import type { HouseEntry } from '../lib/heating/houseEntries';
-import { DIMMED_OPACITY } from '../lib/heating/zoneStatus';
+import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneRow}. */
@@ -60,10 +60,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
     const reported = typeof mean === 'number';
     const message = zone.status.hint?.message;
     // An unreachable zone fades its name, bar and value (the Abblendung), not the triangle.
-    const fade = {
-        opacity: zone.status.unreachable ? DIMMED_OPACITY : 1,
-        transition: reducedMotion ? 'none' : 'opacity 0.3s',
-    };
+    const fade = dimmedSx(zone.status.unreachable, reducedMotion);
 
     return (
         <EntrySurface

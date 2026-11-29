@@ -26,7 +26,7 @@ import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
-import { DIMMED_OPACITY, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
+import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';
 import type { CardEntry } from './EntryCard';
 import { ACTUAL_LINE, type CompactCardShown, type RoomOverviewSizes } from './roomOverviewStages';
 
@@ -173,8 +173,7 @@ export default function CompactEntryCard({
                     alignItems: 'baseline',
                     gap: compact.valueGapUnits,
                     minWidth: 0,
-                    opacity: status.unreachable ? DIMMED_OPACITY : 1,
-                    transition: reducedMotion ? 'none' : 'opacity 0.3s',
+                    ...dimmedSx(status.unreachable, reducedMotion),
                 }}
             >
                 {actual !== undefined ? (

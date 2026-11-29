@@ -30,7 +30,7 @@ import { StepButton } from '../lib/heating/StepButton';
 import { neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
-import { DIMMED_OPACITY } from '../lib/heating/zoneStatus';
+import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';
 
 /** Props of {@link ZoneDetail}. */
@@ -73,10 +73,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
     const actual = readingText(reading.meaning('ist'), 'temperature', lang);
     const mean = reading.valveMean;
     // An unreachable zone fades its name and values (the Abblendung), not its controls.
-    const fade = {
-        opacity: zone.status.unreachable ? DIMMED_OPACITY : 1,
-        transition: reducedMotion ? 'none' : 'opacity 0.3s',
-    };
+    const fade = dimmedSx(zone.status.unreachable, reducedMotion);
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
