@@ -10,6 +10,7 @@ import { createAiGuideField } from '../lib/fieldFactories';
 import { deviceStatusBindingFields, deviceStatusValueFields } from '../lib/heating/deviceStatusFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
+import { valveStatePickFields } from '../lib/heating/valveListShape';
 
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
 import { DEVICE_STATUS_START_SIZE } from './deviceStatusStages';
@@ -26,6 +27,13 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * column, as the Raumthermostat.
  */
 class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHeatingDeviceStatusCollectionWidget']> {
+    /**
+     * The Lese-Naht of the valves' Ventilzustand (ADR-0119 Nachtrag 2026-11-29): `ventilZustand{m}`
+     * for m = 1 … `ventilAnzahl`, so a bare id — as the assistant writes it — reads like a pick. The
+     * Bedeutungen read through their declared id fields.
+     */
+    static dataPickFieldsOf = valveStatePickFields;
+
     static getWidgetInfo(): RxWidgetInfo {
         return {
             id: 'tplHeatingDeviceStatusCollectionWidget',
