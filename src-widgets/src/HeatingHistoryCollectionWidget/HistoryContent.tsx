@@ -11,7 +11,7 @@
  * - **Fetch** (`useRecordedHistory`): each series at the instance its object records with; the end
  *   of each series follows the host's subscribed values live (`withLiveEnd`) without a new fetch.
  * - **Chart** through the shared `EChart` hull (`lib/history/EChart`, SVG) with the option of
- *   `historyOption`; the type registers its own chart types (line, bar).
+ *   `historyOption`; the type registers its own chart types (line, custom for the valve bars).
  * - **Legend**: per bound series its name and its value under the axis pointer — set by the mouse or
  *   a tap, lifted by a tap outside the chart — else its newest value; a series without an
  *   Aufzeichnung reads „…: keine Aufzeichnung“.
@@ -34,7 +34,7 @@ import DateRangeOutlined from '@mui/icons-material/DateRangeOutlined';
 import ShowChartOutlined from '@mui/icons-material/ShowChartOutlined';
 import TodayOutlined from '@mui/icons-material/TodayOutlined';
 import { Box, Typography, useTheme, type SxProps, type Theme } from '@mui/material';
-import { BarChart, LineChart } from 'echarts/charts';
+import { CustomChart, LineChart } from 'echarts/charts';
 import { use } from 'echarts/core';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
@@ -79,7 +79,7 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 // echarts' `use` registers the Verlauf's chart types on the global core (the hull brings the rest);
 // not React's use() hook.
 // eslint-disable-next-line react-hooks/rules-of-hooks
-use([LineChart, BarChart]);
+use([LineChart, CustomChart]);
 
 /** The translation key of the type name. */
 export const HISTORY_TYPE_NAME = 'heating_history_collection_widget';
