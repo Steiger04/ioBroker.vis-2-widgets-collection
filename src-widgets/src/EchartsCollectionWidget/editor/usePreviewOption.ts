@@ -18,7 +18,7 @@ import type { Connection } from '@iobroker/gui-components';
 import type { Theme } from '@mui/material/styles';
 
 import { buildEchartsTheme, effectiveDarkMode } from '../echartsTheme';
-import { createHistoryFetcher } from '../historyFetcher';
+import { createHistoryFetcher } from '../../lib/history/historyFetcher';
 import { useChartPipeline, type ChartPipelineResult } from '../useChartPipeline';
 import { useEditorTheme } from './useEditorTheme';
 import type { EditorState } from './editorState';

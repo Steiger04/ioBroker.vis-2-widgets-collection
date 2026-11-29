@@ -15,6 +15,7 @@ import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoFieldChangeHandler, WidgetData } from '@iobroker/types-vis-2';
 
 import {
+    ANLAGE_FALMOT,
     ANLAGE_WTH2,
     HEATING_TEST_PREFIX,
     heatingTestDevices,
@@ -23,9 +24,9 @@ import {
 } from '../testing/heatingTestDevices';
 import { heatingBindingFields } from './bindingFields';
 import { HINT_TABLE } from './hintTable';
-import { ROOM_THERMOSTAT } from './meaningCatalog';
+import { BOOST_HOLIDAY, DEVICE, ROOM_THERMOSTAT } from './meaningCatalog';
 
-import type { MeaningField } from './meaningCatalog';
+import type { MeaningField, MeaningSubset } from './meaningCatalog';
 
 const WTH2 = `${HEATING_TEST_PREFIX}${ANLAGE_WTH2.id}`;
 
@@ -35,9 +36,9 @@ const socketOver = (objects: Record<string, unknown>): Connection =>
 
 type ChangeField = RxWidgetInfoAttributesField & { onChange: RxWidgetInfoFieldChangeHandler };
 
-/** The Raumthermostat's id field of a Bedeutung. */
-const idField = (field: MeaningField): ChangeField => {
-    const found = heatingBindingFields(ROOM_THERMOSTAT).find(one => one.name === field);
+/** The id field of a Bedeutung in a subset's binding fields (the Raumthermostat's by default). */
+const idField = (field: MeaningField, subset: MeaningSubset = ROOM_THERMOSTAT): ChangeField => {
+    const found = heatingBindingFields(subset).find(one => one.name === field);
     if (!found) {
         throw new Error(`no field ${field}`);
     }
@@ -50,9 +51,10 @@ async function pick(
     id: string,
     data: WidgetData = {},
     objects: Record<string, unknown> = heatingTestDevices().objects,
+    subset?: MeaningSubset,
 ): Promise<WidgetData> {
     let emitted: WidgetData | undefined;
-    const one = idField(field);
+    const one = idField(field, subset);
     await one.onChange(
         one,
         { ...data, [field]: id },
@@ -260,6 +262,72 @@ describe('single pick on the installation extract (HmIP-WTH-2) — hint table an
     });
 });
 
+describe('single pick on the installation extract — the maintenance and party entries (Q26)', () => {
+    const FALMOT = `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}`;
+
+    it.each<[MeaningField, string, Record<string, unknown>]>([
+        ['konfigurationAusstehend', '0.CONFIG_PENDING', { ausstehend: [true], ok: [false] }],
+        ['dutyCycle', '0.DUTY_CYCLE', { erreicht: [true], ok: [false] }],
+        ['firmware', '0.UPDATE_PENDING', { verfuegbar: [true], aktuell: [false] }],
+        ['frostschutz', '1.FROST_PROTECTION', { aktiv: [true], aus: [false] }],
+    ])('fills the mapping of %s from the HmIP-WTH-2 %s', async (field, relative, mapping) => {
+        const picked = await pick(field, `${WTH2}.${relative}`, {}, undefined, DEVICE);
+
+        expect(picked[`${field}Zuordnung`]).toEqual(mapping);
+    });
+
+    it('fills the mapping of frostschutz from a circuit channel of the HmIP-FALMOT', async () => {
+        const picked = await pick('frostschutz', `${FALMOT}.3.FROST_PROTECTION`, {}, undefined, DEVICE);
+
+        expect(picked.frostschutzZuordnung).toEqual({ aktiv: [true], aus: [false] });
+    });
+
+    it('fills the time format of urlaubBeginn from PARTY_TIME_START', async () => {
+        const picked = await pick('urlaubBeginn', `${WTH2}.1.PARTY_TIME_START`, {}, undefined, BOOST_HOLIDAY);
+
+        expect(picked.urlaubBeginnZuordnung).toEqual({ zeitformat: 'YYYY_MM_DD HH:mm' });
+    });
+
+    it('recognises STICKY_UNREACH and ERROR_CODE in the maintenance channel (unverified names, absent in the extract)', async () => {
+        const objects = heatingTestDevices().objects;
+        const add = (name: string, common: Partial<ioBroker.StateCommon>): string => {
+            const id = `${WTH2}.0.${name}`;
+            objects[id] = {
+                _id: id,
+                type: 'state',
+                common: { name, role: 'state', read: true, write: false, ...common },
+                native: {},
+            } as ioBroker.Object;
+            return id;
+        };
+        const sticky = add('STICKY_UNREACH', { type: 'boolean', role: 'indicator.unreach.sticky', write: true });
+        const error = add('ERROR_CODE', { type: 'number', role: 'value.error' });
+
+        const earlier = await pick('funkausfallFrueher', sticky, {}, objects, DEVICE);
+        const code = await pick('fehlercode', error, {}, objects, DEVICE);
+
+        expect(earlier.funkausfallFrueherZuordnung).toEqual({ ja: [true], nein: [false] });
+        expect(code.fehlercodeZuordnung).toEqual({ keiner: [0] });
+    });
+
+    it('presets fehlercode with keiner = 0 for a number no way recognises', async () => {
+        const id = `${HEATING_TEST_PREFIX}${NEUTRAL_DEVICE.binding.batteriestand}`;
+
+        const picked = await pick('fehlercode', id, {}, undefined, DEVICE);
+
+        expect(picked.fehlercodeZuordnung).toEqual({ keiner: [0] });
+    });
+
+    it('keeps a stored mapping of fehlercode over the preset', async () => {
+        const own = { keiner: [0, 255] };
+        const id = `${HEATING_TEST_PREFIX}${NEUTRAL_DEVICE.binding.batteriestand}`;
+
+        const picked = await pick('fehlercode', id, { fehlercodeZuordnung: own }, undefined, DEVICE);
+
+        expect(picked.fehlercodeZuordnung).toEqual(own);
+    });
+});
+
 describe('single pick — a set mapping stays', () => {
     it('keeps a stored mapping of the picked Bedeutung unchanged', async () => {
         const own = { zu: [1], offen: [0] };
@@ -290,14 +358,7 @@ describe('hint table — at its interface', () => {
     });
 
     it('keeps the excluded data points out of the table', () => {
-        const excluded = [
-            'BOOST_TIME_PERIOD',
-            'DURATION_UNIT',
-            'DURATION_VALUE',
-            'QUICK_VETO_TIME',
-            'PARTY_TIME_START',
-            'PARTY_SET_POINT_TEMPERATURE',
-        ];
+        const excluded = ['BOOST_TIME_PERIOD', 'DURATION_UNIT', 'DURATION_VALUE', 'QUICK_VETO_TIME'];
 
         expect(HINT_TABLE.filter(entry => excluded.includes(entry.name))).toEqual([]);
     });

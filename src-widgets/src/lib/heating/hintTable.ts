@@ -12,7 +12,7 @@
  * unit or time format. Recognition (`lib/heating/recognition`) asks it for what the role path does
  * not recognise. The table grows per technology as data; it is not stored in widget data.
  */
-import type { MeaningField } from './meaningCatalog';
+import type { MeaningField, NeutralKey } from './meaningCatalog';
 import type { ValueMapping } from './valueMapping';
 
 /** One entry: which data point it recognises, and as what. */
@@ -30,14 +30,25 @@ export interface HintEntry {
 /** The HmIP wall/radiator thermostat's climate channel (HmIP-WTH-2 channel 1). */
 const HMIP_CLIMATE = 'HEATING_CLIMATECONTROL_TRANSCEIVER';
 
+/** A HmIP floor-heating actuator's circuit channel (HmIP-FALMOT channels 1–12). */
+const HMIP_FLOOR_CIRCUIT = 'CLIMATECONTROL_FLOOR_TRANSCEIVER';
+
+/** The maintenance channel 0 of every Homematic device (HmIP and BidCos name it alike). */
+const MAINTENANCE = 'MAINTENANCE';
+
+/** A boolean reported condition: `true` reads as `on`, `false` as `off`. */
+const flag = (on: NeutralKey, off: NeutralKey): ValueMapping => ({ [on]: [true], [off]: [false] });
+
 /**
  * All entries. Stage 1: HmIP only — the data points of the HmIP-WTH-2 the role path leaves without
  * a Bedeutung or without a mapping. Its other data points of the Raumthermostat (set point, actual
  * value, humidity, `BOOST_MODE`, `WINDOW_STATE`, `UNREACH`, `LOW_BAT`, `OPERATING_VOLTAGE`) carry
- * standard roles and go the role path. Deliberately not here: `BOOST_TIME_PERIOD` (a MASTER
- * parameter, Homematic-Zusatz), `DURATION_UNIT`/`DURATION_VALUE` (the time-limited set point, not
- * the boost), `QUICK_VETO_TIME`, `PARTY_TIME_START` and `PARTY_SET_POINT_TEMPERATURE` (outside the
- * Raumthermostat's subset).
+ * standard roles and go the role path. Stage 3 (ADR-0119 Nachtrag 2026-11-29): the Wartungs-
+ * Bedeutungen of the maintenance channel, frost protection, and the Urlaub's start and temperature
+ * of Boost und Urlaub — no new role, the type-detector knows only unreach and lowbat for maintenance.
+ * Deliberately not here: `BOOST_TIME_PERIOD` (a MASTER parameter, Homematic-Zusatz),
+ * `DURATION_UNIT`/`DURATION_VALUE` (the time-limited set point, not the boost), `QUICK_VETO_TIME`,
+ * `FIRMWARE_UPDATE_STATE` (ten values; `UPDATE_PENDING` carries the same message with two).
  */
 export const HINT_TABLE: readonly HintEntry[] = [
     // Role level.mode.thermostat, but the value list AUTO-MODE/MANU-MODE/PARTY-MODE is not the
@@ -67,4 +78,38 @@ export const HINT_TABLE: readonly HintEntry[] = [
         meaning: 'urlaubEnde',
         mapping: { zeitformat: 'YYYY_MM_DD HH:mm' },
     },
+    // The Urlaub's start, text like its end (Boost und Urlaub, stage 3).
+    {
+        channelType: HMIP_CLIMATE,
+        name: 'PARTY_TIME_START',
+        meaning: 'urlaubBeginn',
+        mapping: { zeitformat: 'YYYY_MM_DD HH:mm' },
+    },
+    // Read only on HmIP: the device takes SET_POINT_TEMPERATURE as the party temperature while
+    // SET_POINT_MODE = 2 (ADR-0120 Nachtrag 2026-11-29).
+    { channelType: HMIP_CLIMATE, name: 'PARTY_SET_POINT_TEMPERATURE', meaning: 'urlaubTemperatur' },
+    // Role `indicator`, the same in the thermostat's climate channel and each floor-heating circuit.
+    { channelType: HMIP_CLIMATE, name: 'FROST_PROTECTION', meaning: 'frostschutz', mapping: flag('aktiv', 'aus') },
+    {
+        channelType: HMIP_FLOOR_CIRCUIT,
+        name: 'FROST_PROTECTION',
+        meaning: 'frostschutz',
+        mapping: flag('aktiv', 'aus'),
+    },
+    // The maintenance channel: role `indicator`, `value.rssi` (dBm), `value.dutycycle` (boolean).
+    {
+        channelType: MAINTENANCE,
+        name: 'CONFIG_PENDING',
+        meaning: 'konfigurationAusstehend',
+        mapping: flag('ausstehend', 'ok'),
+    },
+    { channelType: MAINTENANCE, name: 'RSSI_DEVICE', meaning: 'funkGeraet' },
+    { channelType: MAINTENANCE, name: 'RSSI_PEER', meaning: 'funkZentrale' },
+    { channelType: MAINTENANCE, name: 'DUTY_CYCLE', meaning: 'dutyCycle', mapping: flag('erreicht', 'ok') },
+    { channelType: MAINTENANCE, name: 'UPDATE_PENDING', meaning: 'firmware', mapping: flag('verfuegbar', 'aktuell') },
+    // Assumptions (stage-3 spec): not in the installation extract. ERROR_CODE takes the
+    // Bedeutung's preset keiner = 0; STICKY_UNREACH (role `indicator.unreach.sticky`) is named on
+    // BidCos, whose channel 0 is a MAINTENANCE channel too.
+    { channelType: MAINTENANCE, name: 'ERROR_CODE', meaning: 'fehlercode' },
+    { channelType: MAINTENANCE, name: 'STICKY_UNREACH', meaning: 'funkausfallFrueher', mapping: flag('ja', 'nein') },
 ];

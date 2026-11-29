@@ -1,7 +1,7 @@
 /**
  * historyFetcher — Auto instance resolution (pickAutoInstance).
  *
- * @module EchartsCollectionWidget/historyFetcher.test
+ * @module lib/history/historyFetcher.test
  */
 import { describe, expect, it } from 'vitest';
 

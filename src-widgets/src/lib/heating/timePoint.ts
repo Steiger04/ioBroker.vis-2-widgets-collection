@@ -8,6 +8,11 @@
  * for itself. A pattern time carries no zone and reads as local time. A `timestamp` below 10^11
  * reads as seconds (10^11 s lie in the year 5138, 10^11 ms in 1973), else as milliseconds — the
  * ioBroker convention. Anything that does not read as a point in time gives `undefined`.
+ *
+ * Writing is the inverse, from the same grammar (ADR-0120, Nachtrag 2026-11-29): a pattern writes
+ * local time with its tokens zero-padded and drops what it does not carry (seconds, milliseconds),
+ * `iso` writes UTC ISO text, `timestamp` writes milliseconds. A written value reads back as the
+ * same point in time, down to the pattern's precision.
  */
 
 /** The tokens of a pattern and the date part each sets. */
@@ -25,20 +30,36 @@ type Part = (typeof TOKENS)[keyof typeof TOKENS];
 /** Below this a timestamp counts in seconds. */
 const SECONDS_BELOW = 1e11;
 
-/** A pattern as a regular expression with the date part of each group, in order. */
-function patternOf(format: string): { regex: RegExp; parts: Part[] } {
-    const parts: Part[] = [];
-    let source = '';
+/** One piece of a pattern: a token, or a character standing for itself. */
+type Piece = { readonly token: keyof typeof TOKENS } | { readonly literal: string };
+
+/** A pattern split into its tokens and the characters between them, in order. */
+function piecesOf(format: string): Piece[] {
+    const pieces: Piece[] = [];
     let rest = format;
     while (rest) {
         const token = (Object.keys(TOKENS) as (keyof typeof TOKENS)[]).find(name => rest.startsWith(name));
         if (token) {
-            parts.push(TOKENS[token]);
-            source += token === 'YYYY' ? '(\\d{4})' : '(\\d{1,2})';
+            pieces.push({ token });
             rest = rest.slice(token.length);
         } else {
-            source += rest[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            pieces.push({ literal: rest[0] });
             rest = rest.slice(1);
+        }
+    }
+    return pieces;
+}
+
+/** A pattern as a regular expression with the date part of each group, in order. */
+function patternOf(format: string): { regex: RegExp; parts: Part[] } {
+    const parts: Part[] = [];
+    let source = '';
+    for (const piece of piecesOf(format)) {
+        if ('token' in piece) {
+            parts.push(TOKENS[piece.token]);
+            source += piece.token === 'YYYY' ? '(\\d{4})' : '(\\d{1,2})';
+        } else {
+            source += piece.literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         }
     }
     return { regex: new RegExp(`^\\s*${source}\\s*$`), parts };
@@ -90,4 +111,53 @@ export function parseTimePoint(value: unknown, format: string): number | undefin
         values[part] = Number(match[index + 1]);
     });
     return localTime(values);
+}
+
+/** The date part of a local time. */
+function partOf(date: Date, part: Part): number {
+    switch (part) {
+        case 'year':
+            return date.getFullYear();
+        case 'month':
+            return date.getMonth() + 1;
+        case 'day':
+            return date.getDate();
+        case 'hour':
+            return date.getHours();
+        case 'minute':
+            return date.getMinutes();
+        default:
+            return date.getSeconds();
+    }
+}
+
+/**
+ * Writes a point in time as the device takes it — the inverse of {@link parseTimePoint}.
+ *
+ * @param time - Milliseconds since the epoch.
+ * @param format - The stored time format: `timestamp`, `iso` or a pattern.
+ * @returns The device value; `undefined` for an invalid time or a pattern without a token.
+ */
+export function deviceTimePoint(time: number, format: string): string | number | undefined {
+    if (!Number.isFinite(time)) {
+        return undefined;
+    }
+    if (format === 'timestamp') {
+        return time;
+    }
+    const date = new Date(time);
+    if (format === 'iso') {
+        return date.toISOString();
+    }
+    const pieces = piecesOf(format);
+    if (!pieces.some(piece => 'token' in piece)) {
+        return undefined;
+    }
+    return pieces
+        .map(piece =>
+            'token' in piece
+                ? String(partOf(date, TOKENS[piece.token])).padStart(piece.token.length, '0')
+                : piece.literal,
+        )
+        .join('');
 }

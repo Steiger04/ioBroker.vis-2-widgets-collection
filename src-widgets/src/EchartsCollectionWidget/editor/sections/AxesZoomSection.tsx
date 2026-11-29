@@ -47,7 +47,7 @@ import {
 } from '../axisSight';
 import { dispatchStructureEvent, type StructureAdvisory, type StructureEvent } from '../structureEvents';
 import { nextStableId } from '../stableId';
-import { ZOOM_IDLE_SECONDS } from '../../zoomIdleReset';
+import { ZOOM_IDLE_SECONDS } from '../../../lib/history/zoomIdleReset';
 import XCard from './axes/XCard';
 import AxisCard from './axes/AxisCard';
 import MarkCard from './axes/MarkCard';

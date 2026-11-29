@@ -20,7 +20,8 @@ import Generic from '../Generic';
 import useData from '../hooks/useData';
 import type { EchartsCollectionContextProps } from '../types';
 
-import EChart from './EChart';
+import EChart from '../lib/history/EChart';
+import './echartsRegistration';
 import {
     buildEchartsTheme,
     chartThemeSignature,
@@ -29,13 +30,13 @@ import {
     resolveThemeTokens,
 } from './echartsTheme';
 import { frameInheritColor, resolveFrameCss } from './frameStyle';
-import { createHistoryFetcher } from './historyFetcher';
+import { createHistoryFetcher } from '../lib/history/historyFetcher';
 import { useSubscribedValues } from './useSubscribedValues';
 import { familyOf, parseJsonHidden, parseJsonSeriesStyle, parseSeriesConfig } from './optionBuilder';
 import { decodeAxes, decodeChartConfig, decodeMarkLines, markBoundOids, num, resolvePalette } from './presentation';
 import { isUsableOid, useChartPipeline, type ChartPipelineSeries, type ChartPipelineTheme } from './useChartPipeline';
 import { emptyPlaceholderReason, PLACEHOLDER_I18N_KEY } from './emptyPlaceholder';
-import { parseZoomIdleSeconds } from './zoomIdleReset';
+import { parseZoomIdleSeconds } from '../lib/history/zoomIdleReset';
 import { resolvePaddingSx } from './paddingStyle';
 
 type ValuesMap = Record<string, ioBroker.StateValue | undefined>;
