@@ -109,7 +109,8 @@ export default function Segment({ parts, label, sizes }: SegmentProps): ReactEle
                         whiteSpace: 'nowrap',
                         transition: reducedMotion ? 'none' : 'background-color 150ms, color 150ms',
                         '&:hover': { bgcolor: part.active ? lit.surface : hover },
-                        '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+                        // Inside the part: outside it would cross the frame's line and the next part (3 px apart).
+                        '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                     }}
                 >
                     <Box
