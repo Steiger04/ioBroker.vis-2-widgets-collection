@@ -215,6 +215,17 @@ function valveMessages(entry: ValveCauseEntry, valves: readonly ValveReading[]):
 }
 
 /**
+ * The Meldungen of valves alone, in precedence order: what a single circuit's bar marks (the
+ * Fußbodenheizung) by the same table.
+ *
+ * @param valves - The valves, each with its Ventilzustand.
+ * @returns One Meldung per active valve cause.
+ */
+export function valveMessagesOf(valves: readonly ValveReading[]): DeviceMessage[] {
+    return MESSAGE_CAUSES.flatMap(entry => ('valveState' in entry ? valveMessages(entry, valves) : []));
+}
+
+/**
  * The active Meldungen of a binding, in precedence order.
  *
  * @param source - The binding's reading.
