@@ -248,7 +248,6 @@ describe('list operation — the lock', () => {
         const container = mount({ widgets, locked });
 
         expect(operation.differs).toBe(differs);
-        expect(operation.locked).toBe(locks);
         for (const label of ['remove x', 'add', 'clone 2', 'down 1']) {
             expect(button(container, label).disabled, label).toBe(locks);
         }

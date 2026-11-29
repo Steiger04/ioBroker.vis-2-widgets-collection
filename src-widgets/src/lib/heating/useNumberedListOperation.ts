@@ -61,12 +61,10 @@ export interface NumberedListOperation {
     readonly count: number;
     /** The selected widgets hold different lists. */
     readonly differs: boolean;
-    /** Every edit is locked: the lists differ or the caller locks. */
-    readonly locked: boolean;
     /** The patch of an edit; `null` while locked or when the edit is refused. */
     readonly patchOf: (edit: NumberedListEdit) => WidgetData | null;
-    /** Writes the patch of an edit and moves the focus; returns it, `null` when nothing was written. */
-    readonly run: (edit: NumberedListEdit) => WidgetData | null;
+    /** Writes the patch of an edit and moves the focus; nothing while locked, refused or picking. */
+    readonly run: (edit: NumberedListEdit) => void;
     /** Writes a patch computed elsewhere (a multi-pick) and hands the focus to the list. */
     readonly write: (patch: WidgetData) => void;
     /** Runs a multi-pick; ignored while one runs, and no edit runs meanwhile. */
@@ -139,15 +137,14 @@ export function useNumberedListOperation({
         pendingFocus.current = focus;
         onDataChange(patch);
     };
-    const run = (edit: NumberedListEdit): WidgetData | null => {
+    const run = (edit: NumberedListEdit): void => {
         const patch = picking.current ? null : patchOf(edit);
         if (!patch) {
-            return null;
+            return;
         }
         const rows = shown ?? Array.from({ length: count }, (_, i) => i + 1);
         write(patch, edit.kind === 'remove' ? { row: Math.max(0, rows.indexOf(edit.entry)) } : 'list');
         onEdited?.(edit, patch);
-        return patch;
     };
     const pick = async (task: () => Promise<void>): Promise<void> => {
         if (picking.current) {
@@ -160,5 +157,5 @@ export function useNumberedListOperation({
             picking.current = false;
         }
     };
-    return { first, count, differs, locked, patchOf, run, write: patch => write(patch), pick };
+    return { first, count, differs, patchOf, run, write: patch => write(patch), pick };
 }
