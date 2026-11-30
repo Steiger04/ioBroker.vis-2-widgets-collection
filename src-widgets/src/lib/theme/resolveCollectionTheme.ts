@@ -11,7 +11,8 @@
  * Chain (later wins): `sanitizeHostTheme(host)` → `overrides` → user theme (unusable colours
  * dropped, derived secondary, text follows the effective primary) → per-corner radii (with the
  * corner geometry the Eckeneinzug reads, {@link module:lib/theme/cornerInset}) →
- * collection CSS variables (own prefix, no `color-scheme`) → `createThemeCached`.
+ * collection CSS variables (own prefix, no `color-scheme`) → `createThemeCached`, the created theme
+ * completed with its surfaces decided once (Theme-Verlauf and Glas, {@link module:lib/theme/resolvedSurfaces}).
  */
 
 import { menuClasses } from '@mui/material/Menu';
@@ -28,10 +29,11 @@ import {
     type Sides,
 } from './cornerInset';
 import { createThemeCached } from './createThemeCache';
+import { RESOLVED_SURFACES_KEY, type ResolvedSurfaces } from './resolvedSurfaces';
 import { withSurfaceGradients } from './surfaceGradient';
-import { withGlassPopovers, withSurfaceMaterial } from './surfaceMaterial';
+import { resolvedGlass, withGlassPopovers, withSurfaceMaterial, type Glass } from './surfaceMaterial';
 import { withDerivedSecondary, withPrimaryAsText } from './derivePalette';
-import type { CornerRadii, UserTheme } from './themeTypes';
+import type { CornerRadii, SurfaceGradients, SurfaceMaterial, UserTheme } from './themeTypes';
 import { DEFAULT_CORNER_RADIUS, buildCornerRadiusCss, getNestedValue, isPlainObject } from './themeUtils';
 import { isPaletteColor } from './validateTheme';
 
@@ -282,6 +284,30 @@ function radiusWithoutCorners(options: ThemeOptions): number {
 }
 
 /**
+ * Leaves the surfaces of a newly created theme on it, decided once (ADR-0126 no. 4 and 5): the usable
+ * Theme-Verlauf per surface, and the glass of a usable Glas — its opacity measured on the created
+ * theme (text and Widget-Fläche as they resolved, the Theme-Verlauf included). A theme without either
+ * stays as it is.
+ *
+ * @param theme - The theme just created from the options, not shared yet.
+ * @param gradients - The usable Theme-Verlauf per surface ({@link withSurfaceGradients}).
+ * @param material - The usable Flächenmaterial ({@link withSurfaceMaterial}).
+ * @returns The theme, with its surfaces under {@link RESOLVED_SURFACES_KEY}.
+ */
+function withResolvedSurfaces(theme: Theme, gradients: SurfaceGradients, material: SurfaceMaterial | undefined): Theme {
+    if (Object.keys(gradients).length === 0 && !material) {
+        return theme;
+    }
+    const surfaces: { gradients: SurfaceGradients; glass?: Glass } = { gradients };
+    (theme as unknown as Record<string, unknown>)[RESOLVED_SURFACES_KEY] = surfaces satisfies ResolvedSurfaces;
+    // The glass measures the Widget-Fläche as it paints: the gradients above are already readable.
+    if (material) {
+        surfaces.glass = resolvedGlass(theme, material);
+    }
+    return theme;
+}
+
+/**
  * Resolves the effective collection theme.
  *
  * @param hostTheme - The host theme (vis-2 context theme; the studio passes the chrome theme).
@@ -360,5 +386,9 @@ export function resolveCollectionTheme(
           })
         : merged;
     // Under Glas the widgets' menus and popovers paint glass (ADR-0126 no. 4), beside their Eckeneinzug.
-    return createThemeCached(withCollectionCssVariables(withGlassPopovers(withCorners)));
+    // The usable gradients and material stay in the options (they key the cache, as `corners` does);
+    // the created theme gets them decided once — the readers only read that.
+    return createThemeCached(withCollectionCssVariables(withGlassPopovers(withCorners)), theme =>
+        withResolvedSurfaces(theme, user.surfaceGradient ?? {}, user.surfaceMaterial),
+    );
 }
