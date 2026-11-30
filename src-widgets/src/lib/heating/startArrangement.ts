@@ -20,16 +20,9 @@
  *
  * No size stands as a constant beside the rule. Pure; no component.
  */
-import { CONTENT_INSET } from './contentInset';
-import { LARGEST_CORNER_INSET, ruleBoxOf, startSizeAround } from './standardFrame';
+import { LARGEST_CORNER_INSET, ruleBoxOf, SPACING, STANDARD_INSET_SIDE, startSizeAround } from './standardFrame';
 
 import type { MeasuredBox, SizeStage } from './stageRule';
-
-/** The standard spacing unit in px: the start size and the dialog count in it. */
-const SPACING = 8;
-
-/** The standard Inhaltsabstand on one side in px: 12. */
-const STANDARD_INSET_SIDE = CONTENT_INSET.standard * SPACING;
 
 /** How far a box widens at most to reach its promises, in px: beyond it the type's rule is broken. */
 const MAX_WIDENING = 1024;
