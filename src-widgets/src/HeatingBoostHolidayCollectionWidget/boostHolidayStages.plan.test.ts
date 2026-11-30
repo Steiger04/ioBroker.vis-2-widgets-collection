@@ -102,6 +102,19 @@ describe('boostHolidayPlan: start size and design size', () => {
         expect(boostHolidayPlan('voll', BOOST_HOLIDAY_FULL_SIZE).arrangement).toBe('nebeneinander');
     });
 
+    it('holds Voll in the Mini-Dialog: the start size less the standard Inhaltsabstand, measured inside its sides and bottom', () => {
+        // The dialog window has the Voll design size (ADR-0122 Nr. 7); its area keeps the standard
+        // Inhaltsabstand of 12 px at the sides and the bottom (the title line lies above it).
+        const dialogArea = { width: BOOST_HOLIDAY_FULL_SIZE.width - 24, height: BOOST_HOLIDAY_FULL_SIZE.height - 12 };
+
+        expect(BOOST_HOLIDAY_FULL_SIZE).toEqual({
+            width: BOOST_HOLIDAY_START_SIZE.width - 24,
+            height: BOOST_HOLIDAY_START_SIZE.height - 24,
+        });
+        expect(boostHolidayStage(dialogArea)).toBe('voll');
+        expect(boostHolidayPlan('voll', dialogArea).arrangement).toBe('nebeneinander');
+    });
+
     it('stacks the surfaces from about 480 × 752 inside the standard frame (the canvas: 440 × 750)', () => {
         expect(boostHolidayPlan('voll', ruleBoxOf({ width: 480, height: 752 })).arrangement).toBe('gestapelt');
         expect(boostHolidayStage(ruleBoxOf({ width: 472, height: 752 }))).toBe('einfach');

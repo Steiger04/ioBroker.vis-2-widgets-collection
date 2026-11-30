@@ -118,7 +118,7 @@ The area after the frame and the content inset counts, without correction, as fo
 
 ## Mini Dialog
 
-In the stage Mini and with "Plan holiday" in Simple the Mini dialog opens with the full content: title bar with the type name "Boost and holiday" and close button, size 800 × 400 px within the screen, without the `ansicht` limit and never below Simple. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
+In the stage Mini and with "Plan holiday" in Simple the Mini dialog opens with the full content: title bar with the type name "Boost and holiday" and close button, size 800 × 496 px within the screen, without the `ansicht` limit and never below Simple. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 

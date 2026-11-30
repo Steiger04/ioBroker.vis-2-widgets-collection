@@ -47,8 +47,12 @@ import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../l
 import { startSizeAround } from '../lib/heating/standardFrame';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content; the dialog's size. */
-export const BOOST_HOLIDAY_FULL_SIZE: MeasuredBox = { width: 800, height: 400 };
+/**
+ * The Voll design size of the content; the dialog's size: the start size less the standard
+ * Inhaltsabstand, as for the other types — the canvas's 800 × 400 left the dialog's area below
+ * Voll, since the least Maßstab of the type is the design (pinned by test).
+ */
+export const BOOST_HOLIDAY_FULL_SIZE: MeasuredBox = { width: 800, height: 496 };
 
 /**
  * The Boost surface's design measures (the design canvas, artboard Modi: Boost card 300 px wide, ring
