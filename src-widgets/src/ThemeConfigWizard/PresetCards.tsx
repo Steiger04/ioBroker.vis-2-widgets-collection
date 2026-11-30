@@ -19,7 +19,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 import type React from 'react';
 
 import Generic from '../Generic';
-import { alphaOf } from '../lib/helper/colorDerivation';
+import { tintOf } from '../lib/helper/colorDerivation';
 import { SubGroup } from '../components/controls';
 import {
     FARBWELT_PATHS,
@@ -59,8 +59,9 @@ export function presetsSummary(theme: UserTheme): string {
 
 /**
  * The mini UI: Grundfläche holding a Widget-Fläche card with „Aa“ in the text colour and both accents.
- * A glass Vorlage shows its card as glass (ADR-0126 no. 1): the tint at the glass opacity, blurring
- * two blots of the accents on the Grundfläche behind it — glass needs something behind it to show.
+ * A glass Vorlage shows its card as glass (ADR-0126 no. 1): the tint at the glass opacity — a
+ * Theme-Verlauf tinted stop by stop ({@link tintOf}) — blurring two blots of the accents on the
+ * Grundfläche behind it; glass needs something behind it to show.
  */
 function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
     const { background, paper, text, primary, secondary } = presetColors(preset);
@@ -89,7 +90,7 @@ function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
                     width: '72%',
                     height: 32,
                     borderRadius: 0.75,
-                    background: glass ? alphaOf(paper?.paint, glassOpacity) : paper?.paint,
+                    background: glass ? tintOf(paper?.paint, glassOpacity) : paper?.paint,
                     ...(glass && { backdropFilter: 'blur(4px) saturate(180%)' }),
                     boxShadow: 1,
                     display: 'flex',

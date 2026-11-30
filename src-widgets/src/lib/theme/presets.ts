@@ -10,8 +10,10 @@
  * Flächenmaterial, text primary/secondary and divider.
  * Typography, corners, spacing, CSS variables, the Rahmenvorgaben and the status colours lie
  * outside it and survive; status colours stay at MUI's semantic defaults (ADR-0126 no. 2,
- * superseding ADR-0020 no. 3's palette-only merge). Every Vorlage holds WCAG 2.2 AA, a test over
- * the catalogue enforces it through the Kontrastprüfung ({@link module:lib/theme/contrast}).
+ * superseding ADR-0020 no. 3's palette-only merge). Every Vorlage holds WCAG 2.2 AA: a test over
+ * the catalogue measures each resolved Vorlage as the canvas paints it — the text pairs of the
+ * theme layer ({@link module:lib/theme/textPairs}), the accents, contrast texts and divider through
+ * the Kontrastprüfung ({@link module:lib/theme/contrast}).
  */
 
 import { palettePathOf, themeColorAt } from './surfaceGradient';
@@ -369,14 +371,11 @@ export interface SurfacePaint {
     glassOpacity?: number;
 }
 
-/** The colours a Vorlage card shows and the AA gate measures. */
+/** The colours a Vorlage card shows. */
 export interface PresetColors {
-    mode: 'light' | 'dark' | undefined;
     primary: string | undefined;
     secondary: string | undefined;
     text: string | undefined;
-    textSecondary: string | undefined;
-    divider: string | undefined;
     /** The Grundfläche as it paints. */
     background: SurfacePaint | undefined;
     /** The Widget-Fläche as it paints. */
@@ -402,20 +401,16 @@ const surfaceAt = (theme: UserTheme, surface: ThemeSurface): SurfacePaint | unde
 };
 
 /**
- * The colours of a Vorlage's Farbwelt: what its card shows and what the AA gate measures — the
- * surfaces as they paint, so the gate checks every stop of a Theme-Verlauf and glass over its
- * worst backdrop.
+ * The colours of a Vorlage's Farbwelt its card shows, read from the stored Vorlage: the surfaces as
+ * they paint (the Widget-Fläche with its glass opacity), the text primary and both accents. The AA
+ * gate measures the resolved theme, not these.
  */
 export function presetColors(preset: ThemePreset): PresetColors {
     const { theme } = preset;
-    const mode = getNestedValue<unknown>(theme, 'palette.mode');
     return {
-        mode: mode === 'light' || mode === 'dark' ? mode : undefined,
         primary: colorAt(theme, 'palette.primary.main'),
         secondary: colorAt(theme, 'palette.secondary.main'),
         text: colorAt(theme, 'palette.text.primary'),
-        textSecondary: colorAt(theme, 'palette.text.secondary'),
-        divider: colorAt(theme, 'palette.divider'),
         background: surfaceAt(theme, 'default'),
         paper: surfaceAt(theme, 'paper'),
     };
