@@ -6,16 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { alpha, createTheme } from '@mui/material/styles';
+import { createTheme, decomposeColor, getContrastRatio } from '@mui/material/styles';
 
 import { accentColors, neutralColors } from '../lib/heating/tones';
-import {
-    historyColors,
-    historyChartOption,
-    todayCurveOption,
-    VALVE_BAR_OPACITY,
-    type HistoryColors,
-} from './historyChartOption';
+import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
 import { rangeWindow, type HistoryPoint } from './historySeries';
 
 import type { EChartsOption } from 'echarts';
@@ -62,22 +56,53 @@ const byId = (option: EChartsOption, id: string): Series | undefined => seriesOf
 const yAxes = (option: EChartsOption): Axis[] => option.yAxis as Axis[];
 const xAxis = (option: EChartsOption): Axis => option.xAxis as Axis;
 
+/** A colour as drawn over the opaque `under`. */
+const over = (under: string, color: string): string => {
+    const [ur, ug, ub] = decomposeColor(under).values;
+    const [cr, cg, cb, ca = 1] = decomposeColor(color).values;
+    const mix = (u: number, c: number): number => Math.round(u * (1 - ca) + c * ca);
+    return `rgb(${mix(ur, cr)}, ${mix(ug, cg)}, ${mix(ub, cb)})`;
+};
+
 describe('historyColors (Farbregel)', () => {
-    it('draws Ist in the Werttext, Soll in the Bedienakzent, the valve in the muted Werttext and the grid in the Neutralstufe', () => {
+    it('draws Ist in the Werttext, Soll in the Bedienakzent, the valve bars in the Neutralstufe tick, the grid in the Neutralstufe', () => {
         expect(historyColors(theme)).toEqual({
             ist: '#222222',
             soll: accentColors(theme).line,
-            ventil: alpha('#222222', VALVE_BAR_OPACITY),
+            ventil: neutralColors(theme).tick,
             raster: neutralColors(theme).line,
             label: neutralColors(theme).label,
         });
     });
 
-    it('takes the widget’s text colour as the Werttext', () => {
+    it.each([
+        ['light', theme],
+        ['dark', createTheme({ palette: { mode: 'dark', text: { primary: '#ffffff' } } })],
+        [
+            'a weak light Werttext (the vis-2 light text #3399CC)',
+            createTheme({ palette: { mode: 'light', text: { primary: '#3399CC' } } }),
+        ],
+        ['MUI default dark', createTheme({ palette: { mode: 'dark' } })],
+    ])(
+        '%s: the valve bars reach 3:1 on every card as a graphic that carries a value, in no hue of the Ist line',
+        (_mode, drawn) => {
+            const { ventil, ist } = historyColors(drawn);
+            const paper = over('rgb(0, 0, 0)', drawn.palette.background.paper);
+            // The card as drawn: the paper, in dark mode also under the strongest elevation overlay.
+            const cards = drawn.palette.mode === 'dark' ? [paper, over(paper, 'rgba(255, 255, 255, 0.16)')] : [paper];
+
+            for (const card of cards) {
+                expect(getContrastRatio(over(card, ventil), card)).toBeGreaterThanOrEqual(3);
+            }
+            expect(ventil).not.toBe(ist);
+        },
+    );
+
+    it('takes the widget’s text colour as the Werttext; the valve bars stay in the Neutralstufe', () => {
         const colors = historyColors(theme, '#336633');
 
         expect(colors.ist).toBe('#336633');
-        expect(colors.ventil).toBe(alpha('#336633', VALVE_BAR_OPACITY));
+        expect(colors.ventil).toBe(neutralColors(theme).tick);
     });
 });
 

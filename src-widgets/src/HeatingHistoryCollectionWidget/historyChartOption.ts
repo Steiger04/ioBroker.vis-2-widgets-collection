@@ -4,23 +4,21 @@
  *
  * @module HeatingHistoryCollectionWidget/historyChartOption
  * @remarks
- * Ist is a line in the Werttext, Soll a dashed step in the Bedienakzent, the valve muted Werttext
- * bars on an axis of its own (0–100 %, only beside its bars; each as wide as its step), the grid and the axis labels in the Neutralstufe — no new
+ * Ist is a line in the Werttext, Soll a dashed step in the Bedienakzent, the valve bars in the
+ * Neutralstufe's tick (at least 3:1 on every card, in no hue of the Ist line; ADR-0124 Nachtrag
+ * 2026-11-30) on an axis of its own (0–100 %, only beside its bars; each as wide as its step), the grid and the axis labels in the Neutralstufe — no new
  * palette role, no warning colour. The temperature axis runs from the data in whole kelvin with a
  * 1-K grid; Heute spans midnight to midnight, 7 Tage draws a column per day. A series without an
  * Aufzeichnung is left out. The axis pointer reads the chart under the pointer or a tap; the values
  * show in the type's own legend, so the tooltip draws no content. No fields for axes, colours or
  * the Verdichtung (spec „Out of Scope“). Pure; the type renders it through the shared `EChart` hull.
  */
-import { alpha, type Theme } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import { rangeWindow, type HistoryPoint, type HistoryRange, type RangeWindow } from './historySeries';
 
 import type { CustomSeriesRenderItem, EChartsOption } from 'echarts';
-
-/** How strong the valve bars draw the Werttext: muted, under the lines. */
-export const VALVE_BAR_OPACITY = 0.3;
 
 /** The colours of the chart. */
 export interface HistoryColors {
@@ -28,7 +26,7 @@ export interface HistoryColors {
     readonly ist: string;
     /** The Soll step: the Bedienakzent's line. */
     readonly soll: string;
-    /** The valve bars: the Werttext, muted. */
+    /** The valve bars: the Neutralstufe's tick, at least 3:1 on every card. */
     readonly ventil: string;
     /** The grid and the day columns: the Neutralstufe's line. */
     readonly raster: string;
@@ -49,7 +47,7 @@ export function historyColors(theme: Theme, widgetColor?: string): HistoryColors
     return {
         ist: werttext,
         soll: accentColors(theme).line,
-        ventil: alpha(werttext, VALVE_BAR_OPACITY),
+        ventil: quiet.tick,
         raster: quiet.line,
         label: quiet.label,
     };

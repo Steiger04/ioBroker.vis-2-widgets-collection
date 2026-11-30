@@ -66,7 +66,7 @@ Achsen, Farben und Verdichtung haben keine Felder.
 
 ### Diagramm
 
-- **Ist** als Linie in der Textfarbe des Widgets, **Soll** als gestrichelte Stufe im Bedienakzent, **Ventil** als gedämpfte Balken auf einer eigenen Achse von 0 bis 100 %, jeder so breit wie sein Schritt. Die Ventilachse gibt es nur mit Ventilreihe.
+- **Ist** als Linie in der Textfarbe des Widgets, **Soll** als gestrichelte Stufe im Bedienakzent, **Ventil** als Balken im Strichton der Neutralstufe (mindestens 3:1 auf der Karte) auf einer eigenen Achse von 0 bis 100 %, jeder so breit wie sein Schritt. Die Ventilachse gibt es nur mit Ventilreihe.
 - **Temperaturachse:** aus den Daten in ganzen Kelvin, mit einem Raster je Kelvin.
 - **Zeitachse:** Heute von Mitternacht bis Mitternacht, 7 Tage mit einer Spalte je Tag.
 - Eine Reihe ohne Aufzeichnung entfällt.
@@ -107,9 +107,9 @@ Der Mini-Dialog zeigt Voll: Titelzeile mit dem Typnamen „Verlauf“ und Schlie
 
 Der Verlauf hat keine eigenen Farbfelder; er folgt der Farbregel der Heizungs-Widgets, siehe [Farben](De-Heating-Thermostat-Widget.md#farben) beim Raumthermostat:
 
-- **Textfarbe des Widgets:** die Ist-Linie und die Werte der Legende; die Ventilbalken gedämpft.
+- **Textfarbe des Widgets:** die Ist-Linie und die Werte der Legende.
 - **Bedienakzent:** die Soll-Stufe, das gewählte Segment und das Symbol im Kartenkopf.
-- **Neutralstufe:** Raster, Achsenbeschriftung und die Namen der Legende.
+- **Neutralstufe:** Raster, Achsenbeschriftung, die Namen der Legende und die Ventilbalken im Strichton, mindestens 3:1 auf der Karte und ohne den Farbton der Ist-Linie.
 - Keine neue Palettenrolle, keine Warnfarbe.
 
 ## Rahmen und ausgeblendete Felder

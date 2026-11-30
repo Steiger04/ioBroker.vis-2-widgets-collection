@@ -66,7 +66,7 @@ Axes, colours and aggregation have no fields.
 
 ### Chart
 
-- **Actual** as a line in the widget's text colour, **set point** as a dashed step in the control accent, **valve** as muted bars on an axis of its own from 0 to 100 %, each as wide as its step. The valve axis exists only with a valve series.
+- **Actual** as a line in the widget's text colour, **set point** as a dashed step in the control accent, **valve** as bars in the neutral level's tick colour (at least 3:1 on the card) on an axis of its own from 0 to 100 %, each as wide as its step. The valve axis exists only with a valve series.
 - **Temperature axis:** from the data in whole kelvin, with a grid line per kelvin.
 - **Time axis:** Today from midnight to midnight, 7 days with a column per day.
 - A series without a recording is left out.
@@ -107,9 +107,9 @@ The Mini dialog shows Full: title bar with the type name "History" and close but
 
 The history has no colour fields of its own; it follows the colour rule of the heating widgets, see [Colors](En-Heating-Thermostat-Widget.md#colors) for the room thermostat:
 
-- **The widget's text colour:** the actual line and the legend's values; the valve bars muted.
+- **The widget's text colour:** the actual line and the legend's values.
 - **Control accent:** the set point step, the chosen segment and the symbol in the card head.
-- **Neutral level:** grid, axis labels and the legend's names.
+- **Neutral level:** grid, axis labels, the legend's names and the valve bars in the tick colour, at least 3:1 on the card and without the hue of the actual line.
 - No new palette role, no warning colour.
 
 ## Frame and Hidden Fields
