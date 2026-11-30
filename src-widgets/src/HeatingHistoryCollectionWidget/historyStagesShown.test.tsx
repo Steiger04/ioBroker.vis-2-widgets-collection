@@ -215,6 +215,49 @@ describe('Einfach: today’s small curve and „Ist jetzt“', () => {
         ]);
     });
 
+    it('returns the focus to Einfach when its dialog closes', async () => {
+        const container = await mount(EINFACH_BOX);
+        const surface = (): HTMLElement => container.querySelector<HTMLElement>('button[aria-label="Bath"]')!;
+        await act(() => {
+            surface().click();
+            return Promise.resolve();
+        });
+        await settle();
+        expect(document.activeElement).not.toBe(surface());
+
+        await act(() => {
+            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            return Promise.resolve();
+        });
+        await act(() => vi.advanceTimersByTimeAsync(400));
+
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(surface());
+    });
+
+    it('opens the widget’s one dialog: shrunk to the tile, the tile shows it open', async () => {
+        const scene = collectionScene('heating-history', DATA, null);
+        const withValues = { ...scene, context: { ...scene.context, values: REPORTED } };
+        const handle = mountBody(HeatingHistoryCollection, withContentBox(withValues, EINFACH_BOX), {
+            socket,
+            lang: 'en',
+        });
+        await settle();
+        await act(() => {
+            handle.container.querySelector<HTMLElement>('button[aria-label="Bath"]')!.click();
+            return Promise.resolve();
+        });
+        await settle();
+
+        handle.rerender(withContentBox(withValues, TILE_BOX));
+        await settle();
+
+        expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+        expect(handle.container.querySelector('button[aria-haspopup="dialog"]')?.getAttribute('aria-expanded')).toBe(
+            'true',
+        );
+    });
+
     it('says „Verlauf nicht erreichbar“ in the curve’s place once a fetch times out', async () => {
         env.history = historyOver({}, [IST]);
         const container = await mount(EINFACH_BOX);
