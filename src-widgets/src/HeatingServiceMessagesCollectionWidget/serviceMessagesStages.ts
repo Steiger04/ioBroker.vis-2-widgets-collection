@@ -41,7 +41,7 @@ import {
     chooseArrangement,
     type Arrangement,
 } from '../lib/heating/stageChoice';
-import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** What the Start-Anordnung shows: the second line and the duty-cycle footer, without the Zusatz. */
@@ -341,10 +341,10 @@ export const SERVICE_MESSAGES_START: StartArrangement = startArrangementOf({
     least: arrangementLeastBox(startRows),
     stage: box => serviceMessagesStage(box, START_CONTENT),
     shows: box =>
-        serviceMessagesStage(box, START_CONTENT) === 'voll' &&
         arrangementHolds(startRows, box) &&
-        keepsLinesAt(
-            serviceMessagesPlan('voll', box, START_CONTENT).sizes.scale,
-            serviceMessagesPlan('voll', box, START_DRAWN).sizes.scale,
+        showsVoll(
+            box,
+            { stage: serviceMessagesStage, plan: (inBox, content) => serviceMessagesPlan('voll', inBox, content) },
+            { counted: START_CONTENT, drawn: START_DRAWN },
         ),
 });

@@ -41,7 +41,7 @@ import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -500,9 +500,9 @@ export const FLOOR_HEATING_START: StartArrangement = startArrangementOf({
     least: floorHeatingLeastBox('voll', START_CONTENT),
     stage: box => floorHeatingStage(box, START_CONTENT),
     shows: box =>
-        floorHeatingStage(box, START_CONTENT) === 'voll' &&
-        keepsLinesAt(
-            floorHeatingPlan('voll', box, START_CONTENT).sizes.scale,
-            floorHeatingPlan('voll', box, FLOOR_HEATING_START_SHAPE).sizes.scale,
+        showsVoll(
+            box,
+            { stage: floorHeatingStage, plan: (inBox, content) => floorHeatingPlan('voll', inBox, content) },
+            { counted: START_CONTENT, drawn: FLOOR_HEATING_START_SHAPE },
         ),
 });

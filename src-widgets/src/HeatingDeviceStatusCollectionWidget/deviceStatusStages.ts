@@ -47,7 +47,7 @@ import {
     type Arrangement,
 } from '../lib/heating/stageChoice';
 import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
-import { largestBox, keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -466,12 +466,12 @@ export const DEVICE_STATUS_START: StartArrangement = startArrangementOf({
     stage: box => deviceStatusStage(box, START_STANDARD),
     shows: box =>
         arrangementHolds(startWhole, box) &&
-        deviceStatusStage(box, START_CONTENT) === 'voll' &&
-        // As the widget draws each: its plan knows no Kartenkopf texts.
-        [START_STANDARD, START_CONTENT].every(content =>
-            keepsLinesAt(
-                deviceStatusPlan('voll', box, content).sizes.scale,
-                deviceStatusPlan('voll', box, { ...content, headLines: undefined }).sizes.scale,
+        [START_CONTENT, START_STANDARD].every(content =>
+            showsVoll(
+                box,
+                { stage: deviceStatusStage, plan: (inBox, input) => deviceStatusPlan('voll', inBox, input) },
+                // As the widget draws each: its plan knows no Kartenkopf texts.
+                { counted: content, drawn: { ...content, headLines: undefined } },
             ),
         ),
 });

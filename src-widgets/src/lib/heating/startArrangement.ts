@@ -11,7 +11,7 @@
  * shown (a Meldung, a running Urlaub, all Meldungen, the Zusatz's parts) and the longest default text
  * of all interface languages, so a placed widget keeps its Start-Anordnung whatever its device
  * reports. Its Kartenkopf stands unshortened (ADR-0123): the type name and summary of the standard
- * content in the longest language, at the Maßstab the widget draws ({@link keepsLinesAt}). One rule
+ * content in the longest language, at the Maßstab the widget draws ({@link showsVoll}). One rule
  * makes the rest for every type:
  * - **start size** — the least box plus the standard frame plus the largest Eckeneinzug, in whole
  *   spacing units (`startSizeAround`), wider by spacing units where the Start-Anordnung needs it
@@ -119,7 +119,49 @@ export function startArrangementOf(rule: StartArrangementRule): StartArrangement
  * @param drawn - The Maßstab the widget draws at.
  * @returns Whether they fit.
  */
-export const keepsLinesAt = (counted: number, drawn: number): boolean => counted >= drawn - SCALE_EPSILON;
+const keepsLinesAt = (counted: number, drawn: number): boolean => counted >= drawn - SCALE_EPSILON;
+
+/** A plan of Voll as far as the Start-Anordnung reads it: the Maßstab it draws at. */
+interface ScaledPlan {
+    readonly sizes: { readonly scale: number };
+}
+
+/** How a type tells Voll with a content in a box: its size rule and its plan of Voll. */
+export interface VollReading<Content, Plan extends ScaledPlan> {
+    /** The type's stage in a box with a content. */
+    readonly stage: (box: MeasuredBox, content: Content) => SizeStage;
+    /** The type's plan of Voll in a box with a content. */
+    readonly plan: (box: MeasuredBox, content: Content) => Plan;
+}
+
+/**
+ * Whether a box shows Voll with a content as the widget draws it, its Kartenkopf unshortened there:
+ * the rule gives Voll counting the Kartenkopf, the plan draws the arrangement the Start-Anordnung
+ * names both counting it and as the widget draws (its plan knows no Kartenkopf texts), and the lines
+ * fit at the Maßstab the widget draws ({@link keepsLinesAt}). The part of a type's `shows` that every
+ * type shares.
+ *
+ * @param box - The box the rule reads.
+ * @param reading - The type's size rule and plan of Voll.
+ * @param content - The content with its Kartenkopf counted, and as the widget draws it.
+ * @param content.counted - The content with the unshortened Kartenkopf lines.
+ * @param content.drawn - The same content without them.
+ * @param arranged - Whether a plan draws the Start-Anordnung's arrangement; absent: Voll has one.
+ * @returns Whether it shows.
+ */
+export function showsVoll<Content, Plan extends ScaledPlan>(
+    box: MeasuredBox,
+    reading: VollReading<Content, Plan>,
+    content: { readonly counted: Content; readonly drawn: Content },
+    arranged: (plan: Plan) => boolean = () => true,
+): boolean {
+    if (reading.stage(box, content.counted) !== 'voll') {
+        return false;
+    }
+    const counted = reading.plan(box, content.counted);
+    const drawn = reading.plan(box, content.drawn);
+    return arranged(counted) && arranged(drawn) && keepsLinesAt(counted.sizes.scale, drawn.sizes.scale);
+}
 
 /**
  * The least box that holds each of several boxes: the larger width and the larger height — for a

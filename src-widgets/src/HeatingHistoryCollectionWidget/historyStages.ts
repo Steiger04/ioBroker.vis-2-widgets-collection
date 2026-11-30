@@ -44,7 +44,7 @@ import {
 import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** What the Start-Anordnung shows: the legend's three entries Ist, Soll and Ventil. */
@@ -321,9 +321,9 @@ export const HISTORY_START: StartArrangement = startArrangementOf({
     least: historyLeastBox('voll', START_CONTENT),
     stage: box => historyStage(box, START_CONTENT),
     shows: box =>
-        historyStage(box, START_CONTENT) === 'voll' &&
-        keepsLinesAt(
-            historyPlan('voll', box, START_CONTENT).sizes.scale,
-            historyPlan('voll', box, HISTORY_START_SHAPE).sizes.scale,
+        showsVoll(
+            box,
+            { stage: historyStage, plan: (inBox, content) => historyPlan('voll', inBox, content) },
+            { counted: START_CONTENT, drawn: HISTORY_START_SHAPE },
         ),
 });

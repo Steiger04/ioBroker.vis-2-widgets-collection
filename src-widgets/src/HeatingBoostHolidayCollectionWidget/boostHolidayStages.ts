@@ -45,7 +45,7 @@ import {
 import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { largestBox, keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -612,17 +612,13 @@ export const BOOST_HOLIDAY_START: StartArrangement = startArrangementOf({
     least: largestBox(...START_CONTENTS.map(content => boostHolidayLeastBox('nebeneinander', content))),
     stage: box => boostHolidayStage(box, START_CONTENTS[0]),
     shows: box =>
-        START_CONTENTS.every(content => {
-            if (boostHolidayStage(box, content) !== 'voll') {
-                return false;
-            }
-            const counted = boostHolidayPlan('voll', box, content);
-            // As the widget draws it: its plan knows no Kartenkopf texts.
-            const drawn = boostHolidayPlan('voll', box, { shown: { ...content.shown, headLines: undefined } });
-            return (
-                counted.arrangement === 'nebeneinander' &&
-                drawn.arrangement === 'nebeneinander' &&
-                keepsLinesAt(counted.sizes.scale, drawn.sizes.scale)
-            );
-        }),
+        START_CONTENTS.every(content =>
+            showsVoll(
+                box,
+                { stage: boostHolidayStage, plan: (inBox, input) => boostHolidayPlan('voll', inBox, input) },
+                // As the widget draws it: its plan knows no Kartenkopf texts.
+                { counted: content, drawn: { shown: { ...content.shown, headLines: undefined } } },
+                plan => plan.arrangement === 'nebeneinander',
+            ),
+        ),
 });

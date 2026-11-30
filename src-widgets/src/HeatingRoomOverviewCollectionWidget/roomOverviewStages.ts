@@ -48,7 +48,7 @@ import {
     type Arrangement,
     type StageRanks,
 } from '../lib/heating/stageChoice';
-import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -571,12 +571,12 @@ const START_DRAWN: RoomOverviewShapeInput = { shown: { ...START_CONTENT.shown, h
  * @returns Whether it shows.
  */
 function showsStart(box: MeasuredBox): boolean {
-    if (roomOverviewStage(box, START_CONTENT) !== 'voll') {
-        return false;
-    }
-    const counted = roomOverviewPlan('voll', box, START_CONTENT);
-    const drawn = roomOverviewPlan('voll', box, START_DRAWN);
-    return counted.columns === 3 && drawn.columns === 3 && keepsLinesAt(counted.sizes.scale, drawn.sizes.scale);
+    return showsVoll(
+        box,
+        { stage: roomOverviewStage, plan: (inBox, content) => roomOverviewPlan('voll', inBox, content) },
+        { counted: START_CONTENT, drawn: START_DRAWN },
+        plan => plan.columns === 3,
+    );
 }
 
 /**
