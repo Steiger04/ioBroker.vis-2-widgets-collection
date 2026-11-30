@@ -610,7 +610,27 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
             ]);
         });
 
-        it('describes nothing else: reset, preset, mode, eleven colours, font, size, radius, spacing, eight Rahmenvorgaben', () => {
+        // ADR-0126 no. 4: the Flächenmaterial under the labels of the studio's switch and sliders.
+        it('describes the Flächenmaterial as a pick of opaque or glass, opacity in % and blur in px', () => {
+            expect(setting('surfaceMaterial')).toEqual({
+                name: 'surfaceMaterial',
+                type: 'select',
+                label: 'Surface material',
+                options: ['opaque', 'glass'],
+                default: undefined,
+            });
+            expect(
+                ['glassOpacity', 'glassBlur'].map(fieldName => {
+                    const field = setting(fieldName);
+                    return [field?.name, field?.type, field?.label];
+                }),
+            ).toEqual([
+                ['glassOpacity', 'number', 'Opacity (%)'],
+                ['glassBlur', 'number', 'Blur (px)'],
+            ]);
+        });
+
+        it('describes nothing else: reset, preset, mode, eleven colours, font, size, radius, spacing, Flächenmaterial, eight Rahmenvorgaben', () => {
             const names = settings().map(field => field.name);
 
             // The names are what an order's data is keyed by: the wiki and every stored example use them.
@@ -633,6 +653,9 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
                 'fontSize',
                 'cornerRadius',
                 'spacing',
+                'surfaceMaterial',
+                'glassOpacity',
+                'glassBlur',
                 'noHeader',
                 'noHeaderIcon',
                 'noFooter',
@@ -642,7 +665,7 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
                 'basePadding',
                 'baseElevation',
             ]);
-            expect(names).toHaveLength(3 + STUDIO_COLOR_FIELDS.length + 4 + 8);
+            expect(names).toHaveLength(3 + STUDIO_COLOR_FIELDS.length + 4 + 3 + 8);
         });
     });
 
