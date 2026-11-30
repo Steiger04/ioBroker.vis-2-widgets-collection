@@ -20,7 +20,7 @@
  *
  * Pure; no component, no text — the hook translates the key of a known name.
  */
-import { ancestorsOf, textOf } from './objectName';
+import { deviceAbove } from './objectName';
 
 import type { MessageCause } from './deviceMessages';
 
@@ -126,11 +126,9 @@ export function serviceMessageDevice(
     objects: Readonly<Record<string, ioBroker.Object | null | undefined>>,
 ): ServiceMessageDevice {
     const lastPart = (deviceId: string): string => deviceId.slice(deviceId.lastIndexOf('.') + 1);
-    for (const ancestor of ancestorsOf(id)) {
-        const object = objects[ancestor];
-        if (object?.type === 'device') {
-            return { id: ancestor, name: textOf(object.common.name) || lastPart(ancestor) };
-        }
+    const device = deviceAbove(id, ancestor => objects[ancestor]);
+    if (device) {
+        return { id: device.id, name: device.name || lastPart(device.id) };
     }
     const deviceId = deviceIdWithoutObjects(id);
     return { id: deviceId, name: lastPart(deviceId) };

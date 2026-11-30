@@ -7,14 +7,14 @@
  * @remarks
  * The device is the nearest object above the data point of type `device` — not its channel, whose
  * name a Homematic adapter writes as „Thermostat Bad:0“ — named from its `common.name` in the host
- * language (`textOf`). The objects are read one by one, nearest first, up to the device; reading
+ * language (`deviceAbove`). The objects are read one by one, nearest first, up to the device; reading
  * writes nothing and enumerates nothing (guard rail „Neutraler Kern“). Without a device above, or
  * while the objects are read, there is no name. One data point ({@link useDeviceName}) or the main
  * data points of a list ({@link useDeviceNames}).
  */
 import { useEffect, useState } from 'react';
 
-import { ancestorsOf, textOf } from './objectName';
+import { ancestorsOf, deviceAbove } from './objectName';
 
 import type { Connection } from '@iobroker/gui-components';
 
@@ -26,15 +26,16 @@ import type { Connection } from '@iobroker/gui-components';
  * @returns The device's name, nearest device first; `undefined` without one.
  */
 export async function deviceNameAsync(socket: Pick<Connection, 'getObject'>, id: string): Promise<string | undefined> {
+    const read: Record<string, ioBroker.Object | null | undefined> = {};
     for (const ancestor of ancestorsOf(id)) {
-        let object: ioBroker.Object | null | undefined;
         try {
-            object = await socket.getObject(ancestor);
+            read[ancestor] = await socket.getObject(ancestor);
         } catch {
             return undefined;
         }
-        if (object?.type === 'device') {
-            return textOf(object.common.name) || undefined;
+        const device = deviceAbove(id, one => read[one]);
+        if (device) {
+            return device.name || undefined;
         }
     }
     return undefined;

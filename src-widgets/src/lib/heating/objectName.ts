@@ -45,3 +45,30 @@ export function ancestorsOf(id: string): string[] {
     }
     return ancestors;
 }
+
+/** A device above an object: its id and its name as text (`''` without one). */
+export interface DeviceAbove {
+    readonly id: string;
+    readonly name: string;
+}
+
+/**
+ * The device an object id belongs to: the nearest object above it of type `device` — not its
+ * channel, whose name a Homematic adapter writes as „Thermostat Bad:0“ —, named by {@link textOf}.
+ *
+ * @param id - The object id.
+ * @param objectAt - The object at an id above, where known; a missing one is no device.
+ * @returns The device, or `undefined` without one among the known objects.
+ */
+export function deviceAbove(
+    id: string,
+    objectAt: (ancestor: string) => ioBroker.Object | null | undefined,
+): DeviceAbove | undefined {
+    for (const ancestor of ancestorsOf(id)) {
+        const object = objectAt(ancestor);
+        if (object?.type === 'device') {
+            return { id: ancestor, name: textOf(object.common.name) };
+        }
+    }
+    return undefined;
+}
