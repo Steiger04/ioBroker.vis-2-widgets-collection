@@ -19,6 +19,7 @@ import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import { resolveWriteTarget } from '../lib/writeTarget';
 import { PAINTED_ROUNDED_SURFACE, cornerGeometryOf, cornerInset, insetPadding } from '../lib/theme/cornerInset';
+import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
 import { buildMenuChrome, buildMenuItemChrome, buildSelectChrome } from './chrome';
 
 import type { SelectChangeEvent } from '@mui/material/Select';
@@ -32,7 +33,7 @@ interface BoundedSelectProps {
     onChange: (event: SelectChangeEvent<string | number>) => void;
     disabled: boolean;
     /** The popup's chrome inputs ({@link buildMenuChrome}); the width comes from the Content-Box. */
-    menuChrome: Omit<MenuChromeInput, 'width' | 'cornerPadding'>;
+    menuChrome: Omit<MenuChromeInput, 'width' | 'cornerPadding' | 'glass'>;
     /** The field's chrome inputs ({@link buildSelectChrome}); the width comes from the Content-Box. */
     fieldChrome: Omit<SelectChromeInput, 'width'>;
     /** The menu entries. */
@@ -53,7 +54,10 @@ function BoundedSelect({
 }: BoundedSelectProps): React.ReactElement {
     const { width } = useContentBox();
     // The popup's full Eckeneinzug: its list keeps no spacing of its own (ADR-0125 no. 6).
-    const cornerPadding = insetPadding(cornerInset(cornerGeometryOf(useTheme()), PAINTED_ROUNDED_SURFACE).total);
+    const theme = useTheme();
+    const cornerPadding = insetPadding(cornerInset(cornerGeometryOf(theme), PAINTED_ROUNDED_SURFACE).total);
+    // The collection theme's popups are glass (ADR-0126 no. 4).
+    const glass = !!surfaceMaterialOf(theme);
 
     return (
         <Select
@@ -62,7 +66,7 @@ function BoundedSelect({
             value={value}
             onChange={onChange}
             disabled={disabled}
-            MenuProps={buildMenuChrome({ ...menuChrome, width, cornerPadding })}
+            MenuProps={buildMenuChrome({ ...menuChrome, width, cornerPadding, glass })}
             sx={buildSelectChrome({ ...fieldChrome, width })}
         >
             {children}
@@ -131,6 +135,7 @@ function SelectCollection(): React.ReactElement {
                     menuChrome={{
                         noCard: widget.data.noCard,
                         frameBackground: data.frameBackground,
+                        frameBackgroundInherited: data.frameBackgroundInherited,
                         borderStyles,
                     }}
                     fieldChrome={{

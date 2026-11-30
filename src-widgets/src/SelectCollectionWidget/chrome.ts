@@ -29,6 +29,7 @@ import { gradientColor } from '../lib/helper/gradientColor';
 import { resolveEffectiveColor, type StyleColor } from '../lib/helper/resolveEffectiveColor';
 import { cleanSx } from '../lib/helper/sxUtils';
 import { arrowColorContract } from '../lib/selectColorContract';
+import { opaqueOverGlass } from '../lib/theme/surfaceMaterial';
 
 /**
  * A plain sx object. Loosely typed on purpose: frozen legacy values include
@@ -105,6 +106,14 @@ export interface MenuChromeInput {
      * transparent noCard surface only shows for an empty resolved value.
      */
     frameBackground: string | null | undefined;
+    /** Whether the frame background is the inherited Widget-Fläche (useData `data.frameBackgroundInherited`). */
+    frameBackgroundInherited?: boolean;
+    /**
+     * Whether the collection theme makes the widgets' popups glass (Flächenmaterial Glas, ADR-0126
+     * no. 4): an inherited frame background then leaves the surface to that glass; an own colour paints
+     * opaque, without the blur and rim of the glass.
+     */
+    glass?: boolean;
     /** The widget's vis-2 border styles (useStyles `borderStyles`) — the popup takes the widget's frame. */
     borderStyles: WidgetStyleState | undefined;
     /**
@@ -135,13 +144,16 @@ export interface MenuChrome {
  * transparent only for an empty resolved value, a defensive branch; the
  * widget's border styles frame it; a long list scrolls inside), the
  * transparent backdrop, and the popup root bounded by the measured content
- * width, offset below the field, list unpadded.
+ * width, offset below the field, list unpadded. Under glass an inherited frame background leaves the
+ * surface to the glass of the theme, an own one paints opaque over it.
  *
  * @param input - Measured width, the widget's noCard, frame background and border styles.
  * @returns The popup's chrome; pass it as `<Select MenuProps={…}>`.
  */
 export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
-    const { width, noCard, frameBackground, borderStyles, cornerPadding } = input;
+    const { width, noCard, frameBackground, borderStyles, cornerPadding, glass, frameBackgroundInherited } = input;
+    const glassPaints = glass && frameBackgroundInherited;
+    const ownOverGlass = glass && !frameBackgroundInherited && frameBackground;
 
     return {
         slotProps: {
@@ -152,12 +164,13 @@ export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
                         maxHeight: '100vh',
                         overflowY: 'auto',
                     },
+                    ...(ownOverGlass && opaqueOverGlass(ownOverGlass)),
                     ...(noCard && {
                         '--Paper-overlay': 'none !important',
                         '--Paper-shadow': 'none !important',
                         boxShadow: 'none !important',
                     }),
-                    background: frameBackground || (noCard ? 'transparent' : undefined),
+                    background: glassPaints ? undefined : frameBackground || (noCard ? 'transparent' : undefined),
                     ...cleanSx(borderStyles),
                     // The same selector as the theme's menu padding, so this one wins.
                     ...(cornerPadding && { [`&.${paperClasses.rounded}`]: { padding: cornerPadding } }),

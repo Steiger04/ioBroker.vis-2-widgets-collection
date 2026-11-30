@@ -52,6 +52,7 @@ import {
 import type { PreviewScene } from '../preview/types';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
+import { ruleValue, shadowsOf } from '../lib/testing/cssRules';
 
 installInertResizeObserver();
 
@@ -1063,5 +1064,123 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
 
         expectPlace(placeOf(frame, 'header'), 4, 0, 0);
         expectPlace(placeOf(frame, 'footer'), 4, 0, 0);
+    });
+});
+
+describe('CollectionBase Flächenmaterial Glas on the Rahmenfläche (ADR-0126 no. 4)', () => {
+    /** Klarglas as approved on the board: white at 66 %, blur 20 px. */
+    const GLASS: UserTheme = {
+        palette: {
+            mode: 'light',
+            background: { paper: '#ffffff' },
+            text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+        },
+        surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+    };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the frame under the theme (the Theme Studio's draft on the canvas), in its card or not. */
+    const mountUnder = async (
+        theme: UserTheme,
+        data: Record<string, unknown>,
+        hostAllowsCard = true,
+    ): Promise<MountedCollectionBody> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            return createElement(CollectionBase, { data: styleData });
+        };
+        const scene = frameScene(data);
+        return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
+    };
+
+    /** A surface of the mounted frame. */
+    const surfaceOf = ({ container }: MountedCollectionBody, surface: 'BASE-PAPER-0' | 'BASE-PAPER-1'): HTMLElement =>
+        container.querySelector<HTMLElement>(`.${surface}`)!;
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the tint of the Widget-Fläche at the glass opacity on an inheriting card, blurring what lies behind', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-0');
+
+        expect(ruleValue(frame, 'background')).toBe('rgba(255, 255, 255, 0.66)');
+        expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+    });
+
+    it('draws the light rim and the shadow of the card as glass', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-0');
+
+        expect(shadowsOf(frame)).toEqual([
+            'inset 0 0 0 1px rgba(255, 255, 255, 0.55)',
+            'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+            'inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+            '0 10px 30px rgba(0, 0, 0, 0.16)',
+        ]);
+    });
+
+    it('paints the tint opaque without backdrop blur and with reduced transparency', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-0');
+
+        expect(ruleValue(frame, 'background', 'not ((backdrop-filter')).toBe('#ffffff');
+        expect(ruleValue(frame, 'background', 'prefers-reduced-transparency')).toBe('#ffffff');
+        expect(ruleValue(frame, 'backdrop-filter', 'prefers-reduced-transparency')).toBe('none');
+    });
+
+    it('keeps the Umrandung of an outlined frame instead of its own ring, and casts no shadow then', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, { outlinedFrame: true }), 'BASE-PAPER-0');
+
+        expect(frame.classList.contains('MuiPaper-outlined')).toBe(true);
+        expect(shadowsOf(frame)).toEqual([
+            'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+            'inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+        ]);
+    });
+
+    it('keeps the rounding of the Theme-Ecken', async () => {
+        const frame = surfaceOf(
+            await mountUnder({ ...GLASS, corners: { topLeft: 24, topRight: 24, bottomRight: 24, bottomLeft: 24 } }, {}),
+            'BASE-PAPER-0',
+        );
+
+        expect(frame.classList.contains('MuiPaper-rounded')).toBe(true);
+        expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+    });
+
+    it('leaves the Inhaltsfläche opaque', async () => {
+        const content = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-1');
+
+        expect(ruleValue(content, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('lets an own frame colour win over the glass', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, { frameBackground: '#aa0000' }), 'BASE-PAPER-0');
+
+        expect(getComputedStyle(frame).backgroundColor).toBe('#aa0000');
+        expect(ruleValue(frame, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('paints nothing without the card (noCard / embedded)', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, { noCard: true }, false), 'BASE-PAPER-0');
+
+        expect(getComputedStyle(frame).background || getComputedStyle(frame).backgroundColor).toBe('transparent');
+        expect(ruleValue(frame, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('stays opaque without Glas', async () => {
+        const frame = surfaceOf(await mountUnder({ palette: GLASS.palette }, {}), 'BASE-PAPER-0');
+
+        expect(ruleValue(frame, 'backdrop-filter')).toBeUndefined();
     });
 });

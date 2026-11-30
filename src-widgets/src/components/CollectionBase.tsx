@@ -23,6 +23,10 @@
  * Rahmen-Geometrie's ({@link module:components/frameGeometry}, fed by
  * {@link module:components/useFrameGeometry}), and both surfaces draw paint and squareness from
  * its one output. Without Theme-Ecken nothing changes.
+ *
+ * Under the Flächenmaterial Glas (ADR-0126 no. 4) the Rahmenfläche of an inheriting card paints the
+ * glass ({@link module:lib/theme/surfaceMaterial}); an own frame colour and a frame without the card
+ * paint none, the Inhaltsfläche stays opaque.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -43,6 +47,7 @@ import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
 import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
 import { surfaceGradientOf } from '../lib/theme/surfaceGradient';
+import { glassSurfaceStyle, surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
 import { isPlainObject } from '../lib/theme/themeUtils';
 import type { SurfacePaint } from './frameGeometry';
 import useFrameGeometry from './useFrameGeometry';
@@ -172,11 +177,22 @@ function CollectionBase({
 
     // The Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5): the terminal of an inheriting card
     // surface paints it — the frame value the widget's readers get stays the Vollfarbe of the palette.
-    const paperGradient = surfaceGradientOf(useTheme(), 'paper');
+    const theme = useTheme();
+    const paperGradient = surfaceGradientOf(theme, 'paper');
+    // The Flächenmaterial Glas (ADR-0126 no. 4): an inheriting card's Rahmenfläche paints the glass —
+    // the tint of the Widget-Fläche (the Vollfarbe, also under a Theme-Verlauf), blur, rim and, unless
+    // outlined, the shadow of the card; an own frame colour and a frame without the card paint none.
+    const outlinedFrame = !!widget.data.outlinedFrame;
+    const glass = data.frameBackgroundInherited && wrappedContent ? surfaceMaterialOf(theme) : undefined;
+    const frameGlass = useMemo(
+        () => glass && glassSurfaceStyle(theme, glass, { outlined: outlinedFrame, shadow: !outlinedFrame }),
+        [glass, theme, outlinedFrame],
+    );
+    const glassTint = typeof frameGlass?.background === 'string' ? frameGlass.background : undefined;
     // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
     const frameBackground = data.frameBackgroundInherited
         ? wrappedContent
-            ? (paperGradient ?? data.frameBackground)
+            ? (glassTint ?? paperGradient ?? data.frameBackground)
             : ''
         : data.frameBackground;
     // In the card an unset content background is the paper: MUI's Paper colour, or the Theme-Verlauf.
@@ -275,8 +291,11 @@ function CollectionBase({
                   : frameBackground,
 
             borderColor: !wrappedContent ? frameBackground || borderStyles?.['border-color'] : '',
+
+            // Blur, rim, shadow and the opaque fallbacks of the glass (its tint is the paint above).
+            ...(frameGlass && { ...frameGlass, background: frameSurface.paint.background }),
         });
-    }, [backgroundStyles, borderStyles, frameBackground, frameSurface.paint.background, wrappedContent]);
+    }, [backgroundStyles, borderStyles, frameBackground, frameSurface.paint.background, wrappedContent, frameGlass]);
 
     // Build memoized sx object for inner Paper
     const paper1Sx = useMemo((): SxProps<Theme> | undefined => {

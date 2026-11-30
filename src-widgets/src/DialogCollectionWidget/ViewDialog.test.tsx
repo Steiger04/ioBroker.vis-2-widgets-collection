@@ -23,6 +23,7 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import dialogFields from '../lib/dialogFields';
+import { ruleValue } from '../lib/testing/cssRules';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
@@ -215,6 +216,34 @@ describe('ViewDialog Theme-Verlauf of the Grundfläche (ADR-0126 no. 5)', () => 
         await mountUnder({ palette: { background: { default: '#123456' } } });
 
         expect(linePaints()).toEqual(['#123456', '#123456']);
+    });
+});
+
+describe('ViewDialog Flächenmaterial Glas (ADR-0126 no. 4)', () => {
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('makes the dialog hull glass: the tint of the Widget-Fläche, blurring what lies behind', async () => {
+        setDraftTheme({
+            palette: { mode: 'light', background: { paper: '#ffffff' } },
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+
+        expect(ruleValue(dialogFrame()!, 'background')).toBe('rgba(255, 255, 255, 0.66)');
+        expect(ruleValue(dialogFrame()!, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
     });
 });
 

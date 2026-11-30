@@ -180,6 +180,25 @@ export function glassSurfaceStyle(theme: Theme, glass: Glass, edge: GlassEdge): 
 }
 
 /**
+ * The style of a surface that paints its own colour where the theme makes the surface glass: opaque,
+ * without the blur and rim of the glass, MUI's shadow back — also under the glass's opaque fallbacks,
+ * which would paint the Widget-Fläche (an own colour wins over the glass).
+ *
+ * @param background - The own colour (or gradient).
+ * @returns The style, to lie over the glass of the theme.
+ */
+export function opaqueOverGlass(background: string): Record<string, unknown> {
+    return {
+        background,
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
+        boxShadow: 'var(--Paper-shadow)',
+        [GLASS_UNSUPPORTED]: { background },
+        [REDUCED_TRANSPARENCY]: { background },
+    };
+}
+
+/**
  * Gives the Popover paper of the merged theme options glass while they carry a usable Glas — every
  * Menu and the Select list render one, so the widgets' menus and popovers become glass. The style
  * reads the created theme (its Widget-Fläche and mode); a paper style already there (the
