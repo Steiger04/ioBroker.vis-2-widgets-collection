@@ -138,6 +138,23 @@ describe('slots: each tone reads only its own palette slot', () => {
     });
 });
 
+describe('a palette colour outside sRGB: unreadable, as in the Kontrastprüfung', () => {
+    it.each([
+        ['dark', 'rgba(255, 255, 255, 0.7)'],
+        ['light', 'rgba(0, 0, 0, 0.6)'],
+    ] as const)(
+        'MUI %s: a color(display-p3 …) info makes kühl read as MUI’s secondary text colour of the mode (%s), not as its sRGB channels',
+        (mode, muiSecondaryText) => {
+            const host = createTheme({ palette: { mode } });
+            const kuehl = (info: string): unknown =>
+                toneColors(resolve(host, { palette: { info: { main: info } } }), 'kühl');
+
+            expect(kuehl('color(display-p3 0 0.6 1)')).toEqual(kuehl(muiSecondaryText));
+            expect(kuehl('color(display-p3 0 0.6 1)')).not.toEqual(kuehl('rgb(0, 153, 255)'));
+        },
+    );
+});
+
 /** The strongest elevation overlay the frame allows (baseElevation 24, MUI getOverlayAlpha). */
 const MAX_OVERLAY = 0.16;
 
