@@ -8,7 +8,8 @@
  * A Servicemeldung is a state the central unit keeps about a device — on Homematic an `…_ALARM`
  * state of hm-rega with the values 0 none, 1 open, 2 acknowledged; its `lc` is when it occurred.
  * This is technical knowledge of the Zusatz, not of the neutral core: only the Zusatz's hook
- * (`useCentralServiceMessages`) uses these rules, and only behind its switch.
+ * (`useCentralServiceMessages`) and the Gerätebefund that calls it (`deviceFinding`) use these rules,
+ * and only behind its switch.
  *
  * - **Suchbereich:** empty means every `hm-rpc` instance, otherwise the beginning of an object id.
  * - **Filter:** a state object whose name ends in `_ALARM` and whose value list holds exactly the

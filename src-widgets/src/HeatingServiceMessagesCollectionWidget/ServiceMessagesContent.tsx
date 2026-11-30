@@ -6,8 +6,9 @@
  * @module HeatingServiceMessagesCollectionWidget/ServiceMessagesContent
  * @remarks
  * - **Devices:** entries n = 1 … `eintragAnzahl` of the list declaration, each read by the
- *   Gerätelesung; a device is named by its Bezeichnung, else by its device object (the device of
- *   its `erreichbarkeit{n}`, `lib/heating/useDeviceName`), else „Gerät n“.
+ *   Gerätelesung; what the list says of each — its rows, its name — is its Gerätebefund
+ *   (`lib/heating/deviceFinding`, `useListedFindings`): named by its Bezeichnung, else by its device
+ *   object (the device of its `erreichbarkeit{n}`), else „Gerät n“.
  * - **Kartenkopf** (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
  * - **List:** one row per (device, cause), Störungen first, then the newest (`serviceMessageRows`),
@@ -15,9 +16,9 @@
  * - **Footer:** the central unit's duty cycle while `dutyCycleZentrale` is bound; „Alle quittieren“
  *   while a Servicemeldung is open.
  * - **Homematic-Zusatz** (`servicemeldungenZentrale`, ADR-0118 Nachtrag 2026-11-29): only while
- *   switched on, the Servicemeldungen of the Suchbereich (`lib/heating/useCentralServiceMessages`;
- *   empty = every hm-rpc instance) join the rows — merged with a listed device's Meldungen, the rest
- *   at their foreign devices; „Quittieren“ per row. An enumeration that fails or does not answer in
+ *   switched on, the Gerätebefunde take in the Servicemeldungen of the Suchbereich (empty = every
+ *   hm-rpc instance) — merged with a listed device's Meldungen, the rest at their foreign devices;
+ *   „Quittieren“ per row. An enumeration that fails or does not answer in
  *   time says so in a line above the list instead of „Keine Meldungen“.
  *
  * - **Entry dialog** (`lib/heating/EntryDialog`, ADR-0121, ADR-0122 Nr. 10): a tap on the row of a
@@ -43,27 +44,25 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntryDialog from '../lib/heating/EntryDialog';
-import { CENTRAL_SWITCH, SEARCH_RANGE } from '../lib/heating/centralServiceMessagesFields';
-import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
-import { useDeviceNames } from '../lib/heating/useDeviceName';
-import { boundMeaningIds } from '../lib/heating/mergedMessages';
+import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
+import { useListedFindings } from '../lib/heating/deviceFinding';
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
+import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useNeutralColors } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { DEVICE_NAME, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
-import { boundIdOf, readMeaning } from '../lib/heating/zoneReading';
+import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
 import AcknowledgeButton from '../lib/heating/AcknowledgeButton';
 import { deviceStatusDialog } from '../HeatingDeviceStatusCollectionWidget/DeviceStatusContent';
 import ServiceMessageRow from './ServiceMessageRow';
 import {
     acknowledgeable,
-    deviceMessageRows,
     dutyCycleFooter,
+    findingRows,
     serviceMessagesSummary,
     sortedRows,
 } from './serviceMessageRows';
@@ -113,28 +112,13 @@ export default function ServiceMessagesContent(): ReactElement {
     const quiet = useNeutralColors();
     const theme = useTheme();
 
-    const { subset } = SERVICE_MESSAGES_ENTRIES;
     const listed = readListEntries(SERVICE_MESSAGES_ENTRIES, data, values);
-    const mainIds = listed.map(({ entry }) => boundIdOf(data, meaningKeys(subset.main, entry).field));
-    const objectNames = useDeviceNames(socket, mainIds);
-    const central = useCentralServiceMessages(socket, {
-        enabled: data[CENTRAL_SWITCH] === true,
-        suchbereich: textOf(data[SEARCH_RANGE]),
-    });
-    const devices = listed.map(({ entry, reading }, index) => {
-        const objectName = mainIds[index] && objectNames.get(mainIds[index]);
-        return {
-            entry,
-            reading,
-            bound: boundMeaningIds(data, entry),
-            name: textOf(data[headerKeys(entry).name]) ?? objectName ?? translate(DEVICE_NAME, String(entry)),
-        };
-    });
-    const rows = sortedRows(deviceMessageRows(devices, central.messages));
+    const findings = useListedFindings(socket, data, listed, entry => translate(DEVICE_NAME, String(entry)));
+    const rows = sortedRows(findingRows(findings));
     const anyOpen = rows.some(acknowledgeable);
     const acknowledgeHandler = (message: (typeof rows)[number]['serviceMessage']): (() => void) | undefined =>
-        message?.status === 'offen' ? () => void central.acknowledge(message.id) : undefined;
-    const summary = serviceMessagesSummary(rows, devices.length);
+        message?.status === 'offen' ? () => void findings.acknowledge(message.id) : undefined;
+    const summary = serviceMessagesSummary(rows, findings.devices.length);
     const footer = dutyCycleFooter(readMeaning(data, values, 'dutyCycleZentrale'), lang);
 
     const header = headerKeys();
@@ -193,7 +177,7 @@ export default function ServiceMessagesContent(): ReactElement {
     };
 
     const unreachableLine = (list: ServiceMessagesPartSizes): ReactElement | null =>
-        central.unreachable ? (
+        findings.unreachable ? (
             <Box
                 data-heating-central-unreachable=""
                 sx={{ flex: 'none', py: 1, fontSize: list.detail, color: quiet.label }}
@@ -203,7 +187,7 @@ export default function ServiceMessagesContent(): ReactElement {
         ) : null;
 
     const emptyLine = (list: ServiceMessagesPartSizes): ReactElement | null =>
-        central.unreachable ? null : (
+        findings.unreachable ? null : (
             <Box
                 data-heating-messages-empty=""
                 sx={{ m: 'auto', fontSize: list.empty, color: quiet.label }}
@@ -263,7 +247,7 @@ export default function ServiceMessagesContent(): ReactElement {
                         <AcknowledgeButton
                             kind="all"
                             label={translate('heating_alle_quittieren')}
-                            onClick={() => void central.acknowledgeAll()}
+                            onClick={() => void findings.acknowledgeAll()}
                             sizes={sizes.list}
                         />
                     ) : null}

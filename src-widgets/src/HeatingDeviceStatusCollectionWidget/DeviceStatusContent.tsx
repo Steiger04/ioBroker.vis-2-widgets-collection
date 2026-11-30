@@ -12,11 +12,12 @@
  * the Gerätelesung; the widget values (`ansicht`, `inhaltsabstand`) stay unnumbered, the opening
  * widget's.
  *
- * Everything reads through the Gerätelesung (`lib/heating/zoneReading` `readZone`) and the Meldungs-Regel
- * (`lib/heating/deviceMessages`) — nothing is written by reading or rendering.
- * - **Kartenkopf** (`lib/heating/Kartenkopf`): the Bezeichnung, else the name of the device above the
- *   main Bedeutung's data point (`useDeviceName`), else the translated type name; the chip of the
- *   worst Meldung in its tone, none without a Meldung. Voll adds the symbol and the Unterzeile.
+ * Everything reads through the Gerätelesung (`lib/heating/zoneReading` `readZone`) and the device's
+ * Gerätebefund (`lib/heating/deviceFinding` `useDeviceFinding`: its rows, the worst and its name) —
+ * nothing is written by reading or rendering.
+ * - **Kartenkopf** (`lib/heating/Kartenkopf`): the Gerätebefund's name — the Bezeichnung, else the
+ *   name of the device above the main Bedeutung's data point, else the translated type name; the chip
+ *   of the worst Meldung in its tone, none without a Meldung. Voll adds the symbol and the Unterzeile.
  * - **Voll:** the Meldungsbox and the condition groups (`DeviceStatusParts`, `deviceStatusGroups`),
  *   the groups scrolling where they do not fit.
  * - **Einfach:** one line (`lib/heating/HintLine`: the first Meldung toned, else the quiet „Alles in
@@ -35,23 +36,18 @@ import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { belongsToDevice, deviceSearchRange } from '../lib/heating/centralServiceMessages';
-import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import { messagesOf, worstMessage } from '../lib/heating/deviceMessages';
+import { useDeviceFinding } from '../lib/heating/deviceFinding';
 import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
-import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
-import { boundMeaningIds, mergeMessages } from '../lib/heating/mergedMessages';
+import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useReducedMotion } from '../lib/heating/motion';
 import { formatSince } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
-import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
-import { useDeviceName } from '../lib/heating/useDeviceName';
-import { boundIdOf, readZone } from '../lib/heating/zoneReading';
+import { readZone } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneHint } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import { ConditionGroup, DeviceValues, MessageBox } from './DeviceStatusParts';
@@ -121,18 +117,11 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
 
     // The device's data, read once for the entry number (ADR-0121).
     const device = readZone(data, values, entry);
-    const mainId = boundIdOf(data, meaningKeys('erreichbarkeit', entry).field);
-    // The Homematic-Zusatz looks at this device only, and only behind its switch.
-    const range = deviceSearchRange(mainId);
-    const central = useCentralServiceMessages(socket, {
-        enabled: data[CENTRAL_SWITCH] === true && range !== undefined,
-        suchbereich: range,
-    });
-    // Matched over every id bound to the device, not only the main one (ADR-0119 Nachtrag 2026-11-30).
-    const bound = boundMeaningIds(data, entry);
-    const own = central.messages.filter(message => belongsToDevice(message, Object.values(bound)));
-    // One row per cause: a Meldung and the Servicemeldung of its cause merged, then those of their own.
-    const messages = mergeMessages(messagesOf(device), own, bound);
+    const typeName = translate(DEVICE_STATUS_TYPE_NAME);
+    // Its Gerätebefund: one row per cause, the worst and its name; the Homematic-Zusatz looks at this
+    // device only, and only behind its switch.
+    const central = useDeviceFinding(socket, data, device, entry, typeName);
+    const { rows: messages, worst, name, ownName } = central.finding;
     const groups = deviceStatusGroups(device, lang);
     const readings = deviceStatusValues(device, lang);
     const unreachable = device.meaning('erreichbarkeit').neutral === 'unerreichbar';
@@ -140,15 +129,9 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
     const now = useClock(false);
     const reducedMotion = useReducedMotion();
 
-    const header = headerKeys(entry);
-    const ownName = data[header.name];
-    const deviceName = useDeviceName(socket, mainId);
-    const name = typeof ownName === 'string' && ownName ? ownName : deviceName;
-    const subLine = data[header.subLine];
+    const subLine = data[headerKeys(entry).subLine];
     const secondLine = typeof subLine === 'string' && subLine ? subLine : undefined;
-    const typeName = translate(DEVICE_STATUS_TYPE_NAME);
     // Acknowledged rows still count: their cause holds.
-    const worst = worstMessage(messages);
     const chips: KartenkopfChip[] = worst ? [{ text: worst.shortText, tone: worst.level }] : [];
     const line: ZoneHint = worst
         ? { text: worst.text, message: worst.level }
@@ -183,7 +166,7 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
         >
             <Kartenkopf
                 form="zeile"
-                name={name ?? typeName}
+                name={name}
                 secondLine={voll ? secondLine : undefined}
                 chips={chips}
                 sizes={sizes.head}
@@ -285,7 +268,7 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
                 // Without a „seit“ the tile has no footer line: „OK“ stands alone.
                 return shape.tile?.line.text ? tile : { ...tile, line: undefined };
             }}
-            name={name}
+            name={ownName}
             typeName={typeName}
             status={{ tone: 'neutral', ...(worst ? { message: worst.level, label: worst.shortText } : {}) }}
             fullSize={deviceStatusDialog.size}
