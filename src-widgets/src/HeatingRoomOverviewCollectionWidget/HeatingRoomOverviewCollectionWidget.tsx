@@ -9,10 +9,9 @@ import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
-import { withValveStatePickFields } from '../lib/heating/valveListShape';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 import {
-    ROOM_OVERVIEW_ENTRIES,
+    ROOM_OVERVIEW_TYPE,
     roomOverviewBindingFields,
     roomOverviewValueFields,
 } from '../lib/heating/roomOverviewFields';
@@ -40,10 +39,10 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  */
 class HeatingRoomOverviewCollectionWidget extends Generic<WidgetRegistry['tplHeatingRoomOverviewCollectionWidget']> {
     /**
-     * The Lese-Naht of the entries: every Bedeutung of the subset for n = 1 … `eintragAnzahl`, from
-     * the list declaration the fields are built from; and the valves' Ventilzustand.
+     * The Lese-Naht built from the data, as the type declaration says ({@link ROOM_OVERVIEW_TYPE}): every Bedeutung of
+     * the subset for n = 1 … `eintragAnzahl` and the valves' Ventilzustand.
      */
-    static dataPickFieldsOf = withValveStatePickFields(numberedMeaningPickFields(ROOM_OVERVIEW_ENTRIES));
+    static dataPickFieldsOf = typePickFieldsOf(ROOM_OVERVIEW_TYPE);
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

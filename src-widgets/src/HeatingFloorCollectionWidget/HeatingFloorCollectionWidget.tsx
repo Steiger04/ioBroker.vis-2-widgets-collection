@@ -9,14 +9,13 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import {
-    FLOOR_HEATING_ENTRIES,
+    FLOOR_HEATING_TYPE,
     floorHeatingBindingFields,
     floorHeatingValueFields,
 } from '../lib/heating/floorHeatingFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
-import { withValveStatePickFields } from '../lib/heating/valveListShape';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingFloorCollection from './HeatingFloorCollection';
 import { FLOOR_HEATING_START_SIZE } from './floorHeatingStages';
@@ -41,10 +40,10 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  */
 class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFloorCollectionWidget']> {
     /**
-     * The Lese-Naht of the zones: every Bedeutung of the subset for n = 1 … `eintragAnzahl`, from the
-     * list declaration the fields are built from; and the circuits' Ventilzustand.
+     * The Lese-Naht built from the data, as the type declaration says ({@link FLOOR_HEATING_TYPE}): every Bedeutung of
+     * the subset for n = 1 … `eintragAnzahl` and the circuits' Ventilzustand.
      */
-    static dataPickFieldsOf = withValveStatePickFields(numberedMeaningPickFields(FLOOR_HEATING_ENTRIES));
+    static dataPickFieldsOf = typePickFieldsOf(FLOOR_HEATING_TYPE);
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

@@ -22,6 +22,9 @@ import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+import { numberedListCountOf } from './numberedList';
+import { houseTypeDeclarationOf } from './typeDeclaration';
+import { VALVE_NUMBERED_LIST } from './valveListShape';
 import { heatingValveBaseFields, valveCounterField } from './valveListFields';
 import CircuitList from './CircuitList';
 
@@ -36,6 +39,16 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 export const FLOOR_HEATING_ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT);
 
 /**
+ * The Fußbodenheizung, declared once (ADR-0121 Nachtrag 2026-11-30): its list of Heizzonen, circuits
+ * with their Ventilzustand, „Heizkreise hinzufügen“ without a circuit — it shows a distributor, whose
+ * circuits draw without a zone. Its fields, its class's Lese-Naht and its frame's notice read it.
+ */
+export const FLOOR_HEATING_TYPE = houseTypeDeclarationOf(FLOOR_HEATING_ENTRIES, {
+    unboundNotice: 'heating_notice_add_circuits',
+    unboundWhen: data => numberedListCountOf(VALVE_NUMBERED_LIST, data) === 0,
+});
+
+/**
  * The binding fields of the Fußbodenheizung.
  *
  * @returns Bezeichnung, Unterzeile, the zones, the hidden valve base fields and the circuit list.
@@ -46,7 +59,7 @@ export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
         ...heatingEntryListFields(FLOOR_HEATING_ENTRIES),
-        ...heatingValveBaseFields(),
+        ...heatingValveBaseFields(FLOOR_HEATING_TYPE),
         valveCounterField('heating_heizkreise_feld', (data, onDataChange, props) => (
             <CircuitList
                 data={data}

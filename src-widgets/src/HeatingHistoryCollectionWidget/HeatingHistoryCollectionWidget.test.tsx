@@ -254,6 +254,24 @@ describe('HeatingHistoryCollectionWidget: without its main Bedeutung', () => {
     });
 });
 
+// The family rule (ADR-0123 Nr. 5, Nachtrag 2026-11-30): an actual value whose data point is no
+// number shows the actual value's own sentence.
+describe('HeatingHistoryCollectionWidget: with an actual value that is no number', () => {
+    it('says the actual value must be a number for a stored text data point', async () => {
+        const html = (
+            await mount({
+                ist: 'hz.zone.1.ACTUAL_TEMPERATURE',
+                istObject: { _id: 'hz.zone.1.ACTUAL_TEMPERATURE', type: 'string' },
+            })
+        ).innerHTML;
+
+        expect(html).toContain('heating_notice_actual_not_number');
+        expect(html).not.toContain('heating_notice_bind_actual');
+        expect(html).not.toContain('collection_base_invalid_type');
+        expect(html).not.toContain('data-heating-region="head"');
+    });
+});
+
 describe('HeatingHistoryCollectionWidget: Kartenkopf', () => {
     it('names the type without a Bezeichnung', async () => {
         const container = await mount({ ist: 'hz.zone.1.ACTUAL_TEMPERATURE' });
