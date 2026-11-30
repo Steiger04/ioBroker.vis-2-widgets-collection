@@ -40,10 +40,12 @@ export interface DeviceStatusValue {
     readonly tone?: MessageLevel;
 }
 
+/** The key of a condition row: its Bedeutung, the battery, or a valve by its number. */
+export type DeviceStatusRowKey = MeaningField | 'batterie' | `ventil${number}`;
+
 /** One condition row. */
 export interface DeviceStatusRow {
-    /** The row's key: its Bedeutung, `batterie`, or `ventil{m}`. */
-    readonly key: string;
+    readonly key: DeviceStatusRowKey;
     /** Its label, translated. */
     readonly label: string;
     /** Its value parts: one, a valve's level and Ventilzustand two. */
