@@ -104,6 +104,15 @@ const GRADIENT_BOARD: Record<string, readonly [string, string, string, string, s
     ],
 };
 
+/**
+ * The glass Vorlagen as approved on the board: the Farbwelt (as above) and the glass opacity — the
+ * board's contrast-safe lower bound (spec: Klarglas 66 %, Rauchglas 78 %); blur at its 20 px standard.
+ */
+const GLASS_BOARD: Record<string, readonly [(typeof BOARD)[string], number]> = {
+    klarglas: [['light', '#eef1f6', '#ffffff', '#0066cc', '#8944ab', '#1d1d1f', '#3d3d41', '#d2d2d7'], 0.66],
+    rauchglas: [['dark', '#1c1c1e', '#2c2c2e', '#4aa8ff', '#d08af5', '#f5f5f7', '#d1d1d6', '#3a3a3c'], 0.78],
+};
+
 /** The palette a board row describes. */
 const boardPalette = ([mode, def, paper, primary, secondary, text, text2, divider]: (typeof BOARD)[string]): Record<
     string,
@@ -134,9 +143,12 @@ const ratioOf = (result: Contrast): number => {
 };
 
 describe('the Vorlagen-Katalog', () => {
-    // 20 approved minus the two Glas Vorlagen (Klarglas, Rauchglas), which Glas brings to 20.
-    it('holds the 15 opaque Vorlagen and the 3 with a Theme-Verlauf', () => {
-        expect(THEME_PRESETS).toHaveLength(18);
+    it('holds the 20 approved Vorlagen: 15 opaque, 3 with a Theme-Verlauf, 2 of glass', () => {
+        expect(THEME_PRESETS).toHaveLength(20);
+    });
+
+    it('holds 10 light and 10 dark Vorlagen', () => {
+        expect(presetGroups().map(group => group.presets.length)).toEqual([10, 10]);
     });
 
     it('holds only Vorlagen of the spec, each id once, rubin no longer', () => {
@@ -175,6 +187,21 @@ describe('the Vorlagen-Katalog', () => {
                 surfaceGradient: { paper: gradient },
             });
         }
+    });
+
+    it('carries the Farbwelt of each glass Vorlage as approved on the board, at its glass opacity', () => {
+        for (const [id, [row, opacity]] of Object.entries(GLASS_BOARD)) {
+            expect(byId(id).theme, id).toEqual({
+                palette: boardPalette(row),
+                surfaceMaterial: { kind: 'glass', opacity, blur: 20 },
+            });
+        }
+    });
+
+    it('measures a glass Vorlage as glass: its Widget-Fläche at the glass opacity', () => {
+        expect(presetColors(byId('klarglas')).paper).toEqual({ paint: '#ffffff', glassOpacity: 0.66 });
+        expect(presetColors(byId('rauchglas')).paper).toEqual({ paint: '#2c2c2e', glassOpacity: 0.78 });
+        expect(presetColors(byId('nebel')).paper).toEqual({ paint: '#ffffff' });
     });
 
     it('groups Hell before Dunkel, each in the order of the spec', () => {
@@ -243,6 +270,18 @@ describe('applying a Vorlage', () => {
         expect(applyPreset(withGradient, byId('graphit'))).toEqual(applyPreset(OWN, byId('graphit')));
     });
 
+    it('removes Glas with a Vorlage that has none', () => {
+        const withGlass = applyPreset(OWN, byId('rauchglas'));
+        expect(withGlass.surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.78, blur: 20 });
+
+        expect(applyPreset(withGlass, byId('graphit'))).toEqual(applyPreset(OWN, byId('graphit')));
+    });
+
+    it('replaces an own glass with the glass of a glass Vorlage', () => {
+        const own = { ...OWN, surfaceMaterial: { kind: 'glass', opacity: 0.4, blur: 8 } } as const;
+        expect(applyPreset(own, byId('klarglas')).surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.66, blur: 20 });
+    });
+
     it('replaces an own solid Widget-Fläche with the Theme-Verlauf of a Vorlage that has one', () => {
         const theme = applyPreset(OWN, byId('perlmutt'));
         expect(theme.palette?.background).toEqual({ default: '#f4f2f8' });
@@ -290,6 +329,18 @@ describe('the active Vorlage', () => {
 
         expect(isPresetActive(theme, byId('sunset'))).toBe(true);
         expect(isPresetActive(withoutGradient, byId('sunset'))).toBe(false);
+    });
+
+    it('is no longer active once its glass changes or goes', () => {
+        const theme = applyPreset({}, byId('klarglas'));
+        expect(isPresetActive(theme, byId('klarglas'))).toBe(true);
+        expect(isPresetActive(setNestedValue(theme, 'surfaceMaterial.opacity', 0.9), byId('klarglas'))).toBe(false);
+        expect(isPresetActive(setNestedValue(theme, 'surfaceMaterial', undefined), byId('klarglas'))).toBe(false);
+    });
+
+    it('is not active for a theme that holds its Farbwelt plus glass', () => {
+        const theme = setNestedValue(applyPreset({}, byId('nebel')), 'surfaceMaterial', { kind: 'glass' });
+        expect(isPresetActive(theme, byId('nebel'))).toBe(false);
     });
 
     it('is not active for a theme that holds its Farbwelt plus a Theme-Verlauf', () => {

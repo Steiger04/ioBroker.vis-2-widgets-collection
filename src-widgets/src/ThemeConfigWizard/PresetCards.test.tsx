@@ -104,11 +104,31 @@ describe('PresetCards — groups and card face', () => {
             const painted = Array.from(card.querySelectorAll<HTMLElement>('*')).map(
                 node => getComputedStyle(node).backgroundColor,
             );
-            for (const colour of [colors.background!.paint, colors.paper!.paint, colors.primary!, colors.secondary!]) {
+            // A glass Vorlage shows its Widget-Fläche as glass (next test).
+            const paper = colors.paper!.glassOpacity === undefined ? [colors.paper!.paint] : [];
+            for (const colour of [colors.background!.paint, ...paper, colors.primary!, colors.secondary!]) {
                 expect(painted, `${preset.id} ${colour}`).toContain(computed('backgroundColor', colour));
             }
         }
     });
+
+    it.each([
+        ['klarglas', 'rgba(255, 255, 255, 0.66)'],
+        ['rauchglas', 'rgba(44, 44, 46, 0.78)'],
+    ])(
+        'shows the glass of %s: its Widget-Fläche a tint at the glass opacity, blurring what lies behind',
+        (id, tint) => {
+            handle = renderComponent<object>(cardsFor({}), {});
+            const card = Array.from(handle.container.querySelectorAll<HTMLElement>('button[aria-pressed]')).find(
+                one => one.querySelector('.MuiTypography-caption')?.textContent === `theme_studio_preset_${id}`,
+            )!;
+            const glass = Array.from(card.querySelectorAll<HTMLElement>('*')).find(
+                node => getComputedStyle(node).backgroundColor === computed('backgroundColor', tint),
+            );
+            expect(glass).toBeDefined();
+            expect(getComputedStyle(glass!).backdropFilter).toMatch(/^blur\(\d+px\) saturate\(180%\)$/);
+        },
+    );
 
     it('makes every card a button in the tab order', () => {
         handle = renderComponent<object>(cardsFor({}), {});

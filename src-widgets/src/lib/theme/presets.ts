@@ -6,8 +6,8 @@
  * A Vorlage is a curated, contrast-checked Farbwelt the user applies with one click as a starting
  * point. The Farbwelt ({@link FARBWELT_PATHS}) is the one definition of what a Vorlage sets, what
  * applying it replaces as a whole ({@link applyPreset}) and what the active detection compares
- * ({@link isPresetActive}): mode, both accents, both surfaces with their Theme-Verlauf, text
- * primary/secondary and divider.
+ * ({@link isPresetActive}): mode, both accents, both surfaces with their Theme-Verlauf and their
+ * Flächenmaterial, text primary/secondary and divider.
  * Typography, corners, spacing, CSS variables, the Rahmenvorgaben and the status colours lie
  * outside it and survive; status colours stay at MUI's semantic defaults (ADR-0126 no. 2,
  * superseding ADR-0020 no. 3's palette-only merge). Every Vorlage holds WCAG 2.2 AA, a test over
@@ -33,6 +33,22 @@ export interface ThemePreset {
  * a contrast text: MUI's pick (contrast threshold 3) reads ≥ 4.5:1 on every accent here.
  */
 export const THEME_PRESETS: readonly ThemePreset[] = [
+    // light, clear glass: the Flächenmaterial Glas at its contrast-safe lower bound
+    {
+        id: 'klarglas',
+        labelKey: 'theme_studio_preset_klarglas',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#0066cc' },
+                secondary: { main: '#8944ab' },
+                background: { default: '#eef1f6', paper: '#ffffff' },
+                text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+                divider: '#d2d2d7',
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        },
+    },
     // light, neutral slate
     {
         id: 'nebel',
@@ -167,6 +183,22 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
                 divider: '#dedae9',
             },
             surfaceGradient: { paper: 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)' },
+        },
+    },
+    // dark, smoked glass: the Flächenmaterial Glas at its contrast-safe lower bound
+    {
+        id: 'rauchglas',
+        labelKey: 'theme_studio_preset_rauchglas',
+        theme: {
+            palette: {
+                mode: 'dark',
+                primary: { main: '#4aa8ff' },
+                secondary: { main: '#d08af5' },
+                background: { default: '#1c1c1e', paper: '#2c2c2e' },
+                text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
+                divider: '#3a3a3c',
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.78, blur: 20 },
         },
     },
     // dark, neutral
@@ -312,8 +344,8 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
  * The Farbwelt: the theme paths a Vorlage sets and applying one replaces as a whole — the one
  * definition the Übernahme and the active detection share. An accent is its whole palette slot
  * (main with its contrast text and shades), so no shade of a former accent outlives it. The
- * surfaces count with their Theme-Verlauf (ADR-0126 no. 5), a non-MUI key beside the palette:
- * a Vorlage without one removes it. Further Farbwelt keys outside the palette join this list.
+ * surfaces count with their Theme-Verlauf (ADR-0126 no. 5) and their Flächenmaterial (no. 4),
+ * non-MUI keys beside the palette: a Vorlage without one removes it.
  */
 export const FARBWELT_PATHS: readonly string[] = [
     'palette.mode',
@@ -324,6 +356,7 @@ export const FARBWELT_PATHS: readonly string[] = [
     'palette.text.secondary',
     'palette.divider',
     'surfaceGradient',
+    'surfaceMaterial',
 ];
 
 /** What a surface paints: its colour and, under the Flächenmaterial Glas, the glass opacity. */
@@ -354,10 +387,16 @@ const colorAt = (theme: UserTheme, path: string): string | undefined => {
     return typeof value === 'string' ? value : undefined;
 };
 
-/** A surface as it paints: its Theme-Verlauf, else its palette colour. */
+/**
+ * A surface as it paints: its Theme-Verlauf, else its palette colour — the Widget-Fläche under Glas
+ * at the glass opacity (the Grundfläche never paints glass: its only readers are the Dialog
+ * widget's lines and close button, ADR-0126 no. 3).
+ */
 const surfaceAt = (theme: UserTheme, surface: ThemeSurface): SurfacePaint | undefined => {
     const paint = colorAt(theme, `surfaceGradient.${surface}`) ?? colorAt(theme, `palette.background.${surface}`);
-    return paint === undefined ? undefined : { paint };
+    const glassOpacity =
+        surface === 'paper' && theme.surfaceMaterial?.kind === 'glass' ? theme.surfaceMaterial.opacity : undefined;
+    return paint === undefined ? undefined : { paint, ...(glassOpacity !== undefined && { glassOpacity }) };
 };
 
 /**

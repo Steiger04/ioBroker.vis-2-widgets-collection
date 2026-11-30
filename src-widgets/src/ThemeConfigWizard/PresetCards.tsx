@@ -19,6 +19,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 import type React from 'react';
 
 import Generic from '../Generic';
+import { alphaOf } from '../lib/helper/colorDerivation';
 import { SubGroup } from '../components/controls';
 import { THEME_PRESETS, isPresetActive, presetColors, presetGroups, type ThemePreset } from '../lib/theme/presets';
 import type { UserTheme } from '../lib/theme/themeTypes';
@@ -45,9 +46,15 @@ export function presetsSummary(theme: UserTheme): string {
     return Generic.t(setsColours ? 'theme_studio_presets_custom' : 'theme_studio_default_value');
 }
 
-/** The mini UI: Grundfläche holding a Widget-Fläche card with „Aa“ in the text colour and both accents. */
+/**
+ * The mini UI: Grundfläche holding a Widget-Fläche card with „Aa“ in the text colour and both accents.
+ * A glass Vorlage shows its card as glass (ADR-0126 no. 1): the tint at the glass opacity, blurring
+ * two blots of the accents on the Grundfläche behind it — glass needs something behind it to show.
+ */
 function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
     const { background, paper, text, primary, secondary } = presetColors(preset);
+    const glassOpacity = paper?.glassOpacity;
+    const glass = glassOpacity !== undefined;
     return (
         <Box
             aria-hidden
@@ -55,6 +62,9 @@ function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
                 height: 52,
                 borderRadius: 1,
                 background: background?.paint,
+                ...(glass && {
+                    backgroundImage: `radial-gradient(circle at 24% 32%, ${primary} 0 14%, transparent 15%), radial-gradient(circle at 76% 70%, ${secondary} 0 18%, transparent 19%)`,
+                }),
                 border: 1,
                 borderColor: 'divider',
                 display: 'flex',
@@ -68,7 +78,8 @@ function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
                     width: '72%',
                     height: 32,
                     borderRadius: 0.75,
-                    background: paper?.paint,
+                    background: glass ? alphaOf(paper?.paint, glassOpacity) : paper?.paint,
+                    ...(glass && { backdropFilter: 'blur(4px) saturate(180%)' }),
                     boxShadow: 1,
                     display: 'flex',
                     alignItems: 'center',
