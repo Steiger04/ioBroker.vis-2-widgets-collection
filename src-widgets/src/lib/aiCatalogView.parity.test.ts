@@ -569,7 +569,7 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
         });
 
         it('offers exactly the presets of the studio to pick from', () => {
-            expect(THEME_PRESETS).toHaveLength(9);
+            expect(THEME_PRESETS).toHaveLength(15);
             expect(setting('preset')).toEqual({
                 name: 'preset',
                 type: 'select',

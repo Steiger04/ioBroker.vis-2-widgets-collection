@@ -501,7 +501,9 @@ describe('Naht „Theme-Auftrag“: what an order can set', () => {
                     mode: 'dark',
                     primary: { main: '#38bdf8' },
                     secondary: { main: '#818cf8' },
-                    background: { default: '#0f1216', paper: '#181c23' },
+                    background: { default: '#0f1216', paper: '#1a1e25' },
+                    text: { primary: '#e6e9ef', secondary: '#9ba4b3' },
+                    divider: '#2b313b',
                 },
             });
         });
@@ -528,7 +530,9 @@ describe('Naht „Theme-Auftrag“: what an order can set', () => {
                     mode: 'dark',
                     primary: { main: '#ff9800' },
                     secondary: { main: '#818cf8' },
-                    background: { default: '#0f1216', paper: '#181c23' },
+                    background: { default: '#0f1216', paper: '#1a1e25' },
+                    text: { primary: '#e6e9ef', secondary: '#9ba4b3' },
+                    divider: '#2b313b',
                 },
             });
         });
@@ -540,7 +544,9 @@ describe('Naht „Theme-Auftrag“: what an order can set', () => {
                 mode: 'light',
                 primary: { main: '#38bdf8' },
                 secondary: { main: '#818cf8' },
-                background: { default: '#0f1216', paper: '#181c23' },
+                background: { default: '#0f1216', paper: '#1a1e25' },
+                text: { primary: '#e6e9ef', secondary: '#9ba4b3' },
+                divider: '#2b313b',
             });
         });
     });
@@ -567,7 +573,9 @@ describe('Naht „Theme-Auftrag“: what an order can set', () => {
                     mode: 'dark',
                     primary: { main: '#38bdf8' },
                     secondary: { main: '#818cf8' },
-                    background: { default: '#0f1216', paper: '#181c23' },
+                    background: { default: '#0f1216', paper: '#1a1e25' },
+                    text: { primary: '#e6e9ef', secondary: '#9ba4b3' },
+                    divider: '#2b313b',
                 },
             });
         });
@@ -743,8 +751,8 @@ describe('Naht „Theme-Auftrag“: what an order can set', () => {
             ['single values', { mode: 'dark', fontSize: 16, cornerRadius: 6, spacing: 4, fontFamily: 'Inter' }],
             ['a reset', { reset: true }],
             ['a reset with values', { reset: true, mode: 'dark', spacing: 4 }],
-            ['a preset', { preset: 'sunset' }],
-            ['a preset with values', { preset: 'sunset', fontSize: 16, mode: 'light' }],
+            ['a preset', { preset: 'mono' }],
+            ['a preset with values', { preset: 'mono', fontSize: 16, mode: 'light' }],
             ['a reset with a preset', { reset: true, preset: 'salbei', cornerRadius: 12 }],
         ])('with %s leaves the theme it left the first time, and writes nothing', async (_label, order) => {
             const { server, editor } = placeOrder(order);

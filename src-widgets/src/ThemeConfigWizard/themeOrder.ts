@@ -13,8 +13,8 @@
  *
  * - **One source per value.** The settings are built from the stocks of the Theme Studio and
  *   keep no list of their own: one colour setting per entry of the colour register
- *   ({@link module:ThemeConfigWizard/studioColorFields}), the presets and their palette-only
- *   merge ({@link module:lib/theme/presets}), the font catalogue
+ *   ({@link module:ThemeConfigWizard/studioColorFields}), the Vorlagen and their Farbwelt
+ *   ({@link module:lib/theme/presets}), the font catalogue
  *   ({@link module:lib/theme/fontCatalogue}), one Rahmenvorgabe per row of the Widget-Rahmen
  *   table ({@link module:lib/widgetFrame}). A setting writes what the studio writes for the
  *   same control: a font's stack, one radius into all four corners, a Rahmenvorgabe under the

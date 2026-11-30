@@ -286,7 +286,7 @@ function ThemeStudioPanel({ onClose, socket, themeType }: ThemeStudioPanelProps)
         apply(() => ({}));
     }, [apply]);
 
-    // Presets merge palette-only and count as ONE discrete undo step.
+    // A Vorlage replaces the Farbwelt and counts as ONE discrete undo step.
     const handleApplyPreset = useCallback(
         (preset: ThemePreset): void => {
             apply(prev => applyPreset(prev, preset));

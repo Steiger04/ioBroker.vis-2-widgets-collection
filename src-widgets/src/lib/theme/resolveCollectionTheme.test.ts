@@ -25,7 +25,7 @@ import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
 import { getNestedValue } from './themeUtils';
 
-/** A Rubin-style user theme (palette-only, like the curated presets). */
+/** A dark, palette-only user theme (accents and surfaces only). */
 const USER_THEME: ThemeOptions = {
     palette: {
         mode: 'dark',

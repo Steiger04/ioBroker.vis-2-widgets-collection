@@ -110,6 +110,12 @@ const button = (label: string): HTMLButtonElement => {
     return found;
 };
 
+/** The card of a Vorlage, found by its (stubbed, key-valued) name. */
+const presetCard = (labelKey: string): HTMLButtonElement | undefined =>
+    Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
+        card => card.querySelector('.MuiTypography-caption')?.textContent === labelKey,
+    );
+
 const SEED: UserTheme = { palette: { primary: { main: '#ff0000' } } };
 
 let handle: RenderComponentHandle<HostProps> | null = null;
@@ -348,13 +354,13 @@ describe('ThemeStudioPanel derivation markers and hints', () => {
         expect(labelOf(TEXT)).toBe(`${TEXT} · theme_studio_text_follows_primary`);
         expect(labelOf('theme_wizard_palette_primary')).toBe('theme_wizard_palette_primary');
 
-        // Presets set primary + secondary (not the text): an own secondary, no derivation.
+        // A Vorlage sets its whole Farbwelt (ADR-0126): an own secondary and an own text, no derivation.
         await expandSections('theme_studio_presets');
         const preset = document.body.querySelector<HTMLButtonElement>('button[aria-pressed]');
         act(() => preset?.click());
         await settle();
         expect(labelOf(SECONDARY)).toBe(SECONDARY);
-        expect(labelOf(TEXT)).toBe(`${TEXT} · theme_studio_text_follows_primary`);
+        expect(labelOf(TEXT)).toBe(TEXT);
     });
 
     it('marks the primary text only while it inherits', async () => {
@@ -404,7 +410,7 @@ describe('ThemeStudioPanel presets section', () => {
     const presetsSummary = (): string | null | undefined =>
         sectionHeader('theme_studio_presets').querySelector('.MuiTypography-caption')?.textContent;
 
-    const RUBIN = THEME_PRESETS.find(preset => preset.id === 'rubin');
+    const GRAPHIT = THEME_PRESETS.find(preset => preset.id === 'graphit');
 
     it('starts collapsed, like every section', async () => {
         await mountPanel({});
@@ -412,13 +418,13 @@ describe('ThemeStudioPanel presets section', () => {
     });
 
     it('names the active preset in the summary', async () => {
-        expect(RUBIN).toBeDefined();
-        await mountPanel(applyPreset({}, RUBIN!));
-        expect(presetsSummary()).toBe('theme_studio_presets_active(theme_studio_preset_rubin)');
+        expect(GRAPHIT).toBeDefined();
+        await mountPanel(applyPreset({}, GRAPHIT!));
+        expect(presetsSummary()).toBe('theme_studio_presets_active(theme_studio_preset_graphit)');
     });
 
     it('reads "custom colours" once a colour leaves the preset', async () => {
-        const seed = applyPreset({}, RUBIN!);
+        const seed = applyPreset({}, GRAPHIT!);
         await mountPanel({ ...seed, palette: { ...seed.palette, primary: { main: '#123456' } } });
         expect(presetsSummary()).toBe('theme_studio_presets_custom');
     });
@@ -431,13 +437,42 @@ describe('ThemeStudioPanel presets section', () => {
     it('applies a preset from the expanded section', async () => {
         await mountPanel({});
         await expandSections('theme_studio_presets');
-        const rubin = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
-            card => card.textContent === 'theme_studio_preset_rubin',
-        );
-        act(() => rubin?.click());
+        const graphit = presetCard('theme_studio_preset_graphit');
+        act(() => graphit?.click());
         await settle();
-        expect(getDraftTheme()).toEqual(applyPreset({}, RUBIN!));
-        expect(rubin?.getAttribute('aria-pressed')).toBe('true');
+        expect(getDraftTheme()).toEqual(applyPreset({}, GRAPHIT!));
+        expect(graphit?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('replaces own text and divider, keeps the status colours, and undoes in one step', async () => {
+        const own: UserTheme = {
+            palette: {
+                text: { primary: '#222222', secondary: '#555555' },
+                divider: '#cccccc',
+                error: { main: '#b00020' },
+            },
+            spacing: 4,
+        };
+        await mountPanel(own);
+        await expandSections('theme_studio_presets');
+        act(() => presetCard('theme_studio_preset_nebel')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({
+            palette: {
+                mode: 'light',
+                primary: { main: '#475569' },
+                secondary: { main: '#0f766e' },
+                background: { default: '#f2f4f7', paper: '#ffffff' },
+                text: { primary: '#111827', secondary: '#4b5563' },
+                divider: '#e3e6eb',
+                error: { main: '#b00020' },
+            },
+            spacing: 4,
+        });
+
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual(own);
     });
 });
 
@@ -970,15 +1005,12 @@ describe('ThemeStudioPanel Widget-Rahmen section (ADR-0117)', () => {
     });
 
     it('keeps the presets when a colour preset is applied; the reset clears them', async () => {
-        const rubin = THEME_PRESETS.find(preset => preset.id === 'rubin')!;
+        const graphit = THEME_PRESETS.find(preset => preset.id === 'graphit')!;
         await mountPanel({ widgetFrame: { baseElevation: 10 } });
         await expandSections('theme_studio_presets');
-        const card = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
-            preset => preset.textContent === 'theme_studio_preset_rubin',
-        );
-        act(() => card?.click());
+        act(() => presetCard('theme_studio_preset_graphit')?.click());
         await settle();
-        expect(getDraftTheme()).toEqual({ ...applyPreset({}, rubin), widgetFrame: { baseElevation: 10 } });
+        expect(getDraftTheme()).toEqual({ ...applyPreset({}, graphit), widgetFrame: { baseElevation: 10 } });
 
         act(() => button('theme_wizard_reset').click());
         await settle();
@@ -1166,15 +1198,12 @@ describe('ticket 03: ThemeStudioPanel Widget-Rahmen — padding, outlines, heade
 
     it('keeps the presets when a colour preset is applied; the reset clears them', async () => {
         const presets = { noHeader: true, outlined: true, basePadding: 2 };
-        const rubin = THEME_PRESETS.find(preset => preset.id === 'rubin')!;
+        const graphit = THEME_PRESETS.find(preset => preset.id === 'graphit')!;
         await mountPanel({ widgetFrame: presets });
         await expandSections('theme_studio_presets');
-        const card = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
-            preset => preset.textContent === 'theme_studio_preset_rubin',
-        );
-        act(() => card?.click());
+        act(() => presetCard('theme_studio_preset_graphit')?.click());
         await settle();
-        expect(getDraftTheme()).toEqual({ ...applyPreset({}, rubin), widgetFrame: presets });
+        expect(getDraftTheme()).toEqual({ ...applyPreset({}, graphit), widgetFrame: presets });
 
         act(() => button('theme_wizard_reset').click());
         await settle();

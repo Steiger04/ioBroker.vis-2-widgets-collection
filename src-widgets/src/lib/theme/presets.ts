@@ -1,43 +1,173 @@
 /**
- * Curated starter themes for the studio panel.
+ * The Vorlagen of the Theme Studio and the Farbwelt they set (ADR-0126 no. 1–3).
  *
  * @module lib/theme/presets
  * @remarks
- * A small set of hand-tuned {@link UserTheme} presets the user can apply with one
- * click as a starting point, instead of building from a blank slate. Each preset
- * carries a cohesive, designed palette — `palette.mode` + `primary` + `secondary`
- * + `background` — tuned to its character (Graphit cool, Sunset warm, Daylight
- * clean, Salbei natural, Mono neutral). Status colors (error/warning/info/
- * success) are deliberately NOT set: they stay at MUI's semantic defaults
- * (red/amber/blue/green), which are correct regardless of theme, and the studio
- * shows them via the resolved theme anyway. Every preset must pass
- * {@link module:lib/theme/validateTheme.validateThemeOptions} cleanly.
+ * A Vorlage is a curated, contrast-checked Farbwelt the user applies with one click as a starting
+ * point. The Farbwelt ({@link FARBWELT_PATHS}) is the one definition of what a Vorlage sets, what
+ * applying it replaces as a whole ({@link applyPreset}) and what the active detection compares
+ * ({@link isPresetActive}): mode, both accents, both surfaces, text primary/secondary and divider.
+ * Typography, corners, spacing, CSS variables, the Rahmenvorgaben and the status colours lie
+ * outside it and survive; status colours stay at MUI's semantic defaults (ADR-0126 no. 2,
+ * superseding ADR-0020 no. 3's palette-only merge). Every Vorlage holds WCAG 2.2 AA, a test over
+ * the catalogue enforces it through the Kontrastprüfung ({@link module:lib/theme/contrast}).
  */
 
-import { deepmerge } from '@mui/utils';
-
 import type { UserTheme } from './themeTypes';
+import { getNestedValue, sameTheme, setNestedValue } from './themeUtils';
 
-/** One selectable preset. */
+/** One selectable Vorlage. */
 export interface ThemePreset {
-    /** Stable id. */
+    /** Stable id (the Theme-Auftrag offers it). */
     id: string;
     /** i18n key for the display name. */
     labelKey: string;
-    /** The partial theme to load when the preset is clicked. */
+    /** The Farbwelt the Vorlage sets: only keys of {@link FARBWELT_PATHS}. */
     theme: UserTheme;
 }
 
 /**
- * Curated preset themes, in display order.
- *
- * Deliberately not the generic AI-default looks (cream+terracotta / near-black+
- * acid-green / broadsheet): Graphit (dark, cool cyan), Sunset (dark, warm orange),
- * Daylight (light, clean blue), Salbei (light, sage), Mono (dark, graphite),
- * Smaragd (dark, emerald), Amethyst (dark, violet), Rubin (dark, red),
- * Bernstein (dark, gold).
+ * The Vorlagen in display order: the light ones (Hell), then the dark ones (Dunkel); in each group
+ * Glas first, then the neutral one, then around the colour wheel (ADR-0126 no. 1). No Vorlage sets
+ * a contrast text: MUI's pick (contrast threshold 3) reads ≥ 4.5:1 on every accent here.
  */
 export const THEME_PRESETS: readonly ThemePreset[] = [
+    // light, neutral slate
+    {
+        id: 'nebel',
+        labelKey: 'theme_studio_preset_nebel',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#475569' },
+                secondary: { main: '#0f766e' },
+                background: { default: '#f2f4f7', paper: '#ffffff' },
+                text: { primary: '#111827', secondary: '#4b5563' },
+                divider: '#e3e6eb',
+            },
+        },
+    },
+    // light, clean blue
+    {
+        id: 'daylight',
+        labelKey: 'theme_studio_preset_daylight',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#2563eb' },
+                secondary: { main: '#0369a1' },
+                background: { default: '#f4f7fb', paper: '#ffffff' },
+                text: { primary: '#0f172a', secondary: '#475569' },
+                divider: '#e2e8f0',
+            },
+        },
+    },
+    // light, teal
+    {
+        id: 'fjord',
+        labelKey: 'theme_studio_preset_fjord',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#0f766e' },
+                secondary: { main: '#b45309' },
+                background: { default: '#eff6f6', paper: '#ffffff' },
+                text: { primary: '#0c2726', secondary: '#3d5c5a' },
+                divider: '#d6e5e3',
+            },
+        },
+    },
+    // light, sage
+    {
+        id: 'salbei',
+        labelKey: 'theme_studio_preset_salbei',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#47785a' },
+                secondary: { main: '#a4573a' },
+                background: { default: '#f3f5f0', paper: '#ffffff' },
+                text: { primary: '#1d2a21', secondary: '#4f5f54' },
+                divider: '#dfe5db',
+            },
+        },
+    },
+    // light, warm ochre
+    {
+        id: 'sand',
+        labelKey: 'theme_studio_preset_sand',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#8a5a00' },
+                secondary: { main: '#0f6b78' },
+                background: { default: '#f7f3ea', paper: '#fffdf8' },
+                text: { primary: '#2a2418', secondary: '#625641' },
+                divider: '#e8e0cf',
+            },
+        },
+    },
+    // light, orange
+    {
+        id: 'mandarine',
+        labelKey: 'theme_studio_preset_mandarine',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#c2410c' },
+                secondary: { main: '#0369a1' },
+                background: { default: '#fbf5f0', paper: '#ffffff' },
+                text: { primary: '#2a1c13', secondary: '#664f40' },
+                divider: '#f0e1d6',
+            },
+        },
+    },
+    // light, raspberry
+    {
+        id: 'rose',
+        labelKey: 'theme_studio_preset_rose',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#be185d' },
+                secondary: { main: '#6d28d9' },
+                background: { default: '#fbf3f6', paper: '#ffffff' },
+                text: { primary: '#2a1520', secondary: '#6a4858' },
+                divider: '#f0dbe4',
+            },
+        },
+    },
+    // light, violet
+    {
+        id: 'lavendel',
+        labelKey: 'theme_studio_preset_lavendel',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#6d28d9' },
+                secondary: { main: '#a21caf' },
+                background: { default: '#f5f3fb', paper: '#ffffff' },
+                text: { primary: '#1e1631', secondary: '#585072' },
+                divider: '#e5e0f1',
+            },
+        },
+    },
+    // dark, neutral
+    {
+        id: 'mono',
+        labelKey: 'theme_studio_preset_mono',
+        theme: {
+            palette: {
+                mode: 'dark',
+                primary: { main: '#d4d4d8' },
+                secondary: { main: '#a1a1aa' },
+                background: { default: '#161618', paper: '#232326' },
+                text: { primary: '#ededef', secondary: '#a6a6ad' },
+                divider: '#36363b',
+            },
+        },
+    },
+    // dark, cool cyan
     {
         id: 'graphit',
         labelKey: 'theme_studio_preset_graphit',
@@ -46,58 +176,43 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
                 mode: 'dark',
                 primary: { main: '#38bdf8' },
                 secondary: { main: '#818cf8' },
-                background: { default: '#0f1216', paper: '#181c23' },
+                background: { default: '#0f1216', paper: '#1a1e25' },
+                text: { primary: '#e6e9ef', secondary: '#9ba4b3' },
+                divider: '#2b313b',
             },
         },
     },
+    // dark, night blue
     {
-        id: 'sunset',
-        labelKey: 'theme_studio_preset_sunset',
+        id: 'mitternacht',
+        labelKey: 'theme_studio_preset_mitternacht',
         theme: {
             palette: {
                 mode: 'dark',
-                primary: { main: '#f97316' },
-                secondary: { main: '#f43f5e' },
-                background: { default: '#171210', paper: '#211a16' },
+                primary: { main: '#7ea4ff' },
+                secondary: { main: '#fbbf24' },
+                background: { default: '#0b1020', paper: '#151b30' },
+                text: { primary: '#e8ecf8', secondary: '#9ca6c6' },
+                divider: '#262e48',
             },
         },
     },
+    // dark, deep teal
     {
-        id: 'daylight',
-        labelKey: 'theme_studio_preset_daylight',
-        theme: {
-            palette: {
-                mode: 'light',
-                primary: { main: '#2563eb' },
-                secondary: { main: '#0ea5e9' },
-                background: { default: '#f8fafc', paper: '#ffffff' },
-            },
-        },
-    },
-    {
-        id: 'salbei',
-        labelKey: 'theme_studio_preset_salbei',
-        theme: {
-            palette: {
-                mode: 'light',
-                primary: { main: '#5b8c6a' },
-                secondary: { main: '#c2724f' },
-                background: { default: '#f6f7f3', paper: '#ffffff' },
-            },
-        },
-    },
-    {
-        id: 'mono',
-        labelKey: 'theme_studio_preset_mono',
+        id: 'tiefsee',
+        labelKey: 'theme_studio_preset_tiefsee',
         theme: {
             palette: {
                 mode: 'dark',
-                primary: { main: '#a1a1aa' },
-                secondary: { main: '#d4d4d8' },
-                background: { default: '#18181b', paper: '#27272a' },
+                primary: { main: '#2dd4bf' },
+                secondary: { main: '#fb923c' },
+                background: { default: '#071618', paper: '#0f2327' },
+                text: { primary: '#e2f3f1', secondary: '#90b4b1' },
+                divider: '#1e3b40',
             },
         },
     },
+    // dark, emerald
     {
         id: 'smaragd',
         labelKey: 'theme_studio_preset_smaragd',
@@ -105,11 +220,29 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
             palette: {
                 mode: 'dark',
                 primary: { main: '#34d399' },
-                secondary: { main: '#2dd4bf' },
-                background: { default: '#0d1410', paper: '#161f1a' },
+                secondary: { main: '#fcd34d' },
+                background: { default: '#0b130f', paper: '#14201a' },
+                text: { primary: '#e3f2ea', secondary: '#94b1a2' },
+                divider: '#22352b',
             },
         },
     },
+    // dark, gold
+    {
+        id: 'bernstein',
+        labelKey: 'theme_studio_preset_bernstein',
+        theme: {
+            palette: {
+                mode: 'dark',
+                primary: { main: '#fbbf24' },
+                secondary: { main: '#7dd3fc' },
+                background: { default: '#16120a', paper: '#221c12' },
+                text: { primary: '#f4eddd', secondary: '#b5a88d' },
+                divider: '#3a3121',
+            },
+        },
+    },
+    // dark, violet
     {
         id: 'amethyst',
         labelKey: 'theme_studio_preset_amethyst',
@@ -118,134 +251,131 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
                 mode: 'dark',
                 primary: { main: '#a78bfa' },
                 secondary: { main: '#f0abfc' },
-                background: { default: '#130e1a', paper: '#1d1626' },
-            },
-        },
-    },
-    {
-        id: 'rubin',
-        labelKey: 'theme_studio_preset_rubin',
-        theme: {
-            palette: {
-                mode: 'dark',
-                primary: { main: '#f87171' },
-                secondary: { main: '#fb7185' },
-                background: { default: '#190d0d', paper: '#241414' },
-            },
-        },
-    },
-    {
-        id: 'bernstein',
-        labelKey: 'theme_studio_preset_bernstein',
-        theme: {
-            palette: {
-                mode: 'dark',
-                primary: { main: '#fbbf24' },
-                secondary: { main: '#facc15' },
-                background: { default: '#18140a', paper: '#221c11' },
+                background: { default: '#120d19', paper: '#1c1526' },
+                text: { primary: '#ede7f8', secondary: '#aa9ec3' },
+                divider: '#30263f',
             },
         },
     },
 ];
 
-/** The palette leaf paths a preset sets — the full apply + active-detection surface. */
-const PRESET_PALETTE_PATHS = [
-    'palette.mode',
-    'palette.primary.main',
-    'palette.secondary.main',
-    'palette.background.default',
-    'palette.background.paper',
-] as const;
-
-/** Reads `main` off a palette colour slot (MUI's PaletteColorOptions union hides it from TS). */
-const slotMain = (slot: unknown): string | undefined =>
-    typeof slot === 'object' && slot !== null ? (slot as { main?: string }).main : undefined;
-
 /**
- * The four colours a preset card shows: surfaces + accents. Kept as the single leaf-access
- * point so card rendering and active detection never drift apart.
+ * The Farbwelt: the theme paths a Vorlage sets and applying one replaces as a whole — the one
+ * definition the Übernahme and the active detection share. An accent is its whole palette slot
+ * (main with its contrast text and shades), so no shade of a former accent outlives it. Further
+ * Farbwelt keys outside the palette join this list.
  */
-export function presetColors(preset: ThemePreset): {
-    mode: string | undefined;
+export const FARBWELT_PATHS: readonly string[] = [
+    'palette.mode',
+    'palette.primary',
+    'palette.secondary',
+    'palette.background',
+    'palette.text.primary',
+    'palette.text.secondary',
+    'palette.divider',
+];
+
+/** What a surface paints: its colour and, under the Flächenmaterial Glas, the glass opacity. */
+export interface SurfacePaint {
+    /** The paint of the surface: a solid colour or a Theme-Verlauf. */
+    paint: string;
+    /** Glass opacity 0..1 when the surface is glass; absent when it paints opaque. */
+    glassOpacity?: number;
+}
+
+/** The colours a Vorlage card shows and the AA gate measures. */
+export interface PresetColors {
+    mode: 'light' | 'dark' | undefined;
     primary: string | undefined;
     secondary: string | undefined;
-    background: string | undefined;
-    paper: string | undefined;
-} {
-    const palette = preset.theme.palette;
-    const background = palette?.background;
+    text: string | undefined;
+    textSecondary: string | undefined;
+    divider: string | undefined;
+    /** The Grundfläche as it paints. */
+    background: SurfacePaint | undefined;
+    /** The Widget-Fläche as it paints. */
+    paper: SurfacePaint | undefined;
+}
+
+/** A theme colour by path, when it is one. */
+const colorAt = (theme: UserTheme, path: string): string | undefined => {
+    const value = getNestedValue<unknown>(theme, path);
+    return typeof value === 'string' ? value : undefined;
+};
+
+/** A surface by its palette path. */
+const surfaceAt = (theme: UserTheme, path: string): SurfacePaint | undefined => {
+    const paint = colorAt(theme, path);
+    return paint === undefined ? undefined : { paint };
+};
+
+/**
+ * The colours of a Vorlage's Farbwelt: what its card shows and what the AA gate measures — the
+ * surfaces as they paint, so the gate checks every stop of a Theme-Verlauf and glass over its
+ * worst backdrop.
+ */
+export function presetColors(preset: ThemePreset): PresetColors {
+    const { theme } = preset;
+    const mode = getNestedValue<unknown>(theme, 'palette.mode');
     return {
-        mode: palette?.mode,
-        primary: slotMain(palette?.primary),
-        secondary: slotMain(palette?.secondary),
-        background: typeof background === 'object' ? background.default : undefined,
-        paper: typeof background === 'object' ? background.paper : undefined,
+        mode: mode === 'light' || mode === 'dark' ? mode : undefined,
+        primary: colorAt(theme, 'palette.primary.main'),
+        secondary: colorAt(theme, 'palette.secondary.main'),
+        text: colorAt(theme, 'palette.text.primary'),
+        textSecondary: colorAt(theme, 'palette.text.secondary'),
+        divider: colorAt(theme, 'palette.divider'),
+        background: surfaceAt(theme, 'palette.background.default'),
+        paper: surfaceAt(theme, 'palette.background.paper'),
     };
 }
 
-/**
- * Reads a preset palette leaf by dot path. Kept local (not themeUtils.getNestedValue)
- * because the paths are fixed and the preset shape is known — plain property hops.
- */
-function presetLeaf(preset: ThemePreset, path: (typeof PRESET_PALETTE_PATHS)[number]): string | undefined {
-    const colors = presetColors(preset);
-    switch (path) {
-        case 'palette.mode':
-            return colors.mode;
-        case 'palette.primary.main':
-            return colors.primary;
-        case 'palette.secondary.main':
-            return colors.secondary;
-        case 'palette.background.default':
-            return colors.background;
-        case 'palette.background.paper':
-            return colors.paper;
+/** One group of Vorlagen in the studio: Hell or Dunkel. */
+export interface PresetGroup {
+    mode: 'light' | 'dark';
+    presets: ThemePreset[];
+}
+
+/** The Vorlagen grouped Hell, then Dunkel, each in catalogue order. */
+export function presetGroups(): PresetGroup[] {
+    return (['light', 'dark'] as const).map(mode => ({
+        mode,
+        presets: THEME_PRESETS.filter(preset => preset.theme.palette?.mode === mode),
+    }));
+}
+
+/** A value with every colour lower-cased: `#38BDF8` from a hex input matches `#38bdf8`. */
+const lowerCased = (value: unknown): unknown => {
+    if (typeof value === 'string') {
+        return value.toLowerCase();
     }
-}
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, lowerCased(one)]));
+    }
+    return value;
+};
 
-/** Case-insensitive colour equality (`#38BDF8` from a hex input matches `#38bdf8`). */
-function sameColor(a: string | undefined, b: string | undefined): boolean {
-    return (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
-}
+/** Equality of two Farbwelt values, colours compared whatever their letter case. */
+const sameFarbweltValue = (a: unknown, b: unknown): boolean =>
+    sameTheme({ value: lowerCased(a) } as UserTheme, { value: lowerCased(b) } as UserTheme);
 
 /**
- * Applies a preset palette-only (ADR-0020): the preset's palette leaves merge INTO the
- * current palette — the user's other palette overrides (divider, text, status) and the
- * whole rest of the theme (typography, corners, spacing) survive. Discrete action: the
- * caller records it as ONE undo step.
+ * Applies a Vorlage: its Farbwelt replaces the current one as a whole — a Farbwelt value the
+ * Vorlage leaves out is removed — and everything outside the Farbwelt survives (ADR-0126 no. 2).
+ * Discrete action: the caller records it as ONE undo step.
  */
 export function applyPreset(current: UserTheme, preset: ThemePreset): UserTheme {
-    const presetPalette = preset.theme.palette;
-    if (!presetPalette) {
-        return current;
-    }
-    const currentPalette = (current.palette ?? {}) as Record<string, unknown>;
-    return {
-        ...current,
-        palette: deepmerge(currentPalette, presetPalette as Record<string, unknown>),
-    };
+    return FARBWELT_PATHS.reduce(
+        (theme, path) => setNestedValue(theme, path, getNestedValue<unknown>(preset.theme, path)),
+        current,
+    );
 }
 
 /**
- * True when every palette leaf the preset sets already matches the stored theme —
- * i.e. applying the preset would be a no-op. Used to mark the active preset card.
- * Compares colours case-insensitively; a stored-but-equal theme counts as active.
+ * True when the theme holds exactly the Vorlage's Farbwelt — applying it would change nothing.
+ * Marks the active card; colours compare whatever their letter case.
  */
 export function isPresetActive(theme: UserTheme, preset: ThemePreset): boolean {
-    const palette = theme.palette as Record<string, unknown> | undefined;
-    if (!palette) {
-        return false;
-    }
-    return PRESET_PALETTE_PATHS.every(path => {
-        const want = presetLeaf(preset, path);
-        const segments = path.split('.').slice(1); // strip the leading "palette"
-        let node: unknown = palette;
-        for (const segment of segments) {
-            if (typeof node !== 'object' || node === null) {
-                return false;
-            }
-            node = (node as Record<string, unknown>)[segment];
-        }
-        return sameColor(typeof node === 'string' ? node : undefined, want);
-    });
+    return FARBWELT_PATHS.every(path =>
+        sameFarbweltValue(getNestedValue<unknown>(theme, path), getNestedValue<unknown>(preset.theme, path)),
+    );
 }

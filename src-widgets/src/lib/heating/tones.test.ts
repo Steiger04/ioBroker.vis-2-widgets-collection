@@ -337,7 +337,7 @@ describe('readability: at least 4.5:1 for every tone', () => {
 
 describe('a pure function', () => {
     it('returns the same colours for the same input and leaves the theme untouched', () => {
-        const theme = resolve(modern('dark'), THEME_PRESETS[0].theme);
+        const theme = resolve(modern('dark'), THEME_PRESETS.find(preset => preset.id === 'graphit')!.theme);
         const before = JSON.stringify(theme.palette);
         const first = HEATING_TONES.map(tone => toneColors(theme, tone));
         const second = HEATING_TONES.map(tone => toneColors(theme, tone));
