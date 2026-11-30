@@ -1,22 +1,21 @@
 /**
  * The Aufzeichnung of a Heizzone's Ist, Soll and valves for the Verlauf (stage-3 spec „Verlauf
- * (Typ)“). The instance is read live from `common.custom`, since recording can be switched on
- * after the pick.
+ * (Typ)“).
  *
  * @module HeatingHistoryCollectionWidget/useRecordedHistory
  * @remarks
- * Each series reads its history instance live from `common.custom` of its current object — not
- * from the stored `…Object`, since the Aufzeichnung may be switched on after the pick. A data point
+ * Each series reads its history instance live from `common.custom` of its current object — not from
+ * the stored `…Object`, since the Aufzeichnung may be switched on after the pick. A data point
  * without one has no Aufzeichnung: it is not fetched (the server would answer from its default
- * instance, which holds nothing of it). The fetch goes through the shared history fetch
- * (`lib/history/historyFetcher`, its timeout included); a failed or timed-out fetch makes the whole
- * Verlauf unreachable until the next fetch. A new fetch runs on a range change, at midnight and
- * every 10 min — the 10-min beat only while the page is visible; a page that turns visible again
- * fetches at once when the last fetch is older. Fetching writes nothing.
+ * instance, which holds nothing of it). The instance read and the fetch go through the shared
+ * history fetch (`lib/history/historyFetcher`), both within its timeout; a failed or timed-out
+ * fetch makes the whole Verlauf unreachable until the next fetch. A new fetch runs on a range
+ * change, at midnight and every 10 min — the 10-min beat only while the page is visible; a page
+ * that turns visible again fetches at once when the last fetch is older. Fetching writes nothing.
  */
 import { useEffect, useMemo, useState } from 'react';
 
-import { createHistoryFetcher, pickAutoInstance } from '../lib/history/historyFetcher';
+import { createRecordedHistoryFetcher } from '../lib/history/historyFetcher';
 import {
     rangeWindow,
     requestOptions,
@@ -63,15 +62,6 @@ export type RecordedHistory =
 /** What a landed fetch holds. */
 export type ReadyHistory = Extract<RecordedHistory, { status: 'ready' }>;
 
-/** The history instance a data point records with; `null` without one. */
-async function instanceOf(socket: Connection, id: string): Promise<string | null> {
-    try {
-        return pickAutoInstance(await socket.getObject(id));
-    } catch {
-        return null;
-    }
-}
-
 /**
  * Fetches the series once.
  *
@@ -82,13 +72,12 @@ async function instanceOf(socket: Connection, id: string): Promise<string | null
  */
 async function fetchSeries(socket: Connection, ids: HistoryIds, range: HistoryRange): Promise<ReadyHistory> {
     const win = rangeWindow(range, Date.now());
-    const fetchHistory = createHistoryFetcher(socket);
+    const fetchRecorded = createRecordedHistoryFetcher(socket);
     const recorded = async (id: string, kind: 'mittel' | 'wechsel'): Promise<RecordedSeries> => {
-        const instance = id ? await instanceOf(socket, id) : null;
-        if (!instance) {
+        const records = id ? await fetchRecorded(id, instance => requestOptions(win, kind, instance)) : null;
+        if (!records) {
             return null;
         }
-        const records = await fetchHistory(id, requestOptions(win, kind, instance));
         return kind === 'mittel' ? stepMeans(records, win) : setpointChanges(records, win);
     };
     const [ist, soll, ...valves] = await Promise.all([

@@ -89,12 +89,15 @@ const env: { objects: Record<string, ioBroker.Object>; history: HistoryOver } = 
     history: historyOver({}),
 };
 
+/** The object read of the fake socket: the objects of {@link env}. */
+const readObject = (id: string): Promise<unknown> => Promise.resolve(env.objects[id] ?? null);
+
 /** The fake socket: objects and history from {@link env}; every write is recorded. */
 const socket = {
     getState: (): Promise<null> => Promise.resolve(null),
     subscribeState: (): Promise<void> => Promise.resolve(),
     unsubscribeState: (): void => undefined,
-    getObject: vi.fn((id: string): Promise<unknown> => Promise.resolve(env.objects[id] ?? null)),
+    getObject: vi.fn(readObject),
     getHistory: (id: string, options: ioBroker.GetHistoryOptions): Promise<RecordedValue[]> =>
         env.history.getHistory(id, options),
     setState: vi.fn((): Promise<void> => Promise.resolve()),
@@ -112,6 +115,7 @@ afterEach(() => {
     unmounts.splice(0).forEach(unmount => unmount());
     socket.setState.mockClear();
     socket.setObject.mockClear();
+    socket.getObject.mockImplementation(readObject);
     env.objects = {};
     env.history = historyOver({});
 });
@@ -404,6 +408,19 @@ describe('HeatingHistoryCollectionWidget: the Aufzeichnung', () => {
     it('says the Verlauf is not reachable once a fetch times out', async () => {
         env.objects = objectsWith({ [IST]: 'history.0' });
         env.history = historyOver({}, [IST]);
+        const container = await mount({ ist: IST });
+        expect(container.innerHTML).not.toContain('heating_verlauf_nicht_erreichbar');
+
+        await act(() => vi.advanceTimersByTimeAsync(12_000));
+
+        expect(container.innerHTML).toContain('heating_verlauf_nicht_erreichbar');
+        expect(container.querySelector('[data-heating-region="chart"]')).toBeNull();
+    });
+
+    it('says the Verlauf is not reachable once the read of its instance hangs past the timeout', async () => {
+        env.objects = objectsWith({ [IST]: 'history.0' });
+        env.history = historyOver({ [IST]: [{ ts: at(9, 1), val: 20.5 }] });
+        socket.getObject.mockImplementation(id => (id === IST ? new Promise(() => undefined) : readObject(id)));
         const container = await mount({ ist: IST });
         expect(container.innerHTML).not.toContain('heating_verlauf_nicht_erreichbar');
 

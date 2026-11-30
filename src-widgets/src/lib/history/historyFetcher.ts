@@ -14,6 +14,10 @@
  * the first history adapter configured on it (`common.custom` — the adapters enabled in the
  * admin's OID settings). Only when the datapoint configures none does the `instance` key stay
  * absent and the server decide. Shared by the ECharts widget body and its editor preview.
+ *
+ * **Own Aufzeichnung** ({@link createRecordedHistoryFetcher}): the same instance resolution and
+ * timeout for a reader that wants nothing but the data point's own recording — a data point that
+ * configures no instance is not fetched at all (the heating Verlauf).
  */
 import type { Connection } from '@iobroker/gui-components';
 
@@ -98,4 +102,31 @@ export const createHistoryFetcher =
             return socket.getHistory(id, opts);
         })();
         return raceTimeout(id, options, real);
+    };
+
+/**
+ * Build a timeout-guarded fetch of a data point's own Aufzeichnung, bound to a socket: the history
+ * instance its object names (`common.custom`, read live — the Aufzeichnung may be switched on after
+ * the widget was set up), then the history from that instance. Unlike {@link createHistoryFetcher}
+ * a data point that names none is not fetched: the server would answer from its global default
+ * instance, which holds nothing of it.
+ *
+ * @param socket - The raw Connection from the widget context.
+ * @returns `(id, optionsAt) => Promise<records | null>`: `null` when the object names no instance
+ *   (or cannot be read); rejects on a failed fetch or when the object read and the fetch together
+ *   outlast the timeout.
+ */
+export const createRecordedHistoryFetcher =
+    (socket: Connection) =>
+    (id: string, optionsAt: (instance: string) => ioBroker.GetHistoryOptions): Promise<HistoryRecords | null> => {
+        const real = (async (): Promise<HistoryRecords | null> => {
+            let instance: string | null;
+            try {
+                instance = pickAutoInstance(await socket.getObject(id));
+            } catch {
+                instance = null;
+            }
+            return instance ? socket.getHistory(id, optionsAt(instance)) : null;
+        })();
+        return raceTimeout(id, 'own recording', real);
     };
