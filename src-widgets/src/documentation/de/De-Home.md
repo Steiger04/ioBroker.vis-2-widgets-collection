@@ -374,5 +374,9 @@ Die Widget Collection umfasst folgende Widgets:
 - [Raumthermostat](De-Heating-Thermostat-Widget.md) - Heizung eines Raums: Sollwert mit Ring, Messwerte, Betriebsart und Boost; Palettengruppe „Widget-Sammlung · Heizung“
 - [Raumübersicht](De-Heating-Room-Overview-Widget.md) - Alle Heizzonen eines Hauses als Karten mit Status, Ist und Sollwert; Listen-Editor mit Mehrfach-Pick; Palettengruppe „Widget-Sammlung · Heizung“
 - [Fußbodenheizung](De-Heating-Floor-Widget.md) - Verteiler mit seinen Heizkreisen und den Heizzonen, die sie heizen; Kreisliste mit Zonenwahl; Palettengruppe „Widget-Sammlung · Heizung“
+- [Servicemeldungen](De-Heating-Service-Messages-Widget.md) - Aktive Meldungen vieler Geräte in einer Liste, Störungen zuerst; Listen-Editor, optional Servicemeldungen der Homematic-Zentrale; Palettengruppe „Widget-Sammlung · Heizung“
+- [Gerätestatus](De-Heating-Device-Status-Widget.md) - Ein Gerät mit Meldungen und Zustand: Funk, Batterie, Konfiguration, Ventile; Palettengruppe „Widget-Sammlung · Heizung“
+- [Boost und Urlaub](De-Heating-Boost-Holiday-Widget.md) - Boost starten und Urlaub planen für eine Heizzone; Palettengruppe „Widget-Sammlung · Heizung“
+- [Verlauf](De-Heating-History-Widget.md) - Ist, Soll und Ventil einer Heizzone heute und über 7 Tage aus der Aufzeichnung; Palettengruppe „Widget-Sammlung · Heizung“
 - [Theme-Studio](De-Theme-Studio.md) - Collection-weiter Theme-Editor (Farben, Schrift, Form) für alle Widgets der Sammlung
 - [KI-Assistent](De-AI-Assistant.md) - Collection-Widgets mit dem KI-Assistenten von vis-2 oder einem externen MCP-Client bauen: Set nennen, Beispiel-Prompts, Vorlagen, Grenzen
