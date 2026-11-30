@@ -13,7 +13,10 @@
  * `backdrop-filter` support or with `prefers-reduced-transparency` the tint paints opaque. Glass
  * shows on the Rahmenfläche of an inheriting widget card (CollectionBase — the Dialog widget's hull
  * is one) and on the widgets' menus and popovers (the Popover paper of the resolved collection
- * theme, {@link withGlassPopovers}). The Theme Studio and the configurators render under other
+ * theme, {@link withGlassPopovers}). Surfaces inside a glass card that would paint the Widget-Fläche
+ * paint a lighter (light) or darker (dark) tint without a blur of its own ({@link innerGlassStyle});
+ * CollectionBase publishes the glass of the card to them (`hooks/useCardGlass`). A Theme-Verlauf of
+ * the Widget-Fläche tints the glass of a card. The Theme Studio and the configurators render under other
  * themes, so glass never reaches them, and host elements stay untouched (ADR-0078).
  */
 
@@ -136,6 +139,50 @@ export function surfaceMaterialOf(theme: Theme | undefined): Glass | undefined {
     };
     glassCache.set(theme, glass ?? null);
     return glass;
+}
+
+/**
+ * The tint of a surface inside a glass card — glass on glass (ADR-0126 no. 4): lighter in light mode,
+ * darker in dark mode, away from the text colour, so text on it reads at least as well as on the glass
+ * itself (whose lower bound the Kontrastprüfung guards). Light as approved on the board; dark mirrored,
+ * at about 1.3:1 off Rauchglas over a white backdrop — the standoff of a level (ADR-0124).
+ */
+export const GLASS_INNER_TINT = {
+    light: { color: '#ffffff', alpha: 0.42 },
+    dark: { color: '#000000', alpha: 0.2 },
+} as const;
+
+/** Where a surface inside a glass card lies: on the card, or over contents that scroll beneath it. */
+export type InnerGlassPlace = 'card' | 'scroll';
+
+/**
+ * The style of a surface inside a glass card that would paint the Widget-Fläche (the Inhaltsfläche,
+ * a table's header bar): the inner tint ({@link GLASS_INNER_TINT}) without a blur of its own. Over
+ * contents that scroll beneath it (a sticky header) it blurs them — the glass card is the backdrop
+ * root, so the blur reaches only the card's own contents — and paints the tint opaque over the
+ * Widget-Fläche without backdrop blur or with reduced transparency, so the rows never show through.
+ *
+ * @param theme - The resolved collection theme: its mode picks the tint.
+ * @param glass - The glass of the card ({@link surfaceMaterialOf}).
+ * @param place - On the card (standard) or over scrolling contents.
+ * @returns The style.
+ */
+export function innerGlassStyle(theme: Theme, glass: Glass, place: InnerGlassPlace = 'card'): Record<string, unknown> {
+    const { color, alpha } = GLASS_INNER_TINT[theme.palette.mode === 'dark' ? 'dark' : 'light'];
+    const tint = tintOf(color, alpha) as string;
+    if (place === 'card') {
+        return { background: tint };
+    }
+    const paint = surfaceGradientOf(theme, 'paper') ?? theme.palette.background.paper;
+    const opaque = `linear-gradient(${tint}, ${tint}), ${paint}`;
+    const filter = `blur(${glass.blur}px)`;
+    return {
+        background: tint,
+        backdropFilter: filter,
+        WebkitBackdropFilter: filter,
+        [GLASS_UNSUPPORTED]: { background: opaque },
+        [REDUCED_TRANSPARENCY]: { background: opaque, backdropFilter: 'none', WebkitBackdropFilter: 'none' },
+    };
 }
 
 /** How the edge of a glass surface draws: its outline (the Umrandung) and its shadow. */

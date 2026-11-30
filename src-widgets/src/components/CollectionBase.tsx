@@ -25,8 +25,10 @@
  * its one output. Without Theme-Ecken nothing changes.
  *
  * Under the Flächenmaterial Glas (ADR-0126 no. 4) the Rahmenfläche of an inheriting card paints the
- * glass ({@link module:lib/theme/surfaceMaterial}); an own frame colour and a frame without the card
- * paint none, the Inhaltsfläche stays opaque.
+ * glass ({@link module:lib/theme/surfaceMaterial}), tinted by a Theme-Verlauf of the Widget-Fläche; an
+ * own frame colour and a frame without the card paint none. In a glass card an inheriting
+ * Inhaltsfläche paints the inner tint without a blur of its own (glass on glass) and publishes the
+ * card's glass to the contents ({@link module:hooks/useCardGlass}).
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -47,7 +49,8 @@ import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
 import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
 import { surfaceGradientOf } from '../lib/theme/surfaceGradient';
-import { glassSurfaceStyle, surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
+import { glassSurfaceStyle, innerGlassStyle, surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
+import { CardGlassContext } from '../hooks/useCardGlass';
 import { isPlainObject } from '../lib/theme/themeUtils';
 import type { SurfacePaint } from './frameGeometry';
 import useFrameGeometry from './useFrameGeometry';
@@ -227,8 +230,16 @@ function CollectionBase({
         const { background: _unset, ...rest } = ownSx;
         return rest;
     }, [sx, ownSx, ownPaints]);
+    // Glass on glass (ADR-0126 no. 4): in a glass card an inheriting Inhaltsfläche paints the inner
+    // tint without a blur of its own, and publishes the card's glass to the surfaces of the contents
+    // that would paint the Widget-Fläche; an own content colour paints as set, without either.
+    const contentGlass = frameGlass && !ownPaints && !(bgActive && data.background) ? glass : undefined;
+    const contentGlassPaint = useMemo(
+        () => (contentGlass ? innerGlassStyle(theme, contentGlass).background : undefined),
+        [contentGlass, theme],
+    );
     const contentPaint: SurfacePaint = {
-        background: ownPaints ? ownBackground : contentBackground,
+        background: ownPaints ? ownBackground : (contentGlassPaint ?? contentBackground),
         elevation: widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0),
         outlined: !!widget.data.outlined,
     };
@@ -433,7 +444,9 @@ function CollectionBase({
                                     topRightInset={iconInset}
                                 />
                             )}
-                            <ContentBoxContext.Provider value={contentBox}>{children}</ContentBoxContext.Provider>
+                            <ContentBoxContext.Provider value={contentBox}>
+                                <CardGlassContext.Provider value={contentGlass}>{children}</CardGlassContext.Provider>
+                            </ContentBoxContext.Provider>
                         </Paper>
                     </Box>
 

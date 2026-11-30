@@ -1158,10 +1158,48 @@ describe('CollectionBase Flächenmaterial Glas on the Rahmenfläche (ADR-0126 no
         expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
     });
 
-    it('leaves the Inhaltsfläche opaque', async () => {
+    it('paints the inheriting Inhaltsfläche as a lighter tint without a blur of its own (glass on glass)', async () => {
         const content = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-1');
 
+        expect(ruleValue(content, 'background')).toBe('rgba(255, 255, 255, 0.42)');
         expect(ruleValue(content, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('paints it as a darker tint under dark glass', async () => {
+        const dark: UserTheme = {
+            palette: {
+                mode: 'dark',
+                background: { paper: '#2c2c2e' },
+                text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.78, blur: 20 },
+        };
+        const content = surfaceOf(await mountUnder(dark, {}), 'BASE-PAPER-1');
+
+        expect(ruleValue(content, 'background')).toBe('rgba(0, 0, 0, 0.2)');
+    });
+
+    it('keeps the tint on the Inhaltsfläche under a Theme-Verlauf: the gradient tints the glass, not the content', async () => {
+        const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+        const content = surfaceOf(
+            await mountUnder({ ...GLASS, surfaceGradient: { paper: RED_BLUE } }, {}),
+            'BASE-PAPER-1',
+        );
+
+        expect(ruleValue(content, 'background')).toBe('rgba(255, 255, 255, 0.42)');
+    });
+
+    it('lets an own content colour win over the tint', async () => {
+        const content = surfaceOf(await mountUnder(GLASS, { background: '#00aa00' }), 'BASE-PAPER-1');
+
+        expect(getComputedStyle(content).background || getComputedStyle(content).backgroundColor).toBe('#00aa00');
+    });
+
+    it('leaves the Inhaltsfläche of a card that is no glass (own frame colour) on the paper', async () => {
+        const content = surfaceOf(await mountUnder(GLASS, { frameBackground: '#aa0000' }), 'BASE-PAPER-1');
+
+        expect(ruleValue(content, 'background')).toBeUndefined();
+        expect(getComputedStyle(content).backgroundColor).toBe('#ffffff');
     });
 
     it('tints the glass with a Theme-Verlauf of the Widget-Fläche at the glass opacity, opaque in the fallbacks', async () => {

@@ -10,7 +10,15 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '@mui/material';
 
 import en from '../../i18n/en.json';
-import { AA_GRAPHIC, AA_TEXT, contrastRatio, glassContrast, type Contrast } from './contrast';
+import {
+    AA_GRAPHIC,
+    AA_TEXT,
+    GLASS_BACKDROPS,
+    contrastRatio,
+    glassContrast,
+    glassMix,
+    type Contrast,
+} from './contrast';
 import {
     THEME_PRESETS,
     applyPreset,
@@ -21,6 +29,7 @@ import {
     type ThemePreset,
 } from './presets';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
+import { GLASS_INNER_TINT } from './surfaceMaterial';
 import type { UserTheme } from './themeTypes';
 import { setNestedValue } from './themeUtils';
 
@@ -399,5 +408,27 @@ describe.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))('the AA
         const ratio = ratioOf(contrastRatio(colors.divider!, paper));
         expect(ratio).toBeGreaterThanOrEqual(1.2);
         expect(ratio).toBeLessThanOrEqual(1.6);
+    });
+});
+
+describe.each(
+    THEME_PRESETS.filter(preset => presetColors(preset).paper?.glassOpacity !== undefined).map(
+        preset => [preset.id, preset] as const,
+    ),
+)('the AA gate under glass on glass: %s', (_id, preset) => {
+    const colors = presetColors(preset);
+    const { paint, glassOpacity } = colors.paper!;
+    const inner = GLASS_INNER_TINT[colors.mode === 'dark' ? 'dark' : 'light'];
+
+    it.each([
+        ['text primary', colors.text],
+        ['text secondary', colors.textSecondary],
+    ])('%s reads ≥ 4.5:1 on the inner tint over the glass, over black and white', (_label, text) => {
+        for (const backdrop of GLASS_BACKDROPS) {
+            const glass = glassMix(paint, glassOpacity!, backdrop);
+            const surface = glass && glassMix(inner.color, inner.alpha, glass);
+            expect(surface).toBeDefined();
+            expect(ratioOf(contrastRatio(text!, surface!))).toBeGreaterThanOrEqual(AA_TEXT);
+        }
     });
 });

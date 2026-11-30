@@ -286,6 +286,19 @@ describe('ViewDialog Flächenmaterial Glas (ADR-0126 no. 4)', () => {
         expect(ruleValue(dialogFrame()!, 'background')).toBe('rgba(255, 255, 255, 0.66)');
         expect(ruleValue(dialogFrame()!, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
     });
+
+    it('paints its inheriting Inhaltsfläche as the inner tint without a blur of its own (glass on glass)', async () => {
+        setDraftTheme({
+            palette: { mode: 'light', background: { paper: '#ffffff' } },
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+        const content = document.querySelector('.MuiModal-root .BASE-PAPER-1')!;
+
+        expect(ruleValue(content, 'background')).toBe('rgba(255, 255, 255, 0.42)');
+        expect(ruleValue(content, 'backdrop-filter')).toBeUndefined();
+    });
 });
 
 describe('ViewDialog size', () => {
