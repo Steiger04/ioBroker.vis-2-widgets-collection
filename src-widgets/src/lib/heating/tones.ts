@@ -446,6 +446,33 @@ function tintsOver(color: string, alphas: readonly number[], backdrops: readonly
 }
 
 /**
+ * Steps a tint colour back towards the level until the colours built from it read (ADR-0124
+ * decision 3): darker in dark mode, lighter in light mode — the tints stay on the mode's side of the
+ * level ({@link tintsOver}). Where no step reads, the colours of the unstepped colour.
+ *
+ * @param color - The opaque colour the tints start from.
+ * @param lighter - Dark mode (the tints lie lighter than the level).
+ * @param build - The colours a candidate builds, and whether they read.
+ * @returns The colours of the first candidate that reads.
+ */
+function stepBackUntilReadable<T extends { reads: boolean }>(
+    color: string,
+    lighter: boolean,
+    build: (candidate: string) => T,
+): Omit<T, 'reads'> {
+    let unstepped: Omit<T, 'reads'> | undefined;
+    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
+        const coefficient = step * CONTRAST_STEP;
+        const { reads, ...built } = build(lighter ? darken(color, coefficient) : lighten(color, coefficient));
+        if (reads) {
+            return built;
+        }
+        unstepped ??= built;
+    }
+    return unstepped!;
+}
+
+/**
  * Two translucent tints laid one over the other, as one translucent colour: drawn over any surface it
  * gives what `upper` over `lower` over that surface gives (source-over composes). For a part that is
  * itself a level of the Erhöhte Fläche and tinted on top of it — the selected zone button: the
@@ -536,18 +563,7 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
             // towards the text that not even white (black) reads on it: the tint colour steps back towards
             // the level until the text reads — still on the mode's side of the level (tintsOver), ADR-0124
             // decision 3.
-            let unstepped: ToneColors | undefined;
-            for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-                const coefficient = step * CONTRAST_STEP;
-                const { reads, ...tone } = toneOf(
-                    lighter ? darken(slotOnPaper, coefficient) : lighten(slotOnPaper, coefficient),
-                );
-                if (reads) {
-                    return tone;
-                }
-                unstepped ??= tone;
-            }
-            return unstepped!;
+            return stepBackUntilReadable(slotOnPaper, lighter, toneOf);
         }
         const surface = composite(base, slot, TINT_ALPHA[mode]);
         const slotOnSurface = composite(rgbaOf(surface, fallback.paper), slot, 1);
@@ -618,18 +634,7 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
             // A pale primary in dark mode (a deep one in light mode) can tint the hover so far towards the
             // sign that not even white (black) reads on it: the tint colour steps back towards the level
             // until the sign reads — still on the mode's side of the level (tintsOver).
-            let unstepped: AccentColors | undefined;
-            for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-                const coefficient = step * CONTRAST_STEP;
-                const { reads, ...accent } = accentOf(
-                    lighter ? darken(primaryOnPaper, coefficient) : lighten(primaryOnPaper, coefficient),
-                );
-                if (reads) {
-                    return accent;
-                }
-                unstepped ??= accent;
-            }
-            return unstepped!;
+            return stepBackUntilReadable(primaryOnPaper, lighter, accentOf);
         }
         const surface = composite(base, primary, TINT_ALPHA[mode]);
         const hover = composite(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
