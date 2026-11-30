@@ -16,7 +16,8 @@
  *   on HmIP the party temperature is read-only and the device takes the set-point as party temperature
  *   while the operating mode reads Urlaub. Points in time go through the time-point writer in the
  *   stored time format (`lib/heating/timePoint`). Changing a running or geplant Urlaub writes the same
- *   sequence again.
+ *   sequence again. The sequence holds only steps that exist (the write module's step question,
+ *   ADR-0120 Nachtrag 2026-11-30 K5): a set-point that is not writable is left out.
  * - **The trigger and the way off** come from `lib/heating/holidayWrites`: `urlaub` = an / aus where
  *   it is writable, else the operating mode — Urlaub through the target that maps it, off as a return
  *   to Auto (else Manuell) like the Raumthermostat; switching off discards a geplant Urlaub the same way.
@@ -27,7 +28,7 @@
 import { holidayOff, holidayPlannable, holidayTimeFormat, holidayTrigger } from '../lib/heating/holidayWrites';
 import { deviceTimePoint } from '../lib/heating/timePoint';
 import { setpointScale, snap, type SetpointScale } from '../lib/heating/setpointScale';
-import type { WriteStep } from '../lib/heating/useOrderedWrite';
+import { stepExists, type WriteStep } from '../lib/heating/useOrderedWrite';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
 
@@ -205,13 +206,15 @@ export function holidaySteps(model: HolidaySurfaceModel, zone: ZoneReading, draf
     if (end !== undefined) {
         steps.push({ field: 'urlaubEnde', value: end });
     }
-    const ownTemperature = zone.meaning('urlaubTemperatur').writable;
-    if (ownTemperature) {
-        steps.push({ field: 'urlaubTemperatur', value: draft.temperature });
+    const ownTemperature: WriteStep = { field: 'urlaubTemperatur', value: draft.temperature };
+    const own = stepExists(zone, ownTemperature);
+    if (own) {
+        steps.push(ownTemperature);
     }
     steps.push(trigger);
-    if (!ownTemperature) {
+    if (!own) {
         steps.push({ field: 'soll', value: draft.temperature });
     }
-    return steps;
+    // Only steps that exist (the write module's step question): the ordered write skips none.
+    return steps.filter(step => stepExists(zone, step));
 }

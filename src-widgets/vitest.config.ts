@@ -74,6 +74,8 @@ const DOM_TS_TESTS = [
     'src/lib/heating/deviceMessages.test.ts',
     // The Raumthermostat's actions read through the Heizzonen-Lesung (same reason).
     'src/HeatingThermostatCollectionWidget/thermostatActions.test.ts',
+    // The steps of the Boost and the Urlaub surface read through the Heizzonen-Lesung (same reason).
+    'src/HeatingBoostHolidayCollectionWidget/surfaceSteps.test.ts',
 ];
 
 export default defineConfig({

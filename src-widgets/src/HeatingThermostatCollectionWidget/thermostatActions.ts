@@ -7,8 +7,9 @@
  * A pure module over the Heizzonen-Lesung, the status and the widget values `komfort` / `absenk`.
  * Every action names its target Bedeutung, the device value a tap writes, whether it is lit and
  * whether it is locked; the content draws it and hangs the write of its target on it — one state
- * per action (ADR-0120). An action whose target the Heizzonen-Lesung reads as not writable does not
- * exist („Runtime honesty“).
+ * per action (ADR-0120). An action exists only where its step exists — the write module's step
+ * question (`lib/heating/useOrderedWrite` `stepWrite`, ADR-0120 Nachtrag 2026-11-30 K5): target
+ * bound and writable, a device value it takes („Runtime honesty“).
  *
  * A segment pill exists only for a neutral value its target maps to a device value; a tap writes
  * the first device value of the mapping.
@@ -36,6 +37,7 @@
 import optionalNumber from '../lib/helper/optionalNumber';
 import { boostStep } from '../lib/heating/boostStep';
 import { setpointSteps, type SetpointStepKey, type SetpointSteps } from '../lib/heating/setpointSteps';
+import { stepWrite, type WriteStep } from '../lib/heating/useOrderedWrite';
 import { operatingModeTarget, zoneOff } from '../lib/heating/zoneOff';
 import type { MeaningField, NeutralKey } from '../lib/heating/meaningCatalog';
 import type { DeviceValue } from '../lib/heating/valueMapping';
@@ -96,35 +98,37 @@ export interface ThermostatTemperatures {
 /** The status the actions light by. */
 export type ActionStatus = Pick<ZoneStatus, 'off' | 'mode' | 'boosting' | 'holiday'>;
 
-/**
- * A segment pill where its target is writable and maps the neutral value: a tap writes the first
- * device value of the mapping.
- */
-function modeAction(
+/** An action where its step exists: a tap writes the step's device value into its target. */
+function actionOf<K extends ActionKey>(
     zone: ZoneReading,
-    key: ModeKey,
-    field: ActionField,
-    neutral: NeutralKey,
+    key: K,
+    step: WriteStep & { readonly field: ActionField },
     active: boolean,
-): ThermostatAction<ModeKey> | undefined {
-    const target = zone.meaning(field);
-    const value = target.writeValue(neutral);
-    return value !== undefined && target.writable ? { key, field, value, active, locked: false } : undefined;
+): ThermostatAction<K> | undefined {
+    const target = stepWrite(zone, step);
+    return target.exists ? { key, field: step.field, value: target.value, active, locked: false } : undefined;
 }
 
 /** The pills of the operating-mode segment, in display order. */
 function modesOf(zone: ZoneReading, status: ActionStatus): ThermostatAction<ModeKey>[] {
     const target = operatingModeTarget(zone);
-    const actions = (['auto', 'manuell'] as const).map(key => modeAction(zone, key, target, key, status.mode === key));
+    const actions = (['auto', 'manuell'] as const).map((key): ThermostatAction<ModeKey> | undefined =>
+        actionOf(zone, key, { field: target, neutral: key }, status.mode === key),
+    );
 
-    // Start or end: the family's Boost rule (`lib/heating/boostStep`).
+    // Start or end: the family's Boost rule (`lib/heating/boostStep`), there only while its step exists.
     const boost = boostStep(zone, status.boosting);
-    actions.push(modeAction(zone, 'boost', boost.field, boost.neutral, status.boosting));
+    actions.push(boost && actionOf(zone, 'boost', boost, status.boosting));
 
     if (status.holiday) {
         const { end } = status.holiday;
         // Urlaub is never started here: where `urlaub` is not writable the pill only shows.
-        const holiday: ThermostatAction<ModeKey> = modeAction(zone, 'urlaub', 'urlaub', 'aus', true) ?? {
+        const holiday: ThermostatAction<ModeKey> = actionOf(
+            zone,
+            'urlaub',
+            { field: 'urlaub', neutral: 'aus' },
+            true,
+        ) ?? {
             key: 'urlaub',
             field: 'urlaub',
             active: true,
@@ -152,19 +156,26 @@ export function thermostatActions(
     const reported = setpoint.number;
 
     const pills: ThermostatAction<PillKey>[] = [];
-    if (setpoint.writable) {
-        for (const key of ['absenk', 'komfort'] as const) {
-            const value = optionalNumber(temperatures[key]);
-            if (value !== undefined) {
-                pills.push({ key, field: 'soll', value, active: reported === value, locked: false });
-            }
+    for (const key of ['absenk', 'komfort'] as const) {
+        const value = optionalNumber(temperatures[key]);
+        const action =
+            value === undefined ? undefined : actionOf(zone, key, { field: 'soll', value }, reported === value);
+        if (action) {
+            pills.push(action);
         }
     }
     const steps = setpointSteps(zone);
     const off = zoneOff(zone);
-    const offField = off?.kind === 'mode' ? off.field : 'soll';
-    if (off && zone.meaning(offField).writable) {
-        pills.push({ key: 'aus', field: offField, value: off.value, active: status.off, locked: false });
+    const offAction =
+        off &&
+        actionOf(
+            zone,
+            'aus',
+            off.kind === 'mode' ? { field: off.field, neutral: 'aus' } : { field: 'soll', value: off.value },
+            status.off,
+        );
+    if (offAction) {
+        pills.push(offAction);
     }
 
     return {
