@@ -148,6 +148,22 @@ describe('HolidaySurface: Einfach plans the Urlaub in the Mini-Dialog', () => {
         expect(document.activeElement).toBe(planButton(container));
     });
 
+    it('opens the widget’s one dialog: shrunk to the tile, the tile shows it open', () => {
+        const handle = mountBody(HeatingBoostHolidayCollection, cardScene(EINFACH_BOX));
+        act(() => {
+            planButton(handle.container)!.click();
+        });
+
+        handle.rerender(cardScene(TILE_BOX));
+
+        expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+        expect(
+            handle.container
+                .querySelector('[data-heating-tile] button[aria-haspopup="dialog"]')
+                ?.getAttribute('aria-expanded'),
+        ).toBe('true');
+    });
+
     it('offers no „Plan“ in a dialog that draws Einfach: no dialog inside the dialog', () => {
         dialogBox = EINFACH_BOX;
         const { container } = mountBody(HeatingBoostHolidayCollection, cardScene(TILE_BOX));

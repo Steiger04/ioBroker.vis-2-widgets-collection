@@ -28,17 +28,19 @@
  * - **Einfach** (`BoostHolidayRows`): the Kartenkopf as a row and two rows — Boost with the ring's text
  *   and the surface's button (it starts with the chosen or preselected duration, else the device's),
  *   Urlaub with the status line and „Urlaub beenden“ as the switch's way off; without an active Urlaub
- *   „Urlaub planen“ opens Voll in the Mini-Dialog (dates do not fit a row; not inside a dialog,
- *   ADR-0122 Nr. 7).
+ *   „Urlaub planen“ opens the widget's one Mini-Dialog with Voll (dates do not fit a row; not inside
+ *   the dialog, ADR-0122 Nr. 7).
  * - **Mini**: the count tile with the running Übersteuerung — Boost before Urlaub, as the status rule
  *   ranks them — or „Kein Boost, kein Urlaub“ with a geplant Urlaub in its footer; a tap opens the
  *   Mini-Dialog.
  *
- * Nothing is written by reading or rendering.
+ * The Mini-Dialog with its focus return is the size-stage module's (ADR-0122 Nachtrag 2026-11-30 K6):
+ * it draws this content's stages again from the same state. Nothing is written by reading or
+ * rendering.
  */
 import RocketLaunchOutlined from '@mui/icons-material/RocketLaunchOutlined';
 import { Box, useTheme } from '@mui/material';
-import { useContext, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
@@ -47,8 +49,7 @@ import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { HEATING_TEMPERATURE_DEFAULTS } from '../lib/heating/heatingValueFields';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import MiniDialog, { InMiniDialogContext } from '../lib/heating/MiniDialog';
-import SizeStages, { contentInsetPx, themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
+import SizeStages, { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
 import { useOrderedWrite } from '../lib/heating/useOrderedWrite';
 import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
@@ -94,7 +95,6 @@ export default function BoostHolidayContent(): ReactElement {
     const subLine = data[header.subLine];
     const typeName = translate(BOOST_HOLIDAY_TYPE_NAME);
     const theme = useTheme();
-    const inDialog = useContext(InMiniDialogContext);
 
     // The zone's data, read once (ADR-0121 Nachtrag 2026-11-27); its status counts the Boost on.
     const zone = readZone(data, values);
@@ -111,21 +111,6 @@ export default function BoostHolidayContent(): ReactElement {
     const ordered = useOrderedWrite(zone);
     const { write, writing } = ordered;
 
-    // Einfach's „Urlaub planen“ opens Voll in the Mini-Dialog; closing returns the focus to the button
-    // (after the dialog's focus trap has let go, also when it was tapped without taking the focus).
-    const [planOpen, setPlanOpen] = useState(false);
-    const [planOpener, setPlanOpener] = useState<HTMLElement | null>(null);
-    const openPlan = (opener: HTMLElement): void => {
-        setPlanOpener(opener);
-        setPlanOpen(true);
-    };
-    const wasPlanOpen = useRef(false);
-    useEffect(() => {
-        if (wasPlanOpen.current && !planOpen) {
-            planOpener?.focus();
-        }
-        wasPlanOpen.current = planOpen;
-    }, [planOpen, planOpener]);
     const holiday = useHolidaySurface(
         zone,
         status,
@@ -179,8 +164,8 @@ export default function BoostHolidayContent(): ReactElement {
     }
 
     // Einfach's rows: the Boost row with the ring's text and the surface's button, the Urlaub row with
-    // the status line and the way off — or, without an active Urlaub, „Urlaub planen“ opening Voll in
-    // the Mini-Dialog (dates do not fit a row).
+    // the status line and the way off — or, without an active Urlaub, „Urlaub planen“ opening the
+    // widget's Mini-Dialog with Voll (dates do not fit a row).
     const runningText = translate('heating_status_boost');
     const boostRow: BoostHolidayRow = {
         label: translate('heating_neutral_boost'),
@@ -199,7 +184,7 @@ export default function BoostHolidayContent(): ReactElement {
             holidayButton = {
                 key: 'plan',
                 label: translate('heating_urlaub_planen'),
-                ...(writing ? {} : { onClick: (opener: HTMLElement) => openPlan(opener) }),
+                ...(writing ? {} : { onClick: dialog.onOpen }),
             };
         }
         return {
@@ -336,31 +321,17 @@ export default function BoostHolidayContent(): ReactElement {
     );
 
     return (
-        <>
-            <SizeStages
-                rule={boostHolidayStage}
-                data={shape}
-                ansicht={data.ansicht}
-                inset={data.inhaltsabstand}
-                renderStage={(stage, box, dialog) => stageContent(boostHolidayPlan(stage, box, shape), dialog)}
-                renderTile={area => countTileContent(boostHolidayPlan('mini', area, shape).tile)}
-                name={name}
-                typeName={typeName}
-                status={status.tile}
-                dialogSize={BOOST_HOLIDAY_START.dialogSize}
-            />
-            {inDialog ? null : (
-                <MiniDialog
-                    open={planOpen}
-                    onClose={() => setPlanOpen(false)}
-                    title={typeName}
-                    label={name ?? typeName}
-                    size={BOOST_HOLIDAY_START.dialogSize}
-                    inset={contentInsetPx(theme, data.inhaltsabstand)}
-                >
-                    <BoostHolidayContent />
-                </MiniDialog>
-            )}
-        </>
+        <SizeStages
+            rule={boostHolidayStage}
+            data={shape}
+            ansicht={data.ansicht}
+            inset={data.inhaltsabstand}
+            renderStage={(stage, box, dialog) => stageContent(boostHolidayPlan(stage, box, shape), dialog)}
+            renderTile={area => countTileContent(boostHolidayPlan('mini', area, shape).tile)}
+            name={name}
+            typeName={typeName}
+            status={status.tile}
+            dialogSize={BOOST_HOLIDAY_START.dialogSize}
+        />
     );
 }
