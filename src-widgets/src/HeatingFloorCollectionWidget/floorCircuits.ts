@@ -13,9 +13,9 @@
  * - `open` / `closed` — belegt and reported, above 0 or not.
  *
  * Beside its state a circuit carries the Meldung of its Ventilzustand (ADR-0119 Nachtrag
- * 2026-11-29): a valve in fault, else in adaption, by the Meldungs-Regel's table
- * (`lib/heating/deviceMessages` `valveMessagesOf`), named „Kreis m gestört“ / „Kreis m: Ventil-
- * Adaption läuft“ — the circuit number is what the bars show. None without a bound state.
+ * 2026-11-29): a valve in fault, else in adaption, by the Meldungs-Regel's table, which also names it
+ * at the circuit (`lib/heating/deviceMessages` `circuitMessagesOf`): „Kreis m gestört“ / „Kreis m:
+ * Ventil-Adaption läuft“ — the circuit number is what the bars show. None without a bound state.
  *
  * A circuit is belegt when its zone reference names one of the zones (1 … `eintragAnzahl`); one
  * beyond the zones reads as nicht belegt, there is no zone to highlight or to control — the rule of
@@ -24,7 +24,7 @@
  * count and not a state) — k from reported levels only: while no belegt circuit has reported, the
  * chip is left out, it would claim what nothing reported. Counted, never stored. Pure; no component.
  */
-import { valveMessagesOf, type DeviceMessage, type MessageLevel } from '../lib/heating/deviceMessages';
+import { circuitMessagesOf, type MessageLevel } from '../lib/heating/deviceMessages';
 import { readValves, type StateValues } from '../lib/heating/zoneReading';
 import { circuitAssignmentOf, circuitLabelKey } from '../lib/heating/valveListShape';
 import { translate } from '../lib/translate';
@@ -66,16 +66,6 @@ export interface CircuitMessage {
     readonly text: string;
 }
 
-/** The text of a circuit's Meldung: its number in the cause's circuit text. */
-const circuitMessageOf = (m: number, message: DeviceMessage | undefined): CircuitMessage | undefined =>
-    message && {
-        level: message.level,
-        text: translate(
-            message.cause === 'ventilStoerung' ? 'heating_kreis_stoerung' : 'heating_kreis_adaption',
-            String(m),
-        ),
-    };
-
 /**
  * Reads the circuits.
  *
@@ -99,7 +89,8 @@ export function readCircuits(data: WidgetData, values: StateValues, zones: numbe
         } else {
             state = valve.level > 0 ? 'open' : 'closed';
         }
-        const message = circuitMessageOf(valve.m, valveMessagesOf([valve])[0]);
+        const [meldung] = circuitMessagesOf(valve);
+        const message: CircuitMessage | undefined = meldung && { level: meldung.level, text: meldung.text };
         return {
             m: valve.m,
             label: typeof stored === 'string' && stored ? stored : translate('heating_kreis', String(valve.m)),

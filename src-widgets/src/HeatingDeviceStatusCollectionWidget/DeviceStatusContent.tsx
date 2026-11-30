@@ -39,7 +39,7 @@ import { belongsToDevice, deviceSearchRange } from '../lib/heating/centralServic
 import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import { messagesOf } from '../lib/heating/deviceMessages';
+import { messagesOf, worstMessage } from '../lib/heating/deviceMessages';
 import { readDevice } from '../lib/heating/deviceReading';
 import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
@@ -147,7 +147,7 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
     const secondLine = typeof subLine === 'string' && subLine ? subLine : undefined;
     const typeName = translate(DEVICE_STATUS_TYPE_NAME);
     // Acknowledged rows still count: their cause holds.
-    const worst = messages.find(message => message.level === 'störung') ?? messages[0];
+    const worst = worstMessage(messages);
     const chips: KartenkopfChip[] = worst ? [{ text: worst.shortText, tone: worst.level }] : [];
     const line: ZoneHint = worst
         ? { text: worst.text, message: worst.level }

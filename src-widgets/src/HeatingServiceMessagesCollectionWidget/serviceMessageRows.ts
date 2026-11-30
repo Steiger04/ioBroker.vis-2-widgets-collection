@@ -16,8 +16,8 @@
  *   know goes last within its level. Rows that tie keep the list's order and the precedence of the
  *   cause table.
  * - **Kartenkopf:** the second line counts the rows and the devices they stand at, foreign devices
- *   included („n Meldungen an k Geräten“), without a row the devices watched („k Geräte · keine Meldungen“); the Meldungs-Chip
- *   of the family counts the rows in the tone of the worst, none without a row.
+ *   included („n Meldungen an k Geräten“), without a row the devices watched („k Geräte · keine Meldungen“); the
+ *   Meldungs-Chip of the Meldungs-Regel counts the rows in the tone of the worst, none without a row.
  * - **Footer:** „x % Duty Cycle der Zentrale“ while `dutyCycleZentrale` is bound, „–“ in place of the
  *   value until it reports.
  *
@@ -25,13 +25,18 @@
  */
 import { translate } from '../lib/translate';
 import { belongsToDevice } from '../lib/heating/centralServiceMessages';
-import { messagesOf, type MeaningSource, type MessageCause, type MessageLevel } from '../lib/heating/deviceMessages';
+import {
+    messageChip,
+    messagesOf,
+    type MeaningSource,
+    type MessageCause,
+    type MessageChip,
+    type MessageLevel,
+} from '../lib/heating/deviceMessages';
 import { mergeMessages, type BoundMeaningIds, type MergedMessage } from '../lib/heating/mergedMessages';
-import { messageChip } from '../lib/heating/houseEntries';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 
 import type { CentralServiceMessage } from '../lib/heating/useCentralServiceMessages';
-import type { KartenkopfChip } from '../lib/heating/Kartenkopf';
 import type { MeaningReading } from '../lib/heating/zoneReading';
 
 /** A listed device: its entry number, its name, its Gerätelesung and its bound ids. */
@@ -137,7 +142,7 @@ export interface ServiceMessagesSummary {
     /** The second line's count. */
     readonly text: string;
     /** The Meldungs-Chip; none without a row. */
-    readonly chip?: KartenkopfChip;
+    readonly chip?: MessageChip;
 }
 
 /**
@@ -164,10 +169,7 @@ export function serviceMessagesSummary(rows: readonly ServiceMessageRow[], devic
             : rows.length === 1
               ? translate('heating_meldungen_an_geraet_eine')
               : translate('heating_meldungen_an_geraet', String(rows.length));
-    const chip = messageChip({
-        messages: rows.length,
-        message: rows.some(row => row.level === 'störung') ? 'störung' : 'hinweis',
-    });
+    const chip = messageChip(rows);
     return { text, ...(chip ? { chip } : {}) };
 }
 

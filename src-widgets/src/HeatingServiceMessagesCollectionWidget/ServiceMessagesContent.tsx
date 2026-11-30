@@ -141,7 +141,7 @@ export default function ServiceMessagesContent(): ReactElement {
     const secondLine = [textOf(data[header.subLine]), summary.text].filter(Boolean).join(' · ');
     const typeName = translate(SERVICE_MESSAGES_TYPE_NAME);
     const chips = summary.chip ? [summary.chip] : [];
-    const worst = summary.chip?.tone === 'störung' || summary.chip?.tone === 'hinweis' ? summary.chip.tone : undefined;
+    const worst = summary.chip?.tone;
     const zusatz = data.servicemeldungenZentrale === true;
 
     // The entry dialog (ADR-0122 Nr. 10): which device is open and the row the focus returns to. Its

@@ -26,7 +26,14 @@ vi.hoisted(() => {
 });
 
 import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, valuesOf } from '../testing/heatingTestDevices';
-import { deviceRows, messagesOf } from './deviceMessages';
+import {
+    circuitMessagesOf,
+    deviceRows,
+    messageChip,
+    messagesOf,
+    worstMessage,
+    type MessageLevel,
+} from './deviceMessages';
 import { readDevice } from './deviceReading';
 import { mainPickPatchAsync } from './mainPickPrefill';
 import { DEVICE } from './meaningCatalog';
@@ -277,9 +284,65 @@ describe('the Ventilzustand (stage-3 spec)', () => {
         expect(causes(3, 6, true)).toEqual(['unerreichbar', 'ventilStoerung', 'ventilAdaption']);
     });
 
+    it('names a circuit’s Meldung by its circuit number, from the cause table (the Fußbodenheizung’s bars)', () => {
+        const [first, second] = readDevice(DATA, values(5, 2)).valves;
+
+        expect(circuitMessagesOf(first).map(({ level, text }) => [level, text])).toEqual([
+            ['störung', 'heating_kreis_stoerung|1'],
+        ]);
+        expect(circuitMessagesOf(second).map(({ level, text }) => [level, text])).toEqual([
+            ['störung', 'heating_kreis_adaption|2'],
+        ]);
+        expect(circuitMessagesOf(readDevice(DATA, values(4, 0)).valves[0])).toEqual([]);
+    });
+
     it('says nothing without a Ventilzustand: the valves of a binding without it report nothing', () => {
         const plain = { ventilAnzahl: 1, ventil1: 'dev.0.1.LEVEL' };
 
         expect(messagesOf(readDevice(plain, { 'dev.0.1.LEVEL.val': 30 }))).toEqual([]);
+    });
+});
+
+describe('the worst Meldung and the Meldungs-Chip of a set of Meldungen (ADR-0123 Nachtrag 2026-11-30)', () => {
+    /** A row of a list: its level, its name and — for a Servicemeldung — whether it was acknowledged. */
+    const row = (
+        level: MessageLevel,
+        name: string,
+        status?: 'offen' | 'quittiert',
+    ): { level: MessageLevel; name: string; status?: string } => ({
+        level,
+        name,
+        ...(status ? { status } : {}),
+    });
+
+    it.each([
+        { set: 'an empty set', messages: [], worst: undefined, chip: undefined },
+        {
+            set: 'one Hinweis',
+            messages: [row('hinweis', 'battery')],
+            worst: 'battery',
+            chip: { text: 'heating_meldungen_eine', tone: 'hinweis' },
+        },
+        {
+            set: 'only Hinweise',
+            messages: [row('hinweis', 'battery'), row('hinweis', 'config')],
+            worst: 'battery',
+            chip: { text: 'heating_meldungen|2', tone: 'hinweis' },
+        },
+        {
+            set: 'a Störung beside Hinweise',
+            messages: [row('hinweis', 'battery'), row('störung', 'unreachable'), row('störung', 'valve')],
+            worst: 'unreachable',
+            chip: { text: 'heating_meldungen|3', tone: 'störung' },
+        },
+        {
+            set: 'acknowledged rows: their cause holds, they count',
+            messages: [row('störung', 'unreachable', 'quittiert'), row('hinweis', 'battery', 'offen')],
+            worst: 'unreachable',
+            chip: { text: 'heating_meldungen|2', tone: 'störung' },
+        },
+    ])('for $set', ({ messages, worst, chip }) => {
+        expect(worstMessage(messages)?.name).toBe(worst);
+        expect(messageChip(messages)).toEqual(chip);
     });
 });
