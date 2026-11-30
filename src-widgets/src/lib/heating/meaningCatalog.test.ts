@@ -6,7 +6,7 @@
  * Observed through the catalogue's public reading: the Bedeutungen a type's subset offers, with
  * the shape of their Wertezuordnung and the stored keys of the numbering scheme (ADR-0121). The
  * expected values are the stage-1 spec's table „Form der Wertezuordnung“ and its field names, and
- * the stage-3 spec's „Was gespeichert wird“ (field names Q24, subsets Q37).
+ * the stage-3 spec's „Was gespeichert wird“ (its field names and subsets).
  */
 import { describe, expect, it } from 'vitest';
 

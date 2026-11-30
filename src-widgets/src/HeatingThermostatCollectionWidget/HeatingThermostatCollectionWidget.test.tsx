@@ -2294,7 +2294,7 @@ describe('HeatingThermostatCollectionWidget: the Inhaltsabstand (ADR-0122 Nachtr
     });
 });
 
-describe('HeatingThermostatCollectionWidget: Ventilzustand (stage-3 ticket 04)', () => {
+describe('HeatingThermostatCollectionWidget: Ventilzustand (stage-3 spec)', () => {
     /** A circuit channel of the FALMOT of the installation extract. */
     const falmot = (name: string): string => `${PREFIX}${ANLAGE_FALMOT.id}.1.${name}`;
     /** The hint line: text and tone. */

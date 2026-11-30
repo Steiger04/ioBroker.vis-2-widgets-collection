@@ -13,7 +13,7 @@
  *   firmware update, error code.
  *
  * Only bound rows; a group without one is left out, the valve part without a valve. The battery is
- * one row (Protokoll: Selbstentscheidung ticket 08): the level where bound, else the low flag, toned
+ * one row, as the design shows it: the level where bound, else the low flag, toned
  * as a Hinweis while the flag reads low.
  *
  * Einfach shows three of these values side by side ({@link deviceStatusValues}): the battery as its

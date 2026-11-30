@@ -4,11 +4,12 @@
  *
  * @module lib/testing/serviceMessageSocket
  * @remarks
- * The object view is {@link objectViewOver} (Selbstentscheidung Q38). The subscription answers, as
- * the socket client does, with the current values first; a new report ({@link ServiceMessageSocket.report})
- * calls every handler subscribed to the id. Every call is recorded (`vi.fn`), so a test reads what
- * was read, subscribed and written. Nothing here reacts to a write: a written value reaches the
- * handlers only through a report, as the central unit answers it.
+ * The object view is {@link objectViewOver} (stage-3 spec Testing Decisions). The subscription
+ * answers, as the socket client does, with the current values first; a new report
+ * ({@link ServiceMessageSocket.report}) calls every handler subscribed to the id. Every call is
+ * recorded (`vi.fn`), so a test reads what was read, subscribed and written. Nothing here reacts
+ * to a write: a written value reaches the handlers only through a report, as the central unit
+ * answers it.
  */
 import { act } from 'react';
 import { vi, type Mock } from 'vitest';

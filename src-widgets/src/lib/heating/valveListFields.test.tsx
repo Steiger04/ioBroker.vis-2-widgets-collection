@@ -357,7 +357,7 @@ describe('valve list — editor seam: the pick of a valve', () => {
     });
 });
 
-describe('valve list — Ventilzustand (stage-3 ticket 04)', () => {
+describe('valve list — Ventilzustand (stage-3 spec)', () => {
     const { objects } = heatingTestDevices();
     /** A data point of the FALMOT's circuit channel `channel` in the installation extract. */
     const falmot = (channel: number, name: string): string =>
@@ -397,7 +397,7 @@ describe('valve list — Ventilzustand (stage-3 ticket 04)', () => {
             ventil1: falmot(1, 'LEVEL'),
             ventilZustand1: falmot(1, 'VALVE_STATE'),
             ventilZustand1Object: expect.objectContaining({ _id: falmot(1, 'VALVE_STATE') }),
-            // Protokoll Q26: 0 („not available“) stays unmapped.
+            // 0 („not available“) stays unmapped: it is no Meldung.
             ventilZustand1Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
         });
     });

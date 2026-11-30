@@ -1,7 +1,7 @@
 /**
  * The rows of one device's Meldungen with the Servicemeldungen der Zentrale merged in (stage-3 spec
  * „Servicemeldungen (Typ)“ → Zeilen, „Gerätestatus (Typ)“ → Meldungsbox; ADR-0118 Nachtrag
- * 2026-11-29, Protokoll Q5 and Q29).
+ * 2026-11-29). The same cause on the same device is one row.
  *
  * @module lib/heating/mergedMessages
  * @remarks

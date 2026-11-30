@@ -1,6 +1,7 @@
 /**
  * The Aufzeichnung of a Heizzone's Ist, Soll and valves for the Verlauf (stage-3 spec „Verlauf
- * (Typ)“, Grilling Q35).
+ * (Typ)“). The instance is read live from `common.custom`, since recording can be switched on
+ * after the pick.
  *
  * @module HeatingHistoryCollectionWidget/useRecordedHistory
  * @remarks

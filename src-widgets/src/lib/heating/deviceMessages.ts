@@ -1,13 +1,14 @@
 /**
  * The Meldungs-Regel: which Meldungen a device's reported values make, by one table of causes
- * (stage-3 spec „Gemeinsame Bausteine“ Nr. 3, Protokoll Q2 and Q31; ADR-0119 Nachtrag 2026-11-29,
+ * (stage-3 spec „Gemeinsame Bausteine“ Nr. 3; ADR-0119 Nachtrag 2026-11-29,
  * ADR-0124).
  *
  * @module lib/heating/deviceMessages
  * @remarks
  * The cause table ({@link MESSAGE_CAUSES}) is the one place a cause's level, its text, its short
  * text and its precedence stand: its order is the precedence — Störungen before Hinweise, within
- * them as Protokoll Q2 lists them. The Meldungs-Regel ({@link messagesOf}) reads any binding that
+ * them unreachable, valve fault, valve adaption, error code, then low battery, pending
+ * configuration, duty cycle. The Meldungs-Regel ({@link messagesOf}) reads any binding that
  * answers per Bedeutung — a Gerätelesung, or a Heizzonen-Lesung: the status rule of a Heizzone
  * (`lib/heating/zoneStatus`) takes its Meldungen from here too, so no second precedence list grows.
  *

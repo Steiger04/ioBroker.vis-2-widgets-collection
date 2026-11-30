@@ -1,7 +1,7 @@
 /**
  * The panel group of the Homematic-Zusatz „Servicemeldungen der Zentrale“: its switch, its Suchbereich
  * and the InfoBox that says what it does (stage-3 spec „Was gespeichert wird“ → Zusatz-Schalter;
- * ADR-0118 Nachtrag 2026-11-29, Protokoll Q27).
+ * ADR-0118 Nachtrag 2026-11-29).
  *
  * @module lib/heating/centralServiceMessagesFields
  * @remarks

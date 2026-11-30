@@ -262,7 +262,7 @@ describe('single pick on the installation extract (HmIP-WTH-2) — hint table an
     });
 });
 
-describe('single pick on the installation extract — the maintenance and party entries (Q26)', () => {
+describe('single pick on the installation extract — the maintenance and party entries', () => {
     const FALMOT = `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}`;
 
     it.each<[MeaningField, string, Record<string, unknown>]>([

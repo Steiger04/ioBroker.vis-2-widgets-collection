@@ -1,7 +1,7 @@
 /**
  * The series math of the Verlauf: the window of a range, the request of a series, the Verdichtung
  * per step, the valve mean per step, the set point's changes and the live end (stage-3 spec
- * „Verlauf (Typ)“, Grilling Q35).
+ * „Verlauf (Typ)“): fetches stay sparse while the end follows live.
  *
  * @module HeatingHistoryCollectionWidget/historySeries
  * @remarks

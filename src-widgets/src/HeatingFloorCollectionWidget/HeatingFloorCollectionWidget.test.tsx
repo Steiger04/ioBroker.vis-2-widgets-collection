@@ -1064,7 +1064,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
     });
 });
 
-describe('HeatingFloorCollectionWidget: the Ventilzustand of a circuit (stage-3 ticket 04)', () => {
+describe('HeatingFloorCollectionWidget: the Ventilzustand of a circuit (stage-3 spec)', () => {
     const theme = resolveCollectionTheme(Theme('light'), undefined, {});
     /** A colour as the browser writes it, without spaces. */
     const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');

@@ -7,10 +7,10 @@
  * @module lib/heating/AcknowledgeButton
  * @remarks
  * A compact button on the tinted surface of the Bedienakzent, as Boost und Urlaub draw theirs; it
- * acts at once, without asking back (Protokoll Q7). {@link RowAcknowledge} is what a row with a
- * Servicemeldung ends in: the button while it is open, „Quittiert“ in the Neutralstufe's label colour
- * once the central unit reports it acknowledged. Their sizes come from the type's sizes; the parts
- * read nothing and write nothing themselves.
+ * acts at once, without asking back, since the row stays, muted to „Quittiert“.
+ * {@link RowAcknowledge} is what a row with a Servicemeldung ends in: the button while it is open,
+ * „Quittiert“ in the Neutralstufe's label colour once the central unit reports it acknowledged.
+ * Their sizes come from the type's sizes; the parts read nothing and write nothing themselves.
  */
 import { Box, ButtonBase } from '@mui/material';
 import type { ReactElement } from 'react';

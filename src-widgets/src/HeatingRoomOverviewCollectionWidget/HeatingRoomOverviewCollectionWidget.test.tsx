@@ -629,7 +629,7 @@ describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an 
     });
 });
 
-describe('HeatingRoomOverviewCollectionWidget: Ventilzustand (stage-3 ticket 04)', () => {
+describe('HeatingRoomOverviewCollectionWidget: Ventilzustand (stage-3 spec)', () => {
     /** A data point of circuit 1 of the FALMOT in the installation extract. */
     const falmot = (name: string): string => `${PREFIX}${ANLAGE_FALMOT.id}.1.${name}`;
 

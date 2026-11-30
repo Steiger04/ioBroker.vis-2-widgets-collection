@@ -1,6 +1,6 @@
 /**
  * The Meldungs-Regel of a device at its interface: the Meldungen and the state rows of a
- * Gerätelesung (stage-3 spec „Gemeinsame Bausteine“ Nr. 3, Protokoll Q2; ADR-0119 Nachtrag
+ * Gerätelesung (stage-3 spec „Gemeinsame Bausteine“ Nr. 3; ADR-0119 Nachtrag
  * 2026-11-29).
  *
  * @module lib/heating/deviceMessages.test
@@ -220,7 +220,7 @@ describe('the state rows of the HmIP-WTH-2', () => {
     });
 });
 
-describe('the Ventilzustand (stage-3 ticket 04)', () => {
+describe('the Ventilzustand (stage-3 spec)', () => {
     /** Two valves with a mapped Ventilzustand each, the device reachable flag bound. */
     const DATA: WidgetData = {
         erreichbarkeit: 'dev.0.unreach',

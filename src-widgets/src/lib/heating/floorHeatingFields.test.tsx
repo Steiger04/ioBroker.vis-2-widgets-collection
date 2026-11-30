@@ -535,7 +535,7 @@ describe('zones and circuits — the list editor renumbers the circuits’ zones
     });
 });
 
-describe('circuit list — the Ventilzustand of each circuit (stage-3 ticket 04)', () => {
+describe('circuit list — the Ventilzustand of each circuit (stage-3 spec)', () => {
     /** The `VALVE_STATE` data point of circuit (channel) `m` of „FBZ OG“. */
     const valveState = (m: number): string => `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}.${m}.VALVE_STATE`;
 

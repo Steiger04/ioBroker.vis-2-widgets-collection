@@ -5,8 +5,8 @@
  * @module lib/heating/useCentralServiceMessages.test
  * @remarks
  * The socket serves the heating test devices below a test prefix through its object view over an
- * id range (Selbstentscheidung Q38) and records every call. Its subscription answers, as the
- * socket client does, with the current values first; a new report is a call of the handler.
+ * id range (the stage-3 spec Testing Decisions) and records every call. Its subscription answers,
+ * as the socket client does, with the current values first; a new report is a call of the handler.
  * Texts are keys (the dom project's `visRxWidget` stub).
  */
 import { act } from 'react';

@@ -1,7 +1,7 @@
 /**
  * Gerätelesung: what the bound data of one device say right now — the counterpart of the
  * Heizzonen-Lesung for the Gerätestatus and each entry of the Servicemeldungen (stage-3 spec
- * „Gemeinsame Bausteine“ Nr. 3, Protokoll Q31; ADR-0119 Nachtrag 2026-11-29).
+ * „Gemeinsame Bausteine“ Nr. 3; ADR-0119 Nachtrag 2026-11-29).
  *
  * @module lib/heating/deviceReading
  * @remarks

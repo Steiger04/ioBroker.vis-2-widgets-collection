@@ -127,7 +127,7 @@ export interface ValveStateHint {
 /**
  * HmIP `VALVE_STATE`: 1–3 run to start, wait for and run the adaption, 4 adaption done, 5–7 too
  * tight or the adjustment too big or too small; 0 („state not available“) stays unmapped, so it
- * makes no Meldung and shows its value-list label (stage-3 spec, Protokoll Q26).
+ * makes no Meldung and shows its value-list label — an unknown state is no fault (stage-3 spec).
  */
 const HMIP_VALVE_STATE: ValueMapping = { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] };
 

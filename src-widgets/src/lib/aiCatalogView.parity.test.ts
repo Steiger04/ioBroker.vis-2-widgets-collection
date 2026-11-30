@@ -892,7 +892,7 @@ const singleValveKeys = (n: number): string[] => [
     ...VALVE_NUMBERED_LIST.optionalKeysOf!(n),
 ];
 
-/** What the KI-Leitfaden of a heating type binds (ADR-0121 Nachtrag 2026-11-28, stage-3 ticket 19). */
+/** What the KI-Leitfaden of a heating type binds (ADR-0121 Nachtrag 2026-11-28). */
 interface GuideScheme {
     /** The subset whose Bedeutungen it names by their base field. */
     readonly subset: MeaningSubset;

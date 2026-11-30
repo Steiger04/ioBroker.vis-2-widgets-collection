@@ -1,6 +1,6 @@
 /**
  * The history fetch of a faked socket: `getHistory(id, options)` over fixed records, as a history
- * instance answers it (stage-3 spec Testing Decisions, Grilling Q38).
+ * instance answers it (stage-3 spec Testing Decisions).
  *
  * @module lib/testing/historyRecords
  * @remarks
