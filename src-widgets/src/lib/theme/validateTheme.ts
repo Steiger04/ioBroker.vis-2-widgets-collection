@@ -447,6 +447,14 @@ function reportTypeError(
 const GRADIENT_RE = /\b(?:linear|radial|conic)-gradient\b/i;
 
 /**
+ * Whether a text is meant as a gradient — any CSS gradient function, usable or not: what the
+ * palette rejects as a gradient.
+ */
+export function isGradientText(value: unknown): value is string {
+    return typeof value === 'string' && GRADIENT_RE.test(value);
+}
+
+/**
  * Checks whether a value is a solid CSS color.
  *
  * @remarks

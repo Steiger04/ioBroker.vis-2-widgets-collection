@@ -11,15 +11,17 @@
  * One source: the gradient is the surface's value; its palette slot
  * (`palette.background.default` / `.paper`) carries the gradient's Repräsentative Vollfarbe. The
  * resolution derives it ({@link withSurfaceGradients}) — a stored solid of the same surface does not
- * count — so no writer can leave gradient and solid apart.
+ * count — so no writer can leave gradient and solid apart. A surface's colour is written through
+ * {@link setThemeValue}, which keeps one of the two stored: a gradient replaces the solid, a solid
+ * the gradient, and clearing clears both.
  */
 
 import type { Theme } from '@mui/material/styles';
 
 import { solidOf } from '../helper/colorDerivation';
 import type { SurfaceGradients, ThemeSurface, UserTheme } from './themeTypes';
-import { isPlainObject } from './themeUtils';
-import { isThemeGradient } from './validateTheme';
+import { getNestedValue, isPlainObject, setNestedValue } from './themeUtils';
+import { isGradientText, isThemeGradient } from './validateTheme';
 
 /** The two theme surfaces, Grundfläche first. */
 export const THEME_SURFACES: readonly ThemeSurface[] = ['default', 'paper'];
@@ -74,4 +76,50 @@ export function withSurfaceGradients(theme: UserTheme): UserTheme {
  */
 export function surfaceGradientOf(theme: Theme | undefined, surface: ThemeSurface): string | undefined {
     return theme ? usableGradients(theme)[surface] : undefined;
+}
+
+/** The palette path of a surface: `palette.background.default` / `palette.background.paper`. */
+const palettePathOf = (surface: ThemeSurface): string => `palette.background.${surface}`;
+
+/** The path of a surface's Theme-Verlauf: `surfaceGradient.default` / `surfaceGradient.paper`. */
+export const gradientPathOf = (surface: ThemeSurface): string => `surfaceGradient.${surface}`;
+
+/** The surface whose palette colour a theme path names, if it names one. */
+export function surfaceOfPath(path: string): ThemeSurface | undefined {
+    return THEME_SURFACES.find(surface => palettePathOf(surface) === path);
+}
+
+/**
+ * Writes a theme value at a path — the one writer of the Studio and the Theme-Auftrag. A surface's
+ * colour (at its palette path) is stored once: a gradient as its Theme-Verlauf, the palette solid
+ * removed; a solid in the palette, the Theme-Verlauf removed; `undefined` removes both (Erben).
+ * Every other path is set as it is ({@link setNestedValue}).
+ *
+ * @param theme - The theme; never changed.
+ * @param path - Dot-separated theme path.
+ * @param value - The value; `undefined` clears it.
+ * @returns The new theme.
+ */
+export function setThemeValue(theme: UserTheme, path: string, value: unknown): UserTheme {
+    const surface = surfaceOfPath(path);
+    if (!surface) {
+        return setNestedValue(theme, path, value);
+    }
+    const gradient = isGradientText(value);
+    const cleared = setNestedValue(theme, gradient ? palettePathOf(surface) : gradientPathOf(surface), undefined);
+    return setNestedValue(cleared, gradient ? gradientPathOf(surface) : palettePathOf(surface), value);
+}
+
+/**
+ * The stored value of a theme colour — for a surface its Theme-Verlauf, else its palette colour.
+ *
+ * @param theme - The user theme.
+ * @param path - Dot-separated theme path of the colour.
+ * @returns The stored value, or `undefined` while it inherits.
+ */
+export function themeColorAt(theme: UserTheme, path: string): string | undefined {
+    const surface = surfaceOfPath(path);
+    const gradient = surface && getNestedValue<unknown>(theme, gradientPathOf(surface));
+    const value = gradient ?? getNestedValue<unknown>(theme, path);
+    return typeof value === 'string' ? value : undefined;
 }

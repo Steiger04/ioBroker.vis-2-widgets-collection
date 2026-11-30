@@ -128,6 +128,7 @@ const hasFieldHome = (path: string): boolean => Boolean(colorFieldForIssuePath(p
 const VALIDATION_CODE_KEYS: Record<string, string> = {
     'invalid-color': 'theme_studio_valid_color',
     'uncomputable-color': 'theme_studio_valid_color_computable',
+    'invalid-gradient': 'theme_studio_valid_gradient',
     'reserved-css-var-prefix': 'theme_studio_valid_css_var_prefix',
     'invalid-number': 'theme_studio_valid_number',
     'number-out-of-range': 'theme_studio_valid_range',

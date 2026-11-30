@@ -687,6 +687,149 @@ describe('ThemeStudioPanel hex input', () => {
     });
 });
 
+describe('ThemeStudioPanel Theme-Verlauf of the surfaces (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+
+    const hexInputOf = (labelKey: string): HTMLInputElement => {
+        const input = document.body.querySelector<HTMLInputElement>(`input[data-hex-input][aria-label="${labelKey}"]`);
+        if (!input) {
+            throw new Error(`no hex input for "${labelKey}"`);
+        }
+        return input;
+    };
+
+    /** Types `value` into the input and commits it with Enter, like a user would. */
+    const enter = async (input: HTMLInputElement, value: string): Promise<void> => {
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        });
+        await settle();
+    };
+
+    /** Opens the Farbwähler of the colour field labelled `labelKey` via its row. */
+    const openPickerOf = (labelKey: string): void => {
+        const label = Array.from(document.body.querySelectorAll<HTMLElement>('p')).find(
+            element => element.textContent === labelKey,
+        );
+        if (!label) {
+            throw new Error(`no colour field "${labelKey}"`);
+        }
+        act(() => label.click());
+    };
+
+    /** The error message shown at the colour field labelled `labelKey`, if any. */
+    const errorAt = (labelKey: string): string | undefined =>
+        Array.from(document.body.querySelectorAll<HTMLElement>('[data-theme-error]'))
+            .find(
+                field =>
+                    field.querySelector('[data-swatch-color]')?.parentElement?.parentElement?.firstElementChild
+                        ?.textContent === labelKey,
+            )
+            ?.querySelector('.MuiTypography-caption')?.textContent ?? undefined;
+
+    const PAPER = 'theme_wizard_palette_background_paper';
+    const GROUND = 'theme_wizard_palette_background_default';
+
+    it.each([PAPER, GROUND])('offers solid and gradient in the Farbwähler of %s', async labelKey => {
+        await mountPanel({});
+        await expandColorSections();
+        openPickerOf(labelKey);
+        expect(lastLibraryProps().hideColorTypeBtns).toBe(false);
+        expect(lastLibraryProps().hideGradientControls).toBe(false);
+    });
+
+    it('keeps the other colour fields solid', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        openPickerOf('theme_wizard_palette_divider');
+        expect(lastLibraryProps().hideColorTypeBtns).toBe(true);
+    });
+
+    it('stores a picked gradient as the Theme-Verlauf, without a solid beside it, and shows it', async () => {
+        await mountPanel({ palette: { background: { paper: '#eeeeee' } } });
+        await expandColorSections();
+        openPickerOf(PAPER);
+        act(() => document.body.querySelector<HTMLElement>('button[data-pick="gradient"]')?.click());
+        await settle();
+        const draft = getDraftTheme();
+        expect(draft?.surfaceGradient?.paper).toMatch(/^linear-gradient\(/);
+        expect(getNestedValue(draft, 'palette.background.paper')).toBeUndefined();
+        expect(displayedSwatches().get(PAPER)).toBe(draft?.surfaceGradient?.paper);
+    });
+
+    it('takes a typed gradient, and back to a solid with one entry; undo restores the colour before', async () => {
+        await mountPanel({ palette: { background: { default: '#101010' } } });
+        await expandColorSections();
+        await enter(hexInputOf(GROUND), RED_BLUE);
+        expect(getDraftTheme()).toEqual({ surfaceGradient: { default: RED_BLUE } });
+        expect(hexInputOf(GROUND).value).toBe(RED_BLUE);
+
+        await enter(hexInputOf(GROUND), '#202020');
+        expect(getDraftTheme()).toEqual({ palette: { background: { default: '#202020' } } });
+
+        // Edits of one field coalesce into one undo step, as for every colour field.
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({ palette: { background: { default: '#101010' } } });
+    });
+
+    it('lets the surface inherit again with one click on the trash', async () => {
+        await mountPanel({ surfaceGradient: { paper: RED_BLUE } });
+        await expandColorSections();
+        // The trash sits beside the hex text and the swatch of its row.
+        const trash = hexInputOf(PAPER).parentElement?.parentElement?.querySelector<HTMLButtonElement>(
+            'button[title="theme_studio_reset_color"]',
+        );
+        expect(trash).toBeTruthy();
+        act(() => trash!.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('reports an unusable gradient at its field, and does not save it', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        await enter(hexInputOf(PAPER), 'linear-gradient(90deg, red, blue)');
+        expect(errorAt(PAPER)).toBe('theme_studio_valid_gradient');
+        expect(button('save').disabled).toBe(true);
+    });
+
+    it('names an active Theme-Verlauf in the summary of the Farben section', async () => {
+        await mountPanel({ surfaceGradient: { paper: RED_BLUE } });
+        expect(sectionHeader('theme_wizard_section_palette').textContent).toContain('theme_studio_summary_gradient');
+    });
+
+    it('names none without a Theme-Verlauf', async () => {
+        await mountPanel({ palette: { background: { paper: '#eeeeee' } } });
+        expect(sectionHeader('theme_wizard_section_palette').textContent).not.toContain(
+            'theme_studio_summary_gradient',
+        );
+    });
+
+    it('takes the Theme-Verlauf away with the studio reset', async () => {
+        await mountPanel({ surfaceGradient: { paper: RED_BLUE } });
+        act(() => button('theme_wizard_reset').click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('saves the Theme-Verlauf into the theme state', async () => {
+        const { setState } = await mountPanel({});
+        await expandColorSections();
+        await enter(hexInputOf(PAPER), RED_BLUE);
+        await act(async () => {
+            button('save').click();
+            await Promise.resolve();
+        });
+        expect(setState).toHaveBeenCalledWith(THEME_STATE_ID, JSON.stringify({ surfaceGradient: { paper: RED_BLUE } }));
+    });
+});
+
 describe('ThemeStudioPanel problem counter', () => {
     // Out-of-range corner radii are validation errors that MUI's createTheme tolerates.
     /** The footer's scroll-to-error button (the only error-coloured text button). */

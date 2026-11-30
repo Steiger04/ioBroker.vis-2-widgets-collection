@@ -11,7 +11,8 @@
  * resolution (the canvas colour), also for a stored value the resolution drops; the hex text
  * shows the stored value then. A derived field carries its marker ("derived from primary",
  * "follows primary") while the resolution derives it, and every field a `HelpHint` naming where
- * the colour shows up.
+ * the colour shows up. The two surfaces offer solid and gradient (ADR-0126 no. 5): a gradient is
+ * their Theme-Verlauf, shown as stored and as it paints.
  */
 
 import type React from 'react';
@@ -20,6 +21,7 @@ import ColorPickerField from '../../components/ColorPickerField';
 import { FieldWithHint, SubGroup } from '../../components/controls';
 import Generic from '../../Generic';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
+import { surfaceGradientOf, surfaceOfPath, themeColorAt } from '../../lib/theme/surfaceGradient';
 import { getNestedValue } from '../../lib/theme/themeUtils';
 import {
     STUDIO_COLOR_GROUPS,
@@ -54,8 +56,12 @@ function ColorFieldGroups({
     colorPresets,
 }: ColorFieldGroupsProps): React.JSX.Element {
     const renderField = (field: StudioColorField): React.JSX.Element => {
-        const stored = getNestedValue<string>(theme, field.path);
-        const resolvedValue = resolved ? (getNestedValue<string>(resolved, field.path) ?? '') : '';
+        const stored = themeColorAt(theme, field.path);
+        // A surface as it paints: its Theme-Verlauf, else its palette colour.
+        const surface = field.gradientPath ? surfaceOfPath(field.path) : undefined;
+        const resolvedValue = resolved
+            ? ((surface && surfaceGradientOf(resolved, surface)) ?? getNestedValue<string>(resolved, field.path) ?? '')
+            : '';
         const markerKey = derivationMarkerKey(field, theme, resolved);
         const label = markerKey ? `${Generic.t(field.labelKey)} · ${Generic.t(markerKey)}` : Generic.t(field.labelKey);
         // The hint sits outside the picker row: a click on it must not open the picker.
@@ -73,8 +79,9 @@ function ColorFieldGroups({
                     swatchValue={resolved ? resolvedValue : undefined}
                     overridden={stored !== undefined}
                     onChange={color => onChange(field.path, color || undefined)}
-                    // Theme palette slots are solid colours (ADR-0020).
-                    allowGradient={false}
+                    // Theme palette slots are solid colours (ADR-0020); a surface takes a gradient
+                    // as its Theme-Verlauf (ADR-0126 no. 5).
+                    allowGradient={field.gradientPath !== undefined}
                     presets={colorPresets}
                     error={errorFor?.(field.path)}
                     hexInput

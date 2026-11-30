@@ -603,6 +603,16 @@ describe('Naht „Theme-Auftrag“: what an order can set', () => {
             },
         );
 
+        it('a solid surface colour replaces a stored Theme-Verlauf of that surface (ADR-0126 no. 5)', async () => {
+            const gradient = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+            expect(
+                await themeAfter(
+                    { [fieldLabelled('theme_wizard_palette_background_paper')]: '#123456' },
+                    { ...STORED, surfaceGradient: { paper: gradient } },
+                ),
+            ).toEqual(withValue(STORED, 'palette.background.paper', '#123456'));
+        });
+
         it.each(['#1976d2', '#abc', 'rgb(25, 118, 210)', 'hsl(210, 79%, 46%)'])(
             'takes the colour notation %s',
             async colour => {

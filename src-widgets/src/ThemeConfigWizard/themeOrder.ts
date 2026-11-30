@@ -36,6 +36,7 @@
 
 import { FONT_CATALOGUE } from '../lib/theme/fontCatalogue';
 import { applyPreset, THEME_PRESETS } from '../lib/theme/presets';
+import { setThemeValue } from '../lib/theme/surfaceGradient';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import type { ThemeOrderFieldsRxData } from '../types';
 import { setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '../lib/theme/themeUtils';
@@ -166,7 +167,9 @@ export const THEME_ORDER_SETTINGS: readonly ThemeOrderSetting[] = [
         name: colorSettingName(field.path),
         labelKey: field.labelKey,
         input: { type: 'color' },
-        apply: (theme, value) => setNestedValue(theme, field.path, value),
+        // The Studio's writer: a surface colour keeps one stored value (its Theme-Verlauf or its
+        // solid, ADR-0126 no. 5), so an order never leaves a gradient behind the solid it sets.
+        apply: (theme, value) => setThemeValue(theme, field.path, value),
     })),
     {
         name: 'fontFamily',

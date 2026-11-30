@@ -22,6 +22,7 @@ import SectionCard from '../../components/SectionCard';
 import { FieldLabel } from '../../components/controls';
 import Generic from '../../Generic';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
+import { THEME_SURFACES, surfaceGradientOf } from '../../lib/theme/surfaceGradient';
 import { getNestedValue } from '../../lib/theme/themeUtils';
 import ColorFieldGroups from './ColorFieldGroups';
 
@@ -43,7 +44,8 @@ function PaletteSection({
         onChange('palette.mode', value === 'light' || value === 'dark' ? value : undefined);
     };
 
-    // Summary: mode + the two effective accent colours.
+    // Summary: mode + the two effective accent colours, then what the surfaces paint beyond a colour.
+    const gradient = THEME_SURFACES.some(surface => surfaceGradientOf(resolved, surface) !== undefined);
     const summary = `${Generic.t(
         modeValue === 'auto'
             ? 'theme_wizard_palette_mode_auto'
@@ -52,7 +54,7 @@ function PaletteSection({
               : 'theme_wizard_palette_mode_light',
     )} · ${getNestedValue<string>(resolved, 'palette.primary.main') ?? ''} / ${
         getNestedValue<string>(resolved, 'palette.secondary.main') ?? ''
-    }`;
+    }${gradient ? ` · ${Generic.t('theme_studio_summary_gradient')}` : ''}`;
 
     return (
         <SectionCard
