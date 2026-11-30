@@ -60,11 +60,11 @@
  * unreadable theme colour.
  */
 
-import { darken, decomposeColor, hslToRgb, lighten, recomposeColor } from '@mui/material/styles';
+import { darken, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
-import { alphaOf } from '../helper/colorDerivation';
-import { solidLuminance, solidRatio } from '../theme/contrast';
+import { channelsOf, solidOf } from '../helper/colorDerivation';
+import { solidLuminance, solidMix, solidRatio } from '../theme/contrast';
 
 /** The five tones of the heating family. */
 export type HeatingTone = 'neutral' | 'heizt' | 'kühl' | 'störung' | 'hinweis';
@@ -137,11 +137,8 @@ const FALLBACK = {
     light: { paper: '#ffffff', text: 'rgba(0, 0, 0, 0.6)', primary: '#1976d2' },
 } as const;
 
-/** A colour as channels: `[r, g, b]` in 0–255 and its alpha in 0–1. */
-interface Rgba {
-    rgb: [number, number, number];
-    alpha: number;
-}
+/** A colour's sRGB channels `[r, g, b]` in 0–255. */
+type Rgb = readonly [number, number, number];
 
 /** Where a translucent tint is drawn: over the opaque `under`, compared with the opaque `against`. */
 interface Place {
@@ -149,44 +146,47 @@ interface Place {
     against: string;
 }
 
-/** The alpha a colour declares (1 when it declares none or MUI cannot read it). */
-function declaredAlpha(color: string): number {
-    try {
-        const alpha = decomposeColor(color.trim().toLowerCase()).values[3];
-        return typeof alpha === 'number' && alpha >= 0 && alpha <= 1 ? alpha : 1;
-    } catch {
-        return 1;
-    }
+/**
+ * A colour as the colour helpers read it: its Repräsentative Vollfarbe (`solidOf`), when the
+ * Kontrastprüfung reads its channels; none for a value no colour calculation reads.
+ */
+function readColor(value: unknown): string | undefined {
+    const solid = typeof value === 'string' ? solidOf(value) : undefined;
+    return solid !== undefined && channelsOf(solid) !== undefined ? solid : undefined;
 }
 
-/** Reads a theme colour as {@link Rgba}; a value no colour calculation reads yields `fallback`. */
-function rgbaOf(value: unknown, fallback: string): Rgba {
-    const source = typeof value === 'string' && alphaOf(value, 1) !== undefined ? value : fallback;
-    const solid = alphaOf(source, 1) as string; // MUI's comma syntax, alpha 1
-    const parsed = decomposeColor(solid);
-    let values = parsed.values;
-    if (parsed.type.startsWith('hsl')) {
-        values = decomposeColor(hslToRgb(solid)).values;
-    } else if (parsed.type === 'color') {
-        values = values.map(channel => channel * 255) as typeof values;
-    }
-    return { rgb: [values[0], values[1], values[2]], alpha: declaredAlpha(source) };
+/** A theme colour as {@link readColor} reads it, else `fallback`. */
+function colorOf(value: unknown, fallback: string): string {
+    return readColor(value) ?? fallback;
 }
 
-/** `overlay` at `opacity` (times its own alpha) over the opaque `base`, as opaque `rgb()`. */
-function composite(base: Rgba, overlay: Rgba, opacity: number): string {
-    const weight = Math.max(0, Math.min(1, opacity * overlay.alpha));
-    const channel = (index: number): number => Math.round(base.rgb[index] * (1 - weight) + overlay.rgb[index] * weight);
-    return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+/** The channels of a colour this module read or built (black for none, never thrown). */
+function rgbOf(color: string): Rgb {
+    const { r, g, b } = channelsOf(color) ?? { r: 0, g: 0, b: 0 };
+    return [r, g, b];
+}
+
+/** A colour at alpha 1, as `rgb()` of its unrounded channels: a translucent paper read as opaque ground. */
+function opaqueOf(color: string): string {
+    const [r, g, b] = rgbOf(color);
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+/**
+ * `tint` (its own alpha, times `opacity`) over the opaque `under`, as opaque `rgb()` — mixed by the
+ * Kontrastprüfung (`solidMix`); both are colours this module read or built.
+ */
+function drawnOver(under: string, tint: string, opacity = 1): string {
+    return solidMix(tint, under, opacity) ?? under;
 }
 
 /**
  * Every card a heating widget may stand on, opaque: the paper, and in dark mode also the paper under
  * MUI's strongest elevation overlay.
  */
-function cardsOf(mode: 'dark' | 'light', base: Rgba): string[] {
-    const paper = composite(base, base, 1);
-    return mode === 'dark' ? [paper, composite(base, { rgb: [255, 255, 255], alpha: 1 }, MAX_CARD_OVERLAY)] : [paper];
+function cardsOf(mode: 'dark' | 'light', base: string): string[] {
+    const paper = drawnOver(base, base);
+    return mode === 'dark' ? [paper, drawnOver(base, '#ffffff', MAX_CARD_OVERLAY)] : [paper];
 }
 
 /**
@@ -215,8 +215,8 @@ function memo<T>(theme: Theme, key: string, derive: () => T): T {
 interface Ground {
     mode: 'dark' | 'light';
     fallback: (typeof FALLBACK)['dark' | 'light'];
-    /** The paper as opaque channels. */
-    base: Rgba;
+    /** The paper at alpha 1, unrounded (`rgb()`). */
+    base: string;
     /** Every card a heating widget may stand on ({@link cardsOf}); the first is the plain paper. */
     cards: string[];
 }
@@ -225,13 +225,8 @@ interface Ground {
 function groundOf(theme: Theme): Ground {
     const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
     const fallback = FALLBACK[mode];
-    const base: Rgba = { rgb: rgbaOf(theme.palette.background?.paper, fallback.paper).rgb, alpha: 1 };
+    const base = opaqueOf(colorOf(theme.palette.background?.paper, fallback.paper));
     return { mode, fallback, base, cards: cardsOf(mode, base) };
-}
-
-/** `tint` (any alpha) over the opaque `under`, as opaque `rgb()`; both are colours this module built. */
-function drawnOver(under: string, tint: string): string {
-    return composite(rgbaOf(under, FALLBACK.dark.paper), rgbaOf(tint, FALLBACK.dark.text), 1);
 }
 
 /**
@@ -338,12 +333,7 @@ function readableOnAll(surfaces: readonly string[], color: string, minContrast: 
  * `minContrast` on the mode's side everywhere (lighter in dark mode, darker in light mode); none when
  * even the full colour does not.
  */
-function faintestTint(
-    rgb: Rgba['rgb'],
-    places: readonly Place[],
-    minContrast: number,
-    lighter: boolean,
-): string | undefined {
+function faintestTint(rgb: Rgb, places: readonly Place[], minContrast: number, lighter: boolean): string | undefined {
     const [r, g, b] = rgb.map(channel => Math.round(channel));
     for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
         const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
@@ -373,7 +363,7 @@ function faintestTint(
  * @param lighter - Dark mode: the tint lies lighter; light mode: darker.
  * @returns The translucent tint.
  */
-function raisedTint(rgb: Rgba['rgb'], places: readonly Place[], minContrast: number, lighter: boolean): string {
+function raisedTint(rgb: Rgb, places: readonly Place[], minContrast: number, lighter: boolean): string {
     return (
         faintestTint(rgb, places, minContrast, lighter) ??
         faintestTint(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast, lighter) ??
@@ -409,14 +399,13 @@ function slotOf(theme: Theme, tone: HeatingTone): unknown {
  * @returns The part's hover tint; the hover itself over an opaque surface.
  */
 export function hoverOnSurface(surface: string, hover: string): string {
-    const under = decomposeColor(surface).values[3] ?? 1;
-    const tint = decomposeColor(hover);
-    if (under >= 1) {
+    const under = channelsOf(surface)?.alpha ?? 1;
+    const tint = channelsOf(hover);
+    if (under >= 1 || !tint) {
         return hover;
     }
-    const alpha = Math.max(0, 1 - (1 - (tint.values[3] ?? 1)) / (1 - under));
-    const [red, green, blue] = tint.values;
-    return recomposeColor({ type: 'rgba', values: [red, green, blue, Math.round(alpha * 10000) / 10000] });
+    const alpha = Math.max(0, 1 - (1 - tint.alpha) / (1 - under));
+    return `rgba(${Math.trunc(tint.r)}, ${Math.trunc(tint.g)}, ${Math.trunc(tint.b)}, ${Math.round(alpha * 10000) / 10000})`;
 }
 
 /**
@@ -433,7 +422,7 @@ export function hoverOnSurface(surface: string, hover: string): string {
  */
 function tintsOver(color: string, alphas: readonly number[], backdrops: readonly string[], lighter: boolean): string[] {
     const tintsOf = (candidate: string): string[] => {
-        const [r, g, b] = rgbaOf(candidate, FALLBACK.dark.text).rgb.map(channel => Math.round(channel));
+        const [r, g, b] = rgbOf(candidate).map(channel => Math.round(channel));
         return alphas.map(alpha => `rgba(${r}, ${g}, ${b}, ${Math.round(alpha * 1000) / 1000})`);
     };
     const onSide = (tints: readonly string[]): boolean =>
@@ -491,8 +480,13 @@ function stepBackUntilReadable<T extends { reads: boolean }>(
  * @returns One translucent colour.
  */
 export function stackedTint(lower: string, upper: string): string {
-    const [lr, lg, lb, la = 1] = decomposeColor(lower).values;
-    const [ur, ug, ub, ua = 1] = decomposeColor(upper).values;
+    const beneath = channelsOf(lower);
+    const top = channelsOf(upper);
+    if (!beneath || !top) {
+        return upper;
+    }
+    const { r: lr, g: lg, b: lb, alpha: la } = beneath;
+    const { r: ur, g: ug, b: ub, alpha: ua } = top;
     const alpha = ua + la * (1 - ua);
     if (alpha <= 0) {
         return 'rgba(0, 0, 0, 0)';
@@ -522,11 +516,11 @@ export function stackedTint(lower: string, upper: string): string {
 export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName): ToneColors {
     return memo(theme, `tone:${tone}:${on ?? 'card'}`, () => {
         const { mode, fallback, base, cards } = groundOf(theme);
-        const slot = rgbaOf(slotOf(theme, tone), fallback.text);
+        const slot = colorOf(slotOf(theme, tone), fallback.text);
         const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
 
         if (tone === 'störung') {
-            const surface = composite(base, slot, 1);
+            const surface = drawnOver(base, slot);
             return { surface, text: blackOrWhite(surface), mark };
         }
         if (tone === 'heizt') {
@@ -534,9 +528,9 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
             // against every surface it may lie on (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
             // family“).
             const unders = on ? raisedBackdrops(theme, on) : cards;
-            const slotOnPaper = composite(base, slot, 1);
+            const slotOnPaper = drawnOver(base, slot);
             const surface = raisedTint(
-                rgbaOf(slotOnPaper, fallback.text).rgb,
+                rgbOf(slotOnPaper),
                 unders.map(under => ({ under, against: under })),
                 MIN_RAISED_CONTRAST,
                 mode === 'dark',
@@ -558,7 +552,7 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
         }
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
-            const slotOnPaper = composite(base, slot, 1);
+            const slotOnPaper = drawnOver(base, slot);
             const lighter = mode === 'dark';
             /** The tint of a colour over the level, and the text stepped until 4.5:1 on it and the bare level. */
             const toneOf = (color: string): ToneColors & { reads: boolean } => {
@@ -573,8 +567,8 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
             // decision 3.
             return stepBackUntilReadable(slotOnPaper, lighter, toneOf);
         }
-        const surface = composite(base, slot, TINT_ALPHA[mode]);
-        const slotOnSurface = composite(rgbaOf(surface, fallback.paper), slot, 1);
+        const surface = drawnOver(base, slot, TINT_ALPHA[mode]);
+        const slotOnSurface = drawnOver(surface, slot);
         return { surface, text: readableOn(surface, slotOnSurface), mark };
     });
 }
@@ -614,8 +608,8 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
     return memo(theme, `accent:${on ?? 'card'}`, () => {
         const { mode, fallback, base, cards } = groundOf(theme);
         const paper = cards[0];
-        const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
-        const primaryOnPaper = composite(base, primary, 1);
+        const primary = colorOf(theme.palette.primary?.main, fallback.primary);
+        const primaryOnPaper = drawnOver(base, primary);
 
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
@@ -644,8 +638,8 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
             // until the sign reads — still on the mode's side of the level (tintsOver).
             return stepBackUntilReadable(primaryOnPaper, lighter, accentOf);
         }
-        const surface = composite(base, primary, TINT_ALPHA[mode]);
-        const hover = composite(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
+        const surface = drawnOver(base, primary, TINT_ALPHA[mode]);
+        const hover = drawnOver(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
         // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
         const onHover = readableOn(hover, primaryOnPaper);
         const text = contrastOf(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
@@ -738,49 +732,44 @@ export interface NeutralColors {
 export function neutralColors(theme: Theme): NeutralColors {
     return memo(theme, 'neutral', () => {
         const { mode, fallback, base, cards } = groundOf(theme);
-        const primary = rgbaOf(theme.palette.primary?.main, fallback.primary);
+        const primary = colorOf(theme.palette.primary?.main, fallback.primary);
 
-        const secondaryOnPaper = composite(base, rgbaOf(theme.palette.text?.secondary, fallback.text), 1);
-        const hue = rgbaOf(
-            composite(rgbaOf(secondaryOnPaper, fallback.text), primary, NEUTRAL_HUE_SHARE),
-            fallback.text,
-        );
+        const secondaryOnPaper = drawnOver(base, colorOf(theme.palette.text?.secondary, fallback.text));
+        const hue = drawnOver(secondaryOnPaper, primary, NEUTRAL_HUE_SHARE);
 
         /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
         const quiet = (minContrast: number): string => {
             for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
-                const candidate = composite(base, hue, opacity);
+                const candidate = drawnOver(base, hue, opacity);
                 if (cards.every(card => contrastOf(candidate, card) >= minContrast)) {
                     return candidate;
                 }
             }
-            return readableOnAll(cards, composite(base, hue, 1), minContrast);
+            return readableOnAll(cards, drawnOver(base, hue), minContrast);
         };
 
+        const primaryAlpha = Math.min(1, Math.max(0, channelsOf(primary)?.alpha ?? 1));
         const translucent = (opacity: number): string => {
-            const alpha = Math.round(opacity * primary.alpha * 1000) / 1000;
-            const [r, g, b] = primary.rgb.map(channel => Math.round(channel));
+            const alpha = Math.round(opacity * primaryAlpha * 1000) / 1000;
+            const [r, g, b] = rgbOf(primary).map(channel => Math.round(channel));
             return `rgba(${r}, ${g}, ${b}, ${alpha})`;
         };
         const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
         const surface = translucent(surfaceOpacity);
         const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
-        const beneath = cards.flatMap(card => {
-            const under = rgbaOf(card, fallback.paper);
-            return [
-                card,
-                composite(under, primary, surfaceOpacity),
-                composite(under, primary, surfaceOpacity * HOVER_TINT_FACTOR),
-            ];
-        });
+        const beneath = cards.flatMap(card => [
+            card,
+            drawnOver(card, primary, surfaceOpacity),
+            drawnOver(card, primary, surfaceOpacity * HOVER_TINT_FACTOR),
+        ]);
 
         // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
         // light mode — it keeps its distance to whatever card it lies on nearly constant.
         const lighter = mode === 'dark';
-        const fullHue = composite(base, hue, 1);
+        const fullHue = drawnOver(base, hue);
         const line = quiet(MIN_LINE_CONTRAST);
         const raise = (places: readonly Place[], minContrast: number): string =>
-            raisedTint(hue.rgb, places, minContrast, lighter);
+            raisedTint(rgbOf(hue), places, minContrast, lighter);
         /** The extreme text of the mode: what reads best on a level lying lighter (dark) or darker (light). */
         const extreme = lighter ? '#fff' : '#000';
         /**
@@ -865,7 +854,7 @@ export type RaisedLevelName = 'first' | 'second';
 export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
     return memo(theme, `accentOnRaised:${level}`, () => {
         const { fallback, base } = groundOf(theme);
-        const primaryOnPaper = composite(base, rgbaOf(theme.palette.primary?.main, fallback.primary), 1);
+        const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
         return readableOnAll(raisedBackdrops(theme, level), primaryOnPaper, MIN_CONTRAST);
     });
 }
@@ -895,14 +884,14 @@ export function werttextOn(theme: Theme, color: string | undefined, level: Raise
     return memo(theme, `werttext:${level}:${minContrast}:${color ?? ''}`, () => {
         const { mode, fallback, base, cards } = groundOf(theme);
         const source = color ?? theme.palette.text?.primary;
-        if (typeof source !== 'string' || alphaOf(source, 1) === undefined) {
+        const text = readColor(source);
+        if (typeof source !== 'string' || text === undefined) {
             return typeof source === 'string' ? source : fallback.text;
         }
         const surfaces = raisedBackdrops(theme, level);
-        const text = rgbaOf(source, fallback.text);
-        const onPaper = composite(base, text, 1);
+        const onPaper = drawnOver(base, text);
         const target = Math.max(minContrast, Math.min(MIN_CONTRAST, contrastOf(onPaper, cards[0])));
-        if (surfaces.every(surface => contrastOf(drawnOver(surface, source), surface) >= target)) {
+        if (surfaces.every(surface => contrastOf(drawnOver(surface, text), surface) >= target)) {
             return source;
         }
         const lighter = mode === 'dark';

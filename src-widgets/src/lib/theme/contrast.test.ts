@@ -253,6 +253,10 @@ describe('solidMix — a colour at an opacity over an opaque solid, as painted',
         expect(solidMix('#ffffff', '#000000')).toBe('rgb(255, 255, 255)');
     });
 
+    it('clamps an alpha past 1 to opaque, as CSS paints it', () => {
+        expect(solidMix('rgba(255, 0, 0, 1.5)', '#000000')).toBe('rgb(255, 0, 0)');
+    });
+
     it('mixes nothing over a translucent ground, and no gradient or colour name', () => {
         expect(solidMix('#ffffff', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
         expect(solidMix('linear-gradient(90deg, #ffffff, #ffffff)', '#000000')).toBeUndefined();

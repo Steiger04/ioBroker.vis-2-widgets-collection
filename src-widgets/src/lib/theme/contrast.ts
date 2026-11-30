@@ -242,7 +242,7 @@ export function solidLuminance(color: string): number | undefined {
  * A solid colour — with its own alpha, times an opacity — drawn over an opaque solid, rounded to the
  * 8-bit channels the browser paints.
  *
- * @param top - A solid colour, translucent or opaque.
+ * @param top - A solid colour, translucent or opaque; an alpha past 0..1 is clamped, as CSS paints it.
  * @param under - The opaque solid colour beneath.
  * @param opacity - Opacity 0..1 the top colour is drawn at, on top of its own alpha; default 1.
  * @returns The opaque mix as `rgb(r, g, b)`, or undefined when `top` is a gradient or no colour a
@@ -257,7 +257,8 @@ export function solidMix(top: string, under: string, opacity = 1): string | unde
     if (!color || !ground) {
         return undefined;
     }
-    const [r, g, b] = composite(color, ground, Math.min(1, Math.max(0, opacity)));
+    const alpha = Math.min(1, Math.max(0, color.alpha));
+    const [r, g, b] = composite({ ...color, alpha }, ground, Math.min(1, Math.max(0, opacity)));
     return `rgb(${r}, ${g}, ${b})`;
 }
 
