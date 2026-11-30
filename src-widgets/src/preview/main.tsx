@@ -16,8 +16,7 @@ import { Theme } from '@iobroker/gui-components';
 
 import CollectionProvider from '../components/CollectionProvider';
 import en from '../i18n/en.json';
-import { fieldDefaultsOf } from '../lib/fieldDefaults';
-import { oidPickFieldsOf, type WidgetDataReading } from '../lib/pickedWidgetData';
+import { fieldReadingOf } from '../lib/fieldReading';
 import { I18N_PREFIX } from '../lib/translate';
 import { buildPreviewContext } from './mockContext';
 import { scenes, sceneSlugs } from './scenes';
@@ -77,23 +76,6 @@ if (clockScene?.now !== undefined) {
     installSceneClock(clockScene.now);
 }
 
-/**
- * What the provider reads from the scene's widget class, built as `Generic` builds it: the id fields
- * with the shared pick, the palette's defaults and the fields a list type builds from its data.
- */
-function readingOf(scene: PreviewScene): WidgetDataReading | undefined {
-    if (!scene.widgetClass) {
-        return undefined;
-    }
-    const visAttrs = scene.widgetClass.getWidgetInfo().visAttrs ?? [];
-    const { dataPickFieldsOf } = scene.widgetClass;
-    return {
-        oidPickFields: oidPickFieldsOf(visAttrs),
-        defaults: fieldDefaultsOf(visAttrs),
-        ...(dataPickFieldsOf ? { dataPickFieldsOf } : {}),
-    };
-}
-
 function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dark' }): JSX.Element {
     // CLI `?mode=` overrides the fixture's declared mode (default light), so one
     // scene renders in either theme without duplicating the fixture.
@@ -106,10 +88,12 @@ function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dar
     // (dark canvas + dark card + visible elevation shadow), not "dark card on white".
     const canvasBg = Theme(effectiveMode).palette.background.default;
     return (
+        // The provider reads the scene's widget class as `Generic` reads it (lib/fieldReading): the id
+        // fields with the shared pick, the palette's defaults and the fields a list type builds.
         <CollectionProvider
             context={context}
             hostAllowsCard={effectiveScene.context.hostAllowsCard}
-            reading={readingOf(scene)}
+            reading={scene.widgetClass && fieldReadingOf(scene.widgetClass).reading}
         >
             {/* #scene is the screenshot canvas. Inner padding gives the card
                 margin so its elevation shadow isn't clipped at the edge —

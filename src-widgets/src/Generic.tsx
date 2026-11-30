@@ -19,6 +19,8 @@
  *   4. the Rahmenvorgabe of the Leinwand-Theme, else the built-in standard, for an unset frame
  *      setting the widget offers (`lib/widgetFrame`).
  *   Stages 2–4 run inside the provider; stages 3 and 4 share one meaning of unset (`isUnset`).
+ *   What the stages read from the fields is built once per class (`lib/fieldReading`), the
+ *   preview's provider reads the same.
  */
 import { useContext, type JSX } from 'react';
 import { Box } from '@mui/material';
@@ -28,54 +30,11 @@ import type VisRxWidget from '@iobroker/types-vis-2/visRxWidget';
 import withCollectionProvider from './components/withCollectionProvider';
 import { CollectionContext } from './components/CollectionProvider';
 import { I18N_PREFIX } from './lib/translate';
-import { fieldRulesOf, usableWidgetData } from './lib/usableWidgetData';
-import { oidPickFieldsOf } from './lib/pickedWidgetData';
-import { fieldDefaultsOf } from './lib/fieldDefaults';
-import { widgetFrameKeysOf } from './lib/widgetFrame';
+import { usableWidgetData } from './lib/usableWidgetData';
+import { fieldReadingOf } from './lib/fieldReading';
 
-import type { FieldRules } from './lib/usableWidgetData';
-import type { DataPickFields, WidgetDataReading } from './lib/pickedWidgetData';
-import type { WidgetFrameKey } from './lib/widgetFrame';
+import type { FieldReadingClass } from './lib/fieldReading';
 import type { CollectionContextProps } from './types';
-
-/**
- * A widget class as far as its field rules are concerned: its static declaration, and the id
- * fields it builds from its data (a list type's numbered fields up to its counter, ADR-0121
- * Nachtrag 2026-11-28), if it builds any.
- */
-type WidgetClass = { getWidgetInfo(): RxWidgetInfo; dataPickFieldsOf?: DataPickFields };
-
-/** What the widget data's entry reads from a widget class's fields. */
-interface FieldReading {
-    /** The field rules of the Rückfall-Regel (lib/usableWidgetData). */
-    rules: FieldRules;
-    /** The id fields with the shared pick and the defaults of the unset keys (lib/pickedWidgetData). */
-    reading: WidgetDataReading;
-    /** The frame settings the widget offers, read by the provider's frame stage (lib/widgetFrame). */
-    frameKeys: readonly WidgetFrameKey[];
-}
-
-/** The field reading of each widget class, read once from its static `getWidgetInfo()`. */
-const fieldReadingByClass = new WeakMap<WidgetClass, FieldReading>();
-
-/** The field reading of a widget class, built on first use. */
-const fieldReadingOf = (widgetClass: WidgetClass): FieldReading => {
-    let reading = fieldReadingByClass.get(widgetClass);
-    if (!reading) {
-        const visAttrs = widgetClass.getWidgetInfo().visAttrs ?? [];
-        reading = {
-            rules: fieldRulesOf(visAttrs),
-            reading: {
-                oidPickFields: oidPickFieldsOf(visAttrs),
-                defaults: fieldDefaultsOf(visAttrs),
-                ...(widgetClass.dataPickFieldsOf ? { dataPickFieldsOf: widgetClass.dataPickFieldsOf } : {}),
-            },
-            frameKeys: widgetFrameKeysOf(visAttrs),
-        };
-        fieldReadingByClass.set(widgetClass, reading);
-    }
-    return reading;
-};
 
 /**
  * The box the widget body sits in: inset by the card's margin while the widget shows its card.
@@ -180,7 +139,7 @@ class Generic<
         // Stage 1 of the Lese-Naht, the Rückfall-Regel (KI-Integration, ADR-0114): an unusable
         // stored value reads as unset. The stored data itself is never written. `props.widget.data` is
         // the project's stored data: an attribute the host substitutes (a binding) stays unchecked.
-        const { rules, reading, frameKeys } = fieldReadingOf(this.constructor as unknown as WidgetClass);
+        const { rules, reading, frameKeys } = fieldReadingOf(this.constructor as unknown as FieldReadingClass);
         const data = usableWidgetData(this.state.rxData, rules, props.widget.data);
 
         const collectionContext = {
