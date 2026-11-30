@@ -6,14 +6,15 @@
  * A Vorlage is a curated, contrast-checked Farbwelt the user applies with one click as a starting
  * point. The Farbwelt ({@link FARBWELT_PATHS}) is the one definition of what a Vorlage sets, what
  * applying it replaces as a whole ({@link applyPreset}) and what the active detection compares
- * ({@link isPresetActive}): mode, both accents, both surfaces, text primary/secondary and divider.
+ * ({@link isPresetActive}): mode, both accents, both surfaces with their Theme-Verlauf, text
+ * primary/secondary and divider.
  * Typography, corners, spacing, CSS variables, the Rahmenvorgaben and the status colours lie
  * outside it and survive; status colours stay at MUI's semantic defaults (ADR-0126 no. 2,
  * superseding ADR-0020 no. 3's palette-only merge). Every Vorlage holds WCAG 2.2 AA, a test over
  * the catalogue enforces it through the Kontrastprüfung ({@link module:lib/theme/contrast}).
  */
 
-import type { UserTheme } from './themeTypes';
+import type { ThemeSurface, UserTheme } from './themeTypes';
 import { getNestedValue, sameTheme, setNestedValue } from './themeUtils';
 
 /** One selectable Vorlage. */
@@ -152,6 +153,22 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
             },
         },
     },
+    // light, pearl: a subtle Theme-Verlauf of the Widget-Fläche
+    {
+        id: 'perlmutt',
+        labelKey: 'theme_studio_preset_perlmutt',
+        theme: {
+            palette: {
+                mode: 'light',
+                primary: { main: '#4f46e5' },
+                secondary: { main: '#be185d' },
+                background: { default: '#f4f2f8' },
+                text: { primary: '#1f1b2e', secondary: '#544f68' },
+                divider: '#dedae9',
+            },
+            surfaceGradient: { paper: 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)' },
+        },
+    },
     // dark, neutral
     {
         id: 'mono',
@@ -242,6 +259,22 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
             },
         },
     },
+    // dark, evening red: a Theme-Verlauf of the Widget-Fläche
+    {
+        id: 'sunset',
+        labelKey: 'theme_studio_preset_sunset',
+        theme: {
+            palette: {
+                mode: 'dark',
+                primary: { main: '#fb923c' },
+                secondary: { main: '#f472b6' },
+                background: { default: '#160f12' },
+                text: { primary: '#f8eaea', secondary: '#c9a6ab' },
+                divider: '#402a2e',
+            },
+            surfaceGradient: { paper: 'linear-gradient(160deg, #2e1a17 0%, #29141c 50%, #211226 100%)' },
+        },
+    },
     // dark, violet
     {
         id: 'amethyst',
@@ -257,13 +290,30 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
             },
         },
     },
+    // dark, northern lights: a Theme-Verlauf of the Widget-Fläche
+    {
+        id: 'aurora',
+        labelKey: 'theme_studio_preset_aurora',
+        theme: {
+            palette: {
+                mode: 'dark',
+                primary: { main: '#5eead4' },
+                secondary: { main: '#c4a1ff' },
+                background: { default: '#0a0f17' },
+                text: { primary: '#e7eef6', secondary: '#a0b1c4' },
+                divider: '#263349',
+            },
+            surfaceGradient: { paper: 'linear-gradient(145deg, #0e2a29 0%, #13203a 55%, #1d1637 100%)' },
+        },
+    },
 ];
 
 /**
  * The Farbwelt: the theme paths a Vorlage sets and applying one replaces as a whole — the one
  * definition the Übernahme and the active detection share. An accent is its whole palette slot
- * (main with its contrast text and shades), so no shade of a former accent outlives it. Further
- * Farbwelt keys outside the palette join this list.
+ * (main with its contrast text and shades), so no shade of a former accent outlives it. The
+ * surfaces count with their Theme-Verlauf (ADR-0126 no. 5), a non-MUI key beside the palette:
+ * a Vorlage without one removes it. Further Farbwelt keys outside the palette join this list.
  */
 export const FARBWELT_PATHS: readonly string[] = [
     'palette.mode',
@@ -273,6 +323,7 @@ export const FARBWELT_PATHS: readonly string[] = [
     'palette.text.primary',
     'palette.text.secondary',
     'palette.divider',
+    'surfaceGradient',
 ];
 
 /** What a surface paints: its colour and, under the Flächenmaterial Glas, the glass opacity. */
@@ -303,9 +354,9 @@ const colorAt = (theme: UserTheme, path: string): string | undefined => {
     return typeof value === 'string' ? value : undefined;
 };
 
-/** A surface by its palette path. */
-const surfaceAt = (theme: UserTheme, path: string): SurfacePaint | undefined => {
-    const paint = colorAt(theme, path);
+/** A surface as it paints: its Theme-Verlauf, else its palette colour. */
+const surfaceAt = (theme: UserTheme, surface: ThemeSurface): SurfacePaint | undefined => {
+    const paint = colorAt(theme, `surfaceGradient.${surface}`) ?? colorAt(theme, `palette.background.${surface}`);
     return paint === undefined ? undefined : { paint };
 };
 
@@ -324,8 +375,8 @@ export function presetColors(preset: ThemePreset): PresetColors {
         text: colorAt(theme, 'palette.text.primary'),
         textSecondary: colorAt(theme, 'palette.text.secondary'),
         divider: colorAt(theme, 'palette.divider'),
-        background: surfaceAt(theme, 'palette.background.default'),
-        paper: surfaceAt(theme, 'palette.background.paper'),
+        background: surfaceAt(theme, 'default'),
+        paper: surfaceAt(theme, 'paper'),
     };
 }
 

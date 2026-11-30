@@ -22,7 +22,7 @@ import {
 } from './presets';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
 import type { UserTheme } from './themeTypes';
-import { getNestedValue, setNestedValue } from './themeUtils';
+import { setNestedValue } from './themeUtils';
 
 /** The order of the spec, per group: Glas first, then neutral, then around the colour wheel. */
 const SPEC_ORDER = {
@@ -63,6 +63,47 @@ const BOARD: Record<string, readonly [string, string, string, string, string, st
     amethyst: ['dark', '#120d19', '#1c1526', '#a78bfa', '#f0abfc', '#ede7f8', '#aa9ec3', '#30263f'],
 };
 
+/**
+ * The Vorlagen with a Theme-Verlauf of the Widget-Fläche as approved on the board: mode,
+ * Grundfläche, the gradient, primary, secondary, text primary, text secondary, divider. The
+ * gradient is the surface's one source (ADR-0126 no. 5): the board's solid `paper` beside it is
+ * not stored, the resolution gives the palette slot the gradient's Repräsentative Vollfarbe. Perlmutt's
+ * divider is fine-tuned from the board's #e3dfee to #dedae9: against the Vollfarbe that now paints
+ * it keeps the board's 1.22:1 (spec: a tone may be corrected while the AA gate holds).
+ */
+const GRADIENT_BOARD: Record<string, readonly [string, string, string, string, string, string, string, string]> = {
+    perlmutt: [
+        'light',
+        '#f4f2f8',
+        'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)',
+        '#4f46e5',
+        '#be185d',
+        '#1f1b2e',
+        '#544f68',
+        '#dedae9',
+    ],
+    sunset: [
+        'dark',
+        '#160f12',
+        'linear-gradient(160deg, #2e1a17 0%, #29141c 50%, #211226 100%)',
+        '#fb923c',
+        '#f472b6',
+        '#f8eaea',
+        '#c9a6ab',
+        '#402a2e',
+    ],
+    aurora: [
+        'dark',
+        '#0a0f17',
+        'linear-gradient(145deg, #0e2a29 0%, #13203a 55%, #1d1637 100%)',
+        '#5eead4',
+        '#c4a1ff',
+        '#e7eef6',
+        '#a0b1c4',
+        '#263349',
+    ],
+};
+
 /** The palette a board row describes. */
 const boardPalette = ([mode, def, paper, primary, secondary, text, text2, divider]: (typeof BOARD)[string]): Record<
     string,
@@ -93,10 +134,9 @@ const ratioOf = (result: Contrast): number => {
 };
 
 describe('the Vorlagen-Katalog', () => {
-    // 20 approved minus the three Theme-Verlauf (Perlmutt, Abendrot, Aurora) and the two Glas
-    // Vorlagen (Klarglas, Rauchglas): Theme-Verlauf brings it to 18, Glas to 20.
-    it('holds the 15 opaque Vorlagen', () => {
-        expect(THEME_PRESETS).toHaveLength(15);
+    // 20 approved minus the two Glas Vorlagen (Klarglas, Rauchglas), which Glas brings to 20.
+    it('holds the 15 opaque Vorlagen and the 3 with a Theme-Verlauf', () => {
+        expect(THEME_PRESETS).toHaveLength(18);
     });
 
     it('holds only Vorlagen of the spec, each id once, rubin no longer', () => {
@@ -116,6 +156,24 @@ describe('the Vorlagen-Katalog', () => {
     it('carries the Farbwelt of every opaque Vorlage as approved on the board', () => {
         for (const [id, row] of Object.entries(BOARD)) {
             expect(byId(id).theme, id).toEqual({ palette: boardPalette(row) });
+        }
+    });
+
+    it('carries the Farbwelt of every Vorlage with a Theme-Verlauf as approved on the board', () => {
+        for (const [id, [mode, def, gradient, primary, secondary, text, text2, divider]] of Object.entries(
+            GRADIENT_BOARD,
+        )) {
+            expect(byId(id).theme, id).toEqual({
+                palette: {
+                    mode,
+                    primary: { main: primary },
+                    secondary: { main: secondary },
+                    background: { default: def },
+                    text: { primary: text, secondary: text2 },
+                    divider,
+                },
+                surfaceGradient: { paper: gradient },
+            });
         }
     });
 
@@ -178,6 +236,19 @@ describe('applying a Vorlage', () => {
         expect(applyPreset(applyPreset(OWN, byId('mono')), daylight)).toEqual(applyPreset(OWN, daylight));
     });
 
+    it('removes a Theme-Verlauf with a Vorlage that has none', () => {
+        const withGradient = applyPreset(OWN, byId('aurora'));
+        expect(withGradient.surfaceGradient).toEqual({ paper: GRADIENT_BOARD.aurora[2] });
+
+        expect(applyPreset(withGradient, byId('graphit'))).toEqual(applyPreset(OWN, byId('graphit')));
+    });
+
+    it('replaces an own solid Widget-Fläche with the Theme-Verlauf of a Vorlage that has one', () => {
+        const theme = applyPreset(OWN, byId('perlmutt'));
+        expect(theme.palette?.background).toEqual({ default: '#f4f2f8' });
+        expect(theme.surfaceGradient).toEqual({ paper: GRADIENT_BOARD.perlmutt[2] });
+    });
+
     it('leaves the theme untouched', () => {
         const before = JSON.stringify(OWN);
         applyPreset(OWN, byId('salbei'));
@@ -206,6 +277,28 @@ describe('the active Vorlage', () => {
     ])('is no longer active once %s leaves the Farbwelt', (_label, path, value) => {
         const theme = setNestedValue(applyPreset({}, byId('tiefsee')), path, value);
         expect(isPresetActive(theme, byId('tiefsee'))).toBe(false);
+    });
+
+    it('is no longer active once its Theme-Verlauf is gone, even with the gradient’s solid in its place', () => {
+        const theme = applyPreset({}, byId('sunset'));
+        const solid = resolveCollectionTheme(createTheme(), undefined, theme).palette.background.paper;
+        const withoutGradient = setNestedValue(
+            setNestedValue(theme, 'surfaceGradient', undefined),
+            'palette.background.paper',
+            solid,
+        );
+
+        expect(isPresetActive(theme, byId('sunset'))).toBe(true);
+        expect(isPresetActive(withoutGradient, byId('sunset'))).toBe(false);
+    });
+
+    it('is not active for a theme that holds its Farbwelt plus a Theme-Verlauf', () => {
+        const theme = setNestedValue(
+            applyPreset({}, byId('nebel')),
+            'surfaceGradient.paper',
+            GRADIENT_BOARD.perlmutt[2],
+        );
+        expect(isPresetActive(theme, byId('nebel'))).toBe(false);
     });
 
     it('is none for a theme without colours', () => {
@@ -250,7 +343,8 @@ describe.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))('the AA
     });
 
     it('keeps the divider subtle: 1.2–1.6:1 on the solid of the Widget-Fläche', () => {
-        const paper = getNestedValue<string>(preset.theme, 'palette.background.paper')!;
+        // The Vollfarbe the palette carries — a Theme-Verlauf's Repräsentative Vollfarbe.
+        const paper = resolved.palette.background.paper;
         const ratio = ratioOf(contrastRatio(colors.divider!, paper));
         expect(ratio).toBeGreaterThanOrEqual(1.2);
         expect(ratio).toBeLessThanOrEqual(1.6);
