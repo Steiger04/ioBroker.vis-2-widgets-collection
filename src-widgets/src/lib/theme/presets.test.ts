@@ -28,6 +28,7 @@ import {
     type SurfacePaint,
     type ThemePreset,
 } from './presets';
+import { deltaE2000, labOf } from '../testing/colorDifference';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
 import { GLASS_INNER_TINT } from './surfaceMaterial';
 import type { UserTheme } from './themeTypes';
@@ -400,6 +401,15 @@ describe.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))('the AA
     it.each(['primary', 'secondary'] as const)('the contrast text on the %s reads ≥ 4.5:1', slot => {
         const { main, contrastText } = resolved.palette[slot];
         expect(ratioOf(contrastRatio(contrastText, main))).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+
+    it.each([
+        ['primary', colors.primary],
+        ['secondary', colors.secondary],
+    ])('the %s does not look like the error colour of its mode: CIEDE2000 above 10', (_label, accent) => {
+        // Story 28: a red accent must not read as a fault. Above 10 two colours read as different
+        // ones, not as one colour perceptibly changed (the common reading of the ΔE₀₀ scale).
+        expect(deltaE2000(labOf(accent!), labOf(resolved.palette.error.main))).toBeGreaterThan(10);
     });
 
     it('keeps the divider subtle: 1.2–1.6:1 on the solid of the Widget-Fläche', () => {
