@@ -127,7 +127,7 @@ Boost und Urlaub hat keine eigenen Farbfelder; es folgt der Farbregel der Heizun
 
 - **Bedienakzent:** die gewählten Pills, die Knöpfe, der Schalter, − und + der Stepper-Leiste und das Symbol im Kartenkopf.
 - **Textfarbe des Widgets:** Ring, Werte und Temperatur.
-- **Neutralstufe:** Beschriftungen wie „Von“ und „Bis“, die Statuszeile und „Dauer wie am Gerät eingestellt“.
+- **Neutralstufe:** Beschriftungen wie „Von“ und „Bis“, die Statuszeile und „Dauer wie am Gerät eingestellt“; als Linie der erhöhten Fläche der Rand der ruhenden Dauer-Pills und der Felder Von und Bis.
 - **Erhöhte Fläche:** Boost und Urlaub liegen je als abgehobene Fläche auf der Karte, die Stepper-Leiste als zweite Ebene darauf.
 - **Zustände:** „Boost“ als neutrale Kapsel, „Urlaub“ neutral ohne Kapsel; Störung und Hinweis in der Hinweiszeile in der Fehlerfarbe. Keine Punkte, keine Warnfarbe.
 

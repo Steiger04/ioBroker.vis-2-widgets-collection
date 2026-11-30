@@ -127,7 +127,7 @@ Boost and holiday has no colour fields of its own; it follows the colour rule of
 
 - **Control accent:** the chosen pills, the buttons, the switch, − and + of the stepper bar and the symbol in the card head.
 - **The widget's text colour:** ring, values and temperature.
-- **Neutral level:** labels such as "From" and "Until", the status line and "Duration as set on the device".
+- **Neutral level:** labels such as "From" and "Until", the status line and "Duration as set on the device"; as the line of the raised surface, the edge of the resting duration pills and of the From and Until fields.
 - **Raised surface:** Boost and holiday each lie as a raised surface on the card, the stepper bar as a second level on top.
 - **States:** "Boost" as a neutral capsule, "Holiday" neutral without a capsule; fault and notice in the hint line in the error colour. No dots, no warning colour.
 
