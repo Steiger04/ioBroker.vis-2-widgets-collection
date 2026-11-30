@@ -12,7 +12,7 @@
  * charts run in echarts itself (SVG); their options are read from the instances.
  */
 import { act } from 'react';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getInstanceByDom } from 'echarts/core';
 
 import {
@@ -23,6 +23,7 @@ import {
 } from '../lib/testing/collectionScene';
 import { heatingTestDevices, NEUTRAL_DEVICE } from '../lib/testing/heatingTestDevices';
 import { historyOver, type HistoryOver, type RecordedValue } from '../lib/testing/historyRecords';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import HeatingHistoryCollection from './HeatingHistoryCollection';
 import { HISTORY_FULL_SIZE } from './historyStages';
 
@@ -43,35 +44,8 @@ vi.hoisted(() => {
     };
 });
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/** Measures the Mini-Dialog's content area at the Voll design size, nothing else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: HISTORY_FULL_SIZE } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
+installDialogBoxObserver({ box: () => HISTORY_FULL_SIZE });
 installInertResizeObserver();
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
 
 const PREFIX = 'hz.';
 const IST = `${PREFIX}${NEUTRAL_DEVICE.binding.ist}`;

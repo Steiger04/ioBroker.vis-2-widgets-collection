@@ -11,7 +11,7 @@
  * their objects and Wertezuordnungen as a pick stores them (the Lese-Naht is the widget seam's).
  */
 import { act } from 'react';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     collectionScene,
@@ -19,6 +19,7 @@ import {
     testScopedMount,
     withContentBox,
 } from '../lib/testing/collectionScene';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
 import { DEVICE_STATUS_FULL_SIZE } from './deviceStatusStages';
 
@@ -38,35 +39,8 @@ vi.hoisted(() => {
     };
 });
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/** Measures the Mini-Dialog's content area at the Voll design size, nothing else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: DEVICE_STATUS_FULL_SIZE } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
+installDialogBoxObserver({ box: () => DEVICE_STATUS_FULL_SIZE });
 installInertResizeObserver();
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
 
 /** Einfach's box: below Voll's least height of 303 px, above Einfach's least. */
 const EINFACH_BOX: ContentBox = { width: 360, height: 200 };

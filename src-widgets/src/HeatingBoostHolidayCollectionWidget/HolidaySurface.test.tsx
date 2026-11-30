@@ -12,9 +12,10 @@
  * touch device. The dialog's box comes from a ResizeObserver fake, since happy-dom lays nothing out.
  */
 import { act } from 'react';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import MiniDialog from '../lib/heating/MiniDialog';
 import BoostHolidayContent from './BoostHolidayContent';
 import HeatingBoostHolidayCollection from './HeatingBoostHolidayCollection';
@@ -22,31 +23,9 @@ import HeatingBoostHolidayCollection from './HeatingBoostHolidayCollection';
 /** The box the ResizeObserver fake reports for the dialog's content area. */
 const DIALOG_BOX = { width: 800, height: 400 };
 
-const nativeResizeObserver = globalThis.ResizeObserver;
 const nativeMatchMedia = window.matchMedia;
 
-/** Reports {@link DIALOG_BOX} for the dialog's content area, nothing for anything else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: DIALOG_BOX } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
+installDialogBoxObserver({ box: () => DIALOG_BOX });
 
 /** A pointer that is fine (mouse): every media query asking for it matches. */
 beforeEach(() => {
@@ -64,10 +43,6 @@ beforeEach(() => {
 
 afterEach(() => {
     window.matchMedia = nativeMatchMedia;
-});
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
 });
 
 const mountBody = testScopedMount();

@@ -12,11 +12,12 @@
  * and draws nothing of the Collection frame. The dialog's box is fed by a ResizeObserver fake, since
  * happy-dom lays nothing out.
  */
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { act, useContext, useState, type FC } from 'react';
 
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
@@ -29,34 +30,7 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 /** The box the ResizeObserver fake reports for the dialog's content area. */
 let dialogBox: MeasuredBox | undefined;
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/** Reports {@link dialogBox} for a dialog's content area, nothing for anything else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
+installDialogBoxObserver({ box: () => dialogBox });
 
 afterEach(() => {
     dialogBox = undefined;

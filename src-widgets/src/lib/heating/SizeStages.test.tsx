@@ -16,7 +16,7 @@
  * 2026-11-28). The focus trap and the real
  * layout are left to the acceptance in the browser.
  */
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useTheme, type Theme } from '@mui/material';
 import { act, type FC } from 'react';
@@ -27,6 +27,7 @@ import {
     testScopedMount,
     withContentBox,
 } from '../testing/collectionScene';
+import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import type { ContentBox } from '../../hooks/useContentBox';
@@ -41,38 +42,8 @@ let dialogBox: MeasuredBox | undefined;
 /** The size the ResizeObserver fake reports for the Mini-Dialog's paper; `undefined` reports nothing. */
 let dialogPaper: MeasuredBox | undefined;
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/** Reports {@link dialogBox} for the dialog's content area, {@link dialogPaper} for its paper, nothing else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
-        }
-        if (dialogPaper && element.getAttribute('role') === 'dialog') {
-            this.#callback([{ contentRect: dialogPaper } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
+installDialogBoxObserver({ box: () => dialogBox, paper: () => dialogPaper });
 installInertResizeObserver();
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
 
 /** The themes the stand-in's stages render under, where they render. */
 const themesSeen: { where: 'widget' | 'dialog'; theme: Theme }[] = [];

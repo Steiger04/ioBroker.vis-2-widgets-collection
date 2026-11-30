@@ -11,44 +11,18 @@
  * nothing out. The translations are the keys (the dom project's stub).
  */
 import { act, type FC } from 'react';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ContentBox } from '../hooks/useContentBox';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';
 
 /** The box the ResizeObserver fake reports for a dialog's content area. */
 let dialogBox: MeasuredBox | undefined;
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/** Reports {@link dialogBox} for a dialog's content area, nothing for anything else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
+installDialogBoxObserver({ box: () => dialogBox });
 
 afterEach(() => {
     dialogBox = undefined;

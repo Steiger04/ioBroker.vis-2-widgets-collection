@@ -16,7 +16,7 @@
  * dialogs' boxes come from a ResizeObserver fake, since happy-dom lays nothing out.
  */
 import { act, type ReactElement } from 'react';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor, getContrastRatio } from '@mui/material/styles';
 
@@ -39,6 +39,7 @@ import {
 } from '../lib/testing/heatingTestDevices';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
 
@@ -81,37 +82,7 @@ vi.hoisted(() => {
 /** The box the ResizeObserver fake reports for a dialog's content area; none by default. */
 let dialogBox: MeasuredBox | undefined;
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/**
- * Reports {@link dialogBox} for a dialog's content area and nothing for anything else — inert for
- * the frame, whose Content-Box the tests inject (happy-dom lays nothing out).
- */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
+installDialogBoxObserver({ box: () => dialogBox });
 
 /** Where the test devices live in these tests. */
 const PREFIX = 'hz.';
