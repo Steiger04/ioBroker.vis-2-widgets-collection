@@ -26,23 +26,24 @@ Its own settings sit in two groups: the binding (data points, value mappings, na
 
 Each meaning of the thermostat has a data point field of its own. Only the set point `soll` is required, all others are optional. An unbound meaning is left out of the display.
 
-| Field                  | Meaning                              | Value type     | Value mapping    |
-| ---------------------- | ------------------------------------ | -------------- | ---------------- |
-| `soll`                 | Set point (required)                 | number         | –                |
-| `ist`                  | Actual temperature                   | number         | –                |
-| `luftfeuchte`          | Humidity                             | number         | –                |
-| `betriebsart`          | Operating mode, read                 | any            | yes              |
-| `betriebsartSetzen`    | Operating mode, written only         | any            | yes              |
-| `boost`                | Boost on/off                         | any            | yes              |
-| `boostBeenden`         | ends a running Boost                 | any            | yes              |
-| `boostRestzeit`        | Boost remaining time or end time     | number or text | unit/time format |
-| `urlaub`               | Holiday on/off                       | any            | yes              |
-| `urlaubEnde`           | End of the holiday                   | number or text | time format      |
-| `fenster`              | Window                               | any            | yes              |
-| `batterieSchwach`      | Battery low                          | any            | yes              |
-| `batteriestand`        | Battery level                        | number         | –                |
-| `erreichbarkeit`       | Reachability of the device           | any            | yes              |
-| `ventil1`, `ventil2` … | Valve opening, see [Valves](#valves) | number         | –                |
+| Field                                | Meaning                                      | Value type     | Value mapping    |
+| ------------------------------------ | -------------------------------------------- | -------------- | ---------------- |
+| `soll`                               | Set point (required)                         | number         | –                |
+| `ist`                                | Actual temperature                           | number         | –                |
+| `luftfeuchte`                        | Humidity                                     | number         | –                |
+| `betriebsart`                        | Operating mode, read                         | any            | yes              |
+| `betriebsartSetzen`                  | Operating mode, written only                 | any            | yes              |
+| `boost`                              | Boost on/off                                 | any            | yes              |
+| `boostBeenden`                       | ends a running Boost                         | any            | yes              |
+| `boostRestzeit`                      | Boost remaining time or end time             | number or text | unit/time format |
+| `urlaub`                             | Holiday on/off                               | any            | yes              |
+| `urlaubEnde`                         | End of the holiday                           | number or text | time format      |
+| `fenster`                            | Window                                       | any            | yes              |
+| `batterieSchwach`                    | Battery low                                  | any            | yes              |
+| `batteriestand`                      | Battery level                                | number         | –                |
+| `erreichbarkeit`                     | Reachability of the device                   | any            | yes              |
+| `ventil1`, `ventil2` …               | Valve opening, see [Valves](#valves)         | number         | –                |
+| `ventilZustand1`, `ventilZustand2` … | Valve state per valve, see [Valves](#valves) | any            | yes              |
 
 Without a bound set point the widget shows the notice "Choose the set-point data point", with a set point of another type "The set-point data point must be a number". The frame's general OID notice does not appear here.
 
@@ -53,7 +54,7 @@ When you pick the set-point data point in the editor, the widget reads all chann
 - **Empty fields only:** Set fields, mappings, name and sub-line stay as they are.
 - **Only on the pick in the editor:** Reading, opening and displaying never write widget data. A widget inserted by the AI assistant is not prefilled (see [Widgets inserted by the AI assistant](#widgets-inserted-by-the-ai-assistant)).
 - **Device and channel:** The channel is the data point's parent object of type channel or folder, the device its parent object of type device or folder. Without a device the widget reads only the channel, without a channel nothing.
-- **Valves** are never prefilled; you bind them by hand.
+- **Valves** are never prefilled; you bind them by hand. Only the pick of a valve opening prefills its valve state (see [Valves](#valves)).
 
 When you pick a single other meaning, its pick only fills in its own value mapping if that is empty, by the same two ways.
 
@@ -89,6 +90,8 @@ The pick fills both fields only when they are empty. They make up the widget's c
 
 The valves sit as a small list below the meanings: **Add valve** adds an entry, for each entry you pick the data point of the valve opening, a button per row removes it. Stored are `ventil1`, `ventil2` … with their objects and the count `ventilAnzahl`. Shown is the mean of all bound valves that have reported a value. With several widgets selected that have different valve lists, adding and removing are locked, and an info box names the reason.
 
+Per valve there is an optional field **Valve state**: the data point at which the valve reports whether it is adjusted, its adaption runs or it is faulty. It is stored as `ventilZustand{m}` beside the valve of the same number, with its object and value mapping; the rows of the mapping appear once it is bound. When you pick the valve opening, the widget prefills the valve state from the same channel, only into an empty field and only if exactly one fitting data point stands there. The hint table knows `VALVE_STATE` for it in the circuit channel of the HmIP floor heating actuator and in the climate channel (`HEATING_CLIMATECONTROL_TRANSCEIVER`), with the mapping Adjusted `4`, Adaption running `1`, `2`, `3` and Fault `5`, `6`, `7`; the value `0` (state not available) stays unmapped. A faulty valve or a running adaption becomes a message in the [hint line](#hint-line).
+
 ## Value Mapping
 
 The value mapping translates the device's values into neutral values the widget works with, such as `0` → Auto. It is stored per meaning in `<meaning>Zuordnung` as one object: the key is the neutral value, the value the list of device values. The first device value is the write value, an empty list means "not available", a missing key "not mapped yet". Example for the operating mode of the HmIP-WTH-2: `{"auto": [0], "manuell": [1], "urlaub": [2]}`.
@@ -117,8 +120,9 @@ The value mapping translates the device's values into neutral values the widget 
 | `fenster`           | Closed, Open                      | –                                         |
 | `erreichbarkeit`    | Reachable, Unreachable            | –                                         |
 | `batterieSchwach`   | Low, OK                           | –                                         |
+| `ventilZustand{m}`  | Adjusted, Adaption running, Fault | –                                         |
 
-The stored keys are `auto`, `manuell`, `aus`, `boost`, `urlaub`, `an`, `beenden`, `zu`, `offen`, `erreichbar`, `unerreichbar`, `schwach` and `ok`.
+The stored keys are `auto`, `manuell`, `aus`, `boost`, `urlaub`, `an`, `beenden`, `zu`, `offen`, `erreichbar`, `unerreichbar`, `schwach`, `ok`, `justiert`, `adaption` and `stoerung`.
 
 ### At Runtime
 
@@ -150,21 +154,23 @@ The chip in the card head names the state, top to bottom by precedence:
 6. With a reported valve: "Heating" for a mean above 0 (heating), otherwise "Holding".
 7. Otherwise the operating mode, e.g. "Auto" or "Manual".
 
-There is no "Heating" from a set point above the actual temperature; a bound valve without a reported value counts as no valve. If none of this is known, the widget shows no chip. "Battery low" does not change the chip.
+There is no "Heating" from a set point above the actual temperature; a bound valve without a reported value counts as no valve. If none of this is known, the widget shows no chip. "Battery low" and a valve state do not change the chip.
 
 ### Hint Line
 
 The hint line below the ring names, also by precedence:
 
 1. "No radio connection since 01:52 PM", the time from the last change of the reachability: today only the time of day, otherwise day, month and time.
-2. "Battery low, replace soon"
-3. "Window open · lowered to 12.0 °C", with the reported set point
-4. "Off"
-5. "Boost running · 4:59 left", without a known remaining time "Boost running"
-6. "Holiday until Sun, 11/29, 06:00 PM", only for an end in the future, otherwise "Holiday running"
-7. The operating mode: "Manual · applies until the next change" or "Auto · the device's weekly profile"
+2. "Valve faulty", when a bound valve state reports fault
+3. "Valve adaption running", when one reports adaption
+4. "Battery low, replace soon"
+5. "Window open · lowered to 12.0 °C", with the reported set point
+6. "Off"
+7. "Boost running · 4:59 left", without a known remaining time "Boost running"
+8. "Holiday until Sun, 11/29, 06:00 PM", only for an end in the future, otherwise "Holiday running"
+9. The operating mode: "Manual · applies until the next change" or "Auto · the device's weekly profile"
 
-Only fault and notice (1 and 2) colour the line and carry the warning triangle. The room thermostat does not read the weekly profile; so it shows no profile texts with times.
+Only the faults (1 to 3) and the notice (4) colour the line and carry the warning triangle. Valve fault and adaption are one message each, however many valves report them. The room thermostat does not read the weekly profile; so it shows no profile texts with times.
 
 ### Readings
 
@@ -287,10 +293,11 @@ By its guide the assistant sets the data points of the meanings itself, leaves t
 
 ## Assumptions
 
-Two details rest on assumptions not observed on any device:
+Three details rest on assumptions not observed on any device:
 
 - **`BOOST_TIME` is the remaining time in minutes.** The hint table maps the data point to the unit minutes. If your device reports seconds, set the unit in the value mapping of the Boost remaining time to seconds.
 - **Window open:** The device reports the lowered temperature for an open window as its set point. The widget computes nothing from device parameters and always shows the reported set point.
+- **`VALVE_STATE` on the radiator thermostat:** That an HmIP-eTRV reports the valve state in its climate channel beside `LEVEL`, with the same value list as the floor heating actuator, is inferred, not observed. If it is missing, the field stays empty.
 
 Which operating mode a HmIP device reports after a holiday ends is open; the display follows the reported values.
 

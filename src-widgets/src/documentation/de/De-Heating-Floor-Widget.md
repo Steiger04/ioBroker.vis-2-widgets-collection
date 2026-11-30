@@ -35,10 +35,11 @@ Das Feld **Heizkreise** listet alle Kreise des Verteilers. Die Reihenfolge ist d
 
 - **Kreisnummer, Ventil-Pick, Hoch, Runter und Entfernen:** Der Pick wählt den Datenpunkt der Ventilöffnung, z. B. `LEVEL` eines Fußbodenaktors; Hoch und Runter ändern die Kreisnummer.
 - **Bezeichnung und Zone:** Die Bezeichnung ist frei, leer heißt der Kreis „Kreis m“. Die Zonenwahl bietet zuerst „Nicht belegt“, dann die Heizzonen mit ihrer Bezeichnung bzw. „Heizzone n“.
+- **Ventilzustand:** optional der Datenpunkt, an dem das Ventil des Kreises Justiert, Adaption läuft oder Störung meldet, beim HmIP-FALMOT `VALVE_STATE` im Kreiskanal; gebunden darunter seine Wertezuordnung, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#ventile). Der Pick der Ventilöffnung füllt ihn aus demselben Kanal vor.
 
-Darunter stehen **Heizkreis hinzufügen** und der **Mehrfach-Pick** der Kreise: Er hängt mehrere Ventil-Datenpunkte auf einmal als neue Kreise an, in natürlicher ID-Reihenfolge (bei einem zwölfkanaligen Aktor Kanal 1 bis 12), und speichert je Kreis den Datenpunkt samt Objekt, wie ein Pick von Hand. Zone und Bezeichnung bleiben leer; Kreise werden nie vorgefüllt. Was über 99 Kreise hinausginge, entfällt.
+Darunter stehen **Heizkreis hinzufügen** und der **Mehrfach-Pick** der Kreise: Er hängt mehrere Ventil-Datenpunkte auf einmal als neue Kreise an, in natürlicher ID-Reihenfolge (bei einem zwölfkanaligen Aktor Kanal 1 bis 12), und speichert je Kreis den Datenpunkt samt Objekt, wie ein Pick von Hand. Zone und Bezeichnung bleiben leer; vorgefüllt wird nur der Ventilzustand jedes neuen Kreises, wenn sein Kanal genau einen passenden Datenpunkt hat. Was über 99 Kreise hinausginge, entfällt.
 
-Gespeichert werden die Kreise als flache Ventilliste: `ventil{m}` samt `ventil{m}Object`, die Heizzone in `ventil{m}Zone` (fehlt bei „Nicht belegt“), die Bezeichnung in `ventil{m}Bezeichnung` und die Anzahl in `ventilAnzahl`. Verschieben und Entfernen nehmen Bezeichnung und Zone mit. Eine Heizzone kann beliebig viele Kreise haben, auch nicht benachbarte wie Kreis 8 und 12. Ein Zonenbezug auf eine Heizzone, die es nicht gibt, gilt als „Nicht belegt“.
+Gespeichert werden die Kreise als flache Ventilliste: `ventil{m}` samt `ventil{m}Object`, die Heizzone in `ventil{m}Zone` (fehlt bei „Nicht belegt“), die Bezeichnung in `ventil{m}Bezeichnung`, der Ventilzustand in `ventilZustand{m}` samt Objekt und Wertezuordnung und die Anzahl in `ventilAnzahl`. Verschieben und Entfernen nehmen Bezeichnung, Zone und Ventilzustand mit. Eine Heizzone kann beliebig viele Kreise haben, auch nicht benachbarte wie Kreis 8 und 12. Ein Zonenbezug auf eine Heizzone, die es nicht gibt, gilt als „Nicht belegt“.
 
 Sind mehrere Fußbodenheizungen mit verschiedenen Kreislisten ausgewählt (Anzahl oder ein Schlüssel eines Kreises samt Zone und Bezeichnung), sind alle Aktionen, Ventil-Pick, Bezeichnung und Zonenwahl gesperrt; eine Hinweisbox nennt den Grund. Für die Liste der Heizzonen gilt dasselbe wie in der [Raumübersicht](De-Heating-Room-Overview-Widget.md#mehrere-widgets).
 
@@ -68,6 +69,7 @@ Die Balken stehen in Kreisnummer-Reihenfolge, über jedem der Wert in %, darunte
 - **Nicht belegt:** gestrichelt mit „–“, auch wenn der Datenpunkt einen Wert meldet.
 - **Ohne Ventil-Datenpunkt:** „–“.
 - **Hervorhebung:** Die Kreise der gewählten Heizzone erscheinen voll, alle übrigen gedämpft, auch die nicht belegten. Eine Heizzone ohne Kreise dämpft alle Balken.
+- **Ventilzustand:** Meldet das Ventil eines Kreises Störung oder Adaption, trägt sein Balken oben ein Warndreieck in der Tönung der Meldung, benannt „Kreis 3 gestört“ bzw. „Kreis 3: Ventil-Adaption läuft“, auch an einem nicht belegten Kreis. Bei einem belegten Kreis wird es zudem eine Meldung seiner Heizzone: Warndreieck am Zonen-Knopf, Hinweiszeile im Eintrags-Dialog, gezählt im Meldungs-Chip.
 
 ### Heizzonen und Detailleiste
 

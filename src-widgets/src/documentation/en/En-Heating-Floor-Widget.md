@@ -35,10 +35,11 @@ The field **Heating circuits** lists all circuits of the distributor. The order 
 
 - **Circuit number, valve pick, up, down and remove:** The pick chooses the data point of the valve opening, e.g. `LEVEL` of a floor heating actuator; up and down change the circuit number.
 - **Label and zone:** The label is free, empty the circuit is called "Circuit m". The zone choice offers "Not assigned" first, then the heating zones by their name or "Heating zone n".
+- **Valve state:** optionally the data point at which the circuit's valve reports Adjusted, Adaption running or Fault, on the HmIP-FALMOT `VALVE_STATE` in the circuit channel; once bound, its value mapping below it, as for the [room thermostat](En-Heating-Thermostat-Widget.md#valves). The pick of the valve opening prefills it from the same channel.
 
-Below sit **Add circuit** and the circuits' **multi-pick**: it appends several valve data points at once as new circuits, in natural ID order (for a twelve-channel actuator channel 1 to 12), and stores per circuit the data point with its object, like a pick by hand. Zone and label stay empty; circuits are never prefilled. What would go beyond 99 circuits is dropped.
+Below sit **Add circuit** and the circuits' **multi-pick**: it appends several valve data points at once as new circuits, in natural ID order (for a twelve-channel actuator channel 1 to 12), and stores per circuit the data point with its object, like a pick by hand. Zone and label stay empty; only the valve state of each new circuit is prefilled, when its channel holds exactly one fitting data point. What would go beyond 99 circuits is dropped.
 
-The circuits are stored as a flat valve list: `ventil{m}` with `ventil{m}Object`, the heating zone in `ventil{m}Zone` (missing for "Not assigned"), the label in `ventil{m}Bezeichnung` and the count in `ventilAnzahl`. Move and remove take label and zone along. A heating zone can have any number of circuits, also non-adjacent ones such as circuits 8 and 12. A zone reference to a heating zone that does not exist counts as "Not assigned".
+The circuits are stored as a flat valve list: `ventil{m}` with `ventil{m}Object`, the heating zone in `ventil{m}Zone` (missing for "Not assigned"), the label in `ventil{m}Bezeichnung`, the valve state in `ventilZustand{m}` with its object and value mapping and the count in `ventilAnzahl`. Move and remove take label, zone and valve state along. A heating zone can have any number of circuits, also non-adjacent ones such as circuits 8 and 12. A zone reference to a heating zone that does not exist counts as "Not assigned".
 
 If several floor heatings with different circuit lists are selected (count or a key of a circuit including zone and label), all actions, valve pick, label and zone choice are locked; a notice box names the reason. For the list of heating zones the same applies as in the [room overview](En-Heating-Room-Overview-Widget.md#several-widgets).
 
@@ -68,6 +69,7 @@ The bars stand in circuit number order, above each its value in %, below it "Cir
 - **Not assigned:** dashed with "–", even if the data point reports a value.
 - **Without a valve data point:** "–".
 - **Highlight:** The circuits of the selected heating zone appear in full, all others dimmed, the unassigned ones too. A heating zone without circuits dims all bars.
+- **Valve state:** If the valve of a circuit reports fault or adaption, its bar carries a warning triangle at the top in the message's tone, named "Circuit 3 faulty" or "Circuit 3: valve adaption running", also on an unassigned circuit. For an assigned circuit it also becomes a message of its heating zone: warning triangle on the zone button, hint line in the entry dialog, counted in the message chip.
 
 ### Heating Zones and Detail Bar
 
