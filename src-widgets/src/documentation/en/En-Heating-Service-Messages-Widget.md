@@ -87,7 +87,7 @@ Counted from the reported values, nothing is stored.
 
 ## Entry Dialog
 
-A tap on the row of a device of the list, or Enter or Space on the focused row, opens the device status of this entry in the entry dialog: title bar with the type name "Device status" and close button, size 360 × 800 px as the device status's Mini dialog, with the content inset of the service messages. It shows the full content of the [device status](En-Heating-Device-Status-Widget.md#display) for this device, with the add-on also its service messages with "Acknowledge". Closing, stacking over the Mini dialog and the behaviour in the editor as for the [entry dialog of the room overview](En-Heating-Room-Overview-Widget.md#entry-dialog). "Acknowledge" and "Acknowledged" never open it.
+A tap on the row of a device of the list, or Enter or Space on the focused row, opens the device status of this entry in the entry dialog: title bar with the type name "Device status" and close button, size 360 × 800 px as the device status's Mini dialog, with the content inset of the service messages. It shows the full content of the [device status](En-Heating-Device-Status-Widget.md#display) for this device with the same rows as the list beside it, so with the add-on the service messages from the search range of the service messages with "Acknowledge"; the dialog searches nothing of its own. Dialog label and card header name the device as its row does: name, else the name of the device object, else "Device n". Closing, stacking over the Mini dialog and the behaviour in the editor as for the [entry dialog of the room overview](En-Heating-Room-Overview-Widget.md#entry-dialog). "Acknowledge" and "Acknowledged" never open it.
 
 ## Size Stages
 

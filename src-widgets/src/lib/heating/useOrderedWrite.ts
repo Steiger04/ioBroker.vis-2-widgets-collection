@@ -11,9 +11,13 @@
  * duration the writers in `timePoint` and `duration` produced, a temperature). Every value is
  * converted to its object's type, as the write chain does it.
  *
- * - **Skipped:** an unbound step (the device's own default applies), a step whose Bedeutung is not
- *   writable, and a step without a device value (neutral value not mapped or „nicht vorhanden“, or a
- *   value its object's type does not take). Each is reported with its reason.
+ * - **The step question** ({@link stepWrite}, ADR-0120 Nachtrag 2026-11-30 K5): a step exists while
+ *   its Bedeutung is bound and writable and it has a device value (neutral value mapped and not
+ *   „nicht vorhanden“, a value its object's type takes). The models of the types ask it and offer
+ *   only steps that exist, so an offered action always writes something.
+ * - **Skipped:** a step that does not exist — unbound (the device's own default applies), not
+ *   writable, or without a device value — is skipped and reported with its reason. A guard only:
+ *   the models never hand over such a step.
  * - **No waiting for `ack`:** each write goes out once the backend has taken the one before (the
  *   socket's answer), never after the device has confirmed it; the display follows the reported
  *   values.
@@ -30,7 +34,7 @@ import { CollectionContext } from '../../components/CollectionProvider';
 import { convertToOidType } from '../../hooks/useValueState';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
 import type { DeviceValue } from './valueMapping';
-import type { MeaningReading, ZoneReading } from './zoneReading';
+import type { ZoneReading } from './zoneReading';
 
 import type { OidType } from '../../types';
 
@@ -41,7 +45,7 @@ export type WriteStep =
     /** Writes the device value as it is (converted to its object's type). */
     | { readonly field: MeaningField; readonly value: DeviceValue };
 
-/** Why a step was skipped. */
+/** Why a step does not exist (and an ordered write skips it). */
 export type SkipReason =
     /** No data point is bound. */
     | 'unbound'
@@ -63,11 +67,41 @@ export interface OrderedWriteResult {
 /** Writes one value into a data point; settles when the backend has taken it (not on `ack`). */
 export type StateWrite = (id: string, value: DeviceValue) => Promise<void>;
 
-/** The device value a step writes into its Bedeutung; `undefined` for none. */
-function deviceValueOf(step: WriteStep, reading: MeaningReading): DeviceValue | undefined {
-    const value = 'neutral' in step ? reading.writeValue(step.neutral) : step.value;
-    return value === undefined ? undefined : convertToOidType(value, reading.object.type as OidType | undefined);
+/** The answer to the step question: what a step writes where, or why it does not exist. */
+export type StepWrite =
+    /** The step exists: it writes `value` (in its object's type) into the data point `id`. */
+    | { readonly exists: true; readonly id: string; readonly value: DeviceValue }
+    /** The step does not exist. */
+    | { readonly exists: false; readonly reason: SkipReason };
+
+/**
+ * The step question: whether a step exists, and what it writes where.
+ *
+ * @param zone - The Heizzonen-Lesung of the zone.
+ * @param step - The step.
+ * @returns The data point and the device value; else why the step does not exist.
+ */
+export function stepWrite(zone: ZoneReading, step: WriteStep): StepWrite {
+    const reading = zone.meaning(step.field);
+    if (reading.kind === 'unbound') {
+        return { exists: false, reason: 'unbound' };
+    }
+    if (!reading.writable) {
+        return { exists: false, reason: 'readOnly' };
+    }
+    const raw = 'neutral' in step ? reading.writeValue(step.neutral) : step.value;
+    const value = raw === undefined ? undefined : convertToOidType(raw, reading.object.type as OidType | undefined);
+    return value === undefined ? { exists: false, reason: 'noValue' } : { exists: true, id: reading.id, value };
 }
+
+/**
+ * Whether a step exists: its Bedeutung is bound and writable and it has a device value.
+ *
+ * @param zone - The Heizzonen-Lesung of the zone.
+ * @param step - The step.
+ * @returns Whether the step writes something.
+ */
+export const stepExists = (zone: ZoneReading, step: WriteStep): boolean => stepWrite(zone, step).exists;
 
 /**
  * Writes a sequence of steps to the Bedeutungen of one zone, in order.
@@ -86,23 +120,15 @@ export async function writeInOrder(
     const skipped: { field: MeaningField; reason: SkipReason }[] = [];
     for (const step of steps) {
         const { field } = step;
-        const reading = zone.meaning(field);
-        if (reading.kind === 'unbound') {
-            skipped.push({ field, reason: 'unbound' });
-            continue;
-        }
-        if (!reading.writable) {
-            skipped.push({ field, reason: 'readOnly' });
-            continue;
-        }
-        const value = deviceValueOf(step, reading);
-        if (value === undefined) {
-            skipped.push({ field, reason: 'noValue' });
+        const target = stepWrite(zone, step);
+        if (!target.exists) {
+            // A guard only: the models offer steps that exist.
+            skipped.push({ field, reason: target.reason });
             continue;
         }
         try {
             // One after the other, so the backend receives them in order; never waiting for `ack`.
-            await write(reading.id, value);
+            await write(target.id, target.value);
         } catch (error) {
             return { written, skipped, failed: { field, error } };
         }

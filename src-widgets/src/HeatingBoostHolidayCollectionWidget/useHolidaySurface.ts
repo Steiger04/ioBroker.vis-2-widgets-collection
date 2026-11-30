@@ -10,8 +10,9 @@
  * or inactive by its reading, the draft starts over from what is reported.
  *
  * - **Inactive:** editing writes nothing; the switch writes the ordered sequence.
- * - **Active (running or geplant):** a change of Ende, temperature or a geplant Beginn writes the whole
- *   sequence again at once; the switch writes the way off. A running Urlaub's Beginn stays as it is.
+ * - **Active (running or geplant):** a change of Ende, temperature or a geplant Beginn writes the
+ *   sequence again at once — a running Urlaub's without its Beginn, which stays as it is; the switch
+ *   writes the way off.
  * - While a sequence is written (`writing`, shared with the Boost surface) every control is locked.
  */
 import { useState } from 'react';

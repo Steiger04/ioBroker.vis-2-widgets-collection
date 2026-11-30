@@ -87,7 +87,7 @@ Gezählt wird aus den gemeldeten Werten, gespeichert wird nichts.
 
 ## Eintrags-Dialog
 
-Ein Tipp auf die Zeile eines Geräts der Liste, oder Enter bzw. Leertaste auf der fokussierten Zeile, öffnet den Gerätestatus dieses Eintrags im Eintrags-Dialog: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 360 × 800 px wie der Mini-Dialog des Gerätestatus, mit dem Inhaltsabstand der Servicemeldungen. Er zeigt den vollen Inhalt des [Gerätestatus](De-Heating-Device-Status-Widget.md#anzeige) für dieses Gerät, mit dem Zusatz auch dessen Servicemeldungen samt „Quittieren“. Schließen, Stapel über dem Mini-Dialog und das Verhalten im Editor wie beim [Eintrags-Dialog der Raumübersicht](De-Heating-Room-Overview-Widget.md#eintrags-dialog). „Quittieren“ und „Quittiert“ öffnen ihn nie.
+Ein Tipp auf die Zeile eines Geräts der Liste, oder Enter bzw. Leertaste auf der fokussierten Zeile, öffnet den Gerätestatus dieses Eintrags im Eintrags-Dialog: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 360 × 800 px wie der Mini-Dialog des Gerätestatus, mit dem Inhaltsabstand der Servicemeldungen. Er zeigt den vollen Inhalt des [Gerätestatus](De-Heating-Device-Status-Widget.md#anzeige) für dieses Gerät mit denselben Zeilen wie die Liste daneben, mit dem Zusatz also die Servicemeldungen aus dem Suchbereich der Servicemeldungen samt „Quittieren“; der Dialog sucht nichts eigenes. Dialog-Label und Kartenkopf nennen das Gerät wie seine Zeile: Bezeichnung, sonst Name des Geräteobjekts, sonst „Gerät n“. Schließen, Stapel über dem Mini-Dialog und das Verhalten im Editor wie beim [Eintrags-Dialog der Raumübersicht](De-Heating-Room-Overview-Widget.md#eintrags-dialog). „Quittieren“ und „Quittiert“ öffnen ihn nie.
 
 ## Größenstufen
 

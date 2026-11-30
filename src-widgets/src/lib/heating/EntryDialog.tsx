@@ -10,8 +10,9 @@
  * description, the entry number, its own Inhaltsabstand and the entry the focus returns to.
  *
  * The dialog is the family's `MiniDialog`, unchanged (ADR-0122 Nachtrag K1): titled with the
- * content's translated type name, labelled with the entry's name as card and list show it
- * (`entryName`: its Bezeichnung, else „Heizzone n“). The content reads the opening widget's data through the collection context, which travels
+ * content's translated type name, labelled with the entry's name as card and list show it (the
+ * opener's name of the entry — the Servicemeldungen' Gerätebefund —, else `entryName`: its
+ * Bezeichnung, else „Heizzone n“). The content reads the opening widget's data through the collection context, which travels
  * into the portal: the numbered binding of its entry, the widget values unnumbered. Opened from a
  * house type's own Mini-Dialog it lies over it — MUI stacks the focus trap and Escape, so Escape
  * closes only the upper one; nothing here needs to know. There are at most two levels: inside a
@@ -49,8 +50,11 @@ export interface EntryDialogProps {
     description: DialogDescription;
     /** The open entry's number; none closes the dialog. */
     entry: number | undefined;
-    /** The translation key of the list's default name (`entryName`); „Heizzone n“ where left out. */
-    defaultName?: string;
+    /**
+     * The entry's name as its list shows it: the dialog's label. Where left out, `entryName` — its
+     * Bezeichnung, else „Heizzone n“.
+     */
+    nameOf?: (entry: number) => string;
     /** The opening widget's stored Inhaltsabstand (spacing units), kept around the content. */
     inset: unknown;
     /** The entry the focus returns to on closing. */
@@ -65,7 +69,7 @@ export interface EntryDialogProps {
  * @param props - Component props, see {@link EntryDialogProps}.
  * @param props.description - The content's dialog description.
  * @param props.entry - The open entry's number; none closes the dialog.
- * @param props.defaultName - The list's default name of an entry without a Bezeichnung.
+ * @param props.nameOf - The entry's name as its list shows it.
  * @param props.inset - The opening widget's stored Inhaltsabstand.
  * @param props.opener - The entry the focus returns to.
  * @param props.onClose - Closes the dialog.
@@ -74,7 +78,7 @@ export interface EntryDialogProps {
 export default function EntryDialog({
     description,
     entry,
-    defaultName,
+    nameOf,
     inset,
     opener,
     onClose,
@@ -108,7 +112,7 @@ export default function EntryDialog({
             open={open}
             onClose={onClose}
             title={typeName}
-            label={shown === undefined ? typeName : entryName(data as WidgetData, shown, defaultName)}
+            label={shown === undefined ? typeName : (nameOf?.(shown) ?? entryName(data as WidgetData, shown))}
             size={description.size}
             inset={contentInsetPx(theme, inset)}
         >

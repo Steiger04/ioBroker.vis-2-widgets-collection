@@ -72,8 +72,12 @@ const DOM_TS_TESTS = [
     'src/lib/heating/zoneStatus.test.ts',
     // The Gerätelesung and the Meldungs-Regel read through the same one-field reading (same reason).
     'src/lib/heating/deviceMessages.test.ts',
+    // The Gerätebefund reads its devices through the same reading and the Meldungs-Regel (same reason).
+    'src/lib/heating/deviceFinding.test.ts',
     // The Raumthermostat's actions read through the Heizzonen-Lesung (same reason).
     'src/HeatingThermostatCollectionWidget/thermostatActions.test.ts',
+    // The steps of the Boost and the Urlaub surface read through the Heizzonen-Lesung (same reason).
+    'src/HeatingBoostHolidayCollectionWidget/surfaceSteps.test.ts',
 ];
 
 export default defineConfig({

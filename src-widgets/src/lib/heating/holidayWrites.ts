@@ -16,18 +16,14 @@
  * - **Points in time** are written in their stored time format (`timePoint`); one without a format
  *   the writer can write counts as not writable.
  * - **Plannable:** a writable Ende with its time format and a trigger.
+ *
+ * Whether a step exists is the write module's step question (`lib/heating/useOrderedWrite`
+ * `stepExists`, ADR-0120 Nachtrag 2026-11-30 K5).
  */
 import { deviceTimePoint } from './timePoint';
+import { stepExists, type WriteStep } from './useOrderedWrite';
 import { operatingModeTarget } from './zoneOff';
-import type { NeutralKey } from './meaningCatalog';
-import type { WriteStep } from './useOrderedWrite';
 import type { ZoneReading } from './zoneReading';
-
-/** Whether a step's target is writable and maps its neutral value. */
-const writes = (zone: ZoneReading, field: WriteStep['field'], neutral: NeutralKey): boolean => {
-    const target = zone.meaning(field);
-    return target.writable && target.writeValue(neutral) !== undefined;
-};
 
 /**
  * The stored time format of a writable point in time of the Urlaub.
@@ -37,9 +33,10 @@ const writes = (zone: ZoneReading, field: WriteStep['field'], neutral: NeutralKe
  * @returns The format; none while unbound, not writable or without a format the writer can write.
  */
 export function holidayTimeFormat(zone: ZoneReading, field: 'urlaubBeginn' | 'urlaubEnde'): string | undefined {
-    const reading = zone.meaning(field);
-    const format = reading.mapping?.zeitformat;
-    return reading.writable && format && deviceTimePoint(0, format) !== undefined ? format : undefined;
+    const format = zone.meaning(field).mapping?.zeitformat;
+    // A point in time in that format as the step would carry it: the step question decides.
+    const probe = format ? deviceTimePoint(0, format) : undefined;
+    return format && probe !== undefined && stepExists(zone, { field, value: probe }) ? format : undefined;
 }
 
 /**
@@ -49,11 +46,12 @@ export function holidayTimeFormat(zone: ZoneReading, field: 'urlaubBeginn' | 'ur
  * @returns The trigger; none where nothing may start it.
  */
 export function holidayTrigger(zone: ZoneReading): WriteStep | undefined {
-    if (writes(zone, 'urlaub', 'an')) {
-        return { field: 'urlaub', neutral: 'an' };
-    }
-    const mode = (['betriebsartSetzen', 'betriebsart'] as const).find(field => writes(zone, field, 'urlaub'));
-    return mode ? { field: mode, neutral: 'urlaub' } : undefined;
+    const steps: WriteStep[] = [
+        { field: 'urlaub', neutral: 'an' },
+        { field: 'betriebsartSetzen', neutral: 'urlaub' },
+        { field: 'betriebsart', neutral: 'urlaub' },
+    ];
+    return steps.find(step => stepExists(zone, step));
 }
 
 /**
@@ -63,12 +61,13 @@ export function holidayTrigger(zone: ZoneReading): WriteStep | undefined {
  * @returns The step; none where nothing may end it.
  */
 export function holidayOff(zone: ZoneReading): WriteStep | undefined {
-    if (writes(zone, 'urlaub', 'aus')) {
-        return { field: 'urlaub', neutral: 'aus' };
-    }
     const target = operatingModeTarget(zone);
-    const neutral = (['auto', 'manuell'] as const).find(key => writes(zone, target, key));
-    return neutral ? { field: target, neutral } : undefined;
+    const steps: WriteStep[] = [
+        { field: 'urlaub', neutral: 'aus' },
+        { field: target, neutral: 'auto' },
+        { field: target, neutral: 'manuell' },
+    ];
+    return steps.find(step => stepExists(zone, step));
 }
 
 /**

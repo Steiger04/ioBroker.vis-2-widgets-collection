@@ -675,6 +675,50 @@ describe('HeatingDeviceStatusCollectionWidget: Servicemeldungen der Zentrale (Zu
         expect(container.querySelector('[data-heating-messages-quiet]')).not.toBeNull();
     });
 
+    it('finds a Servicemeldung of a bound data point other than the main one, matched over all its bound ids', async () => {
+        // A gateway device whose battery sits in a device of its own below it: the Servicemeldung's
+        // device is that inner device, under which only the bound battery lies, not the reachability.
+        const object = (id: string, type: ioBroker.ObjectType, common: Record<string, unknown>): ioBroker.Object =>
+            ({ _id: id, type, common: { name: id.slice(id.lastIndexOf('.') + 1), ...common }, native: {} }) as never;
+        const gateway = 'hz.gw';
+        const inner = `${gateway}.sub`;
+        const extra = Object.fromEntries(
+            [
+                object(gateway, 'device', { name: 'Gateway' }),
+                object(`${gateway}.0`, 'channel', {}),
+                object(`${gateway}.0.UNREACH`, 'state', { type: 'boolean', role: 'indicator.unreach' }),
+                object(inner, 'device', { name: 'Inner' }),
+                object(`${inner}.0`, 'channel', {}),
+                object(`${inner}.0.LOW_BAT`, 'state', { type: 'boolean', role: 'indicator.lowbat' }),
+                object(`${inner}.0.LOW_BAT_ALARM`, 'state', {
+                    type: 'number',
+                    states: { 0: 'NO ALARM', 1: 'ALARM', 2: 'ACKNOWLEDGED' },
+                }),
+            ].map(one => [one._id, one]),
+        );
+        const nested = serviceMessageSocket(PREFIX, extra);
+        const withNested = {
+            ...nested.socket,
+            getState: (): Promise<null> => Promise.resolve(null),
+            setObject: (): Promise<void> => Promise.resolve(),
+        };
+        const container = await mount(
+            {
+                erreichbarkeit: `${gateway}.0.UNREACH`,
+                erreichbarkeitZuordnung: { erreichbar: [false], unerreichbar: [true] },
+                batterieSchwach: `${inner}.0.LOW_BAT`,
+                servicemeldungenZentrale: true,
+            },
+            reports({ [`${gateway}.0.UNREACH`]: false, [`${inner}.0.LOW_BAT`]: false }),
+            withNested,
+        );
+        await nested.report(`${inner}.0.LOW_BAT_ALARM`, 1, T1);
+
+        expect(rowsOfBox(container)).toEqual([
+            ['batterieSchwach', 'hinweis', 'heating_servicemeldung_low_bat', since(T1), 'quittieren'],
+        ]);
+    });
+
     it('reads nothing for the Zusatz while its device is unbound', async () => {
         await mount({ servicemeldungenZentrale: true }, {}, zentrale);
 
