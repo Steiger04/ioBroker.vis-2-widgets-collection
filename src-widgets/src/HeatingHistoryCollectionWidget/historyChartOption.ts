@@ -2,7 +2,7 @@
  * The chart option of the Verlauf and its colours (stage-3 spec „Verlauf (Typ)“, ADR-0124
  * Nachtrag 2026-11-29).
  *
- * @module HeatingHistoryCollectionWidget/historyOption
+ * @module HeatingHistoryCollectionWidget/historyChartOption
  * @remarks
  * Ist is a line in the Werttext, Soll a dashed step in the Bedienakzent, the valve muted Werttext
  * bars on an axis of its own (0–100 %, only beside its bars; each as wide as its step), the grid and the axis labels in the Neutralstufe — no new
@@ -63,7 +63,7 @@ export interface HistorySeriesSet {
 }
 
 /** What the option is built from. */
-export interface HistoryOptionInput {
+export interface HistoryChartOptionInput {
     readonly win: RangeWindow;
     readonly range: HistoryRange;
     readonly series: HistorySeriesSet;
@@ -140,7 +140,14 @@ function temperatureBounds(series: HistorySeriesSet): { min: number; max: number
  * @param input.axisFont - The axis labels' font in px.
  * @returns The option for the `EChart` hull.
  */
-export function historyOption({ win, range, series, colors, lang, axisFont }: HistoryOptionInput): EChartsOption {
+export function historyChartOption({
+    win,
+    range,
+    series,
+    colors,
+    lang,
+    axisFont,
+}: HistoryChartOptionInput): EChartsOption {
     const label = { color: colors.label, fontSize: axisFont };
     const week = range === 'woche';
     return {

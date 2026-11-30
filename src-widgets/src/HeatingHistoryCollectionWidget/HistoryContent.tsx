@@ -11,7 +11,7 @@
  * - **Fetch** (`useRecordedHistory`): each series at the instance its object records with; the end
  *   of each series follows the host's subscribed values live (`withLiveEnd`) without a new fetch.
  * - **Chart** through the shared `EChart` hull (`lib/history/EChart`, SVG) with the option of
- *   `historyOption`; the type registers its own chart types (line, custom for the valve bars).
+ *   `historyChartOption`; the type registers its own chart types (line, custom for the valve bars).
  * - **Legend**: per bound series its name and its value under the axis pointer — set by the mouse or
  *   a tap, lifted by a tap outside the chart — else its newest value; a series without an
  *   Aufzeichnung reads „…: keine Aufzeichnung“.
@@ -53,7 +53,7 @@ import { valveKeys, valveNumbersOf } from '../lib/heating/valveListShape';
 import { boundIdOf, readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';
 import { translate } from '../lib/translate';
-import { historyColors, historyOption, todayCurveOption, type HistoryColors } from './historyOption';
+import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
 import {
     latestValue,
     valueAt,
@@ -276,7 +276,7 @@ function RecordedChart(props: RecordedChartProps): ReactElement {
     }, [ready, istValue, istTs, sollValue, sollTs, valveMean, now]);
     const option = useMemo(
         () =>
-            historyOption({
+            historyChartOption({
                 win: ready.win,
                 range: ready.range,
                 series: {

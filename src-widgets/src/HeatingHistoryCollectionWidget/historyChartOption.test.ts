@@ -2,14 +2,20 @@
  * The Verlauf's chart option at its interface: the colour rule (ADR-0124 Nachtrag 2026-11-29), the
  * axes and the series it draws.
  *
- * @module HeatingHistoryCollectionWidget/historyOption.test
+ * @module HeatingHistoryCollectionWidget/historyChartOption.test
  */
 import { describe, expect, it } from 'vitest';
 
 import { alpha, createTheme } from '@mui/material/styles';
 
 import { accentColors, neutralColors } from '../lib/heating/tones';
-import { historyColors, historyOption, todayCurveOption, VALVE_BAR_OPACITY, type HistoryColors } from './historyOption';
+import {
+    historyColors,
+    historyChartOption,
+    todayCurveOption,
+    VALVE_BAR_OPACITY,
+    type HistoryColors,
+} from './historyChartOption';
 import { rangeWindow, type HistoryPoint } from './historySeries';
 
 import type { EChartsOption } from 'echarts';
@@ -75,9 +81,9 @@ describe('historyColors (Farbregel)', () => {
     });
 });
 
-describe('historyOption', () => {
+describe('historyChartOption', () => {
     const win = rangeWindow('heute', at(10));
-    const option = historyOption({
+    const option = historyChartOption({
         win,
         range: 'heute',
         series: { ist: IST, soll: SOLL, ventil: VENTIL },
@@ -122,7 +128,7 @@ describe('historyOption', () => {
     });
 
     it('draws day columns over 7 Tage', () => {
-        const week = historyOption({
+        const week = historyChartOption({
             win: rangeWindow('woche', at(10)),
             range: 'woche',
             series: { ist: IST },
@@ -136,7 +142,7 @@ describe('historyOption', () => {
     });
 
     it('leaves out a series without an Aufzeichnung, and without the valve series its axis', () => {
-        const only = historyOption({
+        const only = historyChartOption({
             win,
             range: 'heute',
             series: { ist: IST },
@@ -151,7 +157,7 @@ describe('historyOption', () => {
     });
 
     it('keeps one kelvin of axis for a flat series', () => {
-        const flat = historyOption({
+        const flat = historyChartOption({
             win,
             range: 'heute',
             series: { ist: [[at(6), 20]] },
@@ -169,7 +175,7 @@ describe('historyOption', () => {
     });
 
     it('writes the axis labels at the font the plan gives them', () => {
-        const big = historyOption({
+        const big = historyChartOption({
             win,
             range: 'heute',
             series: { ist: IST, ventil: VENTIL },
