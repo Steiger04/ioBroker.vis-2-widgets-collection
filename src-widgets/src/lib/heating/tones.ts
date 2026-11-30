@@ -545,7 +545,8 @@ export interface AccentColors {
  * Nachtrag 2026-11-29 design review): translucent tints at the same alphas that never sink below the
  * level ({@link tintsOver}); text stepped until 4.5:1 on both, the line until 3:1 on the level, over
  * every card — the resting surface over the level at rest and hovered, the hovered one over the level
- * at rest (one pointer hovers one thing).
+ * at rest (one pointer hovers one thing). Where no text reaches 4.5:1 on a tint (a pale primary in
+ * dark mode), the tint colour steps back towards the level until one does (ADR-0124 decision 3).
  *
  * @param theme - The resolved collection theme (`useCollectionTheme`).
  * @param on - The level of the Erhöhte Fläche the accent lies on; none on the widget's card.
@@ -560,23 +561,41 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
 
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
-            const [surface, hover] = tintsOver(
-                primaryOnPaper,
-                [TINT_ALPHA[mode], TINT_ALPHA[mode] * HOVER_TINT_FACTOR],
-                backdrops,
-                mode === 'dark',
-            );
-            // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
-            const drawn = [
-                ...backdrops.map(backdrop => drawnOver(backdrop, surface)),
-                ...restingBackdrops(theme, on).map(backdrop => drawnOver(backdrop, hover)),
-            ];
-            return {
-                line: readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST),
-                surface,
-                hover,
-                text: readableOnAll(drawn, primaryOnPaper, MIN_CONTRAST),
+            const resting = restingBackdrops(theme, on);
+            const lighter = mode === 'dark';
+            const line = readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST);
+            /** The tints of a colour, and the sign stepped until 4.5:1 on every surface they show. */
+            const accentOf = (color: string): AccentColors & { reads: boolean } => {
+                const [surface, hover] = tintsOver(
+                    color,
+                    [TINT_ALPHA[mode], TINT_ALPHA[mode] * HOVER_TINT_FACTOR],
+                    backdrops,
+                    lighter,
+                );
+                // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
+                const drawn = [
+                    ...backdrops.map(backdrop => drawnOver(backdrop, surface)),
+                    ...resting.map(backdrop => drawnOver(backdrop, hover)),
+                ];
+                const text = readableOnAll(drawn, primaryOnPaper, MIN_CONTRAST);
+                const reads = drawn.every(one => getContrastRatio(text, one) >= MIN_CONTRAST);
+                return { line, surface, hover, text, reads };
             };
+            // A pale primary in dark mode (a deep one in light mode) can tint the hover so far towards the
+            // sign that not even white (black) reads on it: the tint colour steps back towards the level
+            // until the sign reads — still on the mode's side of the level (tintsOver).
+            let unstepped: AccentColors | undefined;
+            for (let step = 0; step * CONTRAST_STEP < 1; step++) {
+                const coefficient = step * CONTRAST_STEP;
+                const { reads, ...accent } = accentOf(
+                    lighter ? darken(primaryOnPaper, coefficient) : lighten(primaryOnPaper, coefficient),
+                );
+                if (reads) {
+                    return accent;
+                }
+                unstepped ??= accent;
+            }
+            return unstepped!;
         }
         const surface = composite(base, primary, TINT_ALPHA[mode]);
         const hover = composite(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);

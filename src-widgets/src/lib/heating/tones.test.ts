@@ -437,6 +437,10 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         ...THEME_PRESETS.map((preset): [string, UserTheme] => [`preset ${preset.id}`, preset.theme]),
         ['pale primary, light', { palette: { mode: 'light', primary: { main: '#e8f4ff' } } }],
         ['deep primary, dark', { palette: { mode: 'dark', primary: { main: '#06061a' } } }],
+        [
+            'pale primary on a lifted paper, dark',
+            { palette: { mode: 'dark', primary: { main: '#d4d4d8' }, background: { paper: '#232326' } } },
+        ],
     ];
     const cases = hosts.flatMap(([hostName, host]) =>
         users.map(([userName, user]) => ({ name: `${hostName} + ${userName}`, theme: resolve(host, user) })),
