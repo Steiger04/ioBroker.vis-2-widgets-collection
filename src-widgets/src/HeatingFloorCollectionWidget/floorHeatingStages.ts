@@ -38,10 +38,11 @@ import {
     textWidth,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
  * The Voll design size of the content (976 × 500: twelve circuits, four zones); the dialog's size.
@@ -348,11 +349,14 @@ function vollHeight(sizes: FloorHeatingSizes, width: number, shape: FloorHeating
     return parts.reduce((sum, part) => sum + part, 0) + (parts.length - 1) * d.gapUnits * spacing;
 }
 
-/** Whether Voll fits a box at a Maßstab. */
-const vollFits = (box: MeasuredBox, scale: number, shape: FloorHeatingShape): boolean => {
-    const sizes = sizesAt(scale, shape.measures);
-    return boxHolds(box)({ width: vollWidth(sizes, shape), height: vollHeight(sizes, box.width, shape) });
-};
+/** Voll as the stage-choice scaffold reads it: its whole content, the zone buttons wrapped in the box's width. */
+const vollArrangement = (shape: FloorHeatingShape): Arrangement => ({
+    least: VOLL_LEAST,
+    need: (scale, box) => {
+        const sizes = sizesAt(scale, shape.measures);
+        return { width: vollWidth(sizes, shape), height: vollHeight(sizes, box.width, shape) };
+    },
+});
 
 /**
  * The width Einfach needs at a Maßstab: a zone row (name column, the least bar, the value) and the
@@ -388,11 +392,14 @@ function einfachHeight(sizes: FloorHeatingSizes, rows: number, shape: FloorHeati
     return headRow + (rows ? d.gapUnits * shape.measures.spacing + rows * d.rowHeight : 0);
 }
 
-/** Whether Einfach fits a box at a Maßstab with a number of rows. */
-const einfachFits = (box: MeasuredBox, scale: number, rows: number, shape: FloorHeatingShape): boolean => {
-    const sizes = sizesAt(scale, shape.measures);
-    return boxHolds(box)({ width: einfachWidth(sizes, shape), height: einfachHeight(sizes, rows, shape) });
-};
+/** Einfach as the stage-choice scaffold reads it, with a number of zone rows. */
+const einfachArrangement = (rows: number, shape: FloorHeatingShape): Arrangement => ({
+    least: EINFACH_LEAST,
+    need: scale => {
+        const sizes = sizesAt(scale, shape.measures);
+        return { width: einfachWidth(sizes, shape), height: einfachHeight(sizes, rows, shape) };
+    },
+});
 
 /**
  * The Fußbodenheizung's size rule (ADR-0122 Nr. 5): Voll while its whole content fits at the least
@@ -404,10 +411,10 @@ const einfachFits = (box: MeasuredBox, scale: number, rows: number, shape: Floor
  */
 export function floorHeatingStage(box: MeasuredBox, input: FloorHeatingShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (vollFits(box, VOLL_LEAST, shape)) {
-        return 'voll';
-    }
-    return einfachFits(box, EINFACH_LEAST, Math.min(1, shape.zones), shape) ? 'einfach' : 'mini';
+    return boxStage(
+        { voll: [vollArrangement(shape)], einfach: [einfachArrangement(Math.min(1, shape.zones), shape)] },
+        box,
+    );
 }
 
 /**
@@ -420,13 +427,9 @@ export function floorHeatingStage(box: MeasuredBox, input: FloorHeatingShapeInpu
  */
 export function floorHeatingLeastBox(stage: DrawnStage, input: FloorHeatingShapeInput = {}): MeasuredBox {
     const shape = shapeOf(input);
-    if (stage === 'voll') {
-        const sizes = sizesAt(VOLL_LEAST, shape.measures);
-        const width = vollWidth(sizes, shape);
-        return { width, height: vollHeight(sizes, width, shape) };
-    }
-    const sizes = sizesAt(EINFACH_LEAST, shape.measures);
-    return { width: einfachWidth(sizes, shape), height: einfachHeight(sizes, Math.min(1, shape.zones), shape) };
+    return arrangementLeastBox(
+        stage === 'voll' ? vollArrangement(shape) : einfachArrangement(Math.min(1, shape.zones), shape),
+    );
 }
 
 /** The plan of a drawn stage. */
@@ -468,13 +471,8 @@ export function floorHeatingPlan(
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    if (stage === 'voll') {
-        const scale = Math.max(
-            VOLL_LEAST,
-            fittingScale(at => vollFits(box, at, shape)),
-        );
-        return { stage, sizes: sizesAt(scale, shape.measures) };
-    }
-    const all = fittingScale(at => einfachFits(box, at, shape.zones, shape));
-    return { stage, sizes: sizesAt(Math.max(EINFACH_LEAST, all), shape.measures) };
+    // Einfach draws at the Maßstab at which all of its zone rows fit.
+    const arrangement = stage === 'voll' ? vollArrangement(shape) : einfachArrangement(shape.zones, shape);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
+    return { stage, sizes: sizesAt(scale, shape.measures) };
 }

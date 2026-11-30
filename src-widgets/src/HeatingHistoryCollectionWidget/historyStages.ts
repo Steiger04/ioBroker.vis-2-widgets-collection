@@ -42,9 +42,10 @@ import {
     type KartenkopfSizes,
     type SegmentSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content (the canvas's 780 × 380); the dialog's size. */
 export const HISTORY_FULL_SIZE: MeasuredBox = { width: 780, height: 380 };
@@ -241,12 +242,11 @@ const needAt = (stage: DrawnStage, scale: number, shape: HistoryShape): Measured
     return stage === 'voll' ? vollNeed(sizes, shape) : einfachNeed(sizes, shape);
 };
 
-/** A drawn stage's least Maßstab. */
-const leastOf = (stage: DrawnStage): number => (stage === 'voll' ? VOLL_LEAST : EINFACH_LEAST);
-
-/** Whether a drawn stage fits a box at a Maßstab. */
-const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: HistoryShape): boolean =>
-    boxHolds(box)(needAt(stage, scale, shape));
+/** A drawn stage as the stage-choice scaffold reads it: its need and its least Maßstab. */
+const arrangementOf = (stage: DrawnStage, shape: HistoryShape): Arrangement => ({
+    least: stage === 'voll' ? VOLL_LEAST : EINFACH_LEAST,
+    need: scale => needAt(stage, scale, shape),
+});
 
 /**
  * The Verlauf's size rule (ADR-0122 Nr. 5): Voll while head row, legend and chart fit at the least
@@ -258,10 +258,7 @@ const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: History
  */
 export function historyStage(box: MeasuredBox, input: HistoryShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (fits('voll', box, VOLL_LEAST, shape)) {
-        return 'voll';
-    }
-    return fits('einfach', box, EINFACH_LEAST, shape) ? 'einfach' : 'mini';
+    return boxStage({ voll: [arrangementOf('voll', shape)], einfach: [arrangementOf('einfach', shape)] }, box);
 }
 
 /**
@@ -272,7 +269,7 @@ export function historyStage(box: MeasuredBox, input: HistoryShapeInput = {}): S
  * @returns The least box in px.
  */
 export function historyLeastBox(stage: DrawnStage, input: HistoryShapeInput = {}): MeasuredBox {
-    return needAt(stage, leastOf(stage), shapeOf(input));
+    return arrangementLeastBox(arrangementOf(stage, shapeOf(input)));
 }
 
 /** The plan of a drawn stage. */
@@ -306,9 +303,7 @@ export function historyPlan(stage: SizeStage, box: MeasuredBox | TileArea, input
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    const scale = Math.max(
-        leastOf(stage),
-        fittingScale(at => fits(stage, box, at, shape)),
-    );
+    const arrangement = arrangementOf(stage, shape);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(stage, scale, shape.measures) };
 }

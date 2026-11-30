@@ -42,10 +42,11 @@ import {
     type KartenkopfSizes,
     type PillSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { startSizeAround } from '../lib/heating/standardFrame';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
  * The Voll design size of the content; the dialog's size: the start size less the standard
@@ -157,9 +158,6 @@ const HOLIDAY_FIXED_GAP_UNITS = { switch: 1, stepper: 1, label: 1 } as const;
 
 /** The arrangements of the drawn stages. */
 export type BoostHolidayArrangement = 'nebeneinander' | 'gestapelt' | 'einfach';
-
-/** The arrangements of Voll. */
-type VollArrangement = Exclude<BoostHolidayArrangement, 'einfach'>;
 
 /** The sizes of all parts Boost und Urlaub draws with, at one Maßstab. */
 export interface BoostHolidaySizes {
@@ -479,51 +477,35 @@ function leastOf(voll: boolean, shape: BoostHolidayShape): number {
     });
 }
 
-/** An arrangement and the Maßstab it draws at. */
-interface Choice {
-    readonly arrangement: BoostHolidayArrangement;
-    readonly scale: number;
+/** An arrangement as the stage-choice scaffold reads it. */
+interface NamedArrangement extends Arrangement {
+    readonly name: BoostHolidayArrangement;
 }
 
 /**
- * An arrangement in a box, if it holds its content at the least Maßstab: with the largest Maßstab its
- * box holds.
+ * An arrangement with its need and its stage's least Maßstab.
  *
- * @param arrangement - The arrangement.
- * @param box - The measured box.
+ * @param name - The arrangement.
  * @param shape - What the plan reads beyond the box.
- * @returns The choice, if it holds.
+ * @returns The arrangement.
  */
-function holding(arrangement: BoostHolidayArrangement, box: MeasuredBox, shape: BoostHolidayShape): Choice | undefined {
-    const fits = boxHolds(box);
-    const least = leastOf(arrangement !== 'einfach', shape);
-    if (!fits(arrangementNeed(arrangement, least, shape))) {
-        return undefined;
-    }
-    return {
-        arrangement,
-        scale: Math.max(
-            least,
-            fittingScale(scale => fits(arrangementNeed(arrangement, scale, shape))),
-        ),
-    };
-}
-
-/** The arrangements of Voll, nebeneinander first: it wins a tie. */
-const VOLL_ARRANGEMENTS: readonly VollArrangement[] = ['nebeneinander', 'gestapelt'];
+const arrangementOf = (name: BoostHolidayArrangement, shape: BoostHolidayShape): NamedArrangement => ({
+    name,
+    least: leastOf(name !== 'einfach', shape),
+    need: scale => arrangementNeed(name, scale, shape),
+});
 
 /**
- * The arrangement of Voll in a box: of those that hold, the one with the largest Maßstab.
+ * The arrangements of Voll in one rank, nebeneinander first: of those that hold the one with the
+ * largest Maßstab wins, nebeneinander on a tie.
  *
- * @param box - The measured box.
  * @param shape - What the plan reads beyond the box.
- * @returns The choice, if one holds.
+ * @returns The arrangements.
  */
-const vollChoice = (box: MeasuredBox, shape: BoostHolidayShape): Choice | undefined =>
-    VOLL_ARRANGEMENTS.map(arrangement => holding(arrangement, box, shape)).reduce<Choice | undefined>(
-        (best, choice) => (choice && (!best || choice.scale > best.scale) ? choice : best),
-        undefined,
-    );
+const vollArrangements = (shape: BoostHolidayShape): NamedArrangement[] => [
+    arrangementOf('nebeneinander', shape),
+    arrangementOf('gestapelt', shape),
+];
 
 /**
  * The size-stage rule of Boost und Urlaub: Voll while one of its arrangements holds its content at the
@@ -536,10 +518,7 @@ const vollChoice = (box: MeasuredBox, shape: BoostHolidayShape): Choice | undefi
  */
 export function boostHolidayStage(box: MeasuredBox, data: BoostHolidayShapeInput = {}): SizeStage {
     const shape = shapeOf(data);
-    if (vollChoice(box, shape)) {
-        return 'voll';
-    }
-    return holding('einfach', box, shape) ? 'einfach' : 'mini';
+    return boxStage({ voll: vollArrangements(shape), einfach: [arrangementOf('einfach', shape)] }, box);
 }
 
 /**
@@ -553,8 +532,7 @@ export function boostHolidayLeastBox(
     arrangement: BoostHolidayArrangement,
     input: BoostHolidayShapeInput = {},
 ): MeasuredBox {
-    const shape = shapeOf(input);
-    const need = arrangementNeed(arrangement, leastOf(arrangement !== 'einfach', shape), shape);
+    const need = arrangementLeastBox(arrangementOf(arrangement, shapeOf(input)));
     return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
 }
 
@@ -600,13 +578,10 @@ export function boostHolidayPlan(
             tile: countTilePlan(box as TileArea, { text: shape.shown.tile, measures: shape.measures }),
         };
     }
-    const voll = stage === 'voll';
     // A box too small for its stage — floored in the dialog — draws at the least Maßstab, side by side in Voll.
-    const choice = (voll ? vollChoice(box, shape) : holding('einfach', box, shape)) ?? {
-        arrangement: voll ? 'nebeneinander' : 'einfach',
-        scale: leastOf(voll, shape),
-    };
-    return { arrangement: choice.arrangement, sizes: boostHolidaySizes(choice.scale) };
+    const [first, ...others] = stage === 'voll' ? vollArrangements(shape) : [arrangementOf('einfach', shape)];
+    const choice = chooseArrangement([[first, ...others]], box, first);
+    return { arrangement: choice.arrangement.name, sizes: boostHolidaySizes(choice.scale) };
 }
 
 /**
