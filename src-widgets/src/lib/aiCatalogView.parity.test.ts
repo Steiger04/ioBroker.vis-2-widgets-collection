@@ -1058,6 +1058,16 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
             },
         );
 
+        // The hint table leaves HmIP DURATION_VALUE out; the guide says so too (ADR-0120 Nachtrag 2026-11-30).
+        it.runIf(scheme.subset.meanings.includes('boostDauer'))(
+            'binds the Boost-Dauer only to a real boost duration, never to the duration of a time-limited set point',
+            () => {
+                expect(guide()).toContain(
+                    'Bind "boostDauer" only to a real boost duration, never to the duration of a time-limited set point (on HmIP DURATION_VALUE)',
+                );
+            },
+        );
+
         it('keeps the Homematic-Zusatz off unless the user asks for it, the Suchbereich empty unless named', () => {
             const declares = (field: string): boolean => described().some(one => one.name === field);
             if (!declares(CENTRAL_SWITCH)) {
