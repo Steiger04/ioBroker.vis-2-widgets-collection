@@ -3,7 +3,7 @@
  *
  * @module preview/scenes/heating-boost-holiday
  * @remarks
- * Demo story: the neutral boost-holiday device of the widget tests at the start size 792 × 488 px,
+ * Demo story: the neutral boost-holiday device of the widget tests at the start size 824 × 520 px,
  * so the image shows the Voll arrangement with both Erhöhte Flächen side by side. Boost rests: its
  * writable duration offers the pills 5/10/15/30 min with the reported 10 min chosen, the ring shows
  * the duration a start would take, „Start boost“ below. The holiday is planned: the device reports
@@ -33,7 +33,7 @@ const heatingBoostHolidayScene: PreviewScene = {
     slug: 'heating-boost-holiday',
     component: HeatingBoostHolidayCollection,
     widgetClass: HeatingBoostHolidayCollectionWidget,
-    size: { width: 840, height: 536 },
+    size: { width: 872, height: 568 },
     now: PREVIEW_NOW,
     context: {
         widget: {

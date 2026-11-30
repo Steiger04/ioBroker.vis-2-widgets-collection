@@ -12,7 +12,7 @@ Gebunden wird eine Heizzone wie beim Raumthermostat, über den Sollwert mit Vorf
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 792 × 488 px, unabhängig von der Breite der View: Im Standard-Rahmen zeigt das Widget dort Voll mit beiden Flächen nebeneinander (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
+- **Startgröße:** 824 × 520 px, unabhängig von der Breite der View: Im Standard-Rahmen zeigt das Widget dort Voll mit beiden Flächen nebeneinander, auch unter dem größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug) der Theme-Ecken (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
 - **Ohne gebundenen Sollwert** zeigt das Widget den Hinweis „Heizzone binden“.
 
 ## Einstellungshierarchie
@@ -106,7 +106,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 - **Anordnung:** Passen beide Voll-Anordnungen, zeichnet die mit dem größeren Maßstab, bei Gleichstand nebeneinander.
 - **Einfach:** Die Zeile Boost zeigt den Text des Rings und den Knopf; „Boost starten“ startet mit der gewählten bzw. gemeldeten Dauer, sonst mit der des Geräts. Die Zeile Urlaub zeigt die Statuszeile und „Urlaub beenden“; ohne aktiven Urlaub öffnet „Urlaub planen“ Voll im Mini-Dialog, weil die Daten nicht in eine Zeile passen.
 - **Kachel:** Boost vor Urlaub, wie der Status-Chip sie ordnet; ein geplanter Urlaub steht in ihrer Fußzeile. Ein Tipp öffnet den Mini-Dialog.
-- **Startgröße:** 792 × 488 px ergeben im Standard-Rahmen eine Inhaltsfläche von 744 × 400 px, genug für Voll nebeneinander mit allen Bedeutungen gebunden. Gestapelt braucht im Standard-Rahmen etwa 480 × 752 px Widgetgröße.
+- **Startgröße:** 824 × 520 px ergeben im Standard-Rahmen eine Inhaltsfläche von 776 × 432 px, genug für Voll nebeneinander mit allen Bedeutungen gebunden. Auch unter dem größten Eckeneinzug (alle Theme-Ecken 96 px, vis-2-Radius 0) bleiben 743 × 399 px, also Voll; ohne diese Reserve fiele das Widget mit den Theme-Ecken 96/0 auf Einfach, weil Voll nebeneinander schon beim kleinsten Maßstab 738 × 396 px braucht. Gestapelt braucht im Standard-Rahmen etwa 480 × 752 px Widgetgröße.
 
 ### Ansicht
 
@@ -148,7 +148,7 @@ Laut seinem Leitfaden setzt der Assistent die Datenpunkte der Bedeutungen selbst
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht am Gerät beobachtet:
 
 - **Urlaub bei HmIP:** Dass das Gerät nach `SET_POINT_MODE` = 2 den zuletzt geschriebenen Sollwert als Urlaubstemperatur übernimmt, ist aus den Quellen geschlossen, nicht am Gerät beobachtet.
-- **Startgröße:** Die Plan-Rechnung des Widgets setzt bei der Startgröße nur den Inhaltsabstand ab, nicht den ganzen Standard-Rahmen; daher reicht sie im Standard-Rahmen nicht für Voll (siehe [Größenstufen](#größenstufen)).
+- **Startgröße:** Dass 824 × 520 px Voll zeigen, auch unter dem größten Eckeneinzug, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 
 ## Verwandte Seiten
 
