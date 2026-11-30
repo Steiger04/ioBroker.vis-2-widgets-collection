@@ -11,8 +11,8 @@
  * not mounted (see `components/StateEditor/StateDetailField`), in a component keyed by the valve's
  * name.
  *
- * Below each valve its Ventilzustand (ADR-0119 Nachtrag 2026-11-29): its native id field and, while
- * it is bound, its Wertezuordnung rows (`ValueMappingField`, the cell a Bedeutung's mapping has).
+ * Below each valve its Ventilzustand (ADR-0119 Nachtrag 2026-11-29), where the list offers it: its
+ * native id field and, while it is bound, its Wertezuordnung rows (`ValueMappingField`, the cell a Bedeutung's mapping has).
  * The valve's pick prefills it from the valve's channel (`valveIdField`). The id field locks with
  * the valve's, the mapping also while the selected widgets hold different valves.
  *
@@ -77,6 +77,8 @@ export type ValveListProps = {
     locked?: boolean;
     /** „ohne Zone“: the last valve is removed, the list goes — the caller takes the focus. */
     onEmptied?: () => void;
+    /** Whether each valve shows its Ventilzustand and its pick prefills it; shown where left out. */
+    valveState?: boolean;
 };
 
 /** Props of {@link ValveState}. */
@@ -157,6 +159,7 @@ export function ValveState({
  * @param fieldProps.filter The valves shown; every valve where left out.
  * @param fieldProps.locked Locks every edit.
  * @param fieldProps.onEmptied Takes the focus when the last valve without a zone is removed.
+ * @param fieldProps.valveState Whether each valve shows its Ventilzustand.
  * @returns The valve rows and the add button; „ohne Zone“: the InfoBox and the rows, nothing while
  *   every valve has a zone.
  */
@@ -167,6 +170,7 @@ function ValveList({
     filter,
     locked = false,
     onEmptied,
+    valveState = true,
 }: ValveListProps): React.JSX.Element | null {
     const widgets = readSelectedWidgetDatas(data, props);
     const first = widgets[0];
@@ -254,7 +258,7 @@ function ValveList({
                             {Editor && (
                                 <EditorSlot
                                     Editor={Editor}
-                                    field={valveIdField(m)}
+                                    field={valveIdField(m, { valveState })}
                                     disabled={locked || undefined}
                                 />
                             )}
@@ -268,15 +272,17 @@ function ValveList({
                             <DeleteIcon />
                         </EditButton>
                     </Box>
-                    <ValveState
-                        m={m}
-                        Editor={Editor}
-                        disabled={locked}
-                        mappingDisabled={locked || operation.differs}
-                        data={data}
-                        onDataChange={onDataChange}
-                        props={props}
-                    />
+                    {valveState && (
+                        <ValveState
+                            m={m}
+                            Editor={Editor}
+                            disabled={locked}
+                            mappingDisabled={locked || operation.differs}
+                            data={data}
+                            onDataChange={onDataChange}
+                            props={props}
+                        />
+                    )}
                 </Box>
             ))}
             {/* Marks the add for the focus: its text may hold any character, a selector on it would not. */}

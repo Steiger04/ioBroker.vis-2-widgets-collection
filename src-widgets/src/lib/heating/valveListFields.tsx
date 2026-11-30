@@ -7,7 +7,8 @@
  * Stored as `ventil1…ventilN`, each with its `ventil{m}Object`, and the counter `ventilAnzahl` —
  * the flat shape the house types share; the zone reference `ventil{m}Zone` exists only there.
  * Each valve may carry its Ventilzustand `ventilZustand{m}` with its object and Wertezuordnung
- * (ADR-0119 Nachtrag 2026-11-29), optional. Three fields:
+ * (ADR-0119 Nachtrag 2026-11-29), optional; a type that does not read it (the Verlauf) takes the list
+ * without it (`valveState: false`): no base field, no field per valve, no prefill. Three fields:
  * 1. the base fields `ventil` and `ventilZustand`, declared once, hidden, as id fields: the host
  *    takes `ventil1…99` and `ventilZustand1…99` for ids by its digit rule (name minus up to two
  *    trailing digits is a declared id field) and subscribes them — which is why the state is
@@ -39,13 +40,26 @@ import type {
 } from '@iobroker/types-vis-2';
 import type React from 'react';
 
+/** What a valve list offers per valve beyond its level. */
+export interface ValveListOptions {
+    /**
+     * Whether each valve carries its Ventilzustand (ADR-0119 Nachtrag 2026-11-29): the base field
+     * `ventilZustand`, its field per valve and the prefill on the valve's pick. Only a type that
+     * reads it offers it — the Verlauf draws the valves' level alone. Offered where left out.
+     */
+    readonly valveState?: boolean;
+}
+
 /**
  * The hidden base declarations `ventil` and `ventilZustand`: the host subscribes `ventil1…99` and
- * `ventilZustand1…99` by them. Every valve list of the family declares them beside its counter.
+ * `ventilZustand1…99` by them. Every valve list of the family declares them beside its counter;
+ * `ventilZustand` only where the list offers the Ventilzustand.
  *
- * @returns The two hidden id fields.
+ * @param options - What the list offers per valve.
+ * @param options.valveState - Whether `ventilZustand` is declared; it is where left out.
+ * @returns The hidden id fields.
  */
-export function heatingValveBaseFields(): RxWidgetInfoAttributesField[] {
+export function heatingValveBaseFields({ valveState = true }: ValveListOptions = {}): RxWidgetInfoAttributesField[] {
     return [
         {
             ...createIdField(VALVE_LIST.field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
@@ -53,11 +67,15 @@ export function heatingValveBaseFields(): RxWidgetInfoAttributesField[] {
             label: VALVE_LIST.baseLabel,
             hidden: () => true,
         },
-        {
-            ...createIdField(VALVE_STATE.field, VALVE_STATE.valueTypes, VALVE_PICK_OPTIONS),
-            label: VALVE_STATE.baseLabel,
-            hidden: () => true,
-        },
+        ...(valveState
+            ? [
+                  {
+                      ...createIdField(VALVE_STATE.field, VALVE_STATE.valueTypes, VALVE_PICK_OPTIONS),
+                      label: VALVE_STATE.baseLabel,
+                      hidden: () => true,
+                  },
+              ]
+            : []),
     ];
 }
 
@@ -97,16 +115,19 @@ export function valveCounterField(
 /**
  * Builds the valve list fields.
  *
+ * @param options - What the list offers per valve; the Ventilzustand where left out.
  * @returns The hidden base declarations and the list field `ventilAnzahl`.
  */
-export function heatingValveListFields(): RxWidgetInfoAttributesField[] {
+export function heatingValveListFields(options: ValveListOptions = {}): RxWidgetInfoAttributesField[] {
+    const { valveState = true } = options;
     return [
-        ...heatingValveBaseFields(),
+        ...heatingValveBaseFields(options),
         valveCounterField(VALVE_LIST.listLabel, (data, onDataChange, props) => (
             <ValveList
                 data={data}
                 onDataChange={onDataChange}
                 props={props}
+                valveState={valveState}
             />
         )),
     ];

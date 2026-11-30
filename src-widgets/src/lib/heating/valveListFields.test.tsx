@@ -39,6 +39,7 @@ import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '../testi
 import { objectViewOver } from '../testing/objectView';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
+import { historyBindingFields } from './historyFields';
 import { heatingValveListFields } from './valveListFields';
 
 const VALVE_1 = 'hm-rpc.1.0031A0C9A4F0D2.2.LEVEL';
@@ -59,13 +60,13 @@ const fakeSocket = {
 /** What the fake Editor got, by field name: the fields vis-2 would render natively. */
 let editorFields: Record<string, RxWidgetInfoAttributesField>;
 
-type HostProps = { widgets: Record<string, WidgetData> };
+type HostProps = { widgets: Record<string, WidgetData>; fields?: RxWidgetInfoAttributesField[] };
 
 /** The stored widgets after the last patch. */
 let stored: Record<string, WidgetData>;
 
 /** The attribute panel around the valve list, with vis-2's patch handling. */
-function Host({ widgets: initial }: HostProps): React.JSX.Element {
+function Host({ widgets: initial, fields = heatingValveListFields() }: HostProps): React.JSX.Element {
     const [widgets, setWidgets] = useState(initial);
     useEffect(() => {
         stored = widgets;
@@ -111,7 +112,7 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
     } as unknown as RxWidgetInfoCustomComponentProperties;
     return (
         <Vis2GroupBody
-            fields={heatingValveListFields() as Vis2PanelField[]}
+            fields={fields as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -122,8 +123,8 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
 
 let handle: RenderComponentHandle<HostProps> | undefined;
 
-const mount = (widgets: Record<string, WidgetData>): HTMLElement => {
-    handle = renderComponent(Host, { widgets });
+const mount = (widgets: Record<string, WidgetData>, fields?: RxWidgetInfoAttributesField[]): HTMLElement => {
+    handle = renderComponent(Host, { widgets, ...(fields ? { fields } : {}) });
     return handle.container;
 };
 
@@ -481,5 +482,54 @@ describe('valve list — Ventilzustand (stage-3 ticket 04)', () => {
             ventil2Object: { _id: VALVE_3 },
             ventilZustand2: falmot(3, 'VALVE_STATE'),
         });
+    });
+});
+
+describe("valve list — without Ventilzustand (the Verlauf draws only the valves' level)", () => {
+    const { objects } = heatingTestDevices();
+    const falmot = (channel: number, name: string): string =>
+        `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}.${channel}.${name}`;
+    const anlageSocket = {
+        getObject: (id: string): Promise<unknown> => Promise.resolve(objects[id]),
+        getObjectView: (start: string, end: string, type: ioBroker.ObjectType) =>
+            objectViewOver(objects)(type, start, end),
+    } as unknown as Connection;
+    const withoutState = (): RxWidgetInfoAttributesField[] => heatingValveListFields({ valveState: false });
+
+    it("declares the Verlauf's valve list without the base field ventilZustand", () => {
+        const names = historyBindingFields().map(field => field.name);
+
+        expect(names).toEqual(expect.arrayContaining(['ventil', 'ventilAnzahl']));
+        expect(names).not.toContain('ventilZustand');
+        expect(withoutState().map(field => field.name)).toEqual(['ventil', 'ventilAnzahl']);
+    });
+
+    it('shows one id field per valve and no Ventilzustand field', () => {
+        const container = mount({ w1: THREE_VALVES }, withoutState());
+
+        expect(shownEditors(container)).toEqual(['ventil1', 'ventil2', 'ventil3']);
+        expect(container.querySelector('[data-value-mapping]')).toBeNull();
+    });
+
+    it("stores no Ventilzustand on a valve's pick, though its channel has one", async () => {
+        vi.useFakeTimers();
+        mount({ w1: { ventilAnzahl: 1 } }, withoutState());
+        const field = editorFields.ventil1 as RxWidgetInfoAttributesField & {
+            onChange: RxWidgetInfoFieldChangeHandler;
+        };
+        let emitted: WidgetData | undefined;
+
+        await field.onChange(
+            field,
+            { ventilAnzahl: 1, ventil1: falmot(1, 'LEVEL') },
+            newData => {
+                emitted = newData;
+            },
+            anlageSocket,
+        );
+        vi.runAllTimers();
+
+        expect(emitted).toMatchObject({ ventil1: falmot(1, 'LEVEL') });
+        expect(Object.keys(emitted ?? {}).filter(key => key.startsWith('ventilZustand'))).toEqual([]);
     });
 });

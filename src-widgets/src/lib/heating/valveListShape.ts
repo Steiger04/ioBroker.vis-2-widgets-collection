@@ -169,13 +169,18 @@ export const prefillValveStateAsync = (socket: Connection, data: WidgetData, m: 
 
 /**
  * The id field of valve `m`: the shared pick under the numbered name, with the valve's pick
- * options ({@link VALVE_PICK_OPTIONS}), then the prefill of its Ventilzustand
- * ({@link prefillValveStateAsync}).
+ * options ({@link VALVE_PICK_OPTIONS}), then — where the list offers it — the prefill of its
+ * Ventilzustand ({@link prefillValveStateAsync}).
  *
  * @param m - The valve number (1-based).
+ * @param options - What the list offers per valve.
+ * @param options.valveState - Whether the pick prefills the Ventilzustand; it does where left out.
  * @returns The field the panel renders natively.
  */
-export const valveIdField = (m: number): RxWidgetInfoAttributesField => {
+export const valveIdField = (
+    m: number,
+    { valveState = true }: { valveState?: boolean } = {},
+): RxWidgetInfoAttributesField => {
     const { field } = valveKeys(m);
     return {
         ...createIdField(field, VALVE_LIST.valueTypes, VALVE_PICK_OPTIONS),
@@ -187,7 +192,9 @@ export const valveIdField = (m: number): RxWidgetInfoAttributesField => {
             socket: Connection,
         ): Promise<void> => {
             await applyOidChangeAsync(socket, data, VALVE_LIST.valueTypes, field, VALVE_PICK_OPTIONS);
-            await prefillValveStateAsync(socket, data, m);
+            if (valveState) {
+                await prefillValveStateAsync(socket, data, m);
+            }
             commitOidChange(data, changeData);
         },
     };
