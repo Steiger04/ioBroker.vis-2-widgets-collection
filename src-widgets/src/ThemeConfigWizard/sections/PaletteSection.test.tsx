@@ -50,3 +50,19 @@ describe('PaletteSection colour mode', () => {
         expect(onChange).toHaveBeenLastCalledWith('palette.mode', undefined);
     });
 });
+
+describe('PaletteSection Flächenmaterial without a resolved theme', () => {
+    /** The number input beside a glass slider. */
+    const numberInput = (container: HTMLElement, label: string): HTMLInputElement | null =>
+        container.querySelector<HTMLInputElement>(`input[type="number"][aria-label="${label}"]`);
+
+    it('shows an unset blur at its standard of 20 px and an unset opacity opaque, as the resolution does', () => {
+        handle = renderComponent<StudioSectionProps>(PaletteSection, {
+            theme: { surfaceMaterial: { kind: 'glass' } },
+            onChange: () => {},
+            expanded: true,
+        });
+        expect(numberInput(handle.container, 'theme_studio_glass_blur')?.value).toBe('20');
+        expect(numberInput(handle.container, 'theme_studio_glass_opacity')?.value).toBe('100');
+    });
+});

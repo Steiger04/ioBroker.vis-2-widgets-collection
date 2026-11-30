@@ -16,7 +16,7 @@ import type React from 'react';
 
 import { FieldLabel, FieldWithHint, InfoBox, SliderField } from '../../components/controls';
 import Generic from '../../Generic';
-import { glassLowerBound, surfaceMaterialOf } from '../../lib/theme/surfaceMaterial';
+import { GLASS_BLUR_STANDARD, glassLowerBound, surfaceMaterialOf } from '../../lib/theme/surfaceMaterial';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
 import { THEME_CONTROL_RANGES, getNestedValue } from '../../lib/theme/themeUtils';
 
@@ -133,7 +133,7 @@ function SurfaceMaterialField({
                         <FieldWithHint hint={Generic.t('theme_studio_hint_glass_blur')}>
                             <SliderField
                                 label={Generic.t('theme_studio_glass_blur')}
-                                value={glass?.blur ?? glassBlur.min}
+                                value={glass?.blur ?? GLASS_BLUR_STANDARD}
                                 min={glassBlur.min}
                                 max={glassBlur.max}
                                 onChange={value => onChange('surfaceMaterial.blur', value)}
