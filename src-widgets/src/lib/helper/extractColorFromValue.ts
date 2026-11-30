@@ -151,19 +151,15 @@ function parseColorToRGB(color: string): RGBColor | null {
 }
 
 /**
- * Parses a gradient stop's colour: hex and rgb(a) as {@link parseColorToRGB}, every other solid a
- * colour calculation reads (`hsl(a)`, `color(srgb …)`) by the shared reading of
- * `lib/helper/solidChannels` — so a gradient reads the stops a solid colour may be. A solid value
- * itself keeps its own reading ({@link extractColorFromValue}).
+ * Parses a gradient stop's colour by the shared reading of `lib/helper/solidChannels` — hex,
+ * `rgb(a)` (also an alpha without its leading zero, `.1`), `hsl(a)`, `color(srgb …)` — so a
+ * gradient reads the stops a solid colour may be. A solid value itself keeps its own reading
+ * ({@link extractColorFromValue}).
  *
  * @param color - The stop's colour.
  * @returns RGB color object or null if no colour calculation reads it
  */
 function parseStopColor(color: string): RGBColor | null {
-    const rgb = parseColorToRGB(color);
-    if (rgb) {
-        return rgb;
-    }
     const channels = solidChannelsOf(color.trim());
     return channels
         ? {

@@ -115,6 +115,12 @@ describe('extractColorFromValue — the midpoint of a gradient', () => {
         );
     });
 
+    it('keeps the alpha of a stop written without its leading zero, as CSS reads it', () => {
+        expect(extractColorFromValue('linear-gradient(90deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.1) 100%)')).toBe(
+            'rgba(0, 0, 0, 0.1)',
+        );
+    });
+
     it('has none for a gradient of transparent stops only', () => {
         expect(extractColorFromValue('linear-gradient(transparent, transparent)')).toBeNull();
     });
