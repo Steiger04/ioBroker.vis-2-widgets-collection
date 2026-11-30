@@ -258,6 +258,20 @@ describe('ViewDialog Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5)', () =
 
         expect(contentPaint()).toBe('#00aa00');
     });
+
+    it("keeps MUI's paper colour on the inheriting Inhaltsfläche without the card, as before the Theme-Verlauf", () => {
+        mountDialog({ dialogHeaderAsTitle: true, noCard: true });
+
+        expect(contentPaint()).toBe('#fff');
+    });
+
+    it('paints the gradient on the inheriting Inhaltsfläche without the card, where the paper has one', async () => {
+        setDraftTheme({ surfaceGradient: { paper: RED_BLUE } });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true, noCard: true });
+
+        expect(contentPaint()).toBe(RED_BLUE);
+    });
 });
 
 describe('ViewDialog Flächenmaterial Glas (ADR-0126 no. 4)', () => {

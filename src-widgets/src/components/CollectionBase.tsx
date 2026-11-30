@@ -220,9 +220,12 @@ function CollectionBase({
     };
     const ownSx = isPlainObject(sx) ? sx : undefined;
     // An own background the widget leaves unset (the Dialog widget's `data.background` while it
-    // inherits) counts as none: the Inhaltsfläche inherits like every card's.
+    // inherits) counts as none: in the card the Inhaltsfläche inherits like every card's. Without the
+    // card it keeps the paper it always showed — MUI's Paper colour, or the Theme-Verlauf (ADR-0126
+    // no. 5) — where every other widget's content stays transparent.
     const ownBackground: unknown = ownSx && 'background' in ownSx ? ownSx.background : undefined;
     const ownPaints = ownBackground !== undefined && ownBackground !== null && ownBackground !== '';
+    const ownInherits = !!ownSx && 'background' in ownSx && !ownPaints;
     const contentSx = useMemo(() => {
         if (!ownSx || ownPaints || !('background' in ownSx)) {
             return sx;
@@ -239,7 +242,9 @@ function CollectionBase({
         [contentGlass, theme],
     );
     const contentPaint: SurfacePaint = {
-        background: ownPaints ? ownBackground : (contentGlassPaint ?? contentBackground),
+        background: ownPaints
+            ? ownBackground
+            : (contentGlassPaint ?? (ownInherits && !wrappedContent ? paperGradient : contentBackground)),
         elevation: widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0),
         outlined: !!widget.data.outlined,
     };
