@@ -79,34 +79,64 @@ export const miniDialogAreaOf = (dialogSize: MeasuredBox): MeasuredBox => ({
 });
 
 /**
+ * The first box a widening step after step reaches in which a test holds, within
+ * {@link MAX_WIDENING}; none: the box as it was.
+ *
+ * @param box - The box to widen.
+ * @param step - How far each step widens, in px.
+ * @param widen - The box widened by a number of px.
+ * @param holds - The test.
+ * @returns The box.
+ */
+function widenedUntil(
+    box: MeasuredBox,
+    step: number,
+    widen: (px: number) => MeasuredBox,
+    holds: (box: MeasuredBox) => boolean,
+): MeasuredBox {
+    if (holds(box)) {
+        return box;
+    }
+    for (let px = step; px <= MAX_WIDENING; px += step) {
+        const wider = widen(px);
+        if (holds(wider)) {
+            return wider;
+        }
+    }
+    return box;
+}
+
+/**
  * A type's Start-Anordnung with its start size and its Mini-Dialog size.
  *
+ * @remarks
+ * Runs where the type's stage module loads. A broken rule — the Start-Anordnung shows in no box
+ * within {@link MAX_WIDENING} — keeps the sizes its least box gives instead of failing the widget's
+ * import; the roster test (`startArrangementRoster.test`) catches the break.
  * @param rule - The Start-Anordnung as the type's plan names it.
  * @returns The Start-Anordnung and its sizes.
  */
 export function startArrangementOf(rule: StartArrangementRule): StartArrangement {
     // The plan's least box counts the Kartenkopf at its least Maßstab; where the widget draws larger
     // there, the box widens a px at a time until the Start-Anordnung shows.
-    let least = rule.least;
-    for (let px = 1; !rule.shows(least); px++) {
-        if (px > MAX_WIDENING) {
-            throw new Error('the Start-Anordnung shows in no box of its least height');
-        }
-        least = { ...rule.least, width: Math.floor(rule.least.width) + px };
-    }
-    let size = startSizeAround(least);
+    const least = widenedUntil(
+        rule.least,
+        1,
+        px => ({ ...rule.least, width: Math.floor(rule.least.width) + px }),
+        rule.shows,
+    );
+    const around = startSizeAround(least);
     // Without Theme-Ecken and in the Mini-Dialog the box is larger and the widget draws at a larger
     // Maßstab: the start size widens a spacing unit at a time until it shows there too.
-    const holds = (outer: MeasuredBox): boolean =>
-        [ruleBoxOf(outer), ruleBoxOf(outer, LARGEST_CORNER_INSET), miniDialogAreaOf(dialogSizeOf(outer))].every(
-            rule.shows,
-        );
-    for (let px = 0; !holds(size); px += SPACING) {
-        if (px > MAX_WIDENING) {
-            throw new Error('the Start-Anordnung shows at no start size of its height');
-        }
-        size = { ...size, width: size.width + SPACING };
-    }
+    const size = widenedUntil(
+        around,
+        SPACING,
+        px => ({ ...around, width: around.width + px }),
+        outer =>
+            [ruleBoxOf(outer), ruleBoxOf(outer, LARGEST_CORNER_INSET), miniDialogAreaOf(dialogSizeOf(outer))].every(
+                rule.shows,
+            ),
+    );
     return { ...rule, least, size, dialogSize: dialogSizeOf(size) };
 }
 
