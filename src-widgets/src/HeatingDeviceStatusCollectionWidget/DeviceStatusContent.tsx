@@ -128,9 +128,11 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
         enabled: data[CENTRAL_SWITCH] === true && range !== undefined,
         suchbereich: range,
     });
-    const own = central.messages.filter(message => belongsToDevice(message, [mainId]));
+    // Matched over every id bound to the device, not only the main one (ADR-0119 Nachtrag 2026-11-30).
+    const bound = boundMeaningIds(data, entry);
+    const own = central.messages.filter(message => belongsToDevice(message, Object.values(bound)));
     // One row per cause: a Meldung and the Servicemeldung of its cause merged, then those of their own.
-    const messages = mergeMessages(messagesOf(device), own, boundMeaningIds(data, entry));
+    const messages = mergeMessages(messagesOf(device), own, bound);
     const groups = deviceStatusGroups(device, lang);
     const readings = deviceStatusValues(device, lang);
     const unreachable = device.meaning('erreichbarkeit').neutral === 'unerreichbar';
