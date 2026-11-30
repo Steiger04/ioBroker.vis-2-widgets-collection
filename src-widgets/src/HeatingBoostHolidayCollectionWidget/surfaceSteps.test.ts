@@ -93,3 +93,38 @@ describe('the Urlaub surface offers only steps that exist', () => {
         await expect(skippedOf(data, steps)).resolves.toEqual([]);
     });
 });
+
+describe('the Urlaub sequence and its Beginn', () => {
+    /** Beginn and Ende as text, Urlaub through the operating mode, a writable set-point. */
+    const DATA = {
+        ...bind('soll', 'number'),
+        ...bind('urlaubBeginn', 'string', { zeitformat: 'YYYY_MM_DD HH:mm' }),
+        ...bind('urlaubEnde', 'string', { zeitformat: 'YYYY_MM_DD HH:mm' }),
+        ...bind('betriebsart', 'number', { auto: [0], manuell: [1], urlaub: [2] }),
+    };
+    const BEGIN = new Date(2026, 11, 24, 18, 0).getTime();
+    const LATER_END = new Date(2026, 11, 28, 18, 0).getTime();
+
+    it('leaves the past Beginn out when Ende changes on a running Urlaub; the other steps keep their order', () => {
+        const zone = readZone(DATA, {});
+        const model = holidaySurface(zone, { holiday: { end: END } });
+
+        expect(holidaySteps(model, zone, { begin: BEGIN, end: LATER_END, temperature: 17 })).toEqual([
+            { field: 'urlaubEnde', value: '2026_12_28 18:00' },
+            { field: 'betriebsart', neutral: 'urlaub' },
+            { field: 'soll', value: 17 },
+        ]);
+    });
+
+    it('still writes the Beginn of a geplant Urlaub', () => {
+        const zone = readZone(DATA, {});
+        const model = holidaySurface(zone, { plannedHoliday: { begin: BEGIN, end: END } });
+
+        expect(holidaySteps(model, zone, { begin: BEGIN, end: LATER_END, temperature: 17 })).toEqual([
+            { field: 'urlaubBeginn', value: '2026_12_24 18:00' },
+            { field: 'urlaubEnde', value: '2026_12_28 18:00' },
+            { field: 'betriebsart', neutral: 'urlaub' },
+            { field: 'soll', value: 17 },
+        ]);
+    });
+});
