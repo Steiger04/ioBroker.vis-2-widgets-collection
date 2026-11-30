@@ -10,7 +10,7 @@ import React from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
-import { surfaceGradientOf } from '../lib/theme/surfaceGradient';
+import { surfacePaintOf } from '../lib/theme/surfaceGradient';
 
 import type { Theme } from '@mui/material/styles';
 
@@ -35,7 +35,7 @@ interface ViewDialogProps {
  * it paints — its Theme-Verlauf, else its palette colour (ADR-0126 no. 5). The close button, a glyph,
  * takes the palette colour: the gradient's Repräsentative Vollfarbe.
  */
-const groundPaint = (theme: Theme): string => surfaceGradientOf(theme, 'default') ?? theme.palette.background.default;
+const groundPaint = (theme: Theme): string => surfacePaintOf(theme, 'default');
 
 /**
  * Modal dialog that renders an embedded vis view.

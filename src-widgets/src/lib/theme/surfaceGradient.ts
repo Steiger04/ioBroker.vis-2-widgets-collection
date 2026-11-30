@@ -78,6 +78,18 @@ export function surfaceGradientOf(theme: Theme | undefined, surface: ThemeSurfac
     return theme ? usableGradients(theme)[surface] : undefined;
 }
 
+/**
+ * A surface of the resolved collection theme as it paints: its Theme-Verlauf where it has one,
+ * else its palette colour.
+ *
+ * @param theme - The resolved collection theme.
+ * @param surface - The Grundfläche (`default`) or the Widget-Fläche (`paper`).
+ * @returns The gradient or the solid colour.
+ */
+export function surfacePaintOf(theme: Theme, surface: ThemeSurface): string {
+    return surfaceGradientOf(theme, surface) ?? theme.palette.background[surface];
+}
+
 /** The palette path of a surface: `palette.background.default` / `palette.background.paper`. */
 const palettePathOf = (surface: ThemeSurface): string => `palette.background.${surface}`;
 

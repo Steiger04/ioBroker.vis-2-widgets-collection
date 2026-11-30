@@ -20,7 +20,7 @@
 import type { Theme } from '@mui/material/styles';
 
 import { AA_TEXT, contrastRatio, glassContrast, type Contrast } from '../lib/theme/contrast';
-import { surfaceGradientOf, THEME_SURFACES, themeColorAt } from '../lib/theme/surfaceGradient';
+import { surfacePaintOf, THEME_SURFACES, themeColorAt } from '../lib/theme/surfaceGradient';
 import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
 import type { ThemeSurface, UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
@@ -89,7 +89,7 @@ export function textContrastShortfalls(theme: UserTheme, resolved: Theme): Contr
                 continue;
             }
             // A surface as it paints: its Theme-Verlauf (it tints the glass too), else its colour.
-            const paint = surfaceGradientOf(resolved, surface) ?? resolved.palette.background[surface];
+            const paint = surfacePaintOf(resolved, surface);
             const underGlass = surface === 'paper' && glass !== undefined;
             const contrast: Contrast = underGlass
                 ? glassContrast(color, paint, glass.opacity)

@@ -25,7 +25,7 @@ import { deepmerge } from '@mui/utils';
 
 import { tintOf } from '../helper/colorDerivation';
 import { minGlassOpacity } from './contrast';
-import { surfaceGradientOf } from './surfaceGradient';
+import { surfacePaintOf } from './surfaceGradient';
 import type { SurfaceMaterial, UserTheme } from './themeTypes';
 import { THEME_CONTROL_RANGES, getNestedValue, isPlainObject } from './themeUtils';
 
@@ -106,9 +106,8 @@ export function withSurfaceMaterial(theme: UserTheme): UserTheme {
  * @returns The opacity 0..1, or `undefined` when no opacity reaches it or a colour is unreadable.
  */
 export function glassLowerBound(theme: Theme): number | undefined {
-    const { background, text } = theme.palette;
-    const tint = surfaceGradientOf(theme, 'paper') ?? background.paper;
-    const bound = minGlassOpacity(tint, [text.primary, text.secondary]);
+    const { text } = theme.palette;
+    const bound = minGlassOpacity(surfacePaintOf(theme, 'paper'), [text.primary, text.secondary]);
     return bound.kind === 'opacity' ? bound.opacity : undefined;
 }
 
@@ -173,7 +172,7 @@ export function innerGlassStyle(theme: Theme, glass: Glass, place: InnerGlassPla
     if (place === 'card') {
         return { background: tint };
     }
-    const paint = surfaceGradientOf(theme, 'paper') ?? theme.palette.background.paper;
+    const paint = surfacePaintOf(theme, 'paper');
     const opaque = `linear-gradient(${tint}, ${tint}), ${paint}`;
     const filter = `blur(${glass.blur}px)`;
     return {

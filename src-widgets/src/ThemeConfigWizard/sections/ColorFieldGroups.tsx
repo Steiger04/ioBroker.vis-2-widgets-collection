@@ -25,7 +25,7 @@ import ColorPickerField from '../../components/ColorPickerField';
 import { FieldWithHint, InfoBox, SubGroup } from '../../components/controls';
 import Generic from '../../Generic';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
-import { surfaceGradientOf, surfaceOfPath, themeColorAt } from '../../lib/theme/surfaceGradient';
+import { surfaceOfPath, surfacePaintOf, themeColorAt } from '../../lib/theme/surfaceGradient';
 import { getNestedValue } from '../../lib/theme/themeUtils';
 import { formatShortfall, textContrastShortfalls, type ContrastShortfall } from '../contrastHints';
 import {
@@ -89,7 +89,9 @@ function ColorFieldGroups({
         // A surface as it paints: its Theme-Verlauf, else its palette colour.
         const surface = field.gradientPath ? surfaceOfPath(field.path) : undefined;
         const resolvedValue = resolved
-            ? ((surface && surfaceGradientOf(resolved, surface)) ?? getNestedValue<string>(resolved, field.path) ?? '')
+            ? surface
+                ? surfacePaintOf(resolved, surface)
+                : (getNestedValue<string>(resolved, field.path) ?? '')
             : '';
         const markerKey = derivationMarkerKey(field, theme, resolved);
         const label = markerKey ? `${Generic.t(field.labelKey)} · ${Generic.t(markerKey)}` : Generic.t(field.labelKey);
