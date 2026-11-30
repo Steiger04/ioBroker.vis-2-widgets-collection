@@ -14,7 +14,7 @@
  * of the list beside it — and enumerates nothing of its own.
  *
  * Everything reads through the Gerätelesung (`lib/heating/zoneReading` `readZone`) and the device's
- * Gerätebefund (`lib/heating/deviceFinding` `useDeviceFinding`: its rows, the worst and its name) —
+ * Gerätebefund (`lib/heating/useDeviceFinding` `useDeviceFinding`: its rows, the worst and its name) —
  * nothing is written by reading or rendering.
  * - **Kartenkopf** (`lib/heating/Kartenkopf`): the Gerätebefund's name — the Bezeichnung, else the
  *   name of the device above the main Bedeutung's data point, else the translated type name; the chip
@@ -39,7 +39,7 @@ import { useContext, type ReactElement } from 'react';
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import { useDeviceFinding, useListedFinding, type OwnFinding } from '../lib/heating/deviceFinding';
+import { useDeviceFinding, useListedFinding, type OwnFinding } from '../lib/heating/useDeviceFinding';
 import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';

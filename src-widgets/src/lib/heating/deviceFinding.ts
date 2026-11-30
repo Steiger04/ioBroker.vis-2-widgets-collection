@@ -29,25 +29,15 @@
  *   Kartenkopf: its Bezeichnung, else the name of the device object above its main Bedeutung, else
  *   „Gerät n“ for an entry of a list and the type's name for the one device of a Gerätestatus.
  *
- * The hooks enumerate, behind the Zusatz's switch only (ADR-0118: the core never enumerates):
- * {@link useListedFindings} for a list of devices in its Suchbereich (empty = every hm-rpc instance),
- * {@link useDeviceFinding} for one device in the range of its device. Inside the entry dialog of a list
- * a device's Gerätebefund is the list's ({@link ListedFindingsContext}, {@link useListedFinding}: its
- * enumeration, matched over all ids bound to the device) — the dialog enumerates nothing of its own,
- * so it shows exactly the rows of the list beside it. Nothing is written by reading;
- * only Quittieren writes, on a user's action.
+ * Pure; the hooks that enumerate the Servicemeldungen and hand a device's Gerätebefund to its caller
+ * are `lib/heating/useDeviceFinding`.
  */
-import { createContext, useContext } from 'react';
-
-import { useDeviceName, useDeviceNames } from './useDeviceName';
 import {
     belongsToDevice,
-    deviceSearchRange,
     knownServiceMessageCause,
     meaningOfServiceMessage,
     type ServiceMessageStatus,
 } from './centralServiceMessages';
-import { CENTRAL_SWITCH, SEARCH_RANGE } from './centralServiceMessagesFields';
 import {
     MESSAGE_CAUSES,
     messageCause,
@@ -59,16 +49,11 @@ import {
     type MessageLevel,
 } from './deviceMessages';
 import { DEVICE, headerKeys, meaningKeys, type MeaningField } from './meaningCatalog';
-import {
-    useCentralServiceMessages,
-    type CentralServiceMessage,
-    type CentralServiceMessages,
-    type ServiceMessageSocket,
-} from './useCentralServiceMessages';
 import { DEVICE_NAME } from './serviceMessagesFields';
 import { boundIdOf } from './zoneReading';
 import { translate } from '../translate';
 
+import type { CentralServiceMessage } from './useCentralServiceMessages';
 import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** What of a Servicemeldung a row needs. */
@@ -153,14 +138,8 @@ function boundCause(id: string, bound: BoundMeaningIds): MessageCause | undefine
     return entry ? entry.cause : undefined;
 }
 
-/**
- * The ids bound to the Bedeutungen of a device's binding.
- *
- * @param data - The stored data.
- * @param entry - The device's entry number in a list; none for the one device of a Gerätestatus.
- * @returns Every bound Bedeutung of the device subset with its id.
- */
-export function boundMeaningIds(data: WidgetData, entry?: number): BoundMeaningIds {
+/** The ids bound to the Bedeutungen of a device's binding: every bound Bedeutung of the device subset. */
+function boundMeaningIds(data: WidgetData, entry?: number): BoundMeaningIds {
     return Object.fromEntries(
         DEVICE.meanings.flatMap(field => {
             const id = boundIdOf(data, meaningKeys(field, entry).field);
@@ -279,130 +258,42 @@ export function deviceFindings(
 /** A text of the widget data, if it is a non-empty one. */
 const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
 
-/** What the Zusatz offers beside the Gerätebefunde. */
-type ZusatzActions = Pick<CentralServiceMessages, 'acknowledge' | 'acknowledgeAll' | 'unreachable'>;
-
-/** A listed device: its entry number and its Gerätelesung. */
-export interface ListedReading {
-    readonly entry: number;
-    readonly reading: MeaningSource;
-}
-
-/** The Gerätebefunde of a list with Quittieren and whether the central unit answers. */
-export type ListedFindings = DeviceFindings & ZusatzActions;
-
 /**
- * The Gerätebefunde of a list of devices — the Servicemeldungen' entries —, with the Zusatz over the
- * list's Suchbereich behind its switch.
+ * A device of a binding as the Gerätebefund knows it: its reading, its bound ids, its Bezeichnung and
+ * what else names it.
  *
- * @param socket - The host's socket.
- * @param data - The widget data.
- * @param listed - The listed devices, in list order.
- * @returns The Gerätebefunde, Quittieren and whether the central unit answers.
+ * @param data - The stored data.
+ * @param entry - The device's entry number in a list; none for the one device of a Gerätestatus.
+ * @param reading - Its Gerätelesung.
+ * @param names - What names it beside its Bezeichnung.
+ * @param names.objectName - The name of the device object above its main Bedeutung, once read.
+ * @param names.typeName - The translated type name, for the one device of a Gerätestatus.
+ * @returns The device.
  */
-export function useListedFindings(
-    socket: ServiceMessageSocket,
+export function findingDeviceOf(
     data: WidgetData,
-    listed: readonly ListedReading[],
-): ListedFindings {
-    const mainIds = listed.map(({ entry }) => boundIdOf(data, meaningKeys(DEVICE.main, entry).field));
-    const objectNames = useDeviceNames(socket, mainIds);
-    const central = useCentralServiceMessages(socket, {
-        enabled: data[CENTRAL_SWITCH] === true,
-        suchbereich: textOf(data[SEARCH_RANGE]),
-    });
-    const devices = listed.map(({ entry, reading }, index): FindingDevice => {
-        const mainId = mainIds[index];
-        const objectName = mainId ? objectNames.get(mainId) : undefined;
-        const bezeichnung = textOf(data[headerKeys(entry).name]);
-        return {
-            entry,
-            reading,
-            bound: boundMeaningIds(data, entry),
-            ...(bezeichnung ? { bezeichnung } : {}),
-            ...(objectName ? { objectName } : {}),
-        };
-    });
-    return {
-        ...deviceFindings(devices, central.messages),
-        acknowledge: central.acknowledge,
-        acknowledgeAll: central.acknowledgeAll,
-        unreachable: central.unreachable,
-    };
-}
-
-/** The Gerätebefund of one device with Quittieren and whether the central unit answers. */
-export interface OwnFinding extends ZusatzActions {
-    readonly finding: DeviceFinding;
-}
-
-/**
- * The Gerätebefund of one device, with the Zusatz over the range of its device behind its switch.
- *
- * @param socket - The host's socket.
- * @param data - The widget data.
- * @param reading - The device's Gerätelesung.
- * @param entry - Its entry number; none for the unnumbered binding.
- * @param typeName - The translated type name: the name of the unnumbered device without Bezeichnung
- *   and device object.
- * @returns The Gerätebefund, Quittieren and whether the central unit answers.
- */
-export function useDeviceFinding(
-    socket: ServiceMessageSocket,
-    data: WidgetData,
-    reading: MeaningSource,
     entry: number | undefined,
-    typeName: string,
-): OwnFinding {
-    const mainId = boundIdOf(data, meaningKeys(DEVICE.main, entry).field);
-    // The Zusatz looks at this device only, and only behind its switch.
-    const range = deviceSearchRange(mainId);
-    const central = useCentralServiceMessages(socket, {
-        enabled: data[CENTRAL_SWITCH] === true && range !== undefined,
-        suchbereich: range,
-    });
-    const objectName = useDeviceName(socket, mainId);
+    reading: MeaningSource,
+    { objectName, typeName }: { readonly objectName?: string; readonly typeName?: string },
+): FindingDevice {
     const bezeichnung = textOf(data[headerKeys(entry).name]);
-    const device: FindingDevice = {
+    return {
         ...(entry === undefined ? {} : { entry }),
         reading,
         bound: boundMeaningIds(data, entry),
         ...(bezeichnung ? { bezeichnung } : {}),
         ...(objectName ? { objectName } : {}),
-        typeName,
-    };
-    // Only this device is listed: what else lies in its range is no foreign device here.
-    const [finding] = deviceFindings([device], central.messages).devices;
-    return {
-        finding,
-        acknowledge: central.acknowledge,
-        acknowledgeAll: central.acknowledgeAll,
-        unreachable: central.unreachable,
+        ...(typeName === undefined ? {} : { typeName }),
     };
 }
 
 /**
- * The Gerätebefunde of the list whose entry dialog is open: what a device's content in that dialog
- * shows instead of enumerating on its own. None outside a list's entry dialog.
- */
-export const ListedFindingsContext = createContext<ListedFindings | undefined>(undefined);
-
-/**
- * The Gerätebefund of a list's entry, inside that list's entry dialog.
+ * The id bound to a device's main Bedeutung: what its device object and the range of its device are
+ * read above.
  *
- * @param entry - The entry number; none for the unnumbered binding.
- * @returns The list's Gerätebefund of the entry with the list's Quittieren; none outside a list's
- *   entry dialog (the caller then asks {@link useDeviceFinding}).
+ * @param data - The stored data.
+ * @param entry - The device's entry number in a list; none for the one device of a Gerätestatus.
+ * @returns The id; none while unbound.
  */
-export function useListedFinding(entry: number | undefined): OwnFinding | undefined {
-    const listed = useContext(ListedFindingsContext);
-    const finding = entry === undefined ? undefined : listed?.devices.find(one => one.entry === entry);
-    return listed && finding
-        ? {
-              finding,
-              acknowledge: listed.acknowledge,
-              acknowledgeAll: listed.acknowledgeAll,
-              unreachable: listed.unreachable,
-          }
-        : undefined;
-}
+export const mainMeaningIdOf = (data: WidgetData, entry: number | undefined): string | undefined =>
+    boundIdOf(data, meaningKeys(DEVICE.main, entry).field);

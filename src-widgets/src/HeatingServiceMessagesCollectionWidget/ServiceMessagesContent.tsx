@@ -7,7 +7,7 @@
  * @remarks
  * - **Devices:** entries n = 1 … `eintragAnzahl` of the list declaration, each read by the
  *   Gerätelesung; what the list says of each — its rows, its name — is its Gerätebefund
- *   (`lib/heating/deviceFinding`, `useListedFindings`): named by its Bezeichnung, else by its device
+ *   (`lib/heating/useDeviceFinding`, `useListedFindings`): named by its Bezeichnung, else by its device
  *   object (the device of its `erreichbarkeit{n}`), else „Gerät n“.
  * - **Kartenkopf** (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
@@ -46,7 +46,7 @@ import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntryDialog from '../lib/heating/EntryDialog';
 import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
-import { ListedFindingsContext, useListedFindings } from '../lib/heating/deviceFinding';
+import { ListedFindingsContext, useListedFindings } from '../lib/heating/useDeviceFinding';
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
