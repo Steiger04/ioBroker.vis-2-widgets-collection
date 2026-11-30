@@ -1225,6 +1225,76 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Vorlagen with glass and gra
     });
 });
 
+describe('ADR-0126: what the KI-Leitfaden tells the assistant about glass, gradient and the Vorlagen', () => {
+    const guide = (): string =>
+        (en as Record<string, string>)[orderFields().find(field => field.type === 'help')!.label!];
+
+    // The bounds are the studio sliders' (THEME_CONTROL_RANGES), guide and state description are held to
+    // them. The order takes the opacity as the studio's slider shows it, in %; the theme stores the share.
+    it.each([
+        { field: 'glassOpacity', inState: 'surfaceMaterial.opacity: number', key: 'opacity', shown: 100 },
+        { field: 'glassBlur', inState: 'surfaceMaterial.blur: number', key: 'blur', shown: 1 },
+    ] as const)(
+        'states the range of $field as the description of the theme state does, and the order takes exactly it',
+        async ({ field, inState, key, shown }) => {
+            const { min, max } = THEME_CONTROL_RANGES[field];
+            const [low, high] = [Math.round(min * shown), Math.round(max * shown)];
+            expect(guide()).toContain(`"${field}": ${low} to ${high}`);
+            expect(themeStateDescription()).toContain(`${inState} from ${min} to ${max}`);
+
+            for (const [end, stored] of [
+                [low, min],
+                [high, max],
+            ]) {
+                expect(await themeAfter({ reset: true, surfaceMaterial: 'glass', [field]: end })).toEqual({
+                    surfaceMaterial: { kind: 'glass', [key]: stored },
+                });
+            }
+            for (const beyond of [low - 1, high + 1]) {
+                expect(await themeAfter({ reset: true, surfaceMaterial: 'glass', [field]: beyond })).toEqual({
+                    surfaceMaterial: { kind: 'glass' },
+                });
+            }
+        },
+    );
+
+    it('names the values of the Flächenmaterial the order takes', () => {
+        const field = orderFields().find(one => one.name === 'surfaceMaterial') as { options?: string[] } | undefined;
+
+        expect(field?.options).toEqual(['opaque', 'glass']);
+        expect(guide()).toContain('"surfaceMaterial": "glass"');
+        expect(guide()).toContain('"opaque"');
+    });
+
+    it('names the two surface fields that take a gradient, and the kinds of gradient', () => {
+        const names = orderFields().map(field => field.name);
+        const sentence = guide()
+            .split('. ')
+            .find(part => part.includes('linear-gradient()'));
+
+        for (const name of ['backgroundDefault', 'backgroundPaper']) {
+            expect(names).toContain(name);
+            expect(sentence, name).toContain(`"${name}"`);
+        }
+        expect(sentence).toContain('radial-gradient()');
+    });
+
+    it('names every Vorlage with glass and every Vorlage with a gradient by its value', () => {
+        const dressed = THEME_PRESETS.filter(preset => preset.theme.surfaceMaterial || preset.theme.surfaceGradient);
+
+        expect(dressed.map(preset => preset.id)).toEqual(expect.arrayContaining(['klarglas', 'aurora']));
+        for (const preset of dressed) {
+            expect(guide(), preset.id).toContain(`"${preset.id}"`);
+        }
+    });
+
+    it('says that a preset replaces material and gradient with the colours, and leaves the Rahmenvorgaben', () => {
+        expect(guide()).not.toContain('replaces only the colours');
+        expect(guide()).toContain('"preset" replaces the colours, the surface material and the gradients');
+        expect(guide()).toContain('a reset clears them, a preset leaves them');
+    });
+});
+
 describe('Naht „Theme-Auftrag“: orders over time', () => {
     it('works two orders with different fields into the theme one after the other: it holds the values of both', async () => {
         const second = { [fieldLabelled('theme_wizard_palette_primary')]: '#00897b', fontSize: 18 };
