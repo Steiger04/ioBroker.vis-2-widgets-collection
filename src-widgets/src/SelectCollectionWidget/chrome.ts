@@ -114,6 +114,11 @@ export interface MenuChromeInput {
      * opaque, without the blur and rim of the glass.
      */
     glass?: boolean;
+    /**
+     * Under glass the light rim of the theme's popover glass without its shadow (`flatPopoverRim`): a noCard popup
+     * inheriting the Widget-Fläche keeps it — flat like any noCard popup, with the rim of its material.
+     */
+    glassRim?: string;
     /** The widget's vis-2 border styles (useStyles `borderStyles`) — the popup takes the widget's frame. */
     borderStyles: WidgetStyleState | undefined;
     /**
@@ -140,18 +145,20 @@ export interface MenuChrome {
 /**
  * Builds the chrome of the popup: the paper surface (noCard flattens it —
  * no shadow, no overlay; a frame background always paints it, and since an
- * unset one resolves to the theme paper, a noCard popup stays opaque — it is
- * transparent only for an empty resolved value, a defensive branch; the
- * widget's border styles frame it; a long list scrolls inside), the
+ * unset one resolves to the theme paper, a noCard popup of an opaque theme stays
+ * opaque — it is transparent only for an empty resolved value, a defensive
+ * branch; the widget's border styles frame it; a long list scrolls inside), the
  * transparent backdrop, and the popup root bounded by the measured content
  * width, offset below the field, list unpadded. Under glass an inherited frame background leaves the
- * surface to the glass of the theme, an own one paints opaque over it.
+ * surface to the glass of the theme — a noCard popup then keeps the light rim of the glass, without
+ * its shadow (ADR-0004 addendum 2026-11-30) —, an own one paints opaque over it, flat under noCard.
  *
- * @param input - Measured width, the widget's noCard, frame background and border styles.
+ * @param input - Measured width, the widget's noCard, frame background, glass and border styles.
  * @returns The popup's chrome; pass it as `<Select MenuProps={…}>`.
  */
 export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
-    const { width, noCard, frameBackground, borderStyles, cornerPadding, glass, frameBackgroundInherited } = input;
+    const { width, noCard, frameBackground, borderStyles, cornerPadding, glass, glassRim, frameBackgroundInherited } =
+        input;
     const glassPaints = glass && frameBackgroundInherited;
     const ownOverGlass = glass && !frameBackgroundInherited && frameBackground;
 
@@ -168,7 +175,7 @@ export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
                     ...(noCard && {
                         '--Paper-overlay': 'none !important',
                         '--Paper-shadow': 'none !important',
-                        boxShadow: 'none !important',
+                        boxShadow: glassPaints && glassRim ? `${glassRim} !important` : 'none !important',
                     }),
                     background: glassPaints ? undefined : frameBackground || (noCard ? 'transparent' : undefined),
                     ...cleanSx(borderStyles),
