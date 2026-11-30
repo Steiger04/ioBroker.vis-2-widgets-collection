@@ -564,6 +564,38 @@ describe('HeatingServiceMessagesCollectionWidget: Servicemeldungen der Zentrale 
         expect(socket.getObjectViewSystem.mock.calls.map(([, start]) => start)).toEqual([`${FALMOT}.`, `${FALMOT}.`]);
     });
 
+    it("names a device alike in its row, its entry dialog's label and its Kartenkopf: object name, else „Gerät n“", async () => {
+        // Device 1 without a Bezeichnung below the WTH-2's device object; device 2 without a device object.
+        const own = 'hz.own.radiator.reachable';
+        const { container } = await mountWidget(
+            zusatz({
+                eintragAnzahl: 2,
+                erreichbarkeit1: `${WTH2}.0.UNREACH`,
+                erreichbarkeit2: own,
+                erreichbarkeit2Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+            }),
+            reporting({ [`${WTH2}.0.UNREACH`]: [true, T1], [own]: [false, T2] }),
+        );
+        const namesOf = async (n: number): Promise<[string | undefined, string | null, string | null]> => {
+            const row = container.querySelector(`[data-heating-message-row][data-entry="${n}"]`);
+            await click(row?.querySelector('[data-heating-entry-open]'));
+            const dialog = dialogOf();
+            const names: [string | undefined, string | null, string | null] = [
+                /\((.*)\|/.exec(row?.querySelector('[data-heating-message-detail]')?.textContent ?? '')?.[1],
+                dialog?.getAttribute('aria-label') ?? null,
+                dialog?.querySelector('[data-heating-head-name]')?.textContent ?? null,
+            ];
+            await act(async () => {
+                dialog?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+                await new Promise<void>(resolve => setTimeout(resolve, 400));
+            });
+            return names;
+        };
+
+        expect(await namesOf(1)).toEqual(['Thermostat Bad', 'Thermostat Bad', 'Thermostat Bad']);
+        expect(await namesOf(2)).toEqual(['heating_geraet(2)', 'heating_geraet(2)', 'heating_geraet(2)']);
+    });
+
     it('acknowledges from the entry dialog the Servicemeldung of its row in the list', async () => {
         const unreach = `${WTH2}.0.UNREACH`;
         const { container } = await mountWidget(

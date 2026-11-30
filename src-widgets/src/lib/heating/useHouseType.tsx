@@ -98,7 +98,7 @@ export function useHouseType(
             <EntryDialog
                 description={description}
                 entry={dialogEntry}
-                defaultName={declaration.defaultName}
+                nameOf={entry => entries.find(one => one.entry === entry)?.name ?? ''}
                 inset={data.inhaltsabstand}
                 opener={opener}
                 onClose={() => setDialogEntry(undefined)}

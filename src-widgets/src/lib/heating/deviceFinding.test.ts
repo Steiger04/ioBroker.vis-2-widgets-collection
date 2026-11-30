@@ -69,7 +69,7 @@ const device = (
         bound: { erreichbarkeit: unreach, ...(battery ? { batterieSchwach: `${device}.0.LOW_BAT` } : {}) },
         ...(bezeichnung ? { bezeichnung } : {}),
         ...(objectName ? { objectName } : {}),
-        fallbackName: 'fallback',
+        typeName: 'type name',
     };
 };
 
@@ -210,7 +210,7 @@ describe('deviceFindings: the worst row and the name', () => {
         expect(findingOf(device(DEV)).devices[0]?.worst).toBeUndefined();
     });
 
-    it('names a device by its Bezeichnung, else its device object, else the fallback', () => {
+    it('names a device by its Bezeichnung, else its device object, else the type name in a Gerätestatus', () => {
         const names = [
             device(DEV, { bezeichnung: 'Bath', objectName: 'Thermostat' }),
             device(DEV, { objectName: 'Thermostat' }),
@@ -220,7 +220,17 @@ describe('deviceFindings: the worst row and the name', () => {
         expect(names.map(finding => [finding?.name, finding?.ownName])).toEqual([
             ['Bath', 'Bath'],
             ['Thermostat', 'Thermostat'],
-            ['fallback', undefined],
+            ['type name', undefined],
         ]);
+    });
+
+    it('names an entry of a list without both „Gerät n“', () => {
+        const { devices } = deviceFindings([
+            { ...device(DEV, { objectName: 'Thermostat' }), entry: 1 },
+            { ...device(OTHER), entry: 2 },
+        ]);
+
+        // The dom project's stub translates to the key.
+        expect(devices.map(({ name }) => name)).toEqual(['Thermostat', 'heating_geraet']);
     });
 });

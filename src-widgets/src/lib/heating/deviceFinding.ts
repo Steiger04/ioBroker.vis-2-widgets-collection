@@ -25,8 +25,9 @@
  *   order, then the Servicemeldungen in their order. A Servicemeldung of no listed device stands at
  *   its foreign device, named from the central unit.
  * - **Worst:** the Meldungs-Regel's worst row (`worstMessage`: Störung before Hinweis).
- * - **Name:** its Bezeichnung, else the name of the device object above its main Bedeutung, else the
- *   caller's fallback.
+ * - **Name:** one rule wherever the device appears — its row, the entry dialog's label and the
+ *   Kartenkopf: its Bezeichnung, else the name of the device object above its main Bedeutung, else
+ *   „Gerät n“ for an entry of a list and the type's name for the one device of a Gerätestatus.
  *
  * The hooks enumerate, behind the Zusatz's switch only (ADR-0118: the core never enumerates):
  * {@link useListedFindings} for a list of devices in its Suchbereich (empty = every hm-rpc instance),
@@ -64,7 +65,9 @@ import {
     type CentralServiceMessages,
     type ServiceMessageSocket,
 } from './useCentralServiceMessages';
+import { DEVICE_NAME } from './serviceMessagesFields';
 import { boundIdOf } from './zoneReading';
+import { translate } from '../translate';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -103,8 +106,8 @@ export interface FindingDevice {
     readonly bezeichnung?: string;
     /** The name of the device object above its main Bedeutung, once read. */
     readonly objectName?: string;
-    /** What names it without both. */
-    readonly fallbackName: string;
+    /** The translated name of its type: what names the one device of a Gerätestatus without both. */
+    readonly typeName?: string;
 }
 
 /** The Gerätebefund of one device. */
@@ -234,7 +237,9 @@ function findingOf(device: FindingDevice, serviceMessages: readonly MergeableSer
         ...(device.entry === undefined ? {} : { entry: device.entry }),
         rows,
         ...(worst ? { worst } : {}),
-        name: ownName ?? device.fallbackName,
+        name:
+            ownName ??
+            (device.entry === undefined ? (device.typeName ?? '') : translate(DEVICE_NAME, String(device.entry))),
         ...(ownName ? { ownName } : {}),
     };
 }
@@ -293,14 +298,12 @@ export type ListedFindings = DeviceFindings & ZusatzActions;
  * @param socket - The host's socket.
  * @param data - The widget data.
  * @param listed - The listed devices, in list order.
- * @param fallbackName - The name of a device without Bezeichnung and device object.
  * @returns The Gerätebefunde, Quittieren and whether the central unit answers.
  */
 export function useListedFindings(
     socket: ServiceMessageSocket,
     data: WidgetData,
     listed: readonly ListedReading[],
-    fallbackName: (entry: number) => string,
 ): ListedFindings {
     const mainIds = listed.map(({ entry }) => boundIdOf(data, meaningKeys(DEVICE.main, entry).field));
     const objectNames = useDeviceNames(socket, mainIds);
@@ -318,7 +321,6 @@ export function useListedFindings(
             bound: boundMeaningIds(data, entry),
             ...(bezeichnung ? { bezeichnung } : {}),
             ...(objectName ? { objectName } : {}),
-            fallbackName: fallbackName(entry),
         };
     });
     return {
@@ -341,7 +343,8 @@ export interface OwnFinding extends ZusatzActions {
  * @param data - The widget data.
  * @param reading - The device's Gerätelesung.
  * @param entry - Its entry number; none for the unnumbered binding.
- * @param fallbackName - The name of a device without Bezeichnung and device object.
+ * @param typeName - The translated type name: the name of the unnumbered device without Bezeichnung
+ *   and device object.
  * @returns The Gerätebefund, Quittieren and whether the central unit answers.
  */
 export function useDeviceFinding(
@@ -349,7 +352,7 @@ export function useDeviceFinding(
     data: WidgetData,
     reading: MeaningSource,
     entry: number | undefined,
-    fallbackName: string,
+    typeName: string,
 ): OwnFinding {
     const mainId = boundIdOf(data, meaningKeys(DEVICE.main, entry).field);
     // The Zusatz looks at this device only, and only behind its switch.
@@ -366,7 +369,7 @@ export function useDeviceFinding(
         bound: boundMeaningIds(data, entry),
         ...(bezeichnung ? { bezeichnung } : {}),
         ...(objectName ? { objectName } : {}),
-        fallbackName,
+        typeName,
     };
     // Only this device is listed: what else lies in its range is no foreign device here.
     const [finding] = deviceFindings([device], central.messages).devices;

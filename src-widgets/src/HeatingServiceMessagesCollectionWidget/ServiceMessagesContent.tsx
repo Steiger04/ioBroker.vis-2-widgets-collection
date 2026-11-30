@@ -52,7 +52,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useNeutralColors } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
-import { DEVICE_NAME, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
+import { SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
 import { readMeaning } from '../lib/heating/zoneReading';
@@ -114,7 +114,7 @@ export default function ServiceMessagesContent(): ReactElement {
     const theme = useTheme();
 
     const listed = readListEntries(SERVICE_MESSAGES_ENTRIES, data, values);
-    const findings = useListedFindings(socket, data, listed, entry => translate(DEVICE_NAME, String(entry)));
+    const findings = useListedFindings(socket, data, listed);
     const rows = sortedRows(findingRows(findings));
     const anyOpen = rows.some(acknowledgeable);
     const acknowledgeHandler = (message: (typeof rows)[number]['serviceMessage']): (() => void) | undefined =>
@@ -323,7 +323,7 @@ export default function ServiceMessagesContent(): ReactElement {
                 <EntryDialog
                     description={deviceStatusDialog}
                     entry={dialogEntry}
-                    defaultName={SERVICE_MESSAGES_ENTRIES.defaultName}
+                    nameOf={entry => findings.devices.find(device => device.entry === entry)?.name ?? ''}
                     inset={data.inhaltsabstand}
                     opener={opener}
                     onClose={() => setDialogEntry(undefined)}
