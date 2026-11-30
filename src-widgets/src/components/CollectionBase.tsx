@@ -214,8 +214,19 @@ function CollectionBase({
         outlined: !!widget.data.outlinedFrame,
     };
     const ownSx = isPlainObject(sx) ? sx : undefined;
+    // An own background the widget leaves unset (the Dialog widget's `data.background` while it
+    // inherits) counts as none: the Inhaltsfläche inherits like every card's.
+    const ownBackground: unknown = ownSx && 'background' in ownSx ? ownSx.background : undefined;
+    const ownPaints = ownBackground !== undefined && ownBackground !== null && ownBackground !== '';
+    const contentSx = useMemo(() => {
+        if (!ownSx || ownPaints || !('background' in ownSx)) {
+            return sx;
+        }
+        const { background: _unset, ...rest } = ownSx;
+        return rest;
+    }, [sx, ownSx, ownPaints]);
     const contentPaint: SurfacePaint = {
-        background: ownSx && 'background' in ownSx ? ownSx.background : contentBackground,
+        background: ownPaints ? ownBackground : contentBackground,
         elevation: widget.data.outlined ? 0 : (optionalNumber(widget.data.baseElevation) ?? 0),
         outlined: !!widget.data.outlined,
     };
@@ -315,7 +326,7 @@ function CollectionBase({
 
             ...(ownPadding !== undefined && { p: ownPadding }),
 
-            ...sx,
+            ...contentSx,
 
             ...(contentPadding && { padding: contentPadding }),
         });
@@ -328,7 +339,7 @@ function CollectionBase({
         borderStyles,
         roundForm,
         ownPadding,
-        sx,
+        contentSx,
         contentPadding,
     ]);
 

@@ -219,6 +219,47 @@ describe('ViewDialog Theme-Verlauf of the Grundfläche (ADR-0126 no. 5)', () => 
     });
 });
 
+describe('ViewDialog Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** What the dialog's Inhaltsfläche (CollectionBase's inner paper) paints. */
+    const contentPaint = (): string => {
+        const style = getComputedStyle(document.querySelector('.MuiModal-root .BASE-PAPER-1')!);
+        return style.background || style.backgroundColor;
+    };
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the gradient on the inheriting Inhaltsfläche, like every card', async () => {
+        setDraftTheme({ surfaceGradient: { paper: RED_BLUE } });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+
+        expect(contentPaint()).toBe(RED_BLUE);
+    });
+
+    it('lets an own content colour win over the gradient', async () => {
+        setDraftTheme({ surfaceGradient: { paper: RED_BLUE } });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true, background: '#00aa00' });
+
+        expect(contentPaint()).toBe('#00aa00');
+    });
+});
+
 describe('ViewDialog Flächenmaterial Glas (ADR-0126 no. 4)', () => {
     /** Waits for the draft store's rAF flush and what it re-renders. */
     const nextFrame = (): Promise<void> =>
