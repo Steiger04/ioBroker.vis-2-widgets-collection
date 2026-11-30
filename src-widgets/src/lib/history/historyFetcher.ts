@@ -54,7 +54,7 @@ function raceTimeout<T>(id: string, options: unknown, real: Promise<T>): Promise
     });
     return Promise.race([real, timeout])
         .catch(err => {
-            console.error('[echarts] getHistory failed:', { id, options, error: err });
+            console.error('[history] getHistory failed:', { id, options, error: err });
             throw err;
         })
         .finally(() => timer && clearTimeout(timer));
@@ -67,34 +67,36 @@ function raceTimeout<T>(id: string, options: unknown, real: Promise<T>): Promise
  * @returns `(id, options) => Promise<{ts, val}[]>` that rejects on timeout; resolves the Auto
  * instance per OID (cached for the fetcher's lifetime) before the actual fetch.
  */
-export const createHistoryFetcher =
-    (socket: Connection) =>
-    (id: string, options: ioBroker.GetHistoryOptions): Promise<HistoryRecords> => {
-        // Auto resolution cache, per fetcher (= per socket): an OID's configured history
-        // adapter rarely changes while a fetcher lives.
-        const autoInstances = new Map<string, string | null>();
-        const resolveAutoInstance = async (): Promise<string | null> => {
-            const cached = autoInstances.get(id);
-            if (cached !== undefined) {
-                return cached;
-            }
-            let resolved: string | null = null;
-            try {
-                resolved = pickAutoInstance(await socket.getObject(id));
-            } catch {
-                resolved = null; // unreadable object → let the server decide
-            }
+export const createHistoryFetcher = (
+    socket: Connection,
+): ((id: string, options: ioBroker.GetHistoryOptions) => Promise<HistoryRecords>) => {
+    // Auto resolution cache, per fetcher (= per socket): an OID's configured history
+    // adapter rarely changes while a fetcher lives. It holds the pending resolution, so
+    // concurrent fetches of one OID ask for its object once, too.
+    const autoInstances = new Map<string, Promise<string | null>>();
+    const resolveAutoInstance = (id: string): Promise<string | null> => {
+        let resolved = autoInstances.get(id);
+        if (!resolved) {
+            resolved = (async (): Promise<string | null> => {
+                try {
+                    return pickAutoInstance(await socket.getObject(id));
+                } catch {
+                    return null; // unreadable object → let the server decide
+                }
+            })();
             autoInstances.set(id, resolved);
-            return resolved;
-        };
+        }
+        return resolved;
+    };
 
+    return (id: string, options: ioBroker.GetHistoryOptions): Promise<HistoryRecords> => {
         // ioBroker does not reliably honor a `timeout` option (it is not part of the typed
         // GetHistoryOptions anyway), so the client-side race below is the real guard — it must
         // span the Auto resolution AND the fetch.
         const real = (async (): Promise<HistoryRecords> => {
             const opts = { ...options };
             if (!opts.instance) {
-                const auto = await resolveAutoInstance();
+                const auto = await resolveAutoInstance(id);
                 if (auto) {
                     opts.instance = auto;
                 }
@@ -103,6 +105,7 @@ export const createHistoryFetcher =
         })();
         return raceTimeout(id, options, real);
     };
+};
 
 /**
  * Build a timeout-guarded fetch of a data point's own Aufzeichnung, bound to a socket: the history

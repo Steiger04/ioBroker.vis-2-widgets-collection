@@ -95,7 +95,9 @@ export function rangeWindow(range: HistoryRange, now: number): RangeWindow {
 export const RAW_RECORDS = 20_000;
 
 /**
- * The request of one series in a window.
+ * The request of one series in a window. Both kinds keep the newest records beyond their count
+ * (`returnNewestEntries`), so the end of the range never goes missing: the measured series ask
+ * {@link RAW_RECORDS}, the set point's changes the default count.
  *
  * @param win - The window.
  * @param kind - Means per step, or the changes.
@@ -109,7 +111,7 @@ export function requestOptions(win: RangeWindow, kind: RequestKind, instance: st
               q: true,
               returnNewestEntries: true,
           }
-        : { ...windowToOptions(win, { aggregate: 'onchange', instance }), q: true };
+        : { ...windowToOptions(win, { aggregate: 'onchange', instance }), q: true, returnNewestEntries: true };
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
