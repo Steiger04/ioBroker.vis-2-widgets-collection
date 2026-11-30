@@ -108,6 +108,37 @@ describe('readGradient — the stops of every stop form', () => {
             'rgb(255, 255, 255)',
         ],
         [
+            'stops without positions between positioned neighbours (spread evenly between them)',
+            'linear-gradient(90deg, #ff0000 20%, #00ff00, #00ffff, #0000ff 80%)',
+            [
+                { text: '#ff0000', position: 20, channels: RED },
+                { text: '#00ff00', position: 40, channels: { r: 0, g: 255, b: 0, alpha: 1 } },
+                { text: '#00ffff', position: 60, channels: { r: 0, g: 255, b: 255, alpha: 1 } },
+                { text: '#0000ff', position: 80, channels: BLUE },
+            ],
+            'rgb(0, 255, 128)',
+        ],
+        [
+            'a first stop without a position (at 0 %), the next ones up to their positioned neighbour',
+            'linear-gradient(#ff0000, #00ff00, #0000ff 40%)',
+            [
+                { text: '#ff0000', position: 0, channels: RED },
+                { text: '#00ff00', position: 20, channels: { r: 0, g: 255, b: 0, alpha: 1 } },
+                { text: '#0000ff', position: 40, channels: BLUE },
+            ],
+            'rgb(0, 0, 255)',
+        ],
+        [
+            'a last stop without a position (at 100 %), those before it from their positioned neighbour',
+            'linear-gradient(#ff0000 60%, #00ff00, #0000ff)',
+            [
+                { text: '#ff0000', position: 60, channels: RED },
+                { text: '#00ff00', position: 80, channels: { r: 0, g: 255, b: 0, alpha: 1 } },
+                { text: '#0000ff', position: 100, channels: BLUE },
+            ],
+            'rgb(255, 0, 0)',
+        ],
+        [
             'a stop with two positions (its first counts)',
             'linear-gradient(-0.25turn, rgba(0, 0, 0, 0.5) 10% 20%, #ffffff)',
             [
