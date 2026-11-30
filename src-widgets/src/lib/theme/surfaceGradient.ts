@@ -91,7 +91,7 @@ export function surfacePaintOf(theme: Theme, surface: ThemeSurface): string {
 }
 
 /** The palette path of a surface: `palette.background.default` / `palette.background.paper`. */
-const palettePathOf = (surface: ThemeSurface): string => `palette.background.${surface}`;
+export const palettePathOf = (surface: ThemeSurface): string => `palette.background.${surface}`;
 
 /** The path of a surface's Theme-Verlauf: `surfaceGradient.default` / `surfaceGradient.paper`. */
 export const gradientPathOf = (surface: ThemeSurface): string => `surfaceGradient.${surface}`;

@@ -20,7 +20,7 @@
 import type { Theme } from '@mui/material/styles';
 
 import { AA_TEXT, contrastRatio, glassContrast, type Contrast } from '../lib/theme/contrast';
-import { surfacePaintOf, THEME_SURFACES, themeColorAt } from '../lib/theme/surfaceGradient';
+import { palettePathOf, surfacePaintOf, THEME_SURFACES, themeColorAt } from '../lib/theme/surfaceGradient';
 import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
 import type { ThemeSurface, UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
@@ -57,7 +57,7 @@ function ownText(theme: UserTheme, text: ThemeText): boolean {
 /** Whether the user chose the surface of a pair: its colour or Theme-Verlauf, for the paper its material. */
 function ownSurface(theme: UserTheme, surface: ThemeSurface): boolean {
     return (
-        themeColorAt(theme, `palette.background.${surface}`) !== undefined ||
+        themeColorAt(theme, palettePathOf(surface)) !== undefined ||
         (surface === 'paper' && theme.surfaceMaterial !== undefined)
     );
 }
@@ -80,7 +80,7 @@ export function textContrastShortfalls(theme: UserTheme, resolved: Theme): Contr
         }
         const color = resolved.palette.text[text];
         for (const surface of THEME_SURFACES) {
-            const surfacePath = `palette.background.${surface}`;
+            const surfacePath = palettePathOf(surface);
             const storedSurface = themeColorAt(theme, surfacePath);
             if (!(ownText(theme, text) || ownSurface(theme, surface))) {
                 continue;

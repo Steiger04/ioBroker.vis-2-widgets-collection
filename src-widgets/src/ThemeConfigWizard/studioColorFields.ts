@@ -16,6 +16,7 @@
 
 import type { Theme } from '@mui/material/styles';
 
+import { gradientPathOf, palettePathOf } from '../lib/theme/surfaceGradient';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
 
@@ -132,20 +133,20 @@ export const STUDIO_COLOR_FIELDS: ReadonlyArray<StudioColorField> = [
         hintKey: 'theme_studio_hint_text_secondary',
     },
     {
-        path: 'palette.background.default',
+        path: palettePathOf('default'),
         section: 'palette',
         group: 'surface',
         labelKey: 'theme_wizard_palette_background_default',
         hintKey: 'theme_studio_hint_background_default',
-        gradientPath: 'surfaceGradient.default',
+        gradientPath: gradientPathOf('default'),
     },
     {
-        path: 'palette.background.paper',
+        path: palettePathOf('paper'),
         section: 'palette',
         group: 'surface',
         labelKey: 'theme_wizard_palette_background_paper',
         hintKey: 'theme_studio_hint_background_paper',
-        gradientPath: 'surfaceGradient.paper',
+        gradientPath: gradientPathOf('paper'),
     },
     {
         path: 'palette.divider',

@@ -14,6 +14,7 @@
  * the catalogue enforces it through the Kontrastprüfung ({@link module:lib/theme/contrast}).
  */
 
+import { palettePathOf, themeColorAt } from './surfaceGradient';
 import type { ThemeSurface, UserTheme } from './themeTypes';
 import { getNestedValue, sameTheme, setNestedValue } from './themeUtils';
 
@@ -393,7 +394,7 @@ const colorAt = (theme: UserTheme, path: string): string | undefined => {
  * widget's lines and close button, ADR-0126 no. 3).
  */
 const surfaceAt = (theme: UserTheme, surface: ThemeSurface): SurfacePaint | undefined => {
-    const paint = colorAt(theme, `surfaceGradient.${surface}`) ?? colorAt(theme, `palette.background.${surface}`);
+    const paint = themeColorAt(theme, palettePathOf(surface));
     const glassOpacity =
         surface === 'paper' && theme.surfaceMaterial?.kind === 'glass' ? theme.surfaceMaterial.opacity : undefined;
     return paint === undefined ? undefined : { paint, ...(glassOpacity !== undefined && { glassOpacity }) };
