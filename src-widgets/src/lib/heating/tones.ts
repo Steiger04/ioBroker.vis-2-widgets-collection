@@ -603,6 +603,11 @@ export interface RaisedLevel {
      * neutral chip).
      */
     label: string;
+    /**
+     * Opaque line colour on this level (pill borders, field outlines), at least 2:1 on its surface and
+     * its hover over every card: the Neutralstufe line stepped against the surface it lies on.
+     */
+    line: string;
 }
 
 /** The colours of the Neutralstufe. */
@@ -707,9 +712,13 @@ export function neutralColors(theme: Theme): NeutralColors {
         // light mode — it keeps its distance to whatever card it lies on nearly constant.
         const lighter = mode === 'dark';
         const fullHue = composite(base, hue, 1);
+        const line = quiet(MIN_LINE_CONTRAST);
         const raise = (places: readonly Place[], minContrast: number): string =>
             raisedTint(hue.rgb, places, minContrast, lighter);
-        /** A level over each of the opaque `unders`: its rest, its hover a step stronger, its label on both. */
+        /**
+         * A level over each of the opaque `unders`: its rest, its hover a step stronger, its label and
+         * its line on both.
+         */
         const level = (unders: readonly string[]): RaisedLevel => {
             const rest = raise(
                 unders.map(under => ({ under, against: under })),
@@ -720,14 +729,19 @@ export function neutralColors(theme: Theme): NeutralColors {
                 MIN_RAISED_HOVER_CONTRAST,
             );
             const drawn = unders.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
-            return { surface: rest, hover: over, label: readableOnAll(drawn, fullHue, MIN_CONTRAST) };
+            return {
+                surface: rest,
+                hover: over,
+                label: readableOnAll(drawn, fullHue, MIN_CONTRAST),
+                line: readableOnAll(drawn, line, MIN_LINE_CONTRAST),
+            };
         };
         const first = level(cards);
         // The second level over the first at rest and hovered: it stands off the first in either state.
         const second = level(backdropsOf(cards, { first }, 'first'));
 
         return {
-            line: quiet(MIN_LINE_CONTRAST),
+            line,
             tick: quiet(MIN_GRAPHIC_CONTRAST),
             label: readableOnAll(beneath, fullHue, MIN_CONTRAST),
             surface,

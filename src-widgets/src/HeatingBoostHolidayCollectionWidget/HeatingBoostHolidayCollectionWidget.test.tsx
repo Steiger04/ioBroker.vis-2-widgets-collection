@@ -22,7 +22,7 @@ import { Theme } from '@iobroker/gui-components';
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { formatUntil } from '../lib/heating/readingFormat';
 import { frameContentBoxOf } from '../lib/heating/standardFrame';
-import { accentColors, MIN_GRAPHIC_CONTRAST, werttextOn } from '../lib/heating/tones';
+import { accentColors, MIN_GRAPHIC_CONTRAST, neutralColors, werttextOn } from '../lib/heating/tones';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import {
@@ -660,6 +660,18 @@ describe('HeatingBoostHolidayCollectionWidget: colour rule (ADR-0124 Nachtrag 20
         expect([css(end.backgroundColor), css(end.color)]).toEqual([css(accent.surface), css(accent.text)]);
         const chosen = getComputedStyle(durationPill(running, 15)!);
         expect([css(chosen.backgroundColor), css(chosen.color)]).toEqual([css(accent.surface), css(accent.text)]);
+    });
+
+    it('edges a resting pill in the line of the Erhöhte Fläche it lies on, not of the card', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(new Date(2026, 10, 29, 12, 0, 0));
+        const running = await mount(
+            withDuration(OWN.duration),
+            reportingIds({ [neutral('boost')]: true, [OWN.duration]: 15, [REST]: 10 }),
+        );
+        const resting = getComputedStyle(durationPill(running, 30)!);
+
+        expect(css(resting.borderColor)).toBe(css(neutralColors(theme).raised.first.line));
     });
 });
 

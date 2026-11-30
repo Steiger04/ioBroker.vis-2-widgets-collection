@@ -578,6 +578,23 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
     );
 
     it.each(cases)(
+        '$name: each level of the Erhöhte Fläche carries its own line (pill borders, field outlines), ≥ 2:1 on its surface and its hover over every card',
+        ({ theme }) => {
+            const { raised } = neutralColors(theme);
+            expect(opaque(raised.first.line), raised.first.line).toBe(true);
+            expect(opaque(raised.second.line), raised.second.line).toBe(true);
+            for (const place of placesOf(theme)) {
+                for (const surface of [place.first, place.firstHover]) {
+                    expect(getContrastRatio(raised.first.line, surface)).toBeGreaterThanOrEqual(LINE);
+                }
+                for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
+                    expect(getContrastRatio(raised.second.line, surface)).toBeGreaterThanOrEqual(LINE);
+                }
+            }
+        },
+    );
+
+    it.each(cases)(
         '$name: a bare Bedienakzent sign on the second level (the Stepper-Leiste) ≥ 4.5:1 at rest and hovered, also on a hovered card',
         ({ theme }) => {
             const { raised } = neutralColors(theme);

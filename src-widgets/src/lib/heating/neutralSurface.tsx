@@ -54,14 +54,18 @@ export function OnRaisedSurface({ level, children }: { level: RaisedLevelName; c
 }
 
 /**
- * The Neutralstufe where the calling part lies: its `label` stepped against that surface.
+ * The Neutralstufe where the calling part lies: its `label` and its `line` stepped against that surface.
  *
- * @returns The Neutralstufe of the theme, with the label of the surface beneath.
+ * @returns The Neutralstufe of the theme, with the label and the line of the surface beneath.
  */
 export function useNeutralColors(): NeutralColors {
     const quiet = neutralColors(useTheme());
     const surface = useContext(NeutralSurfaceContext);
-    return surface === 'card' ? quiet : { ...quiet, label: quiet.raised[surface].label };
+    if (surface === 'card') {
+        return quiet;
+    }
+    const { label, line } = quiet.raised[surface];
+    return { ...quiet, label, line };
 }
 
 /**
