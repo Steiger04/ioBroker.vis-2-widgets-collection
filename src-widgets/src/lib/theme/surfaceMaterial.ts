@@ -20,8 +20,9 @@
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import { deepmerge } from '@mui/utils';
 
-import { alphaOf } from '../helper/colorDerivation';
+import { tintOf } from '../helper/colorDerivation';
 import { minGlassOpacity } from './contrast';
+import { surfaceGradientOf } from './surfaceGradient';
 import type { SurfaceMaterial, UserTheme } from './themeTypes';
 import { THEME_CONTROL_RANGES, getNestedValue, isPlainObject } from './themeUtils';
 
@@ -94,15 +95,17 @@ export function withSurfaceMaterial(theme: UserTheme): UserTheme {
 
 /**
  * The contrast-safe lower bound of the glass opacity on a resolved theme: the lowest opacity at
- * which text primary and secondary hold 4.5:1 on the tint (the Widget-Fläche) over pure black and
- * pure white — measured by the Kontrastprüfung alone ({@link minGlassOpacity}).
+ * which text primary and secondary hold 4.5:1 on the tint (the Widget-Fläche — its Theme-Verlauf at
+ * every stop, which tints the glass) over pure black and pure white — measured by the
+ * Kontrastprüfung alone ({@link minGlassOpacity}).
  *
  * @param theme - The resolved collection theme.
  * @returns The opacity 0..1, or `undefined` when no opacity reaches it or a colour is unreadable.
  */
 export function glassLowerBound(theme: Theme): number | undefined {
     const { background, text } = theme.palette;
-    const bound = minGlassOpacity(background.paper, [text.primary, text.secondary]);
+    const tint = surfaceGradientOf(theme, 'paper') ?? background.paper;
+    const bound = minGlassOpacity(tint, [text.primary, text.secondary]);
     return bound.kind === 'opacity' ? bound.opacity : undefined;
 }
 
@@ -144,7 +147,9 @@ export interface GlassEdge {
 }
 
 /**
- * The style of a glass surface: the tint of the Widget-Fläche at the glass opacity, blurring and
+ * The style of a glass surface: the tint of what the surface paints opaque — the Widget-Fläche: on a
+ * card its Theme-Verlauf (it tints the glass, ADR-0126 no. 5), on a menu its Vollfarbe — at the glass
+ * opacity, blurring and
  * saturating what lies behind, the light rim (a ring unless the surface keeps its own outline, a
  * highlight above and a shade below — inset, so the box keeps its size) and the designed shadow
  * where the surface casts one; opaque without backdrop blur or with reduced transparency. The
@@ -153,11 +158,17 @@ export interface GlassEdge {
  * @param theme - The resolved collection theme: its Widget-Fläche tints, its mode picks the rim.
  * @param glass - The glass ({@link surfaceMaterialOf}).
  * @param edge - Outline and shadow of the surface.
- * @returns The style, or `undefined` when the Widget-Fläche is no colour a calculation reads.
+ * @param paint - What the surface paints opaque; absent: the Vollfarbe of the Widget-Fläche.
+ * @returns The style, or `undefined` when the paint is no colour a calculation reads.
  */
-export function glassSurfaceStyle(theme: Theme, glass: Glass, edge: GlassEdge): Record<string, unknown> | undefined {
-    const solid = theme.palette.background.paper;
-    const tint = alphaOf(solid, glass.opacity);
+export function glassSurfaceStyle(
+    theme: Theme,
+    glass: Glass,
+    edge: GlassEdge,
+    paint: string = theme.palette.background.paper,
+): Record<string, unknown> | undefined {
+    const solid = paint;
+    const tint = tintOf(paint, glass.opacity);
     if (tint === undefined) {
         return undefined;
     }

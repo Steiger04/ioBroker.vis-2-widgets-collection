@@ -22,7 +22,7 @@ import { createTheme } from '@mui/material';
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
 import { cornerGeometryOf } from './cornerInset';
 import { surfaceGradientOf } from './surfaceGradient';
-import { surfaceMaterialOf } from './surfaceMaterial';
+import { glassLowerBound, surfaceMaterialOf } from './surfaceMaterial';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
 import { getNestedValue } from './themeUtils';
@@ -597,6 +597,24 @@ describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () 
         const theme = resolveCollectionTheme(host(), {}, { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
 
         expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+    });
+
+    it('measures the lower bound over every stop of a tinting Theme-Verlauf, not its Vollfarbe', () => {
+        // White at its middle (Klarglas: 66 % as a solid), but a stop of Rauchglas' dark paper on which
+        // the dark text never reads: no opacity is safe, so an unset one paints opaque.
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            {
+                ...KLARGLAS_COLOURS,
+                surfaceGradient: { paper: 'linear-gradient(90deg, #ffffff 0%, #ffffff 50%, #2c2c2e 100%)' },
+                surfaceMaterial: { kind: 'glass' },
+            },
+        );
+
+        expect(theme.palette.background.paper).toBe('rgb(255, 255, 255)');
+        expect(glassLowerBound(theme)).toBeUndefined();
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 1, blur: 20 });
     });
 
     it('lets each unusable value of the unchecked studio draft fall away alone', () => {

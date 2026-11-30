@@ -1164,6 +1164,21 @@ describe('CollectionBase Flächenmaterial Glas on the Rahmenfläche (ADR-0126 no
         expect(ruleValue(content, 'backdrop-filter')).toBeUndefined();
     });
 
+    it('tints the glass with a Theme-Verlauf of the Widget-Fläche at the glass opacity, opaque in the fallbacks', async () => {
+        const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+        const frame = surfaceOf(
+            await mountUnder({ ...GLASS, surfaceGradient: { paper: RED_BLUE } }, {}),
+            'BASE-PAPER-0',
+        );
+
+        expect(ruleValue(frame, 'background')).toBe(
+            'linear-gradient(90deg, rgba(255, 0, 0, 0.66) 0%, rgba(0, 0, 255, 0.66) 100%)',
+        );
+        expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+        expect(ruleValue(frame, 'background', 'not ((backdrop-filter')).toBe(RED_BLUE);
+        expect(ruleValue(frame, 'background', 'prefers-reduced-transparency')).toBe(RED_BLUE);
+    });
+
     it('lets an own frame colour win over the glass', async () => {
         const frame = surfaceOf(await mountUnder(GLASS, { frameBackground: '#aa0000' }), 'BASE-PAPER-0');
 

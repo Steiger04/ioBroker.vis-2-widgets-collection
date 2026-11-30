@@ -180,13 +180,15 @@ function CollectionBase({
     const theme = useTheme();
     const paperGradient = surfaceGradientOf(theme, 'paper');
     // The Flächenmaterial Glas (ADR-0126 no. 4): an inheriting card's Rahmenfläche paints the glass —
-    // the tint of the Widget-Fläche (the Vollfarbe, also under a Theme-Verlauf), blur, rim and, unless
-    // outlined, the shadow of the card; an own frame colour and a frame without the card paint none.
+    // the tint of the Widget-Fläche (its Theme-Verlauf where it has one, ADR-0126 no. 5), blur, rim and,
+    // unless outlined, the shadow of the card; an own frame colour and a frame without the card paint none.
     const outlinedFrame = !!widget.data.outlinedFrame;
     const glass = data.frameBackgroundInherited && wrappedContent ? surfaceMaterialOf(theme) : undefined;
     const frameGlass = useMemo(
-        () => glass && glassSurfaceStyle(theme, glass, { outlined: outlinedFrame, shadow: !outlinedFrame }),
-        [glass, theme, outlinedFrame],
+        () =>
+            glass &&
+            glassSurfaceStyle(theme, glass, { outlined: outlinedFrame, shadow: !outlinedFrame }, paperGradient),
+        [glass, theme, outlinedFrame, paperGradient],
     );
     const glassTint = typeof frameGlass?.background === 'string' ? frameGlass.background : undefined;
     // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).

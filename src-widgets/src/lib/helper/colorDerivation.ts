@@ -154,6 +154,41 @@ export function alphaOf(value: string | null | undefined, opacity: number): stri
     }
 }
 
+/** A colour inside a gradient: hex, `rgb(a)()` or `hsl(a)()`. */
+const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi;
+
+/**
+ * The value as it paints at an opacity: a solid as {@link alphaOf}, a gradient stop by stop — each
+ * stop's own alpha times the opacity, the geometry and positions as given.
+ *
+ * @param value - Any color value (see {@link solidOf}).
+ * @param opacity - Alpha in [0, 1].
+ * @returns The tinted value, or `undefined` when the value (or a stop of the gradient) has no
+ *   Repräsentative Vollfarbe. Never throws.
+ * @example
+ * tintOf('linear-gradient(90deg, #ff0000 0%, #0000ff 100%)', 0.5)
+ * // → 'linear-gradient(90deg, rgba(255, 0, 0, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%)'
+ */
+export function tintOf(value: string | null | undefined, opacity: number): string | undefined {
+    if (typeof value !== 'string' || !isGradientColor(value)) {
+        return alphaOf(value, opacity);
+    }
+    if (solidOf(value) === undefined) {
+        return undefined;
+    }
+    let unreadable = false;
+    const tinted = value.replace(COLOR_TOKEN, token => {
+        const channels = channelsOf(token);
+        const stop = channels && alphaOf(token, channels.alpha * opacity);
+        if (stop === undefined) {
+            unreadable = true;
+            return token;
+        }
+        return stop;
+    });
+    return unreadable ? undefined : tinted;
+}
+
 /**
  * The value's Repräsentative Vollfarbe, lightened.
  *
