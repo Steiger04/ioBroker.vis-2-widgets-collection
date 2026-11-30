@@ -32,6 +32,30 @@ export const pickAutoInstance = (obj: unknown): string | null => {
     return first || null;
 };
 
+/** The records a history fetch answers. */
+export type HistoryRecords = { ts: number; val: ioBroker.StateValue | null }[];
+
+/**
+ * Races a history read against the client-side timeout, logging a failure.
+ *
+ * @param id - The OID read, for the message and the log.
+ * @param options - The request, for the log.
+ * @param real - The whole read: every socket call it needs, so the timeout spans them all.
+ * @returns The read's result; rejects on its failure or on the timeout.
+ */
+function raceTimeout<T>(id: string, options: unknown, real: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`History fetch for "${id}" timed out`)), HISTORY_FETCH_TIMEOUT_MS);
+    });
+    return Promise.race([real, timeout])
+        .catch(err => {
+            console.error('[echarts] getHistory failed:', { id, options, error: err });
+            throw err;
+        })
+        .finally(() => timer && clearTimeout(timer));
+}
+
 /**
  * Build a timeout-guarded `getHistory` bound to a socket.
  *
@@ -41,7 +65,7 @@ export const pickAutoInstance = (obj: unknown): string | null => {
  */
 export const createHistoryFetcher =
     (socket: Connection) =>
-    (id: string, options: ioBroker.GetHistoryOptions): Promise<{ ts: number; val: ioBroker.StateValue | null }[]> => {
+    (id: string, options: ioBroker.GetHistoryOptions): Promise<HistoryRecords> => {
         // Auto resolution cache, per fetcher (= per socket): an OID's configured history
         // adapter rarely changes while a fetcher lives.
         const autoInstances = new Map<string, string | null>();
@@ -63,7 +87,7 @@ export const createHistoryFetcher =
         // ioBroker does not reliably honor a `timeout` option (it is not part of the typed
         // GetHistoryOptions anyway), so the client-side race below is the real guard — it must
         // span the Auto resolution AND the fetch.
-        const real = (async (): Promise<{ ts: number; val: ioBroker.StateValue | null }[]> => {
+        const real = (async (): Promise<HistoryRecords> => {
             const opts = { ...options };
             if (!opts.instance) {
                 const auto = await resolveAutoInstance();
@@ -73,18 +97,5 @@ export const createHistoryFetcher =
             }
             return socket.getHistory(id, opts);
         })();
-
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const timeout = new Promise<never>((_, reject) => {
-            timer = setTimeout(
-                () => reject(new Error(`History fetch for "${id}" timed out`)),
-                HISTORY_FETCH_TIMEOUT_MS,
-            );
-        });
-        return Promise.race([real, timeout])
-            .catch(err => {
-                console.error('[echarts] getHistory failed:', { id, options, error: err });
-                throw err;
-            })
-            .finally(() => timer && clearTimeout(timer));
+        return raceTimeout(id, options, real);
     };
