@@ -33,9 +33,10 @@ import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
 import { KARTENKOPF_DAMPED_TEXTS, kartenkopfSizes, textWidth, type KartenkopfSizes } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content (the canvas's 480 × 520); the dialog's size. */
 export const SERVICE_MESSAGES_FULL_SIZE: MeasuredBox = { width: 480, height: 520 };
@@ -225,13 +226,14 @@ function einfachNeed(sizes: ServiceMessagesSizes, shape: ServiceMessagesShape): 
     };
 }
 
-/** A drawn stage's need at a Maßstab: Voll with the rows it keeps in view or with the design's. */
-const needAt = (stage: DrawnStage, scale: number, shape: ServiceMessagesShape, rows: number): MeasuredBox =>
-    stage === 'voll' ? vollNeed(sizesAt(scale), shape, rows) : einfachNeed(sizesAt(scale), shape);
-
-/** Whether a drawn stage fits a box at a Maßstab. */
-const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: ServiceMessagesShape, rows: number): boolean =>
-    boxHolds(box)(needAt(stage, scale, shape, rows));
+/**
+ * A drawn stage as the stage-choice scaffold reads it: the least Maßstab and its need — Voll with the
+ * rows it keeps in view or with the design's.
+ */
+const arrangementOf = (stage: DrawnStage, shape: ServiceMessagesShape, rows: number): Arrangement => ({
+    least: LEAST,
+    need: scale => (stage === 'voll' ? vollNeed(sizesAt(scale), shape, rows) : einfachNeed(sizesAt(scale), shape)),
+});
 
 /**
  * The Servicemeldungen' size rule (ADR-0122 Nr. 5): Voll while Kartenkopf, two rows and the footer fit
@@ -243,10 +245,10 @@ const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: Service
  */
 export function serviceMessagesStage(box: MeasuredBox, input: ServiceMessagesShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (fits('voll', box, LEAST, shape, VOLL_LEAST_ROWS)) {
-        return 'voll';
-    }
-    return fits('einfach', box, LEAST, shape, 1) ? 'einfach' : 'mini';
+    return boxStage(
+        { voll: [arrangementOf('voll', shape, VOLL_LEAST_ROWS)], einfach: [arrangementOf('einfach', shape, 1)] },
+        box,
+    );
 }
 
 /**
@@ -257,7 +259,7 @@ export function serviceMessagesStage(box: MeasuredBox, input: ServiceMessagesSha
  * @returns The least box in px.
  */
 export function serviceMessagesLeastBox(stage: DrawnStage, input: ServiceMessagesShapeInput = {}): MeasuredBox {
-    return needAt(stage, LEAST, shapeOf(input), VOLL_LEAST_ROWS);
+    return arrangementLeastBox(arrangementOf(stage, shapeOf(input), VOLL_LEAST_ROWS));
 }
 
 /** The plan of a drawn stage. */
@@ -304,9 +306,7 @@ export function serviceMessagesPlan(
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    const scale = Math.max(
-        LEAST,
-        fittingScale(at => fits(stage, box, at, shape, VOLL_DESIGN_ROWS)),
-    );
+    const arrangement = arrangementOf(stage, shape, VOLL_DESIGN_ROWS);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(scale) };
 }

@@ -1,12 +1,13 @@
 /**
- * historyFetcher — Auto instance resolution (pickAutoInstance) and the fetch of a data point's own
- * Aufzeichnung (createRecordedHistoryFetcher).
+ * historyFetcher — Auto instance resolution (pickAutoInstance), the Auto-instance fetch
+ * (createHistoryFetcher) and the fetch of a data point's own Aufzeichnung
+ * (createRecordedHistoryFetcher).
  *
  * @module lib/history/historyFetcher.test
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createRecordedHistoryFetcher, pickAutoInstance } from './historyFetcher';
+import { createHistoryFetcher, createRecordedHistoryFetcher, pickAutoInstance } from './historyFetcher';
 
 import type { Connection } from '@iobroker/gui-components';
 
@@ -28,6 +29,22 @@ describe('pickAutoInstance', () => {
     it('returns null for a missing/unreadable object', () => {
         expect(pickAutoInstance(null)).toBeNull();
         expect(pickAutoInstance(undefined)).toBeNull();
+    });
+});
+
+describe('createHistoryFetcher', () => {
+    const OPTIONS: ioBroker.GetHistoryOptions = { aggregate: 'average', count: 10 };
+
+    it('resolves the Auto instance of an OID once per fetcher', async () => {
+        const getObject = vi.fn(() => Promise.resolve({ common: { custom: { 'sql.0': {} } } }));
+        const getHistory = vi.fn(() => Promise.resolve([{ ts: 1, val: 20 }]));
+        const fetchHistory = createHistoryFetcher({ getObject, getHistory } as unknown as Connection);
+
+        await fetchHistory('a.b', OPTIONS);
+        await fetchHistory('a.b', OPTIONS);
+
+        expect(getObject).toHaveBeenCalledTimes(1);
+        expect(getHistory).toHaveBeenNthCalledWith(2, 'a.b', { ...OPTIONS, instance: 'sql.0' });
     });
 });
 
