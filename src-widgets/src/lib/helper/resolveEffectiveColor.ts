@@ -29,6 +29,7 @@
 import type { Theme } from '@mui/material';
 import type { WidgetStyleState } from '@iobroker/types-vis-2/visBaseWidget';
 import type { ColorTerminal, ExtendedField } from '../../types/field-definitions/extended-field';
+import { surfaceGradientOf } from '../theme/surfaceGradient';
 import { solidOf } from './colorDerivation';
 import { readStoredColor } from './colorInputRules';
 
@@ -55,6 +56,11 @@ export function terminalColor(terminal: ColorTerminal | undefined, theme: Theme)
             return theme.palette.text.primary;
         case 'paper':
             return theme.palette.background.paper;
+        case 'paperPaint':
+            // The Widget-Fläche as a card surface paints it: its Theme-Verlauf where the theme sets
+            // one (ADR-0126 no. 5), else the paper. `paper` stays the Vollfarbe for every slot that
+            // can only paint a solid one.
+            return surfaceGradientOf(theme, 'paper') ?? theme.palette.background.paper;
         case 'divider':
             return theme.palette.divider;
         case 'textSecondary':

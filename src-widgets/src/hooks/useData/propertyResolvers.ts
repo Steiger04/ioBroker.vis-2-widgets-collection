@@ -386,9 +386,11 @@ export function createPropertyResolvers(params: CreatePropertyResolversParams) {
         frameBackgroundColor: (_ext: string | number, _includeActive: boolean) =>
             backgroundStyles?.['background-color'] || '',
 
-        // Terminal `paper` mirrors the frameBackground field contract
-        // (commonFields): unset ⇒ the card surface follows the effective theme's
-        // palette.background.paper. See ADR 0004.
+        // Terminal `paper` of the frameBackground field contract (commonFields): unset ⇒ the
+        // card surface follows the effective theme's palette.background.paper. See ADR 0004. The
+        // contract's terminal is `paperPaint`: where the theme sets a Theme-Verlauf the card
+        // surface paints it (CollectionBase, by `frameBackgroundInherited`), while this value —
+        // what the Select's menu and the Gauge read — stays its Vollfarbe (ADR-0126 no. 5).
         frameBackground: (ext: string | number, includeActive: boolean) =>
             storedFrameBackground(ext, includeActive) ?? terminalColor('paper', theme),
 

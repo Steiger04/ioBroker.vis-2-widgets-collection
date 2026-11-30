@@ -35,13 +35,14 @@ import useSignals from '../hooks/useSignals';
 import useSize from '../hooks/useSize';
 import useStyles from '../hooks/useStyles';
 import { type StyleData } from '../hooks/useData/types';
-import { type SxProps, type Theme } from '@mui/material/styles';
+import { type SxProps, type Theme, useTheme } from '@mui/material/styles';
 import { displayText } from '../lib/displayText';
 import { gradientColor } from '../lib/helper/gradientColor';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { cleanSx } from '../lib/helper/sxUtils';
 import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
+import { surfaceGradientOf } from '../lib/theme/surfaceGradient';
 import { isPlainObject } from '../lib/theme/themeUtils';
 import type { SurfacePaint } from './frameGeometry';
 import useFrameGeometry from './useFrameGeometry';
@@ -169,15 +170,23 @@ function CollectionBase({
     // Calculate dimensions
     const { width, height } = useSize(containerRef);
 
+    // The Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5): the terminal of an inheriting card
+    // surface paints it — the frame value the widget's readers get stays the Vollfarbe of the palette.
+    const paperGradient = surfaceGradientOf(useTheme(), 'paper');
     // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).
-    const frameBackground = !wrappedContent && data.frameBackgroundInherited ? '' : data.frameBackground;
+    const frameBackground = data.frameBackgroundInherited
+        ? wrappedContent
+            ? (paperGradient ?? data.frameBackground)
+            : ''
+        : data.frameBackground;
+    // In the card an unset content background is the paper: MUI's Paper colour, or the Theme-Verlauf.
     const contentBackground =
         bgActive && wrappedContent
-            ? data.background
+            ? data.background || paperGradient
             : bgActive
               ? data.background || 'transparent'
               : wrappedContent
-                ? undefined
+                ? paperGradient
                 : 'transparent';
     // What each surface paints, stated once: the surfaces draw it, the Rahmen-Geometrie decides from
     // it. The widget's own `sx` background is what the Inhaltsfläche paints.

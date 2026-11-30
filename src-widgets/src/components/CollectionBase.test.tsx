@@ -463,6 +463,97 @@ describe('CollectionBase content background (ADR-0004, ticket 12)', () => {
     });
 });
 
+describe('CollectionBase Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+    const GRADIENT_THEME: UserTheme = { surfaceGradient: { paper: RED_BLUE } };
+
+    /** The frame value the widget's readers get (the Select's menu, the Gauge). */
+    let frameValue: string | undefined;
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the frame under the theme (put on the canvas as the Theme Studio's draft), in its card or not. */
+    const mountUnder = async (
+        theme: UserTheme,
+        data: Record<string, unknown>,
+        hostAllowsCard = true,
+    ): Promise<MountedCollectionBody> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            frameValue = styleData.frameBackground;
+            return createElement(CollectionBase, { data: styleData });
+        };
+        const scene = frameScene(data);
+        return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
+    };
+
+    /** What a surface paints: its background (a gradient) or its background colour. */
+    const paintOf = ({ container }: MountedCollectionBody, surface: 'BASE-PAPER-0' | 'BASE-PAPER-1'): string => {
+        const style = getComputedStyle(container.querySelector(`.${surface}`)!);
+        return style.background || style.backgroundColor;
+    };
+
+    afterEach(async () => {
+        frameValue = undefined;
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the gradient on the Rahmenfläche and the Inhaltsfläche of a card that inherits', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, {});
+
+        expect(paintOf(frame, 'BASE-PAPER-0')).toBe(RED_BLUE);
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe(RED_BLUE);
+    });
+
+    it('hands the readers of the frame value the Repräsentative Vollfarbe', async () => {
+        await mountUnder(GRADIENT_THEME, {});
+
+        expect(frameValue).toBe('rgb(128, 0, 128)');
+    });
+
+    it('lets an own frame and content colour win over the gradient', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, { frameBackground: '#aa0000', background: '#00aa00' });
+
+        expect(paintOf(frame, 'BASE-PAPER-0')).toBe('#aa0000');
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe('#00aa00');
+    });
+
+    it('paints the gradient on an inheriting Inhaltsfläche under an own frame colour', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, { frameBackground: '#aa0000' });
+
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe(RED_BLUE);
+    });
+
+    it('paints nothing without the card (noCard / embedded)', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, { noCard: true }, false);
+
+        expect(paintOf(frame, 'BASE-PAPER-0')).toBe('transparent');
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe('transparent');
+    });
+
+    it('keeps the Theme-Ecken on the gradient surfaces', async () => {
+        const frame = await mountUnder(
+            { ...GRADIENT_THEME, corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } },
+            { basePadding: 8 },
+        );
+        const { container } = frame;
+
+        expect(getComputedStyle(container.querySelector('.BASE-PAPER-0')!).borderRadius).toBe('96px 0px');
+        expect(getComputedStyle(container.querySelector('.BASE-PAPER-1')!).borderRadius).toBe('96px 0px');
+    });
+});
+
 describe('CollectionBase square surfaces against the Theme-Ecken (ADR-0125 no. 8)', () => {
     /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */
     const CORNERS_96_0: UserTheme = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } };

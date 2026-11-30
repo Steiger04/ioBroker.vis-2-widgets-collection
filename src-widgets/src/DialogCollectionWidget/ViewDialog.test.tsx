@@ -160,6 +160,64 @@ describe('ViewDialog frame background', () => {
     );
 });
 
+describe('ViewDialog Theme-Verlauf of the Grundfläche (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the open dialog (close button top and bottom) under the theme put on the canvas. */
+    const mountUnder = async (theme: UserTheme, style: Record<string, string> = {}): Promise<void> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        mountDialog({ dialogCloseButtonBottom: true }, style);
+    };
+
+    /** What the dialog's separator lines paint. */
+    const linePaints = (): string[] =>
+        [...document.querySelectorAll('.MuiModal-root .MuiDivider-root')].map(line => {
+            const style = getComputedStyle(line);
+            return style.background || style.backgroundColor;
+        });
+
+    /** The colour of the dialog's close buttons. */
+    const closeColors = (): string[] =>
+        [...document.querySelectorAll('.MuiModal-root [aria-label="close"]')].map(
+            button => getComputedStyle(button).color,
+        );
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the gradient where the dialog sets no frame colour; the close button takes its Vollfarbe', async () => {
+        await mountUnder({ surfaceGradient: { default: RED_BLUE } });
+
+        expect(linePaints()).toEqual([RED_BLUE, RED_BLUE]);
+        expect(closeColors()).toEqual(['rgb(128, 0, 128)', 'rgb(128, 0, 128)']);
+    });
+
+    it('lets a frame colour of the dialog win over the gradient', async () => {
+        await mountUnder({ surfaceGradient: { default: RED_BLUE } }, { 'background-color': '#336699' });
+
+        expect(linePaints()).toEqual(['#336699', '#336699']);
+    });
+
+    it('paints the solid Grundfläche as before without a gradient', async () => {
+        await mountUnder({ palette: { background: { default: '#123456' } } });
+
+        expect(linePaints()).toEqual(['#123456', '#123456']);
+    });
+});
+
 describe('ViewDialog size', () => {
     /** The default of a dialog field, from its definition. */
     const defaultOf = (name: string): unknown => fieldDefaultOf(dialogFields(), name);
