@@ -21,7 +21,8 @@ import { createTheme } from '@mui/material';
 
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
 import { cornerGeometryOf } from './cornerInset';
-import { surfaceGradientOf } from './surfaceGradient';
+import { RESOLVED_SURFACES_KEY } from './resolvedSurfaces';
+import { surfaceGradientOf, surfacePaintOf } from './surfaceGradient';
 import { glassLowerBound, surfaceMaterialOf } from './surfaceMaterial';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
@@ -638,5 +639,40 @@ describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () 
 
         expect(surfaceMaterialOf(theme)).toBeUndefined();
         expect(theme.components?.MuiPopover).toBeUndefined();
+    });
+});
+
+describe('resolveCollectionTheme — the surfaces decided once (Theme-Verlauf and Glas)', () => {
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+    const STORED = { surfaceGradient: { paper: RED_BLUE }, surfaceMaterial: { kind: 'glass', opacity: 0.7, blur: 12 } };
+
+    it('carries them on a CSS-variables theme as well', () => {
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { cssVariables: true, ...STORED } as UserTheme);
+
+        expect(surfaceGradientOf(theme, 'paper')).toBe(RED_BLUE);
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.7, blur: 12 });
+    });
+
+    it('lets the readers read nothing on a theme that did not come from the resolution, stored keys or not', () => {
+        const unresolved = createTheme(STORED as ThemeOptions);
+
+        expect(surfaceGradientOf(unresolved, 'paper')).toBeUndefined();
+        expect(surfacePaintOf(unresolved, 'paper')).toBe(unresolved.palette.background.paper);
+        expect(surfaceMaterialOf(unresolved)).toBeUndefined();
+    });
+
+    it('resolves a theme without either key as before: no resolved surfaces on it', () => {
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, USER_THEME);
+
+        expect(Object.keys(theme)).not.toContain(RESOLVED_SURFACES_KEY);
+    });
+
+    it('carries no resolved surfaces when the studio draft holds neither a usable gradient nor glass', () => {
+        const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, {
+            surfaceGradient: { paper: 'conic-gradient(#fff, #000)' },
+            surfaceMaterial: { kind: 'frosted' },
+        } as never);
+
+        expect(Object.keys(theme)).not.toContain(RESOLVED_SURFACES_KEY);
     });
 });

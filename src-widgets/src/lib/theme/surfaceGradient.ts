@@ -20,6 +20,7 @@ import type { Theme } from '@mui/material/styles';
 
 import { solidOf } from '../helper/colorDerivation';
 import { isCssGradient } from '../helper/colorValidation';
+import { resolvedSurfacesOf } from './resolvedSurfaces';
 import type { SurfaceGradients, ThemeSurface, UserTheme } from './themeTypes';
 import { getNestedValue, isPlainObject, setNestedValue } from './themeUtils';
 import { isThemeGradient } from './validateTheme';
@@ -27,9 +28,9 @@ import { isThemeGradient } from './validateTheme';
 /** The two theme surfaces, Grundfläche first. */
 export const THEME_SURFACES: readonly ThemeSurface[] = ['default', 'paper'];
 
-/** The usable Theme-Verlauf of a theme's surfaces; empty without one. */
-function usableGradients(theme: object): SurfaceGradients {
-    const stored: unknown = (theme as Record<string, unknown>).surfaceGradient;
+/** The usable Theme-Verlauf of a user theme's surfaces; empty without one. */
+function usableGradients(theme: UserTheme): SurfaceGradients {
+    const stored: unknown = theme.surfaceGradient;
     const usable: SurfaceGradients = {};
     if (isPlainObject(stored)) {
         for (const surface of THEME_SURFACES) {
@@ -69,14 +70,16 @@ export function withSurfaceGradients(theme: UserTheme): UserTheme {
 }
 
 /**
- * The Theme-Verlauf a surface of the resolved collection theme paints, if it has one.
+ * The Theme-Verlauf a surface of the resolved collection theme paints, if it has one — as the
+ * resolution decided it ({@link module:lib/theme/resolvedSurfaces}), checked nowhere else.
  *
  * @param theme - The resolved collection theme ({@link module:lib/theme/resolveCollectionTheme}).
  * @param surface - The Grundfläche (`default`) or the Widget-Fläche (`paper`).
- * @returns The gradient; `undefined` for a surface that paints its palette colour.
+ * @returns The gradient; `undefined` for a surface that paints its palette colour (and on a theme that
+ *   did not come from the resolution).
  */
 export function surfaceGradientOf(theme: Theme | undefined, surface: ThemeSurface): string | undefined {
-    return theme ? usableGradients(theme)[surface] : undefined;
+    return resolvedSurfacesOf(theme)?.gradients[surface];
 }
 
 /**
