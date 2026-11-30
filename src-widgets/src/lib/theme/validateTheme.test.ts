@@ -289,7 +289,7 @@ describe('validateThemeOptions: where an issue sits', () => {
     });
 });
 
-/** A linear Theme-Verlauf of hex stops (Perlmutt, as approved on the board). */
+/** A linear Theme-Verlauf of hex stops (Perlmutt, as approved in ADR-0126). */
 const PEARL = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
 
 describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {

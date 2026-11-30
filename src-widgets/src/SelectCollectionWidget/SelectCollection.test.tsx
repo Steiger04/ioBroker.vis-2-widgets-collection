@@ -392,7 +392,7 @@ describe('SelectCollection popup under the Theme-Ecken (ADR-0125 no. 6)', () => 
 });
 
 describe('SelectCollection popup under the Flächenmaterial Glas (ADR-0126 no. 4)', () => {
-    /** Klarglas as approved on the board: white at 66 %, blur 20 px. */
+    /** Klarglas as approved (ADR-0126): white at 66 %, blur 20 px. */
     const GLASS: UserTheme = {
         palette: { mode: 'light', background: { paper: '#ffffff' } },
         surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },

@@ -47,7 +47,7 @@ export interface Glass {
     blur: number;
 }
 
-/** The light rim and shadow of glass per mode, as designed on the approved board. */
+/** The light rim and shadow of glass per mode, as approved (ADR-0126). */
 const RIM = {
     light: {
         ring: 'rgba(255, 255, 255, 0.55)',
@@ -152,7 +152,7 @@ export function surfaceMaterialOf(theme: Theme | undefined): Glass | undefined {
 /**
  * The tint of a surface inside a glass card — glass on glass (ADR-0126 no. 4): lighter in light mode,
  * darker in dark mode, away from the text colour, so text on it reads at least as well as on the glass
- * itself (whose lower bound the Kontrastprüfung guards). Light as approved on the board; dark mirrored,
+ * itself (whose lower bound the Kontrastprüfung guards). Light as approved (ADR-0126); dark mirrored,
  * at about 1.3:1 off Rauchglas over a white backdrop — the standoff of a level (ADR-0124).
  */
 export const GLASS_INNER_TINT = {

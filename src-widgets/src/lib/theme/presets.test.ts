@@ -1,7 +1,7 @@
 /**
  * The Vorlagen-Katalog (ADR-0126 no. 1–3): the approved Farbwelten, their groups and order, the
  * Farbwelt-Übernahme, the active detection over the whole Farbwelt and the AA gate. Expected
- * values are the approved board's (`vorlagen.json`) and the spec's order.
+ * values are the approved Vorlagen values (ADR-0126) and the spec's order.
  *
  * @module lib/theme/presets.test
  */
@@ -52,10 +52,10 @@ const SPEC_ORDER = {
 } as const;
 
 /**
- * The opaque Farbwelten as approved on the board (`vorlagen.json`):
+ * The opaque Farbwelten as approved (ADR-0126):
  * mode, Grundfläche, Widget-Fläche, primary, secondary, text primary, text secondary, divider.
  */
-const BOARD: Record<string, readonly [string, string, string, string, string, string, string, string]> = {
+const APPROVED: Record<string, readonly [string, string, string, string, string, string, string, string]> = {
     nebel: ['light', '#f2f4f7', '#ffffff', '#475569', '#0f766e', '#111827', '#4b5563', '#e3e6eb'],
     daylight: ['light', '#f4f7fb', '#ffffff', '#2563eb', '#0369a1', '#0f172a', '#475569', '#e2e8f0'],
     fjord: ['light', '#eff6f6', '#ffffff', '#0f766e', '#b45309', '#0c2726', '#3d5c5a', '#d6e5e3'],
@@ -74,14 +74,14 @@ const BOARD: Record<string, readonly [string, string, string, string, string, st
 };
 
 /**
- * The Vorlagen with a Theme-Verlauf of the Widget-Fläche as approved on the board: mode,
+ * The Vorlagen with a Theme-Verlauf of the Widget-Fläche as approved (ADR-0126): mode,
  * Grundfläche, the gradient, primary, secondary, text primary, text secondary, divider. The
- * gradient is the surface's one source (ADR-0126 no. 5): the board's solid `paper` beside it is
+ * gradient is the surface's one source (ADR-0126 no. 5): the approved solid `paper` beside it is
  * not stored, the resolution gives the palette slot the gradient's Repräsentative Vollfarbe. Perlmutt's
- * divider is fine-tuned from the board's #e3dfee to #dedae9: against the Vollfarbe that now paints
- * it keeps the board's 1.22:1 (spec: a tone may be corrected while the AA gate holds).
+ * divider is fine-tuned from the approved #e3dfee to #dedae9: against the Vollfarbe that now paints
+ * it keeps the approved 1.22:1 (spec: a tone may be corrected while the AA gate holds).
  */
-const GRADIENT_BOARD: Record<string, readonly [string, string, string, string, string, string, string, string]> = {
+const APPROVED_GRADIENT: Record<string, readonly [string, string, string, string, string, string, string, string]> = {
     perlmutt: [
         'light',
         '#f4f2f8',
@@ -115,19 +115,25 @@ const GRADIENT_BOARD: Record<string, readonly [string, string, string, string, s
 };
 
 /**
- * The glass Vorlagen as approved on the board: the Farbwelt (as above) and the glass opacity — the
- * board's contrast-safe lower bound (spec: Klarglas 66 %, Rauchglas 78 %); blur at its 20 px standard.
+ * The glass Vorlagen as approved (ADR-0126): the Farbwelt (as above) and the glass opacity — the
+ * approved contrast-safe lower bound (spec: Klarglas 66 %, Rauchglas 78 %); blur at its 20 px standard.
  */
-const GLASS_BOARD: Record<string, readonly [(typeof BOARD)[string], number]> = {
+const APPROVED_GLASS: Record<string, readonly [(typeof APPROVED)[string], number]> = {
     klarglas: [['light', '#eef1f6', '#ffffff', '#0066cc', '#8944ab', '#1d1d1f', '#3d3d41', '#d2d2d7'], 0.66],
     rauchglas: [['dark', '#1c1c1e', '#2c2c2e', '#4aa8ff', '#d08af5', '#f5f5f7', '#d1d1d6', '#3a3a3c'], 0.78],
 };
 
-/** The palette a board row describes. */
-const boardPalette = ([mode, def, paper, primary, secondary, text, text2, divider]: (typeof BOARD)[string]): Record<
-    string,
-    unknown
-> => ({
+/** The palette an approved row describes. */
+const approvedPalette = ([
+    mode,
+    def,
+    paper,
+    primary,
+    secondary,
+    text,
+    text2,
+    divider,
+]: (typeof APPROVED)[string]): Record<string, unknown> => ({
     mode,
     primary: { main: primary },
     secondary: { main: secondary },
@@ -175,15 +181,15 @@ describe('the Vorlagen-Katalog', () => {
         }
     });
 
-    it('carries the Farbwelt of every opaque Vorlage as approved on the board', () => {
-        for (const [id, row] of Object.entries(BOARD)) {
-            expect(byId(id).theme, id).toEqual({ palette: boardPalette(row) });
+    it('carries the Farbwelt of every opaque Vorlage as approved', () => {
+        for (const [id, row] of Object.entries(APPROVED)) {
+            expect(byId(id).theme, id).toEqual({ palette: approvedPalette(row) });
         }
     });
 
-    it('carries the Farbwelt of every Vorlage with a Theme-Verlauf as approved on the board', () => {
+    it('carries the Farbwelt of every Vorlage with a Theme-Verlauf as approved', () => {
         for (const [id, [mode, def, gradient, primary, secondary, text, text2, divider]] of Object.entries(
-            GRADIENT_BOARD,
+            APPROVED_GRADIENT,
         )) {
             expect(byId(id).theme, id).toEqual({
                 palette: {
@@ -199,10 +205,10 @@ describe('the Vorlagen-Katalog', () => {
         }
     });
 
-    it('carries the Farbwelt of each glass Vorlage as approved on the board, at its glass opacity', () => {
-        for (const [id, [row, opacity]] of Object.entries(GLASS_BOARD)) {
+    it('carries the Farbwelt of each glass Vorlage as approved, at its glass opacity', () => {
+        for (const [id, [row, opacity]] of Object.entries(APPROVED_GLASS)) {
             expect(byId(id).theme, id).toEqual({
-                palette: boardPalette(row),
+                palette: approvedPalette(row),
                 surfaceMaterial: { kind: 'glass', opacity, blur: 20 },
             });
         }
@@ -275,7 +281,7 @@ describe('applying a Vorlage', () => {
 
     it('removes a Theme-Verlauf with a Vorlage that has none', () => {
         const withGradient = applyPreset(OWN, byId('aurora'));
-        expect(withGradient.surfaceGradient).toEqual({ paper: GRADIENT_BOARD.aurora[2] });
+        expect(withGradient.surfaceGradient).toEqual({ paper: APPROVED_GRADIENT.aurora[2] });
 
         expect(applyPreset(withGradient, byId('graphit'))).toEqual(applyPreset(OWN, byId('graphit')));
     });
@@ -295,7 +301,7 @@ describe('applying a Vorlage', () => {
     it('replaces an own solid Widget-Fläche with the Theme-Verlauf of a Vorlage that has one', () => {
         const theme = applyPreset(OWN, byId('perlmutt'));
         expect(theme.palette?.background).toEqual({ default: '#f4f2f8' });
-        expect(theme.surfaceGradient).toEqual({ paper: GRADIENT_BOARD.perlmutt[2] });
+        expect(theme.surfaceGradient).toEqual({ paper: APPROVED_GRADIENT.perlmutt[2] });
     });
 
     it('leaves the theme untouched', () => {
@@ -357,7 +363,7 @@ describe('the active Vorlage', () => {
         const theme = setNestedValue(
             applyPreset({}, byId('nebel')),
             'surfaceGradient.paper',
-            GRADIENT_BOARD.perlmutt[2],
+            APPROVED_GRADIENT.perlmutt[2],
         );
         expect(isPresetActive(theme, byId('nebel'))).toBe(false);
     });

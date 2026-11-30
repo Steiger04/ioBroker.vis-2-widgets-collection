@@ -1,7 +1,7 @@
 /**
  * The Kontrastprüfung (ADR-0126): the one contrast rule the AA gate, the studio hints and the
- * opacity slider's mark measure with. Expected values are the approved board's
- * (`vorlagen.json`), the spec's measured ones and well-known WCAG reference pairs.
+ * opacity slider's mark measure with. Expected values are the approved Vorlagen
+ * values (ADR-0126), the spec's measured ones and well-known WCAG reference pairs.
  *
  * @module lib/theme/contrast.test
  */
@@ -47,12 +47,12 @@ describe('contrastRatio — WCAG 2.2 contrast of a text colour on a surface', ()
 });
 
 describe('contrastRatio on a Theme-Verlauf — the weakest stop decides', () => {
-    it('measures the Sekundärtext of Perlmutt at its weakest stop (#f1f0fe, board: 6.91:1)', () => {
+    it('measures the Sekundärtext of Perlmutt at its weakest stop (#f1f0fe, approved: 6.91:1)', () => {
         const perlmutt = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
         expect(ratioOf(contrastRatio('#544f68', perlmutt))).toBeCloseTo(6.91, 2);
     });
 
-    it('measures the Sekundärtext of Aurora at its weakest stop (#0e2a29, board: 6.93:1), linear or radial', () => {
+    it('measures the Sekundärtext of Aurora at its weakest stop (#0e2a29, approved: 6.93:1), linear or radial', () => {
         expect(
             ratioOf(contrastRatio('#a0b1c4', 'linear-gradient(145deg, #0e2a29 0%, #13203a 55%, #1d1637 100%)')),
         ).toBeCloseTo(6.93, 2);
@@ -66,12 +66,12 @@ describe('contrastRatio on a Theme-Verlauf — the weakest stop decides', () => 
     });
 });
 
-/** Klarglas and Rauchglas as approved on the board (`vorlagen.json`). */
+/** Klarglas and Rauchglas as approved (ADR-0126). */
 const KLARGLAS = { paper: '#ffffff', text: '#1d1d1f', text2: '#3d3d41' };
 const RAUCHGLAS = { paper: '#2c2c2e', text: '#f5f5f7', text2: '#d1d1d6' };
 
 describe('glassMix — the glass tint at an opacity over pure black and pure white', () => {
-    it('mixes Rauchglas at 78 % as the board paints it', () => {
+    it('mixes Rauchglas at 78 % as approved', () => {
         expect(glassMix(RAUCHGLAS.paper, 0.78, '#000000')).toBe('#222224');
         expect(glassMix(RAUCHGLAS.paper, 0.78, '#ffffff')).toBe('#5a5a5c');
     });
@@ -88,7 +88,7 @@ describe('glassMix — the glass tint at an opacity over pure black and pure whi
 });
 
 describe('glassContrast — the weakest contrast over the tint on black and on white', () => {
-    it('measures the Sekundärtext of Klarglas at 66 % over black, its weaker backdrop (board: 4.55:1)', () => {
+    it('measures the Sekundärtext of Klarglas at 66 % over black, its weaker backdrop (approved: 4.55:1)', () => {
         expect(ratioOf(glassContrast(KLARGLAS.text2, KLARGLAS.paper, 0.66))).toBeCloseTo(4.55, 2);
     });
 
@@ -107,7 +107,7 @@ describe('glassContrast — the weakest contrast over the tint on black and on w
 });
 
 describe('minGlassOpacity — the lowest opacity at which every text holds over black and white', () => {
-    it('is 66 % for Klarglas and 78 % for Rauchglas (board values)', () => {
+    it('is 66 % for Klarglas and 78 % for Rauchglas (approved values)', () => {
         expect(minGlassOpacity(KLARGLAS.paper, [KLARGLAS.text, KLARGLAS.text2])).toEqual({
             kind: 'opacity',
             opacity: 0.66,

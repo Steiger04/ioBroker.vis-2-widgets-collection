@@ -1068,7 +1068,7 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
 });
 
 describe('CollectionBase Flächenmaterial Glas on the Rahmenfläche (ADR-0126 no. 4)', () => {
-    /** Klarglas as approved on the board: white at 66 %, blur 20 px. */
+    /** Klarglas as approved (ADR-0126): white at 66 %, blur 20 px. */
     const GLASS: UserTheme = {
         palette: {
             mode: 'light',

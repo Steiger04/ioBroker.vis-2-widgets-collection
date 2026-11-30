@@ -573,7 +573,7 @@ describe('resolveCollectionTheme — the Theme-Verlauf (ADR-0126 no. 5)', () => 
 
 describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () => {
     const host = (): Theme => createTheme({ palette: { mode: 'light' } });
-    /** Klarglas as approved on the board: white Widget-Fläche, its two text colours. */
+    /** Klarglas as approved (ADR-0126): white Widget-Fläche, its two text colours. */
     const KLARGLAS_COLOURS: UserTheme = {
         palette: {
             mode: 'light',
@@ -593,7 +593,7 @@ describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () 
     });
 
     it('reads an unset blur as 20 px and an unset opacity as the contrast-safe lower bound', () => {
-        // Klarglas' lower bound on the board: 66 %.
+        // Klarglas' approved lower bound: 66 %.
         const theme = resolveCollectionTheme(host(), {}, { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
 
         expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });

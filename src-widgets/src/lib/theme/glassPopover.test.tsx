@@ -7,7 +7,7 @@
  * Every Menu and the Select list render a Popover paper, so the collection theme gives that paper
  * the glass: the tint of the Widget-Fläche at the glass opacity, blurring and saturating what lies
  * behind, light rim and shadow; opaque without backdrop blur or with reduced transparency. Values
- * are the approved board's (Klarglas: white at 66 %, rim and shadow of the light glass).
+ * are the approved Vorlagen values, ADR-0126 (Klarglas: white at 66 %, rim and shadow of the light glass).
  */
 import { act, createElement } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +22,7 @@ import type { UserTheme } from './themeTypes';
 // React requires the act-environment flag when driving updates outside react-dom/test-utils.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** Klarglas as approved on the board. */
+/** Klarglas as approved (ADR-0126). */
 const KLARGLAS: UserTheme = {
     palette: { mode: 'light', background: { paper: '#ffffff' }, text: { primary: '#1d1d1f', secondary: '#3d3d41' } },
     surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },

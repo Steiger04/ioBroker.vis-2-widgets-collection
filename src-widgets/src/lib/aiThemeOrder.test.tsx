@@ -1187,7 +1187,7 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Vorlagen with glass and gra
     /** What a Vorlage leaves outside its Farbwelt: typography, corners, spacing and the rest. */
     const { palette: _palette, surfaceMaterial: _material, surfaceGradient: _gradient, ...KEPT } = DRESSED;
 
-    // The values of the approved board (Klarglas: light, opacity 66 %, blur 20 px).
+    // The approved Vorlagen values, ADR-0126 (Klarglas: light, opacity 66 %, blur 20 px).
     it('klarglas sets its whole Farbwelt, glass included', async () => {
         expect(await themeAfter({ preset: 'klarglas' }, DRESSED)).toEqual({
             ...KEPT,
@@ -1203,7 +1203,7 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Vorlagen with glass and gra
         });
     });
 
-    // The values of the approved board (Aurora: dark, a Theme-Verlauf of the Widget-Fläche, opaque).
+    // The approved Vorlagen values, ADR-0126 (Aurora: dark, a Theme-Verlauf of the Widget-Fläche, opaque).
     it('aurora sets its whole Farbwelt with the gradient of the Widget-Fläche, and removes glass and the other gradient', async () => {
         expect(await themeAfter({ preset: 'aurora' }, DRESSED)).toEqual({
             ...KEPT,

@@ -840,7 +840,7 @@ describe('ThemeStudioPanel Theme-Verlauf of the surfaces (ADR-0126 no. 5)', () =
 });
 
 describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
-    /** Klarglas' colours as approved on the board: the contrast-safe lower bound of its glass is 66 %. */
+    /** Klarglas' colours as approved (ADR-0126): the contrast-safe lower bound of its glass is 66 %. */
     const KLARGLAS_COLOURS: UserTheme = {
         palette: {
             mode: 'light',
@@ -1095,7 +1095,7 @@ describe('ThemeStudioPanel Kontrasthinweise (ADR-0126 no. 3)', () => {
     });
 
     it('measures glass over its worst backdrop, black or white, and clears at the safe opacity', async () => {
-        // Klarglas' colours: the contrast-safe lower bound is 66 % (board); at 65 % the secondary
+        // Klarglas' colours: the contrast-safe lower bound is 66 % (approved); at 65 % the secondary
         // text reads 4.44:1 over black.
         await mountPanel({
             palette: {
