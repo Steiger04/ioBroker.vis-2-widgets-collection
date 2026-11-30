@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "Desfoque (px)",
     "theme_studio_glass_needs_background": "O vidro só se vê sobre uma imagem ou um gradiente como fundo da vista (definido no vis-2) — numa cor simples os cartões apenas parecem tingidos.",
     "theme_studio_glass_opacity": "Opacidade (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s: apenas %s:1 — o texto precisa de 4,5:1 para continuar legível (WCAG AA). Ainda pode guardar.",
+    "theme_studio_contrast_low_glass": "%s sob vidro, sobre um fundo da vista preto ou branco: apenas %s:1 — o texto precisa de 4,5:1 para continuar legível (WCAG AA). Ainda pode guardar."
 }

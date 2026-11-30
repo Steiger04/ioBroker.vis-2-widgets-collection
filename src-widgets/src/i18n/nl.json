@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "Vervaging (px)",
     "theme_studio_glass_needs_background": "Glas is alleen zichtbaar boven een afbeelding of een verloop als weergaveachtergrond (instelbaar in vis-2) — op een effen kleur lijken de kaarten alleen getint.",
     "theme_studio_glass_opacity": "Dekking (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s: slechts %s:1 — tekst heeft 4,5:1 nodig om leesbaar te blijven (WCAG AA). U kunt nog steeds opslaan.",
+    "theme_studio_contrast_low_glass": "%s onder glas, boven een zwarte of witte weergaveachtergrond: slechts %s:1 — tekst heeft 4,5:1 nodig om leesbaar te blijven (WCAG AA). U kunt nog steeds opslaan."
 }

@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "Unschärfe (px)",
     "theme_studio_glass_needs_background": "Glas ist nur über einem Bild oder Verlauf als Ansichtshintergrund sichtbar (in vis-2 festlegen) — auf einer einfarbigen Fläche wirken die Karten nur getönt.",
     "theme_studio_glass_opacity": "Deckkraft (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s: nur %s:1 — Text braucht 4,5:1, um lesbar zu bleiben (WCAG AA). Du kannst trotzdem speichern.",
+    "theme_studio_contrast_low_glass": "%s unter Glas, über einem schwarzen oder weißen Ansichtshintergrund: nur %s:1 — Text braucht 4,5:1, um lesbar zu bleiben (WCAG AA). Du kannst trotzdem speichern."
 }

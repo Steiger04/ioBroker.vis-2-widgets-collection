@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "Flou (px)",
     "theme_studio_glass_needs_background": "Le verre n'est visible que sur une image ou un dégradé comme arrière-plan de la vue (défini dans vis-2) — sur une couleur unie, les cartes paraissent simplement teintées.",
     "theme_studio_glass_opacity": "Opacité (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s : seulement %s:1 — le texte nécessite 4,5:1 pour rester lisible (WCAG AA). Vous pouvez tout de même enregistrer.",
+    "theme_studio_contrast_low_glass": "%s sous le verre, sur un arrière-plan de vue noir ou blanc : seulement %s:1 — le texte nécessite 4,5:1 pour rester lisible (WCAG AA). Vous pouvez tout de même enregistrer."
 }

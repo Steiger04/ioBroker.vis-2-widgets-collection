@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "模糊 (px)",
     "theme_studio_glass_needs_background": "玻璃效果仅在图片或渐变作为视图背景时显示（在 vis-2 中设置）— 在纯色背景上，卡片只会显得有色调。",
     "theme_studio_glass_opacity": "不透明度 (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s：仅 %s:1——文字需要达到 4.5:1 才能保持可读（WCAG AA）。您仍然可以保存。",
+    "theme_studio_contrast_low_glass": "%s 在玻璃下方、视图背景为黑色或白色时：仅 %s:1——文字需要达到 4.5:1 才能保持可读（WCAG AA）。您仍然可以保存。"
 }

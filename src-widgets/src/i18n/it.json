@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "Sfocatura (px)",
     "theme_studio_glass_needs_background": "Il vetro è visibile solo su un'immagine o un gradiente come sfondo della vista (impostato in vis-2) — su un colore uniforme le schede appaiono solo colorate.",
     "theme_studio_glass_opacity": "Opacità (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s: solo %s:1 — il testo richiede 4,5:1 per restare leggibile (WCAG AA). Puoi comunque salvare.",
+    "theme_studio_contrast_low_glass": "%s sotto il vetro, su uno sfondo della vista nero o bianco: solo %s:1 — il testo richiede 4,5:1 per restare leggibile (WCAG AA). Puoi comunque salvare."
 }

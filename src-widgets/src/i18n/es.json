@@ -1729,5 +1729,7 @@
     "theme_studio_glass_blur": "Desenfoque (px)",
     "theme_studio_glass_needs_background": "El cristal solo se aprecia sobre una imagen o un degradado como fondo de la vista (se define en vis-2) — sobre un color liso las tarjetas solo parecen teñidas.",
     "theme_studio_glass_opacity": "Opacidad (%)",
-    "theme_studio_glass_safe": "AA"
+    "theme_studio_glass_safe": "AA",
+    "theme_studio_contrast_low": "%s: solo %s:1 — el texto necesita 4,5:1 para seguir siendo legible (WCAG AA). Aun así, puede guardar.",
+    "theme_studio_contrast_low_glass": "%s bajo cristal, sobre un fondo de vista negro o blanco: solo %s:1 — el texto necesita 4,5:1 para seguir siendo legible (WCAG AA). Aun así, puede guardar."
 }
