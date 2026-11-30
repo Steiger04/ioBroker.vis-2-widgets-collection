@@ -12,7 +12,7 @@ A heating zone is bound as for the room thermostat, through the set point with p
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 824 × 424 px (design 800 × 400 px plus the standard content inset), whatever the width of the view. In the standard frame that is not enough for Full, the widget starts in Simple; for the two surfaces side by side drag it to about 790 × 490 px (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
+- **Start size:** 792 × 488 px, whatever the width of the view: in the standard frame the widget shows Full there with both surfaces side by side (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
 - **Without a bound set point** the widget shows the notice "Bind a heating zone".
 
 ## Settings Hierarchy
@@ -106,7 +106,7 @@ The widget chooses its arrangement by the measured content area, that is after f
 - **Arrangement:** If both Full arrangements fit, the one with the larger scale draws, side by side on a tie.
 - **Simple:** The boost row shows the ring's text and the button; "Start boost" starts with the chosen or reported duration, else with the device's. The holiday row shows the status line and "End holiday"; without an active holiday "Plan holiday" opens Full in the Mini dialog, because the dates do not fit a row.
 - **Tile:** boost before holiday, as the status chip ranks them; a planned holiday stands in its footer. A tap opens the Mini dialog.
-- **Start size:** 824 × 424 px give a content area of about 776 × 336 px in the standard frame: too low for both Full arrangements, so Simple. Side by side needs a widget size of about 786 × 484 px in the standard frame.
+- **Start size:** 792 × 488 px give a content area of 744 × 400 px in the standard frame, enough for Full side by side with every meaning bound. Stacked needs a widget size of about 480 × 752 px in the standard frame.
 
 ### Layout
 

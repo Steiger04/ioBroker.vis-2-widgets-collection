@@ -12,7 +12,7 @@ Gebunden wird eine Heizzone wie beim Raumthermostat, über den Sollwert mit Vorf
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 824 × 424 px (Entwurf 800 × 400 px plus Standard-Inhaltsabstand), unabhängig von der Breite der View. Im Standard-Rahmen reicht das nicht für Voll, das Widget startet in Einfach; für die beiden Flächen nebeneinander ziehe es auf etwa 790 × 490 px (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
+- **Startgröße:** 792 × 488 px, unabhängig von der Breite der View: Im Standard-Rahmen zeigt das Widget dort Voll mit beiden Flächen nebeneinander (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
 - **Ohne gebundenen Sollwert** zeigt das Widget den Hinweis „Heizzone binden“.
 
 ## Einstellungshierarchie
@@ -106,7 +106,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 - **Anordnung:** Passen beide Voll-Anordnungen, zeichnet die mit dem größeren Maßstab, bei Gleichstand nebeneinander.
 - **Einfach:** Die Zeile Boost zeigt den Text des Rings und den Knopf; „Boost starten“ startet mit der gewählten bzw. gemeldeten Dauer, sonst mit der des Geräts. Die Zeile Urlaub zeigt die Statuszeile und „Urlaub beenden“; ohne aktiven Urlaub öffnet „Urlaub planen“ Voll im Mini-Dialog, weil die Daten nicht in eine Zeile passen.
 - **Kachel:** Boost vor Urlaub, wie der Status-Chip sie ordnet; ein geplanter Urlaub steht in ihrer Fußzeile. Ein Tipp öffnet den Mini-Dialog.
-- **Startgröße:** 824 × 424 px ergeben im Standard-Rahmen eine Inhaltsfläche von etwa 776 × 336 px: zu niedrig für beide Voll-Anordnungen, also Einfach. Nebeneinander braucht im Standard-Rahmen etwa 786 × 484 px Widgetgröße.
+- **Startgröße:** 792 × 488 px ergeben im Standard-Rahmen eine Inhaltsfläche von 744 × 400 px, genug für Voll nebeneinander mit allen Bedeutungen gebunden. Gestapelt braucht im Standard-Rahmen etwa 480 × 752 px Widgetgröße.
 
 ### Ansicht
 
