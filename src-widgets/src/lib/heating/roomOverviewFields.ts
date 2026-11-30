@@ -53,7 +53,7 @@ export function roomOverviewBindingFields(): RxWidgetInfoAttributesField[] {
     return [
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-        ...heatingEntryListFields(ROOM_OVERVIEW_ENTRIES, { valves: true }),
+        ...heatingEntryListFields(ROOM_OVERVIEW_ENTRIES, { valves: true, valveState: ROOM_OVERVIEW_TYPE.valveState }),
         ...heatingValveBaseFields(ROOM_OVERVIEW_TYPE),
     ];
 }

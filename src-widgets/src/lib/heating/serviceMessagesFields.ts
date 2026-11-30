@@ -74,7 +74,10 @@ export function serviceMessagesBindingFields(): RxWidgetInfoAttributesField[] {
     return [
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-        ...heatingEntryListFields(SERVICE_MESSAGES_ENTRIES, { valves: true }),
+        ...heatingEntryListFields(SERVICE_MESSAGES_ENTRIES, {
+            valves: true,
+            valveState: SERVICE_MESSAGES_TYPE.valveState,
+        }),
         meaningIdField('dutyCycleZentrale'),
         ...heatingValveBaseFields(SERVICE_MESSAGES_TYPE),
     ];

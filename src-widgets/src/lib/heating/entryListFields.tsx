@@ -16,7 +16,9 @@
  *    `lib/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
  *    (`lib/heating/EntryDetailField`); hidden without entries;
  * 3. on option ({@link EntryListOptions.valves}) the valve counter `ventilAnzahl`: the valve list
- *    filtered to the selected entry's zone (`lib/heating/EntryValveField`); hidden without entries;
+ *    filtered to the selected entry's zone (`lib/heating/EntryValveField`), each valve with its
+ *    Ventilzustand where the type declares it ({@link EntryListOptions.valveState}); hidden without
+ *    entries;
  * 4. per Bedeutung of the subset its base field, declared once, hidden, as an id field: the host
  *    takes `soll1…soll99` for ids by its digit rule (name minus up to two trailing digits is a
  *    declared id field) and subscribes them. Only the assistant sees them (`describe_widget_type`
@@ -34,7 +36,7 @@ import EntryList from './EntryList';
 import EntryValveField from './EntryValveField';
 import { VALVE_LIST } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
-import { valveCounterField } from './valveListFields';
+import { valveCounterField, type ValveListOptions } from './valveListFields';
 
 import type { EntryListDeclaration } from './entryListShape';
 import type { EntryListSpec } from './useEntryList';
@@ -47,8 +49,11 @@ const BASE_LABEL = 'heating_basis_leer';
 /** The name prefix of the detail hulls: no data key starts with it. */
 export const ENTRY_DETAIL_PREFIX = 'eintrag:';
 
-/** Options of {@link heatingEntryListFields}. */
-export interface EntryListOptions {
+/**
+ * Options of {@link heatingEntryListFields}; the valves' Ventilzustand as the type declares it
+ * (`lib/heating/typeDeclaration`), offered where left out.
+ */
+export interface EntryListOptions extends ValveListOptions {
     /**
      * The detail of an entry lists the valves of its zone (`ventil{m}Zone` = n) and adds to them —
      * the Raumübersicht. Off where another list assigns the valves (the Fußbodenheizung's circuits).
@@ -62,15 +67,16 @@ export interface EntryListOptions {
  * @param declaration - The type's list declaration: the Bedeutungen each entry offers and the list.
  * @param options - See {@link EntryListOptions}.
  * @param options.valves - The detail lists the valves of the entry's zone; off by default.
+ * @param options.valveState - Each valve there carries its Ventilzustand; it does where left out.
  * @returns The list `eintragAnzahl`, the detail hulls of the selected entry (on option followed by
  *   its valves, `ventilAnzahl`), then the hidden base field of every Bedeutung of the subset.
  */
 export function heatingEntryListFields(
     declaration: EntryListDeclaration<unknown>,
-    { valves = false }: EntryListOptions = {},
+    { valves = false, valveState = true }: EntryListOptions = {},
 ): RxWidgetInfoAttributesField[] {
     const { subset } = declaration;
-    const spec: EntryListSpec = { ...declaration, valves };
+    const spec: EntryListSpec = { ...declaration, valves, valveState };
     const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
     return [
         {

@@ -53,7 +53,7 @@ import { objectViewOver } from '../testing/objectView';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { resetEntrySelection } from './entrySelection';
-import { floorHeatingBindingFields } from './floorHeatingFields';
+import { floorHeatingBindingFields, heatingCircuitListFields } from './floorHeatingFields';
 
 /** What the circuit list hands the ID dialog, as far as the test reads it. */
 interface SelectIdStubProps {
@@ -86,7 +86,7 @@ let patches: WidgetData[];
 /** Writes a native field's value as vis-2's `applyValue` does (into every selected widget). */
 let applyValue: (name: string, value: unknown) => void;
 
-type HostProps = { widgets: Record<string, WidgetData> };
+type HostProps = { widgets: Record<string, WidgetData>; fields?: RxWidgetInfoAttributesField[] };
 
 /** Applies a vis-2 patch to every widget: `null` deletes the key. */
 const patched = (widgets: Record<string, WidgetData>, patch: WidgetData): Record<string, WidgetData> =>
@@ -105,7 +105,7 @@ const patched = (widgets: Record<string, WidgetData>, patch: WidgetData): Record
     );
 
 /** The attribute panel around the binding fields, with vis-2's patch handling. */
-function Host({ widgets: initial }: HostProps): React.JSX.Element {
+function Host({ widgets: initial, fields = floorHeatingBindingFields() }: HostProps): React.JSX.Element {
     const [widgets, setWidgets] = useState(initial);
     useEffect(() => {
         stored = widgets;
@@ -150,7 +150,7 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
     };
     return (
         <Vis2GroupBody
-            fields={floorHeatingBindingFields() as Vis2PanelField[]}
+            fields={fields as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -161,8 +161,8 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
 
 let handle: RenderComponentHandle<HostProps> | undefined;
 
-const mount = (widgets: Record<string, WidgetData>): HTMLElement => {
-    handle = renderComponent(Host, { widgets });
+const mount = (widgets: Record<string, WidgetData>, fields?: RxWidgetInfoAttributesField[]): HTMLElement => {
+    handle = renderComponent(Host, { widgets, ...(fields ? { fields } : {}) });
     return handle.container;
 };
 
@@ -573,6 +573,34 @@ describe('circuit list — the Ventilzustand of each circuit (stage-3 spec)', ()
             ventilZustand1Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
             ventilZustand2: valveState(2),
         });
+    });
+
+    it('offers no Ventilzustand per circuit where the type declares its valves without it', () => {
+        const container = mount({ w1: THREE }, heatingCircuitListFields({ valveState: false }));
+
+        expect(
+            [...circuitList(container).querySelectorAll<HTMLInputElement>('[data-editor]')]
+                .map(input => input.dataset.editor ?? '')
+                .filter(name => name.startsWith('ventil') && !name.endsWith('Bezeichnung')),
+        ).toEqual(['ventil1', 'ventil2', 'ventil3']);
+    });
+
+    it('stores no Ventilzustand on a multi-pick where the type declares its valves without it, though each channel has one', async () => {
+        const container = mount({ w1: ZONES }, heatingCircuitListFields({ valveState: false }));
+        click(button(container, 'heating_kreise_mehrfach'));
+        const props = dialog.props;
+        if (!props) {
+            throw new Error('no ID dialog');
+        }
+
+        act(() => {
+            props.onOk([level(2), level(1)], null);
+            props.onClose();
+        });
+        await vi.waitFor(() => expect(patches.length).toBeGreaterThan(0));
+
+        expect(stored.w1).toMatchObject({ ventil1: level(1), ventil2: level(2) });
+        expect(Object.keys(stored.w1).filter(key => key.startsWith('ventilZustand'))).toEqual([]);
     });
 
     it('moves a circuit with its Ventilzustand', () => {

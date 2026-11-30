@@ -48,8 +48,8 @@ export interface ValveListOptions {
     /**
      * Whether each valve carries its Ventilzustand (ADR-0119 Nachtrag 2026-11-29): the base field
      * `ventilZustand`, its field per valve and the prefill on the valve's pick. Only a type that
-     * reads it offers it — the Verlauf draws the valves' level alone. Offered where left out (the
-     * list editor's valves and the circuits of the house types, which all offer it).
+     * reads it offers it — the Verlauf draws the valves' level alone. Offered where left out; the
+     * house types' valves in the list editor and their circuits follow it as well.
      */
     readonly valveState?: boolean;
 }

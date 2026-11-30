@@ -752,6 +752,16 @@ describe('list editor — the valves in the detail of an entry', () => {
         );
     });
 
+    it('offers no Ventilzustand per valve where the type declares its valves without it', () => {
+        const container = mount({ w1: THREE }, { valves: true, valveState: false });
+        click(container.querySelector('[data-entry="2"]'));
+        const editors = [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')].map(
+            input => input.dataset.editor ?? '',
+        );
+
+        expect(editors).toEqual(['ventil1']);
+    });
+
     it('shows no valves without entries, and none without the option', () => {
         expect(
             mount({ w1: { ventilAnzahl: 1, ventil1: 'valve.1' } }, WITH_VALVES).querySelector('[data-valve-list]'),

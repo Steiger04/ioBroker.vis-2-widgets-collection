@@ -11,7 +11,8 @@
  *   the detail of the selected zone and the hidden base fields of the room-thermostat subset.
  * - The circuits are the flat valve list `ventil{m}` with `ventil{m}Object`, their zone
  *   `ventil{m}Zone` and their label `ventil{m}Bezeichnung` (empty reads „Kreis m“), counted by
- *   `ventilAnzahl`, each with its optional Ventilzustand `ventilZustand{m}`; the hidden base fields
+ *   `ventilAnzahl`, each with its optional Ventilzustand `ventilZustand{m}` where the type declares
+ *   it ({@link heatingCircuitListFields}); the hidden base fields
  *   `ventil` and `ventilZustand` make the host subscribe them. The counter is the circuit list (`lib/heating/CircuitList`): per circuit the valve pick, its label
  *   and its zone, moved and removed with both, appended by a multi-pick without prefill (ADR-0119).
  *   A zone's detail shows no valves of its own: the circuit list assigns them.
@@ -25,7 +26,7 @@ import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
 import { houseTypeDeclarationOf } from './typeDeclaration';
 import { VALVE_NUMBERED_LIST } from './valveListShape';
-import { heatingValveBaseFields, valveCounterField } from './valveListFields';
+import { heatingValveBaseFields, valveCounterField, type ValveListOptions } from './valveListFields';
 import CircuitList from './CircuitList';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -59,12 +60,27 @@ export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
         ...heatingEntryListFields(FLOOR_HEATING_ENTRIES),
-        ...heatingValveBaseFields(FLOOR_HEATING_TYPE),
+        ...heatingCircuitListFields(FLOOR_HEATING_TYPE),
+    ];
+}
+
+/**
+ * The circuits of a Fußbodenheizung: the hidden valve base fields and the circuit list, each circuit
+ * with its Ventilzustand where the type declares it.
+ *
+ * @param options - What each circuit carries: the type declaration (`valveState`).
+ * @returns The hidden valve base fields and the circuit counter `ventilAnzahl`.
+ */
+export function heatingCircuitListFields(options: ValveListOptions = {}): RxWidgetInfoAttributesField[] {
+    const { valveState = true } = options;
+    return [
+        ...heatingValveBaseFields(options),
         valveCounterField('heating_heizkreise_feld', (data, onDataChange, props) => (
             <CircuitList
                 data={data}
                 onDataChange={onDataChange}
                 props={props}
+                valveState={valveState}
             />
         )),
     ];
