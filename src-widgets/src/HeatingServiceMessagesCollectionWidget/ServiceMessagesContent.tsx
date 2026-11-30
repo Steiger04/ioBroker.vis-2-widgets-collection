@@ -43,6 +43,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntryDialog from '../lib/heating/EntryDialog';
+import { CENTRAL_SWITCH, SEARCH_RANGE } from '../lib/heating/centralServiceMessagesFields';
 import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
 import { useDeviceNames } from '../lib/heating/useDeviceName';
 import { boundMeaningIds } from '../lib/heating/mergedMessages';
@@ -117,8 +118,8 @@ export default function ServiceMessagesContent(): ReactElement {
     const mainIds = listed.map(({ entry }) => boundIdOf(data, meaningKeys(subset.main, entry).field));
     const objectNames = useDeviceNames(socket, mainIds);
     const central = useCentralServiceMessages(socket, {
-        enabled: data.servicemeldungenZentrale === true,
-        suchbereich: textOf(data.suchbereich),
+        enabled: data[CENTRAL_SWITCH] === true,
+        suchbereich: textOf(data[SEARCH_RANGE]),
     });
     const devices = listed.map(({ entry, reading }, index) => {
         const objectName = mainIds[index] && objectNames.get(mainIds[index]);
@@ -142,7 +143,7 @@ export default function ServiceMessagesContent(): ReactElement {
     const typeName = translate(SERVICE_MESSAGES_TYPE_NAME);
     const chips = summary.chip ? [summary.chip] : [];
     const worst = summary.chip?.tone;
-    const zusatz = data.servicemeldungenZentrale === true;
+    const zusatz = data[CENTRAL_SWITCH] === true;
 
     // The entry dialog (ADR-0122 Nr. 10): which device is open and the row the focus returns to. Its
     // state lives here, above the size stages, so it stays open while the stage changes; a row in the
