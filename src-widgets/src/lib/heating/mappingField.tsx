@@ -13,6 +13,7 @@
  */
 import { guardWidgetData } from '../fieldFactories';
 import { MEANINGS, meaningKeys } from './meaningCatalog';
+import { meaningPickField } from './meaningPick';
 import { boundIdOf } from './zoneReading';
 import ValueMappingField from './ValueMappingField';
 
@@ -30,10 +31,13 @@ export const MAPPING_FIELD_PREFIX = 'zuordnung:';
  * @returns The custom field; `undefined` for a Bedeutung without fixed values (no mapping).
  */
 export function meaningMappingField(field: MeaningField, entry?: number): RxWidgetInfoAttributesField | undefined {
-    if (!MEANINGS[field].mapping) {
+    const shape = MEANINGS[field].mapping;
+    if (!shape) {
         return undefined;
     }
     const keys = meaningKeys(field, entry);
+    // Built once with the field, so the cell's Lese-Naht keeps one reading.
+    const mapped = { keys, shape, pick: meaningPickField(field, entry) };
     return {
         name: `${MAPPING_FIELD_PREFIX}${keys.field}`,
         type: 'custom',
@@ -42,8 +46,7 @@ export function meaningMappingField(field: MeaningField, entry?: number): RxWidg
         hidden: (data: WidgetData) => boundIdOf(data, keys.field) === undefined,
         component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
             <ValueMappingField
-                field={field}
-                entry={entry}
+                mapped={mapped}
                 data={data}
                 onDataChange={onDataChange}
                 props={props}

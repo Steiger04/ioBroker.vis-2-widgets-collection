@@ -751,7 +751,17 @@ ${JSON.stringify(texts)}`;
         params.fallbacks = 'default';
     }
 
-    const response = await client.beta.messages.create(params);
+    let response;
+    try {
+        response = await client.beta.messages.create(params);
+    } catch (error) {
+        // One required string field per text: a big chunk compiles to a structured-output grammar
+        // the API rejects as too large. Split it in half like a chunk that hits max_tokens.
+        if (chunk.length > 1 && error?.status === 400 && /compiled grammar is too large/i.test(error.message)) {
+            return splitChunk(client, lang, chunk, model, languages, usage);
+        }
+        throw error;
+    }
     usage.requests++;
     usage.input += response.usage?.input_tokens ?? 0;
     usage.output += response.usage?.output_tokens ?? 0;
@@ -760,10 +770,7 @@ ${JSON.stringify(texts)}`;
         if (chunk.length === 1) {
             throw new Error(`text of ${chunk[0].key} exceeds ${MAX_TOKENS} output tokens`);
         }
-        const middle = Math.ceil(chunk.length / 2);
-        const first = await translateChunk(client, lang, chunk.slice(0, middle), model, languages, usage);
-        const second = await translateChunk(client, lang, chunk.slice(middle), model, languages, usage);
-        return [...first, ...second];
+        return splitChunk(client, lang, chunk, model, languages, usage);
     }
     if (response.stop_reason === 'refusal') {
         throw new Error(`request declined (${response.stop_details?.category ?? 'no category'})`);
@@ -775,6 +782,23 @@ ${JSON.stringify(texts)}`;
         .join('');
     const parsed = JSON.parse(content);
     return ids.map(id => parsed[id]);
+}
+
+/**
+ * Translate a chunk as its two halves, one request each (split further where needed)
+ * @param {Anthropic} client
+ * @param {string} lang
+ * @param {TodoEntry[]} chunk
+ * @param {string} model
+ * @param {Object<string, LanguageData>} languages
+ * @param {{input: number, output: number, requests: number}} usage - accumulated in place
+ * @returns {Promise<Array<string|undefined>>} - translations in chunk order
+ */
+async function splitChunk(client, lang, chunk, model, languages, usage) {
+    const middle = Math.ceil(chunk.length / 2);
+    const first = await translateChunk(client, lang, chunk.slice(0, middle), model, languages, usage);
+    const second = await translateChunk(client, lang, chunk.slice(middle), model, languages, usage);
+    return [...first, ...second];
 }
 
 /**
@@ -1298,10 +1322,15 @@ async function main() {
     process.exit(0);
 }
 
-main().catch(error => {
-    console.error('\n❌ Fatal error:', error.message);
-    if (verboseMode) {
-        console.error(error.stack);
-    }
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch(error => {
+        console.error('\n❌ Fatal error:', error.message);
+        if (verboseMode) {
+            console.error(error.stack);
+        }
+        process.exit(1);
+    });
+}
+
+// The chunked request, for test/i18nSync.test.js against a fake client
+module.exports = { translateChunk };

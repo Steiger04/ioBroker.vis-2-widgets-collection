@@ -18,8 +18,12 @@ import CheckboxCollection from '../../CheckboxCollectionWidget/CheckboxCollectio
 import DialogCollection from '../../DialogCollectionWidget/DialogCollection';
 import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
 import GaugeCollection from '../../GaugeCollectionWidget/GaugeCollection';
+import HeatingBoostHolidayCollection from '../../HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollection';
+import HeatingDeviceStatusCollection from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollection';
 import HeatingFloorCollection from '../../HeatingFloorCollectionWidget/HeatingFloorCollection';
+import HeatingHistoryCollection from '../../HeatingHistoryCollectionWidget/HeatingHistoryCollection';
 import HeatingRoomOverviewCollection from '../../HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
+import HeatingServiceMessagesCollection from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
 import HeatingThermostatCollection from '../../HeatingThermostatCollectionWidget/HeatingThermostatCollection';
 import InputCollection from '../../InputCollectionWidget/InputCollection';
 import JsonTableCollection from '../../JsonTableCollectionWidget/JsonTableCollection';
@@ -82,6 +86,8 @@ export const DIALOG_OID = 'demo.0.dialog';
 export const TABLE_OID = 'demo.0.table';
 export const CHART_OID = 'demo.0.chart';
 export const SETPOINT_OID = 'demo.0.setpoint';
+export const ACTUAL_OID = 'demo.0.actual';
+export const REACH_OID = 'demo.0.unreach';
 
 /** One entry per placeable widget. */
 export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
@@ -227,5 +233,27 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
             },
         },
         values: { [`${SETPOINT_OID}.val`]: 21.5 },
+    },
+    // The scaffolds of stage 3 show their content once their main Bedeutung holds an id (the
+    // Servicemeldungen: once their list has a device); their bindings join with their own tickets.
+    HeatingBoostHolidayCollectionWidget: {
+        body: HeatingBoostHolidayCollection,
+        data: { ...CHROME, soll: SETPOINT_OID },
+        values: { [`${SETPOINT_OID}.val`]: 21.5 },
+    },
+    HeatingHistoryCollectionWidget: {
+        body: HeatingHistoryCollection,
+        data: { ...CHROME, ist: ACTUAL_OID },
+        values: { [`${ACTUAL_OID}.val`]: 20.5 },
+    },
+    HeatingDeviceStatusCollectionWidget: {
+        body: HeatingDeviceStatusCollection,
+        data: { ...CHROME, erreichbarkeit: REACH_OID },
+        values: { [`${REACH_OID}.val`]: false },
+    },
+    HeatingServiceMessagesCollectionWidget: {
+        body: HeatingServiceMessagesCollection,
+        data: { ...CHROME, eintragAnzahl: 1, erreichbarkeit1: REACH_OID },
+        values: { [`${REACH_OID}.val`]: false },
     },
 };

@@ -80,7 +80,7 @@ vi.mock('../GaugeCollectionWidget/Gauge', () => ({
 }));
 
 // echarts needs a real canvas: the chart shows what it is handed instead.
-vi.mock('../EchartsCollectionWidget/EChart', () => ({
+vi.mock('./history/EChart', () => ({
     default: (props: { option: unknown }) => <pre data-echart="">{JSON.stringify(props.option)}</pre>,
 }));
 
@@ -322,6 +322,10 @@ const FRAME_SETTING_CASES: readonly FrameSettingCase[] = [
             'HeatingThermostatCollectionWidget',
             'HeatingRoomOverviewCollectionWidget',
             'HeatingFloorCollectionWidget',
+            'HeatingBoostHolidayCollectionWidget',
+            'HeatingHistoryCollectionWidget',
+            'HeatingDeviceStatusCollectionWidget',
+            'HeatingServiceMessagesCollectionWidget',
         ],
     },
     { key: 'noFooter', standard: false, preset: true, own: false, draft: false, shown: f => !f.footer },

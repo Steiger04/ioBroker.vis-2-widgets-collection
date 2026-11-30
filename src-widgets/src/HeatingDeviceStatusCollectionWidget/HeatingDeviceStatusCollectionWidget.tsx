@@ -1,0 +1,92 @@
+/**
+ * Gerätestatus — one device with its condition (ADR-0118 Nachtrag 2026-11-29).
+ *
+ * @module HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget
+ */
+
+import type { WidgetRegistry } from '../types';
+import Generic from '../Generic';
+import { createAiGuideField } from '../lib/fieldFactories';
+import {
+    deviceStatusBindingFields,
+    deviceStatusCentralFields,
+    deviceStatusValueFields,
+} from '../lib/heating/deviceStatusFields';
+import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { HEATING_SET } from '../lib/heating/heatingSet';
+import { valveStatePickFields } from '../lib/heating/valveListShape';
+
+import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
+import { DEVICE_STATUS_START_SIZE } from './deviceStatusStages';
+
+import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * Widget entry (vis-2 runtime).
+ *
+ * @remarks
+ * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry), bound per device with
+ * `erreichbarkeit` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at its Voll
+ * design size plus the standard Inhaltsabstand in px; in a grid section it takes one section
+ * column, as the Raumthermostat.
+ */
+class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHeatingDeviceStatusCollectionWidget']> {
+    /**
+     * The Lese-Naht of the valves' Ventilzustand (ADR-0119 Nachtrag 2026-11-29): `ventilZustand{m}`
+     * for m = 1 … `ventilAnzahl`, so a bare id — as the assistant writes it — reads like a pick. The
+     * Bedeutungen read through their declared id fields.
+     */
+    static dataPickFieldsOf = valveStatePickFields;
+
+    static getWidgetInfo(): RxWidgetInfo {
+        return {
+            id: 'tplHeatingDeviceStatusCollectionWidget',
+            ...HEATING_SET,
+            visName: 'HeatingDeviceStatusCollectionWidget',
+            visWidgetLabel: 'heating_device_status_collection_widget',
+            // Palette tooltip and the vis-2 assistant's set listing; the host prefixes it like the label.
+            visHelp: 'heating_device_status_collection_widget_help',
+            visOrder: 6,
+            visAttrs: [
+                {
+                    name: 'common',
+                    // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
+                    fields: [
+                        createAiGuideField('heating_device_status_collection_widget_ai_guide'),
+                        ...heatingCommonFields(),
+                    ],
+                },
+                {
+                    name: 'binding',
+                    label: 'heating_group_binding',
+                    fields: deviceStatusBindingFields(),
+                },
+                {
+                    name: 'central_service_messages',
+                    label: 'heating_group_zusatz',
+                    fields: deviceStatusCentralFields(),
+                },
+                {
+                    name: 'device_status',
+                    label: 'heating_device_status_collection_widget',
+                    fields: deviceStatusValueFields(),
+                },
+            ],
+            visDefaultStyle: {
+                width: `${DEVICE_STATUS_START_SIZE.width}px`,
+                height: `${DEVICE_STATUS_START_SIZE.height}px`,
+                position: 'relative',
+            },
+            visDefaultGrid: { columns: 12 },
+            visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-heating-device-status.png',
+        };
+    }
+
+    renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
+        super.renderWidgetBody(props);
+
+        return this.renderWithProvider(<HeatingDeviceStatusCollection />, props);
+    }
+}
+
+export default HeatingDeviceStatusCollectionWidget;

@@ -1,0 +1,74 @@
+/**
+ * The field module of the Servicemeldungen: its devices (the device subset, numbered per entry), the
+ * central unit's duty cycle, its own Kartenkopf texts and its widget values (spec stage 3 „Was
+ * gespeichert wird“, ADR-0118 and ADR-0121 Nachträge 2026-11-29).
+ *
+ * @module lib/heating/serviceMessagesFields
+ * @remarks
+ * - Unnumbered `bezeichnung` and `unterzeile` name the widget itself in its Kartenkopf
+ *   (ADR-0123 Nachtrag 2026-11-29); a device's name is `bezeichnung{n}`.
+ * - The devices come from the list editor (`lib/heating/entryListFields`), declared once
+ *   ({@link SERVICE_MESSAGES_ENTRIES}): entry n is the device binding with its number before every
+ *   suffix (`erreichbarkeit3`, `funkGeraet3Object`, `bezeichnung3`), counted by `eintragAnzahl`, named
+ *   „Gerät n“ without a Bezeichnung and read by the Gerätelesung. Picking `erreichbarkeit{n}` — or
+ *   several at once by the multi-pick — prefills the whole device.
+ * - The valves are the flat list `ventil{m}` with their entry `ventil{m}Zone` and their optional
+ *   Ventilzustand `ventilZustand{m}`, counted by `ventilAnzahl`: the detail of entry n lists and adds
+ *   the valves of entry n; the hidden base fields `ventil` and `ventilZustand` make the host
+ *   subscribe them.
+ * - `dutyCycleZentrale` is a widget binding, not a device's: the central unit's load in its footer.
+ * - The Homematic-Zusatz `servicemeldungenZentrale` with its `suchbereich` is a group of its own
+ *   (`lib/heating/centralServiceMessagesFields`).
+ * - The widget values are the family's `ansicht` and `inhaltsabstand`
+ *   (`lib/heating/heatingValueFields`).
+ */
+import { meaningIdField } from './bindingFields';
+import { readDevice, type DeviceReading } from './deviceReading';
+import { heatingEntryListFields } from './entryListFields';
+import { entryListDeclarationOf } from './entryListShape';
+import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
+import { DEVICE, headerKeys } from './meaningCatalog';
+import { heatingValveBaseFields } from './valveListFields';
+
+import type { ExtendedField } from '../../types/field-definitions/extended-field';
+import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/** The default name of a device without a Bezeichnung: „Gerät n“. */
+export const DEVICE_NAME = 'heating_geraet';
+
+/**
+ * The list of the Servicemeldungen, declared once: its entries are devices, each the device binding
+ * numbered by its entry, counted by `eintragAnzahl`, its valves referring to it by `ventil{m}Zone`.
+ * The fields and the class's Lese-Naht both read it.
+ */
+export const SERVICE_MESSAGES_ENTRIES = entryListDeclarationOf<DeviceReading>(DEVICE, {
+    defaultName: DEVICE_NAME,
+    listLabel: 'heating_geraete',
+    readEntry: readDevice,
+});
+
+/**
+ * The binding fields of the Servicemeldungen.
+ *
+ * @returns Bezeichnung, Unterzeile, the devices with the valves of each, the central unit's duty
+ *   cycle and the hidden valve base fields.
+ */
+export function serviceMessagesBindingFields(): RxWidgetInfoAttributesField[] {
+    const header = headerKeys();
+    return [
+        { name: header.name, type: 'text', label: 'heating_bezeichnung' },
+        { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
+        ...heatingEntryListFields(SERVICE_MESSAGES_ENTRIES, { valves: true }),
+        meaningIdField('dutyCycleZentrale'),
+        ...heatingValveBaseFields(),
+    ];
+}
+
+/**
+ * The widget values of the Servicemeldungen.
+ *
+ * @returns `ansicht` (`voll`) and `inhaltsabstand` (1.5).
+ */
+export function serviceMessagesValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
+    return [heatingViewField(), heatingContentInsetField()];
+}

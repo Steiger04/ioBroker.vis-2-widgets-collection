@@ -15,14 +15,18 @@
  * (`neutral`) · Boost with its remaining time where known (`heizt`) · Urlaub (`neutral`) · with a
  * reported valve „Heizt“ above 0 (`heizt`), else „Hält“ · the operating mode (`neutral`). A bound
  * valve that has not reported counts as none; there is no „Heizt“ from set-point above actual. A
- * Hinweis (battery low) leaves the chip alone. A Boost chip that counts down names the text a plan
+ * Hinweis (battery low) leaves the chip alone, and so does a valve's Ventilzustand: its opening
+ * stays reported, „Heizt“ follows from it alone. A Boost chip that counts down names the text a plan
  * counts instead (`planText`, its longest form), so an arrangement does not change with the seconds.
  *
- * Hint line, by precedence: Störung „Keine Funkverbindung seit …“ (the reachability's `lc`) ·
- * Hinweis battery low · window open with the reported set-point · Aus · Boost · Urlaub until its
- * end · the operating mode's text. Only Störung and Hinweis tone it (ADR-0124 Nr. 2); the tile's
+ * Hint line, by precedence: the first Meldung of the Meldungs-Regel (`lib/heating/deviceMessages`
+ * — Störung „Keine Funkverbindung seit …“ with the reachability's `lc`, then Störung „Ventil
+ * gestört“ / „Ventil-Adaption läuft“ from a valve's Ventilzustand (ADR-0119 Nachtrag 2026-11-29, only
+ * where it is bound), then Hinweis battery low;
+ * level, texts and their precedence stand once in its cause table) · window open with the reported
+ * set-point · Aus · Boost · Urlaub until its end · the operating mode's text. Only Störung and Hinweis tone it (ADR-0124 Nr. 2); the tile's
  * Meldung is the hint line's. Chip and hint line keep their own precedence lists, as the spec states
- * them: they share most steps but not all (no battery in the chip, no valve in the hint line).
+ * them: they share most steps but not all (no battery in the chip, no valve level in the hint line).
  *
  * Short line (Kurzzeile) of a list entry (ADR-0123 Nachtrag 2026-11-28): the hint line in short
  * form, by the same precedence and with the same Meldung — the battery's text shortened — whose quiet
@@ -39,9 +43,13 @@
  * - **Abblendung** ({@link DIMMED_OPACITY}): `unreachable` decides it; the types draw it.
  * - **Urlaub aktiv**: Urlaub reported and mapped → its value; else the operating mode reads
  *   `urlaub`. Its end shows only while it lies ahead — a default such as `2000_01_01 00:00` means
- *   „no period“.
+ *   „no period“. **Geplant** (ADR-0120 Nachtrag 2026-11-29): active with a reported Beginn still
+ *   ahead — chip, hint line and short line say nothing of the Urlaub until its Beginn (nor the
+ *   operating mode's text `urlaub`); `plannedHoliday` carries it for the Urlaub surface.
  */
+import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
 import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
+import { durationMs } from './duration';
 import { parseTimePoint } from './timePoint';
 import { translate } from '../translate';
 import { zoneOff } from './zoneOff';
@@ -72,8 +80,8 @@ const PLANNED_REMAINING = 10 * 3_600_000;
 /** The hint line's text of an operating mode without an Übersteuerung (literal keys). */
 const MODE_HINTS = { manuell: 'heating_hinweis_manuell', auto: 'heating_hinweis_auto' } as const;
 
-/** A Meldung: what tones the hint line and the tile's sign (ADR-0124 Nr. 2). */
-export type ZoneMessage = Extract<HeatingTone, 'störung' | 'hinweis'>;
+/** A Meldung: what tones the hint line and the tile's sign (ADR-0124 Nr. 2) — the Meldungs-Regel's level. */
+export type ZoneMessage = MessageLevel;
 
 /** The chip of the Kartenkopf. */
 export interface ZoneChip {
@@ -110,8 +118,15 @@ export interface ZoneStatus {
     readonly mode?: NeutralKey;
     /** Boost runs (ADR-0120 „Boost läuft“) — the chip's rule, also lighting the pill Boost. */
     readonly boosting: boolean;
-    /** The running Urlaub with its end where it lies ahead; none while no Urlaub runs. */
+    /** The running Boost's remaining time (ms), counted on from its last report; none while unknown. */
+    readonly boostRemaining?: number;
+    /** The running Urlaub with its end where it lies ahead; none while no Urlaub runs (also while geplant). */
     readonly holiday?: { readonly end: number | undefined };
+    /**
+     * The geplant Urlaub (ADR-0120 Nachtrag 2026-11-29): active by its reading, its reported Beginn
+     * still ahead; with its end where it lies ahead. None otherwise.
+     */
+    readonly plannedHoliday?: { readonly begin: number; readonly end: number | undefined };
     /** What the tile's sign and accessible name show. */
     readonly tile: TileStatus;
     /** A remaining time counts on screen: render again every second. */
@@ -150,7 +165,7 @@ function remainingOf(zone: ZoneReading, now: number): { left: boolean; remaining
         // A duration without a unit: running, but its time is not known.
         return { left, remaining: undefined };
     }
-    const total = reading.number * (mapping.einheit === 'min' ? 60_000 : 1000);
+    const total = durationMs(reading.number, mapping.einheit);
     // The time of the last report: `ts`, else `lc`.
     const since = reading.ts ?? reading.lc;
     return { left, remaining: left ? total - Math.max(0, now - (since ?? now)) : undefined };
@@ -169,21 +184,32 @@ function boostOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined): 
     return running ? { remaining: rest.left ? rest.remaining : undefined } : undefined;
 }
 
-/** The running Urlaub with its end where it lies ahead, or none. */
-function holidayOf(
-    zone: ZoneReading,
-    now: number,
-    mode: NeutralKey | undefined,
-): { end: number | undefined } | undefined {
+/** A reported point in time of the Urlaub, read in its stored time format; none without one. */
+function timePointOf(zone: ZoneReading, field: 'urlaubBeginn' | 'urlaubEnde'): number | undefined {
+    const reading = zone.meaning(field);
+    const format = reading.mapping?.zeitformat;
+    return reading.kind === 'reported' && format ? parseTimePoint(reading.value, format) : undefined;
+}
+
+/** An active Urlaub: its end where it lies ahead, and its Beginn where that still lies ahead (geplant). */
+interface Holiday {
+    readonly end: number | undefined;
+    readonly plannedBegin: number | undefined;
+}
+
+/** The active Urlaub — running or geplant — with its end where it lies ahead, or none. */
+function holidayOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined): Holiday | undefined {
     const holiday = zone.meaning('urlaub').neutral;
-    const running = holiday === 'an' || holiday === 'aus' ? holiday === 'an' : mode === 'urlaub';
-    if (!running) {
+    const active = holiday === 'an' || holiday === 'aus' ? holiday === 'an' : mode === 'urlaub';
+    if (!active) {
         return undefined;
     }
-    const endReading = zone.meaning('urlaubEnde');
-    const format = endReading.mapping?.zeitformat;
-    const end = endReading.kind === 'reported' && format ? parseTimePoint(endReading.value, format) : undefined;
-    return { end: end !== undefined && end > now ? end : undefined };
+    const end = timePointOf(zone, 'urlaubEnde');
+    const begin = timePointOf(zone, 'urlaubBeginn');
+    return {
+        end: end !== undefined && end > now ? end : undefined,
+        plannedBegin: begin !== undefined && begin > now ? begin : undefined,
+    };
 }
 
 /** The chip's tone as the tile's dot shows it: a Meldung's tone has its own sign. */
@@ -202,7 +228,8 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     const { now, lang } = context;
     const reachability = zone.meaning('erreichbarkeit');
     const unreachable = reachability.neutral === 'unerreichbar';
-    const batteryLow = zone.meaning('batterieSchwach').neutral === 'schwach';
+    // The Meldung that leads the hint line, by the cause table's precedence.
+    const [meldung] = messagesOf(zone);
     const windowOpen = zone.meaning('fenster').neutral === 'offen';
     const setpointReading = zone.meaning('soll');
     const setpoint = setpointReading.number;
@@ -212,16 +239,21 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     const off = zoneOff(zone);
     const isOff = mode === 'aus' || (off?.kind === 'minimum' && setpoint !== undefined && setpoint === off.value);
     const boost = boostOf(zone, now, mode);
-    const holiday = holidayOf(zone, now, mode);
+    const activeHoliday = holidayOf(zone, now, mode);
+    // A geplant Urlaub is no Urlaub yet: chip, hint line and short line name it from its Beginn on.
+    const planned = activeHoliday?.plannedBegin;
+    const holiday = activeHoliday && planned === undefined ? { end: activeHoliday.end } : undefined;
     const valve = zone.valveMean;
 
-    // The operating mode's display text, once it has reported.
-    const modeText = modeReading.kind === 'reported' ? modeReading.text : undefined;
+    // The operating mode's display text, once it has reported — not its Urlaub while that is geplant.
+    const plannedMode = planned !== undefined && mode === 'urlaub';
+    const modeText = modeReading.kind === 'reported' && !plannedMode ? modeReading.text : undefined;
     const remaining = boost?.remaining === undefined ? undefined : formatDuration(boost.remaining);
 
     let chip: ZoneChip | undefined;
     if (unreachable) {
-        chip = { text: translate('heating_status_unerreichbar'), tone: 'störung' };
+        const cause = messageCause('unerreichbar');
+        chip = { text: translate(cause.shortText), tone: cause.level };
     } else if (windowOpen) {
         chip = { text: translate('heating_status_fenster'), tone: 'kühl' };
     } else if (isOff) {
@@ -250,17 +282,15 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     }
 
     let hint: ZoneHint | undefined;
-    if (unreachable) {
-        const since = reachability.kind === 'reported' ? reachability.lc : undefined;
+    if (meldung) {
+        const { sinceText } = messageCause(meldung.cause);
         hint = {
             text:
-                since === undefined
-                    ? translate('heating_hinweis_keine_verbindung')
-                    : translate('heating_hinweis_keine_verbindung_seit', formatSince(since, now, lang)),
-            message: 'störung',
+                meldung.since === undefined || !sinceText
+                    ? meldung.text
+                    : translate(sinceText, formatSince(meldung.since, now, lang)),
+            message: meldung.level,
         };
-    } else if (batteryLow) {
-        hint = { text: translate('heating_hinweis_batterie_schwach'), message: 'hinweis' };
     } else if (windowOpen) {
         hint = {
             text:
@@ -288,15 +318,15 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         hint = { text: translate(MODE_HINTS[mode]) };
     }
 
-    // The short line: the hint line's steps, the battery shortened, the quiet case the operating
-    // mode and the valve.
+    // The short line: the hint line's steps, a Hinweis by its short text, the quiet case the
+    // operating mode and the valve.
     let line: ZoneHint | undefined;
-    if (hint?.message === 'hinweis') {
-        line = { text: translate('heating_kurz_batterie_schwach'), message: 'hinweis' };
-    } else if (unreachable || windowOpen || isOff || boost || holiday) {
+    if (meldung?.level === 'hinweis') {
+        line = { text: meldung.shortText, message: meldung.level };
+    } else if (meldung || windowOpen || isOff || boost || holiday) {
         line = hint;
     } else {
-        const modePart = modeReading.kind === 'unbound' ? undefined : (modeText ?? NO_VALUE);
+        const modePart = modeReading.kind === 'unbound' || plannedMode ? undefined : (modeText ?? NO_VALUE);
         const valvePart =
             valve === undefined
                 ? undefined
@@ -317,7 +347,9 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
         off: isOff,
         ...(mode ? { mode } : {}),
         boosting: boost !== undefined,
+        ...(boost?.remaining === undefined ? {} : { boostRemaining: boost.remaining }),
         ...(holiday ? { holiday } : {}),
+        ...(planned === undefined ? {} : { plannedHoliday: { begin: planned, end: activeHoliday?.end } }),
         tile: { tone: dotTone(chip?.tone), ...(message ? { message } : {}), ...(label ? { label } : {}) },
         counting: remaining !== undefined,
     };

@@ -55,7 +55,10 @@ export function buildPreviewContext(scene: PreviewScene): AllCollectionContextPr
         isSignalVisible: () => false,
         getPropertyValue,
         mode,
-        socket: stubSocket,
+        // A scene whose body reads objects or history adds those methods over the stub.
+        socket: scene.context.socket
+            ? ({ ...stubSocket, ...scene.context.socket } as unknown as AllCollectionContextProps['socket'])
+            : stubSocket,
         // Host theme: Theme('light') → palette.primary.main #3399CC. CollectionProvider
         // re-merges this through useCollectionTheme.
         theme: Theme(mode) as AllCollectionContextProps['theme'],

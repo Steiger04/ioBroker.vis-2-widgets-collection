@@ -63,7 +63,7 @@ Liest der Assistent eine View, gibt der Host die gesetzten Daten jedes Widgets v
 
 ## Heizungs-Widgets
 
-Die Heizungs-Widgets bilden ein eigenes Set: Sein technischer Name lautet `vis-2-widgets-collection-heating`, in der Widget-Palette heißt die Gruppe „Widget-Sammlung · Heizung“. Der Assistent sieht nur den technischen Namen. Nenne die Set-ID deshalb wörtlich in jeder Anfrage, wie unter [Das Set nennen](#das-set-nennen) für `vis-2-widgets-collection` beschrieben. Es enthält den [Raumthermostat](De-Heating-Thermostat-Widget.md), die [Raumübersicht](De-Heating-Room-Overview-Widget.md) und die [Fußbodenheizung](De-Heating-Floor-Widget.md).
+Die Heizungs-Widgets bilden ein eigenes Set: Sein technischer Name lautet `vis-2-widgets-collection-heating`, in der Widget-Palette heißt die Gruppe „Widget-Sammlung · Heizung“. Der Assistent sieht nur den technischen Namen. Nenne die Set-ID deshalb wörtlich in jeder Anfrage, wie unter [Das Set nennen](#das-set-nennen) für `vis-2-widgets-collection` beschrieben. Es enthält den [Raumthermostat](De-Heating-Thermostat-Widget.md), die [Raumübersicht](De-Heating-Room-Overview-Widget.md), die [Fußbodenheizung](De-Heating-Floor-Widget.md), die [Servicemeldungen](De-Heating-Service-Messages-Widget.md), den [Gerätestatus](De-Heating-Device-Status-Widget.md), [Boost und Urlaub](De-Heating-Boost-Holiday-Widget.md) und den [Verlauf](De-Heating-History-Widget.md).
 
 - „Welche Widgets bietet das Set `vis-2-widgets-collection-heating`?“
 - „Leg im Set `vis-2-widgets-collection-heating` einen Raumthermostat für das Bad an.“
@@ -71,10 +71,14 @@ Die Heizungs-Widgets bilden ein eigenes Set: Sein technischer Name lautet `vis-2
 - „Stelle beim Raumthermostat ‚Bad‘ aus dem Set `vis-2-widgets-collection-heating` die Komforttemperatur auf 22 °C.“
 - „Leg im Set `vis-2-widgets-collection-heating` eine Raumübersicht für Bad, Büro und Küche an.“
 - „Leg im Set `vis-2-widgets-collection-heating` eine Fußbodenheizung für den Verteiler im Obergeschoss an; Kreis 8 und 12 heizen das Schlafzimmer.“
+- „Leg im Set `vis-2-widgets-collection-heating` Servicemeldungen für alle Heizkörperthermostate im Haus an.“
+- „Leg im Set `vis-2-widgets-collection-heating` Boost und Urlaub sowie einen Verlauf für das Wohnzimmer an.“
 
 Laut seinem Leitfaden hat jede Bedeutung des Thermostats ein eigenes Datenpunkt-Feld, Pflicht ist nur der Sollwert `soll`. Das Vorfüllen der übrigen Bedeutungen läuft nur beim Pick im Editor, nicht beim Einfügen durch die KI: Der Assistent setzt jeden Datenpunkt selbst. Die Wertezuordnungen lässt er leer, das Widget liest sie aus dem Datenpunkt selbst. Den Raumnamen schreibt er in `bezeichnung`, Kopf- und Fußzeile bleiben leer, solange du sie nicht verlangst. Prüfe das eingefügte Widget und binde fehlende Bedeutungen im Panel nach.
 
 Raumübersicht und Fußbodenheizung zeigen mehrere Heizzonen. Ihr Leitfaden beschreibt das Nummernschema: Heizzone n speichert ihre Datenpunkte mit der Nummer vor jedem Suffix (`soll1`, `ist1` … für die erste, `soll2` … für die zweite), die Anzahl steht in `eintragAnzahl`, der Name in `bezeichnung1`, `bezeichnung2` …. Ventile und Kreise stehen in `ventil1`, `ventil2` … mit der Nummer ihrer Heizzone in `ventil{m}Zone`, bei der Fußbodenheizung dazu eine Kreisbezeichnung in `ventil{m}Bezeichnung`. Auch hier bleiben die Wertezuordnungen leer: Das Widget liest sie für die Heizzonen 1 bis `eintragAnzahl` selbst.
+
+Die Servicemeldungen nummerieren Geräte nach demselben Schema (`erreichbarkeit1`, `batterieSchwach1` …), der Duty Cycle der Zentrale steht ohne Nummer in `dutyCycleZentrale`. Gerätestatus, Boost und Urlaub und Verlauf binden je ein Gerät bzw. eine Heizzone ohne Nummern. Ventilzustände stehen in `ventilZustand1`, `ventilZustand2` … neben dem Ventil gleicher Nummer. Den Homematic-Zusatz (`servicemeldungenZentrale`), der beim Quittieren an die Zentrale schreibt, schaltet der Assistent nur ein, wenn du die Servicemeldungen der Zentrale verlangst.
 
 Das Theme der Heizungs-Widgets ist das der Collection: Der Eintrag für das [Theme per KI](#theme-per-ki) steht weiter im Set `vis-2-widgets-collection`.
 

@@ -12,7 +12,7 @@
  * has not reported, and the colour rule of the cards.
  */
 import { act, type ReactElement } from 'react';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor, getContrastRatio } from '@mui/material/styles';
 
@@ -23,9 +23,16 @@ import { accentColors, accentOnRaised, neutralColors, toneColors, werttextOn } f
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
-import { heatingTestDevices, NEUTRAL_DEVICE, STUMP_DEVICE, valuesOf } from '../lib/testing/heatingTestDevices';
+import {
+    ANLAGE_FALMOT,
+    heatingTestDevices,
+    NEUTRAL_DEVICE,
+    STUMP_DEVICE,
+    valuesOf,
+} from '../lib/testing/heatingTestDevices';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
 
@@ -68,37 +75,7 @@ vi.hoisted(() => {
 /** The box the ResizeObserver fake reports for an entry dialog's content area; none by default. */
 let dialogBox: MeasuredBox | undefined;
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/**
- * Reports {@link dialogBox} for a dialog's content area and nothing for anything else — inert for
- * the frame, whose Content-Box the tests inject (happy-dom lays nothing out).
- */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
+installDialogBoxObserver({ box: () => dialogBox });
 
 /** Where the test devices live in these tests. */
 const PREFIX = 'hz.';
@@ -620,6 +597,40 @@ describe('HeatingRoomOverviewCollectionWidget: valves bound in the detail of an 
         expect([chipOf(container, 1), chipOf(container, 2)]).toEqual([['heating_status_heizt', 'heizt'], null]);
         expect(lineOf(container, 2)?.[0] ?? '').not.toContain('heating_kurz_ventil');
         expect(headOf(container).second).toBe('heating_heizzonen(3) · heating_heizen_eine');
+    });
+});
+
+describe('HeatingRoomOverviewCollectionWidget: Ventilzustand (stage-3 spec)', () => {
+    /** A data point of circuit 1 of the FALMOT in the installation extract. */
+    const falmot = (name: string): string => `${PREFIX}${ANLAGE_FALMOT.id}.1.${name}`;
+
+    /** The entries with the FALMOT's circuit 1 in zone 2, its Ventilzustand bound as a bare id or not. */
+    const withCircuit = (state: boolean): Record<string, unknown> =>
+        threeEntries({
+            ventilAnzahl: 1,
+            ventil1: falmot('LEVEL'),
+            ventil1Zone: 2,
+            ...(state ? { ventilZustand1: falmot('VALVE_STATE') } : {}),
+        });
+
+    it("shows a circuit with VALVE_STATE 5 as a Störung in its entry's line and in the Meldungen", async () => {
+        const container = await mount(
+            withCircuit(true),
+            threeValues({ [falmot('LEVEL')]: 30, [falmot('VALVE_STATE')]: 5 }),
+        );
+
+        expect(lineOf(container, 2)).toEqual(['heating_meldung_ventil_stoerung', 'störung', true]);
+        expect(headOf(container).chips).toEqual([['heating_meldungen_eine', 'störung']]);
+        expect(chipOf(container, 2)).toEqual(['heating_status_heizt', 'heizt']);
+    });
+
+    it('makes no Meldung for VALVE_STATE 4 (justiert) and none without the state key', async () => {
+        for (const data of [withCircuit(true), withCircuit(false)]) {
+            const container = await mount(data, threeValues({ [falmot('LEVEL')]: 30, [falmot('VALVE_STATE')]: 4 }));
+
+            expect(lineOf(container, 2)?.[0]).toContain('heating_kurz_ventil(30 %)');
+            expect(headOf(container).chips).toEqual([]);
+        }
     });
 });
 

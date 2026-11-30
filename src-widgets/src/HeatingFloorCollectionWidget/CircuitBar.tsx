@@ -7,12 +7,16 @@
  * reported fills its track from below by its level; one that has not reported shows „–“ over an
  * empty track (never 0 %); nicht belegt draws a dashed track with „–“, a circuit without valve id
  * „–“ over a plain track. Outside the selected zone the bar is dimmed. Only shown, never written.
+ * A circuit whose Ventilzustand reports a Meldung (`Circuit.message`) carries the Störungsmarke at
+ * the top of its track, named by the Meldung's text; it lies over the track and takes no room, so
+ * the plan stays as it is.
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28): the value as Werttext (the widget's text colour), dashed
  * outline and label in the Neutralstufe; the track stands as the Erhöhte Fläche of the first level,
  * without a line (ADR-0124 Nachtrag 2026-11-29 design review). The fill of an open circuit is a
  * measured value, not a Tönung: the Werttext of the track it lies on, stepped against that level
- * (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the family“).
+ * (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the family“). The Störungsmarke takes the
+ * Meldungsfarbe of a free-standing triangle on the first level (`messageSignColor`, ADR-0124 Nr. 4).
  *
  * What the bars show for the circuits — one bar each, a label of at most the longest default label
  * before its ellipsis — is the plan's input through {@link circuitBarsShown} (ADR-0122 Nachtrag
@@ -21,6 +25,7 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { useReducedMotion } from '../lib/heating/motion';
 import { useWerttext } from '../lib/heating/neutralSurface';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
@@ -78,7 +83,7 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
     const fillColor = useWerttext('first', MIN_GRAPHIC_CONTRAST);
     const reducedMotion = useReducedMotion();
     const { design } = sizes;
-    const { state, level } = circuit;
+    const { state, level, message } = circuit;
     const reported = state === 'open' || state === 'closed';
     const filled = reported || state === 'noValue';
 
@@ -142,6 +147,26 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
                             transition: reducedMotion ? 'none' : 'height 0.3s',
                         }}
                     />
+                ) : null}
+                {message ? (
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            top: design.barSignInset,
+                            left: 0,
+                            right: 0,
+                            display: 'flex',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <MessageSign
+                            width={design.barSign}
+                            height={design.barSignHeight}
+                            color={messageSignColor(theme, message.level, 'first')}
+                            label={message.text}
+                            data-heating-circuit-sign=""
+                        />
+                    </Box>
                 ) : null}
             </Box>
             <Typography

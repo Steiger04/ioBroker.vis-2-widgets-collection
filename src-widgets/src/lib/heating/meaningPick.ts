@@ -61,7 +61,7 @@ export const meaningPickField = (field: MeaningField, entry?: number): OidPickFi
  * @returns The reading a widget class hands the Lese-Naht (`Generic`'s `dataPickFieldsOf`).
  */
 export const numberedMeaningPickFields =
-    ({ subset, list }: EntryListDeclaration): DataPickFields =>
+    ({ subset, list }: EntryListDeclaration<unknown>): DataPickFields =>
     (data: WidgetData): OidPickField[] =>
         Array.from({ length: numberedListCountOf(list, data) }, (_, index) =>
             subset.meanings.map(field => meaningPickField(field, index + 1)),

@@ -48,7 +48,9 @@ import {
 import { mergeStateRowPatch } from '../stateRows';
 import { heatingBindingFields } from './bindingFields';
 import { mainPickPatchAsync } from './mainPickPrefill';
-import { headerKeys, meaningKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+import { BOOST_HOLIDAY, DEVICE, headerKeys, meaningKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+
+import type { MeaningSubset } from './meaningCatalog';
 import { openCandidatesOf, resetOpenCandidates } from './prefillCandidates';
 
 /** The absolute id of a test-device object. */
@@ -742,5 +744,131 @@ describe('the prefill as a computation: the patch of one main pick (ADR-0121 Nac
         expect((await patchOf('')).open).toBeUndefined();
         expect((await patchOf(at(NEUTRAL_DEVICE.binding.boost))).open).toBeUndefined();
         expect((await patchOf(SOLL)).open).toEqual({});
+    });
+});
+
+describe('main pick of a device — prefill over the reachability (stage 3, ADR-0119 Nachtrag 2026-11-29)', () => {
+    const WTH2 = at(ANLAGE_WTH2.id);
+    const FALMOT = at(ANLAGE_FALMOT.id);
+
+    /** The patch of a main pick of `subset` over all test devices. */
+    const prefillOf = (subset: MeaningSubset, id: string): ReturnType<typeof mainPickPatchAsync> =>
+        mainPickPatchAsync(socketOver(heatingTestDevices().objects), subset, {}, id);
+
+    /** The bound id of every Bedeutung of the subset but the main one. */
+    const boundOf = (subset: MeaningSubset, patch: WidgetData): Record<string, unknown> =>
+        Object.fromEntries(subset.meanings.filter(field => field !== subset.main).map(field => [field, patch[field]]));
+
+    it('fills the maintenance data points of the HmIP-WTH-2 from channel 0 and its frost protection from channel 1', async () => {
+        const { patch, open } = await prefillOf(DEVICE, `${WTH2}.0.UNREACH`);
+
+        expect(boundOf(DEVICE, patch)).toEqual({
+            funkausfallFrueher: undefined,
+            funkGeraet: `${WTH2}.0.RSSI_DEVICE`,
+            funkZentrale: `${WTH2}.0.RSSI_PEER`,
+            dutyCycle: `${WTH2}.0.DUTY_CYCLE`,
+            batterieSchwach: `${WTH2}.0.LOW_BAT`,
+            batteriestand: `${WTH2}.0.OPERATING_VOLTAGE`,
+            konfigurationAusstehend: `${WTH2}.0.CONFIG_PENDING`,
+            firmware: `${WTH2}.0.UPDATE_PENDING`,
+            frostschutz: `${WTH2}.1.FROST_PROTECTION`,
+            fehlercode: undefined,
+        });
+        expect(patch.erreichbarkeitZuordnung).toEqual({ erreichbar: [false], unerreichbar: [true] });
+        expect(patch.konfigurationAusstehendZuordnung).toEqual({ ausstehend: [true], ok: [false] });
+        expect(patch.dutyCycleZuordnung).toEqual({ erreicht: [true], ok: [false] });
+        expect(patch.firmwareZuordnung).toEqual({ verfuegbar: [true], aktuell: [false] });
+        expect(patch.frostschutzZuordnung).toEqual({ aktiv: [true], aus: [false] });
+        expect(patch.batterieSchwachZuordnung).toEqual({ schwach: [true], ok: [false] });
+        expect((patch.funkGeraetObject as { _id?: string })._id).toBe(`${WTH2}.0.RSSI_DEVICE`);
+        expect(patch.bezeichnung).toBe('Thermostat Bad');
+        expect(open).toEqual({});
+    });
+
+    it('binds nothing of another device', async () => {
+        const { patch } = await prefillOf(DEVICE, `${WTH2}.0.UNREACH`);
+
+        const ids = DEVICE.meanings.map(field => patch[field]).filter((id): id is string => typeof id === 'string');
+        expect(ids.length).toBeGreaterThan(5);
+        expect(ids.filter(id => !id.startsWith(`${WTH2}.`))).toEqual([]);
+    });
+
+    it('fills the maintenance channel of the HmIP-FALMOT and leaves its per-circuit frost protection open', async () => {
+        const { patch, open } = await prefillOf(DEVICE, `${FALMOT}.0.UNREACH`);
+
+        expect(boundOf(DEVICE, patch)).toEqual({
+            funkausfallFrueher: undefined,
+            funkGeraet: `${FALMOT}.0.RSSI_DEVICE`,
+            funkZentrale: `${FALMOT}.0.RSSI_PEER`,
+            dutyCycle: `${FALMOT}.0.DUTY_CYCLE`,
+            batterieSchwach: undefined,
+            batteriestand: undefined,
+            konfigurationAusstehend: `${FALMOT}.0.CONFIG_PENDING`,
+            firmware: `${FALMOT}.0.UPDATE_PENDING`,
+            frostschutz: undefined,
+            fehlercode: undefined,
+        });
+        // Twelve circuits, none in the reachability's channel: the ambiguity rule names them all.
+        expect([...(open?.frostschutz ?? [])].sort()).toEqual(
+            Array.from({ length: 12 }, (_, index) => `${FALMOT}.${index + 1}.FROST_PROTECTION`).sort(),
+        );
+    });
+
+    it('fills a neutral device only along the role path — nothing from the hint table', async () => {
+        const { patch } = await prefillOf(DEVICE, at(NEUTRAL_DEVICE.binding.erreichbarkeit));
+
+        const bound = DEVICE.meanings.filter(field => field !== 'erreichbarkeit' && patch[field] !== undefined);
+        expect(bound).toEqual(['batterieSchwach', 'batteriestand']);
+        expect(patch.erreichbarkeitZuordnung).toEqual({ erreichbar: [true], unerreichbar: [false] });
+    });
+});
+
+describe('main pick of Boost und Urlaub — prefill over the set point (stage 3)', () => {
+    const WTH2 = at(ANLAGE_WTH2.id);
+
+    it('fills the Urlaub start with its time format and the holiday temperature beside the Raumthermostat subset', async () => {
+        const objects = heatingTestDevices().objects;
+        const thermostat = await mainPickPatchAsync(
+            socketOver(objects),
+            ROOM_THERMOSTAT,
+            {},
+            `${WTH2}.1.SET_POINT_TEMPERATURE`,
+        );
+        const { patch } = await mainPickPatchAsync(
+            socketOver(objects),
+            BOOST_HOLIDAY,
+            {},
+            `${WTH2}.1.SET_POINT_TEMPERATURE`,
+        );
+
+        expect(patch.urlaubBeginn).toBe(`${WTH2}.1.PARTY_TIME_START`);
+        expect(patch.urlaubBeginnZuordnung).toEqual({ zeitformat: 'YYYY_MM_DD HH:mm' });
+        expect(patch.urlaubTemperatur).toBe(`${WTH2}.1.PARTY_SET_POINT_TEMPERATURE`);
+        expect(patch.urlaubTemperaturZuordnung).toBeUndefined();
+        // BOOST_TIME_PERIOD is a MASTER parameter: no writable duration on HmIP.
+        expect(patch.boostDauer).toBeUndefined();
+        const added = [
+            'urlaubBeginn',
+            'urlaubBeginnObject',
+            'urlaubBeginnZuordnung',
+            'urlaubTemperatur',
+            'urlaubTemperaturObject',
+        ];
+        expect(Object.fromEntries(Object.entries(patch).filter(([key]) => !added.includes(key)))).toEqual(
+            thermostat.patch,
+        );
+    });
+
+    it('leaves the Raumthermostat prefill without the Urlaub start and temperature', async () => {
+        const { patch } = await mainPickPatchAsync(
+            socketOver(heatingTestDevices().objects),
+            ROOM_THERMOSTAT,
+            {},
+            `${WTH2}.1.SET_POINT_TEMPERATURE`,
+        );
+
+        expect(
+            Object.keys(patch).filter(key => key.startsWith('urlaubBeginn') || key.startsWith('urlaubTemperatur')),
+        ).toEqual([]);
     });
 });

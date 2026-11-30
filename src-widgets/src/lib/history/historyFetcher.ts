@@ -1,7 +1,7 @@
 /**
  * Client-side `getHistory` wrapper with a timeout guard and Auto-instance resolution.
  *
- * @module EchartsCollectionWidget/historyFetcher
+ * @module lib/history/historyFetcher
  * @remarks
  * ioBroker's `Connection.getHistory(id, options)` returns a `Promise` (NOT callback-based)
  * and has no internal timeout, so a non-responding backend hangs the promise — and `loading` —
@@ -13,7 +13,11 @@
  * the requested OID. "Auto" here therefore resolves the instance the datapoint itself names:
  * the first history adapter configured on it (`common.custom` — the adapters enabled in the
  * admin's OID settings). Only when the datapoint configures none does the `instance` key stay
- * absent and the server decide. Shared by the live widget body and the editor preview.
+ * absent and the server decide. Shared by the ECharts widget body and its editor preview.
+ *
+ * **Own Aufzeichnung** ({@link createRecordedHistoryFetcher}): the same instance resolution and
+ * timeout for a reader that wants nothing but the data point's own recording — a data point that
+ * configures no instance is not fetched at all (the heating Verlauf).
  */
 import type { Connection } from '@iobroker/gui-components';
 
@@ -32,6 +36,30 @@ export const pickAutoInstance = (obj: unknown): string | null => {
     return first || null;
 };
 
+/** The records a history fetch answers. */
+export type HistoryRecords = { ts: number; val: ioBroker.StateValue | null }[];
+
+/**
+ * Races a history read against the client-side timeout, logging a failure.
+ *
+ * @param id - The OID read, for the message and the log.
+ * @param options - The request, for the log.
+ * @param real - The whole read: every socket call it needs, so the timeout spans them all.
+ * @returns The read's result; rejects on its failure or on the timeout.
+ */
+function raceTimeout<T>(id: string, options: unknown, real: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`History fetch for "${id}" timed out`)), HISTORY_FETCH_TIMEOUT_MS);
+    });
+    return Promise.race([real, timeout])
+        .catch(err => {
+            console.error('[echarts] getHistory failed:', { id, options, error: err });
+            throw err;
+        })
+        .finally(() => timer && clearTimeout(timer));
+}
+
 /**
  * Build a timeout-guarded `getHistory` bound to a socket.
  *
@@ -41,7 +69,7 @@ export const pickAutoInstance = (obj: unknown): string | null => {
  */
 export const createHistoryFetcher =
     (socket: Connection) =>
-    (id: string, options: ioBroker.GetHistoryOptions): Promise<{ ts: number; val: ioBroker.StateValue | null }[]> => {
+    (id: string, options: ioBroker.GetHistoryOptions): Promise<HistoryRecords> => {
         // Auto resolution cache, per fetcher (= per socket): an OID's configured history
         // adapter rarely changes while a fetcher lives.
         const autoInstances = new Map<string, string | null>();
@@ -63,7 +91,7 @@ export const createHistoryFetcher =
         // ioBroker does not reliably honor a `timeout` option (it is not part of the typed
         // GetHistoryOptions anyway), so the client-side race below is the real guard — it must
         // span the Auto resolution AND the fetch.
-        const real = (async (): Promise<{ ts: number; val: ioBroker.StateValue | null }[]> => {
+        const real = (async (): Promise<HistoryRecords> => {
             const opts = { ...options };
             if (!opts.instance) {
                 const auto = await resolveAutoInstance();
@@ -73,18 +101,32 @@ export const createHistoryFetcher =
             }
             return socket.getHistory(id, opts);
         })();
+        return raceTimeout(id, options, real);
+    };
 
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const timeout = new Promise<never>((_, reject) => {
-            timer = setTimeout(
-                () => reject(new Error(`History fetch for "${id}" timed out`)),
-                HISTORY_FETCH_TIMEOUT_MS,
-            );
-        });
-        return Promise.race([real, timeout])
-            .catch(err => {
-                console.error('[echarts] getHistory failed:', { id, options, error: err });
-                throw err;
-            })
-            .finally(() => timer && clearTimeout(timer));
+/**
+ * Build a timeout-guarded fetch of a data point's own Aufzeichnung, bound to a socket: the history
+ * instance its object names (`common.custom`, read live — the Aufzeichnung may be switched on after
+ * the widget was set up), then the history from that instance. Unlike {@link createHistoryFetcher}
+ * a data point that names none is not fetched: the server would answer from its global default
+ * instance, which holds nothing of it.
+ *
+ * @param socket - The raw Connection from the widget context.
+ * @returns `(id, optionsAt) => Promise<records | null>`: `null` when the object names no instance
+ *   (or cannot be read); rejects on a failed fetch or when the object read and the fetch together
+ *   outlast the timeout.
+ */
+export const createRecordedHistoryFetcher =
+    (socket: Connection) =>
+    (id: string, optionsAt: (instance: string) => ioBroker.GetHistoryOptions): Promise<HistoryRecords | null> => {
+        const real = (async (): Promise<HistoryRecords | null> => {
+            let instance: string | null;
+            try {
+                instance = pickAutoInstance(await socket.getObject(id));
+            } catch {
+                instance = null;
+            }
+            return instance ? socket.getHistory(id, optionsAt(instance)) : null;
+        })();
+        return raceTimeout(id, 'own recording', real);
     };

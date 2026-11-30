@@ -26,23 +26,24 @@ Eigene Einstellungen stehen in zwei Gruppen: der Bindung (Datenpunkte, Wertezuor
 
 Jede Bedeutung des Thermostats hat ein eigenes Datenpunkt-Feld. Pflicht ist nur der Sollwert `soll`, alle übrigen sind optional. Eine ungebundene Bedeutung entfällt in der Anzeige.
 
-| Feld                   | Bedeutung                                | Werttyp        | Wertezuordnung     |
-| ---------------------- | ---------------------------------------- | -------------- | ------------------ |
-| `soll`                 | Sollwert (Pflicht)                       | Zahl           | –                  |
-| `ist`                  | Ist-Temperatur                           | Zahl           | –                  |
-| `luftfeuchte`          | Luftfeuchte                              | Zahl           | –                  |
-| `betriebsart`          | Betriebsart, gelesen                     | beliebig       | ja                 |
-| `betriebsartSetzen`    | Betriebsart, nur geschrieben             | beliebig       | ja                 |
-| `boost`                | Boost an/aus                             | beliebig       | ja                 |
-| `boostBeenden`         | beendet einen laufenden Boost            | beliebig       | ja                 |
-| `boostRestzeit`        | Boost-Restzeit oder -Endzeitpunkt        | Zahl oder Text | Einheit/Zeitformat |
-| `urlaub`               | Urlaub an/aus                            | beliebig       | ja                 |
-| `urlaubEnde`           | Ende des Urlaubs                         | Zahl oder Text | Zeitformat         |
-| `fenster`              | Fenster                                  | beliebig       | ja                 |
-| `batterieSchwach`      | Batterie schwach                         | beliebig       | ja                 |
-| `batteriestand`        | Batteriestand                            | Zahl           | –                  |
-| `erreichbarkeit`       | Erreichbarkeit des Geräts                | beliebig       | ja                 |
-| `ventil1`, `ventil2` … | Ventilöffnung, siehe [Ventile](#ventile) | Zahl           | –                  |
+| Feld                                 | Bedeutung                                          | Werttyp        | Wertezuordnung     |
+| ------------------------------------ | -------------------------------------------------- | -------------- | ------------------ |
+| `soll`                               | Sollwert (Pflicht)                                 | Zahl           | –                  |
+| `ist`                                | Ist-Temperatur                                     | Zahl           | –                  |
+| `luftfeuchte`                        | Luftfeuchte                                        | Zahl           | –                  |
+| `betriebsart`                        | Betriebsart, gelesen                               | beliebig       | ja                 |
+| `betriebsartSetzen`                  | Betriebsart, nur geschrieben                       | beliebig       | ja                 |
+| `boost`                              | Boost an/aus                                       | beliebig       | ja                 |
+| `boostBeenden`                       | beendet einen laufenden Boost                      | beliebig       | ja                 |
+| `boostRestzeit`                      | Boost-Restzeit oder -Endzeitpunkt                  | Zahl oder Text | Einheit/Zeitformat |
+| `urlaub`                             | Urlaub an/aus                                      | beliebig       | ja                 |
+| `urlaubEnde`                         | Ende des Urlaubs                                   | Zahl oder Text | Zeitformat         |
+| `fenster`                            | Fenster                                            | beliebig       | ja                 |
+| `batterieSchwach`                    | Batterie schwach                                   | beliebig       | ja                 |
+| `batteriestand`                      | Batteriestand                                      | Zahl           | –                  |
+| `erreichbarkeit`                     | Erreichbarkeit des Geräts                          | beliebig       | ja                 |
+| `ventil1`, `ventil2` …               | Ventilöffnung, siehe [Ventile](#ventile)           | Zahl           | –                  |
+| `ventilZustand1`, `ventilZustand2` … | Ventilzustand je Ventil, siehe [Ventile](#ventile) | beliebig       | ja                 |
 
 Ohne gebundenen Sollwert zeigt das Widget den Hinweis „Sollwert-Datenpunkt wählen“, bei einem Sollwert anderen Typs „Der Sollwert-Datenpunkt muss eine Zahl sein“. Der allgemeine OID-Hinweis des Rahmens erscheint hier nicht.
 
@@ -53,7 +54,7 @@ Wählst du im Editor den Sollwert-Datenpunkt, liest das Widget alle Kanäle des 
 - **Nur leere Felder:** Gesetzte Felder, Zuordnungen, Bezeichnung und Unterzeile bleiben, wie sie sind.
 - **Nur beim Pick im Editor:** Lesen, Öffnen und Anzeigen schreiben nie Widget-Daten. Ein vom KI-Assistenten eingefügtes Widget wird nicht vorgefüllt (siehe [Vom KI-Assistenten eingefügte Widgets](#vom-ki-assistenten-eingefügte-widgets)).
 - **Gerät und Kanal:** Kanal ist das Elternobjekt des Datenpunkts vom Typ Kanal oder Ordner, Gerät dessen Elternobjekt vom Typ Gerät oder Ordner. Ohne Gerät liest das Widget nur den Kanal, ohne Kanal gar nichts.
-- **Ventile** werden nie vorgefüllt; sie bindest du von Hand.
+- **Ventile** werden nie vorgefüllt; sie bindest du von Hand. Erst der Pick einer Ventilöffnung füllt deren Ventilzustand vor (siehe [Ventile](#ventile)).
 
 Wählst du eine einzelne andere Bedeutung, füllt ihr Pick nur ihre eigene Wertezuordnung vor, wenn diese leer ist, über dieselben zwei Wege.
 
@@ -89,6 +90,8 @@ Beide Felder füllt der Pick nur, wenn sie leer sind. Sie bilden den Kartenkopf 
 
 Die Ventile stehen als kleine Liste unter den Bedeutungen: **Ventil hinzufügen** legt einen Eintrag an, je Eintrag wählst du den Datenpunkt der Ventilöffnung, ein Knopf je Zeile entfernt ihn. Gespeichert werden `ventil1`, `ventil2` … samt Objekt und die Anzahl `ventilAnzahl`. Angezeigt wird das Mittel aller gebundenen Ventile, die einen Wert gemeldet haben. Sind mehrere Widgets mit verschiedenen Ventillisten ausgewählt, sind Hinzufügen und Entfernen gesperrt, und eine Hinweisbox nennt den Grund.
 
+Je Ventil gibt es optional ein Feld **Ventilzustand**: der Datenpunkt, an dem das Ventil meldet, ob es justiert ist, seine Adaption läuft oder es gestört ist. Gespeichert wird es als `ventilZustand{m}` neben dem Ventil gleicher Nummer, samt Objekt und Wertezuordnung; die Zeilen der Zuordnung erscheinen, sobald es gebunden ist. Wählst du die Ventilöffnung, füllt das Widget den Ventilzustand aus demselben Kanal vor, nur in ein leeres Feld und nur, wenn dort genau ein passender Datenpunkt steht. Die Hinweistabelle kennt dafür `VALVE_STATE` im Kreiskanal des HmIP-Fußbodenaktors und im Klimakanal (`HEATING_CLIMATECONTROL_TRANSCEIVER`), mit der Zuordnung Justiert `4`, Adaption läuft `1`, `2`, `3` und Störung `5`, `6`, `7`; der Wert `0` (Zustand nicht verfügbar) bleibt ohne Zuordnung. Ein gestörtes Ventil oder eine laufende Adaption wird eine Meldung in der [Hinweiszeile](#hinweiszeile).
+
 ## Wertezuordnung
 
 Die Wertezuordnung übersetzt die Werte des Geräts in neutrale Werte, mit denen das Widget arbeitet, etwa `0` → Auto. Gespeichert wird sie je Bedeutung in `<bedeutung>Zuordnung` als ein Objekt: Schlüssel ist der neutrale Wert, Wert die Liste der Gerätewerte. Der erste Gerätewert ist der Schreibwert, eine leere Liste heißt „nicht vorhanden“, ein fehlender Schlüssel „noch nicht zugeordnet“. Beispiel für die Betriebsart des HmIP-WTH-2: `{"auto": [0], "manuell": [1], "urlaub": [2]}`.
@@ -117,8 +120,9 @@ Die Wertezuordnung übersetzt die Werte des Geräts in neutrale Werte, mit denen
 | `fenster`           | Zu, Offen                         | –                                       |
 | `erreichbarkeit`    | Erreichbar, Nicht erreichbar      | –                                       |
 | `batterieSchwach`   | Schwach, OK                       | –                                       |
+| `ventilZustand{m}`  | Justiert, Adaption läuft, Störung | –                                       |
 
-Gespeichert werden die Schlüssel `auto`, `manuell`, `aus`, `boost`, `urlaub`, `an`, `beenden`, `zu`, `offen`, `erreichbar`, `unerreichbar`, `schwach` und `ok`.
+Gespeichert werden die Schlüssel `auto`, `manuell`, `aus`, `boost`, `urlaub`, `an`, `beenden`, `zu`, `offen`, `erreichbar`, `unerreichbar`, `schwach`, `ok`, `justiert`, `adaption` und `stoerung`.
 
 ### Zur Laufzeit
 
@@ -150,21 +154,23 @@ Der Chip im Kartenkopf nennt den Zustand, von oben nach unten mit Vorrang:
 6. Mit gemeldetem Ventil: „Heizt“ bei einem Mittel über 0 (heizt), sonst „Hält“.
 7. Sonst die Betriebsart, z. B. „Auto“ oder „Manuell“.
 
-Ein „Heizt“ aus Sollwert größer als Ist gibt es nicht; ein gebundenes Ventil ohne gemeldeten Wert zählt wie kein Ventil. Ist nichts davon bekannt, zeigt das Widget keinen Chip. „Batterie schwach“ ändert den Chip nicht.
+Ein „Heizt“ aus Sollwert größer als Ist gibt es nicht; ein gebundenes Ventil ohne gemeldeten Wert zählt wie kein Ventil. Ist nichts davon bekannt, zeigt das Widget keinen Chip. „Batterie schwach“ und ein Ventilzustand ändern den Chip nicht.
 
 ### Hinweiszeile
 
 Die Hinweiszeile unter dem Ring nennt, ebenfalls mit Vorrang:
 
 1. „Kein Funkkontakt seit 13:52“, die Zeit aus der letzten Änderung der Erreichbarkeit: heute nur die Uhrzeit, sonst Tag, Monat und Uhrzeit.
-2. „Batterie schwach, bald wechseln“
-3. „Fenster offen · abgesenkt auf 12,0 °C“, mit dem gemeldeten Sollwert
-4. „Aus“
-5. „Boost läuft · noch 4:59“, ohne bekannte Restzeit „Boost läuft“
-6. „Urlaub bis So., 29.11., 18:00“, nur bei einem Ende in der Zukunft, sonst „Urlaub läuft“
-7. Die Betriebsart: „Manuell · gilt bis zur nächsten Änderung“ bzw. „Auto · Wochenprofil des Geräts“
+2. „Ventil gestört“, wenn ein gebundener Ventilzustand Störung meldet
+3. „Ventil-Adaption läuft“, wenn einer Adaption meldet
+4. „Batterie schwach, bald wechseln“
+5. „Fenster offen · abgesenkt auf 12,0 °C“, mit dem gemeldeten Sollwert
+6. „Aus“
+7. „Boost läuft · noch 4:59“, ohne bekannte Restzeit „Boost läuft“
+8. „Urlaub bis So., 29.11., 18:00“, nur bei einem Ende in der Zukunft, sonst „Urlaub läuft“
+9. Die Betriebsart: „Manuell · gilt bis zur nächsten Änderung“ bzw. „Auto · Wochenprofil des Geräts“
 
-Nur Störung und Hinweis (1 und 2) färben die Zeile und tragen das Warndreieck. Das Wochenprofil liest der Raumthermostat nicht; Profiltexte mit Zeiten zeigt er deshalb nicht.
+Nur Störungen (1 bis 3) und der Hinweis (4) färben die Zeile und tragen das Warndreieck. Ventilstörung und Adaption sind je eine Meldung, gleich wie viele Ventile sie melden. Das Wochenprofil liest der Raumthermostat nicht; Profiltexte mit Zeiten zeigt er deshalb nicht.
 
 ### Messwerte
 
@@ -287,10 +293,11 @@ Laut seinem Leitfaden setzt der Assistent die Datenpunkte der Bedeutungen selbst
 
 ## Annahmen
 
-Zwei Angaben beruhen auf Annahmen, die an keinem Gerät beobachtet sind:
+Drei Angaben beruhen auf Annahmen, die an keinem Gerät beobachtet sind:
 
 - **`BOOST_TIME` ist die Restzeit in Minuten.** Die Hinweistabelle ordnet dem Datenpunkt die Einheit Minuten zu. Meldet dein Gerät Sekunden, stelle die Einheit in der Wertezuordnung der Boost-Restzeit auf Sekunden.
 - **Fenster offen:** Das Gerät meldet die abgesenkte Temperatur bei offenem Fenster als Sollwert. Das Widget rechnet nichts aus Geräteparametern und zeigt immer den gemeldeten Sollwert.
+- **`VALVE_STATE` am Heizkörperthermostat:** Dass ein HmIP-eTRV den Ventilzustand im Klimakanal neben `LEVEL` meldet, mit derselben Werteliste wie der Fußbodenaktor, ist geschlossen, nicht beobachtet. Fehlt er, bleibt das Feld leer.
 
 Welche Betriebsart ein HmIP-Gerät nach dem Ende eines Urlaubs meldet, ist offen; die Anzeige folgt den gemeldeten Werten.
 

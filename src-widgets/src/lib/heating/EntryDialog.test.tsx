@@ -11,11 +11,12 @@
  * dialogs' boxes are fed by a ResizeObserver fake, since happy-dom lays nothing out; the real focus
  * trap and layout are left to the acceptance in the browser.
  */
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { act, useState, type FC, type ReactElement, type ReactNode } from 'react';
 
 import { collectionScene, testScopedMount, withContentBox } from '../testing/collectionScene';
+import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
 import useContentBox from '../../hooks/useContentBox';
 import EntryDialog, { type DialogDescription } from './EntryDialog';
 import MiniDialog from './MiniDialog';
@@ -24,34 +25,7 @@ import type { MeasuredBox } from './stageRule';
 /** The box the ResizeObserver fake reports for every dialog's content area. */
 let dialogBox: MeasuredBox | undefined;
 
-const nativeResizeObserver = globalThis.ResizeObserver;
-
-/** Reports {@link dialogBox} for a dialog's content area, nothing for anything else. */
-class DialogBoxObserver {
-    readonly #callback: ResizeObserverCallback;
-
-    constructor(callback: ResizeObserverCallback) {
-        this.#callback = callback;
-    }
-
-    observe(element: Element): void {
-        if (dialogBox && element.hasAttribute('data-heating-dialog-box')) {
-            this.#callback([{ contentRect: dialogBox } as unknown as ResizeObserverEntry], this);
-        }
-    }
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    unobserve(): void {}
-
-    // eslint-disable-next-line class-methods-use-this -- nothing to stop
-    disconnect(): void {}
-}
-
-globalThis.ResizeObserver = DialogBoxObserver;
-
-afterAll(() => {
-    globalThis.ResizeObserver = nativeResizeObserver;
-});
+installDialogBoxObserver({ box: () => dialogBox });
 
 afterEach(() => {
     dialogBox = undefined;

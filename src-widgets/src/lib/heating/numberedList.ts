@@ -13,7 +13,9 @@
  * Every edit is exactly one patch (`null` deletes a key, a missing key keeps its value — the vis-2
  * custom-field contract): the positions whose entry changes get every key of their new entry, a
  * key the new entry lacks as a deletion; positions behind the new end lose every key; references
- * follow their entry, and a reference to a removed entry is deleted.
+ * follow their entry, and a reference to a removed entry is deleted. Optional keys of an entry (a
+ * companion added later, such as a valve's Ventilzustand) move the same way but enter the patch only
+ * where the data holds them, at the old or the new place — a list without them writes as before.
  */
 import optionalNumber from '../helper/optionalNumber';
 import { assignStateRowPatch } from '../stateRows';
@@ -36,6 +38,11 @@ export interface NumberedList {
     readonly max: number;
     /** Every stored key of entry n (1-based), in the same order for every n. */
     readonly keysOf: (n: number) => readonly string[];
+    /**
+     * The optional keys of entry n, in the same order for every n: they move with the entry like
+     * {@link keysOf}, but an edit writes one only where the data holds it at its old or new place.
+     */
+    readonly optionalKeysOf?: (n: number) => readonly string[];
     /** The references that follow an entry's number. */
     readonly references?: NumberedReferences;
 }
@@ -80,7 +87,10 @@ export const numberedListCountOf = (list: NumberedList, data: WidgetData): numbe
  */
 export const numberedListSignature = (list: NumberedList, data: WidgetData): string => {
     const count = numberedListCountOf(list, data);
-    const keys = Array.from({ length: count }, (_, i) => list.keysOf(i + 1)).flat();
+    const keys = Array.from({ length: count }, (_, i) => [
+        ...list.keysOf(i + 1),
+        ...(list.optionalKeysOf?.(i + 1) ?? []),
+    ]).flat();
     const { references } = list;
     if (references) {
         const referring = countUnder(data, references.counter, list.max);
@@ -157,10 +167,25 @@ export const numberedListPatch = (list: NumberedList, data: WidgetData, edit: Nu
         target.forEach((key, i) => {
             patch[key] = source ? (data[source[i]] ?? null) : null;
         });
+        const optionalTarget = list.optionalKeysOf?.(position) ?? [];
+        const optionalSource = old === undefined ? undefined : list.optionalKeysOf?.(old);
+        optionalTarget.forEach((key, i) => {
+            const value: unknown = optionalSource ? data[optionalSource[i]] : undefined;
+            if (value !== undefined && value !== null) {
+                patch[key] = value;
+            } else if (data[key] !== undefined && data[key] !== null) {
+                patch[key] = null;
+            }
+        });
     });
     for (let position = order.length + 1; position <= count; position++) {
         for (const key of list.keysOf(position)) {
             patch[key] = null;
+        }
+        for (const key of list.optionalKeysOf?.(position) ?? []) {
+            if (data[key] !== undefined && data[key] !== null) {
+                patch[key] = null;
+            }
         }
     }
     const { references } = list;

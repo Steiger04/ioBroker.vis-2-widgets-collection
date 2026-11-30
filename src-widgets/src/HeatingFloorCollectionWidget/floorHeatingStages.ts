@@ -81,6 +81,10 @@ export const FLOOR_HEATING_DESIGN = {
     barLabelLine: 16,
     /** Between value, track and label. */
     barTextGapUnits: 0.5,
+    /** The Störungsmarke on a track: the triangle's width and height, its inset from the track's top. */
+    barSign: 9,
+    barSignHeight: 9 * 0.9,
+    barSignInset: 6,
     /**
      * A zone button: height, name font, actual font, inner padding, corner radius (the pills' rule),
      * the triangle's width and height.

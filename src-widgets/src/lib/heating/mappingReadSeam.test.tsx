@@ -25,15 +25,21 @@ import {
 } from '../testing/heatingTestDevices';
 import { createTestRoot } from '../testing/testRoots';
 import { heatingBindingFields } from './bindingFields';
-import { ROOM_THERMOSTAT } from './meaningCatalog';
+import { BOOST_HOLIDAY, DEVICE, ROOM_THERMOSTAT } from './meaningCatalog';
+
+import type { MeaningSubset } from './meaningCatalog';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const WTH2 = `${HEATING_TEST_PREFIX}${ANLAGE_WTH2.id}`;
 const MODE = `${WTH2}.1.SET_POINT_MODE`;
 
-const GROUPS: RxWidgetInfoGroup[] = [{ name: 'binding', fields: heatingBindingFields(ROOM_THERMOSTAT) }];
-const READING: WidgetDataReading = { oidPickFields: oidPickFieldsOf(GROUPS), defaults: NO_FIELD_DEFAULTS };
+/** The reading a widget takes from the binding fields of a subset. */
+const readingOf = (subset: MeaningSubset): WidgetDataReading => {
+    const groups: RxWidgetInfoGroup[] = [{ name: 'binding', fields: heatingBindingFields(subset) }];
+    return { oidPickFields: oidPickFieldsOf(groups), defaults: NO_FIELD_DEFAULTS };
+};
+const READING = readingOf(ROOM_THERMOSTAT);
 
 /** A fake socket over the test devices; the writes must stay uncalled. */
 const fakeSocket = (): {
@@ -59,10 +65,11 @@ afterEach(() => {
 const readThrough = async (
     data: Record<string, unknown>,
     socket: ReturnType<typeof fakeSocket>,
+    reading: WidgetDataReading = READING,
 ): Promise<Record<string, unknown>> => {
     const captured: { current?: Record<string, unknown> } = {};
     const Probe: FC = () => {
-        captured.current = usePickedWidgetData(data, READING, socket as unknown as Connection);
+        captured.current = usePickedWidgetData(data, reading, socket as unknown as Connection);
         return null;
     };
     const container = document.createElement('div');
@@ -128,5 +135,55 @@ describe('Lese-Naht — a bound Bedeutung without its Wertezuordnung', () => {
         const read = await readThrough({ betriebsart: MODE, betriebsartZuordnung: own }, fakeSocket());
 
         expect(read.betriebsartZuordnung).toEqual(own);
+    });
+});
+
+describe('Lese-Naht — the Bedeutungen of stage 3 without object and mapping', () => {
+    const MAINTENANCE = `${WTH2}.0`;
+
+    it('reads object and mapping of the maintenance Bedeutungen of a device like their pick, and writes nothing', async () => {
+        const stored = Object.freeze({
+            erreichbarkeit: `${MAINTENANCE}.UNREACH`,
+            konfigurationAusstehend: `${MAINTENANCE}.CONFIG_PENDING`,
+            funkGeraet: `${MAINTENANCE}.RSSI_DEVICE`,
+            dutyCycle: `${MAINTENANCE}.DUTY_CYCLE`,
+            firmware: `${MAINTENANCE}.UPDATE_PENDING`,
+            frostschutz: `${WTH2}.1.FROST_PROTECTION`,
+            fehlercode: `${MAINTENANCE}.RSSI_PEER`,
+        });
+        const socket = fakeSocket();
+
+        const read = await readThrough(stored, socket, readingOf(DEVICE));
+
+        expect(read.konfigurationAusstehendZuordnung).toEqual({ ausstehend: [true], ok: [false] });
+        expect(read.dutyCycleZuordnung).toEqual({ erreicht: [true], ok: [false] });
+        expect(read.firmwareZuordnung).toEqual({ verfuegbar: [true], aktuell: [false] });
+        expect(read.frostschutzZuordnung).toEqual({ aktiv: [true], aus: [false] });
+        // RSSI_PEER is no error code: the Bedeutung's own preset, as its pick stores it.
+        expect(read.fehlercodeZuordnung).toEqual({ keiner: [0] });
+        expect((read.funkGeraetObject as { _id?: string })._id).toBe(`${MAINTENANCE}.RSSI_DEVICE`);
+        expect(read.funkGeraetZuordnung).toBeUndefined();
+        expect(read.funkZentrale).toBeUndefined();
+        expect(socket.setObject).not.toHaveBeenCalled();
+        expect(socket.setState).not.toHaveBeenCalled();
+    });
+
+    it('reads the time format of the Urlaub start and the object of the holiday temperature', async () => {
+        const stored = Object.freeze({
+            urlaubBeginn: `${WTH2}.1.PARTY_TIME_START`,
+            urlaubTemperatur: `${WTH2}.1.PARTY_SET_POINT_TEMPERATURE`,
+        });
+
+        const read = await readThrough(stored, fakeSocket(), readingOf(BOOST_HOLIDAY));
+
+        expect(read.urlaubBeginnZuordnung).toEqual({ zeitformat: 'YYYY_MM_DD HH:mm' });
+        expect((read.urlaubTemperaturObject as { _id?: string })._id).toBe(`${WTH2}.1.PARTY_SET_POINT_TEMPERATURE`);
+        expect(Object.keys(read).sort()).toEqual([
+            'urlaubBeginn',
+            'urlaubBeginnObject',
+            'urlaubBeginnZuordnung',
+            'urlaubTemperatur',
+            'urlaubTemperaturObject',
+        ]);
     });
 });

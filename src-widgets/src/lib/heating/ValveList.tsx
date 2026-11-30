@@ -1,6 +1,6 @@
 /**
  * The value cell of the valve list (`ventilAnzahl`): one native id field per valve with a remove
- * button, then the add button (`lib/heating/valveListFields`); filtered to one Heizzone or to the
+ * button and below it the valve's Ventilzustand, then the add button (`lib/heating/valveListFields`); filtered to one Heizzone or to the
  * valves without a zone (ADR-0121 Nachtrag 2026-11-29, K1).
  *
  * @module lib/heating/ValveList
@@ -10,6 +10,11 @@
  * `onChange` (the shared pick). `Editor` is a new function on every vis-2 render, so it is called,
  * not mounted (see `components/StateEditor/StateDetailField`), in a component keyed by the valve's
  * name.
+ *
+ * Below each valve its Ventilzustand (ADR-0119 Nachtrag 2026-11-29), where the list offers it: its
+ * native id field and, while it is bound, its Wertezuordnung rows (`ValueMappingField`, the cell a Bedeutung's mapping has).
+ * The valve's pick prefills it from the valve's channel (`valveIdField`). The id field locks with
+ * the valve's, the mapping also while the selected widgets hold different valves.
  *
  * Add and remove are edits of the valves' Nummernliste (`VALVE_NUMBERED_LIST`) through the list
  * operation (`lib/heating/useNumberedListOperation`): locked while the selected widgets hold
@@ -40,7 +45,18 @@ import { entryCountOf } from './entryListShape';
 import { EditButton, EditorSlot } from './panelParts';
 import { NO_VALUE } from './readingFormat';
 import { useNumberedListOperation } from './useNumberedListOperation';
-import { circuitAssignmentOf, VALVE_NUMBERED_LIST, valveIdField, valveKeys, valveNumbersOf } from './valveListShape';
+import ValueMappingField from './ValueMappingField';
+import {
+    circuitAssignmentOf,
+    VALVE_NUMBERED_LIST,
+    valveIdField,
+    valveKeys,
+    valveNumbersOf,
+    valveStateIdField,
+    valveStateKeys,
+    valveStateMapped,
+} from './valveListShape';
+import { boundIdOf } from './zoneReading';
 
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
@@ -61,7 +77,77 @@ export type ValveListProps = {
     locked?: boolean;
     /** „ohne Zone“: the last valve is removed, the list goes — the caller takes the focus. */
     onEmptied?: () => void;
+    /** Whether each valve shows its Ventilzustand and its pick prefills it; shown where left out. */
+    valveState?: boolean;
 };
+
+/** Props of {@link ValveState}. */
+type ValveStateProps = {
+    /** The valve number. */
+    m: number;
+    /** vis-2's `Editor`; none: no id field. */
+    Editor: ReturnType<typeof vis2EditorOf>;
+    /** Locks the id field and the mapping, as the valve's own id field locks. */
+    disabled: boolean;
+    /**
+     * Locks the mapping alone; where left out, as `disabled`. The mapping reads the first selected
+     * widget and writes into all, so it locks while the selected widgets hold different valves.
+     */
+    mappingDisabled?: boolean;
+    /** The data vis-2 hands the field. */
+    data: WidgetData;
+    /** Writes a patch into every selected widget. */
+    onDataChange: (patch: WidgetData) => void;
+    /** The vis-2 editor context. */
+    props: RxWidgetInfoCustomComponentProperties;
+};
+
+/**
+ * Valve `m`'s Ventilzustand: its id field and, while bound, its Wertezuordnung. The circuit list
+ * shows it the same way.
+ *
+ * @param stateProps See {@link ValveStateProps}.
+ * @param stateProps.m The valve number.
+ * @param stateProps.Editor vis-2's `Editor`.
+ * @param stateProps.disabled Locks the id field and the mapping.
+ * @param stateProps.mappingDisabled Locks the mapping alone.
+ * @param stateProps.data The data vis-2 hands the field.
+ * @param stateProps.onDataChange Writes a patch into every selected widget.
+ * @param stateProps.props The vis-2 editor context.
+ * @returns The id field and the mapping rows.
+ */
+export function ValveState({
+    m,
+    Editor,
+    disabled,
+    mappingDisabled = disabled,
+    data,
+    onDataChange,
+    props,
+}: ValveStateProps): React.JSX.Element {
+    const first = readSelectedWidgetDatas(data, props)[0];
+    const bound = boundIdOf(first, valveStateKeys(m).field) !== undefined;
+    return (
+        <Box sx={{ pl: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            {Editor && (
+                <EditorSlot
+                    Editor={Editor}
+                    field={valveStateIdField(m)}
+                    disabled={disabled || undefined}
+                />
+            )}
+            {bound && (
+                <ValueMappingField
+                    mapped={valveStateMapped(m)}
+                    disabled={mappingDisabled}
+                    data={data}
+                    onDataChange={onDataChange}
+                    props={props}
+                />
+            )}
+        </Box>
+    );
+}
 
 /**
  * Renders the valve list.
@@ -73,6 +159,7 @@ export type ValveListProps = {
  * @param fieldProps.filter The valves shown; every valve where left out.
  * @param fieldProps.locked Locks every edit.
  * @param fieldProps.onEmptied Takes the focus when the last valve without a zone is removed.
+ * @param fieldProps.valveState Whether each valve shows its Ventilzustand.
  * @returns The valve rows and the add button; „ohne Zone“: the InfoBox and the rows, nothing while
  *   every valve has a zone.
  */
@@ -83,6 +170,7 @@ function ValveList({
     filter,
     locked = false,
     onEmptied,
+    valveState = true,
 }: ValveListProps): React.JSX.Element | null {
     const widgets = readSelectedWidgetDatas(data, props);
     const first = widgets[0];
@@ -164,27 +252,37 @@ function ValveList({
             ref={listRef}
         >
             {shown.map(m => (
-                <Box
-                    key={valveKeys(m).field}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-                >
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                        {Editor && (
-                            <EditorSlot
-                                Editor={Editor}
-                                field={valveIdField(m)}
-                                disabled={locked || undefined}
-                            />
-                        )}
+                <Box key={valveKeys(m).field}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                            {Editor && (
+                                <EditorSlot
+                                    Editor={Editor}
+                                    field={valveIdField(m, { valveState })}
+                                    disabled={locked || undefined}
+                                />
+                            )}
+                        </Box>
+                        <EditButton
+                            operation={operation}
+                            edit={{ kind: 'remove', entry: m }}
+                            label={removeLabel}
+                            rowFocus
+                        >
+                            <DeleteIcon />
+                        </EditButton>
                     </Box>
-                    <EditButton
-                        operation={operation}
-                        edit={{ kind: 'remove', entry: m }}
-                        label={removeLabel}
-                        rowFocus
-                    >
-                        <DeleteIcon />
-                    </EditButton>
+                    {valveState && (
+                        <ValveState
+                            m={m}
+                            Editor={Editor}
+                            disabled={locked}
+                            mappingDisabled={locked || operation.differs}
+                            data={data}
+                            onDataChange={onDataChange}
+                            props={props}
+                        />
+                    )}
                 </Box>
             ))}
             {/* Marks the add for the focus: its text may hold any character, a selector on it would not. */}

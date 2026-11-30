@@ -11,8 +11,8 @@
  *   the detail of the selected zone and the hidden base fields of the room-thermostat subset.
  * - The circuits are the flat valve list `ventil{m}` with `ventil{m}Object`, their zone
  *   `ventil{m}Zone` and their label `ventil{m}Bezeichnung` (empty reads „Kreis m“), counted by
- *   `ventilAnzahl`; the hidden base field `ventil` makes the host subscribe them. The counter is
- *   the circuit list (`lib/heating/CircuitList`): per circuit the valve pick, its label
+ *   `ventilAnzahl`, each with its optional Ventilzustand `ventilZustand{m}`; the hidden base fields
+ *   `ventil` and `ventilZustand` make the host subscribe them. The counter is the circuit list (`lib/heating/CircuitList`): per circuit the valve pick, its label
  *   and its zone, moved and removed with both, appended by a multi-pick without prefill (ADR-0119).
  *   A zone's detail shows no valves of its own: the circuit list assigns them.
  * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every zone
@@ -22,7 +22,7 @@ import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
-import { heatingValveBaseField, valveCounterField } from './valveListFields';
+import { heatingValveBaseFields, valveCounterField } from './valveListFields';
 import CircuitList from './CircuitList';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -38,7 +38,7 @@ export const FLOOR_HEATING_ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT);
 /**
  * The binding fields of the Fußbodenheizung.
  *
- * @returns Bezeichnung, Unterzeile, the zones, the hidden valve base field and the circuit list.
+ * @returns Bezeichnung, Unterzeile, the zones, the hidden valve base fields and the circuit list.
  */
 export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
     const header = headerKeys();
@@ -46,7 +46,7 @@ export function floorHeatingBindingFields(): RxWidgetInfoAttributesField[] {
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
         ...heatingEntryListFields(FLOOR_HEATING_ENTRIES),
-        heatingValveBaseField(),
+        ...heatingValveBaseFields(),
         valveCounterField('heating_heizkreise_feld', (data, onDataChange, props) => (
             <CircuitList
                 data={data}

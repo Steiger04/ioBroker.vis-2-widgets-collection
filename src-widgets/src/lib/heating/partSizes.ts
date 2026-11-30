@@ -78,6 +78,13 @@ export const PILL_DESIGN = {
     rowGapUnits: 1,
 } as const;
 
+/**
+ * The least hit area of a Stepper-Leiste key in px (`lib/heating/StepperBar`; ADR-0124 Nachtrag
+ * 2026-11-29 design review): the key takes the planned ± edge, but never less — at the Maßstäbe where
+ * the edge falls below it, the key (and with it the bar) stays this large and the type's plan counts it.
+ */
+export const STEPPER_KEY_MIN = 44;
+
 /** The pill row's sizes. */
 export type PillSizes = { readonly [Key in keyof typeof PILL_DESIGN]: number };
 

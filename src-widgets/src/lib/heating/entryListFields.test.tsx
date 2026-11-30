@@ -53,17 +53,19 @@ import {
     HEATING_TEST_PREFIX,
     heatingTestDevices,
     NEUTRAL_DEVICE,
+    NEUTRAL_MAINTENANCE_DEVICE,
     STUMP_DEVICE,
 } from '../testing/heatingTestDevices';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { heatingEntryListFields, type EntryListOptions } from './entryListFields';
-import { entryListDeclarationOf } from './entryListShape';
+import { entryListDeclarationOf, type EntryListDeclaration } from './entryListShape';
 import { resetEntrySelection } from './entrySelection';
 import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { resetOpenCandidates } from './prefillCandidates';
 import { roomOverviewBindingFields } from './roomOverviewFields';
+import { SERVICE_MESSAGES_ENTRIES, serviceMessagesBindingFields } from './serviceMessagesFields';
 
 /** What the list editor hands the ID dialog, as far as the test reads it. */
 interface SelectIdStubProps {
@@ -99,10 +101,18 @@ let stored: Record<string, WidgetData>;
 /** Every patch a field wrote. */
 let patches: WidgetData[];
 
-type HostProps = { widgets: Record<string, WidgetData>; options: EntryListOptions | undefined };
+type HostProps = {
+    widgets: Record<string, WidgetData>;
+    options: EntryListOptions | undefined;
+    declaration?: EntryListDeclaration<unknown>;
+};
 
 /** The attribute panel around the list editor, with vis-2's patch handling. */
-function Host({ widgets: initial, options }: HostProps): React.JSX.Element {
+function Host({
+    widgets: initial,
+    options,
+    declaration = entryListDeclarationOf(ROOM_THERMOSTAT),
+}: HostProps): React.JSX.Element {
     const [widgets, setWidgets] = useState(initial);
     useEffect(() => {
         stored = widgets;
@@ -159,7 +169,7 @@ function Host({ widgets: initial, options }: HostProps): React.JSX.Element {
     };
     return (
         <Vis2GroupBody
-            fields={heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT), options) as Vis2PanelField[]}
+            fields={heatingEntryListFields(declaration, options) as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -630,11 +640,11 @@ describe('list editor — the valves in the detail of an entry', () => {
     /** The list editor of the Raumübersicht: the detail lists the valves of the entry's zone. */
     const WITH_VALVES: EntryListOptions = { valves: true };
 
-    /** The valve rows the detail shows, in order. */
+    /** The valve rows the detail shows, in order (each valve's Ventilzustand field left out). */
     const valveRows = (container: HTMLElement): string[] =>
-        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')].map(
-            input => input.dataset.editor ?? '',
-        );
+        [...container.querySelectorAll<HTMLInputElement>('[data-valve-list] [data-editor]')]
+            .map(input => input.dataset.editor ?? '')
+            .filter(name => /^ventil\d+$/.test(name));
 
     it('shows in the detail of entry n only the valves with zone n', () => {
         const container = mount({ w1: { ...THREE, ventilAnzahl: 3, ventil3: 'valve.3', ventil3Zone: 2 } }, WITH_VALVES);
@@ -832,5 +842,156 @@ describe('list editor — the valves in the detail of an entry', () => {
         expect(entryFields[entryFields.indexOf('ventilAnzahl') - 1]).toMatch(/^eintrag:/);
         expect(valveFields(floorHeatingBindingFields())).toHaveLength(1);
         expect(valveFields(heatingEntryListFields(entryListDeclarationOf(ROOM_THERMOSTAT)))).toEqual([]);
+    });
+});
+
+describe('list editor — a declaration without Heizzonen (stage 3: devices as entries)', () => {
+    /** A stand-in list of devices: its own default name, no zone reference of the valves. */
+    const DEVICES = entryListDeclarationOf(
+        { main: 'erreichbarkeit', meanings: ['erreichbarkeit', 'batterieSchwach'] },
+        { defaultName: 'heating_test_device', valveZone: false, readEntry: () => undefined },
+    );
+    const TWO_DEVICES: WidgetData = {
+        eintragAnzahl: 2,
+        erreichbarkeit1: 'dev.A.UNREACH',
+        bezeichnung1: 'Hall',
+        erreichbarkeit2: 'dev.B.UNREACH',
+        ventilAnzahl: 1,
+        ventil1: 'valve.1',
+        ventil1Zone: 2,
+    };
+
+    it('names an unnamed entry by the declaration, edits the list and leaves every valve alone', () => {
+        const props: HostProps = { widgets: { w1: TWO_DEVICES }, options: undefined, declaration: DEVICES };
+        const mounted = renderComponent(Host, props);
+        handle = mounted;
+        const { container } = mounted;
+
+        expect(listed(container)).toEqual(['1Hall', '2t:heating_test_device|2']);
+
+        click(container.querySelector('[data-entry="1"]'));
+        click(button(container, 'heating_eintrag_hoch'));
+        expect(patches).toEqual([]);
+        click(button(container, 'heating_eintrag_runter'));
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1).toEqual({
+            eintragAnzahl: 2,
+            erreichbarkeit1: 'dev.B.UNREACH',
+            erreichbarkeit2: 'dev.A.UNREACH',
+            bezeichnung2: 'Hall',
+            ventilAnzahl: 1,
+            ventil1: 'valve.1',
+            ventil1Zone: 2,
+        });
+        expect(listed(container)).toEqual(['1t:heating_test_device|1', '2Hall']);
+        expect(detailFields(container)).toEqual(expect.arrayContaining(['erreichbarkeit2', 'batterieSchwach2']));
+    });
+});
+
+describe('list editor — the devices of the Servicemeldungen', () => {
+    const N_REACH = at(NEUTRAL_DEVICE.binding.erreichbarkeit);
+    const P_REACH = at(`neutral-pair${NEUTRAL_DEVICE.binding.erreichbarkeit.slice(NEUTRAL_DEVICE.id.length)}`);
+    const M_REACH = at(NEUTRAL_MAINTENANCE_DEVICE.binding.erreichbarkeit);
+
+    /** Mounts the list editor of the Servicemeldungen with the valves of each device. */
+    const mountDevices = (widgets: Record<string, WidgetData>): HTMLElement => {
+        const props: HostProps = { widgets, options: { valves: true }, declaration: SERVICE_MESSAGES_ENTRIES };
+        handle = renderComponent(Host, props);
+        return handle.container;
+    };
+
+    /** One device as a pick would have stored it. */
+    const device = (n: number, name: string): WidgetData => ({
+        [`erreichbarkeit${n}`]: `dev.${name}.UNREACH`,
+        [`bezeichnung${n}`]: name,
+    });
+
+    it('labels its list by devices and names an unnamed one „Gerät n“', () => {
+        const container = mountDevices({
+            w1: { eintragAnzahl: 2, ...device(1, 'Hall'), erreichbarkeit2: 'dev.B.UNREACH' },
+        });
+
+        expect(container.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('t:heating_geraete');
+        expect(listed(container)).toEqual(['1Hall', '2t:heating_geraet|2']);
+        // Selecting a device writes nothing.
+        click(container.querySelector('[data-entry="2"]'));
+        expect(selectedEntry(container)).toBe(2);
+        expect(patches).toEqual([]);
+        expect(serviceMessagesBindingFields().find(field => field.name === 'eintragAnzahl')).toMatchObject({
+            label: 'heating_geraete',
+        });
+    });
+
+    it('turns three picked reachability data points into three prefilled devices in one patch', async () => {
+        const container = mountDevices({ w1: {} });
+        click(button(container, 'heating_eintraege_mehrfach'));
+        act(() => {
+            dialog.props!.onOk([N_REACH, M_REACH, P_REACH], null);
+            dialog.props!.onClose();
+        });
+        await vi.waitFor(() => expect(patches.length).toBeGreaterThan(0));
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1.eintragAnzahl).toBe(3);
+        // Natural id order: neutral-maintenance, neutral-pair, neutral.
+        expect([stored.w1.erreichbarkeit1, stored.w1.erreichbarkeit2, stored.w1.erreichbarkeit3]).toEqual([
+            M_REACH,
+            P_REACH,
+            N_REACH,
+        ]);
+        // Each prefilled from its own device: the battery beside the reachability, the name.
+        expect(stored.w1.batterieSchwach1).toBe(at(NEUTRAL_MAINTENANCE_DEVICE.binding.batterieSchwach));
+        expect(stored.w1.batterieSchwach3).toBe(at(NEUTRAL_DEVICE.binding.batterieSchwach));
+        expect(stored.w1.erreichbarkeit3Zuordnung).toEqual({ erreichbar: [true], unerreichbar: [false] });
+        expect(stored.w1.bezeichnung1).toBe('Neutral maintenance device');
+        expect(listed(container)).toHaveLength(3);
+    });
+
+    it('removes a device in one patch, renumbering the later devices and their valves’ entry', () => {
+        const container = mountDevices({
+            w1: {
+                eintragAnzahl: 3,
+                ...device(1, 'Hall'),
+                ...device(2, 'Bath'),
+                ...device(3, 'Attic'),
+                ventilAnzahl: 2,
+                ventil1: 'valve.1',
+                ventil1Zone: 2,
+                ventil2: 'valve.2',
+                ventil2Zone: 3,
+            },
+        });
+        click(container.querySelector('[data-entry="2"]'));
+
+        click(button(container, 'heating_eintrag_entfernen'));
+
+        expect(patches).toHaveLength(1);
+        expect(stored.w1).toEqual({
+            eintragAnzahl: 2,
+            ...device(1, 'Hall'),
+            ...device(2, 'Attic'),
+            ventilAnzahl: 2,
+            ventil1: 'valve.1',
+            ventil2: 'valve.2',
+            ventil2Zone: 2,
+        });
+    });
+
+    it('clones a device without its valves', () => {
+        const container = mountDevices({
+            w1: { eintragAnzahl: 1, ...device(1, 'Hall'), ventilAnzahl: 1, ventil1: 'valve.1', ventil1Zone: 1 },
+        });
+
+        click(button(container, 'heating_eintrag_klonen'));
+
+        expect(stored.w1).toEqual({
+            eintragAnzahl: 2,
+            ...device(1, 'Hall'),
+            ...device(2, 'Hall'),
+            ventilAnzahl: 1,
+            ventil1: 'valve.1',
+            ventil1Zone: 1,
+        });
     });
 });

@@ -35,8 +35,11 @@ import type {
 } from '@iobroker/types-vis-2';
 
 import { oidPickFieldsOf } from '../pickedWidgetData';
+import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '../testing/heatingTestDevices';
+import { objectViewOver } from '../testing/objectView';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
+import { historyBindingFields } from './historyFields';
 import { heatingValveListFields } from './valveListFields';
 
 const VALVE_1 = 'hm-rpc.1.0031A0C9A4F0D2.2.LEVEL';
@@ -57,13 +60,13 @@ const fakeSocket = {
 /** What the fake Editor got, by field name: the fields vis-2 would render natively. */
 let editorFields: Record<string, RxWidgetInfoAttributesField>;
 
-type HostProps = { widgets: Record<string, WidgetData> };
+type HostProps = { widgets: Record<string, WidgetData>; fields?: RxWidgetInfoAttributesField[] };
 
 /** The stored widgets after the last patch. */
 let stored: Record<string, WidgetData>;
 
 /** The attribute panel around the valve list, with vis-2's patch handling. */
-function Host({ widgets: initial }: HostProps): React.JSX.Element {
+function Host({ widgets: initial, fields = heatingValveListFields() }: HostProps): React.JSX.Element {
     const [widgets, setWidgets] = useState(initial);
     useEffect(() => {
         stored = widgets;
@@ -109,7 +112,7 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
     } as unknown as RxWidgetInfoCustomComponentProperties;
     return (
         <Vis2GroupBody
-            fields={heatingValveListFields() as Vis2PanelField[]}
+            fields={fields as Vis2PanelField[]}
             data={data}
             stored={Object.values(widgets)}
             onDataChange={onDataChange}
@@ -120,14 +123,18 @@ function Host({ widgets: initial }: HostProps): React.JSX.Element {
 
 let handle: RenderComponentHandle<HostProps> | undefined;
 
-const mount = (widgets: Record<string, WidgetData>): HTMLElement => {
-    handle = renderComponent(Host, { widgets });
+const mount = (widgets: Record<string, WidgetData>, fields?: RxWidgetInfoAttributesField[]): HTMLElement => {
+    handle = renderComponent(Host, { widgets, ...(fields ? { fields } : {}) });
     return handle.container;
 };
 
-/** The ids of the valve rows the panel shows, in order. */
-const shownValves = (container: HTMLElement): string[] =>
+/** The names of every native field the panel shows, in order. */
+const shownEditors = (container: HTMLElement): string[] =>
     [...container.querySelectorAll<HTMLInputElement>('[data-editor]')].map(input => input.dataset.editor ?? '');
+
+/** The ids of the valve rows the panel shows, in order (each valve's Ventilzustand field left out). */
+const shownValves = (container: HTMLElement): string[] =>
+    shownEditors(container).filter(name => /^ventil\d+$/.test(name));
 
 const click = (element: Element | null): void => {
     if (!element) {
@@ -177,11 +184,19 @@ describe('valve list — declaration', () => {
         expect(typeof base.hidden === 'function' && (base.hidden as () => boolean)()).toBe(true);
         expect(oidPickFieldsOf([{ name: 'valves', fields: heatingValveListFields() }])).toEqual([
             { name: 'ventil', allowedTypes: ['number'], inventRange: false },
+            { name: 'ventilZustand', allowedTypes: ['boolean', 'number', 'string', 'mixed'], inventRange: false },
         ]);
     });
 
+    it('declares the base field ventilZustand, hidden, so the host subscribes ventilZustand1…99', () => {
+        const base = heatingValveListFields().find(field => field.name === 'ventilZustand') as Vis2PanelField;
+
+        expect((base as { type?: string }).type).toBe('id');
+        expect(typeof base.hidden === 'function' && (base.hidden as () => boolean)()).toBe(true);
+    });
+
     it('declares no zone reference', () => {
-        expect(heatingValveListFields().map(field => field.name)).toEqual(['ventil', 'ventilAnzahl']);
+        expect(heatingValveListFields().map(field => field.name)).toEqual(['ventil', 'ventilZustand', 'ventilAnzahl']);
     });
 });
 
@@ -339,5 +354,182 @@ describe('valve list — editor seam: the pick of a valve', () => {
             ventil2: other,
             ventil2Object: expect.objectContaining({ _id: other, maxValue: 1 }),
         });
+    });
+});
+
+describe('valve list — Ventilzustand (stage-3 spec)', () => {
+    const { objects } = heatingTestDevices();
+    /** A data point of the FALMOT's circuit channel `channel` in the installation extract. */
+    const falmot = (channel: number, name: string): string =>
+        `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}.${channel}.${name}`;
+    /** The object database of the installation extract, as the host's socket answers it. */
+    const anlageSocket = {
+        getObject: (id: string): Promise<unknown> => Promise.resolve(objects[id]),
+        getObjectView: (start: string, end: string, type: ioBroker.ObjectType) =>
+            objectViewOver(objects)(type, start, end),
+    } as unknown as Connection;
+
+    /** Picks `id` into valve `m`'s id field and returns what the pick hands to `changeData`. */
+    const pickValve = async (m: number, before: WidgetData, id: string): Promise<WidgetData | undefined> => {
+        const field = editorFields[`ventil${m}`] as RxWidgetInfoAttributesField & {
+            onChange: RxWidgetInfoFieldChangeHandler;
+        };
+        let emitted: WidgetData | undefined;
+        await field.onChange(
+            field,
+            { ...before, [`ventil${m}`]: id },
+            newData => {
+                emitted = newData;
+            },
+            anlageSocket,
+        );
+        vi.runAllTimers();
+        return emitted;
+    };
+
+    it("prefills the Ventilzustand from the picked valve's channel, with its object and Wertezuordnung", async () => {
+        vi.useFakeTimers();
+        mount({ w1: { ventilAnzahl: 1 } });
+
+        const emitted = await pickValve(1, { ventilAnzahl: 1 }, falmot(1, 'LEVEL'));
+
+        expect(emitted).toMatchObject({
+            ventil1: falmot(1, 'LEVEL'),
+            ventilZustand1: falmot(1, 'VALVE_STATE'),
+            ventilZustand1Object: expect.objectContaining({ _id: falmot(1, 'VALVE_STATE') }),
+            // 0 („not available“) stays unmapped: it is no Meldung.
+            ventilZustand1Zuordnung: { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] },
+        });
+    });
+
+    it('prefills only an empty Ventilzustand: a bound one stays as it is', async () => {
+        vi.useFakeTimers();
+        const before: WidgetData = { ventilAnzahl: 1, ventilZustand1: falmot(2, 'VALVE_STATE') };
+        mount({ w1: before });
+
+        const emitted = await pickValve(1, before, falmot(1, 'LEVEL'));
+
+        expect(emitted?.ventilZustand1).toBe(falmot(2, 'VALVE_STATE'));
+        expect(emitted).not.toHaveProperty('ventilZustand1Zuordnung');
+    });
+
+    it('shows the Ventilzustand field per valve, its Wertezuordnung only while it is bound', async () => {
+        vi.useFakeTimers();
+        mount({ w1: { ventilAnzahl: 2 } });
+        const picked = await pickValve(1, { ventilAnzahl: 2 }, falmot(1, 'LEVEL'));
+        handle?.unmount();
+        vi.useRealTimers();
+
+        const container = mount({ w1: { ...picked, ventilAnzahl: 2 } });
+
+        expect(shownEditors(container)).toEqual(['ventil1', 'ventilZustand1', 'ventil2', 'ventilZustand2']);
+        expect(
+            [...container.querySelectorAll<HTMLElement>('[data-value-mapping]')].map(one => one.dataset.valueMapping),
+        ).toEqual(['ventilZustand1']);
+    });
+
+    it('offers the value-list texts in the Wertezuordnung, 0 („not available“) among them though unmapped', async () => {
+        vi.useFakeTimers();
+        mount({ w1: { ventilAnzahl: 1 } });
+        const picked = await pickValve(1, { ventilAnzahl: 1 }, falmot(1, 'LEVEL'));
+        handle?.unmount();
+        vi.useRealTimers();
+        const container = mount({ w1: picked ?? {} });
+        const row = (neutral: string): HTMLElement => {
+            const found = container.querySelector<HTMLElement>(`[data-neutral-key="${neutral}"]`);
+            if (!found) {
+                throw new Error(`no row ${neutral}`);
+            }
+            return found;
+        };
+
+        expect([...row('justiert').querySelectorAll('.MuiChip-label')].map(chip => chip.textContent)).toEqual([
+            'ADAPTION_DONE',
+        ]);
+        act(() => {
+            const input = row('justiert').querySelector<HTMLInputElement>('input');
+            input?.focus();
+            input?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+        });
+        expect(
+            [...document.body.querySelectorAll<HTMLElement>('[role="listbox"] [role="option"]')].map(
+                option => option.textContent,
+            ),
+        ).toContain('STATE_NOT_AVAILABLE');
+    });
+
+    it("removes a valve, moving the later valves' Ventilzustand up with them", () => {
+        const container = mount({
+            w1: {
+                ...THREE_VALVES,
+                ventilZustand2: falmot(2, 'VALVE_STATE'),
+                ventilZustand2Object: { _id: falmot(2, 'VALVE_STATE') },
+                ventilZustand2Zuordnung: { stoerung: [5] },
+                ventilZustand3: falmot(3, 'VALVE_STATE'),
+            },
+        });
+
+        click(removeButtons(container)[0]);
+
+        expect(stored.w1).toEqual({
+            ventilAnzahl: 2,
+            ventil1: VALVE_2,
+            ventil1Object: { _id: VALVE_2 },
+            ventilZustand1: falmot(2, 'VALVE_STATE'),
+            ventilZustand1Object: { _id: falmot(2, 'VALVE_STATE') },
+            ventilZustand1Zuordnung: { stoerung: [5] },
+            ventil2: VALVE_3,
+            ventil2Object: { _id: VALVE_3 },
+            ventilZustand2: falmot(3, 'VALVE_STATE'),
+        });
+    });
+});
+
+describe("valve list — without Ventilzustand (the Verlauf draws only the valves' level)", () => {
+    const { objects } = heatingTestDevices();
+    const falmot = (channel: number, name: string): string =>
+        `${HEATING_TEST_PREFIX}${ANLAGE_FALMOT.id}.${channel}.${name}`;
+    const anlageSocket = {
+        getObject: (id: string): Promise<unknown> => Promise.resolve(objects[id]),
+        getObjectView: (start: string, end: string, type: ioBroker.ObjectType) =>
+            objectViewOver(objects)(type, start, end),
+    } as unknown as Connection;
+    const withoutState = (): RxWidgetInfoAttributesField[] => heatingValveListFields({ valveState: false });
+
+    it("declares the Verlauf's valve list without the base field ventilZustand", () => {
+        const names = historyBindingFields().map(field => field.name);
+
+        expect(names).toEqual(expect.arrayContaining(['ventil', 'ventilAnzahl']));
+        expect(names).not.toContain('ventilZustand');
+        expect(withoutState().map(field => field.name)).toEqual(['ventil', 'ventilAnzahl']);
+    });
+
+    it('shows one id field per valve and no Ventilzustand field', () => {
+        const container = mount({ w1: THREE_VALVES }, withoutState());
+
+        expect(shownEditors(container)).toEqual(['ventil1', 'ventil2', 'ventil3']);
+        expect(container.querySelector('[data-value-mapping]')).toBeNull();
+    });
+
+    it("stores no Ventilzustand on a valve's pick, though its channel has one", async () => {
+        vi.useFakeTimers();
+        mount({ w1: { ventilAnzahl: 1 } }, withoutState());
+        const field = editorFields.ventil1 as RxWidgetInfoAttributesField & {
+            onChange: RxWidgetInfoFieldChangeHandler;
+        };
+        let emitted: WidgetData | undefined;
+
+        await field.onChange(
+            field,
+            { ventilAnzahl: 1, ventil1: falmot(1, 'LEVEL') },
+            newData => {
+                emitted = newData;
+            },
+            anlageSocket,
+        );
+        vi.runAllTimers();
+
+        expect(emitted).toMatchObject({ ventil1: falmot(1, 'LEVEL') });
+        expect(Object.keys(emitted ?? {}).filter(key => key.startsWith('ventilZustand'))).toEqual([]);
     });
 });

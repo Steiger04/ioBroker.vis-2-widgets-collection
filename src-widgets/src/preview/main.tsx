@@ -16,6 +16,8 @@ import { Theme } from '@iobroker/gui-components';
 
 import CollectionProvider from '../components/CollectionProvider';
 import en from '../i18n/en.json';
+import { fieldDefaultsOf } from '../lib/fieldDefaults';
+import { oidPickFieldsOf, type WidgetDataReading } from '../lib/pickedWidgetData';
 import { I18N_PREFIX } from '../lib/translate';
 import { buildPreviewContext } from './mockContext';
 import { scenes, sceneSlugs } from './scenes';
@@ -44,6 +46,54 @@ const englishText = (key: string, ...args: unknown[]): string => {
 };
 (window.visRxWidget as unknown as { t: typeof englishText }).t = englishText;
 
+/**
+ * Runs the page on the scene's clock (`PreviewScene.now`): `Date.now()` and `new Date()` start at
+ * that instant and flow on in real time, so a body that reads the time of day draws the same image
+ * whenever the generator runs. One scene renders per page load, so the clock is set once, before
+ * the first render.
+ */
+function installSceneClock(now: number): void {
+    const RealDate = Date;
+    const offset = now - RealDate.now();
+    const sceneNow = (): number => RealDate.now() + offset;
+    class SceneDate extends RealDate {
+        constructor(...args: unknown[]) {
+            if (args.length === 0) {
+                super(sceneNow());
+            } else {
+                super(...(args as [string | number | Date]));
+            }
+        }
+
+        static now(): number {
+            return sceneNow();
+        }
+    }
+    window.Date = SceneDate as DateConstructor;
+}
+
+const clockScene = scenes[new URLSearchParams(location.search).get('scene') ?? ''];
+if (clockScene?.now !== undefined) {
+    installSceneClock(clockScene.now);
+}
+
+/**
+ * What the provider reads from the scene's widget class, built as `Generic` builds it: the id fields
+ * with the shared pick, the palette's defaults and the fields a list type builds from its data.
+ */
+function readingOf(scene: PreviewScene): WidgetDataReading | undefined {
+    if (!scene.widgetClass) {
+        return undefined;
+    }
+    const visAttrs = scene.widgetClass.getWidgetInfo().visAttrs ?? [];
+    const { dataPickFieldsOf } = scene.widgetClass;
+    return {
+        oidPickFields: oidPickFieldsOf(visAttrs),
+        defaults: fieldDefaultsOf(visAttrs),
+        ...(dataPickFieldsOf ? { dataPickFieldsOf } : {}),
+    };
+}
+
 function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dark' }): JSX.Element {
     // CLI `?mode=` overrides the fixture's declared mode (default light), so one
     // scene renders in either theme without duplicating the fixture.
@@ -59,6 +109,7 @@ function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dar
         <CollectionProvider
             context={context}
             hostAllowsCard={effectiveScene.context.hostAllowsCard}
+            reading={readingOf(scene)}
         >
             {/* #scene is the screenshot canvas. Inner padding gives the card
                 margin so its elevation shadow isn't clipped at the edge —

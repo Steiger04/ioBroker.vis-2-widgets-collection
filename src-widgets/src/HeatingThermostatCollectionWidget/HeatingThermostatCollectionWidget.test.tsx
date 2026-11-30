@@ -22,7 +22,13 @@ import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentB
 import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
-import { heatingTestDevices, NEUTRAL_DEVICE, ANLAGE_WTH2, valuesOf } from '../lib/testing/heatingTestDevices';
+import {
+    heatingTestDevices,
+    NEUTRAL_DEVICE,
+    ANLAGE_FALMOT,
+    ANLAGE_WTH2,
+    valuesOf,
+} from '../lib/testing/heatingTestDevices';
 import { createTestRoot } from '../lib/testing/testRoots';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
@@ -2285,5 +2291,42 @@ describe('HeatingThermostatCollectionWidget: the Inhaltsabstand (ADR-0122 Nachtr
 
         expect(Object.keys(languages).length).toBeGreaterThan(1);
         expect(missing).toEqual([]);
+    });
+});
+
+describe('HeatingThermostatCollectionWidget: Ventilzustand (stage-3 spec)', () => {
+    /** A circuit channel of the FALMOT of the installation extract. */
+    const falmot = (name: string): string => `${PREFIX}${ANLAGE_FALMOT.id}.1.${name}`;
+    /** The hint line: text and tone. */
+    const hintOf = (container: HTMLElement): [string, string | null] | null => {
+        const hint = container.querySelector('[data-heating-slot="hint"] [data-heating-hint]');
+        return hint ? [hint.textContent ?? '', hint.getAttribute('data-tone')] : null;
+    };
+    /** The status data with the FALMOT's circuit 1 as valve and, on request, its VALVE_STATE beside it. */
+    const valveData = (state: boolean): Record<string, unknown> =>
+        statusData({ ventil1: falmot('LEVEL'), ...(state ? { ventilZustand1: falmot('VALVE_STATE') } : {}) });
+    const valveValues = (valveState: number): Record<string, unknown> =>
+        reportingIds({ [falmot('LEVEL')]: 30, [falmot('VALVE_STATE')]: valveState }, reporting({ betriebsart: 1 }));
+
+    it('reports a valve in adaption (VALVE_STATE 3) as a Störung; the Lese-Naht reads the bare id as picked', async () => {
+        const container = await mount(valveData(true), valveValues(3));
+
+        expect(hintOf(container)).toEqual(['heating_meldung_ventil_adaption', 'störung']);
+        // The chip states the heating from the reported opening, as before.
+        expect(chipOf(container)).toEqual(['heating_status_heizt', 'heizt']);
+    });
+
+    it.each([
+        ['not available (0)', 0],
+        ['adjusted (4)', 4],
+    ])('is no Meldung while %s', async (_case, valveState) => {
+        expect(hintOf(await mount(valveData(true), valveValues(valveState)))).toEqual([
+            'heating_hinweis_manuell',
+            null,
+        ]);
+    });
+
+    it('stays as before without the state key, whatever the channel reports', async () => {
+        expect(hintOf(await mount(valveData(false), valveValues(5)))).toEqual(['heating_hinweis_manuell', null]);
     });
 });

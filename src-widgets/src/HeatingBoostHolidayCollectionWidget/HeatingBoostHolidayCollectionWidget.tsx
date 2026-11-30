@@ -1,0 +1,83 @@
+/**
+ * Boost und Urlaub — a Heizzone's Boost and Urlaub, started and planned (ADR-0118 Nachtrag 2026-11-29).
+ *
+ * @module HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollectionWidget
+ */
+
+import type { WidgetRegistry } from '../types';
+import Generic from '../Generic';
+import { createAiGuideField } from '../lib/fieldFactories';
+import { boostHolidayBindingFields, boostHolidayValueFields } from '../lib/heating/boostHolidayFields';
+import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { HEATING_SET } from '../lib/heating/heatingSet';
+import { valveStatePickFields } from '../lib/heating/valveListShape';
+
+import HeatingBoostHolidayCollection from './HeatingBoostHolidayCollection';
+import { BOOST_HOLIDAY_START_SIZE } from './boostHolidayStages';
+
+import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * Widget entry (vis-2 runtime).
+ *
+ * @remarks
+ * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry), bound per Heizzone with
+ * `soll` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at its Voll design size plus
+ * the standard Inhaltsabstand in px; in a grid section it takes the section's whole width, as the
+ * Raumübersicht: its two surfaces side by side need more than one section column.
+ */
+class HeatingBoostHolidayCollectionWidget extends Generic<WidgetRegistry['tplHeatingBoostHolidayCollectionWidget']> {
+    /**
+     * The Lese-Naht of the valves' Ventilzustand (ADR-0119 Nachtrag 2026-11-29), as in the
+     * Raumthermostat: `ventilZustand{m}` for m = 1 … `ventilAnzahl`, so a bare id — as the assistant
+     * writes it — reads like a pick and its fault reaches the Hinweiszeile.
+     */
+    static dataPickFieldsOf = valveStatePickFields;
+
+    static getWidgetInfo(): RxWidgetInfo {
+        return {
+            id: 'tplHeatingBoostHolidayCollectionWidget',
+            ...HEATING_SET,
+            visName: 'HeatingBoostHolidayCollectionWidget',
+            visWidgetLabel: 'heating_boost_holiday_collection_widget',
+            // Palette tooltip and the vis-2 assistant's set listing; the host prefixes it like the label.
+            visHelp: 'heating_boost_holiday_collection_widget_help',
+            visOrder: 4,
+            visAttrs: [
+                {
+                    name: 'common',
+                    // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
+                    fields: [
+                        createAiGuideField('heating_boost_holiday_collection_widget_ai_guide'),
+                        ...heatingCommonFields(),
+                    ],
+                },
+                {
+                    name: 'binding',
+                    label: 'heating_group_binding',
+                    fields: boostHolidayBindingFields(),
+                },
+                {
+                    name: 'boost_holiday',
+                    label: 'heating_boost_holiday_collection_widget',
+                    fields: boostHolidayValueFields(),
+                },
+            ],
+            visDefaultStyle: {
+                width: `${BOOST_HOLIDAY_START_SIZE.width}px`,
+                height: `${BOOST_HOLIDAY_START_SIZE.height}px`,
+                position: 'relative',
+            },
+            visDefaultGrid: { columns: 'full' },
+            visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-heating-boost-holiday.png',
+        };
+    }
+
+    renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
+        super.renderWidgetBody(props);
+
+        return this.renderWithProvider(<HeatingBoostHolidayCollection />, props);
+    }
+}
+
+export default HeatingBoostHolidayCollectionWidget;

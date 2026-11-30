@@ -46,6 +46,10 @@ const BODIES: Record<string, string> = {
     HeatingThermostatCollectionWidget: 'HeatingThermostatCollection',
     HeatingRoomOverviewCollectionWidget: 'HeatingRoomOverviewCollection',
     HeatingFloorCollectionWidget: 'HeatingFloorCollection',
+    HeatingBoostHolidayCollectionWidget: 'HeatingBoostHolidayCollection',
+    HeatingHistoryCollectionWidget: 'HeatingHistoryCollection',
+    HeatingDeviceStatusCollectionWidget: 'HeatingDeviceStatusCollection',
+    HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
 };
 const ROSTER = [...widgets, 'TemplateCollectionWidget'];
 for (const name of ROSTER) {

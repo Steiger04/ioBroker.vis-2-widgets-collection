@@ -6,14 +6,20 @@
  * dispatches. The state→option→axis side of Legenden-Folge is covered at the pure seams
  * (`optionBuilder.test.ts`, `presentation.test.ts`, `useChartPipeline.test.ts`).
  *
- * @module EchartsCollectionWidget/EChart.legendSelect.test
+ * @module lib/history/EChart.legendSelect.test
  */
 import { describe, expect, it, vi } from 'vitest';
-import { getInstanceByDom } from 'echarts/core';
+import { getInstanceByDom, use } from 'echarts/core';
 import type { ECharts } from 'echarts/core';
+import { LineChart } from 'echarts/charts';
 
-import { renderComponent } from '../lib/testing/testHarness';
+import { renderComponent } from '../testing/testHarness';
 import EChart, { type EChartProps } from './EChart';
+
+// The hull registers only its basis (renderers, presentation components and the non-series
+// replaceMerge main types); the chart types come from the caller — here the line series below.
+// eslint-disable-next-line react-hooks/rules-of-hooks
+use([LineChart]);
 
 const OPTION: EChartProps['option'] = {
     legend: { data: ['A', 'B'] },

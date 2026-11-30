@@ -94,6 +94,18 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'vorfuellen:',
         reason: 'heating prefill notice: names the candidates of an ambiguous Bedeutung from the editor session, stores nothing (ADR-0119)',
     },
+    {
+        name: 'urlaub:anzeige',
+        reason: 'Boost und Urlaub notice: says the Urlaub only shows without a writable end or trigger, stores nothing (ADR-0120)',
+    },
+    {
+        name: 'servicemeldungenZentrale:hinweis',
+        reason: 'Homematic-Zusatz notice: says Quittieren writes to the central unit, stores nothing (ADR-0118)',
+    },
+    {
+        name: 'servicemeldungenZentrale:ohneGeraet',
+        reason: 'Gerätestatus Zusatz notice: says the Zusatz needs the bound reachability, stores nothing (ADR-0118)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

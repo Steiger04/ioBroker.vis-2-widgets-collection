@@ -1,0 +1,75 @@
+/**
+ * Verlauf — a Heizzone's Ist, Soll and valve from the Aufzeichnung (ADR-0118 Nachtrag 2026-11-29).
+ *
+ * @module HeatingHistoryCollectionWidget/HeatingHistoryCollectionWidget
+ */
+
+import type { WidgetRegistry } from '../types';
+import Generic from '../Generic';
+import { createAiGuideField } from '../lib/fieldFactories';
+import { historyBindingFields, historyValueFields } from '../lib/heating/historyFields';
+import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { HEATING_SET } from '../lib/heating/heatingSet';
+
+import HeatingHistoryCollection from './HeatingHistoryCollection';
+import { HISTORY_START_SIZE } from './historyStages';
+
+import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * Widget entry (vis-2 runtime).
+ *
+ * @remarks
+ * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry), bound per Heizzone with
+ * `ist` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at its Voll design size plus
+ * the standard Inhaltsabstand in px; in a grid section it takes the section's whole width, as the
+ * Raumübersicht: its chart needs more than one section column.
+ */
+class HeatingHistoryCollectionWidget extends Generic<WidgetRegistry['tplHeatingHistoryCollectionWidget']> {
+    static getWidgetInfo(): RxWidgetInfo {
+        return {
+            id: 'tplHeatingHistoryCollectionWidget',
+            ...HEATING_SET,
+            visName: 'HeatingHistoryCollectionWidget',
+            visWidgetLabel: 'heating_history_collection_widget',
+            // Palette tooltip and the vis-2 assistant's set listing; the host prefixes it like the label.
+            visHelp: 'heating_history_collection_widget_help',
+            visOrder: 5,
+            visAttrs: [
+                {
+                    name: 'common',
+                    // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
+                    fields: [
+                        createAiGuideField('heating_history_collection_widget_ai_guide'),
+                        ...heatingCommonFields(),
+                    ],
+                },
+                {
+                    name: 'binding',
+                    label: 'heating_group_binding',
+                    fields: historyBindingFields(),
+                },
+                {
+                    name: 'history',
+                    label: 'heating_history_collection_widget',
+                    fields: historyValueFields(),
+                },
+            ],
+            visDefaultStyle: {
+                width: `${HISTORY_START_SIZE.width}px`,
+                height: `${HISTORY_START_SIZE.height}px`,
+                position: 'relative',
+            },
+            visDefaultGrid: { columns: 'full' },
+            visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-heating-history.png',
+        };
+    }
+
+    renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
+        super.renderWidgetBody(props);
+
+        return this.renderWithProvider(<HeatingHistoryCollection />, props);
+    }
+}
+
+export default HeatingHistoryCollectionWidget;

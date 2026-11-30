@@ -17,7 +17,9 @@ import {
     ANLAGE_FALMOT,
     ANLAGE_WTH2,
     HEATING_TEST_PREFIX,
+    NEUTRAL_BOOST_HOLIDAY_DEVICE,
     NEUTRAL_DEVICE,
+    NEUTRAL_MAINTENANCE_DEVICE,
     NEUTRAL_PAIR_DEVICE,
     STUMP_DEVICE,
     heatingTestDevices,
@@ -51,12 +53,14 @@ const DEVICES = [
     NEUTRAL_PAIR_DEVICE.id,
     STUMP_DEVICE.id,
     AMBIGUOUS_DEVICE.id,
+    NEUTRAL_MAINTENANCE_DEVICE.id,
+    NEUTRAL_BOOST_HOLIDAY_DEVICE.id,
     ANLAGE_WTH2.id,
     ANLAGE_FALMOT.id,
 ];
 
 describe('heating test devices — invariant 1: device → channel → state', () => {
-    it('holds exactly the six devices', () => {
+    it('holds exactly the eight devices', () => {
         const devices = Object.values(objects)
             .filter(object => object.type === 'device')
             .map(object => object._id);
@@ -206,6 +210,72 @@ describe('heating test devices — the stump device', () => {
         expect(objects[`${HEATING_TEST_PREFIX}${STUMP_DEVICE.binding.ist}`].common).toMatchObject({
             role: 'value.temperature',
         });
+    });
+});
+
+describe('heating test devices — the neutral maintenance and boost-holiday devices', () => {
+    /** Data point names of the HmIP hint table — the neutral devices carry none of them. */
+    const HMIP_NAME = /^[A-Z][A-Z0-9_]+$/;
+
+    it.each([
+        ['maintenance', NEUTRAL_MAINTENANCE_DEVICE],
+        ['boost-holiday', NEUTRAL_BOOST_HOLIDAY_DEVICE],
+    ])('binds every meaning of the %s device to one state of its own, without a HmIP name', (_, device) => {
+        const ids = statesOf(device.id).map(object => object._id);
+
+        for (const [meaning, id] of Object.entries(device.binding)) {
+            expect(ids, meaning).toContain(`${HEATING_TEST_PREFIX}${id}`);
+        }
+        expect(ids).toHaveLength(Object.keys(device.binding).length);
+        for (const id of ids) {
+            expect(id.slice(id.lastIndexOf('.') + 1), id).not.toMatch(HMIP_NAME);
+        }
+    });
+
+    it('gives the maintenance device one active hint, a valve state in fault and a quiet rest', () => {
+        const value = (meaning: keyof typeof NEUTRAL_MAINTENANCE_DEVICE.binding): ioBroker.StateValue =>
+            states[`${HEATING_TEST_PREFIX}${NEUTRAL_MAINTENANCE_DEVICE.binding[meaning]}`].val;
+
+        expect(value('erreichbarkeit')).toBe(true);
+        expect(value('konfigurationAusstehend')).toBe(true);
+        expect(value('batterieSchwach')).toBe(false);
+        expect(value('dutyCycle')).toBe(false);
+        expect(value('fehlercode')).toBe(0);
+        expect(value('ventilZustand1')).toBe(2);
+        const valveState = objects[
+            `${HEATING_TEST_PREFIX}${NEUTRAL_MAINTENANCE_DEVICE.binding.ventilZustand1}`
+        ] as ioBroker.StateObject;
+        expect(valveState.common.states).toEqual({ 0: 'ADJUSTED', 1: 'ADAPTING', 2: 'FAULT' });
+    });
+
+    it('makes the boost-holiday device writable wherever boost or holiday takes a value', () => {
+        const writable = statesOf(NEUTRAL_BOOST_HOLIDAY_DEVICE.id)
+            .filter(object => object.common.write)
+            .map(object => object._id);
+        const binding = NEUTRAL_BOOST_HOLIDAY_DEVICE.binding;
+        const expected = [
+            binding.soll,
+            binding.betriebsart,
+            binding.boost,
+            binding.boostDauer,
+            binding.urlaub,
+            binding.urlaubBeginn,
+            binding.urlaubEnde,
+            binding.urlaubTemperatur,
+        ].map(id => `${HEATING_TEST_PREFIX}${id}`);
+
+        expect(writable.sort()).toEqual(expected.sort());
+    });
+
+    it('holds the holiday start and end as timestamps and the boost times in minutes', () => {
+        const common = (id: string): ioBroker.StateCommon =>
+            (objects[`${HEATING_TEST_PREFIX}${id}`] as ioBroker.StateObject).common;
+        const binding = NEUTRAL_BOOST_HOLIDAY_DEVICE.binding;
+
+        expect(common(binding.urlaubBeginn)).toMatchObject({ role: 'date', type: 'number' });
+        expect(common(binding.urlaubEnde)).toMatchObject({ role: 'date', type: 'number' });
+        expect(common(binding.boostDauer)).toMatchObject({ type: 'number', unit: 'min' });
+        expect(common(binding.boostRestzeit)).toMatchObject({ type: 'number', unit: 'min', write: false });
     });
 });
 
