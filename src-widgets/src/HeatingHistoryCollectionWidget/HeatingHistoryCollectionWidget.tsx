@@ -10,10 +10,11 @@ import { createAiGuideField } from '../lib/fieldFactories';
 import { HISTORY_TYPE, historyBindingFields, historyValueFields } from '../lib/heating/historyFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
+import { startStyleOf } from '../lib/heating/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingHistoryCollection from './HeatingHistoryCollection';
-import { HISTORY_START_SIZE } from './historyStages';
+import { HISTORY_START } from './historyStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -22,8 +23,8 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  *
  * @remarks
  * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry), bound per Heizzone with
- * `ist` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at its Voll design size plus
- * the standard Inhaltsabstand in px; in a grid section it takes the section's whole width, as the
+ * `ist` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at the start size of its
+ * Start-Anordnung (Voll, {@link HISTORY_START}); in a grid section it takes the section's whole width, as the
  * Raumübersicht: its chart needs more than one section column.
  */
 class HeatingHistoryCollectionWidget extends Generic<WidgetRegistry['tplHeatingHistoryCollectionWidget']> {
@@ -32,6 +33,12 @@ class HeatingHistoryCollectionWidget extends Generic<WidgetRegistry['tplHeatingH
      * Bedeutungen read through their declared id fields, its valves carry no Ventilzustand.
      */
     static dataPickFieldsOf = typePickFieldsOf(HISTORY_TYPE);
+
+    /**
+     * The Start-Anordnung ({@link HISTORY_START}): the start size the widget is inserted with and its
+     * Mini-Dialog's size follow from it (ADR-0122 Nachtrag 2026-11-30, K2).
+     */
+    static startArrangement = HISTORY_START;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {
@@ -63,8 +70,7 @@ class HeatingHistoryCollectionWidget extends Generic<WidgetRegistry['tplHeatingH
                 },
             ],
             visDefaultStyle: {
-                width: `${HISTORY_START_SIZE.width}px`,
-                height: `${HISTORY_START_SIZE.height}px`,
+                ...startStyleOf(HISTORY_START),
                 position: 'relative',
             },
             visDefaultGrid: { columns: 'full' },

@@ -21,7 +21,7 @@ import {
 } from '../lib/testing/collectionScene';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
-import { DEVICE_STATUS_FULL_SIZE } from './deviceStatusStages';
+import { DEVICE_STATUS_START } from './deviceStatusStages';
 
 import type { ContentBox } from '../hooks/useContentBox';
 
@@ -39,7 +39,11 @@ vi.hoisted(() => {
     };
 });
 
-installDialogBoxObserver({ box: () => DEVICE_STATUS_FULL_SIZE });
+/**
+ * The dialog's area: the type's dialog size, as wide as the translation keys the stand-in `t` shows in
+ * place of the chip's and the Meldung's texts need.
+ */
+installDialogBoxObserver({ box: () => ({ ...DEVICE_STATUS_START.dialogSize, width: 480 }) });
 installInertResizeObserver();
 
 /** Einfach's box: below Voll's least height of 303 px, above Einfach's least. */

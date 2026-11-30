@@ -12,10 +12,9 @@ import { describe, expect, it } from 'vitest';
 
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
-import { ruleBoxOf } from '../lib/heating/standardFrame';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    BOOST_HOLIDAY_FULL_SIZE,
-    BOOST_HOLIDAY_START_SIZE,
+    BOOST_HOLIDAY_START,
     boostHolidayLeastBox,
     boostHolidayPlan,
     boostHolidaySizes,
@@ -23,12 +22,6 @@ import {
     type BoostHolidaySizes,
     type BoostHolidayStagePlan,
 } from './boostHolidayStages';
-
-/** The Theme-Ecken of the acceptance (96/0) in the vis-2 theme modernDark (radius 10, ADR-0125). */
-const CORNERS_96_0 = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }, baseRadius: 10 };
-
-/** The largest Eckeneinzug ADR-0125 allows: every corner at the studio's 96 px, a vis-2 radius of 0. */
-const CORNERS_96_FROM_0 = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 }, baseRadius: 0 };
 
 /** A box one px narrower or lower. */
 const narrower = (box: { width: number; height: number }): { width: number; height: number } => ({
@@ -55,64 +48,17 @@ const fullTexts = (sizes: BoostHolidaySizes): number[] => [
     sizes.holiday.value,
 ];
 
-describe('boostHolidayPlan: start size and design size', () => {
-    it('starts at 824 × 520: nebeneinander at its least box 738 × 396 inside the standard frame under the largest Eckeneinzug', () => {
-        // The largest Eckeneinzug is 96 × (1 − 1/√2) = 28.12 px per side, which the Inhaltsabstand of
-        // 12 px counts towards: 738 + 2 × 28.12 + 24 = 818.2 and 396 + 2 × 28.12 + 64 = 516.2, rounded up to
-        // whole spacing units of 8 px.
-        expect(BOOST_HOLIDAY_START_SIZE).toEqual({ width: 824, height: 520 });
-        expect(ruleBoxOf(BOOST_HOLIDAY_START_SIZE)).toEqual({ width: 776, height: 432 });
-        const tight = ruleBoxOf(BOOST_HOLIDAY_START_SIZE, CORNERS_96_FROM_0);
-        expect(tight.width).toBeCloseTo(743.76, 2);
-        expect(tight.height).toBeCloseTo(399.76, 2);
-        // A spacing unit smaller drops below the least box on that axis.
-        expect(ruleBoxOf({ width: 816, height: 520 }, CORNERS_96_FROM_0).width).toBeLessThan(738);
-        expect(ruleBoxOf({ width: 824, height: 512 }, CORNERS_96_FROM_0).height).toBeLessThan(396);
-    });
-
-    it('shows Voll nebeneinander at its start size inside the standard frame with every Bedeutung bound', () => {
-        const box = ruleBoxOf(BOOST_HOLIDAY_START_SIZE);
-
-        // The standard content: chip text not known, Hinweiszeile, pills and button, VON, BIS and the reason.
-        expect(boostHolidayStage(box)).toBe('voll');
-        expect(boostHolidayPlan('voll', box).arrangement).toBe('nebeneinander');
-        // A geplant Urlaub: its status line in place of the reason, the draft prefilled.
-        const planned = { shown: { holiday: { status: true, problem: false } } };
-        expect(boostHolidayStage(box, planned)).toBe('voll');
-        expect(boostHolidayPlan('voll', box, planned).arrangement).toBe('nebeneinander');
-    });
-
-    it('shows Voll at its start size with every Bedeutung bound under the Theme-Ecken 96/0 (vis-2 radius 10)', () => {
-        const box = ruleBoxOf(BOOST_HOLIDAY_START_SIZE, CORNERS_96_0);
-
-        expect(boostHolidayStage(box)).toBe('voll');
-        expect(boostHolidayPlan('voll', box).arrangement).toBe('nebeneinander');
-    });
-
-    it('shows Voll at its start size under the largest Eckeneinzug: every corner 96, vis-2 radius 0', () => {
-        const box = ruleBoxOf(BOOST_HOLIDAY_START_SIZE, CORNERS_96_FROM_0);
+describe('boostHolidayPlan: the start size with more than the standard content', () => {
+    // The Start-Anordnung itself (nebeneinander, under the largest Eckeneinzug too) and the Mini-Dialog
+    // are the roster's (`lib/heating/startArrangementRoster.test`).
+    it('shows Voll nebeneinander at its start size with a geplant Urlaub, under the largest Eckeneinzug too', () => {
         const planned = { shown: { holiday: { status: true, problem: false } } };
 
-        expect(boostHolidayStage(box)).toBe('voll');
-        expect(boostHolidayPlan('voll', box).arrangement).toBe('nebeneinander');
-        expect(boostHolidayStage(box, planned)).toBe('voll');
-    });
-
-    it('draws Voll nebeneinander in the Mini-Dialog of the design size', () => {
-        expect(boostHolidayPlan('voll', BOOST_HOLIDAY_FULL_SIZE).arrangement).toBe('nebeneinander');
-    });
-
-    it('holds Voll in the Mini-Dialog: the start size less the standard Inhaltsabstand, measured inside its sides and bottom', () => {
-        // The dialog window has the Voll design size (ADR-0122 Nr. 7); its area keeps the standard
-        // Inhaltsabstand of 12 px at the sides and the bottom (the title line lies above it).
-        const dialogArea = { width: BOOST_HOLIDAY_FULL_SIZE.width - 24, height: BOOST_HOLIDAY_FULL_SIZE.height - 12 };
-
-        expect(BOOST_HOLIDAY_FULL_SIZE).toEqual({
-            width: BOOST_HOLIDAY_START_SIZE.width - 24,
-            height: BOOST_HOLIDAY_START_SIZE.height - 24,
-        });
-        expect(boostHolidayStage(dialogArea)).toBe('voll');
-        expect(boostHolidayPlan('voll', dialogArea).arrangement).toBe('nebeneinander');
+        for (const geometry of [undefined, LARGEST_CORNER_INSET]) {
+            const box = ruleBoxOf(BOOST_HOLIDAY_START.size, geometry);
+            expect(boostHolidayStage(box, planned)).toBe('voll');
+            expect(boostHolidayPlan('voll', box, planned).arrangement).toBe('nebeneinander');
+        }
     });
 
     it('stacks the surfaces from about 480 × 752 inside the standard frame (the canvas: 440 × 750)', () => {
@@ -123,8 +69,8 @@ describe('boostHolidayPlan: start size and design size', () => {
 
 describe('boostHolidayPlan: Voll nebeneinander or gestapelt', () => {
     it('needs 738 × 396 nebeneinander and 426 × 664 gestapelt with the standard content', () => {
-        expect(boostHolidayLeastBox('nebeneinander')).toEqual({ width: 738, height: 396 });
-        expect(boostHolidayLeastBox('gestapelt')).toEqual({ width: 426, height: 664 });
+        expect(boostHolidayLeastBox('nebeneinander')).toEqual({ width: 738, height: expect.closeTo(395.2, 1) });
+        expect(boostHolidayLeastBox('gestapelt')).toEqual({ width: 426, height: expect.closeTo(663.95, 2) });
     });
 
     it('stacks the surfaces in a high, narrow box (the canvas: from 440 × 750)', () => {
@@ -161,7 +107,7 @@ describe('boostHolidayPlan: Voll nebeneinander or gestapelt', () => {
         const readOnly = { shown: { holiday: { draft: false, problem: false } } } as const;
         const least = boostHolidayLeastBox('nebeneinander', readOnly);
 
-        expect(least).toEqual({ width: 413, height: 330 });
+        expect(least).toEqual({ width: expect.closeTo(412.3, 1), height: expect.closeTo(329.2, 1) });
         expect(boostHolidayStage(least, readOnly)).toBe('voll');
         expect(boostHolidayStage(least)).not.toBe('voll');
     });
@@ -196,7 +142,10 @@ describe('boostHolidayPlan: the Maßstab’s bounds', () => {
 
 describe('boostHolidayPlan: Einfach and the tile', () => {
     it('needs 293 × 123 for the Kartenkopf row and the two rows at their least Maßstab', () => {
-        expect(boostHolidayLeastBox('einfach')).toEqual({ width: 293, height: 123 });
+        expect(boostHolidayLeastBox('einfach')).toEqual({
+            width: expect.closeTo(292.03, 2),
+            height: expect.closeTo(122.28, 2),
+        });
     });
 
     it('is Einfach below Voll and Mini a pixel below Einfach', () => {

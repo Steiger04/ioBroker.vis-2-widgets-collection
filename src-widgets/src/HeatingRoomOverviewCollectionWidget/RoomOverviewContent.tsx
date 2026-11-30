@@ -46,7 +46,7 @@ import CompactEntryCard, { compactCardsShown } from './CompactEntryCard';
 import EntryCard, { entryCardsShown } from './EntryCard';
 import { roomOverviewSummary, summaryText } from './roomOverviewSummary';
 import {
-    ROOM_OVERVIEW_FULL_SIZE,
+    ROOM_OVERVIEW_START,
     roomOverviewPlan,
     roomOverviewStage,
     type RoomOverviewShapeInput,
@@ -216,7 +216,7 @@ export default function RoomOverviewContent(): ReactElement {
                     ...(chip ? { message: chip.tone } : {}),
                     ...(chip ? { label: chip.text } : {}),
                 }}
-                fullSize={ROOM_OVERVIEW_FULL_SIZE}
+                dialogSize={ROOM_OVERVIEW_START.dialogSize}
             />
             {dialog}
         </>

@@ -7,8 +7,7 @@
  * The thresholds follow from the content's need at the least Maßstab (ADR-0122 Nachtrag „Maßstab
  * und Anordnungswahl“ Nr. 6), not from the design's outer sizes. The rule reads the box inside the
  * Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27, standard 2 × 12 px), so a widget dropped at the start
- * size 440 × 700 px (≈ 416 × 636 px of Content-Box in the standard frame, 392 × 612 px inside the
- * inset) starts in Voll/Groß. Voll holds while one of its arrangements holds the content it shows at
+ * size of its Start-Anordnung (`THERMOSTAT_START`) starts in Voll/Groß. Voll holds while one of its arrangements holds the content it shows at
  * the least Maßstab (`vollRanks`): with the standard content Mittel from 252 × 297 px, Groß from
  * 360 × 505 px, Breit from 622 × 252 px (the ring's scale labels at 11 px included) — the narrowest grid section (296 px, 272 px inside the
  * standard Inhaltsabstand) stays Voll. The box after the frame
@@ -62,14 +61,8 @@ import {
     type ArrangementChoice,
     type StageRanks,
 } from '../lib/heating/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
-
-/**
- * The start size of a placed Raumthermostat (ADR-0122 Nr. 9 and its Nachtrag 2026-11-27): in the
- * standard frame and inside the standard Inhaltsabstand it starts in Voll/Groß. Its style and its
- * KI-Leitfaden name it (Nachtrag 2026-11-29, pinned by test).
- */
-export const THERMOSTAT_START_SIZE: MeasuredBox = { width: 440, height: 700 };
 
 /**
  * The drawn sizes the set-point's fit counts with (measured in the browser at the design's 48 px):
@@ -535,7 +528,7 @@ const dialLeast = (shape: ThermostatShape): number =>
 
 /**
  * The design width of Groß's column of pills, operating modes and readings in px: the content width
- * of the start size 440 px inside the frame and the standard Inhaltsabstand (440 − 24 − 24), where
+ * of the former start size 440 px inside the frame and the standard Inhaltsabstand (440 − 24 − 24), where
  * „Absenk 17,0 °C“ and „Komfort 21,0 °C“ hold their pill without being cut.
  */
 const VOLL_COLUMN = 392;
@@ -746,15 +739,14 @@ const vollArrangementOf = (name: VollArrangement, shape: ThermostatShape): VollC
 });
 
 /**
- * The least box of an arrangement of Voll: its need at the least Maßstab, to the px above.
+ * The least box of an arrangement of Voll: its need at the least Maßstab, not rounded.
  *
  * @param arrangement - The arrangement.
  * @param input - What the plan reads beyond the box; the standard where left out.
  * @returns The least box.
  */
 export function vollLeastBox(arrangement: VollArrangement, input: ThermostatShapeInput = {}): MeasuredBox {
-    const need = arrangementLeastBox(vollArrangementOf(arrangement, shapeOf(input)));
-    return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
+    return arrangementLeastBox(vollArrangementOf(arrangement, shapeOf(input)));
 }
 
 /**
@@ -1135,3 +1127,20 @@ function thermostatEinfachPlan(box: MeasuredBox, writable: boolean, shape: Therm
         ? { arrangement: 'quer', sizes, modes: arrangement.modes, setpointFont }
         : { arrangement: 'kompakt', sizes, setpointFont };
 }
+
+/** The Start-Anordnung's content at its fullest: the standard content with a Meldung and a running Urlaub. */
+const START_CONTENT: ThermostatShapeInput = { shown: { hint: 'message', holiday: true } };
+
+/**
+ * The Start-Anordnung of the Raumthermostat (ADR-0122 Nr. 9, Nachtrag 2026-11-30 K2): Voll in the
+ * arrangement Groß, with a Meldung and a running Urlaub as well; its start size — its style and its
+ * KI-Leitfaden name it (Nachtrag 2026-11-29, pinned by test) — and its Mini-Dialog's size follow from
+ * it.
+ */
+export const THERMOSTAT_START: StartArrangement = startArrangementOf({
+    least: vollLeastBox('gross', START_CONTENT),
+    stage: box => thermostatStage(box, START_CONTENT),
+    shows: box =>
+        thermostatStage(box, START_CONTENT) === 'voll' &&
+        thermostatArrangement('voll', box, true, START_CONTENT) === 'gross',
+});

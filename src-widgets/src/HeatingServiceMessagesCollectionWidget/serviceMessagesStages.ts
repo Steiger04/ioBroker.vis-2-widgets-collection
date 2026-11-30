@@ -29,28 +29,22 @@
  * named `…Units` are in the theme's spacing units, the others in px; the plan counts the units with
  * the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
 import { KARTENKOPF_DAMPED_TEXTS, kartenkopfSizes, textWidth, type KartenkopfSizes } from '../lib/heating/partSizes';
 import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import {
+    arrangementHolds,
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+} from '../lib/heating/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content (the canvas's 480 × 520); the dialog's size. */
-export const SERVICE_MESSAGES_FULL_SIZE: MeasuredBox = { width: 480, height: 520 };
-
-/**
- * The start size of a placed Servicemeldungen: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Its style and its KI-Leitfaden name it.
- */
-export const SERVICE_MESSAGES_START_SIZE: MeasuredBox = {
-    width: SERVICE_MESSAGES_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: SERVICE_MESSAGES_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/** What the Voll design shows: the second line and the duty-cycle footer, without the Zusatz. */
+/** What the Start-Anordnung shows: the second line and the duty-cycle footer, without the Zusatz. */
 export const SERVICE_MESSAGES_START_SHAPE = {
     secondLine: true,
     footer: true,
@@ -310,3 +304,21 @@ export function serviceMessagesPlan(
     const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(scale) };
 }
+
+/** The Start-Anordnung's content at its fullest: the standard content with „Quittieren“ in the rows (the Zusatz). */
+const START_CONTENT: ServiceMessagesShapeInput = { ...SERVICE_MESSAGES_START_SHAPE, actions: true };
+
+/** Voll with the design's rows of that content in view, as its plan draws it. */
+const startRows = arrangementOf('voll', shapeOf(START_CONTENT), VOLL_DESIGN_ROWS);
+
+/**
+ * The Start-Anordnung of the Servicemeldungen (ADR-0122 Nachtrag 2026-11-30, K2): Voll with the
+ * design's rows in view ({@link VOLL_DESIGN_ROWS}) of its standard content
+ * ({@link SERVICE_MESSAGES_START_SHAPE}), with the Zusatz on as well; its start size and its
+ * Mini-Dialog's size follow from it.
+ */
+export const SERVICE_MESSAGES_START: StartArrangement = startArrangementOf({
+    least: arrangementLeastBox(startRows),
+    stage: box => serviceMessagesStage(box, START_CONTENT),
+    shows: box => serviceMessagesStage(box, START_CONTENT) === 'voll' && arrangementHolds(startRows, box),
+});

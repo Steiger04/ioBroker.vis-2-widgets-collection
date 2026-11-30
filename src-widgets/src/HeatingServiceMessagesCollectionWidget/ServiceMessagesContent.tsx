@@ -67,7 +67,7 @@ import {
     sortedRows,
 } from './serviceMessageRows';
 import {
-    SERVICE_MESSAGES_FULL_SIZE,
+    SERVICE_MESSAGES_START,
     serviceMessagesPlan,
     serviceMessagesStage,
     type ServiceMessagesPartSizes,
@@ -330,7 +330,7 @@ export default function ServiceMessagesContent(): ReactElement {
                     ...(worst ? { message: worst } : {}),
                     ...(summary.chip ? { label: summary.chip.text } : {}),
                 }}
-                fullSize={SERVICE_MESSAGES_FULL_SIZE}
+                dialogSize={SERVICE_MESSAGES_START.dialogSize}
             />
             <EntryDialog
                 description={deviceStatusDialog}

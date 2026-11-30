@@ -33,63 +33,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
-import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    SERVICE_MESSAGES_FULL_SIZE,
     SERVICE_MESSAGES_START_SHAPE,
-    SERVICE_MESSAGES_START_SIZE,
     serviceMessagesLeastBox,
     serviceMessagesPlan,
     serviceMessagesStage,
     type ServiceMessagesShapeInput,
 } from './serviceMessagesStages';
 
-/** The Theme-Ecken of the acceptance (96/0) in the vis-2 theme modernDark (radius 10, ADR-0125). */
-const CORNERS_96_0 = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }, baseRadius: 10 };
-
-/** The largest Eckeneinzug ADR-0125 allows: every corner at the studio's 96 px, a vis-2 radius of 0. */
-const CORNERS_96_FROM_0 = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 }, baseRadius: 0 };
-
 const stageOf = (
     width: number,
     height: number,
     shape: ServiceMessagesShapeInput = SERVICE_MESSAGES_START_SHAPE,
 ): string => serviceMessagesStage({ width, height }, shape);
-
-describe('Startstufe: the Servicemeldungen start in Voll (spec „Servicemeldungen (Typ)“, ADR-0122 Nachtrag 2026-11-29)', () => {
-    it('starts at the Voll design size 480 × 520 plus the standard Inhaltsabstand: 504 × 544 px', () => {
-        expect(SERVICE_MESSAGES_FULL_SIZE).toEqual({ width: 480, height: 520 });
-        expect(SERVICE_MESSAGES_START_SIZE).toEqual({ width: 504, height: 544 });
-    });
-
-    it('reaches Voll from the start size inside the standard frame and Inhaltsabstand, at Maßstab 1.146', () => {
-        const content = ruleBoxOf(SERVICE_MESSAGES_START_SIZE);
-
-        expect(content).toEqual({ width: 456, height: 456 });
-        expect(stageOf(content.width, content.height)).toBe('voll');
-        expect(serviceMessagesPlan('voll', content, SERVICE_MESSAGES_START_SHAPE).sizes.scale).toBe(1.146);
-    });
-
-    it('stays Voll at the start size with the Zusatz on: „Quittieren“ in the rows, the footer', () => {
-        const content = ruleBoxOf(SERVICE_MESSAGES_START_SIZE);
-
-        expect(stageOf(content.width, content.height, { ...SERVICE_MESSAGES_START_SHAPE, actions: true })).toBe('voll');
-    });
-
-    it('stays Voll at the start size under the Theme-Ecken 96/0 and the largest Eckeneinzug, the Zusatz on', () => {
-        for (const geometry of [CORNERS_96_0, CORNERS_96_FROM_0]) {
-            const content = ruleBoxOf(SERVICE_MESSAGES_START_SIZE, geometry);
-            expect(stageOf(content.width, content.height)).toBe('voll');
-            expect(stageOf(content.width, content.height, { ...SERVICE_MESSAGES_START_SHAPE, actions: true })).toBe(
-                'voll',
-            );
-        }
-    });
-
-    it('draws Voll in its Mini-Dialog: the Voll design size holds it', () => {
-        expect(stageOf(SERVICE_MESSAGES_FULL_SIZE.width, SERVICE_MESSAGES_FULL_SIZE.height)).toBe('voll');
-    });
-});
 
 describe('serviceMessagesStage: Voll holds while Kartenkopf, two rows and the footer fit at the least Maßstab', () => {
     it('holds Voll from 270.59 × 229.86 px, below it Einfach', () => {

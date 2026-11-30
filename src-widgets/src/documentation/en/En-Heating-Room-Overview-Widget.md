@@ -12,7 +12,7 @@ Each heating zone is an entry of a list that you set up in the attribute panel. 
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 944 × 544 px (design 920 × 520 px plus the standard content inset), whatever the width of the view. With up to six heating zones the widget so starts in the full arrangement, six heating zones stand in three columns (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
+- **Start size:** 872 × 528 px (the least area of its start arrangement plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. With up to six heating zones the widget so starts in the full arrangement, six heating zones stand in three columns, with the longest chips of every interface language as well (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
 - **Without entries** the widget shows the notice "Add heating zones".
 
 ## Settings Hierarchy
@@ -95,7 +95,7 @@ Each card reads its heating zone like the room thermostat:
 The entry dialog shows the room thermostat's full content for the tapped heating zone, with ring, pills, operating mode, Boost and readings; it operates everything the room thermostat operates and writes only to the data points of this heating zone.
 
 - **Layout:** a title line with the type name "Room thermostat" and a close button; for screen readers the dialog carries the entry's name as its label. The entry's sub-line stands in the content's card head.
-- **Size and rules:** as the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog), 420 × 700 px, with the room overview's content inset and its widget values `komfort` and `absenk`; `ansicht` does not apply in the dialog.
+- **Size and rules:** as the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog), 416 × 664 px, with the room overview's content inset and its widget values `komfort` and `absenk`; `ansicht` does not apply in the dialog.
 - **Closing:** close button, Escape or a tap on the backdrop; the focus returns to the card.
 - **Stack:** If you open the card in the room overview's Mini dialog, the entry dialog lies on top of it. Escape closes only the upper one; then you are back in the overview in the Mini dialog, the focus on the card. There are never more than two levels.
 - **In the editor:** The vis-2 edit overlay catches clicks; in the editor you open the dialog on a locked widget, otherwise in the runtime view.
@@ -114,7 +114,7 @@ The widget chooses its arrangement by the measured content area, i.e. after fram
 
 - **Compact card:** name with status chip, with a message the warning triangle instead of the chip (fault filled, notice tinted); below it actual and set point, no ±. A tap opens the entry dialog.
 - **Tile:** Without a reported valve it shows "– of n". The whole tile is a button and opens the Mini dialog (see [Mini dialog](#mini-dialog)).
-- **Examples** (content area after frame and standard content inset): Six entries show Full with three columns from 761 × 401 px, with two columns (three rows) from 504 px width. Simple holds from 224 × 118 px; three compact columns need 693 px width, two 458 px. The start size gives 896 × 456 px: six entries in three columns, scale about 1.21. **From the seventh entry on** not all cards fit without scrolling at the start size any more; the widget shows Simple until you enlarge it.
+- **Examples** (content area after frame and standard content inset): Six entries show Full with three columns from 761 × 401 px, with two columns (three rows) from 504 px width. Simple holds from 224 × 118 px; three compact columns need 693 px width, two 458 px. The start size gives 824 × 440 px: six entries in three columns, scale about 1.12. **From the seventh entry on** not all cards fit without scrolling at the start size any more; the widget shows Simple until you enlarge it.
 
 ### Scale and Columns
 
@@ -130,7 +130,7 @@ The area after the frame and the content inset counts, without correction. A lar
 
 ## Mini Dialog
 
-In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with the full overview: a title line with the type name "Room overview" and a close button, size 920 × 520 px within the screen. In the dialog the rule by the measured area applies without the `ansicht` cap and never below Simple. A card in the Mini dialog opens its entry dialog on top of it (see [Entry dialog](#entry-dialog)). Closing, theme and corner inset as for the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog).
+In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with the full overview: a title line with the type name "Room overview" and a close button, size 848 × 504 px (the start size less the standard content inset) within the screen. In the dialog the rule by the measured area applies without the `ansicht` cap and never below Simple. A card in the Mini dialog opens its entry dialog on top of it (see [Entry dialog](#entry-dialog)). Closing, theme and corner inset as for the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 
@@ -161,7 +161,7 @@ By its guide the assistant creates each heating zone as a numbered entry (`soll1
 
 The following details are computed or inferred from sources, but not yet measured in a running vis-2:
 
-- **Start size:** That 944 × 544 px shows Full in three columns with six heating zones is computed from the part sizes and pinned by a test, not measured.
+- **Start size:** That 872 × 528 px shows Full in three columns with six heating zones is computed from the part sizes and pinned by a test, not measured.
 - **Grid layout:** The widget gets wider than one section column (320–500 px) only in a section that spans several section columns. In a single-column section it shows Simple with one column. This follows from the vis-2 source code.
 - **Edit time:** An edit in the panel should take at most about 2 s, also with nine heating zones.
 - **Dialog stack:** Focus trap, Escape and focus return of the entry dialog above the Mini dialog are checked in the test environment, not in the browser.

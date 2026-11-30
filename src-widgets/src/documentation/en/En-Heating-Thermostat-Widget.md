@@ -12,7 +12,7 @@ The widget knows no device technology. It reads the stored bindings and value ma
 
 - **vis-2 2.20.5 or newer.** The heating widgets form a set of their own that older vis-2 versions do not load.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`. The other collection widgets and the Theme Studio stay in the group "Widget collection" (`vis-2-widgets-collection`).
-- **Start size:** 440 × 700 px, whatever the width of the view. So the widget starts in the full arrangement. In the grid layout it takes one section column; the height of 700 px makes 11 grid rows.
+- **Start size:** 440 × 688 px (the least area of its start arrangement plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. So the widget starts in the full arrangement Large, with a message and the holiday row as well. In the grid layout it takes one section column; the height of 688 px makes 11 grid rows.
 
 ## Settings Hierarchy
 
@@ -208,7 +208,7 @@ The widget picks its arrangement by the measured content area, i.e. the area aft
 | Simple | Compact     | 232 × 112 px      | Name and chip, ± and set point, below it actual or message                                                                                                              |
 | Mini   | Tile        | below             | Name, warning triangle for a fault or notice, set point; ± from 197 × 64 px; footer line with actual from 74 px height, with a message from 84 px, beside ± 197 × 94 px |
 
-The thresholds apply to the standard content without a message; what the content shows in addition, such as a message or the holiday row, raises them (see [Scale](#scale)). With the standard frame and no border radius in the theme the start size 440 × 700 px gives about 416 × 636 px, inside the standard content inset a content area of 392 × 612 px, and so Full, arrangement Large. Card head and hint line stay put; if the middle gets too tight, it scrolls. The set point grows and shrinks with the ring in the ring and with the scale in Wide and Compact; in the tile it fills its row beside ± and above the footer line (see [Scale](#scale)). Transitions and the click ripple are left out when the system asks for reduced motion.
+The thresholds apply to the standard content without a message; what the content shows in addition, such as a message or the holiday row, raises them (see [Scale](#scale)). With the standard frame and no border radius in the theme the start size 440 × 688 px gives, inside the standard content inset, a content area of 392 × 600 px and so Full, arrangement Large. Card head and hint line stay put; if the middle gets too tight, it scrolls. The set point grows and shrinks with the ring in the ring and with the scale in Wide and Compact; in the tile it fills its row beside ± and above the footer line (see [Scale](#scale)). Transitions and the click ripple are left out when the system asks for reduced motion.
 
 ### Scale
 
@@ -222,7 +222,7 @@ Examples with the standard frame and the standard content inset:
 | ------------- | ----------- | ----- | ------ |
 | 320 × 700 px  | Medium      | 1.36  | 272 px |
 | 380 × 800 px  | Medium      | 1.66  | 332 px |
-| 440 × 700 px  | Large       | 1.00  | 339 px |
+| 440 × 688 px  | Large       | 1.00  | 327 px |
 | 600 × 900 px  | Large       | 1.41  | 446 px |
 | 800 × 520 px  | Broad       | 1.17  | 281 px |
 | 1200 × 600 px | Broad       | 1.79  | 430 px |
@@ -244,7 +244,7 @@ The area after the frame and the content inset counts, without correction. A lar
 In the stage Mini the whole tile is a button: a tap, Enter or Space opens the Mini dialog with the full arrangement.
 
 - **Layout:** a title line with the type name "Room thermostat" and a close button, below it the content. For screen readers the dialog carries the name as its label, without a name the type name.
-- **Size:** 420 × 700 px, the content inset inside it at the sides and below, at most the screen size minus a margin. In the dialog the same rule by the measured area applies, but without the `ansicht` cap and never below Simple; there is no dialog inside the dialog.
+- **Size:** 416 × 664 px (the start size less the standard content inset), the content inset inside it at the sides and below, at most the screen size minus a margin. In the dialog the same rule by the measured area applies, but without the `ansicht` cap and never below Simple; there is no dialog inside the dialog.
 - **Closing:** close button, Escape or a tap on the backdrop. The focus returns to the tile. If the widget grows out of Mini, an open dialog stays open.
 - **Theme:** The dialog has no collection frame but shows the collection's theme. It keeps the four corners from the Theme Studio; title line and content keep the corner inset, the content inset and the title line's own spacing count towards it per side, the larger applies. With large top corners the title line grows taller accordingly; the window keeps its size, what the title line gains comes off the content area.
 - **In the editor:** Mini shows the tile. The vis-2 edit overlay catches clicks; in the editor you open the dialog on a locked widget, otherwise in the runtime view.

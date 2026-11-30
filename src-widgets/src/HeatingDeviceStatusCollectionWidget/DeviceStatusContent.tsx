@@ -7,7 +7,7 @@
  * The counterpart of the Raumthermostat-Inhalt: it takes the entry number and renders nothing of the
  * frame. The Gerätestatus widget shows it inside its frame without a number; the Servicemeldungen show
  * it for one of their entries in the entry dialog (`lib/heating/EntryDialog`) by its dialog description
- * ({@link deviceStatusDialog}: Voll design size and type name, also read by its own Mini-Dialog). The
+ * ({@link deviceStatusDialog}: dialog size and type name, also read by its own Mini-Dialog). The
  * numbered binding of the entry (`erreichbarkeit3`, `bezeichnung3`, valves of zone 3) is read through
  * the Gerätelesung; the widget values (`ansicht`, `inhaltsabstand`) stay unnumbered, the opening
  * widget's.
@@ -57,7 +57,7 @@ import { translate } from '../lib/translate';
 import { ConditionGroup, DeviceValues, MessageBox } from './DeviceStatusParts';
 import { deviceStatusGroups, deviceStatusValues } from './deviceStatusGroups';
 import {
-    DEVICE_STATUS_FULL_SIZE,
+    DEVICE_STATUS_START,
     deviceStatusPlan,
     deviceStatusStage,
     type DeviceStatusShapeInput,
@@ -81,12 +81,12 @@ export interface DeviceStatusContentProps {
 }
 
 /**
- * The dialog description of the Gerätestatus-Inhalt (ADR-0122 Nachtrag 2026-11-28, K6): its Voll
- * design size (the Mini-Dialog's size, Nr. 7), its type name and itself — for its own Mini-Dialog and
- * the Servicemeldungen's entry dialog (`lib/heating/EntryDialog`).
+ * The dialog description of the Gerätestatus-Inhalt (ADR-0122 Nachtrag 2026-11-28, K6): its
+ * Mini-Dialog's size (Nr. 7; from its Start-Anordnung, Nachtrag 2026-11-30 K2), its type name and
+ * itself — for its own Mini-Dialog and the Servicemeldungen's entry dialog (`lib/heating/EntryDialog`).
  */
 export const deviceStatusDialog: DialogDescription = {
-    size: DEVICE_STATUS_FULL_SIZE,
+    size: DEVICE_STATUS_START.dialogSize,
     typeName: DEVICE_STATUS_TYPE_NAME,
     Content: DeviceStatusContent,
 };
@@ -286,7 +286,7 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
             name={name}
             typeName={typeName}
             status={{ tone: 'neutral', ...(worst ? { message: worst.level, label: worst.shortText } : {}) }}
-            fullSize={deviceStatusDialog.size}
+            dialogSize={deviceStatusDialog.size}
         />
     );
 }

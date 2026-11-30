@@ -63,7 +63,7 @@ import {
     type SeriesShape,
 } from './historySeries';
 import {
-    HISTORY_FULL_SIZE,
+    HISTORY_START,
     historyPlan,
     historyStage,
     NOW_VALUE_LINE,
@@ -716,7 +716,7 @@ export default function HistoryContent(): ReactElement {
         name,
         typeName,
         status: { tone: 'neutral' },
-        fullSize: HISTORY_FULL_SIZE,
+        dialogSize: HISTORY_START.dialogSize,
     };
 
     return (
@@ -730,7 +730,7 @@ export default function HistoryContent(): ReactElement {
                 }}
                 title={typeName}
                 label={name ?? typeName}
-                size={HISTORY_FULL_SIZE}
+                size={HISTORY_START.dialogSize}
                 inset={contentInsetPx(theme, data.inhaltsabstand)}
             >
                 <SizeStages {...stages} />

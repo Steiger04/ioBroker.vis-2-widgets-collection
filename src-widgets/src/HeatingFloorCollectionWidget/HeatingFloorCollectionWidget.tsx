@@ -15,10 +15,11 @@ import {
 } from '../lib/heating/floorHeatingFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
+import { startStyleOf } from '../lib/heating/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingFloorCollection from './HeatingFloorCollection';
-import { FLOOR_HEATING_START_SIZE } from './floorHeatingStages';
+import { FLOOR_HEATING_START } from './floorHeatingStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -32,8 +33,8 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * the Lese-Naht ({@link HeatingFloorCollectionWidget.dataPickFieldsOf}), so data without objects
  * and mappings — as the assistant writes it — reads and writes like picked data. Its circuits are
  * the flat valve list with their zone and label; they are shown, never written (the actuator's
- * `LEVEL` is writable, a write would override its control). It starts at its Voll design size plus
- * the standard Inhaltsabstand in px, where twelve circuits and four zones draw in Voll. In a grid
+ * `LEVEL` is writable, a write would override its control). It starts at the start size of its
+ * Start-Anordnung ({@link FLOOR_HEATING_START}), where twelve circuits and four zones draw in Voll. In a grid
  * section it takes the section's whole width (`columns: 'full'`, as the Raumübersicht): Voll needs
  * about 714 px for twelve circuits, more than one section column (320–500 px) gives; in a single
  * one it shows what fits there. Its rows come from the start height.
@@ -44,6 +45,12 @@ class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFlo
      * the subset for n = 1 … `eintragAnzahl` and the circuits' Ventilzustand.
      */
     static dataPickFieldsOf = typePickFieldsOf(FLOOR_HEATING_TYPE);
+
+    /**
+     * The Start-Anordnung ({@link FLOOR_HEATING_START}): the start size the widget is inserted with and its
+     * Mini-Dialog's size follow from it (ADR-0122 Nachtrag 2026-11-30, K2).
+     */
+    static startArrangement = FLOOR_HEATING_START;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {
@@ -72,8 +79,7 @@ class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFlo
                 },
             ],
             visDefaultStyle: {
-                width: `${FLOOR_HEATING_START_SIZE.width}px`,
-                height: `${FLOOR_HEATING_START_SIZE.height}px`,
+                ...startStyleOf(FLOOR_HEATING_START),
                 position: 'relative',
             },
             visDefaultGrid: { columns: 'full' },

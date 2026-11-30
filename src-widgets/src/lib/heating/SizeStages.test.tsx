@@ -112,7 +112,7 @@ const standIn = (props: StandIn = {}): FC => {
                     name={name}
                     typeName="Raumthermostat"
                     status={status}
-                    fullSize={{ width: 420, height: 700 }}
+                    dialogSize={{ width: 420, height: 700 }}
                 />
             </CollectionBase>
         );

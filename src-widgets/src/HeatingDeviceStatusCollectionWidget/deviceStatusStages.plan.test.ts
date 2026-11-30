@@ -30,43 +30,23 @@ import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
 import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
-import { ruleBoxOf } from '../lib/heating/standardFrame';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    DEVICE_STATUS_FULL_SIZE,
+    DEVICE_STATUS_START,
     DEVICE_STATUS_START_SHAPE,
-    DEVICE_STATUS_START_SIZE,
     deviceStatusLeastBox,
     deviceStatusPlan,
     deviceStatusStage,
     type DeviceStatusShapeInput,
 } from './deviceStatusStages';
 
-/** The Theme-Ecken of the acceptance (96/0) in the vis-2 theme modernDark (radius 10, ADR-0125). */
-const CORNERS_96_0 = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }, baseRadius: 10 };
-
-/** The largest Eckeneinzug ADR-0125 allows: every corner at the studio's 96 px, a vis-2 radius of 0. */
-const CORNERS_96_FROM_0 = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 }, baseRadius: 0 };
-
 const stageOf = (width: number, height: number, shape: DeviceStatusShapeInput = DEVICE_STATUS_START_SHAPE): string =>
     deviceStatusStage({ width, height }, shape);
 
-describe('Startstufe: the Gerätestatus starts in Voll (spec „Gerätestatus (Typ)“, ADR-0122 Nachtrag 2026-11-29)', () => {
-    it('starts at the Voll design size 440 × 780 plus the standard Inhaltsabstand: 464 × 804 px', () => {
-        expect(DEVICE_STATUS_FULL_SIZE).toEqual({ width: 440, height: 780 });
-        expect(DEVICE_STATUS_START_SIZE).toEqual({ width: 464, height: 804 });
-    });
-
-    it('reaches Voll from the start size inside the standard frame and Inhaltsabstand, its whole content at Maßstab 1.134', () => {
-        const content = ruleBoxOf(DEVICE_STATUS_START_SIZE);
-
-        expect(content).toEqual({ width: 416, height: 716 });
-        expect(stageOf(content.width, content.height)).toBe('voll');
-        // The height binds: 45.45 px damped and 589 px at the Maßstab ≤ 716 px.
-        expect(deviceStatusPlan('voll', content, DEVICE_STATUS_START_SHAPE).sizes.scale).toBe(1.134);
-    });
-
+describe('Startstufe with more than the standard content (spec „Gerätestatus (Typ)“)', () => {
+    // The Start-Anordnung itself (the whole standard content in view, under the largest Eckeneinzug too)
+    // and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
     it('stays Voll at the start size with every Bedeutung bound and every Meldung active, the Zusatz on', () => {
-        const content = ruleBoxOf(DEVICE_STATUS_START_SIZE);
         // Every cause of the Meldungs-Regel at once, each with „Quittieren“, the central unit unreachable,
         // the chip's text not known.
         const worst = {
@@ -76,18 +56,10 @@ describe('Startstufe: the Gerätestatus starts in Voll (spec „Gerätestatus (T
             centralUnreachable: true,
         };
 
-        expect(stageOf(content.width, content.height, worst)).toBe('voll');
-    });
-
-    it('stays Voll at the start size under the Theme-Ecken 96/0 and the largest Eckeneinzug', () => {
-        for (const geometry of [CORNERS_96_0, CORNERS_96_FROM_0]) {
-            const content = ruleBoxOf(DEVICE_STATUS_START_SIZE, geometry);
-            expect(stageOf(content.width, content.height)).toBe('voll');
+        for (const geometry of [undefined, LARGEST_CORNER_INSET]) {
+            const content = ruleBoxOf(DEVICE_STATUS_START.size, geometry);
+            expect(stageOf(content.width, content.height, worst)).toBe('voll');
         }
-    });
-
-    it('draws Voll in its Mini-Dialog: the Voll design size holds it', () => {
-        expect(stageOf(DEVICE_STATUS_FULL_SIZE.width, DEVICE_STATUS_FULL_SIZE.height)).toBe('voll');
     });
 });
 

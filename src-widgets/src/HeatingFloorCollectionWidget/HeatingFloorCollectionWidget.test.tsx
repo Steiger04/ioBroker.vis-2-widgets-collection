@@ -109,7 +109,7 @@ const level = (m: number): string => `${PREFIX}${ANLAGE_FALMOT.id}.${m}.LEVEL`;
  * A Content-Box in which Voll holds twelve circuits. The host stand-in translates „Kreis 12“ as
  * `heating_kreis(12)` — 17 characters, where „Circuit 12“ has 10 —, and the plan sizes a bar by its
  * longest label, so Voll needs 1427.07 px here; that the start size reaches Voll with the real labels
- * is pinned in `floorHeatingStages.plan.test`. The tests store no Inhaltsabstand unless they say so,
+ * is pinned in `floorHeatingStages.plan.test` and the start-size roster. The tests store no Inhaltsabstand unless they say so,
  * so the box is the content's.
  */
 const START_BOX: ContentBox = { width: 1500, height: 600 };
@@ -1251,10 +1251,9 @@ describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-
         expect(tile.querySelector('[data-heating-status="triangle"]')).not.toBeNull();
     });
 
-    it("starts at 1000 × 524 px and takes its section's whole width in the grid", () => {
+    it("takes its section's whole width in the grid", () => {
         const info = HeatingFloorCollectionWidget.getWidgetInfo();
 
-        expect(info.visDefaultStyle).toMatchObject({ width: '1000px', height: '524px' });
         // Voll needs 714 px for twelve circuits, more than one section column (320–500 px) gives.
         expect(info.visDefaultGrid).toEqual({ columns: 'full' });
     });

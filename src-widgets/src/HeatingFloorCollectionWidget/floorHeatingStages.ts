@@ -28,7 +28,6 @@
  * in the theme's spacing units, the others in px; the plan counts the units with the theme's spacing
  * (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
@@ -42,27 +41,22 @@ import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
- * The Voll design size of the content (976 × 500: twelve circuits, four zones); the dialog's size.
- * Wider than the design canvas's 920 px: inside the standard frame and Inhaltsabstand it leaves
- * 952 px, what twelve bars need at the least Maßstab with the longest label of all interface
- * languages („Circuito 12“, 951.87 px; pinned by test), rounded up to a multiple of 8.
+ * What the Start-Anordnung shows at its fullest: twelve circuits and four zones, each bar as wide as
+ * the longest default label of all interface languages („Circuito 12“, eleven characters), the
+ * Kartenkopf's chips at their longest („12 de 12 circuitos abiertos“, 27, and „4 Meldungen“ in
+ * Ukrainian, 14; pinned by test) — so the start size reaches Voll in every language. The plan counts
+ * only the chips' length.
  */
-export const FLOOR_HEATING_FULL_SIZE: MeasuredBox = { width: 976, height: 500 };
-
-/**
- * The start size of a placed Fußbodenheizung: the Voll design size with the standard Inhaltsabstand
- * on both sides, at the standard spacing of 8 px.
- */
-export const FLOOR_HEATING_START_SIZE: MeasuredBox = {
-    width: FLOOR_HEATING_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: FLOOR_HEATING_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/** What the Voll design shows: twelve circuits and four zones (the start size reaches Voll with it). */
-export const FLOOR_HEATING_START_SHAPE = { circuits: 12, zones: 4 } as const;
+export const FLOOR_HEATING_START_SHAPE = {
+    circuits: 12,
+    zones: 4,
+    labelChars: 11,
+    chips: ['0'.repeat(27), '0'.repeat(14)],
+} as const satisfies FloorHeatingShapeInput;
 
 /** The design measures of the parts; the plan scales every one by the Maßstab. */
 export const FLOOR_HEATING_DESIGN = {
@@ -476,3 +470,14 @@ export function floorHeatingPlan(
     const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(scale, shape.measures) };
 }
+
+/**
+ * The Start-Anordnung of the Fußbodenheizung (ADR-0122 Nachtrag 2026-11-30, K2): Voll with twelve
+ * circuits and four zones ({@link FLOOR_HEATING_START_SHAPE}); its start size and its Mini-Dialog's
+ * size follow from it.
+ */
+export const FLOOR_HEATING_START: StartArrangement = startArrangementOf({
+    least: floorHeatingLeastBox('voll', FLOOR_HEATING_START_SHAPE),
+    stage: box => floorHeatingStage(box, FLOOR_HEATING_START_SHAPE),
+    shows: box => floorHeatingStage(box, FLOOR_HEATING_START_SHAPE) === 'voll',
+});

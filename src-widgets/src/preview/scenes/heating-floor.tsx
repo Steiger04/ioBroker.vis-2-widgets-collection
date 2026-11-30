@@ -3,8 +3,8 @@
  *
  * @module preview/scenes/heating-floor
  * @remarks
- * Demo story: a floor distributor with twelve circuits and four Heizzonen at the start size
- * 944 × 524 px, so the image shows the Voll arrangement of ADR-0122 (Nachtrag 2026-11-28): the
+ * Demo story: a floor distributor with twelve circuits and four Heizzonen at the start size,
+ * so the image shows the Voll arrangement of ADR-0122 (Nachtrag 2026-11-28): the
  * Kartenkopf with symbol, Bezeichnung, „12 heating circuits · 8 assigned“ and the chip „6 of 8
  * circuits open“ (heizt), the circuit bars in circuit order — open ones filled, closed ones empty,
  * the four not assigned dashed with „–“ —, the zone buttons and the detail bar of the selected zone.
@@ -17,6 +17,8 @@
  */
 
 import HeatingFloorCollection from '../../HeatingFloorCollectionWidget/HeatingFloorCollection';
+import { FLOOR_HEATING_START } from '../../HeatingFloorCollectionWidget/floorHeatingStages';
+import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -120,7 +122,7 @@ CIRCUITS.forEach(({ zone, level }, index) => {
 const heatingFloorScene: PreviewScene = {
     slug: 'heating-floor',
     component: HeatingFloorCollection,
-    size: { width: 992, height: 572 },
+    size: previewSizeOf(FLOOR_HEATING_START),
     context: {
         widget: { data, style: {} },
         values,

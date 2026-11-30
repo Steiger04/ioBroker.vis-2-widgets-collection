@@ -66,7 +66,10 @@ export interface MiniDialogProps {
     title: string;
     /** The dialog's accessible name: the Bezeichnung, else the type name. */
     label: string;
-    /** The type's Voll design size of the content area: the dialog's size within the screen. */
+    /**
+     * The type's Mini-Dialog size (its start size less the standard Inhaltsabstand,
+     * `lib/heating/startArrangement`): the content area's size within the screen.
+     */
     size: MeasuredBox;
     /**
      * The content area's inner spacing in px, at the sides and below: the type's Inhaltsabstand
@@ -86,7 +89,7 @@ export interface MiniDialogProps {
  * @param props.onClose - Closes the dialog.
  * @param props.title - The translated type name.
  * @param props.label - The accessible name.
- * @param props.size - The Voll design size of the content area.
+ * @param props.size - The type's Mini-Dialog size of the content area.
  * @param props.inset - The content area's inner spacing in px.
  * @param props.children - The content.
  * @returns The dialog.
@@ -130,7 +133,7 @@ export default function MiniDialog({
         { top: TITLE_SPACING.top, right: TITLE_SPACING.right, bottom: 0, left: inset + TITLE_INDENT },
     ).total;
     // What the title line grows by over its own spacing on top comes off the area: the window keeps
-    // its size (the Voll design size, ADR-0122 no. 7), the measured area is what lies inside the inset.
+    // its size (the type's dialog size, ADR-0122 no. 7), the measured area is what lies inside the inset.
     const titleGrowth = titleSpacing.top - TITLE_SPACING.top;
 
     return (

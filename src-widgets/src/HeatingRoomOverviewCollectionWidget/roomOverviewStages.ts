@@ -29,7 +29,6 @@
  *
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
@@ -49,20 +48,8 @@ import {
     type Arrangement,
     type StageRanks,
 } from '../lib/heating/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
-
-/** The Voll design size of the content (920 × 520: six entries in three columns); the dialog's size. */
-export const ROOM_OVERVIEW_FULL_SIZE: MeasuredBox = { width: 920, height: 520 };
-
-/**
- * The start size of a placed Raumübersicht: the Voll design size with the standard Inhaltsabstand
- * on both sides, at the standard spacing of 8 px. Inside the standard frame it leaves 896 × 456 px,
- * where six entries draw in three columns (pinned by test).
- */
-export const ROOM_OVERVIEW_START_SIZE: MeasuredBox = {
-    width: ROOM_OVERVIEW_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: ROOM_OVERVIEW_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
 
 /**
  * The widths of the cards' texts whose content varies, in em of their font: reserves at the design.
@@ -466,7 +453,7 @@ export function roomOverviewStage(box: MeasuredBox, data: RoomOverviewShapeInput
 }
 
 /**
- * The least box of an arrangement with a column count: its need at the least Maßstab, to the px above.
+ * The least box of an arrangement with a column count: its need at the least Maßstab, not rounded.
  *
  * @param stage - Voll or Einfach.
  * @param columns - The column count.
@@ -478,8 +465,7 @@ export function roomOverviewLeastBox(
     columns: number,
     input: RoomOverviewShapeInput = {},
 ): MeasuredBox {
-    const need = arrangementLeastBox(columnArrangement(stage, columns, shapeOf(input)));
-    return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
+    return arrangementLeastBox(columnArrangement(stage, columns, shapeOf(input)));
 }
 
 /** The plan of a drawn stage: its column count, the sizes it draws with and the card rows' height. */
@@ -537,3 +523,36 @@ export function roomOverviewPlan(
         cardHeight: need.height,
     };
 }
+
+/**
+ * The longest chip texts of all interface languages, in characters (pinned by test): an entry's status
+ * („Non raggiungibile“; a Boost's remaining time at „10:00:00“) and the Kartenkopf's „6 Meldungen“.
+ */
+export const LONGEST_CHIP_CHARS = { status: 17, messages: 14 } as const;
+
+/** A chip text of a number of characters: the plan counts only its length. */
+const chipOf = (chars: number): string => '0'.repeat(chars);
+
+/**
+ * The Start-Anordnung's content at its fullest: six entries, each with the longest status chip, and
+ * the Kartenkopf's chip of their Meldungen.
+ */
+const START_CONTENT: RoomOverviewShapeInput = {
+    shown: {
+        entries: 6,
+        headChips: [chipOf(LONGEST_CHIP_CHARS.messages)],
+        card: { chips: [chipOf(LONGEST_CHIP_CHARS.status)] },
+    },
+};
+
+/**
+ * The Start-Anordnung of the Raumübersicht (ADR-0122 Nachtrag 2026-11-30, K2): Voll with six entries
+ * in three columns, in every interface language; its start size and its Mini-Dialog's size follow
+ * from it.
+ */
+export const ROOM_OVERVIEW_START: StartArrangement = startArrangementOf({
+    least: roomOverviewLeastBox('voll', 3, START_CONTENT),
+    stage: box => roomOverviewStage(box, START_CONTENT),
+    shows: box =>
+        roomOverviewStage(box, START_CONTENT) === 'voll' && roomOverviewPlan('voll', box, START_CONTENT).columns === 3,
+});

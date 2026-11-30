@@ -25,7 +25,7 @@ import { heatingTestDevices, NEUTRAL_DEVICE } from '../lib/testing/heatingTestDe
 import { historyOver, type HistoryOver, type RecordedValue } from '../lib/testing/historyRecords';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import HeatingHistoryCollection from './HeatingHistoryCollection';
-import { HISTORY_FULL_SIZE } from './historyStages';
+import { HISTORY_START } from './historyStages';
 
 import type { EChartsOption } from 'echarts';
 import type { ContentBox } from '../hooks/useContentBox';
@@ -44,7 +44,7 @@ vi.hoisted(() => {
     };
 });
 
-installDialogBoxObserver({ box: () => HISTORY_FULL_SIZE });
+installDialogBoxObserver({ box: () => HISTORY_START.dialogSize });
 installInertResizeObserver();
 
 const PREFIX = 'hz.';

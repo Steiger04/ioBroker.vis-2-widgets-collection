@@ -30,7 +30,7 @@ installInertResizeObserver();
 
 const mountBody = testScopedMount();
 
-/** The start size's Content-Box (420 × 700 px outer, the grid test's frame arithmetic). */
+/** A Content-Box in which the Raumthermostat draws Voll in the arrangement Groß. */
 const START_BOX = { width: 396, height: 636 };
 
 /** A Raumthermostat scene over the fixture's data as the widget reads it, with a box when given. */

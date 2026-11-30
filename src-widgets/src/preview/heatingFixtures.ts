@@ -12,6 +12,8 @@
 
 import { heatingTestDevices, valuesOf } from '../lib/testing/heatingTestDevices';
 
+import type { StartArrangement } from '../lib/heating/startArrangement';
+
 /** Where the test devices live in the scenes. */
 export const PREVIEW_PREFIX = 'demo.0.heating.';
 
@@ -58,3 +60,18 @@ export const previewValues = (reports: Record<string, [unknown, number]> = {}): 
 
 /** The frame's standard (ADR-0117), as a placed widget inherits it; the preview provider gets no frame keys. */
 export const PREVIEW_FRAME = { basePadding: 1, baseElevation: 4 } as const;
+
+/** The scene's default inner padding in px (`PreviewScene.padding`), on every side. */
+const SCENE_PADDING = 24;
+
+/**
+ * The screenshot size of a heating scene: the type's start size inside the scene's default padding,
+ * so the image shows the widget as it is inserted, in its Start-Anordnung.
+ *
+ * @param start - The type's Start-Anordnung.
+ * @returns The scene size in CSS px.
+ */
+export const previewSizeOf = (start: StartArrangement): { width: number; height: number } => ({
+    width: start.size.width + 2 * SCENE_PADDING,
+    height: start.size.height + 2 * SCENE_PADDING,
+});

@@ -12,7 +12,7 @@ Jedes Gerät ist ein Eintrag einer Liste, die du im Attributpanel anlegst, mit d
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 504 × 544 px (Entwurf 480 × 520 px plus Standard-Inhaltsabstand), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
+- **Startgröße:** 360 × 480 px (kleinste Fläche der Start-Anordnung plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
 - **Ohne Einträge** und mit ausgeschaltetem Zusatz zeigt das Widget den Hinweis „Geräte hinzufügen oder Servicemeldungen der Zentrale einschalten“.
 
 ## Einstellungshierarchie
@@ -87,7 +87,7 @@ Gezählt wird aus den gemeldeten Werten, gespeichert wird nichts.
 
 ## Eintrags-Dialog
 
-Ein Tipp auf die Zeile eines Geräts der Liste, oder Enter bzw. Leertaste auf der fokussierten Zeile, öffnet den Gerätestatus dieses Eintrags im Eintrags-Dialog: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 440 × 780 px, mit dem Inhaltsabstand der Servicemeldungen. Er zeigt den vollen Inhalt des [Gerätestatus](De-Heating-Device-Status-Widget.md#anzeige) für dieses Gerät, mit dem Zusatz auch dessen Servicemeldungen samt „Quittieren“. Schließen, Stapel über dem Mini-Dialog und das Verhalten im Editor wie beim [Eintrags-Dialog der Raumübersicht](De-Heating-Room-Overview-Widget.md#eintrags-dialog). „Quittieren“ und „Quittiert“ öffnen ihn nie.
+Ein Tipp auf die Zeile eines Geräts der Liste, oder Enter bzw. Leertaste auf der fokussierten Zeile, öffnet den Gerätestatus dieses Eintrags im Eintrags-Dialog: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 360 × 800 px wie der Mini-Dialog des Gerätestatus, mit dem Inhaltsabstand der Servicemeldungen. Er zeigt den vollen Inhalt des [Gerätestatus](De-Heating-Device-Status-Widget.md#anzeige) für dieses Gerät, mit dem Zusatz auch dessen Servicemeldungen samt „Quittieren“. Schließen, Stapel über dem Mini-Dialog und das Verhalten im Editor wie beim [Eintrags-Dialog der Raumübersicht](De-Heating-Room-Overview-Widget.md#eintrags-dialog). „Quittieren“ und „Quittiert“ öffnen ihn nie.
 
 ## Größenstufen
 
@@ -104,7 +104,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 - **Platz statt Zählung:** Die Stufe rechnet mit einer festen Reserve an Zeilen, nie mit den aktuellen Meldungen. Voll gilt, solange zwei Zeilen passen, und wählt den Maßstab für vier; mehr Zeilen scrollen, weniger lassen Platz. Eine kommende oder gehende Meldung ändert also weder Stufe noch Maßstab.
 - **Mit dem Zusatz** reserviert jede Zeile Platz für „Quittieren“, und die Fußzeile erscheint; Voll braucht dann etwas mehr Breite.
 - **Kachel:** Die ganze Kachel ist ein Knopf und öffnet den Mini-Dialog.
-- **Startgröße:** 504 × 544 px ergeben im Standard-Rahmen eine Inhaltsfläche von 456 × 456 px, also Voll.
+- **Startgröße:** 360 × 480 px ergeben im Standard-Rahmen eine Inhaltsfläche von 312 × 392 px, also Voll, auch mit „Quittieren“ des Zusatzes.
 
 ### Ansicht
 
@@ -116,7 +116,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich, wi
 
 ## Mini-Dialog
 
-In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit der vollen Liste: Titelzeile mit dem Typnamen „Servicemeldungen“ und Schließen-Knopf, Größe 480 × 520 px innerhalb des Bildschirms, ohne `ansicht`-Begrenzung und nie unter Einfach. Eine Zeile im Mini-Dialog öffnet ihren Eintrags-Dialog darüber. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit der vollen Liste: Titelzeile mit dem Typnamen „Servicemeldungen“ und Schließen-Knopf, Größe 336 × 456 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms, ohne `ansicht`-Begrenzung und nie unter Einfach. Eine Zeile im Mini-Dialog öffnet ihren Eintrags-Dialog darüber. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 
@@ -145,7 +145,7 @@ Laut seinem Leitfaden legt der Assistent jedes Gerät als nummerierten Eintrag a
 
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht im laufenden vis-2 oder an einer Zentrale beobachtet:
 
-- **Startgröße:** Dass 504 × 544 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 360 × 480 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 - **Quittieren:** Dass der Wert 2 mit `ack: false` die Servicemeldung in der Zentrale quittiert, ist nicht an einer Zentrale geprüft.
 - **Mehrfach-Pick:** Die natürliche ID-Reihenfolge trifft nicht unbedingt deine Hausordnung; Hoch und Runter korrigieren sie.
 

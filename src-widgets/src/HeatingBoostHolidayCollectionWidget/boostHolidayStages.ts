@@ -44,16 +44,9 @@ import {
 } from '../lib/heating/partSizes';
 import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { startSizeAround } from '../lib/heating/standardFrame';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import { largestBox, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
-
-/**
- * The Voll design size of the content; the dialog's size: the start size less the standard
- * Inhaltsabstand, as for the other types — the canvas's 800 × 400 left the dialog's area below
- * Voll, since the least Maßstab of the type is the design (pinned by test).
- */
-export const BOOST_HOLIDAY_FULL_SIZE: MeasuredBox = { width: 800, height: 496 };
 
 /**
  * The Boost surface's design measures (the design canvas, artboard Modi: Boost card 300 px wide, ring
@@ -522,7 +515,7 @@ export function boostHolidayStage(box: MeasuredBox, data: BoostHolidayShapeInput
 }
 
 /**
- * The least box of an arrangement: its need at the least Maßstab, to the px above.
+ * The least box of an arrangement: its need at the least Maßstab, not rounded.
  *
  * @param arrangement - The arrangement.
  * @param input - What the plan reads beyond the box; the standard where left out.
@@ -532,8 +525,7 @@ export function boostHolidayLeastBox(
     arrangement: BoostHolidayArrangement,
     input: BoostHolidayShapeInput = {},
 ): MeasuredBox {
-    const need = arrangementLeastBox(arrangementOf(arrangement, shapeOf(input)));
-    return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
+    return arrangementLeastBox(arrangementOf(arrangement, shapeOf(input)));
 }
 
 /** The plan of a drawn stage: its arrangement and the sizes it draws with. */
@@ -585,12 +577,29 @@ export function boostHolidayPlan(
 }
 
 /**
- * The start size of a placed Boost und Urlaub, from the plan: the least box of Voll nebeneinander
- * with the standard content inside the standard frame and the standard Inhaltsabstand, under the
- * largest Eckeneinzug as well (`startSizeAround`), 824 × 520 px — without Theme-Ecken 792 × 488 px
- * would hold it, but unlike the other types its least Maßstab is the design (± keep 40 px), so it
- * starts without reserve and the Theme-Ecken 96/0 dropped it to Einfach. Gestapelt holds from
- * about 480 × 752 px in the same frame (`boostHolidayLeastBox('gestapelt')`; the canvas's 440 × 750 is
- * inventory). Its style and its KI-Leitfaden name it (pinned by test).
+ * The Start-Anordnung's content at its fullest, in the two forms that do not show together: the
+ * standard content (the Urlaub's reason) and a geplant Urlaub (its status line in place of the reason).
  */
-export const BOOST_HOLIDAY_START_SIZE: MeasuredBox = startSizeAround(boostHolidayLeastBox('nebeneinander'));
+const START_CONTENTS: readonly BoostHolidayShapeInput[] = [
+    {},
+    { shown: { holiday: { status: true, problem: false } } },
+];
+
+/**
+ * The Start-Anordnung of Boost und Urlaub (ADR-0122 Nachtrag 2026-11-30, K2): Voll with both
+ * surfaces nebeneinander, with the standard content and with a geplant Urlaub; its start size and its
+ * Mini-Dialog's size follow from it (`startArrangementOf`). Unlike most types its least Maßstab is
+ * the design (± keep 40 px), so the start size holds it at about that. Gestapelt holds from about
+ * 480 × 752 px in the standard frame (`boostHolidayLeastBox('gestapelt')`; the canvas's 440 × 750 is
+ * inventory).
+ */
+export const BOOST_HOLIDAY_START: StartArrangement = startArrangementOf({
+    least: largestBox(...START_CONTENTS.map(content => boostHolidayLeastBox('nebeneinander', content))),
+    stage: box => boostHolidayStage(box),
+    shows: box =>
+        START_CONTENTS.every(
+            content =>
+                boostHolidayStage(box, content) === 'voll' &&
+                boostHolidayPlan('voll', box, content).arrangement === 'nebeneinander',
+        ),
+});

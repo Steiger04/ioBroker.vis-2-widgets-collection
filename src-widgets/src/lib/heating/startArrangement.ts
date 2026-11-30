@@ -1,0 +1,104 @@
+/**
+ * The Start-Anordnung of a heating type and the two sizes that follow from it (ADR-0122 Nachtrag
+ * 2026-11-30, K2): the start size a placed widget is inserted with and the Mini-Dialog's size.
+ *
+ * @module lib/heating/startArrangement
+ * @remarks
+ * Each type names its Start-Anordnung beside its plan function, the one size source (ADR-0122
+ * Nachtrag K7): the least box in which exactly that arrangement holds, read from the plan's own
+ * arrangement at its least Maßstab and not rounded, and how the plan tells it in a box. Its content is
+ * the type's standard content at its fullest: every line a bound device adds to that arrangement
+ * shown (a Meldung, a running Urlaub, all Meldungen, the Zusatz's parts) and the longest default text
+ * of all interface languages, so a placed widget keeps its Start-Anordnung whatever its device
+ * reports. One rule makes the rest for every type:
+ * - **start size** — the least box plus the standard frame plus the largest Eckeneinzug, in whole
+ *   spacing units (`startSizeAround`), so the Start-Anordnung holds under every Theme-Ecken;
+ * - **Mini-Dialog size** — the start size less the standard Inhaltsabstand on both sides.
+ *
+ * No size stands as a constant beside the rule. Pure; no component.
+ */
+import { CONTENT_INSET } from './contentInset';
+import { startSizeAround } from './standardFrame';
+
+import type { MeasuredBox, SizeStage } from './stageRule';
+
+/** The standard spacing unit in px: the start size and the dialog count in it. */
+const SPACING = 8;
+
+/** The standard Inhaltsabstand on one side in px: 12. */
+const STANDARD_INSET_SIDE = CONTENT_INSET.standard * SPACING;
+
+/** A type's Start-Anordnung as its plan names it. */
+export interface StartArrangementRule {
+    /**
+     * The least box in which exactly the Start-Anordnung holds with the type's fullest standard
+     * content: the box the type's rule reads (inside frame and Inhaltsabstand), in px, not rounded.
+     */
+    readonly least: MeasuredBox;
+    /** The type's stage in a box with its standard content (its size rule). */
+    readonly stage: (box: MeasuredBox) => SizeStage;
+    /**
+     * Whether a box shows the Start-Anordnung with that content: the rule gives Voll and the plan
+     * draws it.
+     */
+    readonly shows: (box: MeasuredBox) => boolean;
+}
+
+/** A type's Start-Anordnung with the sizes that follow from it. */
+export interface StartArrangement extends StartArrangementRule {
+    /** The outer size a placed widget starts at (its `visDefaultStyle`, its KI-Leitfaden). */
+    readonly size: MeasuredBox;
+    /** The size of its Mini-Dialog's content area: the start size less the standard Inhaltsabstand. */
+    readonly dialogSize: MeasuredBox;
+}
+
+/**
+ * A type's Start-Anordnung with its start size and its Mini-Dialog size.
+ *
+ * @param rule - The Start-Anordnung as the type's plan names it.
+ * @returns The Start-Anordnung and its sizes.
+ */
+export function startArrangementOf(rule: StartArrangementRule): StartArrangement {
+    const size = startSizeAround(rule.least);
+    return {
+        ...rule,
+        size,
+        dialogSize: { width: size.width - 2 * STANDARD_INSET_SIDE, height: size.height - 2 * STANDARD_INSET_SIDE },
+    };
+}
+
+/**
+ * The least box that holds each of several boxes: the larger width and the larger height — for a
+ * Start-Anordnung whose fullest content has variants that do not show together.
+ *
+ * @param boxes - The boxes.
+ * @returns The box in px.
+ */
+export const largestBox = (...boxes: readonly MeasuredBox[]): MeasuredBox => ({
+    width: Math.max(...boxes.map(box => box.width)),
+    height: Math.max(...boxes.map(box => box.height)),
+});
+
+/**
+ * The start size as the widget's style: width and height in px.
+ *
+ * @param start - The type's Start-Anordnung.
+ * @returns The style's width and height.
+ */
+export const startStyleOf = (start: StartArrangement): { width: string; height: string } => ({
+    width: `${start.size.width}px`,
+    height: `${start.size.height}px`,
+});
+
+/**
+ * The box a Mini-Dialog of a size measures with the standard Inhaltsabstand and no Theme-Ecken
+ * (`MiniDialog`): its content area inside the Inhaltsabstand at the sides and below — the title line
+ * lies above it. The size-stage module reads this box in the dialog without taking anything off.
+ *
+ * @param dialogSize - The Mini-Dialog's size.
+ * @returns The measured box in px.
+ */
+export const miniDialogAreaOf = (dialogSize: MeasuredBox): MeasuredBox => ({
+    width: dialogSize.width - 2 * STANDARD_INSET_SIDE,
+    height: dialogSize.height - STANDARD_INSET_SIDE,
+});

@@ -48,7 +48,7 @@ import { translate } from '../lib/translate';
 import CircuitBar, { circuitBarsShown } from './CircuitBar';
 import { circuitListText, circuitSummary, circuitSummaryText, openChip, readCircuits } from './floorCircuits';
 import {
-    FLOOR_HEATING_FULL_SIZE,
+    FLOOR_HEATING_START,
     floorHeatingPlan,
     floorHeatingStage,
     type FloorHeatingShapeInput,
@@ -263,7 +263,7 @@ export default function FloorHeatingContent(): ReactElement {
                     // The tile names a Meldung first, else what it counts.
                     ...((message ?? open) ? { label: (message ?? open)!.text } : {}),
                 }}
-                fullSize={FLOOR_HEATING_FULL_SIZE}
+                dialogSize={FLOOR_HEATING_START.dialogSize}
             />
             {dialog}
         </>

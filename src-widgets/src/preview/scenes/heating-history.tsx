@@ -3,7 +3,7 @@
  *
  * @module preview/scenes/heating-history
  * @remarks
- * Demo story: the neutral thermostat of the widget tests at the start size 804 × 404 px, so the
+ * Demo story: the neutral thermostat of the widget tests at the start size, so the
  * image shows the Voll arrangement: the Kartenkopf with „Actual now …“, the segment Today / 7 days,
  * the chart of today from midnight to the scene's 17:30 — the actual temperature as a line, the set
  * point as a dashed step (setback at night, comfort from 06:00, away from 08:30, comfort again from
@@ -25,8 +25,10 @@ import {
     PREVIEW_NOW,
     previewAt,
     previewId,
+    previewSizeOf,
     previewValues,
 } from '../heatingFixtures';
+import { HISTORY_START } from '../../HeatingHistoryCollectionWidget/historyStages';
 
 import type { PreviewScene } from '../types';
 
@@ -84,7 +86,7 @@ const heatingHistoryScene: PreviewScene = {
     slug: 'heating-history',
     component: HeatingHistoryCollection,
     widgetClass: HeatingHistoryCollectionWidget,
-    size: { width: 852, height: 452 },
+    size: previewSizeOf(HISTORY_START),
     now: PREVIEW_NOW,
     context: {
         widget: {

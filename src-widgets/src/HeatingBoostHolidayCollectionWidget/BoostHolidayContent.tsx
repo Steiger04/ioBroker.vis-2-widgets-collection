@@ -56,7 +56,7 @@ import optionalNumber from '../lib/helper/optionalNumber';
 import { translate } from '../lib/translate';
 import BoostHolidayRows, { type BoostHolidayRow } from './BoostHolidayRows';
 import {
-    BOOST_HOLIDAY_FULL_SIZE,
+    BOOST_HOLIDAY_START,
     boostHolidayPlan,
     boostHolidayStage,
     type BoostHolidayShapeInput,
@@ -344,7 +344,7 @@ export default function BoostHolidayContent(): ReactElement {
                 name={name}
                 typeName={typeName}
                 status={status.tile}
-                fullSize={BOOST_HOLIDAY_FULL_SIZE}
+                dialogSize={BOOST_HOLIDAY_START.dialogSize}
             />
             {inDialog ? null : (
                 <MiniDialog
@@ -352,7 +352,7 @@ export default function BoostHolidayContent(): ReactElement {
                     onClose={() => setPlanOpen(false)}
                     title={typeName}
                     label={name ?? typeName}
-                    size={BOOST_HOLIDAY_FULL_SIZE}
+                    size={BOOST_HOLIDAY_START.dialogSize}
                     inset={contentInsetPx(theme, data.inhaltsabstand)}
                 >
                     <BoostHolidayContent />

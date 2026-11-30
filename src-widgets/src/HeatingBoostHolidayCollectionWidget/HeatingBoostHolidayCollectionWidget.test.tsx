@@ -36,7 +36,7 @@ import {
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingBoostHolidayCollectionWidget from './HeatingBoostHolidayCollectionWidget';
-import { BOOST_HOLIDAY_START_SIZE } from './boostHolidayStages';
+import { BOOST_HOLIDAY_START } from './boostHolidayStages';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).
 vi.hoisted(() => {
@@ -1155,7 +1155,7 @@ describe('HeatingBoostHolidayCollectionWidget: start size (plan)', () => {
             await mountWidget(
                 fullBinding(),
                 reportingIds({ [bh('urlaub')]: false, [bh('boost')]: false }),
-                frameContentBoxOf(BOOST_HOLIDAY_START_SIZE),
+                frameContentBoxOf(BOOST_HOLIDAY_START.size),
             )
         ).container;
 

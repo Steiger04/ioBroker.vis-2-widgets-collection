@@ -3,7 +3,7 @@
  *
  * @module preview/scenes/heating-service-messages
  * @remarks
- * Demo story: the three devices of the widget tests at the start size 504 × 544 px, so the image
+ * Demo story: the three devices of the widget tests at the start size, so the image
  * shows the Voll arrangement: the Kartenkopf with the second line „4 messages on 3 devices“ and the
  * Meldungs-Chip „4 messages“ in the tone of the heaviest (a Störung), the list with the Störungen
  * first — the bathroom thermostat not reachable, error code 3 at the maintenance device — then the
@@ -16,7 +16,8 @@
 import HeatingServiceMessagesCollection from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
 import HeatingServiceMessagesCollectionWidget from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollectionWidget';
 import { NEUTRAL_DEVICE, NEUTRAL_MAINTENANCE_DEVICE, NEUTRAL_PAIR_DEVICE } from '../../lib/testing/heatingTestDevices';
-import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewValues } from '../heatingFixtures';
+import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
+import { SERVICE_MESSAGES_START } from '../../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 
 import type { PreviewScene } from '../types';
 
@@ -51,7 +52,7 @@ const heatingServiceMessagesScene: PreviewScene = {
     slug: 'heating-service-messages',
     component: HeatingServiceMessagesCollection,
     widgetClass: HeatingServiceMessagesCollectionWidget,
-    size: { width: 552, height: 592 },
+    size: previewSizeOf(SERVICE_MESSAGES_START),
     now: PREVIEW_NOW,
     context: {
         widget: {

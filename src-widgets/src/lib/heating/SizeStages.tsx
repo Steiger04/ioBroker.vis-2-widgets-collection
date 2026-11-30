@@ -12,8 +12,8 @@
  * Nachtrag „Maßstab und Anordnungswahl“ Nr. 9): the hull draws name, open symbol and status sign at
  * it; the area stays the one at the design's head, so the type counts the head's growth in its own
  * fit (`TileArea.head`). It names
- * itself (`typeName`, `name`), its status (`status`: the chip's tone or a Meldung) and its Voll
- * design size (`fullSize`) for the Mini-Dialog.
+ * itself (`typeName`, `name`), its status (`status`: the chip's tone or a Meldung) and its
+ * Mini-Dialog's size (`dialogSize`, from its Start-Anordnung).
  *
  * Hidden behind it:
  * - the measuring: the frame's Content-Box (`useContentBox`, ADR-0098); before the first measurement
@@ -266,8 +266,8 @@ export interface SizeStagesProps<Data> {
     typeName: string;
     /** The status of the tile's sign and accessible name. */
     status: TileStatus;
-    /** The type's Voll design size of the content (the dialog's size). */
-    fullSize: MeasuredBox;
+    /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/heating/startArrangement`). */
+    dialogSize: MeasuredBox;
 }
 
 /**
@@ -431,12 +431,12 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
  * @param props.name - The Bezeichnung.
  * @param props.typeName - The translated type name.
  * @param props.status - The tile's status.
- * @param props.fullSize - The Voll design size of the content: the dialog's size.
+ * @param props.dialogSize - The size of the type's Mini-Dialog.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
  */
 export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
-    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, fullSize } = props;
+    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, dialogSize } = props;
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
     const theme = useTheme();
@@ -514,7 +514,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                     onClose={() => setOpen(false)}
                     title={typeName}
                     label={name || typeName}
-                    size={fullSize}
+                    size={dialogSize}
                     inset={insetPx}
                 >
                     <SizeStages {...props} />

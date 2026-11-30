@@ -27,7 +27,6 @@
  * are in the theme's spacing units, the others in px; the plan counts the units with the theme's
  * spacing (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
@@ -40,23 +39,19 @@ import {
 } from '../lib/heating/partSizes';
 import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import {
+    arrangementHolds,
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+} from '../lib/heating/stageChoice';
+import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
+import { largestBox, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content (the canvas's 440 × 780); the dialog's size. */
-export const DEVICE_STATUS_FULL_SIZE: MeasuredBox = { width: 440, height: 780 };
-
 /**
- * The start size of a placed Gerätestatus: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Its style and its KI-Leitfaden name it.
- */
-export const DEVICE_STATUS_START_SIZE: MeasuredBox = {
-    width: DEVICE_STATUS_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: DEVICE_STATUS_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/**
- * What the Voll design shows: a chip whose text the plan does not know, the second line, one Meldung,
+ * What the Start-Anordnung shows: a chip whose text the plan does not know, the second line, one Meldung,
  * the groups „Funk und Energie“ with six rows and „Ventil und Gerät“ with five, the three values of
  * Einfach.
  */
@@ -430,3 +425,29 @@ export function deviceStatusPlan(
     const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(scale) };
 }
+
+/**
+ * The Start-Anordnung's content at its fullest: the standard content with every Meldung of the
+ * Meldungs-Regel active, each with „Quittieren“ (the Zusatz), the central unit unreachable — Voll
+ * holds it, its groups scroll below the Meldungsbox.
+ */
+const START_CONTENT: DeviceStatusShapeInput = {
+    ...DEVICE_STATUS_START_SHAPE,
+    messages: MESSAGE_CAUSES.length,
+    acknowledge: true,
+    centralUnreachable: true,
+};
+
+/** Voll with the whole standard content in view, as its plan draws it: both groups, nothing scrolls. */
+const startWhole = arrangementOf('voll', shapeOf(DEVICE_STATUS_START_SHAPE), true);
+
+/**
+ * The Start-Anordnung of the Gerätestatus (ADR-0122 Nachtrag 2026-11-30, K2): Voll with its whole
+ * standard content in view ({@link DEVICE_STATUS_START_SHAPE}: both groups, nothing scrolls), and Voll
+ * with every Meldung active as well; its start size and its Mini-Dialog's size follow from it.
+ */
+export const DEVICE_STATUS_START: StartArrangement = startArrangementOf({
+    least: largestBox(arrangementLeastBox(startWhole), deviceStatusLeastBox('voll', START_CONTENT)),
+    stage: box => deviceStatusStage(box, DEVICE_STATUS_START_SHAPE),
+    shows: box => arrangementHolds(startWhole, box) && deviceStatusStage(box, START_CONTENT) === 'voll',
+});

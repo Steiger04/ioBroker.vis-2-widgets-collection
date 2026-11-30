@@ -6,7 +6,7 @@
  * @remarks
  * Takes the entry number and renders nothing of the frame: the Raumthermostat widget shows it inside
  * its frame, a house type shows it for one of its entries in the entry dialog
- * (`lib/heating/EntryDialog`) by its dialog description ({@link thermostatDialog}: Voll design
+ * (`lib/heating/EntryDialog`) by its dialog description ({@link thermostatDialog}: dialog
  * size and type name, also read by its own Mini-Dialog). The size-stage module (`lib/heating/SizeStages`, ADR-0122) decides by
  * the Content-Box it finds — the frame's, or the dialog's own box, where the module's dialog
  * context gives the dialog's stage (never below Einfach, no dialog in the dialog): the type's rule
@@ -63,6 +63,7 @@ import { SetpointDial } from './SetpointControls';
 import { thermostatActions, type ModeKey, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
 import {
+    THERMOSTAT_START,
     thermostatPlan,
     thermostatStage,
     SETPOINT_FIT,
@@ -101,12 +102,12 @@ const MODE_SYMBOLS: Readonly<Record<Exclude<ModeKey, 'urlaub'>, SegmentSymbol>> 
 };
 
 /**
- * The dialog description of the Raumthermostat-Inhalt (ADR-0122 Nachtrag 2026-11-28, K6): its Voll
- * design size (the Mini-Dialog's size, Nr. 7), its type name and itself — the one place its size
- * stands, for its own Mini-Dialog and a house type's entry dialog (`lib/heating/EntryDialog`).
+ * The dialog description of the Raumthermostat-Inhalt (ADR-0122 Nachtrag 2026-11-28, K6): its
+ * Mini-Dialog's size (Nr. 7; from its Start-Anordnung, Nachtrag 2026-11-30 K2), its type name and
+ * itself — for its own Mini-Dialog and a house type's entry dialog (`lib/heating/EntryDialog`).
  */
 export const thermostatDialog: DialogDescription = {
-    size: { width: 420, height: 700 },
+    size: THERMOSTAT_START.dialogSize,
     typeName: 'heating_thermostat_collection_widget',
     Content: ThermostatContent,
 };
@@ -407,7 +408,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
             name={name}
             typeName={translate(thermostatDialog.typeName)}
             status={status.tile}
-            fullSize={thermostatDialog.size}
+            dialogSize={thermostatDialog.size}
         />
     );
 }

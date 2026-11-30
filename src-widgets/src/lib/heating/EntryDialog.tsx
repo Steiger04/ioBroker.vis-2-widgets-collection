@@ -4,7 +4,7 @@
  *
  * @module lib/heating/EntryDialog
  * @remarks
- * A content carries its {@link DialogDescription} beside itself — its Voll design size, its type
+ * A content carries its {@link DialogDescription} beside itself — its dialog size, its type
  * name and itself as a component taking the entry number —, so its size stands at one place (the
  * Raumthermostat-Inhalt's own Mini-Dialog reads it there as well). The opener hands over only that
  * description, the entry number, its own Inhaltsabstand and the entry the focus returns to.
@@ -32,7 +32,10 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** What a content says about itself for a dialog: its size, its type name and itself. */
 export interface DialogDescription {
-    /** The content's Voll design size: the dialog's size within the screen (ADR-0122 Nr. 7). */
+    /**
+     * The content's Mini-Dialog size: the dialog's size within the screen (ADR-0122 Nr. 7), from the
+     * type's Start-Anordnung (`lib/heating/startArrangement`).
+     */
     size: MeasuredBox;
     /** The translation key of the content's type name: the dialog's title. */
     typeName: string;

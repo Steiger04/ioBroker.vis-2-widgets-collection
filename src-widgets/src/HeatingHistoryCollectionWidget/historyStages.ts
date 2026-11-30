@@ -28,7 +28,6 @@
  * not fit end with an ellipsis. Measures named `…Units` are in the theme's spacing units, the others
  * in px; the plan counts the units with the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
 import {
@@ -45,21 +44,10 @@ import {
 import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content (the canvas's 780 × 380); the dialog's size. */
-export const HISTORY_FULL_SIZE: MeasuredBox = { width: 780, height: 380 };
-
-/**
- * The start size of a placed Verlauf: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Its style and its KI-Leitfaden name it.
- */
-export const HISTORY_START_SIZE: MeasuredBox = {
-    width: HISTORY_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: HISTORY_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/** What the Voll design shows: the legend's three entries Ist, Soll and Ventil. */
+/** What the Start-Anordnung shows: the legend's three entries Ist, Soll and Ventil. */
 export const HISTORY_START_SHAPE = { legend: 3 } as const;
 
 /** The design measures of the parts; the plan scales every one by the Maßstab. */
@@ -307,3 +295,13 @@ export function historyPlan(stage: SizeStage, box: MeasuredBox | TileArea, input
     const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(stage, scale, shape.measures) };
 }
+
+/**
+ * The Start-Anordnung of the Verlauf (ADR-0122 Nachtrag 2026-11-30, K2): Voll with its standard
+ * content ({@link HISTORY_START_SHAPE}); its start size and its Mini-Dialog's size follow from it.
+ */
+export const HISTORY_START: StartArrangement = startArrangementOf({
+    least: historyLeastBox('voll', HISTORY_START_SHAPE),
+    stage: box => historyStage(box, HISTORY_START_SHAPE),
+    shows: box => historyStage(box, HISTORY_START_SHAPE) === 'voll',
+});

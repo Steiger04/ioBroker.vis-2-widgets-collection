@@ -33,7 +33,7 @@ import { createTestRoot } from '../lib/testing/testRoots';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import HeatingThermostatCollectionWidget from './HeatingThermostatCollectionWidget';
-import { thermostatPlan, vollLeastBox } from './thermostatStages';
+import { THERMOSTAT_START, thermostatPlan, vollLeastBox } from './thermostatStages';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.
@@ -82,7 +82,7 @@ const DEVICES = heatingTestDevices(PREFIX);
 /** The id of a neutral-device state bound to a Bedeutung. */
 const neutral = (meaning: string): string => `${PREFIX}${NEUTRAL_DEVICE.binding[meaning]}`;
 
-/** The start size's Content-Box: Voll, arrangement Groß (420 × 700 px outer). */
+/** A Content-Box in which the Raumthermostat draws Voll in the arrangement Groß. */
 const START_BOX: ContentBox = { width: 396, height: 636 };
 
 /** The fake socket: objects from the test devices; every write is recorded. */
@@ -828,13 +828,15 @@ describe('HeatingThermostatCollectionWidget: not reachable', () => {
 });
 
 describe('HeatingThermostatCollectionWidget: the Mini-Dialog keeps its size (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“)', () => {
-    it('opens the tile in a dialog of 420 px width with a box of 700 px height, whatever the plan', async () => {
+    it('opens the tile in a dialog of its dialog size, whatever the plan', async () => {
         const tile = await mount(statusData(), reporting({ soll: 21 }), { width: 156, height: 66 });
         act(() => tile.querySelector<HTMLButtonElement>('[data-heating-tile] button')!.click());
         const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
 
-        expect(getComputedStyle(dialog).width).toBe('420px');
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe('700px');
+        expect(getComputedStyle(dialog).width).toBe(`${THERMOSTAT_START.dialogSize.width}px`);
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe(
+            `${THERMOSTAT_START.dialogSize.height}px`,
+        );
     });
 });
 
@@ -2230,13 +2232,6 @@ describe('HeatingThermostatCollectionWidget: the Inhaltsabstand (ADR-0122 Nachtr
         const inset = container.querySelector<HTMLElement>('[data-heating-inset]');
         return inset ? getComputedStyle(inset).padding : null;
     };
-
-    it('starts at 440 × 700 px', () => {
-        expect(HeatingThermostatCollectionWidget.getWidgetInfo().visDefaultStyle).toMatchObject({
-            width: '440px',
-            height: '700px',
-        });
-    });
 
     it('offers „inhaltsabstand“ in the Raumthermostat group: a slider of spacing units 0–4, standard 1.5', () => {
         const group = HeatingThermostatCollectionWidget.getWidgetInfo().visAttrs.find(
