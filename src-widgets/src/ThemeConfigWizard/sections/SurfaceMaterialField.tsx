@@ -37,23 +37,17 @@ export const SURFACE_MATERIAL_ERROR_PATHS: readonly string[] = [
 const percent = (share: number): number => Math.round(share * 100);
 
 /**
- * The parameters of a validation issue as the Flächenmaterial's controls show them: the opacity is
- * stored as a share but its slider shows percent, so the bounds of an out-of-range opacity read in
- * percent too (30–100, not 0.3–1). Other issues keep theirs.
- *
- * @param path - The issue's path.
- * @param params - The issue's parameters.
- * @returns The parameters to show.
+ * The parameters of a validation issue as the Flächenmaterial's controls show them, per issue path:
+ * the opacity is stored as a share but its slider shows percent, so the bounds of an out-of-range
+ * opacity read in percent too (30–100, not 0.3–1). Other paths keep theirs.
  */
-export function surfaceMaterialIssueParams(path: string, params: readonly string[]): string[] {
-    if (path !== 'surfaceMaterial.opacity') {
-        return [...params];
-    }
-    return params.map(param => {
-        const share = Number(param);
-        return Number.isFinite(share) ? String(percent(share)) : param;
-    });
-}
+export const SURFACE_MATERIAL_ISSUE_PARAMS: Readonly<Record<string, (params: readonly string[]) => string[]>> = {
+    'surfaceMaterial.opacity': params =>
+        params.map(param => {
+            const share = Number(param);
+            return Number.isFinite(share) ? String(percent(share)) : param;
+        }),
+};
 
 /** The Flächenmaterial controls: Deckend / Glas, and under Glas opacity, blur and the notice. */
 function SurfaceMaterialField({

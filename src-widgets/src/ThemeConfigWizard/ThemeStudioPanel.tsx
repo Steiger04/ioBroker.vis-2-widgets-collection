@@ -78,7 +78,7 @@ import PaletteSection from './sections/PaletteSection';
 import StatusTextSection from './sections/StatusTextSection';
 import TypographySection from './sections/TypographySection';
 import WidgetFrameSection from './sections/WidgetFrameSection';
-import { SURFACE_MATERIAL_ERROR_PATHS, surfaceMaterialIssueParams } from './sections/SurfaceMaterialField';
+import { SURFACE_MATERIAL_ERROR_PATHS, SURFACE_MATERIAL_ISSUE_PARAMS } from './sections/SurfaceMaterialField';
 
 /** localStorage key for the panel geometry (codebase namespacing idiom, cf. RAIL_STORAGE_KEY). */
 export const STUDIO_GEOMETRY_KEY = 'vis-2-widgets-collection:theme-studio:geometry';
@@ -145,11 +145,18 @@ const VALIDATION_CODE_KEYS: Record<string, string> = {
 /**
  * Formats a validation issue as a friendly localized message, filling its `%s` placeholders from
  * the issue's params (e.g. a range's bounds); falls back to the raw message.
+ *
+ * @param issue - The issue.
+ * @param params - The params as the issue's field shows them; absent: the issue's own.
  */
-const formatIssue = (issue: ThemeValidationIssue): string =>
+const formatIssue = (issue: ThemeValidationIssue, params: readonly string[] = issue.params ?? []): string =>
     issue.code && VALIDATION_CODE_KEYS[issue.code]
-        ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...surfaceMaterialIssueParams(issue.path, issue.params ?? []))
+        ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...params)
         : issue.message;
+
+/** The params of an issue as the field at its path shows them (a unit of its own), per path. */
+const FIELD_ISSUE_PARAMS: Readonly<Record<string, (params: readonly string[]) => string[]>> =
+    SURFACE_MATERIAL_ISSUE_PARAMS;
 
 /**
  * The panel chrome around one Studio session: mounting starts the session, unmounting ends it
@@ -210,7 +217,8 @@ function ThemeStudioPanel({ onClose, socket, themeType }: ThemeStudioPanelProps)
         for (const issue of validation.issues) {
             const fieldPath = colorFieldForIssuePath(issue.path)?.path ?? issue.path;
             if (issue.severity === 'error' && fieldPath && !map.has(fieldPath)) {
-                map.set(fieldPath, formatIssue(issue));
+                const params = issue.params ?? [];
+                map.set(fieldPath, formatIssue(issue, FIELD_ISSUE_PARAMS[issue.path]?.(params) ?? params));
             }
         }
         return map;
