@@ -114,12 +114,12 @@ const toHex = (rgb: Rgb): string => `#${rgb.map(channel => channel.toString(16).
  * glassMix('#2c2c2e', 0.78, '#ffffff') // → '#5a5a5c'
  */
 export function glassMix(tint: string, opacity: number, backdrop: string): string | undefined {
-    if (isGradientColor(tint)) {
+    if (isGradientColor(tint) || isGradientColor(backdrop)) {
         return undefined;
     }
     const tintPoints = surfacePoints(tint);
     const backdropPoints = surfacePoints(backdrop);
-    if (!Array.isArray(tintPoints) || !Array.isArray(backdropPoints) || isGradientColor(backdrop)) {
+    if (!Array.isArray(tintPoints) || !Array.isArray(backdropPoints)) {
         return undefined;
     }
     const [r, g, b] = tintPoints[0];

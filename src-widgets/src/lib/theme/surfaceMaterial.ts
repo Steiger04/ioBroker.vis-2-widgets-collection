@@ -222,7 +222,6 @@ export function glassSurfaceStyle(
     edge: GlassEdge,
     paint: string = theme.palette.background.paper,
 ): Record<string, unknown> | undefined {
-    const solid = paint;
     const tint = tintOf(paint, glass.opacity);
     if (tint === undefined) {
         return undefined;
@@ -240,8 +239,8 @@ export function glassSurfaceStyle(
         backdropFilter: filter,
         WebkitBackdropFilter: filter,
         boxShadow: shadows.join(', '),
-        [GLASS_UNSUPPORTED]: { background: solid },
-        [REDUCED_TRANSPARENCY]: { background: solid, backdropFilter: 'none', WebkitBackdropFilter: 'none' },
+        [GLASS_UNSUPPORTED]: { background: paint },
+        [REDUCED_TRANSPARENCY]: { background: paint, backdropFilter: 'none', WebkitBackdropFilter: 'none' },
     };
 }
 
