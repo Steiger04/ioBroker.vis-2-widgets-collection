@@ -307,20 +307,21 @@ function restingBackdrops(theme: Theme, level: RaisedLevelName): string[] {
 
 /**
  * The contrast of two opaque colours this module built, by the Kontrastprüfung (`solidRatio`, the one
- * WCAG 2.2 rule); 1 (none) for a colour it does not read — never thrown.
+ * WCAG 2.2 rule); 1 (none) for a colour it does not read — never thrown, unlike the test oracle's
+ * `contrastOrThrow`.
  */
-function contrastOf(a: string, b: string): number {
+function contrastOrNone(a: string, b: string): number {
     return solidRatio(a, b) ?? 1;
 }
 
-/** The relative luminance of an opaque colour this module built, by the Kontrastprüfung; 0 for one it does not read. */
-function luminanceOf(color: string): number {
+/** The relative luminance of an opaque colour this module built, by the Kontrastprüfung; 0 for one it does not read, never thrown. */
+function luminanceOrZero(color: string): number {
     return solidLuminance(color) ?? 0;
 }
 
 /** Black or white, whichever contrasts more with `surface`. */
 function blackOrWhite(surface: string): '#000' | '#fff' {
-    return contrastOf('#000', surface) >= contrastOf('#fff', surface) ? '#000' : '#fff';
+    return contrastOrNone('#000', surface) >= contrastOrNone('#fff', surface) ? '#000' : '#fff';
 }
 
 /**
@@ -332,7 +333,7 @@ function readableOn(surface: string, color: string, minContrast = MIN_CONTRAST):
     for (let step = 0; step * CONTRAST_STEP < 1; step++) {
         const coefficient = step * CONTRAST_STEP;
         const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
-        if (contrastOf(candidate, surface) >= minContrast) {
+        if (contrastOrNone(candidate, surface) >= minContrast) {
             return candidate;
         }
     }
@@ -346,7 +347,7 @@ function readableOn(surface: string, color: string, minContrast = MIN_CONTRAST):
 function readableOnAll(surfaces: readonly string[], color: string, minContrast: number): string {
     const towardsWhite = blackOrWhite(surfaces[0]) === '#fff';
     const reaches = (candidate: string): boolean =>
-        surfaces.every(surface => contrastOf(candidate, surface) >= minContrast);
+        surfaces.every(surface => contrastOrNone(candidate, surface) >= minContrast);
     for (let step = 0; step * CONTRAST_STEP < 1; step++) {
         const coefficient = step * CONTRAST_STEP;
         const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
@@ -369,9 +370,9 @@ function faintestTint(rgb: Rgb, places: readonly Place[], minContrast: number, l
         const reaches = places.every(({ under, against }) => {
             const drawn = drawnOver(under, candidate);
             const side = lighter
-                ? luminanceOf(drawn) > luminanceOf(against)
-                : luminanceOf(drawn) < luminanceOf(against);
-            return side && contrastOf(drawn, against) >= minContrast;
+                ? luminanceOrZero(drawn) > luminanceOrZero(against)
+                : luminanceOrZero(drawn) < luminanceOrZero(against);
+            return side && contrastOrNone(drawn, against) >= minContrast;
         });
         if (reaches) {
             return candidate;
@@ -457,7 +458,7 @@ function tintsOver(color: string, alphas: readonly number[], backdrops: readonly
     const onSide = (tints: readonly string[]): boolean =>
         tints.every(tint =>
             backdrops.every(backdrop => {
-                const difference = luminanceOf(drawnOver(backdrop, tint)) - luminanceOf(backdrop);
+                const difference = luminanceOrZero(drawnOver(backdrop, tint)) - luminanceOrZero(backdrop);
                 return lighter ? difference > 0 : difference < 0;
             }),
         );
@@ -573,8 +574,8 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
             // second level; with a light paper the first already); there the text wins and the capsule takes
             // the tint every tone takes on a level (below), ADR-0124 decision 3.
             const holds =
-                drawn.every((capsule, index) => contrastOf(capsule, unders[index]) >= MIN_RAISED_CONTRAST) &&
-                textDrawn.every(capsule => contrastOf(text, capsule) >= MIN_CONTRAST);
+                drawn.every((capsule, index) => contrastOrNone(capsule, unders[index]) >= MIN_RAISED_CONTRAST) &&
+                textDrawn.every(capsule => contrastOrNone(text, capsule) >= MIN_CONTRAST);
             if (!on || holds) {
                 return { surface, text, mark };
             }
@@ -589,7 +590,7 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
                 const [surface] = tintsOver(color, [TINT_ALPHA[mode]], backdrops, lighter);
                 const shown = [...textBackdrops.map(backdrop => drawnOver(backdrop, surface)), ...textBackdrops];
                 const text = readableOnAll(shown, slotOnPaper, MIN_CONTRAST);
-                return { surface, text, mark, reads: shown.every(one => contrastOf(text, one) >= MIN_CONTRAST) };
+                return { surface, text, mark, reads: shown.every(one => contrastOrNone(text, one) >= MIN_CONTRAST) };
             };
             // On a level that leaves its text little room (a light paper in dark mode), the tint can lie so far
             // towards the text that not even white (black) reads on it: the tint colour steps back towards
@@ -661,7 +662,7 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
                     ...resting.map(backdrop => drawnOver(backdrop, hover)),
                 ];
                 const text = readableOnAll(drawn, primaryOnPaper, MIN_CONTRAST);
-                const reads = drawn.every(one => contrastOf(text, one) >= MIN_CONTRAST);
+                const reads = drawn.every(one => contrastOrNone(text, one) >= MIN_CONTRAST);
                 return { line, surface, hover, text, reads };
             };
             // A pale primary in dark mode (a deep one in light mode) can tint the hover so far towards the
@@ -673,7 +674,7 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
         const hover = drawnOver(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
         // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
         const onHover = readableOn(hover, primaryOnPaper);
-        const text = contrastOf(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
+        const text = contrastOrNone(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
         return { line: readableOn(paper, primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
     });
 }
@@ -772,7 +773,7 @@ export function neutralColors(theme: Theme): NeutralColors {
         const quiet = (minContrast: number): string => {
             for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
                 const candidate = drawnOver(base, hue, opacity);
-                if (cards.every(card => contrastOf(candidate, card) >= minContrast)) {
+                if (cards.every(card => contrastOrNone(candidate, card) >= minContrast)) {
                     return candidate;
                 }
             }
@@ -842,7 +843,7 @@ export function neutralColors(theme: Theme): NeutralColors {
                 };
             };
             const reads = (surfaces: readonly string[]): boolean =>
-                surfaces.every(surface => contrastOf(extreme, surface) >= MIN_CONTRAST);
+                surfaces.every(surface => contrastOrNone(extreme, surface) >= MIN_CONTRAST);
             let built = standingOff(1);
             for (let step = 1; !reads(built.shown) && step * STANDOFF_STEP < 1; step++) {
                 built = standingOff(1 - step * STANDOFF_STEP);
@@ -934,14 +935,14 @@ export function werttextOn(theme: Theme, color: string | undefined, level: Raise
         }
         const surfaces = raisedBackdrops(theme, level, true);
         const onPaper = drawnOver(base, text);
-        const target = Math.max(minContrast, Math.min(MIN_CONTRAST, contrastOf(onPaper, cards[0])));
-        if (surfaces.every(surface => contrastOf(drawnOver(surface, text), surface) >= target)) {
+        const target = Math.max(minContrast, Math.min(MIN_CONTRAST, contrastOrNone(onPaper, cards[0])));
+        if (surfaces.every(surface => contrastOrNone(drawnOver(surface, text), surface) >= target)) {
             return source;
         }
         const lighter = mode === 'dark';
         for (let step = 1; step * CONTRAST_STEP < 1; step++) {
             const candidate = lighter ? lighten(onPaper, step * CONTRAST_STEP) : darken(onPaper, step * CONTRAST_STEP);
-            if (surfaces.every(surface => contrastOf(candidate, surface) >= target)) {
+            if (surfaces.every(surface => contrastOrNone(candidate, surface) >= target)) {
                 return candidate;
             }
         }

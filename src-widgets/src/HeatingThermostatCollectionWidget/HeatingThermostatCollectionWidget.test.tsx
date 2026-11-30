@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor } from '@mui/material/styles';
 
-import { contrastOf } from '../lib/testing/contrastOracle';
+import { contrastOrThrow } from '../lib/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -2083,8 +2083,8 @@ describe('HeatingThermostatCollectionWidget: the Neutralstufe (ADR-0124 Nachtrag
         const [r, g, b, alpha = 1] = decomposeColor(heizt.surface).values;
         const mix = (beneath: number, top: number): number => Math.round(beneath * (1 - alpha) + top * alpha);
         const capsule = `rgb(${mix(pr, r)}, ${mix(pg, g)}, ${mix(pb, b)})`;
-        expect(contrastOf(capsule, paper)).toBeGreaterThanOrEqual(1.3);
-        expect(contrastOf(heizt.text, capsule)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastOrThrow(capsule, paper)).toBeGreaterThanOrEqual(1.3);
+        expect(contrastOrThrow(heizt.text, capsule)).toBeGreaterThanOrEqual(4.5);
     });
 
     it('draws the quiet pills in the Neutralstufe: line, label and a faint surface', async () => {

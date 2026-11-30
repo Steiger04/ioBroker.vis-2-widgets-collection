@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor } from '@mui/material/styles';
 
-import { contrastOf } from '../lib/testing/contrastOracle';
+import { contrastOrThrow } from '../lib/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -767,7 +767,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(css(getComputedStyle(fill).backgroundColor)).toBe(css(werttextOn(theme, undefined, 'first')));
         expect(css(getComputedStyle(fill).backgroundColor)).not.toBe(css(heizt.text));
         for (const surface of firstLevel()) {
-            expect(contrastOf(getComputedStyle(fill).backgroundColor, surface)).toBeGreaterThanOrEqual(3);
+            expect(contrastOrThrow(getComputedStyle(fill).backgroundColor, surface)).toBeGreaterThanOrEqual(3);
         }
         expect(css(getComputedStyle(label).color)).toBe(css(quiet.label));
         // An open (1) and a closed (2) circuit: every belegt track alike.
@@ -826,7 +826,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
 
         for (const fill of fills) {
             for (const surface of firstLevel()) {
-                expect(contrastOf(getComputedStyle(fill).backgroundColor, surface)).toBeGreaterThanOrEqual(3);
+                expect(contrastOrThrow(getComputedStyle(fill).backgroundColor, surface)).toBeGreaterThanOrEqual(3);
             }
         }
     });
@@ -861,14 +861,14 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         for (const werttext of zoneWerttexte(office)) {
             expect(css(getComputedStyle(werttext).color)).toBe('rgb(33,33,33)');
             for (const surface of firstLevel()) {
-                expect(contrastOf(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
+                expect(contrastOrThrow(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
             }
         }
     });
 
     it('steps the theme text colour on a resting zone button until it loses no contrast against the paper; the selected one keeps the accent text', async () => {
         // The theme text colour follows the primary #3399CC: 3.20:1 on the paper, less on the raised button unstepped.
-        const target = contrastOf(theme.palette.text.primary, theme.palette.background.paper);
+        const target = contrastOrThrow(theme.palette.text.primary, theme.palette.background.paper);
         const container = await mount(fbzOg(), zoneValues());
         const [bath, office] = zoneButtons(container);
 
@@ -876,7 +876,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         for (const werttext of zoneWerttexte(office)) {
             expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
             for (const surface of firstLevel()) {
-                expect(contrastOf(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+                expect(contrastOrThrow(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
             }
         }
         expect(zoneWerttexte(bath).map(werttext => css(getComputedStyle(werttext).color))).toEqual([
@@ -929,19 +929,19 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         }
         for (const text of [...detailLabels(detail), ...detailWerttexte(detail), open]) {
             for (const surface of firstLevel()) {
-                expect(contrastOf(getComputedStyle(text).color, surface)).toBeGreaterThanOrEqual(4.5);
+                expect(contrastOrThrow(getComputedStyle(text).color, surface)).toBeGreaterThanOrEqual(4.5);
             }
         }
     });
 
     it('steps the theme text colour on the detail bar until it loses no contrast against the paper', async () => {
-        const target = contrastOf(theme.palette.text.primary, theme.palette.background.paper);
+        const target = contrastOrThrow(theme.palette.text.primary, theme.palette.background.paper);
         const container = await mount(fbzOg(), zoneValues());
 
         for (const werttext of detailWerttexte(detailBar(container))) {
             expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, 'first')));
             for (const surface of firstLevel()) {
-                expect(contrastOf(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+                expect(contrastOrThrow(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
             }
         }
     });
@@ -993,7 +993,7 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
         expect(css(werttextOn(theme, red, 'first'))).not.toBe('rgb(213,21,21)');
         expect(css(getComputedStyle(setpoint).color)).toBe(css(werttextOn(theme, red, 'first')));
         for (const surface of firstLevel()) {
-            expect(contrastOf(getComputedStyle(setpoint).color, surface)).toBeGreaterThanOrEqual(4.5);
+            expect(contrastOrThrow(getComputedStyle(setpoint).color, surface)).toBeGreaterThanOrEqual(4.5);
         }
     });
 

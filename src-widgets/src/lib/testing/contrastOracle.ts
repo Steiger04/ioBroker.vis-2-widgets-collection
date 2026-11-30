@@ -15,7 +15,7 @@ import { contrastRatio, solidLuminance } from '../theme/contrast';
  * @returns The ratio; throws (failing the test) when the Kontrastprüfung reads either colour as
  *   unreadable — a translucent surface among them.
  */
-export function contrastOf(foreground: string, surface: string): number {
+export function contrastOrThrow(foreground: string, surface: string): number {
     const result = contrastRatio(foreground, surface);
     if (result.kind !== 'ratio') {
         throw new Error(`no contrast for ${foreground} on ${surface}: ${result.value} is unreadable`);
@@ -29,7 +29,7 @@ export function contrastOf(foreground: string, surface: string): number {
  * @param color - An opaque solid colour.
  * @returns The luminance 0..1; throws (failing the test) for a colour it does not read.
  */
-export function luminanceOf(color: string): number {
+export function luminanceOrThrow(color: string): number {
     const result = solidLuminance(color);
     if (result === undefined) {
         throw new Error(`no luminance for ${color}`);

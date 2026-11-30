@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme, decomposeColor } from '@mui/material/styles';
 
-import { contrastOf } from '../lib/testing/contrastOracle';
+import { contrastOrThrow } from '../lib/testing/contrastOracle';
 
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
@@ -94,7 +94,7 @@ describe('historyColors (Farbregel)', () => {
             const cards = drawn.palette.mode === 'dark' ? [paper, over(paper, 'rgba(255, 255, 255, 0.16)')] : [paper];
 
             for (const card of cards) {
-                expect(contrastOf(over(card, ventil), card)).toBeGreaterThanOrEqual(3);
+                expect(contrastOrThrow(over(card, ventil), card)).toBeGreaterThanOrEqual(3);
             }
             expect(ventil).not.toBe(ist);
         },
