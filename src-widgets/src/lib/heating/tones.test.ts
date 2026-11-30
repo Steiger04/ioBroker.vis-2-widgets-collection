@@ -3,15 +3,18 @@
  *
  * @module lib/heating/tones.test
  * @remarks
- * Contrast is measured with MUI's `getContrastRatio` (WCAG relative luminance), calibrated
- * below against published values, never with the module's own arithmetic. The themes are
+ * Contrast is measured with the Kontrastprüfung (`lib/testing/contrastOracle`, the one WCAG 2.2
+ * contrast rule of the collection), calibrated below against published values, never with the
+ * module's own arithmetic. The themes are
  * resolved the way the canvas widgets resolve them: host stand-in (vis-2 modern, verbatim
  * palette constants) or MUI's default, each preset and a user palette on top.
  */
 
 import { describe, expect, it } from 'vitest';
 
-import { createTheme, decomposeColor, getContrastRatio, getLuminance } from '@mui/material/styles';
+import { createTheme, decomposeColor } from '@mui/material/styles';
+
+import { contrastOf, luminanceOf } from '../testing/contrastOracle';
 
 import { createChromeTheme } from '../theme/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
@@ -40,12 +43,12 @@ const resolve = (host: Theme, user: UserTheme = {}): Theme => resolveCollectionT
 
 describe('contrast measure (calibration against published values)', () => {
     it('reads black on white as 21:1 and the WCAG reference grey #767676 on white as 4.54:1', () => {
-        expect(getContrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 1);
-        expect(getContrastRatio('#767676', '#ffffff')).toBeCloseTo(4.54, 1);
+        expect(contrastOf('#000000', '#ffffff')).toBeCloseTo(21, 1);
+        expect(contrastOf('#767676', '#ffffff')).toBeCloseTo(4.54, 1);
     });
 
     it('reads white on the vis-2 modern dark error #E5534B as 3.7:1 (below AA)', () => {
-        expect(getContrastRatio('#ffffff', '#E5534B')).toBeCloseTo(3.7, 1);
+        expect(contrastOf('#ffffff', '#E5534B')).toBeCloseTo(3.7, 1);
     });
 });
 
@@ -67,10 +70,10 @@ describe('hinweis (tinted)', () => {
         // #E5534B at 0.16 over the paper #121A26, per channel round(paper·0.84 + error·0.16)
         expect(colors.surface).toBe('rgb(52, 35, 44)');
         // the raw slot colour on its own tint stays below AA (ADR-0124: about 4.0:1) ...
-        expect(getContrastRatio('#E5534B', colors.surface)).toBeLessThan(AA);
+        expect(contrastOf('#E5534B', colors.surface)).toBeLessThan(AA);
         // ... so the text is the error hue, lightened until AA
-        expect(getContrastRatio(colors.text, colors.surface)).toBeGreaterThanOrEqual(AA);
-        expect(getLuminance(colors.text)).toBeGreaterThan(getLuminance('#E5534B'));
+        expect(contrastOf(colors.text, colors.surface)).toBeGreaterThanOrEqual(AA);
+        expect(luminanceOf(colors.text)).toBeGreaterThan(luminanceOf('#E5534B'));
         const [r, g, b] = channels(colors.text);
         expect(r).toBeGreaterThan(g);
         expect(r).toBeGreaterThan(b);
@@ -81,8 +84,8 @@ describe('hinweis (tinted)', () => {
         const colors = toneColors(resolve(modern('light')), 'hinweis');
         // #D93025 at 0.10 over the paper #FFFFFF
         expect(colors.surface).toBe('rgb(251, 234, 233)');
-        expect(getContrastRatio(colors.text, colors.surface)).toBeGreaterThanOrEqual(AA);
-        expect(getLuminance(colors.text)).toBeLessThanOrEqual(getLuminance('#D93025'));
+        expect(contrastOf(colors.text, colors.surface)).toBeGreaterThanOrEqual(AA);
+        expect(luminanceOf(colors.text)).toBeLessThanOrEqual(luminanceOf('#D93025'));
         const [r, g, b] = channels(colors.text);
         expect(r).toBeGreaterThan(g);
         expect(r).toBeGreaterThan(b);
@@ -217,7 +220,7 @@ describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 
                 const capsules = grounds[on].map(ground => [ground, over(ground, colors.surface)]);
                 const holds = capsules.every(
                     ([ground, capsule]) =>
-                        getContrastRatio(capsule, ground) >= RAISED && getContrastRatio(colors.text, capsule) >= AA,
+                        contrastOf(capsule, ground) >= RAISED && contrastOf(colors.text, capsule) >= AA,
                 );
                 if (on !== 'card' && !holds) {
                     // Where both cannot hold on a level (a dark theme lays the capsule too light for any text:
@@ -235,8 +238,8 @@ describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 
         const theme = resolve(modern('light'));
         const { surface, text } = toneColors(theme, 'heizt', 'second');
         for (const ground of groundsOf(theme).second) {
-            expect(getContrastRatio(over(ground, surface), ground)).toBeGreaterThanOrEqual(RAISED);
-            expect(getContrastRatio(text, over(ground, surface))).toBeGreaterThanOrEqual(AA);
+            expect(contrastOf(over(ground, surface), ground)).toBeGreaterThanOrEqual(RAISED);
+            expect(contrastOf(text, over(ground, surface))).toBeGreaterThanOrEqual(AA);
         }
     });
 
@@ -292,7 +295,7 @@ describe('readability: at least 4.5:1 for every tone', () => {
         const theme = resolve(host, user);
         const { surface, text } = toneColors(theme, tone);
         for (const drawn of drawnOnCards(theme, surface)) {
-            expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+            expect(contrastOf(text, drawn)).toBeGreaterThanOrEqual(AA);
         }
     });
 
@@ -341,7 +344,7 @@ describe('readability: at least 4.5:1 for every tone', () => {
             for (const tone of HEATING_TONES) {
                 const { surface, text } = toneColors(theme, tone);
                 for (const drawn of drawnOnCards(theme, surface)) {
-                    expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOf(text, drawn)).toBeGreaterThanOrEqual(AA);
                 }
             }
         }
@@ -362,7 +365,7 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
         (_id, user) => {
             const theme = resolve(modern('dark'), user);
             const { raised } = neutralColors(theme);
-            const standoff = (card: string): number => getContrastRatio(over(card, raised.first.surface), card);
+            const standoff = (card: string): number => contrastOf(over(card, raised.first.surface), card);
             for (const tinted of innerCards(theme)) {
                 expect(standoff(tinted)).toBeGreaterThanOrEqual(1.3);
             }
@@ -380,17 +383,17 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
                 const theme = resolve(host, user);
                 const { label, raised } = neutralColors(theme);
                 for (const card of innerCards(theme)) {
-                    expect(getContrastRatio(label, card)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOf(label, card)).toBeGreaterThanOrEqual(AA);
                     for (const first of [over(card, raised.first.surface), over(card, raised.first.hover)]) {
-                        expect(getContrastRatio(raised.first.label, first)).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOf(raised.first.label, first)).toBeGreaterThanOrEqual(AA);
                         for (const second of [over(first, raised.second.surface), over(first, raised.second.hover)]) {
-                            expect(getContrastRatio(raised.second.label, second)).toBeGreaterThanOrEqual(AA);
+                            expect(contrastOf(raised.second.label, second)).toBeGreaterThanOrEqual(AA);
                         }
                     }
                     for (const tone of HEATING_TONES) {
                         const { surface, text } = toneColors(theme, tone);
                         const drawn = (decomposeColor(surface).values[3] ?? 1) === 1 ? surface : over(card, surface);
-                        expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOf(text, drawn)).toBeGreaterThanOrEqual(AA);
                     }
                 }
             }
@@ -427,7 +430,7 @@ describe('a pure function', () => {
         for (const tone of HEATING_TONES) {
             const { surface, text } = toneColors(theme, tone);
             for (const drawn of drawnOnCards(theme, surface)) {
-                expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+                expect(contrastOf(text, drawn)).toBeGreaterThanOrEqual(AA);
             }
         }
     });
@@ -454,9 +457,9 @@ describe('Bedienakzent: the controls take the theme primary in shades (ADR-0124 
 
     it.each(cases)('$name: arc ≥ 3:1 on the paper, sign and text ≥ 4.5:1 on the surface and its hover', ({ theme }) => {
         const accent = accentColors(theme);
-        expect(getContrastRatio(accent.line, theme.palette.background.paper)).toBeGreaterThanOrEqual(GRAPHIC);
-        expect(getContrastRatio(accent.text, accent.surface)).toBeGreaterThanOrEqual(AA);
-        expect(getContrastRatio(accent.text, accent.hover)).toBeGreaterThanOrEqual(AA);
+        expect(contrastOf(accent.line, theme.palette.background.paper)).toBeGreaterThanOrEqual(GRAPHIC);
+        expect(contrastOf(accent.text, accent.surface)).toBeGreaterThanOrEqual(AA);
+        expect(contrastOf(accent.text, accent.hover)).toBeGreaterThanOrEqual(AA);
     });
 
     it('takes the primary itself for the arc where it already reads: Smaragd draws its emerald, not the amber warning', () => {
@@ -472,14 +475,14 @@ describe('Bedienakzent: the controls take the theme primary in shades (ADR-0124 
         });
         const accent = accentColors(theme);
         expect(accent.surface).toBe('rgb(41, 0, 0)'); // 0.16 × 255
-        expect(getLuminance(accent.hover)).toBeGreaterThan(getLuminance(accent.surface));
+        expect(luminanceOf(accent.hover)).toBeGreaterThan(luminanceOf(accent.surface));
     });
 
     it('stays readable instead of throwing on a primary no calculation reads', () => {
         const theme = createTheme({ palette: { mode: 'dark', primary: { main: '#1976d2' } } });
         (theme.palette.primary as { main: string }).main = 'var(--host-primary)';
         const accent = accentColors(theme);
-        expect(getContrastRatio(accent.text, accent.surface)).toBeGreaterThanOrEqual(AA);
+        expect(contrastOf(accent.text, accent.surface)).toBeGreaterThanOrEqual(AA);
     });
 });
 
@@ -523,11 +526,11 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
     it.each(cases)('$name: line ≥ 2:1, tick ≥ 3:1, label ≥ 4.5:1 on every card, labels also on a pill', ({ theme }) => {
         const neutral = neutralColors(theme);
         for (const card of cards(theme)) {
-            expect(getContrastRatio(neutral.line, card)).toBeGreaterThanOrEqual(LINE);
-            expect(getContrastRatio(neutral.tick, card)).toBeGreaterThanOrEqual(TICK);
-            expect(getContrastRatio(neutral.label, card)).toBeGreaterThanOrEqual(AA);
-            expect(getContrastRatio(neutral.label, over(card, neutral.surface))).toBeGreaterThanOrEqual(AA);
-            expect(getContrastRatio(neutral.label, over(card, neutral.hover))).toBeGreaterThanOrEqual(AA);
+            expect(contrastOf(neutral.line, card)).toBeGreaterThanOrEqual(LINE);
+            expect(contrastOf(neutral.tick, card)).toBeGreaterThanOrEqual(TICK);
+            expect(contrastOf(neutral.label, card)).toBeGreaterThanOrEqual(AA);
+            expect(contrastOf(neutral.label, over(card, neutral.surface))).toBeGreaterThanOrEqual(AA);
+            expect(contrastOf(neutral.label, over(card, neutral.hover))).toBeGreaterThanOrEqual(AA);
         }
     });
 
@@ -603,9 +606,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             const extreme = theme.palette.mode === 'dark' ? '#fff' : '#000';
             const textRoom = Math.min(
                 ...placesOf(theme).flatMap(place =>
-                    [place.second, place.secondHover, place.secondOnHover].map(surface =>
-                        getContrastRatio(extreme, surface),
-                    ),
+                    [place.second, place.secondHover, place.secondOnHover].map(surface => contrastOf(extreme, surface)),
                 ),
             );
             const yielded = textRoom < AA * TEXT_ROOM_CEILING;
@@ -613,15 +614,15 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 expect(textRoom).toBeGreaterThanOrEqual(AA);
             }
             for (const place of placesOf(theme)) {
-                expect(getContrastRatio(place.first, place.card)).toBeGreaterThanOrEqual(RAISED);
-                expect(getContrastRatio(place.firstHover, place.card)).toBeGreaterThanOrEqual(RAISED);
-                expect(getContrastRatio(place.hairline, place.card)).toBeGreaterThanOrEqual(HAIRLINE);
-                expect(getContrastRatio(place.firstHover, place.first)).toBeGreaterThanOrEqual(HOVER_STEP);
+                expect(contrastOf(place.first, place.card)).toBeGreaterThanOrEqual(RAISED);
+                expect(contrastOf(place.firstHover, place.card)).toBeGreaterThanOrEqual(RAISED);
+                expect(contrastOf(place.hairline, place.card)).toBeGreaterThanOrEqual(HAIRLINE);
+                expect(contrastOf(place.firstHover, place.first)).toBeGreaterThanOrEqual(HOVER_STEP);
                 if (!yielded) {
-                    expect(getContrastRatio(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
+                    expect(contrastOf(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
                     // The first level beneath at rest or hovered: the second stands off both.
-                    expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeGreaterThanOrEqual(RAISED);
-                    expect(getContrastRatio(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
+                    expect(contrastOf(place.secondOnHover, place.firstHover)).toBeGreaterThanOrEqual(RAISED);
+                    expect(contrastOf(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
                 }
             }
         },
@@ -631,11 +632,11 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         '$name: no level lies far above its threshold on any card, also not on the plain dark paper',
         ({ theme }) => {
             for (const place of placesOf(theme)) {
-                expect(getContrastRatio(place.first, place.card)).toBeLessThanOrEqual(RAISED * CEILING);
+                expect(contrastOf(place.first, place.card)).toBeLessThanOrEqual(RAISED * CEILING);
                 // The second level meets its threshold over the hovered first, the lighter (dark) or darker
                 // (light) of the two it may lie on; over the resting first it lies a hover step further off.
-                expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeLessThanOrEqual(RAISED * CEILING);
-                expect(getContrastRatio(place.hairline, place.card)).toBeLessThanOrEqual(HAIRLINE * CEILING);
+                expect(contrastOf(place.secondOnHover, place.firstHover)).toBeLessThanOrEqual(RAISED * CEILING);
+                expect(contrastOf(place.hairline, place.card)).toBeLessThanOrEqual(HAIRLINE * CEILING);
             }
         },
     );
@@ -646,7 +647,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             const sign = theme.palette.mode === 'dark' ? 1 : -1;
             /** Whether `color` lies on the mode's side of `beneath`. */
             const above = (color: string, beneath: string): boolean =>
-                sign * (getLuminance(color) - getLuminance(beneath)) > 0;
+                sign * (luminanceOf(color) - luminanceOf(beneath)) > 0;
             for (const place of placesOf(theme)) {
                 expect(above(place.first, place.card)).toBe(true);
                 expect(above(place.hairline, place.card)).toBe(true);
@@ -668,10 +669,10 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             expect(opaque(raised.second.label), raised.second.label).toBe(true);
             for (const place of placesOf(theme)) {
                 for (const surface of [place.first, place.firstHover]) {
-                    expect(getContrastRatio(raised.first.label, surface)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOf(raised.first.label, surface)).toBeGreaterThanOrEqual(AA);
                 }
                 for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
-                    expect(getContrastRatio(raised.second.label, surface)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOf(raised.second.label, surface)).toBeGreaterThanOrEqual(AA);
                 }
             }
         },
@@ -685,10 +686,10 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             expect(opaque(raised.second.line), raised.second.line).toBe(true);
             for (const place of placesOf(theme)) {
                 for (const surface of [place.first, place.firstHover]) {
-                    expect(getContrastRatio(raised.first.line, surface)).toBeGreaterThanOrEqual(LINE);
+                    expect(contrastOf(raised.first.line, surface)).toBeGreaterThanOrEqual(LINE);
                 }
                 for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
-                    expect(getContrastRatio(raised.second.line, surface)).toBeGreaterThanOrEqual(LINE);
+                    expect(contrastOf(raised.second.line, surface)).toBeGreaterThanOrEqual(LINE);
                 }
             }
         },
@@ -709,7 +710,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                     over(over(card, raised.first.hover), raised.second.surface),
                 ];
                 for (const bar of bars) {
-                    expect(getContrastRatio(sign, bar)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOf(sign, bar)).toBeGreaterThanOrEqual(AA);
                 }
             }
         },
@@ -734,7 +735,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         ];
         /** The Werttext's own contrast on the widget's paper. */
         const onPaper = (theme: Theme, color: string): number =>
-            getContrastRatio(over(cards(theme)[0], color), cards(theme)[0]);
+            contrastOf(over(cards(theme)[0], color), cards(theme)[0]);
 
         it.each(cases)('$name: on each level at rest and hovered over every card', ({ theme }) => {
             for (const source of sources(theme)) {
@@ -744,13 +745,13 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 for (const place of placesOf(theme)) {
                     for (const surface of [place.first, place.firstHover]) {
                         expect(
-                            getContrastRatio(over(surface, first), surface),
+                            contrastOf(over(surface, first), surface),
                             `${source} on ${surface}`,
                         ).toBeGreaterThanOrEqual(target);
                     }
                     for (const surface of [place.second, place.secondHover, place.secondOnHover]) {
                         expect(
-                            getContrastRatio(over(surface, second), surface),
+                            contrastOf(over(surface, second), surface),
                             `${source} on ${surface}`,
                         ).toBeGreaterThanOrEqual(target);
                     }
@@ -769,8 +770,8 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             const dark = resolve(modern('dark'));
             const lightText = light.palette.text.primary;
             const darkText = dark.palette.text.primary;
-            expect(getLuminance(werttextOn(light, lightText, 'first'))).toBeLessThan(getLuminance(lightText));
-            expect(getLuminance(werttextOn(dark, darkText, 'first'))).toBeGreaterThan(getLuminance(darkText));
+            expect(luminanceOf(werttextOn(light, lightText, 'first'))).toBeLessThan(luminanceOf(lightText));
+            expect(luminanceOf(werttextOn(dark, darkText, 'first'))).toBeGreaterThan(luminanceOf(darkText));
         });
 
         it('takes the theme text colour without a widget colour and leaves a colour no calculation reads as it is', () => {
@@ -788,7 +789,7 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             placesOf(theme).flatMap(place => [place.first, place.firstHover]);
         /** Whether `color` lies on the mode's side of `beneath` or on it: never darker in dark mode, never lighter in light mode. */
         const notBelow = (theme: Theme, color: string, beneath: string): boolean =>
-            (theme.palette.mode === 'dark' ? 1 : -1) * (getLuminance(color) - getLuminance(beneath)) >= 0;
+            (theme.palette.mode === 'dark' ? 1 : -1) * (luminanceOf(color) - luminanceOf(beneath)) >= 0;
 
         it.each(cases)(
             '$name: a tinted chip or Hinweiszeile never lies darker (dark) or lighter (light) than the level, its text ≥ 4.5:1 on it and on the bare level',
@@ -800,8 +801,8 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                     for (const level of firstLevels(theme)) {
                         const drawn = over(level, colors.surface);
                         expect(notBelow(theme, drawn, level), `${tone} ${drawn} on ${level}`).toBe(true);
-                        expect(getContrastRatio(colors.text, drawn), `${tone} on ${level}`).toBeGreaterThanOrEqual(AA);
-                        expect(getContrastRatio(colors.text, level), `${tone} on ${level}`).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOf(colors.text, drawn), `${tone} on ${level}`).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOf(colors.text, level), `${tone} on ${level}`).toBeGreaterThanOrEqual(AA);
                     }
                 }
             },
@@ -820,16 +821,16 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
                 for (const level of firstLevels(theme)) {
                     const rest = over(level, accent.surface);
                     expect(notBelow(theme, rest, level), `${rest} on ${level}`).toBe(true);
-                    expect(getContrastRatio(accent.text, rest)).toBeGreaterThanOrEqual(AA);
-                    expect(getContrastRatio(accent.line, level)).toBeGreaterThanOrEqual(3);
+                    expect(contrastOf(accent.text, rest)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOf(accent.line, level)).toBeGreaterThanOrEqual(3);
                 }
                 // One pointer: on the accent part it hovers the part, not the level beneath.
                 for (const { first } of placesOf(theme)) {
                     const rest = over(first, accent.surface);
                     const hover = over(first, accent.hover);
                     expect(notBelow(theme, hover, rest), `${hover} over ${rest}`).toBe(true);
-                    expect(getLuminance(hover)).not.toBe(getLuminance(rest));
-                    expect(getContrastRatio(accent.text, hover)).toBeGreaterThanOrEqual(AA);
+                    expect(luminanceOf(hover)).not.toBe(luminanceOf(rest));
+                    expect(contrastOf(accent.text, hover)).toBeGreaterThanOrEqual(AA);
                 }
             },
         );
@@ -856,16 +857,14 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             const theme = resolve(modern('dark'));
             const level = placesOf(theme)[0].first;
             // Mixed against the paper (as on the card): darker than the level they lie on.
-            expect(getLuminance(toneColors(theme, 'hinweis').surface)).toBeLessThan(getLuminance(level));
-            expect(getLuminance(accentColors(theme).surface)).toBeLessThan(getLuminance(level));
+            expect(luminanceOf(toneColors(theme, 'hinweis').surface)).toBeLessThan(luminanceOf(level));
+            expect(luminanceOf(accentColors(theme).surface)).toBeLessThan(luminanceOf(level));
             // Mixed over the level: lighter, and the Hinweis text keeps 4.5:1 (on the paper's tint it fell to 3.9:1 on the level).
             const hinweis = toneColors(theme, 'hinweis', 'first');
-            expect(getLuminance(over(level, hinweis.surface))).toBeGreaterThan(getLuminance(level));
-            expect(getLuminance(over(level, accentColors(theme, 'first').surface))).toBeGreaterThan(
-                getLuminance(level),
-            );
-            expect(getContrastRatio(toneColors(theme, 'hinweis').text, level)).toBeLessThan(AA);
-            expect(getContrastRatio(hinweis.text, over(level, hinweis.surface))).toBeGreaterThanOrEqual(AA);
+            expect(luminanceOf(over(level, hinweis.surface))).toBeGreaterThan(luminanceOf(level));
+            expect(luminanceOf(over(level, accentColors(theme, 'first').surface))).toBeGreaterThan(luminanceOf(level));
+            expect(contrastOf(toneColors(theme, 'hinweis').text, level)).toBeLessThan(AA);
+            expect(contrastOf(hinweis.text, over(level, hinweis.surface))).toBeGreaterThanOrEqual(AA);
         });
 
         it('leaves the tones and the accent on the card as they were', () => {
@@ -885,9 +884,9 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
     it("lifts the default theme's line out of the card: modernDark's navy divider lay below it at 1.1:1", () => {
         const theme = resolve(modern('dark'));
         const { line } = neutralColors(theme);
-        expect(getContrastRatio(theme.palette.divider, cards(theme)[0])).toBeLessThan(LINE);
+        expect(contrastOf(theme.palette.divider, cards(theme)[0])).toBeLessThan(LINE);
         for (const card of cards(theme)) {
-            expect(getContrastRatio(line, card)).toBeGreaterThanOrEqual(LINE);
+            expect(contrastOf(line, card)).toBeGreaterThanOrEqual(LINE);
         }
     });
 
@@ -921,6 +920,6 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         (theme.palette.primary as { main: string }).main = 'var(--host-primary)';
         (theme.palette.text as { secondary: string }).secondary = 'var(--host-text)';
         const neutral = neutralColors(theme);
-        expect(getContrastRatio(neutral.label, theme.palette.background.paper)).toBeGreaterThanOrEqual(AA);
+        expect(contrastOf(neutral.label, theme.palette.background.paper)).toBeGreaterThanOrEqual(AA);
     });
 });
