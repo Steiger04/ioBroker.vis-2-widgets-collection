@@ -16,6 +16,7 @@
 import { createTheme } from '@mui/material/styles';
 import { describe, expect, it, vi } from 'vitest';
 
+import { setThemeValue } from './surfaceGradient';
 import { validateThemeOptions } from './validateTheme';
 
 describe('validateThemeOptions: radius range', () => {
@@ -321,6 +322,29 @@ describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {
                 severity: 'error',
                 code: 'invalid-gradient',
             }),
+        ]);
+    });
+
+    it.each([
+        ['with a vendor prefix', '-webkit-linear-gradient(90deg, #ffffff, #000000)'],
+        ['behind other text', 'foo linear-gradient(red, blue)'],
+        ['without its parenthesis', 'linear-gradient red blue'],
+        ['without its closing parenthesis', 'linear-gradient(red, blue'],
+    ])('reports a text naming a gradient function %s as no colour in the palette', (_label, paper) => {
+        expect(validateThemeOptions({ palette: { background: { paper } } }).issues).toEqual([
+            expect.objectContaining({ path: 'palette.background.paper', severity: 'error', code: 'invalid-color' }),
+        ]);
+    });
+
+    it.each([
+        ['with a vendor prefix', '-webkit-linear-gradient(90deg, #ffffff, #000000)'],
+        ['behind other text', 'foo linear-gradient(red, blue)'],
+        ['without its parenthesis', 'linear-gradient red blue'],
+        ['without its closing parenthesis', 'linear-gradient(red, blue'],
+    ])('reports a text naming a gradient function %s, written to a surface, at its Theme-Verlauf', (_label, text) => {
+        const theme = setThemeValue({}, 'palette.background.paper', text);
+        expect(validateThemeOptions(theme).issues).toEqual([
+            expect.objectContaining({ path: 'surfaceGradient.paper', severity: 'error', code: 'invalid-gradient' }),
         ]);
     });
 

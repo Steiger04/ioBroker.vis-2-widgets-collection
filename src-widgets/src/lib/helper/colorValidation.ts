@@ -7,9 +7,11 @@
  *   `rgb()` / `rgba()` — the frozen solid reading of `extractColorFromValue` (ADR-0004) and the
  *   fallback of the Regeln für Farbeingaben without a browser. Every other colour calculation reads
  *   a solid by `lib/helper/solidChannels` (hex in every length, `rgb(a)`, `hsl(a)`, `color()`).
- * - The two gradient predicates, the one place that says what a gradient is:
- *   {@link isCssGradient} (any CSS gradient function) and {@link isGradientColor} (a gradient the
- *   Collection reads: linear or radial, by the Verlaufs-Lesung `lib/helper/gradientReading`).
+ * - The gradient predicates, the one place that says what a gradient is: {@link isCssGradient}
+ *   (a text that is any CSS gradient function — the Regeln für Farbeingaben), {@link namesCssGradient}
+ *   (a text that names one anywhere — the theme's palette and surfaces) and {@link isGradientColor}
+ *   (a gradient the Collection reads: linear or radial, by the Verlaufs-Lesung
+ *   `lib/helper/gradientReading`).
  */
 
 /**
@@ -38,6 +40,9 @@ const READ_GRADIENT = /^(?:linear|radial)-gradient\(/i;
 /** The start of any CSS gradient function, also `conic-` and `repeating-…-gradient(`. */
 const ANY_GRADIENT = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
 
+/** The name of a CSS gradient function anywhere in a text. */
+const GRADIENT_NAME = /\b(?:linear|radial|conic)-gradient\b/i;
+
 /**
  * Whether a text is meant as a gradient: any CSS gradient function — linear, radial or conic,
  * repeating or not — usable or not. What a solid-only colour field rejects as a gradient
@@ -51,6 +56,22 @@ const ANY_GRADIENT = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
  */
 export function isCssGradient(value: unknown): value is string {
     return typeof value === 'string' && ANY_GRADIENT.test(value.trim());
+}
+
+/**
+ * Whether a text names a CSS gradient function anywhere — linear, radial or conic, also behind a
+ * vendor prefix, `repeating-` or other text, with or without its parenthesis: what the theme takes
+ * as meant for a gradient. The palette rejects such a text as no colour, and a theme surface stores
+ * it as its Theme-Verlauf, so the validation reports it at the surface. Wider than
+ * {@link isCssGradient}, which the Regeln für Farbeingaben use.
+ *
+ * @param value - Anything; only a text can name one.
+ * @example
+ * namesCssGradient('-webkit-linear-gradient(red, blue)') // true
+ * namesCssGradient('#ff0000') // false
+ */
+export function namesCssGradient(value: unknown): value is string {
+    return typeof value === 'string' && GRADIENT_NAME.test(value);
 }
 
 /**
