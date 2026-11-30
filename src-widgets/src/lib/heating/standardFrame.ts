@@ -9,8 +9,15 @@
  * (`CollectionBase`, one MUI `body2` line each, counted flat; empty by default, they keep their
  * line) and the base padding of 1 unit of 8 px on both sides. Inside it the size-stage module keeps
  * the standard Inhaltsabstand all round and hands the type's rule the rest. A start size is an
- * outer size: it must hold the content's need with all of this around it. Pure; no component.
+ * outer size: it must hold the content's need with all of this around it.
+ *
+ * With Theme-Ecken the frame's Eckeneinzug (ADR-0125) comes off as well: the Content-Box lies inside
+ * it, and the Inhaltsabstand counts towards it side by side — the larger of the two per side
+ * (ADR-0122 Nachtrag 2026-11-28). The rule box reads it through the Rahmen-Geometrie of the standard
+ * frame, the same decision the frame draws by. Pure; no component.
  */
+import frameGeometry, { type SurfacePaint } from '../../components/frameGeometry';
+import { sideBySide, type CornerGeometry, type Sides } from '../theme/cornerInset';
 import { CONTENT_INSET } from './contentInset';
 
 import type { MeasuredBox } from './stageRule';
@@ -33,31 +40,66 @@ export const STANDARD_FRAME: MeasuredBox = {
     height: CARD_INSET + 2 * FRAME_LINE + 2 * BASE_PADDING,
 };
 
+/** The standard Inhaltsabstand on one side in px: 12. */
+const STANDARD_INSET_SIDE = CONTENT_INSET.standard * SPACING;
+
 /** The standard Inhaltsabstand on both sides in px: 2 × 12. */
-const STANDARD_INSET = 2 * CONTENT_INSET.standard * SPACING;
+const STANDARD_INSET = 2 * STANDARD_INSET_SIDE;
+
+/** The Rahmenfläche with the card: the theme's paper colour, MUI's default shadow 1, no outline. */
+const FRAME_PAINT: SurfacePaint = { background: undefined, elevation: 1, outlined: false };
+
+/** The Inhaltsfläche with the card: the theme's paper colour, no shadow, no outline. */
+const CONTENT_PAINT: SurfacePaint = { background: undefined, elevation: 0, outlined: false };
+
+/** A box with a spacing per side taken off. */
+const inside = (box: MeasuredBox, sides: Sides): MeasuredBox => ({
+    width: box.width - sides.left - sides.right,
+    height: box.height - sides.top - sides.bottom,
+});
+
+/**
+ * The Eckeneinzug the standard frame keeps around its Content-Box for an outer widget size: the
+ * Rahmen-Geometrie with both surfaces painted, the padding of 8 px and the two empty frame lines.
+ */
+const frameInsetOf = (outer: MeasuredBox, geometry: CornerGeometry): Sides =>
+    frameGeometry({
+        geometry,
+        paddingPx: BASE_PADDING,
+        frame: { size: { width: outer.width - CARD_INSET, height: outer.height - CARD_INSET }, paint: FRAME_PAINT },
+        slot: { width: outer.width - STANDARD_FRAME.width, height: outer.height - STANDARD_FRAME.height },
+        content: { paint: CONTENT_PAINT },
+        header: { shown: false, height: FRAME_LINE },
+        footer: { shown: false, height: FRAME_LINE },
+        settings: { basePadding: 1 },
+    }).content.inset;
 
 /**
  * The Content-Box the standard frame publishes for an outer widget size (the size-stage module's
  * input, the Inhaltsabstand still in it).
  *
  * @param outer - The outer widget size in px.
+ * @param geometry - The Theme-Ecken and the vis-2 radius; absent: no Theme-Ecken.
  * @returns The Content-Box in px.
  */
-export const frameContentBoxOf = (outer: MeasuredBox): MeasuredBox => ({
-    width: outer.width - STANDARD_FRAME.width,
-    height: outer.height - STANDARD_FRAME.height,
-});
+export const frameContentBoxOf = (outer: MeasuredBox, geometry?: CornerGeometry): MeasuredBox => {
+    const slot = { width: outer.width - STANDARD_FRAME.width, height: outer.height - STANDARD_FRAME.height };
+    return geometry ? inside(slot, frameInsetOf(outer, geometry)) : slot;
+};
 
 /**
  * The box a type's rule reads for an outer widget size: the standard frame and the standard
- * Inhaltsabstand taken off.
+ * Inhaltsabstand taken off — with Theme-Ecken the frame's Eckeneinzug too, the Inhaltsabstand counted
+ * towards it per side.
  *
  * @param outer - The outer widget size in px.
+ * @param geometry - The Theme-Ecken and the vis-2 radius; absent: no Theme-Ecken.
  * @returns The box in px.
  */
-export const ruleBoxOf = (outer: MeasuredBox): MeasuredBox => {
-    const box = frameContentBoxOf(outer);
-    return { width: box.width - STANDARD_INSET, height: box.height - STANDARD_INSET };
+export const ruleBoxOf = (outer: MeasuredBox, geometry?: CornerGeometry): MeasuredBox => {
+    const box = frameContentBoxOf(outer, geometry);
+    const frameInset = geometry ? frameInsetOf(outer, geometry) : 0;
+    return inside(box, sideBySide(STANDARD_INSET_SIDE, frameInset).beyond);
 };
 
 /**
