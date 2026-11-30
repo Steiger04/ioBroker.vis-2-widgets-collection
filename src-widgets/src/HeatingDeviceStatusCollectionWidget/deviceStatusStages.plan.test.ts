@@ -41,6 +41,12 @@ import {
     type DeviceStatusShapeInput,
 } from './deviceStatusStages';
 
+/** The Theme-Ecken of the acceptance (96/0) in the vis-2 theme modernDark (radius 10, ADR-0125). */
+const CORNERS_96_0 = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }, baseRadius: 10 };
+
+/** The largest Eckeneinzug ADR-0125 allows: every corner at the studio's 96 px, a vis-2 radius of 0. */
+const CORNERS_96_FROM_0 = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 }, baseRadius: 0 };
+
 const stageOf = (width: number, height: number, shape: DeviceStatusShapeInput = DEVICE_STATUS_START_SHAPE): string =>
     deviceStatusStage({ width, height }, shape);
 
@@ -71,6 +77,13 @@ describe('Startstufe: the Gerätestatus starts in Voll (spec „Gerätestatus (T
         };
 
         expect(stageOf(content.width, content.height, worst)).toBe('voll');
+    });
+
+    it('stays Voll at the start size under the Theme-Ecken 96/0 and the largest Eckeneinzug', () => {
+        for (const geometry of [CORNERS_96_0, CORNERS_96_FROM_0]) {
+            const content = ruleBoxOf(DEVICE_STATUS_START_SIZE, geometry);
+            expect(stageOf(content.width, content.height)).toBe('voll');
+        }
     });
 
     it('draws Voll in its Mini-Dialog: the Voll design size holds it', () => {

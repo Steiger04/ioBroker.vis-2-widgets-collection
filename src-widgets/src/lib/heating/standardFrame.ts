@@ -9,7 +9,8 @@
  * (`CollectionBase`, one MUI `body2` line each, counted flat; empty by default, they keep their
  * line) and the base padding of 1 unit of 8 px on both sides. Inside it the size-stage module keeps
  * the standard Inhaltsabstand all round and hands the type's rule the rest. A start size is an
- * outer size: it must hold the content's need with all of this around it.
+ * outer size: it must hold the content's need with all of this around it, under the largest
+ * Eckeneinzug as well.
  *
  * With Theme-Ecken the frame's Eckeneinzug (ADR-0125) comes off as well: the Content-Box lies inside
  * it, and the Inhaltsabstand counts towards it side by side — the larger of the two per side
@@ -18,6 +19,7 @@
  */
 import frameGeometry, { type SurfacePaint } from '../../components/frameGeometry';
 import { sideBySide, type CornerGeometry, type Sides } from '../theme/cornerInset';
+import { CORNER_RADIUS_MAX } from '../theme/themeUtils';
 import { CONTENT_INSET } from './contentInset';
 
 import type { MeasuredBox } from './stageRule';
@@ -103,17 +105,42 @@ export const ruleBoxOf = (outer: MeasuredBox, geometry?: CornerGeometry): Measur
 };
 
 /**
- * The start size around a content's least box: the standard Inhaltsabstand and the standard frame
- * around it, rounded up to whole spacing units of 8 px — the outer size at which a placed widget
- * shows that content.
+ * The largest Eckeneinzug ADR-0125 allows: every Theme-Ecke at the studio's ceiling of 96 px, counted
+ * from a vis-2 radius of 0 (a host theme without rounding tolerates nothing). Any other theme and host
+ * keep a smaller one, so a size that holds here holds under every Theme-Ecken.
+ */
+export const LARGEST_CORNER_INSET: CornerGeometry = {
+    corners: {
+        topLeft: CORNER_RADIUS_MAX,
+        topRight: CORNER_RADIUS_MAX,
+        bottomRight: CORNER_RADIUS_MAX,
+        bottomLeft: CORNER_RADIUS_MAX,
+    },
+    baseRadius: 0,
+};
+
+/**
+ * The start size around a content's least box: the outer size at which a placed widget shows that
+ * content inside the standard frame and Inhaltsabstand — under the largest Eckeneinzug too
+ * ({@link LARGEST_CORNER_INSET}), so the start stage holds whatever Theme-Ecken the theme sets —,
+ * in whole spacing units of 8 px.
  *
  * @param least - The content's least box in px (the rule's input).
  * @returns The outer widget size in px.
  */
 export const startSizeAround = (least: MeasuredBox): MeasuredBox => {
     const up = (px: number): number => Math.ceil(px / SPACING) * SPACING;
-    return {
+    const outer = {
         width: up(least.width + STANDARD_INSET + STANDARD_FRAME.width),
         height: up(least.height + STANDARD_INSET + STANDARD_FRAME.height),
     };
+    // The Eckeneinzug grows with the surface only until its corners fit (CSS corner overlap), so a
+    // step at a time reaches the least size that holds.
+    while (ruleBoxOf(outer, LARGEST_CORNER_INSET).width < least.width) {
+        outer.width += SPACING;
+    }
+    while (ruleBoxOf(outer, LARGEST_CORNER_INSET).height < least.height) {
+        outer.height += SPACING;
+    }
+    return outer;
 };

@@ -607,9 +607,10 @@ export function boostHolidayPlan(
 
 /**
  * The start size of a placed Boost und Urlaub, from the plan: the least box of Voll nebeneinander
- * with the standard content inside the standard Inhaltsabstand and the standard frame
- * (`startSizeAround`), 792 × 488 px. Its least Maßstab is the design (± keep 40 px), so the design
- * size 800 × 400 plus Inhaltsabstand alone left the content too low in the frame. Gestapelt holds from
+ * with the standard content inside the standard frame and the standard Inhaltsabstand, under the
+ * largest Eckeneinzug as well (`startSizeAround`), 824 × 520 px — without Theme-Ecken 792 × 488 px
+ * would hold it, but unlike the other types its least Maßstab is the design (± keep 40 px), so it
+ * starts without reserve and the Theme-Ecken 96/0 dropped it to Einfach. Gestapelt holds from
  * about 480 × 752 px in the same frame (`boostHolidayLeastBox('gestapelt')`; the canvas's 440 × 750 is
  * inventory). Its style and its KI-Leitfaden name it (pinned by test).
  */
