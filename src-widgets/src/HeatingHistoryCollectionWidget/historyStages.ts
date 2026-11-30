@@ -29,7 +29,7 @@
  * in px; the plan counts the units with the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
-import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
@@ -44,7 +44,7 @@ import {
 import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** What the Start-Anordnung shows: the legend's three entries Ist, Soll and Ventil. */
@@ -90,6 +90,8 @@ export interface HistoryShapeInput {
     readonly legend?: number;
     /** What the tile says: the Ist and its footer line; „–“ and a quiet line when left out. */
     readonly tile?: CountTileText;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -98,12 +100,14 @@ export interface HistoryShapeInput {
 interface HistoryShape {
     readonly legend: number;
     readonly tile: CountTileText;
+    readonly headLines: KartenkopfLines | undefined;
     readonly measures: ThemeMeasures;
 }
 
 const shapeOf = (input: HistoryShapeInput = {}): HistoryShape => ({
     legend: Math.max(1, input.legend ?? HISTORY_START_SHAPE.legend),
     tile: input.tile ?? { main: '–', line: { text: '' } },
+    headLines: input.headLines,
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -179,7 +183,11 @@ function sizesAt(stage: DrawnStage, scale: number, measures: ThemeMeasures): His
 function vollNeed(sizes: HistorySizes, shape: HistoryShape): MeasuredBox {
     const { design: d, head } = sizes;
     const { spacing } = shape.measures;
-    const kopf = kartenkopfNeed(head, { form: 'zeile', symbol: true, secondLine: true, chips: [] }, shape.measures);
+    const kopf = kartenkopfNeed(
+        head,
+        { form: 'zeile', symbol: true, secondLine: true, chips: [], lines: shape.headLines },
+        shape.measures,
+    );
     const headRow = {
         width: kopf.width + head.rowGapUnits * spacing + sizes.segmentWidth,
         height: Math.max(kopf.height, sizes.segment.height),
@@ -297,11 +305,25 @@ export function historyPlan(stage: SizeStage, box: MeasuredBox | TileArea, input
 }
 
 /**
+ * The Kartenkopf of the standard content, unshortened: the type name and „Ist jetzt 20.9 °C“, each in
+ * the longest interface language (pinned by `lib/heating/startKartenkopf.test`).
+ */
+export const HISTORY_START_HEAD: KartenkopfLines = { name: 12, second: 27 };
+
+/** The Start-Anordnung's content: its shape ({@link HISTORY_START_SHAPE}) with the Kartenkopf unshortened. */
+const START_CONTENT: HistoryShapeInput = { ...HISTORY_START_SHAPE, headLines: HISTORY_START_HEAD };
+
+/**
  * The Start-Anordnung of the Verlauf (ADR-0122 Nachtrag 2026-11-30, K2): Voll with its standard
- * content ({@link HISTORY_START_SHAPE}); its start size and its Mini-Dialog's size follow from it.
+ * content; its start size and its Mini-Dialog's size follow from it.
  */
 export const HISTORY_START: StartArrangement = startArrangementOf({
-    least: historyLeastBox('voll', HISTORY_START_SHAPE),
-    stage: box => historyStage(box, HISTORY_START_SHAPE),
-    shows: box => historyStage(box, HISTORY_START_SHAPE) === 'voll',
+    least: historyLeastBox('voll', START_CONTENT),
+    stage: box => historyStage(box, START_CONTENT),
+    shows: box =>
+        historyStage(box, START_CONTENT) === 'voll' &&
+        keepsLinesAt(
+            historyPlan('voll', box, START_CONTENT).sizes.scale,
+            historyPlan('voll', box, HISTORY_START_SHAPE).sizes.scale,
+        ),
 });

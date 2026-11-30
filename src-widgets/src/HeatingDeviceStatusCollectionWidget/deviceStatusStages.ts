@@ -29,7 +29,7 @@
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
@@ -47,7 +47,7 @@ import {
     type Arrangement,
 } from '../lib/heating/stageChoice';
 import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
-import { largestBox, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { largestBox, keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -142,6 +142,8 @@ export interface DeviceStatusShapeInput {
     readonly values?: number;
     /** What the tile says: the worst Meldung or „OK“ and its footer line; „OK“ and a quiet line when left out. */
     readonly tile?: CountTileText;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -156,6 +158,7 @@ interface DeviceStatusShape {
     readonly groups: readonly number[];
     readonly values: number;
     readonly tile: CountTileText;
+    readonly headLines: KartenkopfLines | undefined;
     readonly measures: ThemeMeasures;
 }
 
@@ -168,6 +171,7 @@ const shapeOf = (input: DeviceStatusShapeInput = {}): DeviceStatusShape => ({
     groups: (input.groups ?? []).filter(rows => rows > 0),
     values: Math.max(0, input.values ?? 0),
     tile: input.tile ?? { main: 'OK', line: { text: '' } },
+    headLines: input.headLines,
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -296,6 +300,7 @@ function vollNeed(sizes: DeviceStatusSizes, shape: DeviceStatusShape, whole: boo
             symbol: true,
             secondLine: shape.secondLine,
             chips: shape.chip === undefined ? [] : [shape.chip],
+            lines: shape.headLines,
         },
         shape.measures,
     );
@@ -427,19 +432,29 @@ export function deviceStatusPlan(
 }
 
 /**
+ * The Kartenkopf of the standard content, unshortened: the name of a device without Bezeichnung and
+ * object name — the type name — in the longest interface language (pinned by
+ * `lib/heating/startKartenkopf.test`); no second line without an Unterzeile.
+ */
+export const DEVICE_STATUS_START_HEAD: KartenkopfLines = { name: 22 };
+
+/** The standard content with its Kartenkopf unshortened. */
+const START_STANDARD: DeviceStatusShapeInput = { ...DEVICE_STATUS_START_SHAPE, headLines: DEVICE_STATUS_START_HEAD };
+
+/**
  * The Start-Anordnung's content at its fullest: the standard content with every Meldung of the
  * Meldungs-Regel active, each with „Quittieren“ (the Zusatz), the central unit unreachable — Voll
  * holds it, its groups scroll below the Meldungsbox.
  */
 const START_CONTENT: DeviceStatusShapeInput = {
-    ...DEVICE_STATUS_START_SHAPE,
+    ...START_STANDARD,
     messages: MESSAGE_CAUSES.length,
     acknowledge: true,
     centralUnreachable: true,
 };
 
 /** Voll with the whole standard content in view, as its plan draws it: both groups, nothing scrolls. */
-const startWhole = arrangementOf('voll', shapeOf(DEVICE_STATUS_START_SHAPE), true);
+const startWhole = arrangementOf('voll', shapeOf(START_STANDARD), true);
 
 /**
  * The Start-Anordnung of the Gerätestatus (ADR-0122 Nachtrag 2026-11-30, K2): Voll with its whole
@@ -448,6 +463,15 @@ const startWhole = arrangementOf('voll', shapeOf(DEVICE_STATUS_START_SHAPE), tru
  */
 export const DEVICE_STATUS_START: StartArrangement = startArrangementOf({
     least: largestBox(arrangementLeastBox(startWhole), deviceStatusLeastBox('voll', START_CONTENT)),
-    stage: box => deviceStatusStage(box, DEVICE_STATUS_START_SHAPE),
-    shows: box => arrangementHolds(startWhole, box) && deviceStatusStage(box, START_CONTENT) === 'voll',
+    stage: box => deviceStatusStage(box, START_STANDARD),
+    shows: box =>
+        arrangementHolds(startWhole, box) &&
+        deviceStatusStage(box, START_CONTENT) === 'voll' &&
+        // As the widget draws each: its plan knows no Kartenkopf texts.
+        [START_STANDARD, START_CONTENT].every(content =>
+            keepsLinesAt(
+                deviceStatusPlan('voll', box, content).sizes.scale,
+                deviceStatusPlan('voll', box, { ...content, headLines: undefined }).sizes.scale,
+            ),
+        ),
 });

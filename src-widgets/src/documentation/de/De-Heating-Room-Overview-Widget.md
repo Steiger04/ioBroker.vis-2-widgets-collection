@@ -12,7 +12,7 @@ Jede Heizzone ist ein Eintrag einer Liste, die du im Attributpanel anlegst. Ein 
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 872 × 528 px (kleinste Fläche der Start-Anordnung plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Mit bis zu sechs Heizzonen startet das Widget damit in der vollen Anordnung, sechs Heizzonen stehen in drei Spalten, auch mit den längsten Chips aller Oberflächensprachen (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
+- **Startgröße:** 872 × 528 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Mit bis zu sechs Heizzonen startet das Widget damit in der vollen Anordnung, sechs Heizzonen stehen in drei Spalten, auch mit den längsten Chips aller Oberflächensprachen (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
 - **Ohne Einträge** zeigt das Widget den Hinweis „Heizzonen hinzufügen“.
 
 ## Einstellungshierarchie

@@ -32,7 +32,7 @@
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
@@ -45,7 +45,7 @@ import {
 import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { largestBox, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { largestBox, keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -222,6 +222,8 @@ export interface HolidayShown {
 export interface BoostHolidayShown {
     readonly secondLine: boolean;
     readonly chips: readonly KartenkopfChipText[];
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     readonly hint: HintKind;
     readonly boost: BoostShown;
     readonly holiday: HolidayShown;
@@ -371,7 +373,13 @@ function headNeed(voll: boolean, sizes: BoostHolidaySizes, shape: BoostHolidaySh
     const gap = sizes.gapUnits * measures.spacing;
     const head = kartenkopfNeed(
         sizes.head,
-        { form: 'zeile', symbol: voll, secondLine: voll && shown.secondLine, chips: shown.chips },
+        {
+            form: 'zeile',
+            symbol: voll,
+            secondLine: voll && shown.secondLine,
+            chips: shown.chips,
+            lines: voll ? shown.headLines : undefined,
+        },
         measures,
     );
     const hint = voll ? hintLineHeight(sizes.hint, shown.hint, measures) : 0;
@@ -577,12 +585,19 @@ export function boostHolidayPlan(
 }
 
 /**
+ * The Kartenkopf of the standard content, unshortened: the type name in the longest interface
+ * language (pinned by `lib/heating/startKartenkopf.test`); no second line without an Unterzeile.
+ */
+export const BOOST_HOLIDAY_START_HEAD: KartenkopfLines = { name: 18 };
+
+/**
  * The Start-Anordnung's content at its fullest, in the two forms that do not show together: the
- * standard content (the Urlaub's reason) and a geplant Urlaub (its status line in place of the reason).
+ * standard content (the Urlaub's reason) and a geplant Urlaub (its status line in place of the reason),
+ * each with its Kartenkopf unshortened.
  */
 const START_CONTENTS: readonly BoostHolidayShapeInput[] = [
-    {},
-    { shown: { holiday: { status: true, problem: false } } },
+    { shown: { headLines: BOOST_HOLIDAY_START_HEAD } },
+    { shown: { headLines: BOOST_HOLIDAY_START_HEAD, holiday: { status: true, problem: false } } },
 ];
 
 /**
@@ -595,11 +610,19 @@ const START_CONTENTS: readonly BoostHolidayShapeInput[] = [
  */
 export const BOOST_HOLIDAY_START: StartArrangement = startArrangementOf({
     least: largestBox(...START_CONTENTS.map(content => boostHolidayLeastBox('nebeneinander', content))),
-    stage: box => boostHolidayStage(box),
+    stage: box => boostHolidayStage(box, START_CONTENTS[0]),
     shows: box =>
-        START_CONTENTS.every(
-            content =>
-                boostHolidayStage(box, content) === 'voll' &&
-                boostHolidayPlan('voll', box, content).arrangement === 'nebeneinander',
-        ),
+        START_CONTENTS.every(content => {
+            if (boostHolidayStage(box, content) !== 'voll') {
+                return false;
+            }
+            const counted = boostHolidayPlan('voll', box, content);
+            // As the widget draws it: its plan knows no Kartenkopf texts.
+            const drawn = boostHolidayPlan('voll', box, { shown: { ...content.shown, headLines: undefined } });
+            return (
+                counted.arrangement === 'nebeneinander' &&
+                drawn.arrangement === 'nebeneinander' &&
+                keepsLinesAt(counted.sizes.scale, drawn.sizes.scale)
+            );
+        }),
 });

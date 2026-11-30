@@ -31,7 +31,7 @@
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
@@ -48,7 +48,7 @@ import {
     type Arrangement,
     type StageRanks,
 } from '../lib/heating/stageChoice';
-import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -191,6 +191,8 @@ export interface RoomOverviewShown {
     readonly entries: number;
     readonly secondLine: boolean;
     readonly headChips: readonly KartenkopfChipText[];
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     readonly card: EntryCardShown;
     readonly compact: CompactCardShown;
     readonly tile: CountTileText;
@@ -352,7 +354,13 @@ function arrangementNeed(stage: DrawnStage, columns: number, scale: number, shap
     const rows = voll ? Math.ceil(shown.entries / columns) : Math.min(1, shown.entries);
     const head = kartenkopfNeed(
         sizes.head,
-        { form: 'zeile', symbol: voll, secondLine: voll && shown.secondLine, chips: shown.headChips },
+        {
+            form: 'zeile',
+            symbol: voll,
+            secondLine: voll && shown.secondLine,
+            chips: shown.headChips,
+            lines: voll ? shown.headLines : undefined,
+        },
         measures,
     );
     return {
@@ -534,16 +542,42 @@ export const LONGEST_CHIP_CHARS = { status: 17, messages: 14 } as const;
 const chipOf = (chars: number): string => '0'.repeat(chars);
 
 /**
+ * The Kartenkopf of the standard content, unshortened: the type name and the summary of six zones,
+ * each in the longest interface language (pinned by `lib/heating/startKartenkopf.test`).
+ */
+export const ROOM_OVERVIEW_START_HEAD: KartenkopfLines = { name: 24, second: 38 };
+
+/**
  * The Start-Anordnung's content at its fullest: six entries, each with the longest status chip, and
- * the Kartenkopf's chip of their Meldungen.
+ * the Kartenkopf unshortened with the chip of their Meldungen.
  */
 const START_CONTENT: RoomOverviewShapeInput = {
     shown: {
         entries: 6,
         headChips: [chipOf(LONGEST_CHIP_CHARS.messages)],
+        headLines: ROOM_OVERVIEW_START_HEAD,
         card: { chips: [chipOf(LONGEST_CHIP_CHARS.status)] },
     },
 };
+
+/** That content as the widget draws it: its plan knows no Kartenkopf texts. */
+const START_DRAWN: RoomOverviewShapeInput = { shown: { ...START_CONTENT.shown, headLines: undefined } };
+
+/**
+ * Whether a box shows the Start-Anordnung: Voll in three columns, as the widget draws it too, its
+ * Kartenkopf unshortened there.
+ *
+ * @param box - The box the rule reads.
+ * @returns Whether it shows.
+ */
+function showsStart(box: MeasuredBox): boolean {
+    if (roomOverviewStage(box, START_CONTENT) !== 'voll') {
+        return false;
+    }
+    const counted = roomOverviewPlan('voll', box, START_CONTENT);
+    const drawn = roomOverviewPlan('voll', box, START_DRAWN);
+    return counted.columns === 3 && drawn.columns === 3 && keepsLinesAt(counted.sizes.scale, drawn.sizes.scale);
+}
 
 /**
  * The Start-Anordnung of the Raumübersicht (ADR-0122 Nachtrag 2026-11-30, K2): Voll with six entries
@@ -553,6 +587,5 @@ const START_CONTENT: RoomOverviewShapeInput = {
 export const ROOM_OVERVIEW_START: StartArrangement = startArrangementOf({
     least: roomOverviewLeastBox('voll', 3, START_CONTENT),
     stage: box => roomOverviewStage(box, START_CONTENT),
-    shows: box =>
-        roomOverviewStage(box, START_CONTENT) === 'voll' && roomOverviewPlan('voll', box, START_CONTENT).columns === 3,
+    shows: showsStart,
 });

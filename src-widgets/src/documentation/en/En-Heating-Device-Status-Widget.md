@@ -12,7 +12,7 @@ The widget only shows. It knows no device technology and, like the [room thermos
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 384 × 824 px (the least area of its start arrangement plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. The widget so starts in Full, with every message, "Acknowledge" and the central unit unreachable as well (see [Size stages](#size-stages)). In the grid layout it takes one section column.
+- **Start size:** 560 × 824 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. The widget so starts in Full, with every message, "Acknowledge" and the central unit unreachable as well (see [Size stages](#size-stages)). In the grid layout it takes one section column.
 - **Without a bound reachability** the widget shows the notice "Bind a device".
 
 ## Settings Hierarchy
@@ -147,7 +147,7 @@ The widget chooses its arrangement by the measured content area, that is after f
 
 - **Simple:** battery as in Full, radio is the radio at the device, valve the mean of the reported valve openings, toned by the heaviest valve state. An unbound value is left out.
 - **Full:** The scale is the largest at which the whole content fits, never smaller than the least; then the groups scroll. If a message carries "Acknowledge" (add-on), Full needs a little more width.
-- **Start size:** 384 × 824 px give a content area of 336 × 736 px in the standard frame, so Full.
+- **Start size:** 560 × 824 px give a content area of 512 × 736 px in the standard frame, so Full.
 
 ### Layout
 
@@ -159,7 +159,7 @@ The area after the frame and the content inset counts, without correction. A lar
 
 ## Mini Dialog
 
-In the stage Mini, a tap, Enter or Space on the tile opens the Mini dialog with the full device status: title bar with the type name "Device status" and close button, size 360 × 800 px (the start size less the standard content inset) within the screen. In the dialog the rule by the measured area applies without the `ansicht` limit and never below Simple. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog). The same content appears in the entry dialog of the [service messages](En-Heating-Service-Messages-Widget.md#entry-dialog).
+In the stage Mini, a tap, Enter or Space on the tile opens the Mini dialog with the full device status: title bar with the type name "Device status" and close button, size 536 × 800 px (the start size less the standard content inset) within the screen. In the dialog the rule by the measured area applies without the `ansicht` limit and never below Simple. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog). The same content appears in the entry dialog of the [service messages](En-Heating-Service-Messages-Widget.md#entry-dialog).
 
 ## Colors
 
@@ -189,7 +189,7 @@ According to its guide the assistant sets only the data points the device has, t
 
 The following statements are computed or inferred from sources, but not yet observed in a running vis-2 or on a device:
 
-- **Start size:** That 384 × 824 px show Full is computed from the part sizes and secured by a test, not measured.
+- **Start size:** That 560 × 824 px show Full is computed from the part sizes and secured by a test, not measured.
 - **`ERROR_CODE` and `STICKY_UNREACH`** as names of the hint table are not confirmed on any installation; `RSSI_DEVICE` and `RSSI_PEER` are mapped by their name.
 - **Acknowledge:** That the value 2 with `ack: false` acknowledges the service message in the central unit, and which messages disappear afterwards, is not checked on a central unit.
 

@@ -12,7 +12,7 @@ Das Widget zeigt nur an. Es kennt keine Gerätetechnik und liest wie der [Raumth
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 384 × 824 px (kleinste Fläche der Start-Anordnung plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll, auch mit allen Meldungen, „Quittieren“ und der nicht erreichbaren Zentrale (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
+- **Startgröße:** 560 × 824 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll, auch mit allen Meldungen, „Quittieren“ und der nicht erreichbaren Zentrale (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
 - **Ohne gebundene Erreichbarkeit** zeigt das Widget den Hinweis „Gerät binden“.
 
 ## Einstellungshierarchie
@@ -147,7 +147,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 
 - **Einfach:** Batterie wie in Voll, Funk ist der Funk am Gerät, Ventil das Mittel der gemeldeten Ventilöffnungen, getönt nach dem schwersten Ventilzustand. Ein ungebundener Wert entfällt.
 - **Voll:** Der Maßstab ist der größte, bei dem der ganze Inhalt passt, nie kleiner als der kleinste; dann scrollen die Gruppen. Trägt eine Meldung „Quittieren“ (Zusatz), braucht Voll etwas mehr Breite.
-- **Startgröße:** 384 × 824 px ergeben im Standard-Rahmen eine Inhaltsfläche von 336 × 736 px, also Voll.
+- **Startgröße:** 560 × 824 px ergeben im Standard-Rahmen eine Inhaltsfläche von 512 × 736 px, also Voll.
 
 ### Ansicht
 
@@ -159,7 +159,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ei
 
 ## Mini-Dialog
 
-In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit dem vollen Gerätestatus: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 360 × 800 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog). Derselbe Inhalt erscheint im Eintrags-Dialog der [Servicemeldungen](De-Heating-Service-Messages-Widget.md#eintrags-dialog).
+In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit dem vollen Gerätestatus: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 536 × 800 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog). Derselbe Inhalt erscheint im Eintrags-Dialog der [Servicemeldungen](De-Heating-Service-Messages-Widget.md#eintrags-dialog).
 
 ## Farben
 
@@ -189,7 +189,7 @@ Laut seinem Leitfaden setzt der Assistent nur die Datenpunkte, die das Gerät ha
 
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht im laufenden vis-2 oder am Gerät beobachtet:
 
-- **Startgröße:** Dass 384 × 824 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 560 × 824 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 - **`ERROR_CODE` und `STICKY_UNREACH`** als Namen der Hinweistabelle sind an keiner Anlage belegt; `RSSI_DEVICE` und `RSSI_PEER` sind nach ihrem Namen zugeordnet.
 - **Quittieren:** Dass der Wert 2 mit `ack: false` die Servicemeldung in der Zentrale quittiert und welche Meldungen danach verschwinden, ist nicht an einer Zentrale geprüft.
 

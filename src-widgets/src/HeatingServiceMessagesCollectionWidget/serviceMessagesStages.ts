@@ -30,7 +30,7 @@
  * the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
-import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import { KARTENKOPF_DAMPED_TEXTS, kartenkopfSizes, textWidth, type KartenkopfSizes } from '../lib/heating/partSizes';
 import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
@@ -41,7 +41,7 @@ import {
     chooseArrangement,
     type Arrangement,
 } from '../lib/heating/stageChoice';
-import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** What the Start-Anordnung shows: the second line and the duty-cycle footer, without the Zusatz. */
@@ -100,6 +100,8 @@ export interface ServiceMessagesShapeInput {
     readonly footer?: boolean;
     /** Whether the rows end in „Quittieren“: the Zusatz is on. */
     readonly actions?: boolean;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** What the tile says: the count and its footer line; „0“ and a quiet line when left out. */
     readonly tile?: CountTileText;
     /** The theme's measures; the standard where left out. */
@@ -111,6 +113,7 @@ interface ServiceMessagesShape {
     readonly secondLine: boolean;
     readonly footer: boolean;
     readonly actions: boolean;
+    readonly headLines: KartenkopfLines | undefined;
     readonly tile: CountTileText;
     readonly measures: ThemeMeasures;
 }
@@ -119,6 +122,7 @@ const shapeOf = (input: ServiceMessagesShapeInput = {}): ServiceMessagesShape =>
     secondLine: input.secondLine ?? false,
     footer: input.footer ?? false,
     actions: input.actions ?? false,
+    headLines: input.headLines,
     tile: input.tile ?? { main: '0', line: { text: '' } },
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
@@ -187,7 +191,7 @@ function vollNeed(sizes: ServiceMessagesSizes, shape: ServiceMessagesShape, rows
     const gap = p.gapUnits * spacing;
     const head = kartenkopfNeed(
         sizes.head,
-        { form: 'zeile', symbol: true, secondLine: shape.secondLine, chips: [null] },
+        { form: 'zeile', symbol: true, secondLine: shape.secondLine, chips: [null], lines: shape.headLines },
         shape.measures,
     );
     const footerWidth =
@@ -305,8 +309,24 @@ export function serviceMessagesPlan(
     return { stage, sizes: sizesAt(scale) };
 }
 
-/** The Start-Anordnung's content at its fullest: the standard content with „Quittieren“ in the rows (the Zusatz). */
-const START_CONTENT: ServiceMessagesShapeInput = { ...SERVICE_MESSAGES_START_SHAPE, actions: true };
+/**
+ * The Kartenkopf of the standard content, unshortened: the type name and the summary at one-digit
+ * counts, each in the longest interface language (pinned by `lib/heating/startKartenkopf.test`).
+ */
+export const SERVICE_MESSAGES_START_HEAD: KartenkopfLines = { name: 21, second: 32 };
+
+/**
+ * The Start-Anordnung's content at its fullest: the standard content with „Quittieren“ in the rows (the
+ * Zusatz) and its Kartenkopf unshortened.
+ */
+const START_CONTENT: ServiceMessagesShapeInput = {
+    ...SERVICE_MESSAGES_START_SHAPE,
+    actions: true,
+    headLines: SERVICE_MESSAGES_START_HEAD,
+};
+
+/** That content as the widget draws it: its plan knows no Kartenkopf texts. */
+const START_DRAWN: ServiceMessagesShapeInput = { ...SERVICE_MESSAGES_START_SHAPE, actions: true };
 
 /** Voll with the design's rows of that content in view, as its plan draws it. */
 const startRows = arrangementOf('voll', shapeOf(START_CONTENT), VOLL_DESIGN_ROWS);
@@ -320,5 +340,11 @@ const startRows = arrangementOf('voll', shapeOf(START_CONTENT), VOLL_DESIGN_ROWS
 export const SERVICE_MESSAGES_START: StartArrangement = startArrangementOf({
     least: arrangementLeastBox(startRows),
     stage: box => serviceMessagesStage(box, START_CONTENT),
-    shows: box => serviceMessagesStage(box, START_CONTENT) === 'voll' && arrangementHolds(startRows, box),
+    shows: box =>
+        serviceMessagesStage(box, START_CONTENT) === 'voll' &&
+        arrangementHolds(startRows, box) &&
+        keepsLinesAt(
+            serviceMessagesPlan('voll', box, START_CONTENT).sizes.scale,
+            serviceMessagesPlan('voll', box, START_DRAWN).sizes.scale,
+        ),
 });

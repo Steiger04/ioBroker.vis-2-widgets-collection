@@ -12,7 +12,7 @@ Das Widget kennt keine Gerätetechnik. Es liest die gespeicherten Bindungen und 
 
 - **vis-2 2.20.5 oder neuer.** Die Heizungs-Widgets bilden ein eigenes Set, das ältere vis-2-Versionen nicht laden.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`. Die übrigen Collection-Widgets und das Theme-Studio stehen weiter in der Gruppe „Widget-Sammlung“ (`vis-2-widgets-collection`).
-- **Startgröße:** 440 × 688 px (kleinste Fläche der Start-Anordnung plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in der vollen Anordnung Groß, auch mit einer Meldung und der Urlaubszeile. Im Raster-Layout belegt es eine Sektionsspalte, die Höhe von 688 px ergibt 11 Rasterzeilen.
+- **Startgröße:** 440 × 688 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in der vollen Anordnung Groß, auch mit einer Meldung und der Urlaubszeile. Im Raster-Layout belegt es eine Sektionsspalte, die Höhe von 688 px ergibt 11 Rasterzeilen.
 
 ## Einstellungshierarchie
 

@@ -103,7 +103,7 @@ reads them from there.
 - (steiger04) Heating: the floor heating dims an unreachable heating zone, its ± buttons included, like the room thermostat and room overview; it stays operable and keeps showing its last values
 - (steiger04) Heating: new service messages listing the active messages of many devices with faults first, new device status showing the radio, battery, configuration and valves of one device, new boost and holiday starting a boost and planning a holiday for a heating zone, and new history showing the recorded actual temperature, set point and valve of a heating zone today and over 7 days; the service messages of a Homematic central unit can be shown and acknowledged on request
 - (steiger04) Heating: each valve can bind its valve state; a faulty valve or a running valve adaption shows as a fault in the room thermostat, room overview and floor heating, there as a mark on the circuit's bar
-- (steiger04) Heating: every heating widget starts at the least size in which its start arrangement shows, with every message a device can add and under the largest theme corners as well; its Mini dialog opens at that size less the content inset
+- (steiger04) Heating: every heating widget starts at the least size in which its start arrangement shows, its card head unshortened in every language, with every message a device can add and under the largest theme corners as well; its Mini dialog opens at that size less the content inset
 
 ### 3.3.1 (2026-11-17)
 

@@ -1,7 +1,7 @@
 /**
  * The start-size rule of every heating type (ADR-0122 Nachtrag 2026-11-30, K2): a freshly placed
- * widget shows its Start-Anordnung at its start size, under the largest Eckeneinzug as well, and its
- * Mini-Dialog shows Voll.
+ * widget shows its Start-Anordnung at its start size — its Kartenkopf unshortened (ADR-0123) —, under
+ * the largest Eckeneinzug as well, and its Mini-Dialog shows it too.
  *
  * @module lib/heating/startArrangementRoster.test
  * @remarks
@@ -70,13 +70,21 @@ describe.each(heatingWidgets)('%s: the start-size rule', name => {
         expect(startOf(widgetClass).shows(ruleBoxOf(insertedSizeOf(widgetClass), LARGEST_CORNER_INSET))).toBe(true);
     });
 
-    it('is the least such size: a spacing unit narrower or lower loses it under the largest Eckeneinzug', async () => {
+    it('is the least such size: a spacing unit narrower or lower loses it in one of its boxes', async () => {
         const widgetClass = await load(name);
         const start = startOf(widgetClass);
         const { width, height } = insertedSizeOf(widgetClass);
+        /** Whether an outer size shows it everywhere: without and under the largest Eckeneinzug, in its Mini-Dialog. */
+        const showsAt = (outer: MeasuredBox): boolean =>
+            [
+                ruleBoxOf(outer),
+                ruleBoxOf(outer, LARGEST_CORNER_INSET),
+                miniDialogAreaOf({ width: outer.width - 3 * SPACING, height: outer.height - 3 * SPACING }),
+            ].every(start.shows);
 
-        expect(start.shows(ruleBoxOf({ width: width - SPACING, height }, LARGEST_CORNER_INSET))).toBe(false);
-        expect(start.shows(ruleBoxOf({ width, height: height - SPACING }, LARGEST_CORNER_INSET))).toBe(false);
+        expect(showsAt({ width, height })).toBe(true);
+        expect(showsAt({ width: width - SPACING, height })).toBe(false);
+        expect(showsAt({ width, height: height - SPACING })).toBe(false);
     });
 
     it('opens its Mini-Dialog at the start size less the standard Inhaltsabstand', async () => {
@@ -91,5 +99,11 @@ describe.each(heatingWidgets)('%s: the start-size rule', name => {
         const start = startOf(await load(name));
 
         expect(start.stage(miniDialogAreaOf(start.dialogSize))).toBe('voll');
+    });
+
+    it('shows its Start-Anordnung in its Mini-Dialog, the Kartenkopf unshortened at the larger Maßstab there', async () => {
+        const start = startOf(await load(name));
+
+        expect(start.shows(miniDialogAreaOf(start.dialogSize))).toBe(true);
     });
 });

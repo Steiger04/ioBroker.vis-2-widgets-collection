@@ -12,7 +12,7 @@ Each heating zone is an entry of a list that you set up in the attribute panel. 
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 872 × 528 px (the least area of its start arrangement plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. With up to six heating zones the widget so starts in the full arrangement, six heating zones stand in three columns, with the longest chips of every interface language as well (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
+- **Start size:** 872 × 528 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. With up to six heating zones the widget so starts in the full arrangement, six heating zones stand in three columns, with the longest chips of every interface language as well (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
 - **Without entries** the widget shows the notice "Add heating zones".
 
 ## Settings Hierarchy

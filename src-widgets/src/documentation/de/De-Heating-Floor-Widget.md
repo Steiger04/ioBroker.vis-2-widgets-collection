@@ -12,7 +12,7 @@ Die Kreise sind nur Anzeige: Die Fußbodenheizung schreibt nie in einen Kreis, a
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 1040 × 432 px (kleinste Fläche der Start-Anordnung plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Mit zwölf Kreisen und vier Heizzonen startet das Widget damit in jeder Oberflächensprache in der vollen Anordnung (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
+- **Startgröße:** 1040 × 432 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Mit zwölf Kreisen und vier Heizzonen startet das Widget damit in jeder Oberflächensprache in der vollen Anordnung (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
 - **Ohne Kreise** zeigt das Widget den Hinweis „Heizkreise hinzufügen“, auch wenn schon Heizzonen angelegt sind.
 
 ## Einstellungshierarchie

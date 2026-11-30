@@ -28,7 +28,7 @@
  * in the theme's spacing units, the others in px; the plan counts the units with the theme's spacing
  * (`ThemeMeasures`). Pure; no component.
  */
-import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
@@ -41,7 +41,7 @@ import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import { keepsLinesAt, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
@@ -170,6 +170,8 @@ export interface FloorHeatingShapeInput {
     readonly chips?: readonly string[];
     /** What the tile says: „k von b“ and its footer line; „0 / 0“ and a quiet line when left out. */
     readonly tile?: CountTileText;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -181,6 +183,7 @@ interface FloorHeatingShape {
     readonly labelChars: number;
     readonly chips: readonly string[];
     readonly tile: CountTileText;
+    readonly headLines: KartenkopfLines | undefined;
     readonly measures: ThemeMeasures;
 }
 
@@ -190,6 +193,7 @@ const shapeOf = (input: FloorHeatingShapeInput = {}): FloorHeatingShape => ({
     labelChars: input.labelChars ?? LABEL_CHARS,
     chips: input.chips ?? [],
     tile: input.tile ?? { main: '0 / 0', line: { text: '' } },
+    headLines: input.headLines,
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -270,7 +274,13 @@ function sizesAt(scale: number, measures: ThemeMeasures): FloorHeatingSizes {
 const headNeed = (head: KartenkopfSizes, stage: DrawnStage, shape: FloorHeatingShape): MeasuredBox =>
     kartenkopfNeed(
         head,
-        { form: 'zeile', symbol: stage === 'voll', secondLine: stage === 'voll', chips: shape.chips },
+        {
+            form: 'zeile',
+            symbol: stage === 'voll',
+            secondLine: stage === 'voll',
+            chips: shape.chips,
+            lines: stage === 'voll' ? shape.headLines : undefined,
+        },
         shape.measures,
     );
 
@@ -472,12 +482,27 @@ export function floorHeatingPlan(
 }
 
 /**
+ * The Kartenkopf of the standard content, unshortened: the type name and the summary of twelve
+ * circuits all belegt, each in the longest interface language (pinned by
+ * `lib/heating/startKartenkopf.test`).
+ */
+export const FLOOR_HEATING_START_HEAD: KartenkopfLines = { name: 25, second: 43 };
+
+/** The Start-Anordnung's content: its shape ({@link FLOOR_HEATING_START_SHAPE}) with the Kartenkopf unshortened. */
+const START_CONTENT: FloorHeatingShapeInput = { ...FLOOR_HEATING_START_SHAPE, headLines: FLOOR_HEATING_START_HEAD };
+
+/**
  * The Start-Anordnung of the Fußbodenheizung (ADR-0122 Nachtrag 2026-11-30, K2): Voll with twelve
  * circuits and four zones ({@link FLOOR_HEATING_START_SHAPE}); its start size and its Mini-Dialog's
  * size follow from it.
  */
 export const FLOOR_HEATING_START: StartArrangement = startArrangementOf({
-    least: floorHeatingLeastBox('voll', FLOOR_HEATING_START_SHAPE),
-    stage: box => floorHeatingStage(box, FLOOR_HEATING_START_SHAPE),
-    shows: box => floorHeatingStage(box, FLOOR_HEATING_START_SHAPE) === 'voll',
+    least: floorHeatingLeastBox('voll', START_CONTENT),
+    stage: box => floorHeatingStage(box, START_CONTENT),
+    shows: box =>
+        floorHeatingStage(box, START_CONTENT) === 'voll' &&
+        keepsLinesAt(
+            floorHeatingPlan('voll', box, START_CONTENT).sizes.scale,
+            floorHeatingPlan('voll', box, FLOOR_HEATING_START_SHAPE).sizes.scale,
+        ),
 });

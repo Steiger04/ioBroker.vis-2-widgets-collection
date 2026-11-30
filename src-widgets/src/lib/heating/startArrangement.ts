@@ -10,15 +10,18 @@
  * the type's standard content at its fullest: every line a bound device adds to that arrangement
  * shown (a Meldung, a running Urlaub, all Meldungen, the Zusatz's parts) and the longest default text
  * of all interface languages, so a placed widget keeps its Start-Anordnung whatever its device
- * reports. One rule makes the rest for every type:
+ * reports. Its Kartenkopf stands unshortened (ADR-0123): the type name and summary of the standard
+ * content in the longest language, at the Maßstab the widget draws ({@link keepsLinesAt}). One rule
+ * makes the rest for every type:
  * - **start size** — the least box plus the standard frame plus the largest Eckeneinzug, in whole
- *   spacing units (`startSizeAround`), so the Start-Anordnung holds under every Theme-Ecken;
+ *   spacing units (`startSizeAround`), wider by spacing units where the Start-Anordnung needs it
+ *   without Theme-Ecken or in the Mini-Dialog (there the widget draws at a larger Maßstab);
  * - **Mini-Dialog size** — the start size less the standard Inhaltsabstand on both sides.
  *
  * No size stands as a constant beside the rule. Pure; no component.
  */
 import { CONTENT_INSET } from './contentInset';
-import { startSizeAround } from './standardFrame';
+import { LARGEST_CORNER_INSET, ruleBoxOf, startSizeAround } from './standardFrame';
 
 import type { MeasuredBox, SizeStage } from './stageRule';
 
@@ -27,6 +30,12 @@ const SPACING = 8;
 
 /** The standard Inhaltsabstand on one side in px: 12. */
 const STANDARD_INSET_SIDE = CONTENT_INSET.standard * SPACING;
+
+/** How far a box widens at most to reach its promises, in px: beyond it the type's rule is broken. */
+const MAX_WIDENING = 1024;
+
+/** The Maßstäbe a plan chooses are rounded; within this they are the same. */
+const SCALE_EPSILON = 1e-9;
 
 /** A type's Start-Anordnung as its plan names it. */
 export interface StartArrangementRule {
@@ -38,8 +47,8 @@ export interface StartArrangementRule {
     /** The type's stage in a box with its standard content (its size rule). */
     readonly stage: (box: MeasuredBox) => SizeStage;
     /**
-     * Whether a box shows the Start-Anordnung with that content: the rule gives Voll and the plan
-     * draws it.
+     * Whether a box shows the Start-Anordnung with that content: the rule gives Voll, the plan draws
+     * it and its Kartenkopf stands unshortened at the Maßstab the widget draws.
      */
     readonly shows: (box: MeasuredBox) => boolean;
 }
@@ -53,19 +62,71 @@ export interface StartArrangement extends StartArrangementRule {
 }
 
 /**
+ * The Mini-Dialog's size for a start size: less the standard Inhaltsabstand on both sides.
+ *
+ * @param size - The start size.
+ * @returns The Mini-Dialog's size in px.
+ */
+const dialogSizeOf = (size: MeasuredBox): MeasuredBox => ({
+    width: size.width - 2 * STANDARD_INSET_SIDE,
+    height: size.height - 2 * STANDARD_INSET_SIDE,
+});
+
+/**
+ * The box a Mini-Dialog of a size measures with the standard Inhaltsabstand and no Theme-Ecken
+ * (`MiniDialog`): its content area inside the Inhaltsabstand at the sides and below — the title line
+ * lies above it. The size-stage module reads this box in the dialog without taking anything off.
+ *
+ * @param dialogSize - The Mini-Dialog's size.
+ * @returns The measured box in px.
+ */
+export const miniDialogAreaOf = (dialogSize: MeasuredBox): MeasuredBox => ({
+    width: dialogSize.width - 2 * STANDARD_INSET_SIDE,
+    height: dialogSize.height - STANDARD_INSET_SIDE,
+});
+
+/**
  * A type's Start-Anordnung with its start size and its Mini-Dialog size.
  *
  * @param rule - The Start-Anordnung as the type's plan names it.
  * @returns The Start-Anordnung and its sizes.
  */
 export function startArrangementOf(rule: StartArrangementRule): StartArrangement {
-    const size = startSizeAround(rule.least);
-    return {
-        ...rule,
-        size,
-        dialogSize: { width: size.width - 2 * STANDARD_INSET_SIDE, height: size.height - 2 * STANDARD_INSET_SIDE },
-    };
+    // The plan's least box counts the Kartenkopf at its least Maßstab; where the widget draws larger
+    // there, the box widens a px at a time until the Start-Anordnung shows.
+    let least = rule.least;
+    for (let px = 1; !rule.shows(least); px++) {
+        if (px > MAX_WIDENING) {
+            throw new Error('the Start-Anordnung shows in no box of its least height');
+        }
+        least = { ...rule.least, width: Math.floor(rule.least.width) + px };
+    }
+    let size = startSizeAround(least);
+    // Without Theme-Ecken and in the Mini-Dialog the box is larger and the widget draws at a larger
+    // Maßstab: the start size widens a spacing unit at a time until it shows there too.
+    const holds = (outer: MeasuredBox): boolean =>
+        [ruleBoxOf(outer), ruleBoxOf(outer, LARGEST_CORNER_INSET), miniDialogAreaOf(dialogSizeOf(outer))].every(
+            rule.shows,
+        );
+    for (let px = 0; !holds(size); px += SPACING) {
+        if (px > MAX_WIDENING) {
+            throw new Error('the Start-Anordnung shows at no start size of its height');
+        }
+        size = { ...size, width: size.width + SPACING };
+    }
+    return { ...rule, least, size, dialogSize: dialogSizeOf(size) };
 }
+
+/**
+ * Whether the Kartenkopf's lines stand unshortened where the widget draws (ADR-0123): the widget
+ * draws at the Maßstab its plan chooses without them; they fit there where the plan, counting them,
+ * reaches at least that Maßstab in the same box — a need grows with the Maßstab.
+ *
+ * @param counted - The Maßstab the plan chooses counting the unshortened lines.
+ * @param drawn - The Maßstab the widget draws at.
+ * @returns Whether they fit.
+ */
+export const keepsLinesAt = (counted: number, drawn: number): boolean => counted >= drawn - SCALE_EPSILON;
 
 /**
  * The least box that holds each of several boxes: the larger width and the larger height — for a
@@ -88,17 +149,4 @@ export const largestBox = (...boxes: readonly MeasuredBox[]): MeasuredBox => ({
 export const startStyleOf = (start: StartArrangement): { width: string; height: string } => ({
     width: `${start.size.width}px`,
     height: `${start.size.height}px`,
-});
-
-/**
- * The box a Mini-Dialog of a size measures with the standard Inhaltsabstand and no Theme-Ecken
- * (`MiniDialog`): its content area inside the Inhaltsabstand at the sides and below — the title line
- * lies above it. The size-stage module reads this box in the dialog without taking anything off.
- *
- * @param dialogSize - The Mini-Dialog's size.
- * @returns The measured box in px.
- */
-export const miniDialogAreaOf = (dialogSize: MeasuredBox): MeasuredBox => ({
-    width: dialogSize.width - 2 * STANDARD_INSET_SIDE,
-    height: dialogSize.height - STANDARD_INSET_SIDE,
 });

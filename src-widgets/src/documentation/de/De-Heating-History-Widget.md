@@ -13,7 +13,7 @@ Gebunden wird eine Heizzone über die Ist-Temperatur mit Vorfüllen. Das Widget 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Aufzeichnung:** Ist, Soll und Ventile brauchen eine Aufzeichnung in einem History-Adapter, siehe [Aufzeichnung einschalten](#aufzeichnung-einschalten).
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 696 × 384 px (kleinste Fläche der Start-Anordnung plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
+- **Startgröße:** 696 × 384 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
 - **Ohne gebundene Ist-Temperatur** zeigt das Widget den Hinweis „Ist binden“.
 
 ## Einstellungshierarchie
