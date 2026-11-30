@@ -5,9 +5,8 @@
  */
 
 import type { FC } from 'react';
-import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import type { DataPickFields } from '../lib/pickedWidgetData';
+import type { FieldReadingClass } from '../lib/fieldReading';
 
 /**
  * The per-scene demo data a fixture supplies. {@link module:preview/mockContext.buildPreviewContext}
@@ -49,7 +48,7 @@ export interface PreviewScene {
      * then reads the object and the Wertezuordnung of an id stored alone through the scene's socket,
      * as for an inserted widget. Absent: the data as the scene stores it.
      */
-    widgetClass?: { getWidgetInfo(): RxWidgetInfo; dataPickFieldsOf?: DataPickFields };
+    widgetClass?: FieldReadingClass;
     /** Screenshot size in CSS pixels (rendered at deviceScaleFactor 2). */
     size: { width: number; height: number };
     /**

@@ -13,17 +13,20 @@
  * - **The reported duration** (Boost-Dauer reported, with its unit) preselects its pill and gives the
  *   ring its full circle.
  * - **Start** writes the ordered sequence duration (where a pill is chosen), then Boost = an
- *   (`lib/heating/useOrderedWrite`); it exists only while Boost is writable and maps `an`.
+ *   (`lib/heating/useOrderedWrite`); it exists only while that step exists.
  * - **End** follows the family's Boost rule (`lib/heating/boostStep`): „Boost beenden“ while bound,
- *   else Boost = aus; it exists only while that target is writable and maps its value.
+ *   else Boost = aus; it exists only while that step exists.
+ *
+ * Whether a step exists — a pill's duration, the start, the end — is the write module's step question
+ * (`stepWrite`, ADR-0120 Nachtrag 2026-11-30 K5); the surface offers only steps that exist.
  * - **Ring:** its full circle is the chosen or reported duration, else the first remaining time
  *   reported since the start — never less than the remaining time it shows.
  *
  * Without a writable start or end the surface only shows (guard rail „Gemeldet statt behauptet“).
  */
-import { boostStep, type BoostStep } from '../lib/heating/boostStep';
+import { boostStep } from '../lib/heating/boostStep';
 import { deviceDuration } from '../lib/heating/duration';
-import type { WriteStep } from '../lib/heating/useOrderedWrite';
+import { stepWrite, type WriteStep } from '../lib/heating/useOrderedWrite';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
 
@@ -54,28 +57,32 @@ export interface BoostSurfaceModel {
     readonly end?: WriteStep;
 }
 
-/** Whether a step's target is writable and maps its neutral value. */
-const writes = (zone: ZoneReading, step: BoostStep): boolean => {
-    const target = zone.meaning(step.field);
-    return target.writable && target.writeValue(step.neutral) !== undefined;
-};
-
 /** The duration pills of a writable Boost-Dauer with its unit, inside its limits. */
 function pillsOf(zone: ZoneReading): BoostDurationPill[] | undefined {
     const duration = zone.meaning('boostDauer');
     const unit = duration.mapping?.einheit;
-    if (!duration.writable || !unit) {
+    if (!unit) {
         return undefined;
     }
     const { minValue, maxValue } = duration.object;
-    return BOOST_PILL_MINUTES.flatMap(minutes => {
+    const pills: BoostDurationPill[] = [];
+    for (const minutes of BOOST_PILL_MINUTES) {
         const value = deviceDuration(minutes, unit);
+        if (value === undefined) {
+            continue;
+        }
+        const target = stepWrite(zone, { field: 'boostDauer', value });
+        if (!target.exists && target.reason !== 'noValue') {
+            // Unbound or not writable: there is no Boost-Dauer to write.
+            return undefined;
+        }
         const inside =
-            value !== undefined &&
-            (typeof minValue !== 'number' || value >= minValue) &&
-            (typeof maxValue !== 'number' || value <= maxValue);
-        return inside ? [{ minutes, value }] : [];
-    });
+            (typeof minValue !== 'number' || value >= minValue) && (typeof maxValue !== 'number' || value <= maxValue);
+        if (target.exists && inside) {
+            pills.push({ minutes, value });
+        }
+    }
+    return pills;
 }
 
 /**
@@ -93,7 +100,7 @@ export function boostSurface(
     const reported = zone.meaning('boostDauer').duration;
     const pills = pillsOf(zone);
     const preselected = pills?.find(pill => reported !== undefined && pill.minutes * 60_000 === reported)?.minutes;
-    const stop = boostStep(zone, true);
+    const stop = running ? boostStep(zone, true) : undefined;
 
     return {
         running,
@@ -101,8 +108,8 @@ export function boostSurface(
         ...(pills ? { pills } : {}),
         ...(reported === undefined ? {} : { reported }),
         ...(preselected === undefined ? {} : { preselected }),
-        canStart: !running && writes(zone, boostStep(zone, false)),
-        ...(running && writes(zone, stop) ? { end: stop } : {}),
+        canStart: !running && boostStep(zone, false) !== undefined,
+        ...(stop ? { end: stop } : {}),
     };
 }
 
