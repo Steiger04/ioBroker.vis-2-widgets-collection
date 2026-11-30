@@ -30,7 +30,7 @@ Eigene Einstellungen stehen in zwei Gruppen: der Bindung (Datenpunkte, Bezeichnu
 | `soll`                 | Sollwert                             | Zahl    | –              |
 | `ventil1`, `ventil2` … | Ventilöffnung, als Mittel gezeichnet | Zahl    | –              |
 
-Wählst du im Editor die Ist-Temperatur, füllt das Widget Sollwert, Bezeichnung und Unterzeile aus dem Gerät vor, nach den Regeln des Raumthermostats (nur leere Felder, nur beim Pick im Editor), siehe [Binden und Vorfüllen](De-Heating-Thermostat-Widget.md#binden-und-vorfüllen). Die Ventile stehen als Liste darunter wie beim Raumthermostat (siehe [Ventile](De-Heating-Thermostat-Widget.md#ventile)), gespeichert als `ventil1`, `ventil2` … samt Objekt und `ventilAnzahl`. Die Liste bietet je Ventil auch den Ventilzustand an; der Verlauf zeigt ihn nicht.
+Wählst du im Editor die Ist-Temperatur, füllt das Widget Sollwert, Bezeichnung und Unterzeile aus dem Gerät vor, nach den Regeln des Raumthermostats (nur leere Felder, nur beim Pick im Editor), siehe [Binden und Vorfüllen](De-Heating-Thermostat-Widget.md#binden-und-vorfüllen). Die Ventile stehen als Liste darunter wie beim Raumthermostat (siehe [Ventile](De-Heating-Thermostat-Widget.md#ventile)), gespeichert als `ventil1`, `ventil2` … samt Objekt und `ventilAnzahl`. Anders als dort bietet die Liste keinen Ventilzustand an: Der Verlauf zeichnet nur die Ventilöffnung.
 
 ## Aufzeichnung einschalten
 

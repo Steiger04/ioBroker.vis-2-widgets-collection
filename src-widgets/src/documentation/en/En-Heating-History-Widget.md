@@ -30,7 +30,7 @@ Its own settings sit in two groups: the binding (data points, name, sub-line, va
 | `soll`                 | Set point                          | number     | –             |
 | `ventil1`, `ventil2` … | Valve opening, drawn as their mean | number     | –             |
 
-When you pick the actual temperature in the editor, the widget prefills set point, name and sub-line from the device, by the rules of the room thermostat (only empty fields, only on the pick in the editor), see [Binding and prefill](En-Heating-Thermostat-Widget.md#binding-and-prefill). The valves stand as a list below as for the room thermostat (see [Valves](En-Heating-Thermostat-Widget.md#valves)), stored as `ventil1`, `ventil2` … with their object and `ventilAnzahl`. The list also offers the valve state per valve; the history does not show it.
+When you pick the actual temperature in the editor, the widget prefills set point, name and sub-line from the device, by the rules of the room thermostat (only empty fields, only on the pick in the editor), see [Binding and prefill](En-Heating-Thermostat-Widget.md#binding-and-prefill). The valves stand as a list below as for the room thermostat (see [Valves](En-Heating-Thermostat-Widget.md#valves)), stored as `ventil1`, `ventil2` … with their object and `ventilAnzahl`. Unlike there, the list offers no valve state: the history draws only the valve level.
 
 ## Switching On the Recording
 
