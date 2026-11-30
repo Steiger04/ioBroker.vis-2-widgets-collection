@@ -49,6 +49,14 @@ import { CardGlassContext } from '../hooks/useCardGlass';
 import cardPaint from './cardPaint';
 import useFrameGeometry from './useFrameGeometry';
 
+/** The paint of the Inhaltsfläche: the Kartenanstrich's own, never taken from the layout `sx`. */
+const KARTENANSTRICH_KEYS: ReadonlySet<string> = new Set([
+    'background',
+    'backgroundColor',
+    'bgcolor',
+    'backgroundImage',
+]);
+
 /**
  * Props for {@link module:components/CollectionBase.default}.
  */
@@ -328,7 +336,8 @@ function CollectionBase({
 
             ...(ownPadding !== undefined && { p: ownPadding }),
 
-            ...sx,
+            // Layout only: what the Inhaltsfläche paints stays the Kartenanstrich's.
+            ...Object.fromEntries(Object.entries(sx ?? {}).filter(([key]) => !KARTENANSTRICH_KEYS.has(key))),
 
             ...(contentPadding && { padding: contentPadding }),
         });

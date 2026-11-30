@@ -456,6 +456,17 @@ describe('CollectionBase Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5)', 
         expect(paintOf(undeclared, 'BASE-PAPER-1')).toBe('transparent');
     });
 
+    it('keeps the Kartenanstrich on the Inhaltsfläche against a paint in the layout sx', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, {}, true, {
+            sx: { background: '#123456', backgroundColor: '#654321', flexDirection: 'column' },
+        });
+        const content = getComputedStyle(frame.container.querySelector('.BASE-PAPER-1')!);
+
+        expect(content.background).toBe(RED_BLUE);
+        expect(content.backgroundColor).not.toBe('#654321');
+        expect(content.flexDirection).toBe('column');
+    });
+
     it('keeps the Theme-Ecken on the gradient surfaces', async () => {
         const frame = await mountUnder(
             { ...GRADIENT_THEME, corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } },
