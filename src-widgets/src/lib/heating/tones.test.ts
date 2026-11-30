@@ -19,7 +19,9 @@ import { contrastOf, luminanceOf } from '../testing/contrastOracle';
 import { createChromeTheme } from '../theme/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { THEME_PRESETS } from '../theme/presets';
-import { GLASS_INNER_TINT } from '../theme/surfaceMaterial';
+import { GLASS_BACKDROPS, glassMix } from '../theme/contrast';
+import { surfacePaintOf } from '../theme/surfaceGradient';
+import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
 import {
@@ -376,24 +378,80 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
         expect(glassPresets.map(preset => preset.id)).toEqual(['klarglas', 'rauchglas']);
     });
 
-    it.each(glassPresets.map(preset => [preset.id, preset.theme] as const))(
-        '%s: every tone text, the Neutralstufe label and the labels of both levels keep 4.5:1',
-        (_id, user) => {
-            for (const host of [modern('dark'), modern('light')]) {
-                const theme = resolve(host, user);
-                const { label, raised } = neutralColors(theme);
-                for (const card of innerCards(theme)) {
-                    expect(contrastOf(label, card)).toBeGreaterThanOrEqual(AA);
-                    for (const first of [over(card, raised.first.surface), over(card, raised.first.hover)]) {
-                        expect(contrastOf(raised.first.label, first)).toBeGreaterThanOrEqual(AA);
-                        for (const second of [over(first, raised.second.surface), over(first, raised.second.hover)]) {
-                            expect(contrastOf(raised.second.label, second)).toBeGreaterThanOrEqual(AA);
-                        }
+    /**
+     * The worst case beneath the inner tint (ADR-0126 no. 3, as the AA gate measures the Widget-Fläche
+     * under Glas, `lib/theme/textPairs`): the glass card is its tint at the effective glass opacity over
+     * pure black and over pure white, mixed by the Kontrastprüfung; the inner tint lies over each.
+     */
+    const worstInnerCards = (theme: Theme): string[] => {
+        const glass = surfaceMaterialOf(theme);
+        expect(glass).toBeDefined();
+        const { color, alpha } = GLASS_INNER_TINT[theme.palette.mode === 'dark' ? 'dark' : 'light'];
+        return GLASS_BACKDROPS.map(backdrop => {
+            const card = glassMix(surfacePaintOf(theme, 'paper'), glass!.opacity, backdrop);
+            expect(card).toBeDefined();
+            return over(card!, color, alpha);
+        });
+    };
+
+    /** A surface (opaque, or a translucent tint) as drawn over the opaque `under`. */
+    const drawnOn = (under: string, surface: string): string =>
+        (decomposeColor(surface).values[3] ?? 1) === 1 ? surface : over(under, surface);
+
+    it.each(
+        glassPresets.flatMap(preset =>
+            (['dark', 'light'] as const).map(mode => [preset.id, mode, preset.theme] as const),
+        ),
+    )(
+        '%s on the vis-2 modern %s host: over black and over white, every tone text, the Neutralstufe label and the labels of both levels keep 4.5:1',
+        (_id, mode, user) => {
+            const theme = resolve(modern(mode), user);
+            const { label, raised } = neutralColors(theme);
+            for (const card of worstInnerCards(theme)) {
+                expect(contrastOf(label, card)).toBeGreaterThanOrEqual(AA);
+                const firsts = [over(card, raised.first.surface), over(card, raised.first.hover)];
+                // One pointer: the second level at rest and hovered over the resting first, at rest over the hovered first.
+                const seconds = [
+                    over(firsts[0], raised.second.surface),
+                    over(firsts[0], raised.second.hover),
+                    over(firsts[1], raised.second.surface),
+                ];
+                for (const first of firsts) {
+                    expect(contrastOf(raised.first.label, first)).toBeGreaterThanOrEqual(AA);
+                }
+                for (const second of seconds) {
+                    expect(contrastOf(raised.second.label, second)).toBeGreaterThanOrEqual(AA);
+                }
+                // The Bedienakzent on a level (its tints over the level, one pointer), its bare sign, the Werttext.
+                const restingSeconds = [seconds[0]];
+                for (const [on, levels, resting] of [
+                    ['first', firsts, [firsts[0]]],
+                    ['second', seconds, restingSeconds],
+                ] as const) {
+                    const accent = accentColors(theme, on);
+                    for (const beneath of levels) {
+                        expect(contrastOf(accent.text, drawnOn(beneath, accent.surface))).toBeGreaterThanOrEqual(AA);
                     }
-                    for (const tone of HEATING_TONES) {
-                        const { surface, text } = toneColors(theme, tone);
-                        const drawn = (decomposeColor(surface).values[3] ?? 1) === 1 ? surface : over(card, surface);
-                        expect(contrastOf(text, drawn)).toBeGreaterThanOrEqual(AA);
+                    for (const beneath of resting) {
+                        expect(contrastOf(accent.text, drawnOn(beneath, accent.hover))).toBeGreaterThanOrEqual(AA);
+                    }
+                    const sign = accentOnRaised(theme, on);
+                    const werttext = werttextOn(theme, undefined, on);
+                    for (const beneath of levels) {
+                        expect(contrastOf(sign, beneath)).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOf(werttext, beneath)).toBeGreaterThanOrEqual(AA);
+                    }
+                }
+                for (const tone of HEATING_TONES) {
+                    const onCard = toneColors(theme, tone);
+                    expect(contrastOf(onCard.text, drawnOn(card, onCard.surface))).toBeGreaterThanOrEqual(AA);
+                    const onFirst = toneColors(theme, tone, 'first');
+                    for (const first of firsts) {
+                        expect(contrastOf(onFirst.text, drawnOn(first, onFirst.surface))).toBeGreaterThanOrEqual(AA);
+                    }
+                    const onSecond = toneColors(theme, tone, 'second');
+                    for (const second of seconds) {
+                        expect(contrastOf(onSecond.text, drawnOn(second, onSecond.surface))).toBeGreaterThanOrEqual(AA);
                     }
                 }
             }

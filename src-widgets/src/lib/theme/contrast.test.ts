@@ -11,6 +11,7 @@ import {
     contrastRatio,
     glassContrast,
     glassMix,
+    glassMixes,
     isMeasurable,
     minGlassOpacity,
     solidLuminance,
@@ -261,5 +262,29 @@ describe('solidMix — a colour at an opacity over an opaque solid, as painted',
         expect(solidMix('#ffffff', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
         expect(solidMix('linear-gradient(90deg, #ffffff, #ffffff)', '#000000')).toBeUndefined();
         expect(solidMix('#ffffff', 'black')).toBeUndefined();
+    });
+});
+
+describe('glassMixes — every opaque colour a glass tint shows over pure black and pure white', () => {
+    it('mixes Rauchglas at 0.78 over black and over white', () => {
+        expect(glassMixes('#2c2c2e', 0.78)).toEqual(['rgb(34, 34, 36)', 'rgb(90, 90, 92)']);
+    });
+
+    it('mixes Klarglas at 0.66 over black and over white', () => {
+        expect(glassMixes('#ffffff', 0.66)).toEqual(['rgb(168, 168, 168)', 'rgb(255, 255, 255)']);
+    });
+
+    it('mixes a Theme-Verlauf stop by stop', () => {
+        expect(glassMixes('linear-gradient(90deg, #ffffff 0%, #000000 100%)', 0.5)).toEqual([
+            'rgb(128, 128, 128)',
+            'rgb(255, 255, 255)',
+            'rgb(0, 0, 0)',
+            'rgb(128, 128, 128)',
+        ]);
+    });
+
+    it('mixes no tint no colour calculation reads or that is translucent', () => {
+        expect(glassMixes('white', 0.5)).toBeUndefined();
+        expect(glassMixes('rgba(255, 255, 255, 0.5)', 0.5)).toBeUndefined();
     });
 });

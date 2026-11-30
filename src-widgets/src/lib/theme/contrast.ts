@@ -7,8 +7,8 @@
  * on the glass opacity slider and the heating tones all measure with it, never on their own:
  * - {@link contrastRatio}: the WCAG 2.2 contrast ratio of a text (or accent) colour on a surface —
  *   on a Theme-Verlauf the weakest over every stop;
- * - {@link glassMix} / {@link glassContrast}: a glass tint at an opacity drawn over pure black and
- *   pure white, and the weakest contrast over both;
+ * - {@link glassMix} / {@link glassMixes} / {@link glassContrast}: a glass tint at an opacity drawn
+ *   over pure black and pure white, and the weakest contrast over both;
  * - {@link minGlassOpacity}: the lowest opacity (whole percent) at which every given text colour
  *   holds a threshold over both;
  * - {@link isMeasurable}: whether it measures a colour at all, as a text (or accent) colour or as a
@@ -137,6 +137,23 @@ export function glassMix(tint: string, opacity: number, backdrop: string): strin
     }
     const [r, g, b] = tintPoints[0];
     return toHex(composite({ r, g, b, alpha: 1 }, backdropPoints[0], Math.min(1, Math.max(0, opacity))));
+}
+
+/**
+ * Every opaque colour a glass tint shows at an opacity over pure black and pure white — stop by stop
+ * on a Theme-Verlauf: the backdrops {@link glassContrast} measures a text on, for a calculation that
+ * steps its own colours over them (the heating tones under Glas, `lib/heating/tones`).
+ *
+ * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
+ * @param opacity - Glass opacity 0..1.
+ * @returns `rgb()` per stop, over black and then over white; undefined when no colour calculation
+ *   reads the tint or it is translucent.
+ * @example
+ * glassMixes('#2c2c2e', 0.78) // → ['rgb(34, 34, 36)', 'rgb(90, 90, 92)']
+ */
+export function glassMixes(tint: string, opacity: number): string[] | undefined {
+    const points = surfacePoints(tint);
+    return Array.isArray(points) ? glassPoints(points, opacity).map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`) : undefined;
 }
 
 /**
