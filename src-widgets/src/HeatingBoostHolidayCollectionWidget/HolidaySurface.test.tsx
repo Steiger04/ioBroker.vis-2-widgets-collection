@@ -23,9 +23,12 @@ import HeatingBoostHolidayCollection from './HeatingBoostHolidayCollection';
 /** The box the ResizeObserver fake reports for the dialog's content area. */
 const DIALOG_BOX = { width: 800, height: 400 };
 
+/** The box the fake reports now: the dialog's, unless a test sets a smaller one. */
+let dialogBox = DIALOG_BOX;
+
 const nativeMatchMedia = window.matchMedia;
 
-installDialogBoxObserver({ box: () => DIALOG_BOX });
+installDialogBoxObserver({ box: () => dialogBox });
 
 /** A pointer that is fine (mouse): every media query asking for it matches. */
 beforeEach(() => {
@@ -43,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
     window.matchMedia = nativeMatchMedia;
+    dialogBox = DIALOG_BOX;
 });
 
 const mountBody = testScopedMount();
@@ -112,14 +116,55 @@ describe('HolidaySurface: the date-time field', () => {
 });
 
 describe('HolidaySurface: Einfach plans the Urlaub in the Mini-Dialog', () => {
-    it('opens Voll with the Urlaub surface in the Mini-Dialog from the row’s „Plan“', () => {
-        const { container } = mountBody(
-            HeatingBoostHolidayCollection,
-            withContentBox(collectionScene('heating-boost-holiday', DATA, false, 'hz.z.holiday'), {
-                width: 400,
-                height: 200,
-            }),
+    /** Einfach's box on the card. */
+    const EINFACH_BOX = { width: 400, height: 200 };
+
+    /** The tile's box on the card. */
+    const TILE_BOX = { width: 160, height: 80 };
+
+    const cardScene = (box: { width: number; height: number }): ReturnType<typeof withContentBox> =>
+        withContentBox(collectionScene('heating-boost-holiday', DATA, false, 'hz.z.holiday'), box);
+
+    const planButton = (root: ParentNode): HTMLElement | null =>
+        root.querySelector<HTMLElement>('[data-heating-row="holiday"] [data-heating-row-button="plan"]');
+
+    it('returns the focus to „Plan“ when the dialog closes', async () => {
+        const { container } = mountBody(HeatingBoostHolidayCollection, cardScene(EINFACH_BOX));
+        act(() => {
+            planButton(container)!.click();
+        });
+        expect(document.activeElement).not.toBe(planButton(container));
+
+        act(() => {
+            document.body
+                .querySelector<HTMLElement>('[role="dialog"] button[aria-label="heating_dialog_close"]')!
+                .click();
+        });
+        await act(async () => {
+            await new Promise(resolve => setTimeout(resolve, 400));
+        });
+
+        expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(planButton(container));
+    });
+
+    it('offers no „Plan“ in a dialog that draws Einfach: no dialog inside the dialog', () => {
+        dialogBox = EINFACH_BOX;
+        const { container } = mountBody(HeatingBoostHolidayCollection, cardScene(TILE_BOX));
+        act(() => {
+            container.querySelector<HTMLElement>('[data-heating-tile] button[aria-haspopup="dialog"]')!.click();
+        });
+
+        const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+        expect(dialog.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement')).toBe(
+            'einfach',
         );
+        expect(dialog.querySelector('[data-heating-row="holiday"]')).not.toBeNull();
+        expect(planButton(dialog)).toBeNull();
+    });
+
+    it('opens Voll with the Urlaub surface in the Mini-Dialog from the row’s „Plan“', () => {
+        const { container } = mountBody(HeatingBoostHolidayCollection, cardScene(EINFACH_BOX));
         expect(container.querySelector('[data-heating-arrangement]')?.getAttribute('data-heating-arrangement')).toBe(
             'einfach',
         );

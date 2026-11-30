@@ -48,7 +48,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { HEATING_TEMPERATURE_DEFAULTS } from '../lib/heating/heatingValueFields';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import MiniDialog, { InMiniDialogContext } from '../lib/heating/MiniDialog';
-import SizeStages, { contentInsetPx, themeMeasures } from '../lib/heating/SizeStages';
+import SizeStages, { contentInsetPx, themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
 import { useOrderedWrite } from '../lib/heating/useOrderedWrite';
 import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
@@ -187,23 +187,26 @@ export default function BoostHolidayContent(): ReactElement {
         value: ringText(ring, runningText),
         ...(button ? { button } : {}),
     };
+    // „Urlaub planen“ only where the stage may open a dialog: never inside one (ADR-0122 Nr. 7).
     const { onToggle } = holiday;
-    let holidayButton: BoostHolidayRow['button'];
-    if (holiday.active) {
-        holidayButton = onToggle
-            ? { key: 'off', label: translate('heating_urlaub_beenden'), onClick: () => onToggle(false) }
-            : undefined;
-    } else if (holiday.draft && !inDialog) {
-        holidayButton = {
-            key: 'plan',
-            label: translate('heating_urlaub_planen'),
-            ...(writing ? {} : { onClick: (opener: HTMLElement) => openPlan(opener) }),
+    const holidayRow = (dialog: StageDialog | undefined): BoostHolidayRow => {
+        let holidayButton: BoostHolidayRow['button'];
+        if (holiday.active) {
+            holidayButton = onToggle
+                ? { key: 'off', label: translate('heating_urlaub_beenden'), onClick: () => onToggle(false) }
+                : undefined;
+        } else if (holiday.draft && dialog) {
+            holidayButton = {
+                key: 'plan',
+                label: translate('heating_urlaub_planen'),
+                ...(writing ? {} : { onClick: (opener: HTMLElement) => openPlan(opener) }),
+            };
+        }
+        return {
+            label: translate('heating_urlaub'),
+            value: holiday.status ?? translate('heating_neutral_aus'),
+            ...(holidayButton ? { button: holidayButton } : {}),
         };
-    }
-    const holidayRow: BoostHolidayRow = {
-        label: translate('heating_urlaub'),
-        value: holiday.status ?? translate('heating_neutral_aus'),
-        ...(holidayButton ? { button: holidayButton } : {}),
     };
 
     // The tile: the running Übersteuerung — Boost before Urlaub, as the status rule ranks them —, else
@@ -240,7 +243,7 @@ export default function BoostHolidayContent(): ReactElement {
         },
     };
 
-    const stageContent = ({ arrangement, sizes }: BoostHolidayStagePlan): ReactElement => (
+    const stageContent = ({ arrangement, sizes }: BoostHolidayStagePlan, dialog?: StageDialog): ReactElement => (
         <Box
             data-heating-stage-content=""
             data-heating-arrangement={arrangement}
@@ -276,7 +279,7 @@ export default function BoostHolidayContent(): ReactElement {
             {arrangement === 'einfach' ? (
                 <BoostHolidayRows
                     boost={boostRow}
-                    holiday={holidayRow}
+                    holiday={holidayRow(dialog)}
                     sizes={sizes.row}
                 />
             ) : (
@@ -339,7 +342,7 @@ export default function BoostHolidayContent(): ReactElement {
                 data={shape}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(stage, box) => stageContent(boostHolidayPlan(stage, box, shape))}
+                renderStage={(stage, box, dialog) => stageContent(boostHolidayPlan(stage, box, shape), dialog)}
                 renderTile={area => countTileContent(boostHolidayPlan('mini', area, shape).tile)}
                 name={name}
                 typeName={typeName}
