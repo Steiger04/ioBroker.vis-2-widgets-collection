@@ -53,6 +53,21 @@ const composite = (top: ColorChannels, under: Rgb, opacity = 1): Rgb => {
     ];
 };
 
+/**
+ * The channels of an opaque solid colour — no gradient, alpha 1 — or undefined: what a surface point
+ * and every `solid…` calculation take.
+ */
+const opaqueSolid = (value: string): ColorChannels | undefined => {
+    if (isGradientColor(value)) {
+        return undefined;
+    }
+    const solid = channelsOf(value);
+    return solid && solid.alpha === 1 ? solid : undefined;
+};
+
+/** The sRGB channels of a colour as `[r, g, b]`. */
+const rgbOf = ({ r, g, b }: ColorChannels): Rgb => [r, g, b];
+
 /** WCAG 2.2 relative luminance of an sRGB colour. */
 const luminance = (rgb: Rgb): number => {
     const [r, g, b] = rgb.map(channel => {
@@ -89,8 +104,8 @@ function measurablePoints(surface: string): readonly ColorChannels[] | undefined
     if (isGradientColor(surface)) {
         return readStoredColor(surface) === null ? undefined : readGradient(surface)?.points;
     }
-    const solid = channelsOf(surface);
-    return solid && solid.alpha === 1 ? [solid] : undefined;
+    const solid = opaqueSolid(surface);
+    return solid ? [solid] : undefined;
 }
 
 /** The backdrops a glass tint is checked over: pure black and pure white (ADR-0126 no. 3). */
@@ -215,15 +230,6 @@ export function minGlassOpacity(tint: string, foregrounds: readonly string[], th
     return { kind: 'unreachable' };
 }
 
-/** The channels of an opaque solid colour (no gradient, alpha 1), or undefined. */
-const opaqueSolid = (value: string): Rgb | undefined => {
-    if (isGradientColor(value)) {
-        return undefined;
-    }
-    const solid = channelsOf(value);
-    return solid && solid.alpha === 1 ? [solid.r, solid.g, solid.b] : undefined;
-};
-
 /**
  * The WCAG 2.2 contrast ratio of two opaque solid colours, unrounded.
  *
@@ -237,7 +243,7 @@ const opaqueSolid = (value: string): Rgb | undefined => {
 export function solidRatio(a: string, b: string): number | undefined {
     const first = opaqueSolid(a);
     const second = opaqueSolid(b);
-    return first && second ? ratioOf(first, second) : undefined;
+    return first && second ? ratioOf(rgbOf(first), rgbOf(second)) : undefined;
 }
 
 /**
@@ -252,7 +258,7 @@ export function solidRatio(a: string, b: string): number | undefined {
  */
 export function solidLuminance(color: string): number | undefined {
     const solid = opaqueSolid(color);
-    return solid ? luminance(solid) : undefined;
+    return solid ? luminance(rgbOf(solid)) : undefined;
 }
 
 /**
@@ -275,7 +281,7 @@ export function solidMix(top: string, under: string, opacity = 1): string | unde
         return undefined;
     }
     const alpha = Math.min(1, Math.max(0, color.alpha));
-    const [r, g, b] = composite({ ...color, alpha }, ground, Math.min(1, Math.max(0, opacity)));
+    const [r, g, b] = composite({ ...color, alpha }, rgbOf(ground), Math.min(1, Math.max(0, opacity)));
     return `rgb(${r}, ${g}, ${b})`;
 }
 
