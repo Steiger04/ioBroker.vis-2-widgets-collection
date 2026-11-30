@@ -16,6 +16,7 @@ import { createTheme, decomposeColor, getContrastRatio, getLuminance } from '@mu
 import { createChromeTheme } from '../theme/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { THEME_PRESETS } from '../theme/presets';
+import { GLASS_INNER_TINT } from '../theme/surfaceMaterial';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
 import {
@@ -345,6 +346,56 @@ describe('readability: at least 4.5:1 for every tone', () => {
             }
         }
     });
+});
+
+describe('glass on glass: the Inhaltsfläche of a glass card tints the card away from the text (ADR-0126 no. 4)', () => {
+    const glassPresets = THEME_PRESETS.filter(preset => preset.theme.surfaceMaterial?.kind === 'glass');
+
+    /** The card under the inner tint of a glass card, opaque. */
+    const innerCards = (theme: Theme): string[] => {
+        const { color, alpha } = GLASS_INNER_TINT[theme.palette.mode === 'dark' ? 'dark' : 'light'];
+        return cards(theme).map(card => over(card, color, alpha));
+    };
+
+    it.each(glassPresets.map(preset => [preset.id, preset.theme] as const))(
+        '%s: the first level keeps its 1.3:1 off the tinted card (ADR-0124 Nachtrag 2026-11-29)',
+        (_id, user) => {
+            const theme = resolve(modern('dark'), user);
+            const { raised } = neutralColors(theme);
+            const standoff = (card: string): number => getContrastRatio(over(card, raised.first.surface), card);
+            for (const tinted of innerCards(theme)) {
+                expect(standoff(tinted)).toBeGreaterThanOrEqual(1.3);
+            }
+        },
+    );
+
+    it('runs over both glass Vorlagen', () => {
+        expect(glassPresets.map(preset => preset.id)).toEqual(['klarglas', 'rauchglas']);
+    });
+
+    it.each(glassPresets.map(preset => [preset.id, preset.theme] as const))(
+        '%s: every tone text, the Neutralstufe label and the labels of both levels keep 4.5:1',
+        (_id, user) => {
+            for (const host of [modern('dark'), modern('light')]) {
+                const theme = resolve(host, user);
+                const { label, raised } = neutralColors(theme);
+                for (const card of innerCards(theme)) {
+                    expect(getContrastRatio(label, card)).toBeGreaterThanOrEqual(AA);
+                    for (const first of [over(card, raised.first.surface), over(card, raised.first.hover)]) {
+                        expect(getContrastRatio(raised.first.label, first)).toBeGreaterThanOrEqual(AA);
+                        for (const second of [over(first, raised.second.surface), over(first, raised.second.hover)]) {
+                            expect(getContrastRatio(raised.second.label, second)).toBeGreaterThanOrEqual(AA);
+                        }
+                    }
+                    for (const tone of HEATING_TONES) {
+                        const { surface, text } = toneColors(theme, tone);
+                        const drawn = (decomposeColor(surface).values[3] ?? 1) === 1 ? surface : over(card, surface);
+                        expect(getContrastRatio(text, drawn)).toBeGreaterThanOrEqual(AA);
+                    }
+                }
+            }
+        },
+    );
 });
 
 describe('a pure function', () => {
