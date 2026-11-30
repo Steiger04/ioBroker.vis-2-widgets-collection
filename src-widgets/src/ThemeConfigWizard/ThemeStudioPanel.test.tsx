@@ -989,6 +989,15 @@ describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
         expect(error?.textContent).toContain('theme_studio_valid_range(0,40)');
     });
 
+    it('reports an opacity outside the slider in percent, as the slider shows it', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', opacity: 0.1 } });
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(OPACITY),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_range(30,100)');
+    });
+
     it('reports a material that does not exist at the switch', async () => {
         await mountPanel({ surfaceMaterial: { kind: 'frosted' } } as unknown as UserTheme);
         await expandColorSections();
