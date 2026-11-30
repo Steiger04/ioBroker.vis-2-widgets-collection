@@ -1,25 +1,26 @@
 /**
- * Centralized color validation patterns and utilities.
+ * Centralized colour patterns and predicates.
  *
  * @module lib/helper/colorValidation
  * @remarks
- * This module provides centralized color validation patterns and utilities
- * used across the widget collection to ensure consistent color handling.
- *
- * Supports multiple color formats:
- * - Hex colors: #fff, #ffffff, #ffffffff (with alpha)
- * - RGB/RGBA: rgb(255, 255, 255), rgba(255, 255, 255, 0.5)
- * - Gradients: linear-gradient(...), radial-gradient(...)
+ * - The two solid patterns (`COLOR_PATTERNS`): hex (`#rgb`, `#rrggbb`, `#rrggbbaa`) and comma
+ *   `rgb()` / `rgba()` — the frozen solid reading of `extractColorFromValue` (ADR-0004) and the
+ *   fallback of the Regeln für Farbeingaben without a browser. Every other colour calculation reads
+ *   a solid by `lib/helper/solidChannels` (hex in every length, `rgb(a)`, `hsl(a)`, `color()`).
+ * - The gradient predicates, the one place that says what a gradient is: {@link isCssGradient}
+ *   (a text that is any CSS gradient function — the Regeln für Farbeingaben), {@link namesCssGradient}
+ *   (a text that names one anywhere — the theme's palette and surfaces) and {@link isGradientColor}
+ *   (a gradient the Collection reads: linear or radial, by the Verlaufs-Lesung
+ *   `lib/helper/gradientReading`).
  */
 
 /**
- * Centralized color validation regex patterns.
+ * The solid colour patterns of the frozen hex/rgb reading.
  *
  * @remarks
- * These patterns are used consistently across:
- * - the Regeln für Farbeingaben (`colorInputRules`: gradient detection, hex/rgb fallback)
- * - extractColorFromValue parsing
- * - gradientColor detection
+ * Used by:
+ * - the Regeln für Farbeingaben (`colorInputRules`: hex/rgb fallback without `CSS.supports`)
+ * - extractColorFromValue (its frozen solid reading, ADR-0004)
  */
 export const COLOR_PATTERNS = {
     /**
@@ -31,24 +32,53 @@ export const COLOR_PATTERNS = {
      * RGB/RGBA validation: rgb(r, g, b) or rgba(r, g, b, a)
      */
     RGB: /^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(,\s*[\d.]+\s*)?\)$/i,
-
-    /**
-     * Full gradient validation: linear-gradient(...) or radial-gradient(...)
-     */
-    GRADIENT: /^(linear-gradient|radial-gradient)\(.*\)$/i,
-
-    /**
-     * Gradient prefix detection: linear-gradient( or radial-gradient(
-     * Used for quick gradient detection without full validation.
-     */
-    GRADIENT_PREFIX: /^(linear-gradient|radial-gradient)\(/i,
 } as const;
 
+/** The start of a gradient the Collection reads: `linear-gradient(` or `radial-gradient(`. */
+const READ_GRADIENT = /^(?:linear|radial)-gradient\(/i;
+
+/** The start of any CSS gradient function, also `conic-` and `repeating-…-gradient(`. */
+const ANY_GRADIENT = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
+
+/** The name of a CSS gradient function anywhere in a text. */
+const GRADIENT_NAME = /\b(?:linear|radial|conic)-gradient\b/i;
+
 /**
- * Checks if a color value is a CSS gradient (linear or radial).
+ * Whether a text is meant as a gradient: any CSS gradient function — linear, radial or conic,
+ * repeating or not — usable or not. What a solid-only colour field rejects as a gradient
+ * (Regeln für Farbeingaben). The theme takes a wider reading ({@link namesCssGradient}).
  *
- * @param value - Color string to validate
- * @returns true if gradient, false if solid color
+ * @param value - Anything; only a text, trimmed, can be one.
+ * @example
+ * isCssGradient('conic-gradient(red, blue)') // true
+ * isCssGradient('#ff0000') // false
+ */
+export function isCssGradient(value: unknown): value is string {
+    return typeof value === 'string' && ANY_GRADIENT.test(value.trim());
+}
+
+/**
+ * Whether a text names a CSS gradient function anywhere — linear, radial or conic, also behind a
+ * vendor prefix, `repeating-` or other text, with or without its parenthesis: what the theme takes
+ * as meant for a gradient. The palette rejects such a text as no colour, and a theme surface stores
+ * it as its Theme-Verlauf, so the validation reports it at the surface. Wider than
+ * {@link isCssGradient}, which the Regeln für Farbeingaben use.
+ *
+ * @param value - Anything; only a text can name one.
+ * @example
+ * namesCssGradient('-webkit-linear-gradient(red, blue)') // true
+ * namesCssGradient('#ff0000') // false
+ */
+export function namesCssGradient(value: unknown): value is string {
+    return typeof value === 'string' && GRADIENT_NAME.test(value);
+}
+
+/**
+ * Whether a colour value is a gradient the Collection reads: a linear or radial one (the Verlaufs-
+ * Lesung, `lib/helper/gradientReading`). A conic or repeating gradient is none.
+ *
+ * @param value - Color string, trimmed before the check.
+ * @returns true if a linear or radial gradient, false otherwise
  * @example
  * isGradientColor('linear-gradient(red, blue)') // true
  * isGradientColor('radial-gradient(circle, red, blue)') // true
@@ -56,16 +86,7 @@ export const COLOR_PATTERNS = {
  * isGradientColor('') // false
  */
 export function isGradientColor(value: string | null | undefined): boolean {
-    if (value == null || typeof value !== 'string') {
-        return false;
-    }
-
-    const trimmedValue = value.trim();
-    if (trimmedValue === '') {
-        return false;
-    }
-
-    return COLOR_PATTERNS.GRADIENT_PREFIX.test(trimmedValue);
+    return typeof value === 'string' && READ_GRADIENT.test(value.trim());
 }
 
 /**

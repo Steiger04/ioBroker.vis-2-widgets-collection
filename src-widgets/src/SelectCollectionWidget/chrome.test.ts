@@ -113,8 +113,34 @@ describe('buildMenuChrome — under the Flächenmaterial Glas (ADR-0126 no. 4)',
         atRules.forEach(([, rule]) => expect(rule).toEqual({ background: '#123456' }));
     });
 
-    it('keeps a noCard popup flat under glass', () => {
-        const sx = paper({ glass: true, frameBackgroundInherited: false, frameBackground: '#123456', noCard: true });
+    /** The light rim of light glass without its shadow, as approved (ADR-0126). */
+    const RIM = 'inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.85)';
+
+    it('keeps the light rim of the glass on a noCard popup inheriting the Widget-Fläche — no shadow, no overlay', () => {
+        const sx = paper({
+            glass: true,
+            glassRim: RIM,
+            frameBackgroundInherited: true,
+            frameBackground: '#ffffff',
+            noCard: true,
+        });
+
+        expect(sx).toMatchObject({
+            '--Paper-overlay': 'none !important',
+            '--Paper-shadow': 'none !important',
+            boxShadow: `${RIM} !important`,
+        });
+        expect(sx.background).toBeUndefined();
+    });
+
+    it('keeps a noCard popup with an own frame colour flat under glass', () => {
+        const sx = paper({
+            glass: true,
+            glassRim: RIM,
+            frameBackgroundInherited: false,
+            frameBackground: '#123456',
+            noCard: true,
+        });
 
         expect(sx.boxShadow).toBe('none !important');
     });

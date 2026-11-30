@@ -89,10 +89,10 @@ export default function ViewDialog({
                     data={data}
                     hideHeader={headerAsTitle}
                     cornerIcon={false}
-                    sx={{
-                        flexDirection: 'column',
-                        background: data.backgroundColor || data.background,
-                    }}
+                    // Its own colour (vis-2 CSS, else the content colour); unset, the Inhaltsfläche inherits
+                    // like every card's, and without the card it keeps the paper (CONTEXT "Kartenanstrich").
+                    contentInherits={{ background: data.backgroundColor || data.background }}
+                    sx={{ flexDirection: 'column' }}
                 >
                     <Box
                         sx={{

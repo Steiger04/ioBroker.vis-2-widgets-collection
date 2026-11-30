@@ -14,7 +14,9 @@
 import { act, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { decomposeColor, getContrastRatio } from '@mui/material/styles';
+import { decomposeColor } from '@mui/material/styles';
+
+import { contrastOrThrow } from '../lib/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -811,13 +813,13 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
             expect(css(getComputedStyle(label).color)).toBe(
                 css(bar ? quiet.raised.second.label : quiet.raised.first.label),
             );
-            expect(getContrastRatio(getComputedStyle(label).color, barSurface)).toBeGreaterThanOrEqual(4.5);
+            expect(contrastOrThrow(getComputedStyle(label).color, barSurface)).toBeGreaterThanOrEqual(4.5);
             for (const [value, beneath] of [
                 [setpoint, barSurface],
                 [actual, surface],
             ] as const) {
                 expect(css(getComputedStyle(value).color)).toBe('rgb(33,33,33)');
-                expect(getContrastRatio(getComputedStyle(value).color, beneath)).toBeGreaterThanOrEqual(4.5);
+                expect(contrastOrThrow(getComputedStyle(value).color, beneath)).toBeGreaterThanOrEqual(4.5);
             }
         }
         expect(card(full, 1)!.querySelector('[data-heating-stepper-surface]')).not.toBeNull();
@@ -840,8 +842,8 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
         ]);
         const entry = drawnOnPaper(quiet.raised.first.surface);
         const capsule = drawnOver(entry, getComputedStyle(chip).backgroundColor);
-        expect(getContrastRatio(capsule, entry)).toBeGreaterThanOrEqual(1.3);
-        expect(getContrastRatio(getComputedStyle(chip).color, capsule)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastOrThrow(capsule, entry)).toBeGreaterThanOrEqual(1.3);
+        expect(contrastOrThrow(getComputedStyle(chip).color, capsule)).toBeGreaterThanOrEqual(4.5);
         expect([css(getComputedStyle(line).backgroundColor), css(getComputedStyle(line).color)]).toEqual([
             css(hinweis.surface),
             css(hinweis.text),
@@ -886,7 +888,7 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
             const level = levelOf(werttext);
             expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, red, level)));
             for (const surface of surfacesOf(level)) {
-                expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
+                expect(contrastOrThrow(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(4.5);
             }
         }
         expect(levelOf(entry.querySelector<HTMLElement>('[data-heating-setpoint]')!)).toBe('second');
@@ -898,7 +900,7 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
     it('steps the theme text colour on the full and the compact card until it loses no contrast against the paper', async () => {
         // The theme text colour follows the primary #3399CC: 3.20:1 on the paper, 2.45:1 on the card unstepped.
         const text = theme.palette.text.primary;
-        const target = getContrastRatio(text, theme.palette.background.paper);
+        const target = contrastOrThrow(text, theme.palette.background.paper);
         const full = await mount(threeEntries(), threeValues());
         const compact = await mount(threeEntries({ ansicht: 'einfach' }), threeValues());
 
@@ -908,7 +910,7 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
                 const level = levelOf(werttext);
                 expect(css(getComputedStyle(werttext).color)).toBe(css(werttextOn(theme, undefined, level)));
                 for (const surface of surfacesOf(level)) {
-                    expect(getContrastRatio(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
+                    expect(contrastOrThrow(getComputedStyle(werttext).color, surface)).toBeGreaterThanOrEqual(target);
                 }
             }
         }

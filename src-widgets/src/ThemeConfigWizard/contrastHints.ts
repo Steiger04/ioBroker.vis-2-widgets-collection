@@ -1,32 +1,29 @@
 /**
  * Kontrasthinweise of the Theme Studio: the text pairs of the user's colours that read below AA
- * (ADR-0126 no. 3).
+ * (ADR-0126 no. 3, 6).
  *
  * @module ThemeConfigWizard/contrastHints
  * @remarks
- * A text pair is text primary or secondary on the Grundfläche or the Widget-Fläche. It is measured
- * as the canvas renders it, on the resolved theme: an unset text primary follows the effective
- * primary (`withPrimaryAsText`), an unset text secondary is the editor theme's or MUI's neutral, a
- * surface paints its Theme-Verlauf (every stop counts) or its colour, and the Widget-Fläche under
- * Glas is its tint at the glass opacity over pure black and pure white. All of it goes through the
- * Kontrastprüfung ({@link module:lib/theme/contrast}), never a calculation of its own.
+ * The pairs and their measurement come from the theme layer ({@link textPairs}) — the same the AA
+ * gate over the Vorlagen checks: text primary or secondary on the Grundfläche or the Widget-Fläche of
+ * the resolved theme, the surface as it paints (Theme-Verlauf at every stop, the Widget-Fläche under
+ * Glas over pure black and pure white). The hints only filter them.
  *
  * Only pairs with a colour of the user's are reported (a text, the primary a text follows, a
- * surface, or the Flächenmaterial of the Widget-Fläche) — not the editor theme alone. A pair with
- * a stored colour no colour calculation reads (a name, `var(…)`) claims nothing. The hints are
- * advisory: they never enter the validation, so they neither block saving nor count as problems.
+ * surface, or the Flächenmaterial of the Widget-Fläche) — not the editor theme alone. A pair whose
+ * stored text or surface the Kontrastprüfung does not measure ({@link isMeasurable}: a name,
+ * `var(…)`, `transparent`, a translucent surface) claims nothing — the canvas would paint something
+ * else in its place. The hints are advisory: they never enter the validation, so they neither block
+ * saving nor count as problems.
  */
 
 import type { Theme } from '@mui/material/styles';
 
-import { AA_TEXT, contrastRatio, glassContrast, type Contrast } from '../lib/theme/contrast';
-import { palettePathOf, surfacePaintOf, THEME_SURFACES, themeColorAt } from '../lib/theme/surfaceGradient';
-import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
+import { AA_TEXT, isMeasurable } from '../lib/theme/contrast';
+import { palettePathOf, themeColorAt } from '../lib/theme/surfaceGradient';
+import { textPairs, type ThemeText } from '../lib/theme/textPairs';
 import type { ThemeSurface, UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
-
-/** The two text colours of a pair. */
-type ThemeText = 'primary' | 'secondary';
 
 /** One text pair that reads below AA. */
 export interface ContrastShortfall {
@@ -39,12 +36,6 @@ export interface ContrastShortfall {
     /** Measured under Glas, over the worse of black and white. */
     glass: boolean;
 }
-
-const TEXTS: readonly ThemeText[] = ['primary', 'secondary'];
-
-/** Whether the Kontrastprüfung reads a colour at all (a probe against black). */
-const readsAsText = (color: string): boolean => contrastRatio(color, '#000000').kind === 'ratio';
-const readsAsSurface = (paint: string): boolean => contrastRatio('#000000', paint).kind === 'ratio';
 
 /** Whether the user chose the text of a pair: the text itself, or the primary a text primary follows. */
 function ownText(theme: UserTheme, text: ThemeText): boolean {
@@ -63,6 +54,19 @@ function ownSurface(theme: UserTheme, surface: ThemeSurface): boolean {
 }
 
 /**
+ * Whether the Kontrastprüfung measures what the user stored for a pair: a pair with an unmeasurable
+ * stored text or surface claims nothing.
+ */
+function storedMeasurable(theme: UserTheme, text: ThemeText, surface: ThemeSurface): boolean {
+    const storedText = getNestedValue<unknown>(theme, `palette.text.${text}`);
+    const storedSurface = themeColorAt(theme, palettePathOf(surface));
+    return (
+        (typeof storedText !== 'string' || isMeasurable(storedText, 'foreground')) &&
+        (storedSurface === undefined || isMeasurable(storedSurface, 'surface'))
+    );
+}
+
+/**
  * The text pairs of the studio draft that read below 4.5:1 on the canvas.
  *
  * @param theme - The user theme (studio draft).
@@ -70,36 +74,14 @@ function ownSurface(theme: UserTheme, surface: ThemeSurface): boolean {
  * @returns The shortfalls, text primary first, Grundfläche first.
  */
 export function textContrastShortfalls(theme: UserTheme, resolved: Theme): ContrastShortfall[] {
-    const glass = surfaceMaterialOf(resolved);
-    const shortfalls: ContrastShortfall[] = [];
-    for (const text of TEXTS) {
-        const textPath = `palette.text.${text}`;
-        const storedText = getNestedValue<unknown>(theme, textPath);
-        if (typeof storedText === 'string' && !readsAsText(storedText)) {
-            continue;
-        }
-        const color = resolved.palette.text[text];
-        for (const surface of THEME_SURFACES) {
-            const surfacePath = palettePathOf(surface);
-            const storedSurface = themeColorAt(theme, surfacePath);
-            if (!(ownText(theme, text) || ownSurface(theme, surface))) {
-                continue;
-            }
-            if (storedSurface !== undefined && !readsAsSurface(storedSurface)) {
-                continue;
-            }
-            // A surface as it paints: its Theme-Verlauf (it tints the glass too), else its colour.
-            const paint = surfacePaintOf(resolved, surface);
-            const underGlass = surface === 'paper' && glass !== undefined;
-            const contrast: Contrast = underGlass
-                ? glassContrast(color, paint, glass.opacity)
-                : contrastRatio(color, paint);
-            if (contrast.kind === 'ratio' && contrast.ratio < AA_TEXT) {
-                shortfalls.push({ textPath, surfacePath, ratio: contrast.ratio, glass: underGlass });
-            }
-        }
-    }
-    return shortfalls;
+    return textPairs(resolved).flatMap(({ text, surface, glass, contrast }) =>
+        (ownText(theme, text) || ownSurface(theme, surface)) &&
+        storedMeasurable(theme, text, surface) &&
+        contrast.kind === 'ratio' &&
+        contrast.ratio < AA_TEXT
+            ? [{ textPath: `palette.text.${text}`, surfacePath: palettePathOf(surface), ratio: contrast.ratio, glass }]
+            : [],
+    );
 }
 
 /**

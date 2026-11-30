@@ -41,6 +41,7 @@ import type React from 'react';
 import ColorPicker, { type ColorPickerProps } from 'react-best-gradient-color-picker';
 import { translate } from '../../lib/translate';
 import { applyColorInputRules } from '../../lib/helper/colorInputRules';
+import { isGradientColor } from '../../lib/helper/colorValidation';
 import { TRANSPARENT } from '../swatchCheckerboard';
 import ColorInputRow, { FOLLOW_PICKER_WIDTH } from './ColorInputRow';
 import FollowingPopover from './FollowingPopover';
@@ -75,9 +76,8 @@ export interface CollectionColorPickerProps {
     socket?: Connection;
 }
 
-/** A gradient's name and, where one stands before the first stop, its orientation. */
-const GRADIENT_HEAD =
-    /^(?:linear|radial)-gradient\(\s*(?:(?:-?[\d.]+deg|to\s|circle|ellipse|closest-|farthest-|at\s)[^,]*,)?/i;
+/** The orientation the library reads before a gradient's first stop, behind its opening bracket. */
+const LIBRARY_ORIENTATION = /^\s*(?:(?:-?[\d.]+deg|to\s|circle|ellipse|closest-|farthest-|at\s)[^,]*,)?/i;
 
 /** The commas between a gradient's stops: those outside a colour function. */
 const BETWEEN_STOPS = /,(?![^(]*\))/;
@@ -129,10 +129,12 @@ function withStopPositions(stops: string): string {
  * @returns The value with a lower-case gradient head and a position on every stop.
  */
 function forLibrary(value: string): string {
-    const head = GRADIENT_HEAD.exec(value)?.[0];
-    if (head === undefined) {
+    // A gradient the Collection reads; one behind leading whitespace is handed over as it is.
+    if (!isGradientColor(value) || value.trimStart() !== value) {
         return value;
     }
+    const open = value.indexOf('(') + 1;
+    const head = value.slice(0, open) + (LIBRARY_ORIENTATION.exec(value.slice(open))?.[0] ?? '');
     const stops = value.slice(head.length);
     return head.toLowerCase() + (stops.endsWith(')') ? `${withStopPositions(stops.slice(0, -1))})` : stops);
 }

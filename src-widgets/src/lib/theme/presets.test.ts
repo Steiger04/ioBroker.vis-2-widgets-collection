@@ -7,30 +7,16 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { createTheme } from '@mui/material';
+import { createTheme, type Theme } from '@mui/material';
 
 import en from '../../i18n/en.json';
-import {
-    AA_GRAPHIC,
-    AA_TEXT,
-    GLASS_BACKDROPS,
-    contrastRatio,
-    glassContrast,
-    glassMix,
-    type Contrast,
-} from './contrast';
-import {
-    THEME_PRESETS,
-    applyPreset,
-    isPresetActive,
-    presetColors,
-    presetGroups,
-    type SurfacePaint,
-    type ThemePreset,
-} from './presets';
+import { AA_GRAPHIC, AA_TEXT, GLASS_BACKDROPS, contrastRatio, glassMix, type Contrast } from './contrast';
+import { THEME_PRESETS, applyPreset, isPresetActive, presetColors, presetGroups, type ThemePreset } from './presets';
 import { deltaE2000, labOf } from '../testing/colorDifference';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
-import { GLASS_INNER_TINT } from './surfaceMaterial';
+import { surfacePaintOf } from './surfaceGradient';
+import { GLASS_INNER_TINT, surfaceMaterialOf } from './surfaceMaterial';
+import { textPairs } from './textPairs';
 import type { UserTheme } from './themeTypes';
 import { setNestedValue } from './themeUtils';
 
@@ -214,7 +200,7 @@ describe('the Vorlagen-Katalog', () => {
         }
     });
 
-    it('measures a glass Vorlage as glass: its Widget-Fläche at the glass opacity', () => {
+    it('shows a glass Vorlage on its card as glass: its Widget-Fläche at the glass opacity', () => {
         expect(presetColors(byId('klarglas')).paper).toEqual({ paint: '#ffffff', glassOpacity: 0.66 });
         expect(presetColors(byId('rauchglas')).paper).toEqual({ paint: '#2c2c2e', glassOpacity: 0.78 });
         expect(presetColors(byId('nebel')).paper).toEqual({ paint: '#ffffff' });
@@ -373,78 +359,146 @@ describe('the active Vorlage', () => {
     });
 });
 
-/** The weakest contrast of a colour on a surface as it paints: opaque (solid or gradient) or as glass. */
-const onSurface = (foreground: string, surface: SurfacePaint | undefined): number => {
-    if (!surface) {
-        throw new Error('a Vorlage without this surface');
-    }
-    return ratioOf(
-        surface.glassOpacity === undefined
-            ? contrastRatio(foreground, surface.paint)
-            : glassContrast(foreground, surface.paint, surface.glassOpacity),
-    );
+/** A preset's Farbwelt resolved as the canvas renders it, on a host theme of its mode. */
+const resolvedOf = (preset: ThemePreset): Theme =>
+    resolveCollectionTheme(createTheme({ palette: { mode: preset.theme.palette?.mode } }), undefined, preset.theme);
+
+/** One check of the AA gate: what it measures, whether it holds and what it found. */
+interface GateCheck {
+    name: string;
+    holds: boolean;
+    /** The ratio (two decimals) or the value no colour calculation reads. */
+    found: string;
+}
+
+/** A check that holds when the contrast is measurable and within [min, max]. */
+const check = (name: string, contrast: Contrast, min: number, max = Infinity): GateCheck =>
+    contrast.kind === 'ratio'
+        ? { name, holds: contrast.ratio >= min && contrast.ratio <= max, found: contrast.ratio.toFixed(2) }
+        : { name, holds: false, found: contrast.value };
+
+const SURFACE_NAMES = { default: 'Grundfläche', paper: 'Widget-Fläche' } as const;
+
+/**
+ * The AA gate of a Vorlage (ADR-0126 no. 3) on its resolved theme — what the canvas paints: every
+ * text pair as the theme layer measures it (the studio hints measure the same pairs), the accents on
+ * the Widget-Fläche, the contrast text on each accent and the subtle divider.
+ */
+const aaGate = (preset: ThemePreset): GateCheck[] => {
+    const resolved = resolvedOf(preset);
+    const { palette } = resolved;
+    const paper = surfacePaintOf(resolved, 'paper');
+    return [
+        ...textPairs(resolved).map(pair =>
+            check(
+                `text ${pair.text} reads ≥ 4.5:1 on the ${SURFACE_NAMES[pair.surface]}${pair.glass ? ' under glass' : ''}`,
+                pair.contrast,
+                AA_TEXT,
+            ),
+        ),
+        ...(['primary', 'secondary'] as const).map(slot =>
+            check(
+                `the ${slot} stands ≥ 3:1 on the Widget-Fläche`,
+                contrastRatio(palette[slot].main, paper),
+                AA_GRAPHIC,
+            ),
+        ),
+        ...(['primary', 'secondary'] as const).map(slot =>
+            check(
+                `the contrast text on the ${slot} reads ≥ 4.5:1`,
+                contrastRatio(palette[slot].contrastText, palette[slot].main),
+                AA_TEXT,
+            ),
+        ),
+        // The Vollfarbe the palette carries — a Theme-Verlauf's Repräsentative Vollfarbe.
+        check(
+            'the divider stays subtle: 1.2–1.6:1 on the solid of the Widget-Fläche',
+            contrastRatio(palette.divider, palette.background.paper),
+            1.2,
+            1.6,
+        ),
+    ];
 };
 
-describe.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))('the AA gate: %s', (_id, preset) => {
-    const colors = presetColors(preset);
-    const resolved = resolveCollectionTheme(createTheme({ palette: { mode: colors.mode } }), undefined, preset.theme);
-
-    it.each([
-        ['text primary', colors.text],
-        ['text secondary', colors.textSecondary],
-    ])('%s reads ≥ 4.5:1 on the Grundfläche and the Widget-Fläche', (_label, text) => {
-        expect(onSurface(text!, colors.background)).toBeGreaterThanOrEqual(AA_TEXT);
-        expect(onSurface(text!, colors.paper)).toBeGreaterThanOrEqual(AA_TEXT);
+describe('the AA gate', () => {
+    it('measures the four text pairs, the accents, their contrast texts and the divider', () => {
+        expect(aaGate(byId('klarglas')).map(one => one.name)).toEqual([
+            'text primary reads ≥ 4.5:1 on the Grundfläche',
+            'text primary reads ≥ 4.5:1 on the Widget-Fläche under glass',
+            'text secondary reads ≥ 4.5:1 on the Grundfläche',
+            'text secondary reads ≥ 4.5:1 on the Widget-Fläche under glass',
+            'the primary stands ≥ 3:1 on the Widget-Fläche',
+            'the secondary stands ≥ 3:1 on the Widget-Fläche',
+            'the contrast text on the primary reads ≥ 4.5:1',
+            'the contrast text on the secondary reads ≥ 4.5:1',
+            'the divider stays subtle: 1.2–1.6:1 on the solid of the Widget-Fläche',
+        ]);
     });
 
-    it.each([
-        ['primary', colors.primary],
-        ['secondary', colors.secondary],
-    ])('the %s stands ≥ 3:1 on the Widget-Fläche', (_label, accent) => {
-        expect(ratioOf(contrastRatio(accent!, colors.paper!.paint))).toBeGreaterThanOrEqual(AA_GRAPHIC);
-    });
-
-    it.each(['primary', 'secondary'] as const)('the contrast text on the %s reads ≥ 4.5:1', slot => {
-        const { main, contrastText } = resolved.palette[slot];
-        expect(ratioOf(contrastRatio(contrastText, main))).toBeGreaterThanOrEqual(AA_TEXT);
-    });
-
-    it.each([
-        ['primary', colors.primary],
-        ['secondary', colors.secondary],
-    ])('the %s does not look like the error colour of its mode: CIEDE2000 above 10', (_label, accent) => {
-        // Story 28: a red accent must not read as a fault. Above 10 two colours read as different
-        // ones, not as one colour perceptibly changed (the common reading of the ΔE₀₀ scale).
-        expect(deltaE2000(labOf(accent!), labOf(resolved.palette.error.main))).toBeGreaterThan(10);
-    });
-
-    it('keeps the divider subtle: 1.2–1.6:1 on the solid of the Widget-Fläche', () => {
-        // The Vollfarbe the palette carries — a Theme-Verlauf's Repräsentative Vollfarbe.
-        const paper = resolved.palette.background.paper;
-        const ratio = ratioOf(contrastRatio(colors.divider!, paper));
-        expect(ratio).toBeGreaterThanOrEqual(1.2);
-        expect(ratio).toBeLessThanOrEqual(1.6);
+    it('fails a Vorlage whose resolved theme reads below AA though every stored leaf passes', () => {
+        // No text primary: it follows the primary #5b8c6a, 3.89:1 on white (the former Salbei, spec).
+        // As an accent the primary passes (≥ 3:1); MUI's contrast text, white, reads 3.89:1 as well.
+        const probe: ThemePreset = {
+            id: 'probe',
+            labelKey: 'theme_studio_preset_probe',
+            theme: {
+                palette: {
+                    mode: 'light',
+                    primary: { main: '#5b8c6a' },
+                    secondary: { main: '#a4573a' },
+                    background: { default: '#ffffff', paper: '#ffffff' },
+                    text: { secondary: '#4f5f54' },
+                    divider: '#dfe5db',
+                },
+            },
+        };
+        expect(
+            aaGate(probe)
+                .filter(one => !one.holds)
+                .map(({ name, found }) => [name, found]),
+        ).toEqual([
+            ['text primary reads ≥ 4.5:1 on the Grundfläche', '3.89'],
+            ['text primary reads ≥ 4.5:1 on the Widget-Fläche', '3.89'],
+            ['the contrast text on the primary reads ≥ 4.5:1', '3.89'],
+        ]);
     });
 });
 
+describe.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))('the AA gate: %s', (_id, preset) => {
+    it.each(aaGate(preset).map(one => [one.name, one] as const))('%s', (_name, one) => {
+        expect(one.holds, one.found).toBe(true);
+    });
+
+    it.each(['primary', 'secondary'] as const)(
+        'the %s does not look like the error colour of its mode: CIEDE2000 above 10',
+        slot => {
+            // Story 28: a red accent must not read as a fault. Above 10 two colours read as different
+            // ones, not as one colour perceptibly changed (the common reading of the ΔE₀₀ scale).
+            const { palette } = resolvedOf(preset);
+            expect(deltaE2000(labOf(palette[slot].main), labOf(palette.error.main))).toBeGreaterThan(10);
+        },
+    );
+});
+
 describe.each(
-    THEME_PRESETS.filter(preset => presetColors(preset).paper?.glassOpacity !== undefined).map(
+    THEME_PRESETS.filter(preset => surfaceMaterialOf(resolvedOf(preset)) !== undefined).map(
         preset => [preset.id, preset] as const,
     ),
 )('the AA gate under glass on glass: %s', (_id, preset) => {
-    const colors = presetColors(preset);
-    const { paint, glassOpacity } = colors.paper!;
-    const inner = GLASS_INNER_TINT[colors.mode === 'dark' ? 'dark' : 'light'];
+    const resolved = resolvedOf(preset);
+    const { opacity } = surfaceMaterialOf(resolved)!;
+    const paint = surfacePaintOf(resolved, 'paper');
+    const inner = GLASS_INNER_TINT[resolved.palette.mode === 'dark' ? 'dark' : 'light'];
 
     it.each([
-        ['text primary', colors.text],
-        ['text secondary', colors.textSecondary],
+        ['text primary', resolved.palette.text.primary],
+        ['text secondary', resolved.palette.text.secondary],
     ])('%s reads ≥ 4.5:1 on the inner tint over the glass, over black and white', (_label, text) => {
         for (const backdrop of GLASS_BACKDROPS) {
-            const glass = glassMix(paint, glassOpacity!, backdrop);
+            const glass = glassMix(paint, opacity, backdrop);
             const surface = glass && glassMix(inner.color, inner.alpha, glass);
             expect(surface).toBeDefined();
-            expect(ratioOf(contrastRatio(text!, surface!))).toBeGreaterThanOrEqual(AA_TEXT);
+            expect(ratioOf(contrastRatio(text, surface!))).toBeGreaterThanOrEqual(AA_TEXT);
         }
     });
 });

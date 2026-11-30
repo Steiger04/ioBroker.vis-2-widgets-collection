@@ -7,7 +7,18 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, glassContrast, glassMix, minGlassOpacity } from './contrast';
+import {
+    contrastRatio,
+    glassContrast,
+    glassMix,
+    glassMixes,
+    isMeasurable,
+    minGlassOpacity,
+    solidLuminance,
+    solidMix,
+    solidRatio,
+    translucentMix,
+} from './contrast';
 
 /** The ratio of a measurable result, failing the test for an unreadable one. */
 const ratioOf = (result: ReturnType<typeof contrastRatio>): number => {
@@ -155,5 +166,146 @@ describe('contrastRatio — values no colour calculation reads are reported, not
         ['an unclosed gradient', 'linear-gradient(90deg, #ffffff, #000000'],
     ])('a surface with %s', (_label, value) => {
         expect(contrastRatio('#000000', value)).toEqual({ kind: 'unreadable', value });
+    });
+});
+
+describe('isMeasurable — whether the Kontrastprüfung measures a colour at all', () => {
+    it.each([
+        ['an opaque hex', '#3d3d41', true],
+        ['rgb()', 'rgb(255, 255, 255)', true],
+        ['hsl()', 'hsl(0, 0%, 0%)', true],
+        ['a translucent colour (drawn over the surface first)', 'rgba(0, 0, 0, 0.6)', true],
+        ['a colour name', 'gray', false],
+        ['a CSS variable', 'var(--my-text)', false],
+        ['transparent', 'transparent', false],
+        ['currentColor', 'currentColor', false],
+    ])('as a text or accent colour: %s → %s', (_label, value, expected) => {
+        expect(isMeasurable(value, 'foreground')).toBe(expected);
+    });
+
+    it.each([
+        ['an opaque hex', '#ffffff', true],
+        ['hsl()', 'hsl(0, 0%, 0%)', true],
+        ['a Theme-Verlauf of opaque stops', 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)', true],
+        ['a radial Theme-Verlauf', 'radial-gradient(circle at 30% 40%, #0e2a29, #13203a 55%, #1d1637)', true],
+        ['a colour name', 'white', false],
+        ['a CSS variable', 'var(--vis2-bg-color)', false],
+        ['transparent', 'transparent', false],
+        ['a translucent surface (what lies beneath is unknown)', 'rgba(255, 255, 255, 0.5)', false],
+        ['a gradient with a translucent stop', 'linear-gradient(90deg, #ffffff, rgba(0, 0, 0, 0.5))', false],
+        ['a gradient with a named stop', 'linear-gradient(90deg, #ffffff, black, #ffffff)', false],
+        ['a conic gradient', 'conic-gradient(#000000, #ffffff)', false],
+    ])('as a surface: %s → %s', (_label, value, expected) => {
+        expect(isMeasurable(value, 'surface')).toBe(expected);
+    });
+});
+
+describe('solidRatio — the WCAG 2.2 ratio of two opaque solid colours', () => {
+    it('measures the WCAG reference pairs, in either order', () => {
+        expect(solidRatio('#000000', '#ffffff')).toBe(21);
+        expect(solidRatio('#ffffff', '#000000')).toBe(21);
+        // The WCAG reference grey on white: 4.54:1.
+        expect(solidRatio('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
+        // White on the vis-2 modern dark error #E5534B: 3.7:1 (below AA).
+        expect(solidRatio('#ffffff', '#E5534B')).toBeCloseTo(3.7, 1);
+    });
+
+    it('reads every notation a colour calculation reads', () => {
+        expect(solidRatio('rgb(255, 255, 255)', 'hsl(0, 0%, 0%)')).toBe(21);
+        expect(solidRatio('#FFF', 'rgba(0, 0, 0, 1)')).toBe(21);
+    });
+
+    it.each([
+        ['a translucent colour', 'rgba(0, 0, 0, 0.6)'],
+        ['a gradient', 'linear-gradient(90deg, #000000, #000000)'],
+        ['a colour name', 'black'],
+        ['a CSS variable', 'var(--my-text)'],
+    ])('measures no %s', (_label, value) => {
+        expect(solidRatio(value, '#ffffff')).toBeUndefined();
+        expect(solidRatio('#ffffff', value)).toBeUndefined();
+    });
+});
+
+describe('solidLuminance — the WCAG 2.2 relative luminance of an opaque solid colour', () => {
+    it('reads black as 0, white as 1 and the WCAG reference grey #767676 as 0.181', () => {
+        expect(solidLuminance('#000000')).toBe(0);
+        expect(solidLuminance('#ffffff')).toBe(1);
+        expect(solidLuminance('#767676')).toBeCloseTo(0.181, 3);
+    });
+
+    it('reads no translucent colour, gradient or colour name', () => {
+        expect(solidLuminance('rgba(255, 255, 255, 0.5)')).toBeUndefined();
+        expect(solidLuminance('linear-gradient(90deg, #ffffff, #ffffff)')).toBeUndefined();
+        expect(solidLuminance('white')).toBeUndefined();
+    });
+});
+
+describe('solidMix — a colour at an opacity over an opaque solid, as painted', () => {
+    it('mixes the vis-2 modern dark error at 0.16 over its paper #121A26 to rgb(52, 35, 44)', () => {
+        expect(solidMix('#E5534B', '#121A26', 0.16)).toBe('rgb(52, 35, 44)');
+    });
+
+    it("draws a translucent colour with its own alpha: MUI's light secondary text paints #666666 on white", () => {
+        expect(solidMix('rgba(0, 0, 0, 0.6)', '#ffffff')).toBe('rgb(102, 102, 102)');
+    });
+
+    it('multiplies its own alpha by the opacity and rounds to the 8-bit channels the browser paints', () => {
+        expect(solidMix('rgba(255, 255, 255, 0.5)', '#000000', 0.5)).toBe('rgb(64, 64, 64)');
+        expect(solidMix('#ffffff', '#000000', 0.5)).toBe('rgb(128, 128, 128)');
+        expect(solidMix('#ffffff', '#000000')).toBe('rgb(255, 255, 255)');
+    });
+
+    it('clamps an alpha past 1 to opaque, as CSS paints it', () => {
+        expect(solidMix('rgba(255, 0, 0, 1.5)', '#000000')).toBe('rgb(255, 0, 0)');
+    });
+
+    it('mixes nothing over a translucent ground, and no gradient or colour name', () => {
+        expect(solidMix('#ffffff', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
+        expect(solidMix('linear-gradient(90deg, #ffffff, #ffffff)', '#000000')).toBeUndefined();
+        expect(solidMix('#ffffff', 'black')).toBeUndefined();
+    });
+});
+
+describe('translucentMix — two translucent tints laid one over the other, as one', () => {
+    it('lays white at 0.5 over black at 0.5: alpha 0.5 + 0.5 × 0.5 = 0.75, channels 127.5 / 0.75 = 170', () => {
+        expect(translucentMix('rgba(255, 255, 255, 0.5)', 'rgba(0, 0, 0, 0.5)')).toBe('rgba(170, 170, 170, 0.75)');
+    });
+
+    it('gives an opaque top as it is, and a fully transparent top the colour beneath', () => {
+        expect(translucentMix('#ff0000', 'rgba(0, 0, 255, 0.3)')).toBe('rgba(255, 0, 0, 1)');
+        expect(translucentMix('rgba(255, 255, 255, 0)', 'rgba(0, 0, 255, 0.4)')).toBe('rgba(0, 0, 255, 0.4)');
+    });
+
+    it('gives transparent where both are fully transparent', () => {
+        expect(translucentMix('rgba(255, 255, 255, 0)', 'rgba(0, 0, 0, 0)')).toBe('rgba(0, 0, 0, 0)');
+    });
+
+    it('mixes no gradient and no colour name', () => {
+        expect(translucentMix('linear-gradient(90deg, #ffffff, #ffffff)', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
+        expect(translucentMix('rgba(255, 255, 255, 0.5)', 'black')).toBeUndefined();
+    });
+});
+
+describe('glassMixes — every opaque colour a glass tint shows over pure black and pure white', () => {
+    it('mixes Rauchglas at 0.78 over black and over white', () => {
+        expect(glassMixes('#2c2c2e', 0.78)).toEqual(['rgb(34, 34, 36)', 'rgb(90, 90, 92)']);
+    });
+
+    it('mixes Klarglas at 0.66 over black and over white', () => {
+        expect(glassMixes('#ffffff', 0.66)).toEqual(['rgb(168, 168, 168)', 'rgb(255, 255, 255)']);
+    });
+
+    it('mixes a Theme-Verlauf stop by stop', () => {
+        expect(glassMixes('linear-gradient(90deg, #ffffff 0%, #000000 100%)', 0.5)).toEqual([
+            'rgb(128, 128, 128)',
+            'rgb(255, 255, 255)',
+            'rgb(0, 0, 0)',
+            'rgb(128, 128, 128)',
+        ]);
+    });
+
+    it('mixes no tint no colour calculation reads or that is translucent', () => {
+        expect(glassMixes('white', 0.5)).toBeUndefined();
+        expect(glassMixes('rgba(255, 255, 255, 0.5)', 0.5)).toBeUndefined();
     });
 });

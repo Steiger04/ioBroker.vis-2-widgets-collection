@@ -35,9 +35,16 @@ const signatureOf = (options: ThemeOptions): string =>
  * identical options. Callers must treat the result as immutable (MUI does).
  *
  * @param options - The merged theme options.
+ * @param complete - Completes a newly created theme once, before it is shared or cached — for
+ *   what can only be decided on the created theme. It is handed the created theme and the options
+ *   it came from, the key of the cache: it reads its inputs from them and from nothing else, so
+ *   equal options give the same completed theme whichever caller came first.
  * @returns The created (or cached) theme.
  */
-export function createThemeCached(options: ThemeOptions): Theme {
+export function createThemeCached(
+    options: ThemeOptions,
+    complete?: (created: Theme, options: ThemeOptions) => Theme,
+): Theme {
     const key = signatureOf(options);
     const hit = cache.get(key);
     if (hit) {
@@ -46,7 +53,8 @@ export function createThemeCached(options: ThemeOptions): Theme {
         cache.set(key, hit);
         return hit;
     }
-    const theme = createTheme(options);
+    const created = createTheme(options);
+    const theme = complete ? complete(created, options) : created;
     cache.set(key, theme);
     if (cache.size > CACHE_LIMIT) {
         const oldest = cache.keys().next().value;

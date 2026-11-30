@@ -5,8 +5,9 @@
  * @remarks
  * Deckend (the standard: the key is absent) or Glas — one setting for both surfaces, stored in its
  * own non-MUI theme key `surfaceMaterial` beside `corners`, `widgetFrame` and `surfaceGradient`.
- * The resolution keeps only its usable values ({@link withSurfaceMaterial}) and the surfaces read it
- * from the resolved collection theme ({@link surfaceMaterialOf}).
+ * The resolution keeps only its usable values ({@link withSurfaceMaterial}), decides the glass once
+ * ({@link resolvedGlass}) and the surfaces read it from the resolved collection theme
+ * ({@link surfaceMaterialOf}).
  *
  * Under Glas a surface paints a translucent tint of the Widget-Fläche that blurs and saturates (180 %)
  * what lies behind, with a designed light rim and shadow ({@link glassSurfaceStyle}). Without
@@ -25,6 +26,7 @@ import { deepmerge } from '@mui/utils';
 
 import { tintOf } from '../helper/colorDerivation';
 import { minGlassOpacity } from './contrast';
+import { resolvedSurfacesOf } from './resolvedSurfaces';
 import { surfacePaintOf } from './surfaceGradient';
 import type { SurfaceMaterial, UserTheme } from './themeTypes';
 import { THEME_CONTROL_RANGES, getNestedValue, isPlainObject } from './themeUtils';
@@ -120,33 +122,33 @@ export function glassLowerBound(theme: Theme): number | undefined {
     return bound.kind === 'opacity' ? bound.opacity : undefined;
 }
 
-/** The glass per resolved theme (themes are shared and immutable). */
-const glassCache = new WeakMap<object, Glass | null>();
-
 /**
- * The glass the surfaces of a resolved collection theme paint, if they paint glass.
+ * The glass a usable Glas paints on a created theme — decided once, by the resolution: an unset
+ * opacity takes the contrast-safe lower bound ({@link glassLowerBound}, within the slider, opaque
+ * where none is reached), an unset blur {@link GLASS_BLUR_STANDARD}.
  *
- * @param theme - The resolved collection theme ({@link module:lib/theme/resolveCollectionTheme}).
- * @returns Opacity and blur — an unset opacity reads as the contrast-safe lower bound (within the
- *   slider, opaque where none is reached), an unset blur as {@link GLASS_BLUR_STANDARD}; `undefined`
- *   for opaque surfaces.
+ * @param theme - The created collection theme, its Theme-Verlauf already decided (it tints the glass).
+ * @param material - The usable Flächenmaterial ({@link withSurfaceMaterial}).
+ * @returns Opacity and blur.
  */
-export function surfaceMaterialOf(theme: Theme | undefined): Glass | undefined {
-    if (!theme) {
-        return undefined;
-    }
-    const cached = glassCache.get(theme);
-    if (cached !== undefined) {
-        return cached ?? undefined;
-    }
-    const material = usableMaterial((theme as unknown as Record<string, unknown>).surfaceMaterial);
+export function resolvedGlass(theme: Theme, material: SurfaceMaterial): Glass {
     const { min, max } = THEME_CONTROL_RANGES.glassOpacity;
-    const glass: Glass | undefined = material && {
+    return {
         opacity: material.opacity ?? Math.min(max, Math.max(min, glassLowerBound(theme) ?? max)),
         blur: material.blur ?? GLASS_BLUR_STANDARD,
     };
-    glassCache.set(theme, glass ?? null);
-    return glass;
+}
+
+/**
+ * The glass the surfaces of a resolved collection theme paint, if they paint glass — as the
+ * resolution decided it ({@link resolvedGlass}), checked nowhere else.
+ *
+ * @param theme - The resolved collection theme ({@link module:lib/theme/resolveCollectionTheme}).
+ * @returns Opacity and blur; `undefined` for opaque surfaces (and on a theme that did not come from
+ *   the resolution).
+ */
+export function surfaceMaterialOf(theme: Theme | undefined): Glass | undefined {
+    return resolvedSurfacesOf(theme)?.glass;
 }
 
 /**
@@ -263,25 +265,41 @@ export function opaqueOverGlass(background: string): Record<string, unknown> {
     };
 }
 
+/** The edge of the widgets' popover paper under Glas: no outline of its own, a shadow. */
+const POPOVER_EDGE: GlassEdge = { outlined: false, shadow: true };
+
 /**
- * Gives the Popover paper of the merged theme options glass while they carry a usable Glas — every
- * Menu and the Select list render one, so the widgets' menus and popovers become glass. The style
- * reads the created theme (its Widget-Fläche and mode); a paper style already there (the
- * Eckeneinzug, ADR-0125) is kept. A widget's own popup colour still wins (its `sx`). Options
- * without Glas come back as they are.
+ * The light rim of the widgets' popover glass without its shadow — what a flat popup (a widget
+ * without the card) keeps: the rim belongs to the material, the shadow to the card.
  *
- * @param options - The merged theme options.
+ * @param theme - The resolved collection theme.
+ * @returns The box-shadow of the rim, or `undefined` when the popovers paint no glass.
+ */
+export function flatPopoverRim(theme: Theme): string | undefined {
+    const glass = surfaceMaterialOf(theme);
+    const style = glass && glassSurfaceStyle(theme, glass, { ...POPOVER_EDGE, shadow: false });
+    return style?.boxShadow as string | undefined;
+}
+
+/**
+ * Gives the Popover paper of the merged theme options glass while they carry Glas — every
+ * Menu and the Select list render one, so the widgets' menus and popovers become glass. The style
+ * reads the glass the resolution decided on the created theme ({@link surfaceMaterialOf}, its
+ * Widget-Fläche and mode); a paper style already there (the Eckeneinzug, ADR-0125) is kept. A
+ * widget's own popup colour still wins (its `sx`). Options without Glas come back as they are.
+ *
+ * @param options - The merged theme options; they carry only a usable Flächenmaterial ({@link withSurfaceMaterial}).
  * @returns The options, with glass on the Popover paper under Glas.
  */
 export function withGlassPopovers(options: ThemeOptions): ThemeOptions {
-    if (!usableMaterial((options as Record<string, unknown>).surfaceMaterial)) {
+    if ((options as UserTheme).surfaceMaterial === undefined) {
         return options;
     }
     const own = getNestedValue<unknown>(options, 'components.MuiPopover.styleOverrides.paper');
     const kept = isPlainObject(own) ? own : {};
     const paper = ({ theme }: { theme: Theme }): Record<string, unknown> => {
         const glass = surfaceMaterialOf(theme);
-        const style = glass && glassSurfaceStyle(theme, glass, { outlined: false, shadow: true });
+        const style = glass && glassSurfaceStyle(theme, glass, POPOVER_EDGE);
         return { ...style, ...kept };
     };
     return deepmerge(options, { components: { MuiPopover: { styleOverrides: { paper } } } });

@@ -19,7 +19,7 @@ import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
 import { resolveWriteTarget } from '../lib/writeTarget';
 import { PAINTED_ROUNDED_SURFACE, cornerGeometryOf, cornerInset, insetPadding } from '../lib/theme/cornerInset';
-import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
+import { flatPopoverRim, surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
 import { buildMenuChrome, buildMenuItemChrome, buildSelectChrome } from './chrome';
 
 import type { SelectChangeEvent } from '@mui/material/Select';
@@ -33,7 +33,7 @@ interface BoundedSelectProps {
     onChange: (event: SelectChangeEvent<string | number>) => void;
     disabled: boolean;
     /** The popup's chrome inputs ({@link buildMenuChrome}); the width comes from the Content-Box. */
-    menuChrome: Omit<MenuChromeInput, 'width' | 'cornerPadding' | 'glass'>;
+    menuChrome: Omit<MenuChromeInput, 'width' | 'cornerPadding' | 'glass' | 'glassRim'>;
     /** The field's chrome inputs ({@link buildSelectChrome}); the width comes from the Content-Box. */
     fieldChrome: Omit<SelectChromeInput, 'width'>;
     /** The menu entries. */
@@ -58,6 +58,7 @@ function BoundedSelect({
     const cornerPadding = insetPadding(cornerInset(cornerGeometryOf(theme), PAINTED_ROUNDED_SURFACE).total);
     // The collection theme's popups are glass (ADR-0126 no. 4).
     const glass = !!surfaceMaterialOf(theme);
+    const glassRim = flatPopoverRim(theme);
 
     return (
         <Select
@@ -66,7 +67,7 @@ function BoundedSelect({
             value={value}
             onChange={onChange}
             disabled={disabled}
-            MenuProps={buildMenuChrome({ ...menuChrome, width, cornerPadding, glass })}
+            MenuProps={buildMenuChrome({ ...menuChrome, width, cornerPadding, glass, glassRim })}
             sx={buildSelectChrome({ ...fieldChrome, width })}
         >
             {children}

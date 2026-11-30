@@ -4,7 +4,7 @@
  * @module lib/helper/solidChannels
  * @remarks
  * The one reading of a solid colour the derivations (`lib/helper/colorDerivation`) and the
- * gradient-stop parser (`lib/helper/extractColorFromValue`) share: MUI's `decomposeColor` on the
+ * Verlaufs-Lesung (`lib/helper/gradientReading`, every gradient stop) share: MUI's `decomposeColor` on the
  * form {@link forCalculation} hands it — hex in every length, `rgb(a)`, `hsl(a)` and `color()`, in
  * any letter case and either syntax. A colour name, `transparent`, `var(…)` and a gradient read as
  * nothing. Never throws.

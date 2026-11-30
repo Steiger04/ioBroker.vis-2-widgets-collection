@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { alphaOf, lightenOf, solidOf } from './colorDerivation';
+import { alphaOf, lightenOf, solidOf, tintOf } from './colorDerivation';
 
 /** Two-stop gradients whose midpoint is a known literal (each channel 127.5 → 128). */
 const LINEAR = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
@@ -180,5 +180,13 @@ describe('lightenOf', () => {
 
     it.each(ALL_INPUTS.map(value => [String(value), value]))('never throws on %s', (_label, value) => {
         expect(() => lightenOf(value, 0.5)).not.toThrow();
+    });
+});
+
+describe('tintOf — a value as it paints at an opacity', () => {
+    it('tints every stop of a gradient, a color(srgb …) stop like a hex one', () => {
+        expect(tintOf('linear-gradient(90deg, color(srgb 1 0 0) 0%, #0000ff 100%)', 0.5)).toBe(
+            'linear-gradient(90deg, color(srgb 1 0 0 /0.5) 0%, rgba(0, 0, 255, 0.5) 100%)',
+        );
     });
 });

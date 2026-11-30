@@ -37,7 +37,7 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import { ruleValue } from '../lib/testing/cssRules';
+import { ruleValue, shadowsOf } from '../lib/testing/cssRules';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import SelectCollection from './SelectCollection';
@@ -436,5 +436,24 @@ describe('SelectCollection popup under the Flächenmaterial Glas (ADR-0126 no. 4
 
         expect(getComputedStyle(paper).backgroundColor).toBe('#123456');
         expect(ruleValue(paper, 'backdrop-filter')).toBe('none');
+    });
+
+    it('keeps the light rim of the glass on the popup of a noCard widget, without the drop shadow', async () => {
+        const paper = await openUnderGlass({ noCard: true });
+
+        expect(ruleValue(paper, 'background')).toBe('rgba(255, 255, 255, 0.66)');
+        expect(shadowsOf(paper).map(shadow => shadow.replace(/\s*!important$/, ''))).toEqual([
+            'inset 0 0 0 1px rgba(255, 255, 255, 0.55)',
+            'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+            'inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+        ]);
+    });
+
+    it('keeps the popup of a noCard widget with an own frame colour opaque and flat', async () => {
+        const paper = await openUnderGlass({ noCard: true, frameBackground: '#123456' });
+
+        expect(getComputedStyle(paper).backgroundColor).toBe('#123456');
+        expect(ruleValue(paper, 'backdrop-filter')).toBe('none');
+        expect(getComputedStyle(paper).boxShadow).toBe('none');
     });
 });

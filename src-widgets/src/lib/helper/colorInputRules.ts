@@ -8,13 +8,15 @@
  * store, `empty` (Erben — the caller stores `null`) or `invalid` (the caller marks the field and
  * stores nothing). Rules, in order:
  * 1. trimmed empty → `empty`;
- * 2. a gradient (`linear-gradient(…)` / `radial-gradient(…)`) → unchanged where the field allows
- *    gradients, otherwise `invalid` with reason `gradientNotAllowed` — never reduced to a solid.
- *    Every other CSS gradient (`conic-`, `repeating-…-gradient(`) is `gradientNotAllowed` in a
- *    solid-only field too; where gradients are allowed it stays `notAColor` (the Farbwähler and
- *    the colour helpers read linear and radial gradients only);
- * 3. a picked solid colour a colour calculation can read (hex, `rgb()` / `rgba()`) → `#rrggbb`,
- *    with alpha < 1 `#rrggbbaa`;
+ * 2. a gradient the Collection reads (`linear-gradient(…)` / `radial-gradient(…)`,
+ *    `isGradientColor`) → unchanged where the field allows gradients — `notAColor` when it is not
+ *    written out to its closing parenthesis —, otherwise `invalid` with reason `gradientNotAllowed`,
+ *    never reduced to a solid. Every other CSS gradient (`conic-`, `repeating-…-gradient(`,
+ *    `isCssGradient`) is `gradientNotAllowed` in a solid-only field too; where gradients are
+ *    allowed it stays `notAColor` (the Farbwähler and the colour helpers read linear and radial
+ *    gradients only);
+ * 3. a picked solid colour {@link normaliseSolid} reads (hex in every length, `rgb()` / `rgba()`
+ *    in comma or space syntax) → `#rrggbb`, with alpha < 1 `#rrggbbaa`;
  * 4. otherwise valid when the browser accepts it as a CSS colour (`isCssColor`, default
  *    `CSS.supports('color', …)`): colour names, `transparent`, `hsl()`, `var(--…)` included.
  *    Typed values are stored as typed (trimmed), never normalised.
@@ -24,7 +26,7 @@
  * allowed), so every value the editor stores also takes effect in swatch and widget.
  */
 
-import { COLOR_PATTERNS, supportsCssColor } from './colorValidation';
+import { COLOR_PATTERNS, isCssGradient, isGradientColor, supportsCssColor } from './colorValidation';
 
 /** Where a colour text came from: typed into a text field, or picked in the Farbwähler. */
 export type ColorInputSource = 'typed' | 'picked';
@@ -57,11 +59,8 @@ export function isBrowserCssColor(text: string): boolean {
     return supportsCssColor(text) ?? (COLOR_PATTERNS.HEX.test(text) || COLOR_PATTERNS.RGB.test(text));
 }
 
-/**
- * Any CSS gradient function — wider than `COLOR_PATTERNS.GRADIENT_PREFIX` (linear/radial), which
- * other colour helpers rely on; only the error reason in a solid-only field uses it.
- */
-const ANY_GRADIENT_PREFIX = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
+/** A text written out to its closing parenthesis, on one line. */
+const CLOSED = /^.*\)$/;
 
 /** `rgb()` / `rgba()` in comma or space syntax; alpha as number or percent. */
 const RGB_FUNCTION =
@@ -162,13 +161,11 @@ export function applyColorInputRules(text: string | null | undefined, options: C
         return { kind: 'empty' };
     }
 
-    if (!options.allowGradient && ANY_GRADIENT_PREFIX.test(trimmed)) {
+    if (!options.allowGradient && isCssGradient(trimmed)) {
         return { kind: 'invalid', reason: 'gradientNotAllowed' };
     }
-    if (COLOR_PATTERNS.GRADIENT_PREFIX.test(trimmed)) {
-        return COLOR_PATTERNS.GRADIENT.test(trimmed)
-            ? { kind: 'value', value: trimmed }
-            : { kind: 'invalid', reason: 'notAColor' };
+    if (isGradientColor(trimmed)) {
+        return CLOSED.test(trimmed) ? { kind: 'value', value: trimmed } : { kind: 'invalid', reason: 'notAColor' };
     }
 
     if (options.source === 'picked') {

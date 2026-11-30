@@ -3,26 +3,34 @@
  *
  * @module lib/theme/contrast
  * @remarks
- * Pure and component-free. The AA gate over the Vorlagen, the studio's contrast hints and the mark
- * on the glass opacity slider all measure with it, never on their own:
+ * Pure and component-free. The AA gate over the Vorlagen, the studio's contrast hints, the mark
+ * on the glass opacity slider and the heating tones all measure with it, never on their own:
  * - {@link contrastRatio}: the WCAG 2.2 contrast ratio of a text (or accent) colour on a surface —
  *   on a Theme-Verlauf the weakest over every stop;
- * - {@link glassMix} / {@link glassContrast}: a glass tint at an opacity drawn over pure black and
- *   pure white, and the weakest contrast over both;
+ * - {@link glassMix} / {@link glassMixes} / {@link glassContrast}: a glass tint at an opacity drawn
+ *   over pure black and pure white, and the weakest contrast over both;
  * - {@link minGlassOpacity}: the lowest opacity (whole percent) at which every given text colour
- *   holds a threshold over both.
+ *   holds a threshold over both;
+ * - {@link isMeasurable}: whether it measures a colour at all, as a text (or accent) colour or as a
+ *   surface — the answer to „lesbar?“, never a probe measurement;
+ * - {@link solidRatio}, {@link solidLuminance} and {@link solidMix}: ratio, luminance and mix of
+ *   opaque solid colours, and {@link translucentMix}, two translucent tints as one, for a calculation
+ *   that builds its own colours step by step (the heating tones, `lib/heating/tones`) — the same
+ *   formulas, no second one.
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
  * (`channelsOf`), a gradient — linear or radial, by the Regeln für Farbeingaben — by every stop
- * (`extractGradientColors`). A value no colour calculation reads (a colour name, `var(…)`,
- * `transparent`, a conic gradient, a gradient with such a stop) is reported as `unreadable`,
- * never measured. Every mixed colour is rounded to the 8-bit channels the browser paints.
+ * (the measurable points of the Verlaufs-Lesung, `lib/helper/gradientReading`). A value no colour
+ * calculation reads (a colour name, `var(…)`, `transparent`, a conic gradient, a gradient with
+ * such a stop) and a translucent surface or stop (what lies beneath is unknown) are reported as
+ * `unreadable`, never measured. Every mixed colour is rounded to the 8-bit channels the browser
+ * paints.
  */
 
 import { channelsOf, type ColorChannels } from '../helper/colorDerivation';
 import { readStoredColor } from '../helper/colorInputRules';
 import { isGradientColor } from '../helper/colorValidation';
-import { extractGradientColors } from '../helper/extractColorFromValue';
+import { readGradient } from '../helper/gradientReading';
 
 /** WCAG 2.2 AA minimum for text (1.4.3). */
 export const AA_TEXT = 4.5;
@@ -36,15 +44,38 @@ export type Contrast = { kind: 'ratio'; ratio: number } | { kind: 'unreadable'; 
 /** An opaque colour as sRGB channels 0..255. */
 type Rgb = readonly [number, number, number];
 
+/**
+ * The one mixing formula: `top` (its alpha times `opacity`) over `under` (its own alpha), composed
+ * source-over, unrounded — the colour and alpha the two give together.
+ */
+const sourceOver = (top: ColorChannels, under: ColorChannels, opacity = 1): ColorChannels => {
+    const a = top.alpha * opacity;
+    const alpha = a + under.alpha * (1 - a);
+    const channel = (upper: number, lower: number): number =>
+        alpha <= 0 ? 0 : (upper * a + lower * under.alpha * (1 - a)) / alpha;
+    return { r: channel(top.r, under.r), g: channel(top.g, under.g), b: channel(top.b, under.b), alpha };
+};
+
 /** `top` (with its alpha) over the opaque `under`, rounded to 8-bit channels as painted. */
 const composite = (top: ColorChannels, under: Rgb, opacity = 1): Rgb => {
-    const a = top.alpha * opacity;
-    return [
-        Math.round(top.r * a + under[0] * (1 - a)),
-        Math.round(top.g * a + under[1] * (1 - a)),
-        Math.round(top.b * a + under[2] * (1 - a)),
-    ];
+    const { r, g, b } = sourceOver(top, { r: under[0], g: under[1], b: under[2], alpha: 1 }, opacity);
+    return [Math.round(r), Math.round(g), Math.round(b)];
 };
+
+/**
+ * The channels of an opaque solid colour — no gradient, alpha 1 — or undefined: what a surface point
+ * and every `solid…` calculation take.
+ */
+const opaqueSolid = (value: string): ColorChannels | undefined => {
+    if (isGradientColor(value)) {
+        return undefined;
+    }
+    const solid = channelsOf(value);
+    return solid && solid.alpha === 1 ? solid : undefined;
+};
+
+/** The sRGB channels of a colour as `[r, g, b]`. */
+const rgbOf = ({ r, g, b }: ColorChannels): Rgb => [r, g, b];
 
 /** WCAG 2.2 relative luminance of an sRGB colour. */
 const luminance = (rgb: Rgb): number => {
@@ -67,18 +98,24 @@ const ratioOf = (a: Rgb, b: Rgb): number => {
  * @param surface - A solid or a gradient.
  */
 const surfacePoints = (surface: string): Rgb[] | { unreadable: string } => {
-    // A linear or radial gradient the Regeln für Farbeingaben accept, read stop by stop.
-    const stops = isGradientColor(surface)
-        ? readStoredColor(surface) === null
-            ? null
-            : extractGradientColors(surface)
-        : [surface];
-    const points = (stops ?? []).map(channelsOf);
-    if (!stops || points.some(point => !point || point.alpha < 1)) {
-        return { unreadable: surface };
-    }
-    return (points as ColorChannels[]).map(({ r, g, b }) => [r, g, b] as const);
+    const points = measurablePoints(surface);
+    return points ? points.map(({ r, g, b }) => [r, g, b] as const) : { unreadable: surface };
 };
+
+/**
+ * The opaque colours a surface shows: a linear or radial gradient the Regeln für Farbeingaben
+ * accept by the measurable points of its reading, a solid by its own channels.
+ *
+ * @param surface - A solid or a gradient.
+ * @returns The colours, or undefined when one is unreadable or translucent.
+ */
+function measurablePoints(surface: string): readonly ColorChannels[] | undefined {
+    if (isGradientColor(surface)) {
+        return readStoredColor(surface) === null ? undefined : readGradient(surface)?.points;
+    }
+    const solid = opaqueSolid(surface);
+    return solid ? [solid] : undefined;
+}
 
 /** The backdrops a glass tint is checked over: pure black and pure white (ADR-0126 no. 3). */
 export const GLASS_BACKDROPS = ['#000000', '#ffffff'] as const;
@@ -124,6 +161,23 @@ export function glassMix(tint: string, opacity: number, backdrop: string): strin
     }
     const [r, g, b] = tintPoints[0];
     return toHex(composite({ r, g, b, alpha: 1 }, backdropPoints[0], Math.min(1, Math.max(0, opacity))));
+}
+
+/**
+ * Every opaque colour a glass tint shows at an opacity over pure black and pure white — stop by stop
+ * on a Theme-Verlauf: the backdrops {@link glassContrast} measures a text on, for a calculation that
+ * steps its own colours over them (the heating tones under Glas, `lib/heating/tones`).
+ *
+ * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
+ * @param opacity - Glass opacity 0..1.
+ * @returns `rgb()` per stop, over black and then over white; undefined when no colour calculation
+ *   reads the tint or it is translucent.
+ * @example
+ * glassMixes('#2c2c2e', 0.78) // → ['rgb(34, 34, 36)', 'rgb(90, 90, 92)']
+ */
+export function glassMixes(tint: string, opacity: number): string[] | undefined {
+    const points = surfacePoints(tint);
+    return Array.isArray(points) ? glassPoints(points, opacity).map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`) : undefined;
 }
 
 /**
@@ -183,6 +237,113 @@ export function minGlassOpacity(tint: string, foregrounds: readonly string[], th
         }
     }
     return { kind: 'unreachable' };
+}
+
+/**
+ * The WCAG 2.2 contrast ratio of two opaque solid colours, unrounded.
+ *
+ * @param a - An opaque solid colour.
+ * @param b - Another opaque solid colour; the order does not matter.
+ * @returns The ratio, or undefined when either is translucent, a gradient or no colour a
+ *   calculation reads.
+ * @example
+ * solidRatio('#767676', '#ffffff') // → 4.54…
+ */
+export function solidRatio(a: string, b: string): number | undefined {
+    const first = opaqueSolid(a);
+    const second = opaqueSolid(b);
+    return first && second ? ratioOf(rgbOf(first), rgbOf(second)) : undefined;
+}
+
+/**
+ * The WCAG 2.2 relative luminance of an opaque solid colour, unrounded: which of two colours lies
+ * lighter.
+ *
+ * @param color - An opaque solid colour.
+ * @returns The luminance 0..1, or undefined when the colour is translucent, a gradient or no colour
+ *   a calculation reads.
+ * @example
+ * solidLuminance('#ffffff') // → 1
+ */
+export function solidLuminance(color: string): number | undefined {
+    const solid = opaqueSolid(color);
+    return solid ? luminance(rgbOf(solid)) : undefined;
+}
+
+/**
+ * A solid colour — with its own alpha, times an opacity — drawn over an opaque solid, rounded to the
+ * 8-bit channels the browser paints.
+ *
+ * @param top - A solid colour, translucent or opaque; an alpha past 0..1 is clamped, as CSS paints it.
+ * @param under - The opaque solid colour beneath.
+ * @param opacity - Opacity 0..1 the top colour is drawn at, on top of its own alpha; default 1.
+ * @returns The opaque mix as `rgb(r, g, b)`, or undefined when `top` is a gradient or no colour a
+ *   calculation reads, or `under` is no opaque solid.
+ * @example
+ * solidMix('#E5534B', '#121A26', 0.16) // → 'rgb(52, 35, 44)'
+ * solidMix('rgba(0, 0, 0, 0.6)', '#ffffff') // → 'rgb(102, 102, 102)'
+ */
+export function solidMix(top: string, under: string, opacity = 1): string | undefined {
+    const color = isGradientColor(top) ? undefined : channelsOf(top);
+    const ground = opaqueSolid(under);
+    if (!color || !ground) {
+        return undefined;
+    }
+    const alpha = Math.min(1, Math.max(0, color.alpha));
+    const [r, g, b] = composite({ ...color, alpha }, rgbOf(ground), Math.min(1, Math.max(0, opacity)));
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+/**
+ * Two solid colours laid one over the other, as one colour: drawn over any surface it gives what
+ * `top` over `under` over that surface gives (source-over composes) — for two translucent tints that
+ * paint as one (a tint on a translucent level, `lib/heating/tones`). The mixing formula of
+ * {@link solidMix}, without an opaque ground.
+ *
+ * @param top - A solid colour, translucent or opaque; an alpha past 0..1 is clamped, as CSS paints it.
+ * @param under - The solid colour beneath, translucent or opaque; its alpha clamped alike.
+ * @returns The mix as `rgba(r, g, b, a)`, channels rounded to 8 bits and the alpha to four places
+ *   (`rgba(0, 0, 0, 0)` where both are fully transparent), or undefined when either is a gradient or
+ *   no colour a calculation reads.
+ * @example
+ * translucentMix('rgba(255, 255, 255, 0.5)', 'rgba(0, 0, 0, 0.5)') // → 'rgba(170, 170, 170, 0.75)'
+ */
+export function translucentMix(top: string, under: string): string | undefined {
+    const upper = isGradientColor(top) ? undefined : channelsOf(top);
+    const lower = isGradientColor(under) ? undefined : channelsOf(under);
+    if (!upper || !lower) {
+        return undefined;
+    }
+    const clamp = (alpha: number): number => Math.min(1, Math.max(0, alpha));
+    const { r, g, b, alpha } = sourceOver(
+        { ...upper, alpha: clamp(upper.alpha) },
+        { ...lower, alpha: clamp(lower.alpha) },
+    );
+    if (alpha <= 0) {
+        return 'rgba(0, 0, 0, 0)';
+    }
+    return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${Math.round(alpha * 10000) / 10000})`;
+}
+
+/** The two roles a colour takes in a contrast check. */
+export type ContrastRole = 'foreground' | 'surface';
+
+/**
+ * Whether the Kontrastprüfung measures a colour at all in a role: a text (or accent) colour when a
+ * colour calculation reads it — a translucent one too, it is drawn over the surface first; a surface
+ * when every point it shows is an opaque colour a calculation reads (a solid, or a linear or radial
+ * gradient of such stops). A colour name, `var(…)`, `transparent` and, for a surface, a translucent
+ * colour or stop (what lies beneath is unknown) are not measurable.
+ *
+ * @param value - The colour.
+ * @param role - Text or accent colour (`foreground`), or the surface it stands on.
+ * @example
+ * isMeasurable('rgba(0, 0, 0, 0.6)', 'foreground') // → true
+ * isMeasurable('rgba(0, 0, 0, 0.6)', 'surface') // → false
+ * isMeasurable('var(--my-text)', 'foreground') // → false
+ */
+export function isMeasurable(value: string, role: ContrastRole): boolean {
+    return role === 'foreground' ? channelsOf(value) !== undefined : measurablePoints(value) !== undefined;
 }
 
 /**
