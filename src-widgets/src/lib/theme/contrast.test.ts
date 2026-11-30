@@ -7,7 +7,16 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, glassContrast, glassMix, isMeasurable, minGlassOpacity } from './contrast';
+import {
+    contrastRatio,
+    glassContrast,
+    glassMix,
+    isMeasurable,
+    minGlassOpacity,
+    solidLuminance,
+    solidMix,
+    solidRatio,
+} from './contrast';
 
 /** The ratio of a measurable result, failing the test for an unreadable one. */
 const ratioOf = (result: ReturnType<typeof contrastRatio>): number => {
@@ -186,5 +195,67 @@ describe('isMeasurable — whether the Kontrastprüfung measures a colour at all
         ['a conic gradient', 'conic-gradient(#000000, #ffffff)', false],
     ])('as a surface: %s → %s', (_label, value, expected) => {
         expect(isMeasurable(value, 'surface')).toBe(expected);
+    });
+});
+
+describe('solidRatio — the WCAG 2.2 ratio of two opaque solid colours', () => {
+    it('measures the WCAG reference pairs, in either order', () => {
+        expect(solidRatio('#000000', '#ffffff')).toBe(21);
+        expect(solidRatio('#ffffff', '#000000')).toBe(21);
+        // The WCAG reference grey on white: 4.54:1.
+        expect(solidRatio('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
+        // White on the vis-2 modern dark error #E5534B: 3.7:1 (below AA).
+        expect(solidRatio('#ffffff', '#E5534B')).toBeCloseTo(3.7, 1);
+    });
+
+    it('reads every notation a colour calculation reads', () => {
+        expect(solidRatio('rgb(255, 255, 255)', 'hsl(0, 0%, 0%)')).toBe(21);
+        expect(solidRatio('#FFF', 'rgba(0, 0, 0, 1)')).toBe(21);
+    });
+
+    it.each([
+        ['a translucent colour', 'rgba(0, 0, 0, 0.6)'],
+        ['a gradient', 'linear-gradient(90deg, #000000, #000000)'],
+        ['a colour name', 'black'],
+        ['a CSS variable', 'var(--my-text)'],
+    ])('measures no %s', (_label, value) => {
+        expect(solidRatio(value, '#ffffff')).toBeUndefined();
+        expect(solidRatio('#ffffff', value)).toBeUndefined();
+    });
+});
+
+describe('solidLuminance — the WCAG 2.2 relative luminance of an opaque solid colour', () => {
+    it('reads black as 0, white as 1 and the WCAG reference grey #767676 as 0.181', () => {
+        expect(solidLuminance('#000000')).toBe(0);
+        expect(solidLuminance('#ffffff')).toBe(1);
+        expect(solidLuminance('#767676')).toBeCloseTo(0.181, 3);
+    });
+
+    it('reads no translucent colour, gradient or colour name', () => {
+        expect(solidLuminance('rgba(255, 255, 255, 0.5)')).toBeUndefined();
+        expect(solidLuminance('linear-gradient(90deg, #ffffff, #ffffff)')).toBeUndefined();
+        expect(solidLuminance('white')).toBeUndefined();
+    });
+});
+
+describe('solidMix — a colour at an opacity over an opaque solid, as painted', () => {
+    it('mixes the vis-2 modern dark error at 0.16 over its paper #121A26 to rgb(52, 35, 44)', () => {
+        expect(solidMix('#E5534B', '#121A26', 0.16)).toBe('rgb(52, 35, 44)');
+    });
+
+    it("draws a translucent colour with its own alpha: MUI's light secondary text paints #666666 on white", () => {
+        expect(solidMix('rgba(0, 0, 0, 0.6)', '#ffffff')).toBe('rgb(102, 102, 102)');
+    });
+
+    it('multiplies its own alpha by the opacity and rounds to the 8-bit channels the browser paints', () => {
+        expect(solidMix('rgba(255, 255, 255, 0.5)', '#000000', 0.5)).toBe('rgb(64, 64, 64)');
+        expect(solidMix('#ffffff', '#000000', 0.5)).toBe('rgb(128, 128, 128)');
+        expect(solidMix('#ffffff', '#000000')).toBe('rgb(255, 255, 255)');
+    });
+
+    it('mixes nothing over a translucent ground, and no gradient or colour name', () => {
+        expect(solidMix('#ffffff', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
+        expect(solidMix('linear-gradient(90deg, #ffffff, #ffffff)', '#000000')).toBeUndefined();
+        expect(solidMix('#ffffff', 'black')).toBeUndefined();
     });
 });

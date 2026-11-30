@@ -3,8 +3,8 @@
  *
  * @module lib/theme/contrast
  * @remarks
- * Pure and component-free. The AA gate over the Vorlagen, the studio's contrast hints and the mark
- * on the glass opacity slider all measure with it, never on their own:
+ * Pure and component-free. The AA gate over the Vorlagen, the studio's contrast hints, the mark
+ * on the glass opacity slider and the heating tones all measure with it, never on their own:
  * - {@link contrastRatio}: the WCAG 2.2 contrast ratio of a text (or accent) colour on a surface —
  *   on a Theme-Verlauf the weakest over every stop;
  * - {@link glassMix} / {@link glassContrast}: a glass tint at an opacity drawn over pure black and
@@ -12,7 +12,10 @@
  * - {@link minGlassOpacity}: the lowest opacity (whole percent) at which every given text colour
  *   holds a threshold over both;
  * - {@link isMeasurable}: whether it measures a colour at all, as a text (or accent) colour or as a
- *   surface — the answer to „lesbar?“, never a probe measurement.
+ *   surface — the answer to „lesbar?“, never a probe measurement;
+ * - {@link solidRatio}, {@link solidLuminance} and {@link solidMix}: ratio, luminance and mix of
+ *   opaque solid colours, for a calculation that builds its own colours step by step (the heating
+ *   tones, `lib/heating/tones`) — the same formula, no second one.
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
  * (`channelsOf`), a gradient — linear or radial, by the Regeln für Farbeingaben — by every stop
@@ -193,6 +196,69 @@ export function minGlassOpacity(tint: string, foregrounds: readonly string[], th
         }
     }
     return { kind: 'unreachable' };
+}
+
+/** The channels of an opaque solid colour (no gradient, alpha 1), or undefined. */
+const opaqueSolid = (value: string): Rgb | undefined => {
+    if (isGradientColor(value)) {
+        return undefined;
+    }
+    const solid = channelsOf(value);
+    return solid && solid.alpha === 1 ? [solid.r, solid.g, solid.b] : undefined;
+};
+
+/**
+ * The WCAG 2.2 contrast ratio of two opaque solid colours, unrounded.
+ *
+ * @param a - An opaque solid colour.
+ * @param b - Another opaque solid colour; the order does not matter.
+ * @returns The ratio, or undefined when either is translucent, a gradient or no colour a
+ *   calculation reads.
+ * @example
+ * solidRatio('#767676', '#ffffff') // → 4.54…
+ */
+export function solidRatio(a: string, b: string): number | undefined {
+    const first = opaqueSolid(a);
+    const second = opaqueSolid(b);
+    return first && second ? ratioOf(first, second) : undefined;
+}
+
+/**
+ * The WCAG 2.2 relative luminance of an opaque solid colour, unrounded: which of two colours lies
+ * lighter.
+ *
+ * @param color - An opaque solid colour.
+ * @returns The luminance 0..1, or undefined when the colour is translucent, a gradient or no colour
+ *   a calculation reads.
+ * @example
+ * solidLuminance('#ffffff') // → 1
+ */
+export function solidLuminance(color: string): number | undefined {
+    const solid = opaqueSolid(color);
+    return solid ? luminance(solid) : undefined;
+}
+
+/**
+ * A solid colour — with its own alpha, times an opacity — drawn over an opaque solid, rounded to the
+ * 8-bit channels the browser paints.
+ *
+ * @param top - A solid colour, translucent or opaque.
+ * @param under - The opaque solid colour beneath.
+ * @param opacity - Opacity 0..1 the top colour is drawn at, on top of its own alpha; default 1.
+ * @returns The opaque mix as `rgb(r, g, b)`, or undefined when `top` is a gradient or no colour a
+ *   calculation reads, or `under` is no opaque solid.
+ * @example
+ * solidMix('#E5534B', '#121A26', 0.16) // → 'rgb(52, 35, 44)'
+ * solidMix('rgba(0, 0, 0, 0.6)', '#ffffff') // → 'rgb(102, 102, 102)'
+ */
+export function solidMix(top: string, under: string, opacity = 1): string | undefined {
+    const color = isGradientColor(top) ? undefined : channelsOf(top);
+    const ground = opaqueSolid(under);
+    if (!color || !ground) {
+        return undefined;
+    }
+    const [r, g, b] = composite(color, ground, Math.min(1, Math.max(0, opacity)));
+    return `rgb(${r}, ${g}, ${b})`;
 }
 
 /** The two roles a colour takes in a contrast check. */
