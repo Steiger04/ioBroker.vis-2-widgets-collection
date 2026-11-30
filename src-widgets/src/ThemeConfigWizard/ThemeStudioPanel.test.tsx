@@ -989,6 +989,15 @@ describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
         expect(error?.textContent).toContain('theme_studio_valid_range(0,40)');
     });
 
+    it('reports an opacity outside the slider in percent, as the slider shows it', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', opacity: 0.1 } });
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(OPACITY),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_range(30,100)');
+    });
+
     it('reports a material that does not exist at the switch', async () => {
         await mountPanel({ surfaceMaterial: { kind: 'frosted' } } as unknown as UserTheme);
         await expandColorSections();
@@ -997,6 +1006,149 @@ describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
         );
         expect(error?.textContent).toContain('theme_studio_valid_choice(glass)');
     });
+});
+
+describe('ThemeStudioPanel Kontrasthinweise (ADR-0126 no. 3)', () => {
+    const TEXT = 'palette.text.primary';
+    const TEXT_SECONDARY = 'palette.text.secondary';
+    const PAPER = 'palette.background.paper';
+
+    /** The contrast hints shown at the colour field of `path`. */
+    const hintsAt = (path: string): string[] =>
+        Array.from(document.body.querySelectorAll<HTMLElement>(`[data-color-field="${path}"] [data-info-box]`))
+            .map(box => box.textContent ?? '')
+            .filter(text => text.startsWith('theme_studio_contrast_'));
+
+    /** Every contrast hint of the colour sections. */
+    const allHints = (): string[] =>
+        Array.from(document.body.querySelectorAll<HTMLElement>('[data-color-field] [data-info-box]'))
+            .map(box => box.textContent ?? '')
+            .filter(text => text.startsWith('theme_studio_contrast_'));
+
+    const hexInputOf = (labelKey: string): HTMLInputElement =>
+        document.body.querySelector<HTMLInputElement>(`input[data-hex-input][aria-label^="${labelKey}"]`)!;
+
+    const enter = async (input: HTMLInputElement, value: string): Promise<void> => {
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        });
+        await settle();
+    };
+
+    /** The footer's scroll-to-error button, if any problem is counted. */
+    const problemCounter = (): Element | null => document.body.querySelector('button.MuiButton-colorError');
+
+    it('warns at the text and at the surface when the text that follows the primary reads below 4.5:1', async () => {
+        // The former Salbei: green text on white, 3.89:1 (spec, problem statement).
+        await mountPanel({ palette: { primary: { main: '#5b8c6a' } } });
+        await expandColorSections();
+        expect(hintsAt(TEXT)).toContain('theme_studio_contrast_low(theme_wizard_palette_background_paper,3.89)');
+        expect(hintsAt(PAPER)).toContain('theme_studio_contrast_low(theme_wizard_palette_text_primary,3.89)');
+    });
+
+    it('comes and goes live with the colour, and neither blocks saving nor counts as a problem', async () => {
+        const { setState } = await mountPanel({});
+        await expandColorSections();
+        await enter(hexInputOf('theme_wizard_palette_text_secondary'), '#999999');
+        expect(hintsAt(TEXT_SECONDARY)).toContain(
+            'theme_studio_contrast_low(theme_wizard_palette_background_paper,2.85)',
+        );
+        expect(problemCounter()).toBeNull();
+        expect(button('save').disabled).toBe(false);
+
+        await enter(hexInputOf('theme_wizard_palette_text_secondary'), '#595959');
+        expect(hintsAt(TEXT_SECONDARY)).toEqual([]);
+
+        await enter(hexInputOf('theme_wizard_palette_text_secondary'), '#999999');
+        await act(async () => {
+            button('save').click();
+            await Promise.resolve();
+        });
+        expect(setState).toHaveBeenCalledWith(
+            THEME_STATE_ID,
+            JSON.stringify({ palette: { text: { secondary: '#999999' } } }),
+        );
+    });
+
+    it('measures every point of a Theme-Verlauf: the weakest stop decides', async () => {
+        // #767676 reads 4.54:1 on white (the middle colour here), 3.99:1 on the last stop #f0f0f0.
+        await mountPanel({
+            palette: { text: { secondary: '#767676' } },
+            surfaceGradient: { paper: 'linear-gradient(90deg, #ffffff 0%, #ffffff 60%, #f0f0f0 100%)' },
+        });
+        await expandColorSections();
+        expect(hintsAt(TEXT_SECONDARY)).toContain(
+            'theme_studio_contrast_low(theme_wizard_palette_background_paper,3.99)',
+        );
+    });
+
+    it('measures glass over its worst backdrop, black or white, and clears at the safe opacity', async () => {
+        // Klarglas' colours: the contrast-safe lower bound is 66 % (board); at 65 % the secondary
+        // text reads 4.44:1 over black.
+        await mountPanel({
+            palette: {
+                mode: 'light',
+                background: { paper: '#ffffff' },
+                text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.65 },
+        });
+        await expandColorSections();
+        expect(hintsAt(TEXT_SECONDARY)).toEqual([
+            'theme_studio_contrast_low_glass(theme_wizard_palette_background_paper,4.44)',
+        ]);
+        expect(hintsAt(PAPER)).toEqual(['theme_studio_contrast_low_glass(theme_wizard_palette_text_secondary,4.44)']);
+        expect(hintsAt(TEXT)).toEqual([]);
+
+        const opacity = document.body.querySelector<HTMLInputElement>(
+            'input[type="number"][aria-label="theme_studio_glass_opacity"]',
+        )!;
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(opacity, '66');
+            opacity.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await settle();
+        expect(allHints()).toEqual([]);
+    });
+
+    it.each([
+        ['a var() text', { palette: { background: { paper: '#ffffff' }, text: { primary: 'var(--my-text)' } } }],
+        ['a named text', { palette: { background: { paper: '#ffffff' }, text: { primary: 'gray' } } }],
+    ])('claims no contrast for %s it cannot compute', async (_name, seed) => {
+        await mountPanel(seed);
+        await expandColorSections();
+        expect(hintsAt(TEXT)).toEqual([]);
+        expect(hintsAt(PAPER)).toEqual([]);
+    });
+
+    it('claims no contrast on a surface it cannot compute', async () => {
+        // The canvas drops the named paper and inherits white; the text is measured on the
+        // Grundfläche still, never on the paper the user wrote.
+        await mountPanel({ palette: { text: { primary: '#5b8c6a' }, background: { paper: 'red' } } });
+        await expandColorSections();
+        expect(hintsAt(PAPER)).toEqual([]);
+        expect(hintsAt(TEXT).some(hint => hint.includes('theme_wizard_palette_background_paper'))).toBe(false);
+    });
+
+    it('measures no pair the user did not choose (the editor theme alone)', async () => {
+        // The editor theme's text follows its primary #137BF8, 4.03:1 on white — not the user's colours.
+        await mountPanel({});
+        await expandColorSections();
+        expect(allHints()).toEqual([]);
+    });
+
+    it.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))(
+        'shows no hint for the unchanged Vorlage %s',
+        async (_id, preset) => {
+            await mountPanel(applyPreset({}, preset));
+            await expandColorSections();
+            expect(allHints()).toEqual([]);
+        },
+    );
 });
 
 describe('ThemeStudioPanel problem counter', () => {

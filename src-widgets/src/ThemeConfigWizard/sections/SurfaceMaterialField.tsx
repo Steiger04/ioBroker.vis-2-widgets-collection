@@ -31,6 +31,25 @@ export const SURFACE_MATERIAL_ERROR_PATHS: readonly string[] = [
 /** A share 0..1 as a whole percentage. */
 const percent = (share: number): number => Math.round(share * 100);
 
+/**
+ * The parameters of a validation issue as the Flächenmaterial's controls show them: the opacity is
+ * stored as a share but its slider shows percent, so the bounds of an out-of-range opacity read in
+ * percent too (30–100, not 0.3–1). Other issues keep theirs.
+ *
+ * @param path - The issue's path.
+ * @param params - The issue's parameters.
+ * @returns The parameters to show.
+ */
+export function surfaceMaterialIssueParams(path: string, params: readonly string[]): string[] {
+    if (path !== 'surfaceMaterial.opacity') {
+        return [...params];
+    }
+    return params.map(param => {
+        const share = Number(param);
+        return Number.isFinite(share) ? String(percent(share)) : param;
+    });
+}
+
 /** A control with the error of its value below it — also the scroll-to-error target. */
 function WithError({ error, children }: { error: string | undefined; children: React.ReactNode }): React.JSX.Element {
     return (

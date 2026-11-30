@@ -33,6 +33,9 @@ import { themeStateDescription } from './testing/themeStateDescription';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
 import { lastStoredTheme, noteSavedTheme } from './theme/canvasTheme';
 import { applyPreset, THEME_PRESETS } from './theme/presets';
+import { createChromeTheme } from './theme/chromeTheme';
+import { resolveCollectionTheme } from './theme/resolveCollectionTheme';
+import { surfaceGradientOf } from './theme/surfaceGradient';
 import type { UserTheme } from './theme/themeTypes';
 import { THEME_CONTROL_RANGES } from './theme/themeUtils';
 import { validateThemeOptions } from './theme/validateTheme';
@@ -989,6 +992,306 @@ describe('ticket 07: Naht „Theme-Auftrag“ — the Rahmenvorgaben', () => {
                 }
             },
         );
+    });
+});
+
+// ADR-0126 no. 4/5/7: the order sets the Flächenmaterial and the Theme-Verlauf of both surfaces, and
+// knows the Vorlagen that carry them, under the same merge rule.
+describe('ADR-0126: Naht „Theme-Auftrag“ — the Flächenmaterial', () => {
+    /** A stored theme with glass besides the rest. */
+    const WITH_GLASS: UserTheme = { ...STORED, surfaceMaterial: { kind: 'glass', opacity: 0.5, blur: 8 } };
+
+    it('sets glass with its opacity and blur; the rest of the theme stays', async () => {
+        expect(await themeAfter({ surfaceMaterial: 'glass', glassOpacity: 70, glassBlur: 12 })).toEqual({
+            ...STORED,
+            surfaceMaterial: { kind: 'glass', opacity: 0.7, blur: 12 },
+        });
+    });
+
+    it('sets glass alone, which leaves opacity and blur to the canvas', async () => {
+        expect(await themeAfter({ surfaceMaterial: 'glass' })).toEqual({
+            ...STORED,
+            surfaceMaterial: { kind: 'glass' },
+        });
+    });
+
+    it('opaque removes the Flächenmaterial with its opacity and blur', async () => {
+        expect(await themeAfter({ surfaceMaterial: 'opaque' }, WITH_GLASS)).toEqual(STORED);
+    });
+
+    it('glass on a theme that is glass already keeps its opacity and blur', async () => {
+        expect(await themeAfter({ surfaceMaterial: 'glass', mode: 'dark' }, WITH_GLASS)).toEqual(
+            withValue(WITH_GLASS, 'palette.mode', 'dark'),
+        );
+    });
+
+    it('changes opacity and blur of a theme that is glass', async () => {
+        expect(await themeAfter({ glassOpacity: 90, glassBlur: 30 }, WITH_GLASS)).toEqual({
+            ...STORED,
+            surfaceMaterial: { kind: 'glass', opacity: 0.9, blur: 30 },
+        });
+    });
+
+    it('takes opacity and blur written as text', async () => {
+        expect(await themeAfter({ surfaceMaterial: 'glass', glassOpacity: '66', glassBlur: '20' })).toEqual({
+            ...STORED,
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        });
+    });
+
+    it('takes both ends of the studio’s sliders: opacity 30 to 100 %, blur 0 to 40 px', async () => {
+        expect(await themeAfter({ surfaceMaterial: 'glass', glassOpacity: 30, glassBlur: 0 })).toEqual({
+            ...STORED,
+            surfaceMaterial: { kind: 'glass', opacity: 0.3, blur: 0 },
+        });
+        expect(await themeAfter({ surfaceMaterial: 'glass', glassOpacity: 100, glassBlur: 40 })).toEqual({
+            ...STORED,
+            surfaceMaterial: { kind: 'glass', opacity: 1, blur: 40 },
+        });
+    });
+
+    it.each<[string, Record<string, unknown>]>([
+        ['a material that does not exist', { surfaceMaterial: 'frosted' }],
+        ['a material in other letters', { surfaceMaterial: 'Glass' }],
+        ['a material that is a switch', { surfaceMaterial: true }],
+        // The studio's slider runs from 30 to 100 %; the share the theme stores is no percentage.
+        ['an opacity below the slider', { surfaceMaterial: 'glass', glassOpacity: 20 }],
+        ['an opacity above the slider', { surfaceMaterial: 'glass', glassOpacity: 101 }],
+        ['an opacity as the share the theme stores', { surfaceMaterial: 'glass', glassOpacity: 0.66 }],
+        ['an opacity with its unit', { surfaceMaterial: 'glass', glassOpacity: '66%' }],
+        ['an opacity in words', { surfaceMaterial: 'glass', glassOpacity: 'clear' }],
+        ['a blur beyond the slider', { surfaceMaterial: 'glass', glassBlur: 41 }],
+        ['a negative blur', { surfaceMaterial: 'glass', glassBlur: -1 }],
+        ['a blur with its unit', { surfaceMaterial: 'glass', glassBlur: '20px' }],
+    ])('skips %s and applies the usable values of the same order', async (_label, order) => {
+        const glass = order.surfaceMaterial === 'glass' ? { surfaceMaterial: { kind: 'glass' } } : {};
+        expect(await themeAfter({ ...order, mode: 'dark' })).toEqual({
+            ...withValue(STORED, 'palette.mode', 'dark'),
+            ...glass,
+        });
+    });
+
+    // The studio shows the sliders only under Glas: on an opaque theme an opacity or a blur has no
+    // surface to act on, and the order switches no material the assistant was not asked for.
+    it('skips opacity and blur on a theme that stays opaque', async () => {
+        expect(await themeAfter({ glassOpacity: 70, glassBlur: 12, mode: 'dark' })).toEqual(
+            withValue(STORED, 'palette.mode', 'dark'),
+        );
+        expect(await themeAfter({ surfaceMaterial: 'opaque', glassOpacity: 70 }, WITH_GLASS)).toEqual(STORED);
+    });
+
+    it('a reset clears the Flächenmaterial with the rest; a named one is set afterwards', async () => {
+        expect(await themeAfter({ reset: true, mode: 'dark' }, WITH_GLASS)).toEqual({ palette: { mode: 'dark' } });
+        expect(await themeAfter({ reset: true, surfaceMaterial: 'glass', glassBlur: 4 }, WITH_GLASS)).toEqual({
+            surfaceMaterial: { kind: 'glass', blur: 4 },
+        });
+    });
+
+    it('the same order again leaves the theme it left the first time, and writes nothing', async () => {
+        const order = { surfaceMaterial: 'glass', glassOpacity: 70, glassBlur: 12 };
+        const { server, editor } = placeOrder(order);
+        await settle(server);
+        const first = server.valueOf(THEME_STATE_ID);
+
+        place(editor, order);
+        await settle(server);
+
+        expect(server.valueOf(THEME_STATE_ID)).toBe(first);
+        expect(server.received()).toEqual({ reads: 2, writes: 1 });
+    });
+});
+
+describe('ADR-0126: Naht „Theme-Auftrag“ — the Theme-Verlauf', () => {
+    const paperField = (): string => fieldLabelled('theme_wizard_palette_background_paper');
+    const defaultField = (): string => fieldLabelled('theme_wizard_palette_background_default');
+    // Halfway between the stops: rgb(32, 48, 64) is its Repräsentative Vollfarbe.
+    const GRADIENT = 'linear-gradient(90deg, #102030 0%, #304050 100%)';
+
+    it('a gradient for the Widget-Fläche is stored as its Theme-Verlauf, the solid of that surface removed', async () => {
+        expect(
+            await themeAfter({ [paperField()]: GRADIENT }, withValue(STORED, 'palette.background.paper', '#ffffff')),
+        ).toEqual({ ...STORED, surfaceGradient: { paper: GRADIENT } });
+    });
+
+    it('a gradient for the Grundfläche is stored as its Theme-Verlauf, the solid of that surface removed', async () => {
+        const radial = 'radial-gradient(circle, #102030 0%, #304050 100%)';
+        expect(await themeAfter({ [defaultField()]: radial })).toEqual({
+            ...STORED,
+            palette: { mode: 'light', primary: { main: '#ff5722' } },
+            surfaceGradient: { default: radial },
+        });
+    });
+
+    it('the surface paints the gradient and carries its Repräsentative Vollfarbe for everything that needs a solid', async () => {
+        const theme = (await themeAfter({ [paperField()]: GRADIENT })) as UserTheme;
+        const resolved = resolveCollectionTheme(createChromeTheme('light'), {}, theme);
+
+        expect(surfaceGradientOf(resolved, 'paper')).toBe(GRADIENT);
+        expect(resolved.palette.background.paper).toBe('rgb(32, 48, 64)');
+    });
+
+    it.each<[string, string]>([
+        // Stops the widgets cannot compute with leave the gradient without a Repräsentative Vollfarbe.
+        ['a gradient with colour names', 'linear-gradient(90deg, red 0%, blue 100%)'],
+        ['a gradient with a stop the widgets cannot compute with', 'linear-gradient(90deg, #102030 0%, var(--x) 100%)'],
+        ['a conic gradient', 'conic-gradient(#102030, #304050)'],
+        ['a gradient that is not closed', 'linear-gradient(90deg, #102030 0%, #304050 100%'],
+    ])('skips %s and leaves the surface as it was', async (_label, gradient) => {
+        const stored = { ...STORED, surfaceGradient: { paper: GRADIENT } };
+        expect(await themeAfter({ [paperField()]: gradient, mode: 'dark' }, stored)).toEqual(
+            withValue(stored, 'palette.mode', 'dark'),
+        );
+    });
+
+    it('a gradient on a colour that is no surface is skipped', async () => {
+        expect(await themeAfter({ [fieldLabelled('theme_wizard_palette_primary')]: GRADIENT, mode: 'dark' })).toEqual(
+            withValue(STORED, 'palette.mode', 'dark'),
+        );
+    });
+
+    it('a gradient and glass in one order: the gradient stays the surface’s value beside the material', async () => {
+        expect(await themeAfter({ [paperField()]: GRADIENT, surfaceMaterial: 'glass', glassOpacity: 80 })).toEqual({
+            ...STORED,
+            surfaceGradient: { paper: GRADIENT },
+            surfaceMaterial: { kind: 'glass', opacity: 0.8 },
+        });
+    });
+
+    it('the same order again leaves the theme it left the first time, and writes nothing', async () => {
+        const order = { [paperField()]: GRADIENT };
+        const { server, editor } = placeOrder(order);
+        await settle(server);
+        const first = server.valueOf(THEME_STATE_ID);
+
+        place(editor, order);
+        await settle(server);
+
+        expect(server.valueOf(THEME_STATE_ID)).toBe(first);
+        expect(server.received()).toEqual({ reads: 2, writes: 1 });
+    });
+});
+
+describe('ADR-0126: Naht „Theme-Auftrag“ — the Vorlagen with glass and gradient', () => {
+    /** A stored theme with glass and a gradient of the Grundfläche besides the rest. */
+    const DRESSED: UserTheme = {
+        ...STORED,
+        surfaceMaterial: { kind: 'glass', opacity: 0.5 },
+        surfaceGradient: { default: 'linear-gradient(90deg, #102030 0%, #304050 100%)' },
+    };
+    /** What a Vorlage leaves outside its Farbwelt: typography, corners, spacing and the rest. */
+    const { palette: _palette, surfaceMaterial: _material, surfaceGradient: _gradient, ...KEPT } = DRESSED;
+
+    // The values of the approved board (Klarglas: light, opacity 66 %, blur 20 px).
+    it('klarglas sets its whole Farbwelt, glass included', async () => {
+        expect(await themeAfter({ preset: 'klarglas' }, DRESSED)).toEqual({
+            ...KEPT,
+            palette: {
+                mode: 'light',
+                primary: { main: '#0066cc' },
+                secondary: { main: '#8944ab' },
+                background: { default: '#eef1f6', paper: '#ffffff' },
+                text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+                divider: '#d2d2d7',
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        });
+    });
+
+    // The values of the approved board (Aurora: dark, a Theme-Verlauf of the Widget-Fläche, opaque).
+    it('aurora sets its whole Farbwelt with the gradient of the Widget-Fläche, and removes glass and the other gradient', async () => {
+        expect(await themeAfter({ preset: 'aurora' }, DRESSED)).toEqual({
+            ...KEPT,
+            palette: {
+                mode: 'dark',
+                primary: { main: '#5eead4' },
+                secondary: { main: '#c4a1ff' },
+                background: { default: '#0a0f17' },
+                text: { primary: '#e7eef6', secondary: '#a0b1c4' },
+                divider: '#263349',
+            },
+            surfaceGradient: { paper: 'linear-gradient(145deg, #0e2a29 0%, #13203a 55%, #1d1637 100%)' },
+        });
+    });
+
+    it('a single value of the same order lies on top of the Vorlage', async () => {
+        const theme = (await themeAfter({ preset: 'klarglas', glassOpacity: 90 }, DRESSED)) as UserTheme;
+        expect(theme.surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.9, blur: 20 });
+    });
+
+    it('opaque in the same order takes the glass off the Vorlage', async () => {
+        const theme = (await themeAfter({ preset: 'klarglas', surfaceMaterial: 'opaque' }, DRESSED)) as UserTheme;
+        expect(theme.surfaceMaterial).toBeUndefined();
+        expect(theme.palette?.background).toEqual({ default: '#eef1f6', paper: '#ffffff' });
+    });
+});
+
+describe('ADR-0126: what the KI-Leitfaden tells the assistant about glass, gradient and the Vorlagen', () => {
+    const guide = (): string =>
+        (en as Record<string, string>)[orderFields().find(field => field.type === 'help')!.label!];
+
+    // The bounds are the studio sliders' (THEME_CONTROL_RANGES), guide and state description are held to
+    // them. The order takes the opacity as the studio's slider shows it, in %; the theme stores the share.
+    it.each([
+        { field: 'glassOpacity', inState: 'surfaceMaterial.opacity: number', key: 'opacity', shown: 100 },
+        { field: 'glassBlur', inState: 'surfaceMaterial.blur: number', key: 'blur', shown: 1 },
+    ] as const)(
+        'states the range of $field as the description of the theme state does, and the order takes exactly it',
+        async ({ field, inState, key, shown }) => {
+            const { min, max } = THEME_CONTROL_RANGES[field];
+            const [low, high] = [Math.round(min * shown), Math.round(max * shown)];
+            expect(guide()).toContain(`"${field}": ${low} to ${high}`);
+            expect(themeStateDescription()).toContain(`${inState} from ${min} to ${max}`);
+
+            for (const [end, stored] of [
+                [low, min],
+                [high, max],
+            ]) {
+                expect(await themeAfter({ reset: true, surfaceMaterial: 'glass', [field]: end })).toEqual({
+                    surfaceMaterial: { kind: 'glass', [key]: stored },
+                });
+            }
+            for (const beyond of [low - 1, high + 1]) {
+                expect(await themeAfter({ reset: true, surfaceMaterial: 'glass', [field]: beyond })).toEqual({
+                    surfaceMaterial: { kind: 'glass' },
+                });
+            }
+        },
+    );
+
+    it('names the values of the Flächenmaterial the order takes', () => {
+        const field = orderFields().find(one => one.name === 'surfaceMaterial') as { options?: string[] } | undefined;
+
+        expect(field?.options).toEqual(['opaque', 'glass']);
+        expect(guide()).toContain('"surfaceMaterial": "glass"');
+        expect(guide()).toContain('"opaque"');
+    });
+
+    it('names the two surface fields that take a gradient, and the kinds of gradient', () => {
+        const names = orderFields().map(field => field.name);
+        const sentence = guide()
+            .split('. ')
+            .find(part => part.includes('linear-gradient()'));
+
+        for (const name of ['backgroundDefault', 'backgroundPaper']) {
+            expect(names).toContain(name);
+            expect(sentence, name).toContain(`"${name}"`);
+        }
+        expect(sentence).toContain('radial-gradient()');
+    });
+
+    it('names every Vorlage with glass and every Vorlage with a gradient by its value', () => {
+        const dressed = THEME_PRESETS.filter(preset => preset.theme.surfaceMaterial || preset.theme.surfaceGradient);
+
+        expect(dressed.map(preset => preset.id)).toEqual(expect.arrayContaining(['klarglas', 'aurora']));
+        for (const preset of dressed) {
+            expect(guide(), preset.id).toContain(`"${preset.id}"`);
+        }
+    });
+
+    it('says that a preset replaces material and gradient with the colours, and leaves the Rahmenvorgaben', () => {
+        expect(guide()).not.toContain('replaces only the colours');
+        expect(guide()).toContain('"preset" replaces the colours, the surface material and the gradients');
+        expect(guide()).toContain('a reset clears them, a preset leaves them');
     });
 });
 

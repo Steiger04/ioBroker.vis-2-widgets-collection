@@ -78,7 +78,7 @@ import PaletteSection from './sections/PaletteSection';
 import StatusTextSection from './sections/StatusTextSection';
 import TypographySection from './sections/TypographySection';
 import WidgetFrameSection from './sections/WidgetFrameSection';
-import { SURFACE_MATERIAL_ERROR_PATHS } from './sections/SurfaceMaterialField';
+import { SURFACE_MATERIAL_ERROR_PATHS, surfaceMaterialIssueParams } from './sections/SurfaceMaterialField';
 
 /** localStorage key for the panel geometry (codebase namespacing idiom, cf. RAIL_STORAGE_KEY). */
 export const STUDIO_GEOMETRY_KEY = 'vis-2-widgets-collection:theme-studio:geometry';
@@ -148,7 +148,7 @@ const VALIDATION_CODE_KEYS: Record<string, string> = {
  */
 const formatIssue = (issue: ThemeValidationIssue): string =>
     issue.code && VALIDATION_CODE_KEYS[issue.code]
-        ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...(issue.params ?? []))
+        ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...surfaceMaterialIssueParams(issue.path, issue.params ?? []))
         : issue.message;
 
 /**

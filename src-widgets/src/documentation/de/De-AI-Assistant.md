@@ -162,7 +162,7 @@ To change the theme, read this state, change only what is asked for and write th
 A single invalid value is ignored, the rest still applies.
 An empty object {} restores the default look.
 palette.mode: "light" or "dark"; leave it out to follow vis-2.
-Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients.
+Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients in the palette.
 If palette.primary.main is set and palette.secondary.main is not, the secondary color is derived from the primary.
 Without palette.text.primary the text takes the primary color.
 The heating widgets take palette.error for faults and notices and palette.info for cool, such as an open window; palette.warning does not colour them.
@@ -172,6 +172,9 @@ Any other stack needs the font on the device.
 typography.fontSize: number from 8 to 24 (px).
 corners.topLeft, corners.topRight, corners.bottomRight and corners.bottomLeft: each a number from 0 to 96 (px); set all four.
 spacing: number from 0 to 16 (px).
+surfaceGradient.default and surfaceGradient.paper: a gradient for the base surface and for the widget cards, a linear-gradient() or radial-gradient() whose stops are such colors, like "linear-gradient(135deg, #fdf1f7 0%, #ecf4fe 100%)"; a surface with a gradient takes its palette color from the gradient, so set either the gradient or palette.background.default / palette.background.paper, not both.
+surfaceMaterial.kind: "glass" makes the widget cards, the Dialog widget and the menus of the widgets glass; without surfaceMaterial the widget cards are opaque.
+surfaceMaterial.opacity: number from 0.3 to 1 (share of the widget surface color); surfaceMaterial.blur: number from 0 to 40 (px); without them glass takes the lowest opacity at which the text stays readable and blur 20.
 widgetFrame: the frame of all widgets that have no value of their own for a setting; a widget's own value wins.
 widgetFrame.noHeader, widgetFrame.noHeaderIcon, widgetFrame.noFooter, widgetFrame.noCard, widgetFrame.outlined and widgetFrame.outlinedFrame: true or false, meaning what the name says (noCard true: no card).
 widgetFrame.basePadding: number from 0 to 10 (spacing units).
