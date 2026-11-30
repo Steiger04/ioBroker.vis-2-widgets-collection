@@ -79,7 +79,8 @@ export const CORNER_RADIUS_MAX = 96;
 export const THEME_MODES = ['light', 'dark'] as const;
 
 /**
- * The ranges (px) of the number controls of the Theme Studio — the one place they are written.
+ * The ranges of the number controls of the Theme Studio — the one place they are written: px, the
+ * glass opacity as a share 0..1 (ADR-0126 no. 4).
  *
  * @remarks
  * Read by the studio's sliders, by the Theme-Auftrag (it takes what the studio would save,
@@ -92,6 +93,8 @@ export const THEME_CONTROL_RANGES = {
     fontSize: { min: 8, max: 24 },
     cornerRadius: { min: 0, max: CORNER_RADIUS_MAX },
     spacing: { min: 0, max: 16 },
+    glassOpacity: { min: 0.3, max: 1 },
+    glassBlur: { min: 0, max: 40 },
 } as const;
 
 /** The radius (px) of a corner without a stored value — resolution and studio alike. */

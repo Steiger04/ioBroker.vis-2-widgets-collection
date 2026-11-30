@@ -29,6 +29,7 @@ import {
 } from './cornerInset';
 import { createThemeCached } from './createThemeCache';
 import { withSurfaceGradients } from './surfaceGradient';
+import { withGlassPopovers, withSurfaceMaterial } from './surfaceMaterial';
 import { withDerivedSecondary, withPrimaryAsText } from './derivePalette';
 import type { CornerRadii, UserTheme } from './themeTypes';
 import { DEFAULT_CORNER_RADIUS, buildCornerRadiusCss, getNestedValue, isPlainObject } from './themeUtils';
@@ -295,7 +296,8 @@ export function resolveCollectionTheme(
 ): Theme {
     // The Theme-Verlauf is the one source of its surface: the palette slot takes its
     // Repräsentative Vollfarbe, and the resolved theme carries the usable gradients (ADR-0126 no. 5).
-    const user = withSurfaceGradients(userTheme);
+    // The Flächenmaterial keeps its usable values only (ADR-0126 no. 4).
+    const user = withSurfaceMaterial(withSurfaceGradients(userTheme));
     // Reduce the host to inheritable DNA (no cssVars machinery, no component skin); a user
     // theme with its own surfaces or the other mode does not inherit the host's neutrals.
     const hostSanitized = withoutReplacedHostNeutrals(sanitizeHostTheme(hostTheme), user);
@@ -357,5 +359,6 @@ export function resolveCollectionTheme(
               [CORNER_GEOMETRY_KEY]: geometry,
           })
         : merged;
-    return createThemeCached(withCollectionCssVariables(withCorners));
+    // Under Glas the widgets' menus and popovers paint glass (ADR-0126 no. 4), beside their Eckeneinzug.
+    return createThemeCached(withCollectionCssVariables(withGlassPopovers(withCorners)));
 }

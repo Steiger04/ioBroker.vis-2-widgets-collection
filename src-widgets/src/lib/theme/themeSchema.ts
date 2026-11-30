@@ -28,7 +28,7 @@ import {
     WIDGET_FRAME_SETTINGS,
     type WidgetFrameSetting,
 } from '../widgetFrame';
-import { CORNER_RADIUS_MAX, THEME_MODES } from './themeUtils';
+import { CORNER_RADIUS_MAX, THEME_CONTROL_RANGES, THEME_MODES } from './themeUtils';
 
 /** How to treat keys not declared in an `object` schema node's `properties`. */
 export type UnknownKeyPolicy = 'warn' | 'error' | 'ignore';
@@ -332,6 +332,22 @@ const surfaceGradientSchema: SchemaNode = {
     },
 };
 
+/**
+ * The Flächenmaterial (`surfaceMaterial`, ADR-0126 no. 4): Glas with an opacity and a blur in the
+ * bounds of the studio's sliders. Each value stands for itself: an unusable one falls away alone —
+ * without a usable `kind` the surfaces paint opaque.
+ */
+const surfaceMaterialSchema: SchemaNode = {
+    kind: 'object',
+    optional: true,
+    allowUnknown: 'warn',
+    properties: {
+        kind: { kind: 'literal', optional: true, values: ['glass'] },
+        opacity: { kind: 'number', optional: true, ...THEME_CONTROL_RANGES.glassOpacity },
+        blur: { kind: 'number', optional: true, ...THEME_CONTROL_RANGES.glassBlur },
+    },
+};
+
 /** A permissive object whose keys are all ignored (accepts any plain object). */
 const permissiveObject: SchemaNode = { kind: 'object', optional: true, allowUnknown: 'ignore', properties: {} };
 
@@ -415,6 +431,8 @@ export const THEME_OPTIONS_SCHEMA: SchemaNode = {
         widgetFrame: widgetFrameSchema,
         // Non-MUI extension: the Theme-Verlauf of the two surfaces (see SurfaceGradients).
         surfaceGradient: surfaceGradientSchema,
+        // Non-MUI extension: the Flächenmaterial of both surfaces (see SurfaceMaterial).
+        surfaceMaterial: surfaceMaterialSchema,
         unstable_strictMode: { kind: 'boolean', optional: true },
         modularCssLayers: {
             kind: 'union',

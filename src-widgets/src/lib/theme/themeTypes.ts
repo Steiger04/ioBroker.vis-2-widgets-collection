@@ -69,13 +69,30 @@ export type ThemeSurface = 'default' | 'paper';
 export type SurfaceGradients = Partial<Record<ThemeSurface, string>>;
 
 /**
+ * The Flächenmaterial of both theme surfaces (ADR-0126 no. 4): Glas with its opacity and blur.
+ *
+ * @remarks
+ * Custom non-MUI extension. A theme without it paints opaque (Deckend); so does one whose `kind`
+ * is missing. An unset opacity reads as the contrast-safe lower bound of the theme's colours, an
+ * unset blur as 20 px (lib/theme/surfaceMaterial).
+ */
+export interface SurfaceMaterial {
+    /** The material: Glas — the only one besides the standard Deckend, which the key's absence means. */
+    kind?: 'glass';
+    /** Glass opacity 0.3..1 (the tint over what lies behind). */
+    opacity?: number;
+    /** Blur of what lies behind, 0..40 px. */
+    blur?: number;
+}
+
+/**
  * A user-supplied partial MUI theme, edited via the structured form.
  *
  * @remarks
  * Mirrors MUI's `ThemeOptions` but every field is optional — the form only
  * ever produces a subset, and cleared fields are pruned before serialization.
  * `googleFonts` is a non-MUI extension holding Google Fonts loaded by name; `corners`,
- * `widgetFrame` and `surfaceGradient` are non-MUI extensions as well.
+ * `widgetFrame`, `surfaceGradient` and `surfaceMaterial` are non-MUI extensions as well.
  */
 export type UserTheme = Partial<ThemeOptions> & {
     /** Google Fonts loaded by name, stored as inlined woff2 data URIs. */
@@ -89,6 +106,8 @@ export type UserTheme = Partial<ThemeOptions> & {
     widgetFrame?: WidgetFramePresets;
     /** The Theme-Verlauf of the Grundfläche and the Widget-Fläche (custom extension, ADR-0126 no. 5). */
     surfaceGradient?: SurfaceGradients;
+    /** The Flächenmaterial of both surfaces (custom extension, ADR-0126 no. 4). */
+    surfaceMaterial?: SurfaceMaterial;
 };
 
 /**

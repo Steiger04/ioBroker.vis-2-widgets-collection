@@ -330,3 +330,33 @@ describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {
         ]);
     });
 });
+
+describe('validateThemeOptions: the Flächenmaterial (ADR-0126 no. 4)', () => {
+    it.each([
+        ['glass with opacity and blur', { kind: 'glass', opacity: 0.66, blur: 20 }],
+        ['glass alone (opacity and blur at their standard)', { kind: 'glass' }],
+        ['the lower bounds of both sliders', { kind: 'glass', opacity: 0.3, blur: 0 }],
+        ['the upper bounds', { kind: 'glass', opacity: 1, blur: 40 }],
+    ])('accepts %s', (_label, surfaceMaterial) => {
+        const result = validateThemeOptions({ surfaceMaterial });
+        expect(result.issues).toEqual([]);
+        expect(result.isValid).toBe(true);
+    });
+
+    it.each([
+        ['a material that does not exist', { kind: 'frosted' }, 'kind'],
+        ['an opacity below the slider', { kind: 'glass', opacity: 0.1 }, 'opacity'],
+        ['an opacity above 100 %', { kind: 'glass', opacity: 1.5 }, 'opacity'],
+        ['an opacity as text', { kind: 'glass', opacity: '0.7' }, 'opacity'],
+        ['a negative blur', { kind: 'glass', blur: -1 }, 'blur'],
+        ['a blur beyond the slider', { kind: 'glass', blur: 41 }, 'blur'],
+    ])('reports %s as an error at its value', (_label, surfaceMaterial, key) => {
+        expect(validateThemeOptions({ surfaceMaterial }).issues).toEqual([
+            expect.objectContaining({
+                path: `surfaceMaterial.${key}`,
+                keys: ['surfaceMaterial', key],
+                severity: 'error',
+            }),
+        ]);
+    });
+});

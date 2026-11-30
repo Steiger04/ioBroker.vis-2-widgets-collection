@@ -1,0 +1,204 @@
+/**
+ * The Flächenmaterial of the theme surfaces (ADR-0126 no. 4).
+ *
+ * @module lib/theme/surfaceMaterial
+ * @remarks
+ * Deckend (the standard: the key is absent) or Glas — one setting for both surfaces, stored in its
+ * own non-MUI theme key `surfaceMaterial` beside `corners`, `widgetFrame` and `surfaceGradient`.
+ * The resolution keeps only its usable values ({@link withSurfaceMaterial}) and the surfaces read it
+ * from the resolved collection theme ({@link surfaceMaterialOf}).
+ *
+ * Under Glas a surface paints a translucent tint of the Widget-Fläche that blurs and saturates (180 %)
+ * what lies behind, with a designed light rim and shadow ({@link glassSurfaceStyle}). Without
+ * `backdrop-filter` support or with `prefers-reduced-transparency` the tint paints opaque. Glass
+ * shows on the Rahmenfläche of an inheriting widget card (CollectionBase — the Dialog widget's hull
+ * is one) and on the widgets' menus and popovers (the Popover paper of the resolved collection
+ * theme, {@link withGlassPopovers}). The Theme Studio and the configurators render under other
+ * themes, so glass never reaches them, and host elements stay untouched (ADR-0078).
+ */
+
+import type { Theme, ThemeOptions } from '@mui/material/styles';
+import { deepmerge } from '@mui/utils';
+
+import { alphaOf } from '../helper/colorDerivation';
+import { minGlassOpacity } from './contrast';
+import type { SurfaceMaterial, UserTheme } from './themeTypes';
+import { THEME_CONTROL_RANGES, getNestedValue, isPlainObject } from './themeUtils';
+
+/** The blur of a glass whose own is unset (px). */
+export const GLASS_BLUR_STANDARD = 20;
+
+/** The saturation glass gives what it blurs — designed, not configurable. */
+const GLASS_SATURATION = '180%';
+
+/** The at-rule under which a browser without backdrop blur paints the tint opaque. */
+export const GLASS_UNSUPPORTED = '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))';
+
+/** The at-rule under which a device that asks for less transparency gets the tint opaque. */
+export const REDUCED_TRANSPARENCY = '@media (prefers-reduced-transparency: reduce)';
+
+/** The glass a surface paints: opacity 0.3..1 and blur in px. */
+export interface Glass {
+    opacity: number;
+    blur: number;
+}
+
+/** The light rim and shadow of glass per mode, as designed on the approved board. */
+const RIM = {
+    light: {
+        ring: 'rgba(255, 255, 255, 0.55)',
+        top: 'rgba(255, 255, 255, 0.85)',
+        bottom: 'rgba(0, 0, 0, 0.05)',
+        drop: '0 10px 30px rgba(0, 0, 0, 0.16)',
+    },
+    dark: {
+        ring: 'rgba(255, 255, 255, 0.14)',
+        top: 'rgba(255, 255, 255, 0.2)',
+        bottom: 'rgba(0, 0, 0, 0.25)',
+        drop: '0 12px 34px rgba(0, 0, 0, 0.45)',
+    },
+} as const;
+
+/** Whether a value is a number within a slider range. */
+const inRange = (value: unknown, { min, max }: { min: number; max: number }): value is number =>
+    typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+/** The usable values of a stored Flächenmaterial; `undefined` when it is not Glas. */
+function usableMaterial(stored: unknown): SurfaceMaterial | undefined {
+    if (!isPlainObject(stored) || stored.kind !== 'glass') {
+        return undefined;
+    }
+    return {
+        kind: 'glass',
+        ...(inRange(stored.opacity, THEME_CONTROL_RANGES.glassOpacity) && { opacity: stored.opacity }),
+        ...(inRange(stored.blur, THEME_CONTROL_RANGES.glassBlur) && { blur: stored.blur }),
+    };
+}
+
+/**
+ * The user theme as the resolution takes it: the Flächenmaterial with its usable values only — the
+ * studio draft reaches the resolution unchecked; each unusable value falls away alone, a material
+ * that is not Glas as a whole. Returns the input itself for a theme without the key.
+ *
+ * @param theme - The user theme (stored or the studio draft).
+ * @returns The theme with a usable Flächenmaterial, or without one.
+ */
+export function withSurfaceMaterial(theme: UserTheme): UserTheme {
+    if (theme.surfaceMaterial === undefined) {
+        return theme;
+    }
+    const { surfaceMaterial: stored, ...rest } = theme;
+    const usable = usableMaterial(stored);
+    return usable ? { ...rest, surfaceMaterial: usable } : rest;
+}
+
+/**
+ * The contrast-safe lower bound of the glass opacity on a resolved theme: the lowest opacity at
+ * which text primary and secondary hold 4.5:1 on the tint (the Widget-Fläche) over pure black and
+ * pure white — measured by the Kontrastprüfung alone ({@link minGlassOpacity}).
+ *
+ * @param theme - The resolved collection theme.
+ * @returns The opacity 0..1, or `undefined` when no opacity reaches it or a colour is unreadable.
+ */
+export function glassLowerBound(theme: Theme): number | undefined {
+    const { background, text } = theme.palette;
+    const bound = minGlassOpacity(background.paper, [text.primary, text.secondary]);
+    return bound.kind === 'opacity' ? bound.opacity : undefined;
+}
+
+/** The glass per resolved theme (themes are shared and immutable). */
+const glassCache = new WeakMap<object, Glass | null>();
+
+/**
+ * The glass the surfaces of a resolved collection theme paint, if they paint glass.
+ *
+ * @param theme - The resolved collection theme ({@link module:lib/theme/resolveCollectionTheme}).
+ * @returns Opacity and blur — an unset opacity reads as the contrast-safe lower bound (within the
+ *   slider, opaque where none is reached), an unset blur as {@link GLASS_BLUR_STANDARD}; `undefined`
+ *   for opaque surfaces.
+ */
+export function surfaceMaterialOf(theme: Theme | undefined): Glass | undefined {
+    if (!theme) {
+        return undefined;
+    }
+    const cached = glassCache.get(theme);
+    if (cached !== undefined) {
+        return cached ?? undefined;
+    }
+    const material = usableMaterial((theme as unknown as Record<string, unknown>).surfaceMaterial);
+    const { min, max } = THEME_CONTROL_RANGES.glassOpacity;
+    const glass: Glass | undefined = material && {
+        opacity: material.opacity ?? Math.min(max, Math.max(min, glassLowerBound(theme) ?? max)),
+        blur: material.blur ?? GLASS_BLUR_STANDARD,
+    };
+    glassCache.set(theme, glass ?? null);
+    return glass;
+}
+
+/** How the edge of a glass surface draws: its outline (the Umrandung) and its shadow. */
+export interface GlassEdge {
+    /** The surface keeps its own outline (MUI's outlined variant): no light ring of its own. */
+    outlined: boolean;
+    /** The surface casts a shadow (its shadow level is above 0). */
+    shadow: boolean;
+}
+
+/**
+ * The style of a glass surface: the tint of the Widget-Fläche at the glass opacity, blurring and
+ * saturating what lies behind, the light rim (a ring unless the surface keeps its own outline, a
+ * highlight above and a shade below — inset, so the box keeps its size) and the designed shadow
+ * where the surface casts one; opaque without backdrop blur or with reduced transparency. The
+ * radius stays the surface's own (Theme-Ecken, ADR-0125).
+ *
+ * @param theme - The resolved collection theme: its Widget-Fläche tints, its mode picks the rim.
+ * @param glass - The glass ({@link surfaceMaterialOf}).
+ * @param edge - Outline and shadow of the surface.
+ * @returns The style, or `undefined` when the Widget-Fläche is no colour a calculation reads.
+ */
+export function glassSurfaceStyle(theme: Theme, glass: Glass, edge: GlassEdge): Record<string, unknown> | undefined {
+    const solid = theme.palette.background.paper;
+    const tint = alphaOf(solid, glass.opacity);
+    if (tint === undefined) {
+        return undefined;
+    }
+    const rim = RIM[theme.palette.mode === 'dark' ? 'dark' : 'light'];
+    const filter = `blur(${glass.blur}px) saturate(${GLASS_SATURATION})`;
+    const shadows = [
+        ...(edge.outlined ? [] : [`inset 0 0 0 1px ${rim.ring}`]),
+        `inset 0 1px 0 ${rim.top}`,
+        `inset 0 -1px 0 ${rim.bottom}`,
+        ...(edge.shadow ? [rim.drop] : []),
+    ];
+    return {
+        background: tint,
+        backdropFilter: filter,
+        WebkitBackdropFilter: filter,
+        boxShadow: shadows.join(', '),
+        [GLASS_UNSUPPORTED]: { background: solid },
+        [REDUCED_TRANSPARENCY]: { background: solid, backdropFilter: 'none', WebkitBackdropFilter: 'none' },
+    };
+}
+
+/**
+ * Gives the Popover paper of the merged theme options glass while they carry a usable Glas — every
+ * Menu and the Select list render one, so the widgets' menus and popovers become glass. The style
+ * reads the created theme (its Widget-Fläche and mode); a paper style already there (the
+ * Eckeneinzug, ADR-0125) is kept. A widget's own popup colour still wins (its `sx`). Options
+ * without Glas come back as they are.
+ *
+ * @param options - The merged theme options.
+ * @returns The options, with glass on the Popover paper under Glas.
+ */
+export function withGlassPopovers(options: ThemeOptions): ThemeOptions {
+    if (!usableMaterial((options as Record<string, unknown>).surfaceMaterial)) {
+        return options;
+    }
+    const own = getNestedValue<unknown>(options, 'components.MuiPopover.styleOverrides.paper');
+    const kept = isPlainObject(own) ? own : {};
+    const paper = ({ theme }: { theme: Theme }): Record<string, unknown> => {
+        const glass = surfaceMaterialOf(theme);
+        const style = glass && glassSurfaceStyle(theme, glass, { outlined: false, shadow: true });
+        return { ...style, ...kept };
+    };
+    return deepmerge(options, { components: { MuiPopover: { styleOverrides: { paper } } } });
+}

@@ -345,3 +345,31 @@ describe('parseStoredTheme: the Theme-Verlauf (ADR-0126 no. 5)', () => {
         expect(read({ ...REST, surfaceGradient: { paper: 'linear-gradient(90deg, red, blue)' } })).toEqual(REST);
     });
 });
+
+describe('parseStoredTheme: the Flächenmaterial (ADR-0126 no. 4)', () => {
+    const REST: UserTheme = { palette: { mode: 'light', background: { paper: '#ffffff' } }, spacing: 6 };
+    const GLASS = { kind: 'glass', opacity: 0.66, blur: 20 } as const;
+
+    it('keeps a usable glass', () => {
+        const stored = { ...REST, surfaceMaterial: GLASS };
+        expect(read(stored)).toEqual(stored);
+    });
+
+    it('drops an unusable opacity alone: the glass, its blur and the rest of the theme hold', () => {
+        expect(read({ ...REST, surfaceMaterial: { ...GLASS, opacity: 7 } })).toEqual({
+            ...REST,
+            surfaceMaterial: { kind: 'glass', blur: 20 },
+        });
+    });
+
+    it('drops an unusable blur alone', () => {
+        expect(read({ ...REST, surfaceMaterial: { ...GLASS, blur: 'soft' } })).toEqual({
+            ...REST,
+            surfaceMaterial: { kind: 'glass', opacity: 0.66 },
+        });
+    });
+
+    it('drops a material that is no object, and the rest holds', () => {
+        expect(read({ ...REST, surfaceMaterial: 'glass' })).toEqual(REST);
+    });
+});

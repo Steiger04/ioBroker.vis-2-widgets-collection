@@ -22,6 +22,7 @@ import { createTheme } from '@mui/material';
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
 import { cornerGeometryOf } from './cornerInset';
 import { surfaceGradientOf } from './surfaceGradient';
+import { surfaceMaterialOf } from './surfaceMaterial';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
 import { getNestedValue } from './themeUtils';
@@ -567,5 +568,57 @@ describe('resolveCollectionTheme — the Theme-Verlauf (ADR-0126 no. 5)', () => 
         expect(theme.palette.background.paper).toBe('#eeeeee');
         expect(surfaceGradientOf(theme, 'paper')).toBeUndefined();
         expect(surfaceGradientOf(theme, 'default')).toBeUndefined();
+    });
+});
+
+describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () => {
+    const host = (): Theme => createTheme({ palette: { mode: 'light' } });
+    /** Klarglas as approved on the board: white Widget-Fläche, its two text colours. */
+    const KLARGLAS_COLOURS: UserTheme = {
+        palette: {
+            mode: 'light',
+            background: { paper: '#ffffff' },
+            text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+        },
+    };
+
+    it('carries the glass to the resolved theme', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { surfaceMaterial: { kind: 'glass', opacity: 0.7, blur: 12 } },
+        );
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.7, blur: 12 });
+    });
+
+    it('reads an unset blur as 20 px and an unset opacity as the contrast-safe lower bound', () => {
+        // Klarglas' lower bound on the board: 66 %.
+        const theme = resolveCollectionTheme(host(), {}, { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+    });
+
+    it('lets each unusable value of the unchecked studio draft fall away alone', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass', opacity: 5, blur: 'soft' } as never },
+        );
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+    });
+
+    it('paints opaque for a material that is not glass', () => {
+        const theme = resolveCollectionTheme(host(), {}, { surfaceMaterial: { kind: 'frosted' } as never });
+
+        expect(surfaceMaterialOf(theme)).toBeUndefined();
+    });
+
+    it('resolves a theme without the key as before: opaque, no popover style of its own', () => {
+        const theme = resolveCollectionTheme(host(), {}, KLARGLAS_COLOURS);
+
+        expect(surfaceMaterialOf(theme)).toBeUndefined();
+        expect(theme.components?.MuiPopover).toBeUndefined();
     });
 });
