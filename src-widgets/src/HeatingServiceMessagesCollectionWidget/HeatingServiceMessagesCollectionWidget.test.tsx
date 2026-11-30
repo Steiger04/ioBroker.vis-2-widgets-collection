@@ -33,6 +33,7 @@ import {
     valuesOf,
 } from '../lib/testing/heatingTestDevices';
 import { serviceMessageSocket, type ServiceMessageSocket } from '../lib/testing/serviceMessageSocket';
+import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingServiceMessagesCollectionWidget from './HeatingServiceMessagesCollectionWidget';
 
@@ -571,6 +572,64 @@ describe('HeatingServiceMessagesCollectionWidget: Servicemeldungen der Zentrale 
             'heating_zentrale_nicht_erreichbar',
         );
         expect(container.querySelector('[data-heating-messages-empty]')).toBeNull();
+    });
+});
+
+describe('HeatingServiceMessagesCollectionWidget: the example of its KI-Leitfaden, as the assistant writes it', () => {
+    const WTH2 = at(ANLAGE_WTH2.id);
+    const FALMOT = at(ANLAGE_FALMOT.id);
+    /** The guide's example: the installation's WTH-2 as device 1, its FALMOT-C12 as device 2 with circuit 1. */
+    const example = (): Record<string, unknown> =>
+        aiGuideExampleOf(
+            'heating_service_messages_collection_widget_ai_guide',
+            key =>
+                ({
+                    erreichbarkeit1: `${WTH2}.0.UNREACH`,
+                    batterieSchwach1: `${WTH2}.0.LOW_BAT`,
+                    erreichbarkeit2: `${FALMOT}.0.UNREACH`,
+                    konfigurationAusstehend2: `${FALMOT}.0.CONFIG_PENDING`,
+                    ventil1: `${FALMOT}.1.LEVEL`,
+                    ventilZustand1: `${FALMOT}.1.VALVE_STATE`,
+                })[key],
+        );
+    /** The thermostat's battery low since T1, the distributor's configuration pending since T2, circuit 1 too tight since T3. */
+    const reports = (): Record<string, unknown> =>
+        reporting({
+            [`${WTH2}.0.UNREACH`]: [false, T0],
+            [`${WTH2}.0.LOW_BAT`]: [true, T1],
+            [`${FALMOT}.0.UNREACH`]: [false, T0],
+            [`${FALMOT}.0.CONFIG_PENDING`]: [true, T2],
+            [`${FALMOT}.1.VALVE_STATE`]: [5, T3],
+        });
+
+    it('lists the Meldungen of both devices and the circuit’s valve state without objects and mappings', async () => {
+        const container = await mount(example(), reports());
+
+        expect(rowsOf(container)).toEqual([
+            ['heating_meldung_ventil_stoerung', detail('Floor heating distributor', T3), 'störung'],
+            ['heating_meldung_konfiguration', detail('Floor heating distributor', T2), 'hinweis'],
+            ['heating_hinweis_batterie_schwach', detail('Bath thermostat', T1), 'hinweis'],
+        ]);
+        expect(headOf(container).second).toBe('heating_meldungen_an_geraeten(3|2)');
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
+    });
+
+    it('acknowledges the Servicemeldung of a listed device with the Zusatz on and the Suchbereich named', async () => {
+        // The test devices live under the prefix, not in an hm-rpc instance: the prompt names the range.
+        const container = await mount({ ...example(), servicemeldungenZentrale: true, suchbereich: PREFIX }, reports());
+        await faked.report(`${WTH2}.0.LOW_BAT_ALARM`, 1, T0);
+
+        const row = [...container.querySelectorAll('[data-heating-message-row]')].find(
+            one => one.querySelector('[data-heating-message-text]')?.textContent === 'heating_hinweis_batterie_schwach',
+        );
+        expect(row?.getAttribute('data-entry')).toBe('1');
+        expect(row?.querySelector('[data-heating-message-detail]')?.textContent).toBe(detail('Bath thermostat', T0));
+        await act(async () => {
+            row!.querySelector<HTMLElement>('[data-heating-acknowledge]')!.click();
+            await Promise.resolve();
+        });
+        expect(socket.setState.mock.calls).toEqual([[`${WTH2}.0.LOW_BAT_ALARM`, { val: 2, ack: false }]]);
     });
 });
 

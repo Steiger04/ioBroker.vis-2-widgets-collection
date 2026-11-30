@@ -21,6 +21,7 @@ import { Theme } from '@iobroker/gui-components';
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import { heatingTestDevices, NEUTRAL_DEVICE } from '../lib/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { historyOver, type HistoryOver, type RecordedValue } from '../lib/testing/historyRecords';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingHistoryCollectionWidget from './HeatingHistoryCollectionWidget';
@@ -283,6 +284,39 @@ describe('HeatingHistoryCollectionWidget: Kartenkopf', () => {
             ['heute', 'true'],
             ['woche', 'false'],
         ]);
+    });
+});
+
+describe('HeatingHistoryCollectionWidget: the example of its KI-Leitfaden, as the assistant writes it', () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    /** The guide's example with the neutral device's ids: no objects, no mappings. */
+    const example = (): Record<string, unknown> =>
+        aiGuideExampleOf(
+            'heating_history_collection_widget_ai_guide',
+            key => ({ ist: IST, soll: SOLL, ventil1: VENTIL_1 })[key],
+        );
+
+    it('fetches Ist, Soll and the valve at the instance each object names and draws them, writing nothing', async () => {
+        env.objects = objectsWith({ [IST]: 'history.0', [SOLL]: 'history.0', [VENTIL_1]: 'history.0' });
+        env.history = historyOver({
+            [IST]: [{ ts: at(9), val: 20.5 }],
+            [SOLL]: [{ ts: at(8), val: 21 }],
+            [VENTIL_1]: [{ ts: at(9), val: 40 }],
+        });
+        const container = await mount(example(), reported(IST, 20.6, at(10)));
+
+        expect(headOf(container)).toEqual({ name: 'Bath', second: 'heating_verlauf_ist_jetzt(20.6 °C)' });
+        expect([...new Set(env.history.calls.map(({ id }) => id))].sort()).toEqual([IST, SOLL, VENTIL_1].sort());
+        expect(legendOf(container)).toHaveLength(3);
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
     });
 });
 

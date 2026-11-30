@@ -29,6 +29,7 @@ import {
 } from '../lib/testing/heatingTestDevices';
 import { DEVICE } from '../lib/heating/meaningCatalog';
 import { serviceMessageSocket, type ServiceMessageSocket } from '../lib/testing/serviceMessageSocket';
+import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingDeviceStatusCollectionWidget from './HeatingDeviceStatusCollectionWidget';
 
@@ -672,6 +673,63 @@ describe('HeatingDeviceStatusCollectionWidget: Servicemeldungen der Zentrale (Zu
             'heating_zentrale_nicht_erreichbar',
         );
         expect(container.querySelector('[data-heating-messages-quiet]')).toBeNull();
+    });
+});
+
+describe('HeatingDeviceStatusCollectionWidget: the example of its KI-Leitfaden, as the assistant writes it', () => {
+    /** The guide's example over the installation's HmIP-FALMOT-C12: no objects, no mappings. */
+    const example = (): Record<string, unknown> =>
+        aiGuideExampleOf(
+            'heating_device_status_collection_widget_ai_guide',
+            key =>
+                ({
+                    erreichbarkeit: falmot('0.UNREACH'),
+                    funkGeraet: falmot('0.RSSI_DEVICE'),
+                    konfigurationAusstehend: falmot('0.CONFIG_PENDING'),
+                    ventil1: falmot('1.LEVEL'),
+                    ventilZustand1: falmot('1.VALVE_STATE'),
+                })[key],
+        );
+    /** Circuit 1 too tight (5) since 3000, the configuration pending since 2000. */
+    const values = (): Record<string, unknown> =>
+        reports({
+            [falmot('0.UNREACH')]: false,
+            [falmot('0.CONFIG_PENDING')]: [true, 2_000],
+            [falmot('1.VALVE_STATE')]: [5, 3_000],
+        });
+
+    it('reads the device and its valve state without objects and mappings, and writes nothing', async () => {
+        const container = await mount(example(), values());
+
+        expect(headOf(container).name).toBe('Floor heating distributor');
+        expect(messagesOf(container).map(([cause, tone]) => [cause, tone])).toEqual([
+            ['ventilStoerung', 'störung'],
+            ['konfigurationAusstehend', 'hinweis'],
+        ]);
+        expect(rowsOf(container, 'ventil')[0].values[1]).toEqual(['heating_neutral_stoerung', 'störung']);
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
+    });
+
+    it('acknowledges a Servicemeldung of its device with the Zusatz switched on, as the guide says to set it', async () => {
+        const faked = serviceMessageSocket(PREFIX);
+        const zentrale = {
+            ...faked.socket,
+            getState: (): Promise<null> => Promise.resolve(null),
+            setObject: (): Promise<void> => Promise.resolve(),
+        };
+        const container = await mount({ ...example(), servicemeldungenZentrale: true }, values(), zentrale);
+        await faked.report(falmot('0.CONFIG_PENDING_ALARM'), 1, 1_000);
+
+        const acknowledge = container.querySelector<HTMLElement>(
+            '[data-heating-message="konfigurationAusstehend"] [data-heating-acknowledge]',
+        );
+        expect(acknowledge).not.toBeNull();
+        await act(async () => {
+            acknowledge!.click();
+            await Promise.resolve();
+        });
+        expect(zentrale.setState.mock.calls).toEqual([[falmot('0.CONFIG_PENDING_ALARM'), { val: 2, ack: false }]]);
     });
 });
 
