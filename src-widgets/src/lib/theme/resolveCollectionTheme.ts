@@ -287,14 +287,19 @@ function radiusWithoutCorners(options: ThemeOptions): number {
  * Leaves the surfaces of a newly created theme on it, decided once (ADR-0126 no. 4 and 5): the usable
  * Theme-Verlauf per surface, and the glass of a usable Glas — its opacity measured on the created
  * theme (text and Widget-Fläche as they resolved, the Theme-Verlauf included). A theme without either
- * stays as it is.
+ * stays as it is. The completion of {@link createThemeCached}: it reads Theme-Verlauf and Flächenmaterial
+ * from the options the theme came from — the key of the cache —, their usable values only
+ * ({@link withSurfaceGradients}, {@link withSurfaceMaterial}: the user theme's are usable already, a
+ * caller override's are not checked before).
  *
  * @param theme - The theme just created from the options, not shared yet.
- * @param gradients - The usable Theme-Verlauf per surface ({@link withSurfaceGradients}).
- * @param material - The usable Flächenmaterial ({@link withSurfaceMaterial}).
+ * @param options - The options the theme was created from.
  * @returns The theme, with its surfaces under {@link RESOLVED_SURFACES_KEY}.
  */
-function withResolvedSurfaces(theme: Theme, gradients: SurfaceGradients, material: SurfaceMaterial | undefined): Theme {
+function withResolvedSurfaces(theme: Theme, options: ThemeOptions): Theme {
+    const usable = withSurfaceMaterial(withSurfaceGradients(options));
+    const gradients: SurfaceGradients = usable.surfaceGradient ?? {};
+    const material: SurfaceMaterial | undefined = usable.surfaceMaterial;
     if (Object.keys(gradients).length === 0 && !material) {
         return theme;
     }
@@ -387,8 +392,6 @@ export function resolveCollectionTheme(
         : merged;
     // Under Glas the widgets' menus and popovers paint glass (ADR-0126 no. 4), beside their Eckeneinzug.
     // The usable gradients and material stay in the options (they key the cache, as `corners` does);
-    // the created theme gets them decided once — the readers only read that.
-    return createThemeCached(withCollectionCssVariables(withGlassPopovers(withCorners)), theme =>
-        withResolvedSurfaces(theme, user.surfaceGradient ?? {}, user.surfaceMaterial),
-    );
+    // the created theme gets them decided once, from those options alone — the readers only read that.
+    return createThemeCached(withCollectionCssVariables(withGlassPopovers(withCorners)), withResolvedSurfaces);
 }

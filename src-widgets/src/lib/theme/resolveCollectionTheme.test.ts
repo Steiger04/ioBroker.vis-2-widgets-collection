@@ -21,6 +21,7 @@ import { createTheme } from '@mui/material';
 
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
 import { cornerGeometryOf } from './cornerInset';
+import { clearThemeCache } from './createThemeCache';
 import { RESOLVED_SURFACES_KEY } from './resolvedSurfaces';
 import { surfaceGradientOf, surfacePaintOf } from './surfaceGradient';
 import { glassLowerBound, surfaceMaterialOf } from './surfaceMaterial';
@@ -659,6 +660,26 @@ describe('resolveCollectionTheme — the surfaces decided once (Theme-Verlauf an
         expect(surfaceGradientOf(unresolved, 'paper')).toBeUndefined();
         expect(surfacePaintOf(unresolved, 'paper')).toBe(unresolved.palette.background.paper);
         expect(surfaceMaterialOf(unresolved)).toBeUndefined();
+    });
+
+    it('decides them from the merged options alone: user themes that merge alike resolve alike, whichever came first', () => {
+        const host = createTheme({ palette: { mode: 'light' } });
+        // An override's blur (between host and user theme) and a user theme's own blur of the same value
+        // merge to one set of options — later wins, so the override's blur holds where the user sets none.
+        const overrides = { surfaceMaterial: { kind: 'glass', blur: 10 } } as ThemeOptions;
+        const own: UserTheme = { surfaceMaterial: { kind: 'glass', blur: 10 } };
+        const inherited: UserTheme = { surfaceMaterial: { kind: 'glass' } };
+
+        for (const users of [
+            [own, inherited],
+            [inherited, own],
+        ]) {
+            clearThemeCache();
+            const [first, second] = users.map(user => resolveCollectionTheme(host, overrides, user));
+
+            expect(second).toBe(first);
+            expect(surfaceMaterialOf(first)?.blur).toBe(10);
+        }
     });
 
     it('resolves a theme without either key as before: no resolved surfaces on it', () => {
