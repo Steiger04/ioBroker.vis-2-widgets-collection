@@ -15,8 +15,8 @@
  * inside the Inhaltsabstand and the Eckeneinzug.
  *
  * - **Voll:** the Kartenkopf (symbol, name, second line, chip), the Hinweiszeile, and the Boost and
- *   Urlaub surfaces — **nebeneinander** (Boost at its design width times the Maßstab, Urlaub taking
- *   the rest) or **gestapelt** (both across the width, Boost above). An arrangement holds while its
+ *   Urlaub surfaces — **nebeneinander** (Boost at its design width times the Maßstab, wider where its
+ *   duration pills need it, Urlaub taking the rest) or **gestapelt** (both across the width, Boost above). An arrangement holds while its
  *   content fits at the least Maßstab (± of the Urlaub's Stepper-Leiste 40 px — the design's —, its
  *   keys floored at the 44 px hit area; no text below 11 px); of those the one with the largest
  *   Maßstab draws (at most 2.0), nebeneinander on a tie (Nr. 5). Kartenkopf and Hinweiszeile follow
@@ -39,6 +39,7 @@ import {
     PILL_DESIGN,
     pillSizes,
     STEPPER_KEY_MIN,
+    textWidth,
     type KartenkopfSizes,
     type PillSizes,
 } from '../lib/heating/partSizes';
@@ -47,6 +48,7 @@ import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../l
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
 import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { BOOST_PILL_MINUTES } from './boostSurfaceModel';
 
 /**
  * The Boost surface's design measures (the design canvas, artboard Modi: Boost card 300 px wide, ring
@@ -54,7 +56,10 @@ import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRul
  * Hinweiszeile holds the 400 px of the design height.
  */
 const BOOST_DESIGN = {
-    /** The surface: its width beside the Urlaub surface, its padding, its corner radius. */
+    /**
+     * The surface: its width beside the Urlaub surface (the plan widens it where its duration pills
+     * need more), its padding, its corner radius.
+     */
     width: 300,
     padUnits: 2,
     radius: 16,
@@ -138,6 +143,12 @@ const TEXT_EM = {
     rowText: 14,
     rowButton: 8.4,
 } as const;
+
+/**
+ * The longest duration pill of all interface languages („30 Min.“), in characters: the pills stand
+ * unshortened in every language, counted by the family's estimate per character (`textWidth`).
+ */
+const BOOST_PILL_CHARS = 7;
 
 /**
  * The MUI parts that keep the theme's size whatever the Maßstab: the switch (58 × 38 px) and a small
@@ -282,8 +293,9 @@ const stacked = (heights: readonly (number | undefined)[], gap: number): number 
 };
 
 /**
- * The Boost surface at a Maßstab: its design width (its content holds it by design) and its rows —
- * title, ring, pills or note, button —, the padding around.
+ * The Boost surface at a Maßstab: its design width, wider where its duration pills need more — each
+ * the longest label of all languages ({@link BOOST_PILL_CHARS}) with its padding, the gaps between
+ * them —, and its rows — title, ring, pills or note, button —, the padding around.
  *
  * @param sizes - The sizes at the Maßstab.
  * @param shape - What the plan reads beyond the box.
@@ -292,10 +304,16 @@ const stacked = (heights: readonly (number | undefined)[], gap: number): number 
 function boostNeed(sizes: BoostHolidaySizes, shape: BoostHolidayShape): MeasuredBox {
     const { spacing, textLine } = shape.measures;
     const { boost } = sizes;
+    const { pills } = sizes;
     const shown = shape.shown.boost;
     const pad = 2 * boost.padUnits * spacing;
+    const count = BOOST_PILL_MINUTES.length;
+    const pillRow = shown.pills
+        ? count * (textWidth(BOOST_PILL_CHARS, pills.font) + 2 * pills.padUnits * spacing) +
+          (count - 1) * pills.rowGapUnits * spacing
+        : 0;
     return {
-        width: boost.width,
+        width: Math.max(boost.width, pad + pillRow),
         height:
             pad +
             stacked(
@@ -581,7 +599,12 @@ export function boostHolidayPlan(
     // A box too small for its stage — floored in the dialog — draws at the least Maßstab, side by side in Voll.
     const [first, ...others] = stage === 'voll' ? vollArrangements(shape) : [arrangementOf('einfach', shape)];
     const choice = chooseArrangement([[first, ...others]], box, first);
-    return { arrangement: choice.arrangement.name, sizes: boostHolidaySizes(choice.scale) };
+    const sizes = boostHolidaySizes(choice.scale);
+    // The Boost surface beside the Urlaub surface takes the width its need counts (its pills unshortened).
+    return {
+        arrangement: choice.arrangement.name,
+        sizes: { ...sizes, boost: { ...sizes.boost, width: boostNeed(sizes, shape).width } },
+    };
 }
 
 /**

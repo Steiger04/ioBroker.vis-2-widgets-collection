@@ -8,12 +8,18 @@
  * The least boxes are pinned as literals: the content's need at the least Maßstab in the standard
  * theme (spacing 8 px, text 16 px, line 1.5). The thresholds are checked a pixel before and behind.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { textWidth } from '../lib/heating/partSizes';
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
-import { ruleBoxOf } from '../lib/heating/standardFrame';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
+import { miniDialogAreaOf } from '../lib/heating/startArrangement';
+import { BOOST_PILL_MINUTES } from './boostSurfaceModel';
 import {
+    BOOST_HOLIDAY_START,
     boostHolidayLeastBox,
     boostHolidayPlan,
     boostHolidaySizes,
@@ -47,6 +53,52 @@ const fullTexts = (sizes: BoostHolidaySizes): number[] => [
     sizes.holiday.value,
 ];
 
+/** The standard theme's spacing unit in px. */
+const SPACING = 8;
+
+/** The longest duration pill of all interface languages („30 Min.“), in characters. */
+const LONGEST_PILL_CHARS = Math.max(
+    ...readdirSync(resolve(__dirname, '../i18n'))
+        .filter(file => file.endsWith('.json'))
+        .map(file => JSON.parse(readFileSync(resolve(__dirname, '../i18n', file), 'utf8')) as Record<string, string>)
+        .flatMap(words =>
+            BOOST_PILL_MINUTES.map(minutes => words.heating_boost_minuten.replace('%s', String(minutes))).map(
+                text => text.length,
+            ),
+        ),
+);
+
+/**
+ * The width the Boost surface needs for its four duration pills unshortened: each the longest label by
+ * the family's estimate (`textWidth`) and its padding, the gaps between them, the surface's padding.
+ */
+const pillSurfaceWidth = ({ pills, boost }: BoostHolidaySizes): number =>
+    BOOST_PILL_MINUTES.length * (textWidth(LONGEST_PILL_CHARS, pills.font) + 2 * pills.padUnits * SPACING) +
+    (BOOST_PILL_MINUTES.length - 1) * pills.rowGapUnits * SPACING +
+    2 * boost.padUnits * SPACING;
+
+describe('boostHolidayPlan: the duration pills unshortened in the longest language', () => {
+    it.each([
+        ['the start size in the standard frame', ruleBoxOf(BOOST_HOLIDAY_START.size)],
+        ['the start size under the largest Eckeneinzug', ruleBoxOf(BOOST_HOLIDAY_START.size, LARGEST_CORNER_INSET)],
+        ['the Mini-Dialog', miniDialogAreaOf(BOOST_HOLIDAY_START.dialogSize)],
+        ['the least box nebeneinander', boostHolidayLeastBox('nebeneinander')],
+    ])('gives the Boost surface room for its four pills at %s', (_case, box) => {
+        const plan = voll(box.width, box.height);
+
+        expect(plan.arrangement).toBe('nebeneinander');
+        expect(plan.sizes.boost.width).toBeGreaterThanOrEqual(pillSurfaceWidth(plan.sizes));
+    });
+
+    it('holds them gestapelt at its least box, the surface across the width', () => {
+        const least = boostHolidayLeastBox('gestapelt');
+        const plan = voll(least.width, least.height);
+
+        expect(plan.arrangement).toBe('gestapelt');
+        expect(least.width).toBeGreaterThanOrEqual(pillSurfaceWidth(plan.sizes));
+    });
+});
+
 describe('boostHolidayPlan: gestapelt in the standard frame', () => {
     // The Start-Anordnung (nebeneinander with the standard content and with a geplant Urlaub, under the
     // largest Eckeneinzug too) and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
@@ -57,8 +109,12 @@ describe('boostHolidayPlan: gestapelt in the standard frame', () => {
 });
 
 describe('boostHolidayPlan: Voll nebeneinander or gestapelt', () => {
-    it('needs 738 × 396 nebeneinander and 426 × 664 gestapelt with the standard content', () => {
-        expect(boostHolidayLeastBox('nebeneinander')).toEqual({ width: 738, height: expect.closeTo(395.2, 1) });
+    it('needs 785 × 396 nebeneinander and 426 × 664 gestapelt with the standard content', () => {
+        // Nebeneinander: the Boost surface 346.8 px wide for its pills (the design's 300 px shortened them).
+        expect(boostHolidayLeastBox('nebeneinander')).toEqual({
+            width: expect.closeTo(784.8, 1),
+            height: expect.closeTo(395.2, 1),
+        });
         expect(boostHolidayLeastBox('gestapelt')).toEqual({ width: 426, height: expect.closeTo(663.95, 2) });
     });
 
@@ -96,7 +152,7 @@ describe('boostHolidayPlan: Voll nebeneinander or gestapelt', () => {
         const readOnly = { shown: { holiday: { draft: false, problem: false } } } as const;
         const least = boostHolidayLeastBox('nebeneinander', readOnly);
 
-        expect(least).toEqual({ width: expect.closeTo(412.3, 1), height: expect.closeTo(329.2, 1) });
+        expect(least).toEqual({ width: expect.closeTo(450.43, 1), height: expect.closeTo(329.2, 1) });
         expect(boostHolidayStage(least, readOnly)).toBe('voll');
         expect(boostHolidayStage(least)).not.toBe('voll');
     });
