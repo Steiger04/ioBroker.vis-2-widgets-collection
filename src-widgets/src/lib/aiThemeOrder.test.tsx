@@ -1122,6 +1122,11 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Theme-Verlauf', () => {
         });
     });
 
+    it('a gradient of hsl() stops, as the guide allows, is stored as its Theme-Verlauf', async () => {
+        const hsl = 'linear-gradient(90deg, hsl(210, 50%, 13%) 0%, hsl(210, 25%, 25%) 100%)';
+        expect(await themeAfter({ [paperField()]: hsl })).toEqual({ ...STORED, surfaceGradient: { paper: hsl } });
+    });
+
     it('the surface paints the gradient and carries its Repräsentative Vollfarbe for everything that needs a solid', async () => {
         const theme = (await themeAfter({ [paperField()]: GRADIENT })) as UserTheme;
         const resolved = resolveCollectionTheme(createChromeTheme('light'), {}, theme);
@@ -1134,6 +1139,7 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Theme-Verlauf', () => {
         // Stops the widgets cannot compute with leave the gradient without a Repräsentative Vollfarbe.
         ['a gradient with colour names', 'linear-gradient(90deg, red 0%, blue 100%)'],
         ['a gradient with a stop the widgets cannot compute with', 'linear-gradient(90deg, #102030 0%, var(--x) 100%)'],
+        ['a gradient fading to transparent', 'linear-gradient(90deg, #102030 0%, transparent 100%)'],
         ['a conic gradient', 'conic-gradient(#102030, #304050)'],
         ['a gradient that is not closed', 'linear-gradient(90deg, #102030 0%, #304050 100%'],
     ])('skips %s and leaves the surface as it was', async (_label, gradient) => {

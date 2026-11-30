@@ -297,6 +297,7 @@ describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {
         ['a linear one on the Widget-Fläche', { paper: PEARL }],
         ['a radial one on the Grundfläche', { default: 'radial-gradient(circle, #ffffff 0%, rgb(0, 0, 0) 100%)' }],
         ['both surfaces at once', { default: PEARL, paper: PEARL }],
+        ['one of hsl() stops', { paper: 'linear-gradient(135deg, hsl(330, 70%, 97%) 0%, hsl(214, 85%, 96%) 100%)' }],
     ])('accepts %s', (_label, surfaceGradient) => {
         const result = validateThemeOptions({ surfaceGradient });
         expect(result.issues).toEqual([]);
