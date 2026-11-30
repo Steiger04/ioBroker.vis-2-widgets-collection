@@ -30,6 +30,9 @@
  *   colour settings.
  * - **Repeatable.** The same order on the same theme yields the same theme, and on its own
  *   result changes nothing.
+ * - **Flächenmaterial** (ADR-0126 no. 4). Glas or Deckend as the studio's switch writes it, then
+ *   opacity and blur as its sliders do — which the studio shows only under Glas, so on a theme that
+ *   stays opaque they are skipped instead of switching the material on their own.
  * - Not in the list, and so never touched without a reset: Google fonts, component overrides,
  *   CSS variables.
  */
@@ -39,7 +42,7 @@ import { applyPreset, THEME_PRESETS } from '../lib/theme/presets';
 import { setThemeValue } from '../lib/theme/surfaceGradient';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import type { ThemeOrderFieldsRxData } from '../types';
-import { setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '../lib/theme/themeUtils';
+import { getNestedValue, setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '../lib/theme/themeUtils';
 import { validateThemeOptions } from '../lib/theme/validateTheme';
 import {
     isUsableFramePreset,
@@ -94,15 +97,19 @@ const numberOf = (value: unknown): number | undefined => {
 const numberSetting = (
     name: keyof typeof THEME_CONTROL_RANGES,
     labelKey: string,
-    store: (theme: UserTheme, value: number) => UserTheme,
+    store: (theme: UserTheme, value: number) => UserTheme | undefined,
+    shown: 'as stored' | 'in percent' = 'as stored',
 ): ThemeOrderSetting => ({
     name,
     labelKey,
     input: { type: 'number' },
     apply: (theme, value) => {
         const number = numberOf(value);
+        const scale = shown === 'in percent' ? 100 : 1;
         const { min, max } = THEME_CONTROL_RANGES[name];
-        return number === undefined || number < min || number > max ? undefined : store(theme, number);
+        return number === undefined || number < Math.round(min * scale) || number > Math.round(max * scale)
+            ? undefined
+            : store(theme, number / scale);
     },
 });
 
@@ -138,6 +145,29 @@ const frameSetting = (key: WidgetFrameKey): ThemeOrderSetting => {
         },
     };
 };
+
+/** The values of the Flächenmaterial setting: the studio's switch Deckend / Glas. */
+const SURFACE_MATERIALS = ['opaque', 'glass'] as const;
+
+/** Whether a theme's Flächenmaterial is Glas. */
+const isGlass = (theme: UserTheme): boolean => getNestedValue<unknown>(theme, 'surfaceMaterial.kind') === 'glass';
+
+/**
+ * A setting that stores a value of the glass (opacity, blur) — only on a theme that is glass, where
+ * the studio shows its slider, and in the unit that slider shows.
+ */
+const glassSetting = (
+    name: 'glassOpacity' | 'glassBlur',
+    labelKey: string,
+    key: 'opacity' | 'blur',
+    shown?: 'in percent',
+): ThemeOrderSetting =>
+    numberSetting(
+        name,
+        labelKey,
+        (theme, value) => (isGlass(theme) ? setNestedValue(theme, `surfaceMaterial.${key}`, value) : undefined),
+        shown,
+    );
 
 /** What a Theme-Auftrag can set, in the order the settings are worked in. */
 export const THEME_ORDER_SETTINGS: readonly ThemeOrderSetting[] = [
@@ -196,6 +226,26 @@ export const THEME_ORDER_SETTINGS: readonly ThemeOrderSetting[] = [
     numberSetting('spacing', 'theme_wizard_layout_spacing', (theme, spacing) =>
         setNestedValue(theme, 'spacing', spacing),
     ),
+    // The Flächenmaterial (ADR-0126 no. 4), as the studio's switch writes it: Glas keeps a glass
+    // that is set already (the studio's switch does nothing on the active value), else starts a bare
+    // one; Deckend removes the key with opacity and blur.
+    {
+        name: 'surfaceMaterial',
+        labelKey: 'theme_studio_surface_material',
+        input: { type: 'select', options: SURFACE_MATERIALS },
+        apply: (theme: UserTheme, value: unknown): UserTheme | undefined => {
+            if (value === 'opaque') {
+                return setNestedValue(theme, 'surfaceMaterial', undefined);
+            }
+            if (value !== 'glass') {
+                return undefined;
+            }
+            return isGlass(theme) ? theme : setNestedValue(theme, 'surfaceMaterial', { kind: 'glass' });
+        },
+    },
+    // In %, as the studio's slider and its label show it; the theme stores the share 0.3..1.
+    glassSetting('glassOpacity', 'theme_studio_glass_opacity', 'opacity', 'in percent'),
+    glassSetting('glassBlur', 'theme_studio_glass_blur', 'blur'),
     // The Rahmenvorgaben, in the order of the table (ADR-0117, addendum ADR-0115).
     ...WIDGET_FRAME_KEYS.map(frameSetting),
 ];
