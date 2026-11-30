@@ -21,6 +21,7 @@ import { createTheme } from '@mui/material';
 
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
 import { cornerGeometryOf } from './cornerInset';
+import { surfaceGradientOf } from './surfaceGradient';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
 import { getNestedValue } from './themeUtils';
@@ -505,5 +506,66 @@ describe('resolveCollectionTheme — menus, popovers and option lists keep the E
         const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { corners: CORNERS_96_0 });
 
         expect(theme.components?.MuiDialog).toBeUndefined();
+    });
+});
+
+describe('resolveCollectionTheme — the Theme-Verlauf (ADR-0126 no. 5)', () => {
+    /** Red to blue: its Repräsentative Vollfarbe, the colour at 50 %, is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+    const host = (): Theme => createTheme({ palette: { mode: 'light' } });
+
+    it.each(['default', 'paper'] as const)(
+        'gives the palette slot of the %s surface the gradient’s Repräsentative Vollfarbe and the surfaces the gradient',
+        surface => {
+            const theme = resolveCollectionTheme(host(), {}, { surfaceGradient: { [surface]: RED_BLUE } });
+
+            expect(theme.palette.background[surface]).toBe('rgb(128, 0, 128)');
+            expect(surfaceGradientOf(theme, surface)).toBe(RED_BLUE);
+        },
+    );
+
+    it('takes the gradient as the one source: a solid stored for the same surface does not count', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { palette: { background: { paper: '#ffffff' } }, surfaceGradient: { paper: RED_BLUE } },
+        );
+
+        expect(theme.palette.background.paper).toBe('rgb(128, 0, 128)');
+    });
+
+    it('lets the other surface inherit as without a gradient', () => {
+        const theme = resolveCollectionTheme(host(), {}, { surfaceGradient: { paper: RED_BLUE } });
+
+        expect(theme.palette.background.default).toBe(
+            createTheme({ palette: { mode: 'light' } }).palette.background.default,
+        );
+        expect(surfaceGradientOf(theme, 'default')).toBeUndefined();
+    });
+
+    it("counts a gradient as an own surface: the host's neutrals fall as for a solid one", () => {
+        const darkHost = createTheme({ palette: { mode: 'dark', divider: '#1E2837' } });
+        const theme = resolveCollectionTheme(darkHost, {}, { surfaceGradient: { paper: RED_BLUE } });
+
+        expect(theme.palette.divider).toBe(createTheme({ palette: { mode: 'dark' } }).palette.divider);
+    });
+
+    it('lets an unusable gradient of the unchecked studio draft inherit like an unset one', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { palette: { background: { paper: '#eeeeee' } }, surfaceGradient: { paper: 'conic-gradient(#fff, #000)' } },
+        );
+
+        expect(theme.palette.background.paper).toBe('#eeeeee');
+        expect(surfaceGradientOf(theme, 'paper')).toBeUndefined();
+    });
+
+    it('resolves a theme without a gradient as before: no gradient on any surface', () => {
+        const theme = resolveCollectionTheme(host(), {}, { palette: { background: { paper: '#eeeeee' } } });
+
+        expect(theme.palette.background.paper).toBe('#eeeeee');
+        expect(surfaceGradientOf(theme, 'paper')).toBeUndefined();
+        expect(surfaceGradientOf(theme, 'default')).toBeUndefined();
     });
 });

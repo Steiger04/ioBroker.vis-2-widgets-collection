@@ -55,14 +55,27 @@ export interface CornerRadii {
     bottomLeft?: number;
 }
 
+/** The two theme surfaces by their palette key: the Grundfläche (`default`) and the Widget-Fläche (`paper`). */
+export type ThemeSurface = 'default' | 'paper';
+
+/**
+ * The Theme-Verlauf per surface (ADR-0126 no. 5): a linear or radial gradient the surface paints.
+ *
+ * @remarks
+ * Custom non-MUI extension beside the palette: MUI computes with the palette, so the palette slot
+ * of a surface with a gradient carries the gradient's Repräsentative Vollfarbe — set by the
+ * resolution, never stored (lib/theme/surfaceGradient).
+ */
+export type SurfaceGradients = Partial<Record<ThemeSurface, string>>;
+
 /**
  * A user-supplied partial MUI theme, edited via the structured form.
  *
  * @remarks
  * Mirrors MUI's `ThemeOptions` but every field is optional — the form only
  * ever produces a subset, and cleared fields are pruned before serialization.
- * `googleFonts` is a non-MUI extension holding Google Fonts loaded by name; `corners` and
- * `widgetFrame` are non-MUI extensions as well.
+ * `googleFonts` is a non-MUI extension holding Google Fonts loaded by name; `corners`,
+ * `widgetFrame` and `surfaceGradient` are non-MUI extensions as well.
  */
 export type UserTheme = Partial<ThemeOptions> & {
     /** Google Fonts loaded by name, stored as inlined woff2 data URIs. */
@@ -74,6 +87,8 @@ export type UserTheme = Partial<ThemeOptions> & {
      * leaves them unset (custom extension, ADR-0117; see lib/widgetFrame).
      */
     widgetFrame?: WidgetFramePresets;
+    /** The Theme-Verlauf of the Grundfläche and the Widget-Fläche (custom extension, ADR-0126 no. 5). */
+    surfaceGradient?: SurfaceGradients;
 };
 
 /**

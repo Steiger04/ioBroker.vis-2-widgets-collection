@@ -324,3 +324,24 @@ describe('parseStoredTheme: an unusable entry takes its list with it', () => {
         expect(read({ shadows: [1, 2], zIndex: { drawer: 1200 } })).toEqual({ zIndex: { drawer: 1200 } });
     });
 });
+
+describe('parseStoredTheme: the Theme-Verlauf (ADR-0126 no. 5)', () => {
+    const PEARL = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
+    const REST: UserTheme = { palette: { mode: 'light', background: { default: '#f4f2f8' } }, spacing: 6 };
+
+    it('keeps a usable gradient of each surface', () => {
+        const stored = { ...REST, surfaceGradient: { default: PEARL, paper: PEARL } };
+        expect(read(stored)).toEqual(stored);
+    });
+
+    it('drops an unusable gradient alone: the other surface and the rest of the theme hold', () => {
+        expect(read({ ...REST, surfaceGradient: { default: 'conic-gradient(#fff, #000)', paper: PEARL } })).toEqual({
+            ...REST,
+            surfaceGradient: { paper: PEARL },
+        });
+    });
+
+    it('leaves no empty Theme-Verlauf behind', () => {
+        expect(read({ ...REST, surfaceGradient: { paper: 'linear-gradient(90deg, red, blue)' } })).toEqual(REST);
+    });
+});

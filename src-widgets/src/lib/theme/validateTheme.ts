@@ -26,7 +26,9 @@ import type { SchemaNode, UnknownKeyPolicy } from './themeSchema';
 import { THEME_OPTIONS_SCHEMA } from './themeSchema';
 import type { ThemeValidationIssue, ThemeValidationResult, ThemeValueKeys } from './themeTypes';
 import { isPlainObject } from './themeUtils';
-import { supportsCssColor } from '../helper/colorValidation';
+import { solidOf } from '../helper/colorDerivation';
+import { readStoredColor } from '../helper/colorInputRules';
+import { isGradientColor, supportsCssColor } from '../helper/colorValidation';
 
 /**
  * Validates a plain object against the MUI `ThemeOptions` schema.
@@ -132,6 +134,11 @@ function validateNode(value: unknown, schema: SchemaNode, keys: ThemeValueKeys, 
                     code: 'uncomputable-color',
                     message: `Value at "${path}" is a colour MUI cannot compute with (use hex, rgb() or hsl()).`,
                 });
+            }
+            break;
+        case 'gradient':
+            if (!isThemeGradient(value)) {
+                reportTypeError(keys, 'linear or radial gradient', value, issues, 'invalid-gradient');
             }
             break;
         case 'literal':
@@ -480,6 +487,21 @@ export function isComputableColor(value: string): boolean {
     } catch {
         return false;
     }
+}
+
+/**
+ * Whether a value is a usable Theme-Verlauf (ADR-0126 no. 5): a linear or radial gradient by the
+ * Regeln für Farbeingaben whose every stop a colour calculation reads, so it has the Repräsentative
+ * Vollfarbe its surface's palette slot carries. A solid colour, a conic or repeating gradient and a
+ * gradient with a colour name, `var(…)` or `transparent` among its stops are none.
+ */
+export function isThemeGradient(value: unknown): value is string {
+    return (
+        typeof value === 'string' &&
+        isGradientColor(value) &&
+        readStoredColor(value) === value.trim() &&
+        isPaletteColor(solidOf(value))
+    );
 }
 
 /**

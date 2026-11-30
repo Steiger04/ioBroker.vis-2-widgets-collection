@@ -288,3 +288,45 @@ describe('validateThemeOptions: where an issue sits', () => {
         expect(result.issues).toContainEqual(expect.objectContaining({ path: '', keys: [] }));
     });
 });
+
+/** A linear Theme-Verlauf of hex stops (Perlmutt, as approved on the board). */
+const PEARL = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
+
+describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {
+    it.each([
+        ['a linear one on the Widget-Fläche', { paper: PEARL }],
+        ['a radial one on the Grundfläche', { default: 'radial-gradient(circle, #ffffff 0%, rgb(0, 0, 0) 100%)' }],
+        ['both surfaces at once', { default: PEARL, paper: PEARL }],
+    ])('accepts %s', (_label, surfaceGradient) => {
+        const result = validateThemeOptions({ surfaceGradient });
+        expect(result.issues).toEqual([]);
+        expect(result.isValid).toBe(true);
+    });
+
+    it.each([
+        ['a solid colour', '#ffffff'],
+        ['a conic gradient', 'conic-gradient(#ffffff, #000000)'],
+        ['a repeating gradient', 'repeating-linear-gradient(90deg, #ffffff 0%, #000000 10%)'],
+        ['a gradient without a stop a colour calculation reads', 'linear-gradient(90deg, red, blue)'],
+        ['a gradient with one such stop', 'linear-gradient(90deg, #ffffff, blue)'],
+        ['an unfinished gradient', 'linear-gradient(90deg, #ffffff'],
+        ['no text', 7],
+    ])('reports %s as no usable gradient, at its surface', (_label, paper) => {
+        expect(validateThemeOptions({ surfaceGradient: { paper } }).issues).toEqual([
+            expect.objectContaining({
+                path: 'surfaceGradient.paper',
+                keys: ['surfaceGradient', 'paper'],
+                severity: 'error',
+                code: 'invalid-gradient',
+            }),
+        ]);
+    });
+
+    it('keeps a gradient in a palette colour invalid', () => {
+        const result = validateThemeOptions({ palette: { background: { paper: PEARL } } });
+        expect(result.isValid).toBe(false);
+        expect(result.issues).toEqual([
+            expect.objectContaining({ path: 'palette.background.paper', severity: 'error', code: 'invalid-color' }),
+        ]);
+    });
+});
