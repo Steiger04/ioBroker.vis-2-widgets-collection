@@ -1298,10 +1298,15 @@ async function main() {
     process.exit(0);
 }
 
-main().catch(error => {
-    console.error('\n❌ Fatal error:', error.message);
-    if (verboseMode) {
-        console.error(error.stack);
-    }
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch(error => {
+        console.error('\n❌ Fatal error:', error.message);
+        if (verboseMode) {
+            console.error(error.stack);
+        }
+        process.exit(1);
+    });
+}
+
+// The chunked request, for test/i18nSync.test.js against a fake client
+module.exports = { translateChunk };
