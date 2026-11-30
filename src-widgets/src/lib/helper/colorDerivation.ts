@@ -27,7 +27,7 @@ export type { ColorChannels } from './solidChannels';
 /**
  * The Repräsentative Vollfarbe of a color value.
  *
- * @param value - Any color value: hex, rgb(a), hsl(a), a gradient, a CSS color name/keyword/variable, or nothing.
+ * @param value - Any color value: hex, rgb(a), hsl(a), `color()`, a gradient, a CSS color name/keyword/variable, or nothing.
  * @returns A gradient's interpolated color at 50 %; any other value a color
  *   calculation reads (hex in every length, rgb(a), hsl(a), `color()`,
  *   each in any letter case) UNCHANGED, never trimmed; `undefined` for a value none reads — a color name,

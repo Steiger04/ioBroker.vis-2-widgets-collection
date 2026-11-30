@@ -46,8 +46,7 @@ const GRADIENT_NAME = /\b(?:linear|radial|conic)-gradient\b/i;
 /**
  * Whether a text is meant as a gradient: any CSS gradient function — linear, radial or conic,
  * repeating or not — usable or not. What a solid-only colour field rejects as a gradient
- * (Regeln für Farbeingaben) and what the theme stores as a Theme-Verlauf instead of a palette
- * colour, so its validation reports it at the surface.
+ * (Regeln für Farbeingaben). The theme takes a wider reading ({@link namesCssGradient}).
  *
  * @param value - Anything; only a text, trimmed, can be one.
  * @example
