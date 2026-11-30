@@ -30,9 +30,14 @@
  *
  * The hooks enumerate, behind the Zusatz's switch only (ADR-0118: the core never enumerates):
  * {@link useListedFindings} for a list of devices in its Suchbereich (empty = every hm-rpc instance),
- * {@link useDeviceFinding} for one device in the range of its device. Nothing is written by reading;
+ * {@link useDeviceFinding} for one device in the range of its device. Inside the entry dialog of a list
+ * a device's Gerätebefund is the list's ({@link ListedFindingsContext}, {@link useListedFinding}: its
+ * enumeration, matched over all ids bound to the device) — the dialog enumerates nothing of its own,
+ * so it shows exactly the rows of the list beside it. Nothing is written by reading;
  * only Quittieren writes, on a user's action.
  */
+import { createContext, useContext } from 'react';
+
 import { useDeviceName, useDeviceNames } from './useDeviceName';
 import {
     belongsToDevice,
@@ -371,4 +376,30 @@ export function useDeviceFinding(
         acknowledgeAll: central.acknowledgeAll,
         unreachable: central.unreachable,
     };
+}
+
+/**
+ * The Gerätebefunde of the list whose entry dialog is open: what a device's content in that dialog
+ * shows instead of enumerating on its own. None outside a list's entry dialog.
+ */
+export const ListedFindingsContext = createContext<ListedFindings | undefined>(undefined);
+
+/**
+ * The Gerätebefund of a list's entry, inside that list's entry dialog.
+ *
+ * @param entry - The entry number; none for the unnumbered binding.
+ * @returns The list's Gerätebefund of the entry with the list's Quittieren; none outside a list's
+ *   entry dialog (the caller then asks {@link useDeviceFinding}).
+ */
+export function useListedFinding(entry: number | undefined): OwnFinding | undefined {
+    const listed = useContext(ListedFindingsContext);
+    const finding = entry === undefined ? undefined : listed?.devices.find(one => one.entry === entry);
+    return listed && finding
+        ? {
+              finding,
+              acknowledge: listed.acknowledge,
+              acknowledgeAll: listed.acknowledgeAll,
+              unreachable: listed.unreachable,
+          }
+        : undefined;
 }

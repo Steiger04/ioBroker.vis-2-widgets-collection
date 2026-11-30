@@ -24,7 +24,8 @@
  * - **Entry dialog** (`lib/heating/EntryDialog`, ADR-0121, ADR-0122 Nr. 10): a tap on the row of a
  *   listed device opens the Gerätestatus-Inhalt of its entry by its dialog description
  *   (`deviceStatusDialog`), around it the Servicemeldungen' own Inhaltsabstand; closing returns the
- *   focus to the row. Its state lives here, above the size stages: it stays open while the stage
+ *   focus to the row. The content shows the list's Gerätebefund of its device — the same rows, from
+ *   the list's Suchbereich — and enumerates nothing of its own (`ListedFindingsContext`). Its state lives here, above the size stages: it stays open while the stage
  *   changes, and a row in the own Mini-Dialog opens it on top of it (two levels). A row of a foreign
  *   device opens nothing; „Quittieren“ stands raised above the row and opens nothing either.
  * - **Einfach:** the Kartenkopf as a row (name and chip), the first row and „und n weitere“.
@@ -45,7 +46,7 @@ import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntryDialog from '../lib/heating/EntryDialog';
 import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
-import { useListedFindings } from '../lib/heating/deviceFinding';
+import { ListedFindingsContext, useListedFindings } from '../lib/heating/deviceFinding';
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
@@ -317,14 +318,17 @@ export default function ServiceMessagesContent(): ReactElement {
                 }}
                 fullSize={SERVICE_MESSAGES_FULL_SIZE}
             />
-            <EntryDialog
-                description={deviceStatusDialog}
-                entry={dialogEntry}
-                defaultName={SERVICE_MESSAGES_ENTRIES.defaultName}
-                inset={data.inhaltsabstand}
-                opener={opener}
-                onClose={() => setDialogEntry(undefined)}
-            />
+            {/* The entry dialog shows the list's Gerätebefund of its device, enumerating nothing of its own. */}
+            <ListedFindingsContext.Provider value={findings}>
+                <EntryDialog
+                    description={deviceStatusDialog}
+                    entry={dialogEntry}
+                    defaultName={SERVICE_MESSAGES_ENTRIES.defaultName}
+                    inset={data.inhaltsabstand}
+                    opener={opener}
+                    onClose={() => setDialogEntry(undefined)}
+                />
+            </ListedFindingsContext.Provider>
         </>
     );
 }

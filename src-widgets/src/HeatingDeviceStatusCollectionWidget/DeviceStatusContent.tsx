@@ -10,7 +10,8 @@
  * ({@link deviceStatusDialog}: Voll design size and type name, also read by its own Mini-Dialog). The
  * numbered binding of the entry (`erreichbarkeit3`, `bezeichnung3`, valves of zone 3) is read through
  * the Gerätelesung; the widget values (`ansicht`, `inhaltsabstand`) stay unnumbered, the opening
- * widget's.
+ * widget's. In that dialog it shows the list's Gerätebefund of its entry (`useListedFinding`) — the rows
+ * of the list beside it — and enumerates nothing of its own.
  *
  * Everything reads through the Gerätelesung (`lib/heating/zoneReading` `readZone`) and the device's
  * Gerätebefund (`lib/heating/deviceFinding` `useDeviceFinding`: its rows, the worst and its name) —
@@ -38,7 +39,7 @@ import { useContext, type ReactElement } from 'react';
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import { useDeviceFinding } from '../lib/heating/deviceFinding';
+import { useDeviceFinding, useListedFinding, type OwnFinding } from '../lib/heating/deviceFinding';
 import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
@@ -47,7 +48,7 @@ import { useReducedMotion } from '../lib/heating/motion';
 import { formatSince } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
-import { readZone } from '../lib/heating/zoneReading';
+import { readZone, type ZoneReading } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneHint } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import { ConditionGroup, DeviceValues, MessageBox } from './DeviceStatusParts';
@@ -98,8 +99,17 @@ const columnSx = (gap: number): Record<string, unknown> => ({
     minHeight: 0,
 });
 
+/** Props of {@link DeviceStatusView}: the device's reading and its Gerätebefund. */
+interface DeviceStatusViewProps extends DeviceStatusContentProps {
+    /** The device's Gerätelesung. */
+    device: ZoneReading;
+    /** Its Gerätebefund with Quittieren. */
+    central: OwnFinding;
+}
+
 /**
- * The Gerätestatus-Inhalt of one device.
+ * The Gerätestatus-Inhalt of one device: inside a list's entry dialog with the list's Gerätebefund of
+ * the entry, else with its own (the Homematic-Zusatz looking at this device only, behind its switch).
  *
  * @param props - Component props.
  * @param props.entry - The entry number of the binding; none for the unnumbered binding.
@@ -107,20 +117,67 @@ const columnSx = (gap: number): Record<string, unknown> => ({
  */
 function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement {
     const {
-        widget: { data: rxData },
+        widget: { data },
         values,
-        lang,
+    } = useContext(CollectionContext) as HeatingDeviceStatusCollectionContextProps;
+    // The device's data, read once for the entry number (ADR-0121).
+    const device = readZone(data as WidgetData, values, entry);
+    const listed = useListedFinding(entry);
+    return listed ? (
+        <DeviceStatusView
+            entry={entry}
+            device={device}
+            central={listed}
+        />
+    ) : (
+        <OwnDeviceStatus
+            entry={entry}
+            device={device}
+        />
+    );
+}
+
+/**
+ * The Gerätestatus-Inhalt with its own Gerätebefund.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry number of the binding; none for the unnumbered binding.
+ * @param props.device - The device's Gerätelesung.
+ * @returns The content.
+ */
+function OwnDeviceStatus({ entry, device }: Omit<DeviceStatusViewProps, 'central'>): ReactElement {
+    const {
+        widget: { data },
         socket,
+    } = useContext(CollectionContext) as HeatingDeviceStatusCollectionContextProps;
+    const central = useDeviceFinding(socket, data as WidgetData, device, entry, translate(DEVICE_STATUS_TYPE_NAME));
+    return (
+        <DeviceStatusView
+            entry={entry}
+            device={device}
+            central={central}
+        />
+    );
+}
+
+/**
+ * The Gerätestatus-Inhalt of one device from its reading and its Gerätebefund.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry number of the binding; none for the unnumbered binding.
+ * @param props.device - The device's Gerätelesung.
+ * @param props.central - Its Gerätebefund with Quittieren.
+ * @returns The content by size stage (empty before the first measurement).
+ */
+function DeviceStatusView({ entry, device, central }: DeviceStatusViewProps): ReactElement {
+    const {
+        widget: { data: rxData },
+        lang,
     } = useContext(CollectionContext) as HeatingDeviceStatusCollectionContextProps;
     const data = rxData as WidgetData;
     const theme = useTheme();
-
-    // The device's data, read once for the entry number (ADR-0121).
-    const device = readZone(data, values, entry);
     const typeName = translate(DEVICE_STATUS_TYPE_NAME);
-    // Its Gerätebefund: one row per cause, the worst and its name; the Homematic-Zusatz looks at this
-    // device only, and only behind its switch.
-    const central = useDeviceFinding(socket, data, device, entry, typeName);
+    // Its Gerätebefund: one row per cause, the worst and its name.
     const { rows: messages, worst, name, ownName } = central.finding;
     const groups = deviceStatusGroups(device, lang);
     const readings = deviceStatusValues(device, lang);
