@@ -11,10 +11,10 @@
  * the key; each control reports the error of its value, like the frame settings.
  */
 
-import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type React from 'react';
 
-import { FieldLabel, FieldWithHint, InfoBox, SliderField } from '../../components/controls';
+import { ErrorFrame, FieldLabel, FieldWithHint, InfoBox, SliderField } from '../../components/controls';
 import Generic from '../../Generic';
 import {
     GLASS_BLUR_STANDARD,
@@ -55,27 +55,6 @@ export function surfaceMaterialIssueParams(path: string, params: readonly string
     });
 }
 
-/** A control with the error of its value below it — also the scroll-to-error target. */
-function WithError({ error, children }: { error: string | undefined; children: React.ReactNode }): React.JSX.Element {
-    return (
-        <Box
-            data-theme-error={error ? true : undefined}
-            sx={{ mt: 1.5 }}
-        >
-            {children}
-            {error ? (
-                <Typography
-                    variant="caption"
-                    color="error"
-                    sx={{ display: 'block' }}
-                >
-                    {error}
-                </Typography>
-            ) : null}
-        </Box>
-    );
-}
-
 /** The Flächenmaterial controls: Deckend / Glas, and under Glas opacity, blur and the notice. */
 function SurfaceMaterialField({
     theme,
@@ -106,7 +85,10 @@ function SurfaceMaterialField({
 
     return (
         <Box data-surface-material>
-            <WithError error={errorFor?.('surfaceMaterial.kind') ?? errorFor?.('surfaceMaterial')}>
+            <ErrorFrame
+                sx={{ mt: 1.5 }}
+                error={errorFor?.('surfaceMaterial.kind') ?? errorFor?.('surfaceMaterial')}
+            >
                 <FieldWithHint hint={Generic.t('theme_studio_hint_surface_material')}>
                     <FieldLabel>{Generic.t('theme_studio_surface_material')}</FieldLabel>
                     <ToggleButtonGroup
@@ -119,10 +101,13 @@ function SurfaceMaterialField({
                         <ToggleButton value="glass">{Generic.t('theme_studio_surface_material_glass')}</ToggleButton>
                     </ToggleButtonGroup>
                 </FieldWithHint>
-            </WithError>
+            </ErrorFrame>
             {isGlass ? (
                 <>
-                    <WithError error={errorFor?.('surfaceMaterial.opacity')}>
+                    <ErrorFrame
+                        sx={{ mt: 1.5 }}
+                        error={errorFor?.('surfaceMaterial.opacity')}
+                    >
                         <FieldWithHint hint={Generic.t('theme_studio_hint_glass_opacity')}>
                             <SliderField
                                 label={Generic.t('theme_studio_glass_opacity')}
@@ -133,8 +118,11 @@ function SurfaceMaterialField({
                                 onChange={value => onChange('surfaceMaterial.opacity', value / 100)}
                             />
                         </FieldWithHint>
-                    </WithError>
-                    <WithError error={errorFor?.('surfaceMaterial.blur')}>
+                    </ErrorFrame>
+                    <ErrorFrame
+                        sx={{ mt: 1.5 }}
+                        error={errorFor?.('surfaceMaterial.blur')}
+                    >
                         <FieldWithHint hint={Generic.t('theme_studio_hint_glass_blur')}>
                             <SliderField
                                 label={Generic.t('theme_studio_glass_blur')}
@@ -144,7 +132,7 @@ function SurfaceMaterialField({
                                 onChange={value => onChange('surfaceMaterial.blur', value)}
                             />
                         </FieldWithHint>
-                    </WithError>
+                    </ErrorFrame>
                     <InfoBox text={Generic.t('theme_studio_glass_needs_background')} />
                 </>
             ) : null}

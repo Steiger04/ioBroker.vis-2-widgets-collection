@@ -38,7 +38,18 @@
  */
 import { useId, useState, type FC, type ReactNode } from 'react';
 import type React from 'react';
-import { Box, Collapse, MenuItem, Slider, Switch, Tab, Tabs, TextField, Typography } from '@mui/material';
+import {
+    Box,
+    Collapse,
+    MenuItem,
+    Slider,
+    Switch,
+    Tab,
+    Tabs,
+    TextField,
+    Typography,
+    type BoxProps,
+} from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import ExpandIcon from '@mui/icons-material/ExpandMore';
 
@@ -629,6 +640,43 @@ export const EditorCard: FC<{
         </Collapse>
     </Box>
 );
+
+// ── error frame ───────────────────────────────────────────────────
+
+/**
+ * A control with the error of its value below it — also the Theme Studio's scroll-to-error target
+ * (`data-theme-error`). Further box props (`sx`, data attributes) go to the frame.
+ *
+ * @param props - The control and further box props.
+ * @param props.error - The error of the control's value; none: no caption.
+ * @param props.errorInset - The caption's horizontal inset (spacing units).
+ * @param props.children - The control.
+ * @returns The framed control.
+ */
+export function ErrorFrame({
+    error,
+    errorInset,
+    children,
+    ...box
+}: BoxProps & { error: string | undefined; errorInset?: number }): React.JSX.Element {
+    return (
+        <Box
+            {...box}
+            data-theme-error={error ? true : undefined}
+        >
+            {children}
+            {error ? (
+                <Typography
+                    variant="caption"
+                    color="error"
+                    sx={{ display: 'block', ...(errorInset !== undefined && { px: errorInset }) }}
+                >
+                    {error}
+                </Typography>
+            ) : null}
+        </Box>
+    );
+}
 
 // ── callout ───────────────────────────────────────────────────────
 
