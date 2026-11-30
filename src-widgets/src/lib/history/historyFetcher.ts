@@ -54,7 +54,7 @@ function raceTimeout<T>(id: string, options: unknown, real: Promise<T>): Promise
     });
     return Promise.race([real, timeout])
         .catch(err => {
-            console.error('[echarts] getHistory failed:', { id, options, error: err });
+            console.error('[history] getHistory failed:', { id, options, error: err });
             throw err;
         })
         .finally(() => timer && clearTimeout(timer));
