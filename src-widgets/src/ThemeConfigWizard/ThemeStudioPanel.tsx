@@ -63,6 +63,7 @@ import SectionCard from '../components/SectionCard';
 import useFloatingPanel, { PANEL_DEFAULT_W } from '../hooks/useFloatingPanel';
 import { ensureBundledFontFaces } from '../lib/theme/fontCatalogue';
 import { createChromeTheme } from '../lib/theme/chromeTheme';
+import { GLASS_ERROR_PATHS, GLASS_SETTINGS, glassIssueParams } from '../lib/theme/glassSettings';
 import { applyPreset, type ThemePreset } from '../lib/theme/presets';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import type { ThemeValidationIssue } from '../lib/theme/themeTypes';
@@ -78,7 +79,6 @@ import PaletteSection from './sections/PaletteSection';
 import StatusTextSection from './sections/StatusTextSection';
 import TypographySection from './sections/TypographySection';
 import WidgetFrameSection from './sections/WidgetFrameSection';
-import { SURFACE_MATERIAL_ERROR_PATHS, SURFACE_MATERIAL_ISSUE_PARAMS } from './sections/SurfaceMaterialField';
 
 /** localStorage key for the panel geometry (codebase namespacing idiom, cf. RAIL_STORAGE_KEY). */
 export const STUDIO_GEOMETRY_KEY = 'vis-2-widgets-collection:theme-studio:geometry';
@@ -105,7 +105,7 @@ function sectionForPath(path: string): SectionKey {
         return colorSection;
     }
     // The Flächenmaterial sits with the surfaces (ADR-0126 no. 4).
-    if (path.startsWith('palette.') || path.startsWith('surfaceMaterial')) {
+    if (path.startsWith('palette.') || path.startsWith(GLASS_SETTINGS.surfaceMaterial.path)) {
         return 'palette';
     }
     if (path.startsWith('typography.') || path.startsWith('corners')) {
@@ -121,7 +121,7 @@ function sectionForPath(path: string): SectionKey {
 const FIELD_ERROR_PATHS: ReadonlySet<string> = new Set([
     'cssVariables.cssVarPrefix',
     ...WIDGET_FRAME_KEYS.map(widgetFramePath),
-    ...SURFACE_MATERIAL_ERROR_PATHS,
+    ...GLASS_ERROR_PATHS,
 ]);
 
 /** Whether an issue at `path` renders at a field: a colour field or a listed non-colour field. */
@@ -153,10 +153,6 @@ const formatIssue = (issue: ThemeValidationIssue, params: readonly string[] = is
     issue.code && VALIDATION_CODE_KEYS[issue.code]
         ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...params)
         : issue.message;
-
-/** The params of an issue as the field at its path shows them (a unit of its own), per path. */
-const FIELD_ISSUE_PARAMS: Readonly<Record<string, (params: readonly string[]) => string[]>> =
-    SURFACE_MATERIAL_ISSUE_PARAMS;
 
 /**
  * The panel chrome around one Studio session: mounting starts the session, unmounting ends it
@@ -218,7 +214,8 @@ function ThemeStudioPanel({ onClose, socket, themeType }: ThemeStudioPanelProps)
             const fieldPath = colorFieldForIssuePath(issue.path)?.path ?? issue.path;
             if (issue.severity === 'error' && fieldPath && !map.has(fieldPath)) {
                 const params = issue.params ?? [];
-                map.set(fieldPath, formatIssue(issue, FIELD_ISSUE_PARAMS[issue.path]?.(params) ?? params));
+                // The params as the field at the path shows them (the glass opacity in percent).
+                map.set(fieldPath, formatIssue(issue, glassIssueParams(issue.path, params)));
             }
         }
         return map;
