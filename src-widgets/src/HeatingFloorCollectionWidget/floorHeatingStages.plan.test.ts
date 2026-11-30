@@ -19,17 +19,15 @@
  *   (169.3 px at the least); the Kartenkopf row (its name, with a chip the chip's height) and one
  *   row 60.26 px of height (65.1 px with a chip).
  *
- * The start size holds Voll with the longest bar label of every interface language („Circuito 12“
- * needs 951.87 px) and the longest chips, under the largest Eckeneinzug too.
+ * The Start-Anordnung counts the longest bar label of every interface language („Circuito 12“ needs
+ * 951.87 px) and the longest chips; the roster test shows it at the start size.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    FLOOR_HEATING_START,
     FLOOR_HEATING_START_SHAPE,
     floorHeatingLeastBox,
     floorHeatingPlan,
@@ -44,8 +42,9 @@ const stageOf = (width: number, height: number, shape: FloorHeatingShapeInput = 
     floorHeatingStage({ width, height }, shape);
 
 describe('Startstufe in every interface language: the real texts the plan measures', () => {
-    // The Start-Anordnung at its fullest (twelve circuits, four zones, the longest label and chips of
-    // all languages) and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
+    // The Start-Anordnung counts the label and chips at their longest, so the roster
+    // (`lib/heating/startArrangementRoster.test`) shows it — twelve circuits, four zones — in every
+    // language, under the largest Eckeneinzug too, and in the Mini-Dialog.
     const I18N_DIR = resolve(process.cwd(), 'src', 'i18n');
     const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));
     /** A translation with its `%s` filled in order, as the host's `t` fills them. */
@@ -73,19 +72,6 @@ describe('Startstufe in every interface language: the real texts the plan measur
             longest(texts.map(text => text.chips[1].length)),
         ]);
     });
-
-    it.each(LANGUAGES)(
-        '%s: reaches Voll from the start size with the longest bar label and both chips at their longest',
-        file => {
-            const { label, chips } = textsOf(file);
-            const shape: FloorHeatingShapeInput = { ...START, labelChars: label.length, chips };
-
-            for (const geometry of [undefined, LARGEST_CORNER_INSET]) {
-                const box = ruleBoxOf(FLOOR_HEATING_START.size, geometry);
-                expect(stageOf(box.width, box.height, shape)).toBe('voll');
-            }
-        },
-    );
 });
 
 describe('floorHeatingStage: Voll holds while bars, zone buttons and detail bar fit at the least Maßstab', () => {

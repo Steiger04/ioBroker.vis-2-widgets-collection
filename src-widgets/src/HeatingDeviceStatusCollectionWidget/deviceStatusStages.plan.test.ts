@@ -29,10 +29,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
-import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    DEVICE_STATUS_START,
     DEVICE_STATUS_START_SHAPE,
     deviceStatusLeastBox,
     deviceStatusPlan,
@@ -42,26 +39,6 @@ import {
 
 const stageOf = (width: number, height: number, shape: DeviceStatusShapeInput = DEVICE_STATUS_START_SHAPE): string =>
     deviceStatusStage({ width, height }, shape);
-
-describe('Startstufe with more than the standard content (spec „Gerätestatus (Typ)“)', () => {
-    // The Start-Anordnung itself (the whole standard content in view, under the largest Eckeneinzug too)
-    // and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
-    it('stays Voll at the start size with every Bedeutung bound and every Meldung active, the Zusatz on', () => {
-        // Every cause of the Meldungs-Regel at once, each with „Quittieren“, the central unit unreachable,
-        // the chip's text not known.
-        const worst = {
-            ...DEVICE_STATUS_START_SHAPE,
-            messages: MESSAGE_CAUSES.length,
-            acknowledge: true,
-            centralUnreachable: true,
-        };
-
-        for (const geometry of [undefined, LARGEST_CORNER_INSET]) {
-            const content = ruleBoxOf(DEVICE_STATUS_START.size, geometry);
-            expect(stageOf(content.width, content.height, worst)).toBe('voll');
-        }
-    });
-});
 
 describe('deviceStatusStage: Voll holds while Kartenkopf, Meldungsbox and four rows fit at the least Maßstab', () => {
     it('holds Voll from 279.26 × 302.71 px, below it Einfach', () => {

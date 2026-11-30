@@ -32,7 +32,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
+import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     LONGEST_CHIP_CHARS,
     ROOM_OVERVIEW_START,
@@ -66,6 +66,9 @@ describe('Startgröße: the standard configuration starts in Voll (ADR-0122 Nach
 });
 
 describe('Startgröße in every interface language: the chips the plan counts from their texts', () => {
+    // The Start-Anordnung counts these chips at their longest, so the roster
+    // (`lib/heating/startArrangementRoster.test`) shows it in every language, under the largest
+    // Eckeneinzug too.
     const I18N_DIR = resolve(process.cwd(), 'src', 'i18n');
     const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));
     const STATUS_KEYS = [
@@ -92,21 +95,6 @@ describe('Startgröße in every interface language: the chips the plan counts fr
             status: longest(files.flatMap(words => STATUS_KEYS.map(key => words[key].replace('%s', '10:00:00')))),
             messages: longest(files.map(words => words.heating_meldungen.replace('%s', '6'))),
         });
-    });
-
-    it.each(LANGUAGES)('%s: reaches Voll in three columns with the longest status chip and „6 Meldungen“', file => {
-        const words = JSON.parse(readFileSync(resolve(I18N_DIR, file), 'utf8')) as Record<string, string>;
-        // A Boost's remaining time at its longest: hours, minutes and seconds.
-        const status = STATUS_KEYS.map(key => words[key].replace('%s', '10:00:00'));
-        const longest = status.reduce((a, b) => (b.length > a.length ? b : a));
-        const input: RoomOverviewShapeInput = {
-            shown: { entries: 6, headChips: [words.heating_meldungen.replace('%s', '6')], card: { chips: [longest] } },
-        };
-
-        for (const geometry of [undefined, LARGEST_CORNER_INSET]) {
-            const box = ruleBoxOf(ROOM_OVERVIEW_START.size, geometry);
-            expect(planOf(box.width, box.height, input)).toMatchObject({ arrangement: 'voll', columns: 3 });
-        }
     });
 });
 

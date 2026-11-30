@@ -12,9 +12,8 @@ import { describe, expect, it } from 'vitest';
 
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
+import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    BOOST_HOLIDAY_START,
     boostHolidayLeastBox,
     boostHolidayPlan,
     boostHolidaySizes,
@@ -48,19 +47,9 @@ const fullTexts = (sizes: BoostHolidaySizes): number[] => [
     sizes.holiday.value,
 ];
 
-describe('boostHolidayPlan: the start size with more than the standard content', () => {
-    // The Start-Anordnung itself (nebeneinander, under the largest Eckeneinzug too) and the Mini-Dialog
-    // are the roster's (`lib/heating/startArrangementRoster.test`).
-    it('shows Voll nebeneinander at its start size with a geplant Urlaub, under the largest Eckeneinzug too', () => {
-        const planned = { shown: { holiday: { status: true, problem: false } } };
-
-        for (const geometry of [undefined, LARGEST_CORNER_INSET]) {
-            const box = ruleBoxOf(BOOST_HOLIDAY_START.size, geometry);
-            expect(boostHolidayStage(box, planned)).toBe('voll');
-            expect(boostHolidayPlan('voll', box, planned).arrangement).toBe('nebeneinander');
-        }
-    });
-
+describe('boostHolidayPlan: gestapelt in the standard frame', () => {
+    // The Start-Anordnung (nebeneinander with the standard content and with a geplant Urlaub, under the
+    // largest Eckeneinzug too) and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
     it('stacks the surfaces from about 480 × 752 inside the standard frame (the canvas: 440 × 750)', () => {
         expect(boostHolidayPlan('voll', ruleBoxOf({ width: 480, height: 752 })).arrangement).toBe('gestapelt');
         expect(boostHolidayStage(ruleBoxOf({ width: 472, height: 752 }))).toBe('einfach');
