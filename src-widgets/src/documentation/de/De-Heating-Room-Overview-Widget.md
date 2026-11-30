@@ -12,7 +12,7 @@ Jede Heizzone ist ein Eintrag einer Liste, die du im Attributpanel anlegst. Ein 
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 944 × 544 px (Entwurf 920 × 520 px plus Standard-Inhaltsabstand), unabhängig von der Breite der View. Mit bis zu sechs Heizzonen startet das Widget damit in der vollen Anordnung, sechs Heizzonen stehen in drei Spalten (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
+- **Startgröße:** 872 × 528 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Mit bis zu sechs Heizzonen startet das Widget damit in der vollen Anordnung, sechs Heizzonen stehen in drei Spalten, auch mit den längsten Chips aller Oberflächensprachen (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
 - **Ohne Einträge** zeigt das Widget den Hinweis „Heizzonen hinzufügen“.
 
 ## Einstellungshierarchie
@@ -95,7 +95,7 @@ Jede Karte liest ihre Heizzone wie der Raumthermostat:
 Der Eintrags-Dialog zeigt den vollen Inhalt des Raumthermostats für die getippte Heizzone, mit Ring, Pills, Betriebsart, Boost und Messwerten; er bedient alles, was der Raumthermostat bedient, und schreibt dabei nur in die Datenpunkte dieser Heizzone.
 
 - **Aufbau:** eine Titelzeile mit dem Typnamen „Raumthermostat“ und einem Schließen-Knopf; für Screenreader trägt der Dialog die Bezeichnung des Eintrags als Namen. Die Unterzeile des Eintrags steht im Kartenkopf des Inhalts.
-- **Größe und Regeln:** wie der [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog), 420 × 700 px, mit dem Inhaltsabstand der Raumübersicht und ihren Widget-Werten `komfort` und `absenk`; `ansicht` gilt im Dialog nicht.
+- **Größe und Regeln:** wie der [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog), 416 × 664 px, mit dem Inhaltsabstand der Raumübersicht und ihren Widget-Werten `komfort` und `absenk`; `ansicht` gilt im Dialog nicht.
 - **Schließen:** Schließen-Knopf, Escape oder Tippen auf den Hintergrund; der Fokus kehrt zur Karte zurück.
 - **Stapel:** Öffnest du die Karte im Mini-Dialog der Raumübersicht, legt sich der Eintrags-Dialog darüber. Escape schließt nur den oberen; danach bist du wieder in der Übersicht im Mini-Dialog, der Fokus auf der Karte. Mehr als zwei Ebenen gibt es nicht.
 - **Im Editor:** Die Bearbeitungsfläche von vis-2 fängt Klicks ab; den Dialog öffnest du im Editor an einem gesperrten Widget, sonst in der Laufzeit-Ansicht.
@@ -114,7 +114,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 
 - **Kompakte Karte:** Name mit Status-Chip, bei einer Meldung statt des Chips das Warndreieck (Störung gefüllt, Hinweis getönt); darunter Ist und Soll, keine ±. Ein Tipp öffnet den Eintrags-Dialog.
 - **Kachel:** Ohne gemeldetes Ventil zeigt sie „– von n“. Die ganze Kachel ist ein Knopf und öffnet den Mini-Dialog (siehe [Mini-Dialog](#mini-dialog)).
-- **Beispiele** (Inhaltsfläche nach Rahmen und Standard-Inhaltsabstand): Sechs Einträge zeigen Voll mit drei Spalten ab 761 × 401 px, mit zwei Spalten (drei Reihen) ab 504 px Breite. Einfach gilt ab 224 × 118 px; drei kompakte Spalten brauchen 693 px Breite, zwei 458 px. Die Startgröße ergibt 896 × 456 px: sechs Einträge in drei Spalten, Maßstab etwa 1,21. **Ab dem siebten Eintrag** passen bei der Startgröße nicht mehr alle Karten ohne Scrollen; das Widget zeigt Einfach, bis du es vergrößerst.
+- **Beispiele** (Inhaltsfläche nach Rahmen und Standard-Inhaltsabstand): Sechs Einträge zeigen Voll mit drei Spalten ab 761 × 401 px, mit zwei Spalten (drei Reihen) ab 504 px Breite. Einfach gilt ab 224 × 118 px; drei kompakte Spalten brauchen 693 px Breite, zwei 458 px. Die Startgröße ergibt 824 × 440 px: sechs Einträge in drei Spalten, Maßstab etwa 1,12. **Ab dem siebten Eintrag** passen bei der Startgröße nicht mehr alle Karten ohne Scrollen; das Widget zeigt Einfach, bis du es vergrößerst.
 
 ### Maßstab und Spalten
 
@@ -130,7 +130,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ei
 
 ## Mini-Dialog
 
-In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit der vollen Übersicht: Titelzeile mit dem Typnamen „Raumübersicht“ und Schließen-Knopf, Größe 920 × 520 px innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Eine Karte im Mini-Dialog öffnet ihren Eintrags-Dialog darüber (siehe [Eintrags-Dialog](#eintrags-dialog)). Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit der vollen Übersicht: Titelzeile mit dem Typnamen „Raumübersicht“ und Schließen-Knopf, Größe 848 × 504 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Eine Karte im Mini-Dialog öffnet ihren Eintrags-Dialog darüber (siehe [Eintrags-Dialog](#eintrags-dialog)). Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 
@@ -161,7 +161,7 @@ Laut seinem Leitfaden legt der Assistent jede Heizzone als nummerierten Eintrag 
 
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht im laufenden vis-2 gemessen:
 
-- **Startgröße:** Dass 944 × 544 px mit sechs Heizzonen Voll in drei Spalten zeigt, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 872 × 528 px mit sechs Heizzonen Voll in drei Spalten zeigt, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 - **Raster-Layout:** Breiter als eine Sektionsspalte (320–500 px) wird das Widget nur in einer Sektion, die mehrere Sektionsspalten überspannt. In einer einspaltigen Sektion zeigt es Einfach mit einer Spalte. Das folgt aus dem Quelltext von vis-2.
 - **Bearbeitungsdauer:** Eine Bearbeitung im Panel soll auch bei neun Heizzonen höchstens etwa 2 s dauern.
 - **Dialog-Stapel:** Fokusfalle, Escape und Fokus-Rückgabe des Eintrags-Dialogs über dem Mini-Dialog sind in der Testumgebung geprüft, nicht im Browser.

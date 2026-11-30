@@ -348,14 +348,14 @@ describe('thermostatPlan: the operating-mode segment with its symbols (ADR-0124 
         // Before: the column 392 × 1.564 = 613.1 px, the segment 616.2 px.
         expect(plan.column).toBeGreaterThanOrEqual(segmentAt(plan.sizes.scale, 16));
         // Groß's least box: the segment at 11 / 12 (the readings label binds) is 362.0 px, the column 359.3 px.
-        expect(vollLeastBox('gross', spaced(16)).width).toBe(362);
+        expect(vollLeastBox('gross', spaced(16)).width).toBeCloseTo(361.97, 2);
     });
 
     it('moves none of the standard thresholds: the column and Quer stay wider than the segment', () => {
         // Groß 360 px, Quer with the segment 388 px (284 px without ±), as before; Breit 622 px since
         // the ring's scale labels keep 11 px (ADR-0122 Nachtrag 2026-11-29 „ring numbers always“).
-        expect(vollLeastBox('gross').width).toBe(360);
-        expect(vollLeastBox('breit').width).toBe(622);
+        expect(vollLeastBox('gross').width).toBeCloseTo(359.33, 2);
+        expect(vollLeastBox('breit').width).toBeCloseTo(621.5, 2);
         expect(thermostatPlan('einfach', { width: 388, height: 600 }, true)).toMatchObject({ modes: true });
         expect(thermostatPlan('einfach', { width: 387, height: 600 }, true)).not.toMatchObject({ modes: true });
         expect(thermostatPlan('einfach', { width: 284, height: 600 }, false)).toMatchObject({ modes: true });

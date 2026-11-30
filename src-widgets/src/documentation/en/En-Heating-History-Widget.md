@@ -13,7 +13,7 @@ A heating zone is bound through the actual temperature with prefill. The widget 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Recording:** actual, set point and valves need a recording in a history adapter, see [Switching on the recording](#switching-on-the-recording).
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 804 × 404 px (design 780 × 380 px plus the standard content inset), whatever the width of the view. The widget so starts in Full (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
+- **Start size:** 696 × 384 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. The widget so starts in Full (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
 - **Without a bound actual temperature** the widget shows the notice "Bind the actual temperature".
 
 ## Settings Hierarchy
@@ -89,7 +89,7 @@ The widget chooses its arrangement by the measured content area, that is after f
 
 - **Full:** The chart grows with the scale and above it fills the height the other parts leave.
 - **Simple and tile:** A tap opens the Mini dialog with Full from the same fetch. Closing sets the period back to Today.
-- **Start size:** 804 × 404 px give a content area of 756 × 316 px in the standard frame, so Full.
+- **Start size:** 696 × 384 px give a content area of 648 × 296 px in the standard frame, so Full.
 
 ### Layout
 
@@ -101,7 +101,7 @@ The area after the frame and the content inset counts, without correction, as fo
 
 ## Mini Dialog
 
-The Mini dialog shows Full: title bar with the type name "History" and close button, size 780 × 380 px within the screen, without the `ansicht` limit. In the dialog Simple opens nothing. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
+The Mini dialog shows Full: title bar with the type name "History" and close button, size 672 × 360 px (the start size less the standard content inset) within the screen, without the `ansicht` limit. Tile and Simple open the same dialog; in the dialog Simple opens nothing. Every close sets the period back to Today, and the focus returns to what opened the dialog. Closing, theme and corner inset otherwise as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 
@@ -127,7 +127,7 @@ According to its guide the assistant sets `ist`, `soll` and the valves itself, a
 
 ## Assumptions
 
-- **Start size:** That 804 × 404 px show Full is computed from the part sizes and secured by a test, not measured.
+- **Start size:** That 696 × 384 px show Full is computed from the part sizes and secured by a test, not measured.
 - **Amount of data:** The widget fetches at most 20 000 values per series. Which part is missing with a denser recording depends on the history adapter and is not checked.
 
 ## Related Pages

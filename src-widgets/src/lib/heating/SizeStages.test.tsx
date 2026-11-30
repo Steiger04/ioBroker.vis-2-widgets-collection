@@ -10,7 +10,9 @@
  * Störung > Hinweis and no sign without one (ADR-0124 Nachtrag 2), the status in the accessible name), motion under `prefers-reduced-motion` and the
  * Mini-Dialog (ADR-0122 Nr. 6, 7): its own measured box — fed here by a ResizeObserver fake, since
  * happy-dom lays nothing out — with the floor Einfach and no `ansicht` cap, open while the widget
- * grows out of Mini, closing back to the tile, in the collection theme. With Theme-Ecken the
+ * grows out of Mini, closing back to the tile, in the collection theme — and the same one dialog opened
+ * from a stage's trigger, with the focus back there and none offered inside (Nachtrag 2026-11-30
+ * K6). With Theme-Ecken the
  * Inhaltsabstand counts towards the Eckeneinzug per side in Voll, Einfach, the tile and the
  * Mini-Dialog, whose hull holds title line and content out of its corners (ADR-0122 Nachtrag
  * 2026-11-28). The focus trap and the real
@@ -33,7 +35,7 @@ import useData from '../../hooks/useData';
 import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 import type { UserTheme } from '../theme/themeTypes';
-import SizeStages, { type TileStatus } from './SizeStages';
+import SizeStages, { type StageDialog, type TileStatus } from './SizeStages';
 import type { MeasuredBox, SizeStage } from './stageRule';
 
 /** The box the ResizeObserver fake reports for the Mini-Dialog's content area; `undefined` reports nothing. */
@@ -53,8 +55,9 @@ const themesSeen: { where: 'widget' | 'dialog'; theme: Theme }[] = [];
  *
  * @param props - Component props.
  * @param props.stage - The drawn stage.
+ * @param props.dialog - The widget's dialog the stage may open; none inside it.
  */
-function StandInStage({ stage }: { stage: string }): React.JSX.Element {
+function StandInStage({ stage, dialog }: { stage: string; dialog?: StageDialog }): React.JSX.Element {
     const theme = useTheme();
     return (
         <span
@@ -66,6 +69,16 @@ function StandInStage({ stage }: { stage: string }): React.JSX.Element {
             }}
         >
             {stage}
+            {dialog ? (
+                <button
+                    type="button"
+                    data-stand-in="trigger"
+                    aria-expanded={dialog.open}
+                    onClick={event => dialog.onOpen(event.currentTarget)}
+                >
+                    open
+                </button>
+            ) : null}
         </span>
     );
 }
@@ -85,11 +98,13 @@ interface StandIn {
     inset?: unknown;
     /** The factor the type names for the tile's head row; none by default. */
     headScale?: number;
+    /** The type's reaction to the dialog closing. */
+    onDialogClose?: () => void;
 }
 
 /** A stand-in type body in its frame. */
 const standIn = (props: StandIn = {}): FC => {
-    const { status = { tone: 'neutral' }, name = 'Wohnzimmer', ansicht = 'voll', headScale } = props;
+    const { status = { tone: 'neutral' }, name = 'Wohnzimmer', ansicht = 'voll', headScale, onDialogClose } = props;
     // An explicit `inset: undefined` stays unset; a test that leaves it out gets 0.
     const inset = Object.hasOwn(props, 'inset') ? props.inset : 0;
     return function StandInBody() {
@@ -104,7 +119,12 @@ const standIn = (props: StandIn = {}): FC => {
                     data={{}}
                     ansicht={ansicht}
                     inset={inset}
-                    renderStage={stage => <StandInStage stage={stage} />}
+                    renderStage={(stage, _box, dialog) => (
+                        <StandInStage
+                            stage={stage}
+                            dialog={dialog}
+                        />
+                    )}
                     renderTile={() => ({
                         main: <span data-stand-in="main">21°</span>,
                         ...(headScale === undefined ? {} : { headScale }),
@@ -112,7 +132,8 @@ const standIn = (props: StandIn = {}): FC => {
                     name={name}
                     typeName="Raumthermostat"
                     status={status}
-                    fullSize={{ width: 420, height: 700 }}
+                    dialogSize={{ width: 420, height: 700 }}
+                    {...(onDialogClose ? { onDialogClose } : {})}
                 />
             </CollectionBase>
         );
@@ -479,6 +500,72 @@ describe('SizeStages: the Mini-Dialog', () => {
         expect(dialog()).toBeNull();
         expect(tileButton(container).getAttribute('aria-expanded')).toBe('false');
         expect(document.activeElement).toBe(tileButton(container));
+    });
+});
+
+describe('SizeStages: the Mini-Dialog from a stage (ADR-0122 Nachtrag 2026-11-30, K6)', () => {
+    const EINFACH = { width: 200, height: 200 };
+
+    afterEach(() => {
+        dialogBox = undefined;
+        themesSeen.length = 0;
+    });
+
+    const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]');
+
+    /** The stand-in stage's trigger in the widget. */
+    const trigger = (container: HTMLElement): HTMLElement =>
+        container.querySelector<HTMLElement>('[data-stand-in="trigger"]')!;
+
+    const transitionOut = async (): Promise<void> => {
+        await act(async () => {
+            await new Promise(resolve => setTimeout(resolve, 400));
+        });
+    };
+
+    it("opens the widget's one dialog from the stage's trigger, Voll inside", () => {
+        dialogBox = { width: 388, height: 684 };
+        const { container } = mountBody(standIn(), scene(EINFACH));
+        expect(trigger(container).getAttribute('aria-expanded')).toBe('false');
+
+        act(() => {
+            trigger(container).click();
+        });
+
+        expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+        expect(dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(trigger(container).getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('offers no stage inside the dialog a way to open another dialog (at most two levels)', () => {
+        // A small dialog box draws Einfach inside — the stage that opens the dialog in the widget.
+        dialogBox = { width: 200, height: 200 };
+        const { container } = mountBody(standIn(), scene(EINFACH));
+        act(() => {
+            trigger(container).click();
+        });
+
+        expect(dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('einfach');
+        expect(dialog()?.querySelector('[data-stand-in="trigger"]')).toBeNull();
+    });
+
+    it('returns the focus to the trigger on closing and tells the type', async () => {
+        dialogBox = { width: 388, height: 684 };
+        const onDialogClose = vi.fn();
+        const { container } = mountBody(standIn({ onDialogClose }), scene(EINFACH));
+        act(() => {
+            trigger(container).click();
+        });
+        expect(document.activeElement).not.toBe(trigger(container));
+
+        act(() => {
+            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+        });
+        await transitionOut();
+
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(trigger(container));
+        expect(onDialogClose).toHaveBeenCalledTimes(1);
     });
 });
 

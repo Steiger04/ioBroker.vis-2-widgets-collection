@@ -17,6 +17,7 @@ import type { ContentBox } from '../hooks/useContentBox';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';
 
 /** The box the ResizeObserver fake reports for a dialog's content area. */
@@ -159,7 +160,7 @@ describe('ServiceMessagesContent: a row opens the Gerätestatus of its device in
             'heating_device_status_collection_widget',
         );
         expect(dialog.getAttribute('aria-label')).toBe('Thermostat Bad');
-        expect(getComputedStyle(dialog).width).toBe('440px');
+        expect(getComputedStyle(dialog).width).toBe(`${DEVICE_STATUS_START.dialogSize.width}px`);
         expect(stageOf(dialog)).toBe('voll');
         expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('Thermostat Bad');
         expect(dialog.querySelector('[data-heating-head-second]')?.textContent).toBe('Bathroom');

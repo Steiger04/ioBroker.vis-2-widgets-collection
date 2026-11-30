@@ -7,9 +7,8 @@
  * The thresholds follow from the content's need at the least Maßstab (ADR-0122 Nachtrag „Maßstab
  * und Anordnungswahl“ Nr. 6), not from the design's outer sizes. The rule reads the box inside the
  * Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27, standard 2 × 12 px), so a widget dropped at the start
- * size 440 × 700 px (≈ 416 × 636 px of Content-Box in the standard frame, 392 × 612 px inside the
- * inset) starts in Voll/Groß. Voll holds while one of its arrangements holds the content it shows at
- * the least Maßstab (`vollHolds`): with the standard content Mittel from 252 × 297 px, Groß from
+ * size of its Start-Anordnung (`THERMOSTAT_START`) starts in Voll/Groß. Voll holds while one of its arrangements holds the content it shows at
+ * the least Maßstab (`vollRanks`): with the standard content Mittel from 252 × 297 px, Groß from
  * 360 × 505 px, Breit from 622 × 252 px (the ring's scale labels at 11 px included) — the narrowest grid section (296 px, 272 px inside the
  * standard Inhaltsabstand) stays Voll. The box after the frame
  * counts without correction (Nr. 4): a large padding, Rahmenvorgabe or Inhaltsabstand may move the
@@ -54,14 +53,16 @@ import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } f
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
-
-/**
- * The start size of a placed Raumthermostat (ADR-0122 Nr. 9 and its Nachtrag 2026-11-27): in the
- * standard frame and inside the standard Inhaltsabstand it starts in Voll/Groß. Its style and its
- * KI-Leitfaden name it (Nachtrag 2026-11-29, pinned by test).
- */
-export const THERMOSTAT_START_SIZE: MeasuredBox = { width: 440, height: 700 };
+import {
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+    type ArrangementChoice,
+    type StageRanks,
+} from '../lib/heating/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
  * The drawn sizes the set-point's fit counts with (measured in the browser at the design's 48 px):
@@ -377,53 +378,66 @@ function kompaktNeed(scale: number, writable: boolean, shape: ThermostatShape): 
     return { width: row.width, height: head + region + row.height + region + lineBelow(sizes, shape) };
 }
 
-/** Einfach's arrangement in a box and the Maßstab it draws at. */
-type EinfachChoice =
-    | { readonly arrangement: 'quer'; readonly modes: boolean; readonly scale: number }
-    | { readonly arrangement: 'kompakt'; readonly scale: number };
+/** An arrangement of Einfach as the stage-choice scaffold reads it: Quer with or without the segment, or Kompakt. */
+interface EinfachArrangement extends Arrangement {
+    readonly name: 'quer' | 'kompakt';
+    /** Whether the operating-mode segment stands below (Quer only). */
+    readonly modes: boolean;
+}
+
+/**
+ * Quer with or without the operating-mode segment: its need and its least Maßstab.
+ *
+ * @param writable - Whether ± stand beside the set-point.
+ * @param modes - Whether the segment stands below.
+ * @param shape - What the plan reads beyond the box.
+ * @returns The arrangement.
+ */
+const querArrangement = (writable: boolean, modes: boolean, shape: ThermostatShape): EinfachArrangement => ({
+    name: 'quer',
+    modes,
+    least: einfachLeast(shape, modes),
+    need: scale => querNeed(scale, writable, modes, shape),
+});
+
+/**
+ * Kompakt: its need and Einfach's least Maßstab.
+ *
+ * @param writable - Whether ± stand beside the set-point.
+ * @param shape - What the plan reads beyond the box.
+ * @returns The arrangement.
+ */
+const kompaktArrangement = (writable: boolean, shape: ThermostatShape): EinfachArrangement => ({
+    name: 'kompakt',
+    modes: false,
+    least: einfachLeast(shape),
+    need: scale => kompaktNeed(scale, writable, shape),
+});
 
 /**
  * Einfach's arrangement (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“ Nr. 5, 7; Stories 79, 80):
  * Quer with the operating-mode segment wherever it holds at its least Maßstab — it shows more of the
  * step's content, as Groß and Breit do against Mittel, so growing the box never drops the segment —
  * at the largest Maßstab its box holds. Elsewhere Quer without the segment or Kompakt, the one whose
- * parts fit at the larger Maßstab — Quer only while it holds at the least Maßstab, Quer on a tie. A
- * box too small for Einfach — floored in the dialog — draws at the least Maßstab.
+ * parts fit at the larger Maßstab, Quer on a tie. A box too small for Einfach — floored in the dialog —
+ * draws Kompakt at the least Maßstab.
  *
  * @param box - The measured Content-Box.
  * @param writable - Whether the set-point is writable: only then ± stand beside it.
  * @param shape - What the plan reads beyond the box.
  * @returns The arrangement, the segment in Quer and the Maßstab.
  */
-function thermostatEinfachChoice(box: MeasuredBox, writable: boolean, shape: ThermostatShape): EinfachChoice {
-    const fits = boxHolds(box);
-    // Whether a part holds is asked at its exact least Maßstab; the found Maßstab is rounded down.
-    const modesLeast = einfachLeast(shape, true);
-    if (segmentRows(shape.shown) > 0 && fits(querNeed(modesLeast, writable, true, shape))) {
-        const scale = fittingScale(at => fits(querNeed(at, writable, true, shape)));
-        return { arrangement: 'quer', modes: true, scale: Math.max(modesLeast, scale) };
-    }
-    const least = einfachLeast(shape);
-    const quer = fittingScale(scale => fits(querNeed(scale, writable, false, shape)));
-    const kompakt = fittingScale(scale => fits(kompaktNeed(scale, writable, shape)));
-    if (fits(querNeed(least, writable, false, shape)) && quer >= kompakt) {
-        return { arrangement: 'quer', modes: false, scale: Math.max(least, quer) };
-    }
-    return { arrangement: 'kompakt', scale: Math.max(least, kompakt) };
-}
-
-/**
- * Whether a box holds Einfach: Quer or Kompakt fits at the least Maßstab with ± — the rule reads no
- * writability.
- *
- * @param box - The measured Content-Box.
- * @param shape - What the plan reads beyond the box.
- * @returns `true` while one of them fits.
- */
-function thermostatEinfachHolds(box: MeasuredBox, shape: ThermostatShape): boolean {
-    const fits = boxHolds(box);
-    const least = einfachLeast(shape);
-    return fits(querNeed(least, true, false, shape)) || fits(kompaktNeed(least, true, shape));
+function thermostatEinfachChoice(
+    box: MeasuredBox,
+    writable: boolean,
+    shape: ThermostatShape,
+): ArrangementChoice<EinfachArrangement> {
+    const kompakt = kompaktArrangement(writable, shape);
+    const ranks: StageRanks<EinfachArrangement> = [
+        ...(segmentRows(shape.shown) > 0 ? [[querArrangement(writable, true, shape)]] : []),
+        [querArrangement(writable, false, shape), kompakt],
+    ];
+    return chooseArrangement(ranks, box, kompakt);
 }
 
 /** An arrangement of Voll. */
@@ -434,7 +448,7 @@ export type ThermostatArrangement = VollArrangement | 'quer' | 'kompakt';
 
 /**
  * The Raumthermostat's size-stage rule: Voll while one of its arrangements holds its whole content at
- * the least Maßstab (`vollHolds`), Einfach from Quer or Kompakt on, else Mini. Its data is the shape
+ * the least Maßstab (`vollRanks`), Einfach from Quer or Kompakt on, else Mini. Its data is the shape
  * the plan reads: the theme's measures.
  *
  * @param box - The measured Content-Box.
@@ -443,17 +457,18 @@ export type ThermostatArrangement = VollArrangement | 'quer' | 'kompakt';
  */
 export function thermostatStage(box: MeasuredBox, data: ThermostatShapeInput = {}): SizeStage {
     const shape = shapeOf(data);
-    if (vollHolds(box, shape)) {
-        return 'voll';
-    }
-    if (thermostatEinfachHolds(box, shape)) {
-        return 'einfach';
-    }
-    return 'mini';
+    // Einfach holds by Quer or Kompakt with ±: the rule reads no writability.
+    return boxStage(
+        {
+            voll: vollRanks(shape).flat(),
+            einfach: [querArrangement(true, false, shape), kompaktArrangement(true, shape)],
+        },
+        box,
+    );
 }
 
 /**
- * The arrangement of a drawn stage: in Voll by `vollArrangement`, Quer or Kompakt in Einfach. A box too
+ * The arrangement of a drawn stage: in Voll by `vollChoice`, Quer or Kompakt in Einfach. A box too
  * small for its stage — capped by `ansicht` it never is, floored in the dialog it may be — takes the
  * smaller arrangement.
  *
@@ -471,9 +486,9 @@ export function thermostatArrangement(
 ): ThermostatArrangement {
     const shape = shapeOf(input);
     if (stage === 'voll') {
-        return vollArrangement(box, shape).arrangement;
+        return vollChoice(box, shape).arrangement.name;
     }
-    return thermostatEinfachChoice(box, writable, shape).arrangement;
+    return thermostatEinfachChoice(box, writable, shape).arrangement.name;
 }
 
 /*
@@ -513,7 +528,7 @@ const dialLeast = (shape: ThermostatShape): number =>
 
 /**
  * The design width of Groß's column of pills, operating modes and readings in px: the content width
- * of the start size 440 px inside the frame and the standard Inhaltsabstand (440 − 24 − 24), where
+ * of the former start size 440 px inside the frame and the standard Inhaltsabstand (440 − 24 − 24), where
  * „Absenk 17,0 °C“ and „Komfort 21,0 °C“ hold their pill without being cut.
  */
 const VOLL_COLUMN = 392;
@@ -705,78 +720,60 @@ function vollNeed(arrangement: VollArrangement, scale: number, shape: Thermostat
     }
 }
 
-/**
- * Whether an arrangement of Voll holds its whole content in a box at a Maßstab.
- *
- * @param arrangement - The arrangement.
- * @param box - The box.
- * @param scale - The Maßstab.
- * @param shape - What the plan reads beyond the box.
- * @returns `true` when the need fits.
- */
-function vollFits(arrangement: VollArrangement, box: MeasuredBox, scale: number, shape: ThermostatShape): boolean {
-    return boxHolds(box)(vollNeed(arrangement, scale, shape));
+/** An arrangement of Voll as the stage-choice scaffold reads it. */
+interface VollChoiceArrangement extends Arrangement {
+    readonly name: VollArrangement;
 }
 
 /**
- * The Maßstab an arrangement of Voll draws at in a box: the largest its box holds, at most 2.0, to a
- * thousandth (`fittingScale`).
+ * An arrangement of Voll: its need and its least Maßstab.
  *
- * @param arrangement - The arrangement.
- * @param box - The box.
+ * @param name - The arrangement.
  * @param shape - What the plan reads beyond the box.
- * @returns The Maßstab (below the least when the arrangement does not hold).
+ * @returns The arrangement.
  */
-function vollScale(arrangement: VollArrangement, box: MeasuredBox, shape: ThermostatShape): number {
-    return fittingScale(scale => vollFits(arrangement, box, scale, shape));
-}
+const vollArrangementOf = (name: VollArrangement, shape: ThermostatShape): VollChoiceArrangement => ({
+    name,
+    least: vollLeast(name, shape),
+    need: scale => vollNeed(name, scale, shape),
+});
 
 /**
- * The least box of an arrangement of Voll: its need at the least Maßstab, to the px above.
+ * The least box of an arrangement of Voll: its need at the least Maßstab, not rounded.
  *
  * @param arrangement - The arrangement.
  * @param input - What the plan reads beyond the box; the standard where left out.
  * @returns The least box.
  */
 export function vollLeastBox(arrangement: VollArrangement, input: ThermostatShapeInput = {}): MeasuredBox {
-    const shape = shapeOf(input);
-    const need = vollNeed(arrangement, vollLeast(arrangement, shape), shape);
-    return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
+    return arrangementLeastBox(vollArrangementOf(arrangement, shapeOf(input)));
 }
 
-/** The arrangements of Voll that show the whole content, besides Mittel. */
-const VOLL_FULL: readonly VollArrangement[] = ['gross', 'breit'];
-
 /**
- * Whether a box holds Voll: one of its arrangements holds its whole content at the least Maßstab.
+ * The arrangements of Voll in ranks (Nr. 5): Groß and Breit, which show the whole content — of them
+ * the one with the larger Maßstab, Groß on a tie —, then Mittel. Voll holds while one of them holds
+ * at its least Maßstab.
  *
- * @param box - The measured box.
  * @param shape - What the plan reads beyond the box.
- * @returns `true` for Voll.
+ * @returns The ranks.
  */
-function vollHolds(box: MeasuredBox, shape: ThermostatShape): boolean {
-    return [...VOLL_FULL, 'mittel' as const].some(arrangement =>
-        vollFits(arrangement, box, vollLeast(arrangement, shape), shape),
-    );
+function vollRanks(shape: ThermostatShape): StageRanks<VollChoiceArrangement> {
+    return [
+        [vollArrangementOf('gross', shape), vollArrangementOf('breit', shape)],
+        [vollArrangementOf('mittel', shape)],
+    ];
 }
 
 /**
- * The arrangement of Voll for a box: of the arrangements with the whole content the one with the
- * largest Maßstab, Mittel only when none holds at the least Maßstab (Nr. 5).
+ * The arrangement of Voll for a box and its Maßstab. A box too small for Voll — never at runtime,
+ * the rule gives Voll only where one holds — draws Mittel at its least Maßstab.
  *
  * @param box - The measured box.
  * @param shape - What the plan reads beyond the box.
  * @returns The arrangement and its Maßstab.
  */
-function vollArrangement(box: MeasuredBox, shape: ThermostatShape): { arrangement: VollArrangement; scale: number } {
-    let best: { arrangement: VollArrangement; scale: number } | undefined;
-    for (const arrangement of VOLL_FULL) {
-        const scale = vollScale(arrangement, box, shape);
-        if (vollFits(arrangement, box, vollLeast(arrangement, shape), shape) && scale > (best?.scale ?? -1)) {
-            best = { arrangement, scale };
-        }
-    }
-    return best ?? { arrangement: 'mittel', scale: vollScale('mittel', box, shape) };
+function vollChoice(box: MeasuredBox, shape: ThermostatShape): ArrangementChoice<VollChoiceArrangement> {
+    return chooseArrangement(vollRanks(shape), box, vollArrangementOf('mittel', shape));
 }
 
 /**
@@ -821,7 +818,8 @@ function vollDial(need: VollNeed, box: MeasuredBox, measures: ThemeMeasures): Th
  * @returns The plan of its arrangement.
  */
 function vollPlan(box: MeasuredBox, shape: ThermostatShape): ThermostatVollPlan {
-    const { arrangement, scale } = vollArrangement(box, shape);
+    const { arrangement: chosen, scale } = vollChoice(box, shape);
+    const arrangement = chosen.name;
     const sizes = thermostatSizes(scale, 'stage', shape.measures);
     const dial = vollDial(vollNeed(arrangement, scale, shape), box, shape.measures);
     return arrangement === 'mittel'
@@ -1122,10 +1120,27 @@ export function thermostatPlan(
  * @returns The plan.
  */
 function thermostatEinfachPlan(box: MeasuredBox, writable: boolean, shape: ThermostatShape): ThermostatStagePlan {
-    const choice = thermostatEinfachChoice(box, writable, shape);
-    const sizes = thermostatSizes(choice.scale, 'stage', shape.measures);
-    const setpointFont = shape.measures.h3 * choice.scale;
-    return choice.arrangement === 'quer'
-        ? { arrangement: 'quer', sizes, modes: choice.modes, setpointFont }
+    const { arrangement, scale } = thermostatEinfachChoice(box, writable, shape);
+    const sizes = thermostatSizes(scale, 'stage', shape.measures);
+    const setpointFont = shape.measures.h3 * scale;
+    return arrangement.name === 'quer'
+        ? { arrangement: 'quer', sizes, modes: arrangement.modes, setpointFont }
         : { arrangement: 'kompakt', sizes, setpointFont };
 }
+
+/** The Start-Anordnung's content at its fullest: the standard content with a Meldung and a running Urlaub. */
+const START_CONTENT: ThermostatShapeInput = { shown: { hint: 'message', holiday: true } };
+
+/**
+ * The Start-Anordnung of the Raumthermostat (ADR-0122 Nr. 9, Nachtrag 2026-11-30 K2): Voll in the
+ * arrangement Groß, with a Meldung and a running Urlaub as well; its start size — its style and its
+ * KI-Leitfaden name it (Nachtrag 2026-11-29, pinned by test) — and its Mini-Dialog's size follow from
+ * it.
+ */
+export const THERMOSTAT_START: StartArrangement = startArrangementOf({
+    least: vollLeastBox('gross', START_CONTENT),
+    stage: box => thermostatStage(box, START_CONTENT),
+    shows: box =>
+        thermostatStage(box, START_CONTENT) === 'voll' &&
+        thermostatArrangement('voll', box, true, START_CONTENT) === 'gross',
+});

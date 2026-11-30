@@ -62,6 +62,30 @@ describe('kartenkopfNeed: width and height of what the Kartenkopf shows', () => 
         expect(need.height).toBeCloseTo(30 * 0.9, 6);
     });
 
+    it.each<[string, KartenkopfShown, number]>([
+        // 20 characters of the 19 px name: 20 × 0.6 × 19 = 228 px, beyond the 76 px reserve.
+        ['a row whose name stands unshortened', { form: 'zeile', chips: [], lines: { name: 20 } }, 228],
+        // The second line's 40 characters of 12.5 px are 300 px, wider than the name's 228 px.
+        [
+            'a row whose second line stands unshortened, wider than its name',
+            { form: 'zeile', secondLine: true, chips: [], lines: { name: 20, second: 40 } },
+            300,
+        ],
+        // Without the second line shown its text takes no room.
+        ['a row whose second line is not shown', { form: 'zeile', chips: [], lines: { name: 20, second: 40 } }, 228],
+        // 5 characters are 57 px: the reserve stays the least.
+        ['a short name keeps the reserve', { form: 'zeile', chips: [], lines: { name: 5 } }, 76],
+        // Symbol 44 + 12 + 228 + 12 + the long chip's 160 px.
+        [
+            'a row with symbol, unshortened name and a chip',
+            { form: 'zeile', symbol: true, chips: [LONG], lines: { name: 20 } },
+            456,
+        ],
+        ['stacked: the unshortened name is the widest', { form: 'gestapelt', chips: [LONG], lines: { name: 20 } }, 228],
+    ])('%s: its lines take their texts', (_case, shown, width) => {
+        expect(kartenkopfNeed(kartenkopfSizes(1), shown, MEASURES).width).toBeCloseTo(width, 6);
+    });
+
     it("counts the chip's padding and the gaps in the theme's spacing unit", () => {
         // 10 px a unit: padding 30 px and the gap 15 px — 6 + 3 px more than at 8 px.
         const need = kartenkopfNeed(

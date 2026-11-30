@@ -28,9 +28,8 @@
  * not fit end with an ellipsis. Measures named `…Units` are in the theme's spacing units, the others
  * in px; the plan counts the units with the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
-import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
@@ -42,23 +41,13 @@ import {
     type KartenkopfSizes,
     type SegmentSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content (the canvas's 780 × 380); the dialog's size. */
-export const HISTORY_FULL_SIZE: MeasuredBox = { width: 780, height: 380 };
-
-/**
- * The start size of a placed Verlauf: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Its style and its KI-Leitfaden name it.
- */
-export const HISTORY_START_SIZE: MeasuredBox = {
-    width: HISTORY_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: HISTORY_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/** What the Voll design shows: the legend's three entries Ist, Soll and Ventil. */
+/** What the Start-Anordnung shows: the legend's three entries Ist, Soll and Ventil. */
 export const HISTORY_START_SHAPE = { legend: 3 } as const;
 
 /** The design measures of the parts; the plan scales every one by the Maßstab. */
@@ -101,6 +90,8 @@ export interface HistoryShapeInput {
     readonly legend?: number;
     /** What the tile says: the Ist and its footer line; „–“ and a quiet line when left out. */
     readonly tile?: CountTileText;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -109,12 +100,14 @@ export interface HistoryShapeInput {
 interface HistoryShape {
     readonly legend: number;
     readonly tile: CountTileText;
+    readonly headLines: KartenkopfLines | undefined;
     readonly measures: ThemeMeasures;
 }
 
 const shapeOf = (input: HistoryShapeInput = {}): HistoryShape => ({
     legend: Math.max(1, input.legend ?? HISTORY_START_SHAPE.legend),
     tile: input.tile ?? { main: '–', line: { text: '' } },
+    headLines: input.headLines,
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -190,7 +183,11 @@ function sizesAt(stage: DrawnStage, scale: number, measures: ThemeMeasures): His
 function vollNeed(sizes: HistorySizes, shape: HistoryShape): MeasuredBox {
     const { design: d, head } = sizes;
     const { spacing } = shape.measures;
-    const kopf = kartenkopfNeed(head, { form: 'zeile', symbol: true, secondLine: true, chips: [] }, shape.measures);
+    const kopf = kartenkopfNeed(
+        head,
+        { form: 'zeile', symbol: true, secondLine: true, chips: [], lines: shape.headLines },
+        shape.measures,
+    );
     const headRow = {
         width: kopf.width + head.rowGapUnits * spacing + sizes.segmentWidth,
         height: Math.max(kopf.height, sizes.segment.height),
@@ -241,12 +238,11 @@ const needAt = (stage: DrawnStage, scale: number, shape: HistoryShape): Measured
     return stage === 'voll' ? vollNeed(sizes, shape) : einfachNeed(sizes, shape);
 };
 
-/** A drawn stage's least Maßstab. */
-const leastOf = (stage: DrawnStage): number => (stage === 'voll' ? VOLL_LEAST : EINFACH_LEAST);
-
-/** Whether a drawn stage fits a box at a Maßstab. */
-const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: HistoryShape): boolean =>
-    boxHolds(box)(needAt(stage, scale, shape));
+/** A drawn stage as the stage-choice scaffold reads it: its need and its least Maßstab. */
+const arrangementOf = (stage: DrawnStage, shape: HistoryShape): Arrangement => ({
+    least: stage === 'voll' ? VOLL_LEAST : EINFACH_LEAST,
+    need: scale => needAt(stage, scale, shape),
+});
 
 /**
  * The Verlauf's size rule (ADR-0122 Nr. 5): Voll while head row, legend and chart fit at the least
@@ -258,10 +254,7 @@ const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: History
  */
 export function historyStage(box: MeasuredBox, input: HistoryShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (fits('voll', box, VOLL_LEAST, shape)) {
-        return 'voll';
-    }
-    return fits('einfach', box, EINFACH_LEAST, shape) ? 'einfach' : 'mini';
+    return boxStage({ voll: [arrangementOf('voll', shape)], einfach: [arrangementOf('einfach', shape)] }, box);
 }
 
 /**
@@ -272,7 +265,7 @@ export function historyStage(box: MeasuredBox, input: HistoryShapeInput = {}): S
  * @returns The least box in px.
  */
 export function historyLeastBox(stage: DrawnStage, input: HistoryShapeInput = {}): MeasuredBox {
-    return needAt(stage, leastOf(stage), shapeOf(input));
+    return arrangementLeastBox(arrangementOf(stage, shapeOf(input)));
 }
 
 /** The plan of a drawn stage. */
@@ -306,9 +299,31 @@ export function historyPlan(stage: SizeStage, box: MeasuredBox | TileArea, input
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    const scale = Math.max(
-        leastOf(stage),
-        fittingScale(at => fits(stage, box, at, shape)),
-    );
+    const arrangement = arrangementOf(stage, shape);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(stage, scale, shape.measures) };
 }
+
+/**
+ * The Kartenkopf of the standard content, unshortened: the type name and „Ist jetzt 20.9 °C“, each in
+ * the longest interface language (pinned by `lib/heating/startKartenkopf.test`).
+ */
+export const HISTORY_START_HEAD: KartenkopfLines = { name: 12, second: 27 };
+
+/** The Start-Anordnung's content: its shape ({@link HISTORY_START_SHAPE}) with the Kartenkopf unshortened. */
+const START_CONTENT: HistoryShapeInput = { ...HISTORY_START_SHAPE, headLines: HISTORY_START_HEAD };
+
+/**
+ * The Start-Anordnung of the Verlauf (ADR-0122 Nachtrag 2026-11-30, K2): Voll with its standard
+ * content; its start size and its Mini-Dialog's size follow from it.
+ */
+export const HISTORY_START: StartArrangement = startArrangementOf({
+    least: historyLeastBox('voll', START_CONTENT),
+    stage: box => historyStage(box, START_CONTENT),
+    shows: box =>
+        showsVoll(
+            box,
+            { stage: historyStage, plan: (inBox, content) => historyPlan('voll', inBox, content) },
+            { counted: START_CONTENT, drawn: HISTORY_START_SHAPE },
+        ),
+});

@@ -23,12 +23,13 @@
  *   Kartenkopf's name with „Ist jetzt“ and the reported Ist beside it, below today's small curve of
  *   Ist (`todayCurveOption`, the same hull, reduced) from the same fetch; the tile the Ist with the
  *   footer line „Ist jetzt“ (`lib/heating/countTile`). A tap on Einfach — as on the tile — opens the
- *   Mini-Dialog with the size-stage module again, which draws Voll there from the same fetch; inside
- *   the dialog Einfach opens nothing (ADR-0122 Nr. 7). Closing that dialog returns the range to Heute,
- *   so the widget fetches today again.
+ *   widget's one Mini-Dialog, which draws Voll there from the same fetch; inside the dialog Einfach
+ *   opens nothing (ADR-0122 Nr. 7). Every close of that dialog returns the range to Heute, so the
+ *   widget fetches today again (Einfach and the tile show only today).
  *
- * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
- * the Eckeneinzug. Nothing is written by reading, fetching or rendering.
+ * The size-stage module (`lib/heating/SizeStages`) measures the box, keeps the Inhaltsabstand and the
+ * Eckeneinzug, and owns the Mini-Dialog with its focus return (ADR-0122 Nachtrag 2026-11-30 K6).
+ * Nothing is written by reading, fetching or rendering.
  */
 import DateRangeOutlined from '@mui/icons-material/DateRangeOutlined';
 import ShowChartOutlined from '@mui/icons-material/ShowChartOutlined';
@@ -36,21 +37,19 @@ import TodayOutlined from '@mui/icons-material/TodayOutlined';
 import { Box, Typography, useTheme, type SxProps, type Theme } from '@mui/material';
 import { CustomChart, LineChart } from 'echarts/charts';
 import { use } from 'echarts/core';
-import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useContext, useMemo, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
-import MiniDialog, { InMiniDialogContext } from '../lib/heating/MiniDialog';
+import { headerKeys } from '../lib/heating/meaningCatalog';
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
-import SizeStages, { contentInsetPx, themeMeasures, type SizeStagesProps } from '../lib/heating/SizeStages';
+import SizeStages, { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
-import { valveKeys, valveNumbersOf } from '../lib/heating/valveListShape';
-import { boundIdOf, readZone } from '../lib/heating/zoneReading';
+import { readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';
 import { translate } from '../lib/translate';
 import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
@@ -64,7 +63,7 @@ import {
     type SeriesShape,
 } from './historySeries';
 import {
-    HISTORY_FULL_SIZE,
+    HISTORY_START,
     historyPlan,
     historyStage,
     NOW_VALUE_LINE,
@@ -451,26 +450,22 @@ function VollStage({ content, sizes }: { content: StageContent; sizes: HistorySi
 interface EinfachStageProps {
     readonly content: StageContent;
     readonly sizes: HistorySizes;
-    /** Whether the Mini-Dialog opened from Einfach is open. */
-    readonly open: boolean;
-    /** Opens it; the opener is where the focus returns. */
-    readonly onOpen: (opener: HTMLElement) => void;
+    /** The widget's Mini-Dialog; none inside it. */
+    readonly dialog?: StageDialog;
 }
 
 /**
  * Einfach: the Kartenkopf's name with „Ist jetzt“ and the reported Ist beside it, today's curve
- * below. In the widget the whole stage is one tap surface that opens the Mini-Dialog; inside the
- * dialog it opens nothing (ADR-0122 Nr. 7).
+ * below. In the widget the whole stage is one tap surface that opens the widget's Mini-Dialog; inside
+ * the dialog it opens nothing (ADR-0122 Nr. 7).
  *
  * @param props - See {@link EinfachStageProps}.
  * @param props.content - What it draws.
  * @param props.sizes - The plan's sizes.
- * @param props.open - Whether its Mini-Dialog is open.
- * @param props.onOpen - Opens it.
+ * @param props.dialog - The widget's Mini-Dialog; none inside it.
  * @returns The stage.
  */
-function EinfachStage({ content, sizes, open, onOpen }: EinfachStageProps): ReactElement {
-    const inDialog = useContext(InMiniDialogContext);
+function EinfachStage({ content, sizes, dialog }: EinfachStageProps): ReactElement {
     const { design: d } = sizes;
     const frame: SxProps<Theme> = {
         display: 'flex',
@@ -533,30 +528,30 @@ function EinfachStage({ content, sizes, open, onOpen }: EinfachStageProps): Reac
             {content.body('einfach', sizes)}
         </>
     );
-    return inDialog ? (
+    return dialog ? (
+        <EntrySurface
+            data-heating-stage-content=""
+            name={content.name}
+            open={dialog.open}
+            onOpen={dialog.onOpen}
+            sx={frame}
+        >
+            {parts}
+        </EntrySurface>
+    ) : (
         <Box
             data-heating-stage-content=""
             sx={frame}
         >
             {parts}
         </Box>
-    ) : (
-        <EntrySurface
-            data-heating-stage-content=""
-            name={content.name}
-            open={open}
-            onOpen={onOpen}
-            sx={frame}
-        >
-            {parts}
-        </EntrySurface>
     );
 }
 
 /**
  * The content of the Verlauf.
  *
- * @returns The content (empty before the first measurement), and the Mini-Dialog Einfach opens.
+ * @returns The content (empty before the first measurement).
  */
 export default function HistoryContent(): ReactElement {
     const {
@@ -582,26 +577,13 @@ export default function HistoryContent(): ReactElement {
     const now = useClock(false);
 
     const [range, setRange] = useState<HistoryRange>('heute');
-    const sollId = boundIdOf(data, meaningKeys('soll').field);
-    const ventile = valveNumbersOf(data).flatMap(m => boundIdOf(data, valveKeys(m).field) ?? []);
+    // The series' ids as the reading binds them: Ist, Soll and the bound valves in valve order.
     const ids: HistoryIds = {
-        ist: boundIdOf(data, meaningKeys('ist').field) ?? '',
-        ...(sollId === undefined ? {} : { soll: sollId }),
-        ventile,
+        ist: ist.kind === 'unbound' ? '' : ist.id,
+        ...(soll.kind === 'unbound' ? {} : { soll: soll.id }),
+        ventile: zone.valves.flatMap(({ state }) => (state.kind === 'unbound' ? [] : [state.id])),
     };
     const history = useRecordedHistory(socket, ids, range);
-
-    // The Mini-Dialog Einfach opens: above the stages, so it survives a stage change; closing it
-    // returns the focus to Einfach (after the dialog's focus trap has let go) and the range to Heute.
-    const [open, setOpen] = useState(false);
-    const opener = useRef<HTMLElement | null>(null);
-    const wasOpen = useRef(false);
-    useEffect(() => {
-        if (wasOpen.current && !open) {
-            opener.current?.focus();
-        }
-        wasOpen.current = open;
-    }, [open]);
 
     const widgetColor = (style as { color?: unknown } | undefined)?.color;
     const ownColor = typeof widgetColor === 'string' && widgetColor.trim() ? widgetColor : undefined;
@@ -684,11 +666,11 @@ export default function HistoryContent(): ReactElement {
 
     // What the plan reads beyond the box: the legend's entries, the tile's text, the theme's measures.
     const shape: HistoryShapeInput = {
-        legend: 1 + (sollId === undefined ? 0 : 1) + (ventile.length ? 1 : 0),
+        legend: 1 + (ids.soll === undefined ? 0 : 1) + (ids.ventile.length ? 1 : 0),
         tile: { main: istText, line: { text: translate(ACTUAL_NOW) } },
         measures: themeMeasures(theme),
     };
-    const renderStage = (stage: DrawnStage, box: MeasuredBox): ReactElement => {
+    const renderStage = (stage: DrawnStage, box: MeasuredBox, dialog?: StageDialog): ReactElement => {
         const { sizes } = historyPlan(stage, box, shape);
         return stage === 'voll' ? (
             <VollStage
@@ -699,44 +681,25 @@ export default function HistoryContent(): ReactElement {
             <EinfachStage
                 content={content}
                 sizes={sizes}
-                open={open}
-                onOpen={element => {
-                    opener.current = element;
-                    setOpen(true);
-                }}
+                {...(dialog ? { dialog } : {})}
             />
         );
     };
 
-    const stages: SizeStagesProps<HistoryShapeInput> = {
-        rule: historyStage,
-        data: shape,
-        ansicht: data.ansicht,
-        inset: data.inhaltsabstand,
-        renderStage,
-        renderTile: area => countTileContent(historyPlan('mini', area, shape).tile),
-        name,
-        typeName,
-        status: { tone: 'neutral' },
-        fullSize: HISTORY_FULL_SIZE,
-    };
-
     return (
-        <>
-            <SizeStages {...stages} />
-            <MiniDialog
-                open={open}
-                onClose={() => {
-                    setOpen(false);
-                    setRange('heute');
-                }}
-                title={typeName}
-                label={name ?? typeName}
-                size={HISTORY_FULL_SIZE}
-                inset={contentInsetPx(theme, data.inhaltsabstand)}
-            >
-                <SizeStages {...stages} />
-            </MiniDialog>
-        </>
+        <SizeStages
+            rule={historyStage}
+            data={shape}
+            ansicht={data.ansicht}
+            inset={data.inhaltsabstand}
+            renderStage={renderStage}
+            renderTile={area => countTileContent(historyPlan('mini', area, shape).tile)}
+            name={name}
+            typeName={typeName}
+            status={{ tone: 'neutral' }}
+            dialogSize={HISTORY_START.dialogSize}
+            // Einfach and the tile show only today: every close of the dialog returns the range to Heute.
+            onDialogClose={() => setRange('heute')}
+        />
     );
 }

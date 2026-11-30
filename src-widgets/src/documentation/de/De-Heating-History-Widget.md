@@ -13,7 +13,7 @@ Gebunden wird eine Heizzone über die Ist-Temperatur mit Vorfüllen. Das Widget 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Aufzeichnung:** Ist, Soll und Ventile brauchen eine Aufzeichnung in einem History-Adapter, siehe [Aufzeichnung einschalten](#aufzeichnung-einschalten).
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 804 × 404 px (Entwurf 780 × 380 px plus Standard-Inhaltsabstand), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
+- **Startgröße:** 696 × 384 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
 - **Ohne gebundene Ist-Temperatur** zeigt das Widget den Hinweis „Ist binden“.
 
 ## Einstellungshierarchie
@@ -89,7 +89,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 
 - **Voll:** Das Diagramm wächst mit dem Maßstab und füllt darüber die Höhe, die die übrigen Teile lassen.
 - **Einfach und Kachel:** Ein Tipp öffnet den Mini-Dialog mit Voll aus demselben Abruf. Schließen setzt den Zeitraum auf Heute zurück.
-- **Startgröße:** 804 × 404 px ergeben im Standard-Rahmen eine Inhaltsfläche von 756 × 316 px, also Voll.
+- **Startgröße:** 696 × 384 px ergeben im Standard-Rahmen eine Inhaltsfläche von 648 × 296 px, also Voll.
 
 ### Ansicht
 
@@ -101,7 +101,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich, wi
 
 ## Mini-Dialog
 
-Der Mini-Dialog zeigt Voll: Titelzeile mit dem Typnamen „Verlauf“ und Schließen-Knopf, Größe 780 × 380 px innerhalb des Bildschirms, ohne `ansicht`-Begrenzung. Im Dialog öffnet Einfach nichts. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+Der Mini-Dialog zeigt Voll: Titelzeile mit dem Typnamen „Verlauf“ und Schließen-Knopf, Größe 672 × 360 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms, ohne `ansicht`-Begrenzung. Kachel und Einfach öffnen denselben Dialog; im Dialog öffnet Einfach nichts. Jedes Schließen setzt den Zeitraum auf Heute zurück, und der Fokus kehrt zu dem zurück, was den Dialog geöffnet hat. Schließen, Theme und Eckeneinzug sonst wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 
@@ -127,7 +127,7 @@ Laut seinem Leitfaden setzt der Assistent `ist`, `soll` und die Ventile selbst, 
 
 ## Annahmen
 
-- **Startgröße:** Dass 804 × 404 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 696 × 384 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 - **Datenmenge:** Das Widget holt höchstens 20 000 Werte je Reihe. Welcher Teil bei dichterer Aufzeichnung fehlt, hängt vom History-Adapter ab und ist nicht geprüft.
 
 ## Verwandte Seiten

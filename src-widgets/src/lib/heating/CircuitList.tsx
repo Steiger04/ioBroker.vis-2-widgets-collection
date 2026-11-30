@@ -8,9 +8,9 @@
  * through vis-2's `Editor`, called, not mounted; empty reads „Kreis m“), its zone choice („nicht
  * belegt“ first, then the zones by `bezeichnung{n}` or „Heizzone n“; a compact MUI `Select` writing
  * `ventil{m}Zone`, `null` for „nicht belegt“, read through the Kreiszuordnung and written through the
- * list operation's multi-pick guard) and its Ventilzustand as the valve list shows it (`ValveState`:
- * id field, and while bound its Wertezuordnung), moved up and down because the order is the circuit
- * number.
+ * list operation's multi-pick guard) and — where the type declares it — its Ventilzustand as the
+ * valve list shows it (`ValveState`: id field, and while bound its Wertezuordnung), moved up and down
+ * because the order is the circuit number.
  *
  * Add, move and remove are edits of the circuit list (`CIRCUIT_LIST`) through the list operation
  * (`lib/heating/useNumberedListOperation`), so label and zone move with their circuit; every edit
@@ -65,6 +65,8 @@ export type CircuitListProps = {
     onDataChange: (patch: WidgetData) => void;
     /** The vis-2 editor context. */
     props: RxWidgetInfoCustomComponentProperties;
+    /** Whether each circuit shows its Ventilzustand and its pick prefills it; shown where left out. */
+    valveState?: boolean;
 };
 
 /** The zones a circuit can be assigned to, in entry order: Bezeichnung, else „Heizzone n“. */
@@ -149,9 +151,10 @@ function ZoneSelect({
  * @param fieldProps.data The data vis-2 hands the field.
  * @param fieldProps.onDataChange Writes a patch into every selected widget.
  * @param fieldProps.props The vis-2 editor context.
+ * @param fieldProps.valveState Whether each circuit shows its Ventilzustand.
  * @returns The circuit rows, the add and the multi-pick.
  */
-function CircuitList({ data, onDataChange, props }: CircuitListProps): React.JSX.Element {
+function CircuitList({ data, onDataChange, props, valveState = true }: CircuitListProps): React.JSX.Element {
     const widgets = readSelectedWidgetDatas(data, props);
     const listRef = useRef<HTMLDivElement>(null);
     const operation = useNumberedListOperation({ list: CIRCUIT_LIST, widgets, onDataChange, listRef });
@@ -163,7 +166,7 @@ function CircuitList({ data, onDataChange, props }: CircuitListProps): React.JSX
     const [picking, setPicking] = useState(false);
     const pick = (ids: string[]): Promise<void> =>
         operation.pick(async () => {
-            const picked = await pickedCircuitsAsync(props.context.socket, first, ids);
+            const picked = await pickedCircuitsAsync(props.context.socket, first, ids, { valveState });
             if (picked) {
                 operation.write(picked.patch);
             }
@@ -196,7 +199,7 @@ function CircuitList({ data, onDataChange, props }: CircuitListProps): React.JSX
                                 {Editor && (
                                     <EditorSlot
                                         Editor={Editor}
-                                        field={valveIdField(m)}
+                                        field={valveIdField(m, { valveState })}
                                         disabled={differs || undefined}
                                     />
                                 )}
@@ -243,16 +246,18 @@ function CircuitList({ data, onDataChange, props }: CircuitListProps): React.JSX
                                 />
                             </Box>
                         </Box>
-                        <Box sx={{ pl: 3 }}>
-                            <ValveState
-                                m={m}
-                                Editor={Editor}
-                                disabled={differs}
-                                data={data}
-                                onDataChange={operation.update}
-                                props={props}
-                            />
-                        </Box>
+                        {valveState && (
+                            <Box sx={{ pl: 3 }}>
+                                <ValveState
+                                    m={m}
+                                    Editor={Editor}
+                                    disabled={differs}
+                                    data={data}
+                                    onDataChange={operation.update}
+                                    props={props}
+                                />
+                            </Box>
+                        )}
                     </Box>
                 ))}
                 <Box sx={{ display: 'flex' }}>

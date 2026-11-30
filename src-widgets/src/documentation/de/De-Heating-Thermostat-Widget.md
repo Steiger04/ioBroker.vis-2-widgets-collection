@@ -12,7 +12,7 @@ Das Widget kennt keine Gerätetechnik. Es liest die gespeicherten Bindungen und 
 
 - **vis-2 2.20.5 oder neuer.** Die Heizungs-Widgets bilden ein eigenes Set, das ältere vis-2-Versionen nicht laden.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`. Die übrigen Collection-Widgets und das Theme-Studio stehen weiter in der Gruppe „Widget-Sammlung“ (`vis-2-widgets-collection`).
-- **Startgröße:** 440 × 700 px, unabhängig von der Breite der View. Damit startet das Widget in der vollen Anordnung. Im Raster-Layout belegt es eine Sektionsspalte, die Höhe von 700 px ergibt 11 Rasterzeilen.
+- **Startgröße:** 440 × 688 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in der vollen Anordnung Groß, auch mit einer Meldung und der Urlaubszeile. Im Raster-Layout belegt es eine Sektionsspalte, die Höhe von 688 px ergibt 11 Rasterzeilen.
 
 ## Einstellungshierarchie
 
@@ -208,7 +208,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also der F
 | Einfach | Kompakt   | 232 × 112 px     | Name und Chip, ± und Sollwert, darunter Ist oder Meldung                                                                                             |
 | Mini    | Kachel    | darunter         | Name, Warndreieck bei Störung oder Hinweis, Sollwert; ± ab 197 × 64 px; Fußzeile mit Ist ab 74 px Höhe, mit Meldung ab 84 px, neben ± ab 197 × 94 px |
 
-Die Schwellen gelten für den Standard-Inhalt ohne Meldung; was der Inhalt zusätzlich zeigt, etwa eine Meldung oder die Urlaubszeile, hebt sie an (siehe [Maßstab](#maßstab)). Die Startgröße 440 × 700 px ergibt mit dem Standard-Rahmen und ohne Eckradius im Theme etwa 416 × 636 px, nach dem Standard-Inhaltsabstand 392 × 612 px Inhaltsfläche und damit Voll, Anordnung Groß. Kartenkopf und Hinweiszeile stehen fest; wird die Mitte zu knapp, scrollt sie. Der Sollwert wächst und schrumpft im Ring mit dem Ring, in Quer und Kompakt mit dem Maßstab; in der Kachel füllt er seine Zeile neben ± und über der Fußzeile (siehe [Maßstab](#maßstab)). Übergänge und der Klick-Effekt entfallen, wenn das System reduzierte Bewegung verlangt.
+Die Schwellen gelten für den Standard-Inhalt ohne Meldung; was der Inhalt zusätzlich zeigt, etwa eine Meldung oder die Urlaubszeile, hebt sie an (siehe [Maßstab](#maßstab)). Die Startgröße 440 × 688 px ergibt mit dem Standard-Rahmen und ohne Eckradius im Theme nach dem Standard-Inhaltsabstand 392 × 600 px Inhaltsfläche und damit Voll, Anordnung Groß. Kartenkopf und Hinweiszeile stehen fest; wird die Mitte zu knapp, scrollt sie. Der Sollwert wächst und schrumpft im Ring mit dem Ring, in Quer und Kompakt mit dem Maßstab; in der Kachel füllt er seine Zeile neben ± und über der Fußzeile (siehe [Maßstab](#maßstab)). Übergänge und der Klick-Effekt entfallen, wenn das System reduzierte Bewegung verlangt.
 
 ### Maßstab
 
@@ -222,7 +222,7 @@ Beispiele mit dem Standard-Rahmen und dem Standard-Inhaltsabstand:
 | ------------- | --------- | ------- | ------ |
 | 320 × 700 px  | Mittel    | 1,36    | 272 px |
 | 380 × 800 px  | Mittel    | 1,66    | 332 px |
-| 440 × 700 px  | Groß      | 1,00    | 339 px |
+| 440 × 688 px  | Groß      | 1,00    | 327 px |
 | 600 × 900 px  | Groß      | 1,41    | 446 px |
 | 800 × 520 px  | Breit     | 1,17    | 281 px |
 | 1200 × 600 px | Breit     | 1,79    | 430 px |
@@ -244,7 +244,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ei
 In der Stufe Mini ist die ganze Kachel ein Knopf: Tippen, Enter oder Leertaste öffnen den Mini-Dialog mit der vollen Anordnung.
 
 - **Aufbau:** eine Titelzeile mit dem Typnamen „Raumthermostat“ und einem Schließen-Knopf, darunter der Inhalt. Für Screenreader trägt der Dialog die Bezeichnung als Namen, ohne Bezeichnung den Typnamen.
-- **Größe:** 420 × 700 px, darin der Inhaltsabstand an den Seiten und unten, höchstens die Bildschirmgröße abzüglich eines Rands. Im Dialog gilt dieselbe Regel nach der gemessenen Fläche, aber ohne `ansicht`-Begrenzung und nie unter Einfach; einen Dialog im Dialog gibt es nicht.
+- **Größe:** 416 × 664 px (die Startgröße ohne den Standard-Inhaltsabstand), darin der Inhaltsabstand an den Seiten und unten, höchstens die Bildschirmgröße abzüglich eines Rands. Im Dialog gilt dieselbe Regel nach der gemessenen Fläche, aber ohne `ansicht`-Begrenzung und nie unter Einfach; einen Dialog im Dialog gibt es nicht.
 - **Schließen:** Schließen-Knopf, Escape oder Tippen auf den Hintergrund. Der Fokus kehrt zur Kachel zurück. Wächst das Widget aus Mini heraus, bleibt ein offener Dialog offen.
 - **Theme:** Der Dialog hat keinen Collection-Rahmen, zeigt aber das Theme der Collection. Er behält die vier Ecken aus dem Theme-Studio; Titelzeile und Inhalt halten den Eckeneinzug, der Inhaltsabstand und die eigenen Abstände der Titelzeile zählen je Seite darauf an, es gilt das Größere. Bei großen Ecken oben wird die Titelzeile entsprechend höher; das Fenster behält seine Größe, was die Titelzeile gewinnt, geht von der Inhaltsfläche ab.
 - **Im Editor:** Mini zeigt die Kachel. Die Bearbeitungsfläche von vis-2 fängt Klicks ab; den Dialog öffnest du im Editor an einem gesperrten Widget, sonst in der Laufzeit-Ansicht.

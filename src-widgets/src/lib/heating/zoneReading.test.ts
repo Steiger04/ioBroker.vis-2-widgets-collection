@@ -1,6 +1,7 @@
 /**
- * Heizzonen-Lesung — what the bound data of one Heizzone say, at the module's interface (ADR-0121
- * Nachtrag 2026-11-27).
+ * Heizzonen-Lesung and Gerätelesung — what the bound data of one Heizzone or one device say, at the
+ * module's interface: both read through the same reading (ADR-0121 Nachtrag 2026-11-27, ADR-0119
+ * Nachtrag 2026-11-30).
  *
  * @module lib/heating/zoneReading.test
  * @remarks
@@ -10,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readZone, type StateValues } from './zoneReading';
+import { readMeaning, readZone, type MeaningReading, type StateValues } from './zoneReading';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -251,5 +252,138 @@ describe('Ventilzustand of each valve (ADR-0119 Nachtrag 2026-11-29)', () => {
 
         expect(reading.neutral).toBeUndefined();
         expect(reading.text).toBe('STATE_NOT_AVAILABLE');
+    });
+});
+
+describe('point in time and duration of the one-field reading (ADR-0119 Nachtrag 2026-11-30)', () => {
+    const POINT = 'dev.0.room.point';
+    /** The field bound to `POINT` with the stored Wertezuordnung, the value reported (`undefined`: not reported). */
+    const read = (
+        field: 'urlaubEnde' | 'boostDauer' | 'boostRestzeit',
+        mapping: unknown,
+        val: unknown,
+    ): MeaningReading => {
+        const values: StateValues = val === undefined ? {} : { [`${POINT}.val`]: val, [`${POINT}.q`]: 0 };
+        return readMeaning({ [field]: POINT, [`${field}Zuordnung`]: mapping }, values, field);
+    };
+    const local = (y: number, mo: number, d: number, h: number, mi: number): number =>
+        new Date(y, mo - 1, d, h, mi).getTime();
+
+    it.each([
+        { format: 'timestamp', val: 1_767_225_600_000, time: 1_767_225_600_000 },
+        { format: 'timestamp', val: 1_767_225_600, time: 1_767_225_600_000 },
+        { format: 'timestamp', val: '1767225600', time: 1_767_225_600_000 },
+        { format: 'iso', val: '2026-01-01T00:00:00.000Z', time: Date.UTC(2026, 0, 1) },
+        { format: 'YYYY_MM_DD HH:mm', val: '2026_12_24 18:30', time: local(2026, 12, 24, 18, 30) },
+        { format: 'YYYY_MM_DD HH:mm', val: 'soon', time: undefined },
+        { format: 'iso', val: 'never', time: undefined },
+        { format: 'timestamp', val: undefined, time: undefined },
+    ])('reads $val in the time format $format as $time', ({ format, val, time }) => {
+        expect(read('urlaubEnde', { zeitformat: format }, val).time).toBe(time);
+    });
+
+    it('has no point in time without a stored time format', () => {
+        expect(read('urlaubEnde', {}, 1_767_225_600_000).time).toBeUndefined();
+    });
+
+    it.each([
+        { unit: 's', val: 90, duration: 90_000 },
+        { unit: 'min', val: 5, duration: 300_000 },
+        { unit: 'min', val: 0, duration: 0 },
+        { unit: 'min', val: 'five', duration: undefined },
+        { unit: 's', val: undefined, duration: undefined },
+    ])('reads $val in the unit $unit as $duration ms', ({ unit, val, duration }) => {
+        expect(read('boostDauer', { einheit: unit }, val).duration).toBe(duration);
+    });
+
+    it('has no duration without a stored unit, nor for an unknown one', () => {
+        expect(read('boostDauer', {}, 5).duration).toBeUndefined();
+        expect(read('boostDauer', { einheit: 'h' }, 5).duration).toBeUndefined();
+    });
+
+    it('reads a remaining time by what its Wertezuordnung stores: a duration, or an end in time', () => {
+        expect(read('boostRestzeit', { einheit: 'min' }, 3)).toMatchObject({ duration: 180_000, time: undefined });
+        expect(read('boostRestzeit', { zeitformat: 'timestamp' }, 1_000_000_000_000)).toMatchObject({
+            time: 1_000_000_000_000,
+            duration: undefined,
+        });
+    });
+});
+
+const UNREACH = 'dev.0.thermostat.0.UNREACH';
+const RSSI = 'dev.0.thermostat.0.RSSI_DEVICE';
+
+/** One reported value: `val`, `q = 0`, `lc`. */
+const reported = (id: string, val: unknown, lc = 10): StateValues =>
+    ({ [`${id}.val`]: val, [`${id}.q`]: 0, [`${id}.lc`]: lc }) as StateValues;
+
+describe('the Bedeutungen of a device (Gerätelesung)', () => {
+    const DATA: WidgetData = {
+        erreichbarkeit: UNREACH,
+        erreichbarkeitObject: { _id: UNREACH },
+        erreichbarkeitZuordnung: { erreichbar: [false], unerreichbar: [true] },
+        funkGeraet: RSSI,
+        funkGeraetObject: { _id: RSSI, unit: 'dBm' },
+    };
+
+    it('reads value, object, neutral value and lc of each bound Bedeutung', () => {
+        const device = readZone(DATA, { ...reported(UNREACH, true, 42), ...reported(RSSI, -67) });
+
+        expect(device.meaning('erreichbarkeit')).toMatchObject({
+            kind: 'reported',
+            value: true,
+            neutral: 'unerreichbar',
+            lc: 42,
+            object: { _id: UNREACH },
+        });
+        expect(device.meaning('funkGeraet')).toMatchObject({ kind: 'reported', number: -67, unit: 'dBm' });
+        expect(device.meaning('fehlercode').kind).toBe('unbound');
+    });
+
+    it('reads the device’s substitute value as not reported', () => {
+        const device = readZone(DATA, { [`${UNREACH}.val`]: false, [`${UNREACH}.q`]: 0x20 });
+
+        expect(device.meaning('erreichbarkeit')).toMatchObject({ kind: 'notReported', neutral: undefined });
+    });
+
+    it('reads entry n from its numbered keys, like the unnumbered device', () => {
+        const numbered: WidgetData = {
+            erreichbarkeit3: UNREACH,
+            erreichbarkeit3Zuordnung: { erreichbar: [false], unerreichbar: [true] },
+        };
+        const values = reported(UNREACH, true, 42);
+
+        expect(readZone(numbered, values, 3).meaning('erreichbarkeit')).toMatchObject({
+            neutral: 'unerreichbar',
+            lc: 42,
+        });
+        expect(readZone(numbered, values).meaning('erreichbarkeit').kind).toBe('unbound');
+    });
+});
+
+describe('the valves of a device (Gerätelesung)', () => {
+    it('reads every bound valve of a single device, in valve order', () => {
+        const data: WidgetData = { ventilAnzahl: 3, ventil1: 'dev.0.v1', ventil3: 'dev.0.v3' };
+        const device = readZone(data, { ...reported('dev.0.v1', 40), ...reported('dev.0.v3', 0) });
+
+        expect(device.valves.map(({ m, level }) => [m, level])).toEqual([
+            [1, 40],
+            [3, 0],
+        ]);
+    });
+
+    it('reads only the valves of entry n by the Kreiszuordnung', () => {
+        const data: WidgetData = {
+            eintragAnzahl: 2,
+            ventilAnzahl: 2,
+            ventil1: 'dev.0.v1',
+            ventil1Zone: 2,
+            ventil2: 'dev.0.v2',
+            ventil2Zone: 1,
+        };
+        const values = { ...reported('dev.0.v1', 40), ...reported('dev.0.v2', 10) };
+
+        expect(readZone(data, values, 2).valves.map(({ m }) => m)).toEqual([1]);
+        expect(readZone(data, values, 1).valves.map(({ m }) => m)).toEqual([2]);
     });
 });

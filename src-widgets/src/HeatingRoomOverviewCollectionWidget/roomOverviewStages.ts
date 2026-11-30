@@ -29,10 +29,9 @@
  *
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
@@ -40,22 +39,17 @@ import {
     STEPPER_KEY_MIN,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
-
-/** The Voll design size of the content (920 × 520: six entries in three columns); the dialog's size. */
-export const ROOM_OVERVIEW_FULL_SIZE: MeasuredBox = { width: 920, height: 520 };
-
-/**
- * The start size of a placed Raumübersicht: the Voll design size with the standard Inhaltsabstand
- * on both sides, at the standard spacing of 8 px. Inside the standard frame it leaves 896 × 456 px,
- * where six entries draw in three columns (pinned by test).
- */
-export const ROOM_OVERVIEW_START_SIZE: MeasuredBox = {
-    width: ROOM_OVERVIEW_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: ROOM_OVERVIEW_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
+import {
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+    type StageRanks,
+} from '../lib/heating/stageChoice';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
  * The widths of the cards' texts whose content varies, in em of their font: reserves at the design.
@@ -197,6 +191,8 @@ export interface RoomOverviewShown {
     readonly entries: number;
     readonly secondLine: boolean;
     readonly headChips: readonly KartenkopfChipText[];
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     readonly card: EntryCardShown;
     readonly compact: CompactCardShown;
     readonly tile: CountTileText;
@@ -358,7 +354,13 @@ function arrangementNeed(stage: DrawnStage, columns: number, scale: number, shap
     const rows = voll ? Math.ceil(shown.entries / columns) : Math.min(1, shown.entries);
     const head = kartenkopfNeed(
         sizes.head,
-        { form: 'zeile', symbol: voll, secondLine: voll && shown.secondLine, chips: shown.headChips },
+        {
+            form: 'zeile',
+            symbol: voll,
+            secondLine: voll && shown.secondLine,
+            chips: shown.headChips,
+            lines: voll ? shown.headLines : undefined,
+        },
         measures,
     );
     return {
@@ -408,57 +410,40 @@ function leastOf(stage: DrawnStage, shape: RoomOverviewShape): number {
     });
 }
 
-/** The column counts an arrangement may take: 1–3, never more than entries. */
-const columnCounts = (shown: RoomOverviewShown): number[] =>
-    Array.from({ length: Math.max(1, Math.min(3, shown.entries)) }, (_, index) => index + 1);
-
-/** An arrangement's column count and the Maßstab it draws at. */
-interface Choice {
+/** An arrangement of a stage with a column count, as the stage-choice scaffold reads it. */
+interface ColumnArrangement extends Arrangement {
     readonly columns: number;
-    readonly scale: number;
 }
 
 /**
- * The column counts of an arrangement that hold their content at the least Maßstab, each with the
- * largest Maßstab its box holds.
+ * An arrangement of a stage with a column count: its need and the stage's least Maßstab.
  *
  * @param stage - Voll or Einfach.
- * @param box - The measured box.
+ * @param columns - The column count.
  * @param shape - What the plan reads beyond the box.
- * @returns The holding choices, by column count.
+ * @returns The arrangement.
  */
-function holdingChoices(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape): Choice[] {
-    const fits = boxHolds(box);
-    const least = leastOf(stage, shape);
-    return columnCounts(shape.shown)
-        .filter(columns => fits(arrangementNeed(stage, columns, least, shape)))
-        .map(columns => ({
-            columns,
-            scale: Math.max(
-                least,
-                fittingScale(scale => fits(arrangementNeed(stage, columns, scale, shape))),
-            ),
-        }));
-}
+const columnArrangement = (stage: DrawnStage, columns: number, shape: RoomOverviewShape): ColumnArrangement => ({
+    columns,
+    least: leastOf(stage, shape),
+    need: scale => arrangementNeed(stage, columns, scale, shape),
+});
+
+/** The column counts an arrangement may take, most first: 3–1, never more than entries. */
+const columnCounts = (shown: RoomOverviewShown): number[] =>
+    Array.from({ length: Math.max(1, Math.min(3, shown.entries)) }, (_, index) => index + 1).reverse();
 
 /**
- * The arrangement of a stage in a box: in Voll the column count with the largest Maßstab (the larger
- * count on a tie), in Einfach the most columns; none when no count holds.
+ * The arrangements of a stage in ranks: in Voll one rank — the column count with the largest Maßstab
+ * wins, the larger count on a tie —, in Einfach a rank per count — the most columns that hold win.
  *
  * @param stage - Voll or Einfach.
- * @param box - The measured box.
  * @param shape - What the plan reads beyond the box.
- * @returns The choice, if any holds.
+ * @returns The ranks.
  */
-function choiceOf(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape): Choice | undefined {
-    const choices = holdingChoices(stage, box, shape);
-    if (stage === 'einfach') {
-        return choices.at(-1);
-    }
-    return choices.reduce<Choice | undefined>(
-        (best, choice) => (best && best.scale > choice.scale ? best : choice),
-        undefined,
-    );
+function stageRanks(stage: DrawnStage, shape: RoomOverviewShape): StageRanks<ColumnArrangement> {
+    const arrangements = columnCounts(shape.shown).map(columns => columnArrangement(stage, columns, shape));
+    return stage === 'voll' ? [arrangements] : arrangements.map(arrangement => [arrangement]);
 }
 
 /**
@@ -472,14 +457,11 @@ function choiceOf(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape)
  */
 export function roomOverviewStage(box: MeasuredBox, data: RoomOverviewShapeInput = {}): SizeStage {
     const shape = shapeOf(data);
-    if (choiceOf('voll', box, shape)) {
-        return 'voll';
-    }
-    return choiceOf('einfach', box, shape) ? 'einfach' : 'mini';
+    return boxStage({ voll: stageRanks('voll', shape).flat(), einfach: stageRanks('einfach', shape).flat() }, box);
 }
 
 /**
- * The least box of an arrangement with a column count: its need at the least Maßstab, to the px above.
+ * The least box of an arrangement with a column count: its need at the least Maßstab, not rounded.
  *
  * @param stage - Voll or Einfach.
  * @param columns - The column count.
@@ -491,9 +473,7 @@ export function roomOverviewLeastBox(
     columns: number,
     input: RoomOverviewShapeInput = {},
 ): MeasuredBox {
-    const shape = shapeOf(input);
-    const need = arrangementNeed(stage, columns, leastOf(stage, shape), shape);
-    return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
+    return arrangementLeastBox(columnArrangement(stage, columns, shapeOf(input)));
 }
 
 /** The plan of a drawn stage: its column count, the sizes it draws with and the card rows' height. */
@@ -542,12 +522,70 @@ export function roomOverviewPlan(
         };
     }
     // A box too small for its stage — floored in the dialog — draws one column at the least Maßstab.
-    const choice = choiceOf(stage, box, shape) ?? { columns: 1, scale: leastOf(stage, shape) };
+    const choice = chooseArrangement(stageRanks(stage, shape), box, columnArrangement(stage, 1, shape));
     const need = stage === 'voll' ? cardNeed(choice.scale, shape) : compactNeed(choice.scale, shape);
     return {
         arrangement: stage,
-        columns: choice.columns,
+        columns: choice.arrangement.columns,
         sizes: roomOverviewSizes(choice.scale),
         cardHeight: need.height,
     };
 }
+
+/**
+ * The longest chip texts of all interface languages, in characters (pinned by test): an entry's status
+ * („Non raggiungibile“; a Boost's remaining time at „10:00:00“) and the Kartenkopf's „6 Meldungen“.
+ */
+export const LONGEST_CHIP_CHARS = { status: 17, messages: 14 } as const;
+
+/** A chip text of a number of characters: the plan counts only its length. */
+const chipOf = (chars: number): string => '0'.repeat(chars);
+
+/**
+ * The Kartenkopf of the standard content, unshortened: the type name and the summary of six zones,
+ * each in the longest interface language (pinned by `lib/heating/startKartenkopf.test`).
+ */
+export const ROOM_OVERVIEW_START_HEAD: KartenkopfLines = { name: 24, second: 38 };
+
+/**
+ * The Start-Anordnung's content at its fullest: six entries, each with the longest status chip, and
+ * the Kartenkopf unshortened with the chip of their Meldungen.
+ */
+const START_CONTENT: RoomOverviewShapeInput = {
+    shown: {
+        entries: 6,
+        headChips: [chipOf(LONGEST_CHIP_CHARS.messages)],
+        headLines: ROOM_OVERVIEW_START_HEAD,
+        card: { chips: [chipOf(LONGEST_CHIP_CHARS.status)] },
+    },
+};
+
+/** That content as the widget draws it: its plan knows no Kartenkopf texts. */
+const START_DRAWN: RoomOverviewShapeInput = { shown: { ...START_CONTENT.shown, headLines: undefined } };
+
+/**
+ * Whether a box shows the Start-Anordnung: Voll in three columns, as the widget draws it too, its
+ * Kartenkopf unshortened there.
+ *
+ * @param box - The box the rule reads.
+ * @returns Whether it shows.
+ */
+function showsStart(box: MeasuredBox): boolean {
+    return showsVoll(
+        box,
+        { stage: roomOverviewStage, plan: (inBox, content) => roomOverviewPlan('voll', inBox, content) },
+        { counted: START_CONTENT, drawn: START_DRAWN },
+        plan => plan.columns === 3,
+    );
+}
+
+/**
+ * The Start-Anordnung of the Raumübersicht (ADR-0122 Nachtrag 2026-11-30, K2): Voll with six entries
+ * in three columns, in every interface language; its start size and its Mini-Dialog's size follow
+ * from it.
+ */
+export const ROOM_OVERVIEW_START: StartArrangement = startArrangementOf({
+    least: roomOverviewLeastBox('voll', 3, START_CONTENT),
+    stage: box => roomOverviewStage(box, START_CONTENT),
+    shows: showsStart,
+});

@@ -9,7 +9,7 @@
  *   (`lib/heating/houseEntries`: the Heizzonen-Lesung bound to n and the shared status rule), through
  *   the house types' shell (`lib/heating/useHouseType`) with name, second line and entry dialog.
  * - The Kartenkopf (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
- *   name; the Meldungs-Chip (`lib/heating/houseEntries`). In Voll with the fixed type symbol and as second
+ *   name; the Meldungs-Chip (`lib/heating/deviceMessages`). In Voll with the fixed type symbol and as second
  *   line the Unterzeile and the Zusammenfassung; in Einfach a row of name and chip.
  * - The arrangements and every size come from the plan (`roomOverviewStages`, ADR-0122 Nachtrag K7),
  *   fed with what the content shows — what the cards show by the cards' own derivations, what the tile
@@ -36,7 +36,6 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { CountTileText } from '../lib/heating/countTile';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { messageChip } from '../lib/heating/houseEntries';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import { ROOM_OVERVIEW_ENTRIES } from '../lib/heating/roomOverviewFields';
@@ -47,7 +46,7 @@ import CompactEntryCard, { compactCardsShown } from './CompactEntryCard';
 import EntryCard, { entryCardsShown } from './EntryCard';
 import { roomOverviewSummary, summaryText } from './roomOverviewSummary';
 import {
-    ROOM_OVERVIEW_FULL_SIZE,
+    ROOM_OVERVIEW_START,
     roomOverviewPlan,
     roomOverviewStage,
     type RoomOverviewShapeInput,
@@ -86,7 +85,7 @@ export default function RoomOverviewContent(): ReactElement {
 
     const summary = roomOverviewSummary(entries.map(({ status, zone }) => ({ status, valveMean: zone.valveMean })));
     const summaryLine = summaryText(summary);
-    const chip = messageChip(summary);
+    const { chip } = summary;
     const secondLine = secondLineOf(summaryLine);
     const chips = chip ? [chip] : [];
     // The tile (Nachtrag 2026-11-29 „Zählkachel ohne Ventile“): „k of n“ heating against the entries with
@@ -102,7 +101,7 @@ export default function RoomOverviewContent(): ReactElement {
               )
             : String(summary.zones),
         line: chip
-            ? { text: chip.text, message: summary.message }
+            ? { text: chip.text, message: chip.tone }
             : {
                   text: translate(
                       counting
@@ -214,10 +213,10 @@ export default function RoomOverviewContent(): ReactElement {
                 typeName={typeName}
                 status={{
                     tone: 'neutral',
-                    ...(summary.message ? { message: summary.message } : {}),
+                    ...(chip ? { message: chip.tone } : {}),
                     ...(chip ? { label: chip.text } : {}),
                 }}
-                fullSize={ROOM_OVERVIEW_FULL_SIZE}
+                dialogSize={ROOM_OVERVIEW_START.dialogSize}
             />
             {dialog}
         </>

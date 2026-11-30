@@ -24,6 +24,7 @@ import useData from '../hooks/useData';
 import EntryDialog from '../lib/heating/EntryDialog';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import { deviceStatusDialog } from './DeviceStatusContent';
+import { DEVICE_STATUS_START } from './deviceStatusStages';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -166,12 +167,14 @@ describe('DeviceStatusContent: entry 3 in the entry dialog of a list type', () =
         expect(dialog.querySelector('[data-heating-row="ventil2"]')).toBeNull();
     });
 
-    it('opens at its Voll design size, titled with its type name, labelled with the Bezeichnung', () => {
+    it('opens at its dialog size, titled with its type name, labelled with the Bezeichnung', () => {
         dialogBox = { width: 408, height: 748 };
         const { dialog } = openEntry();
 
-        expect(getComputedStyle(dialog).width).toBe('440px');
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe('780px');
+        expect(getComputedStyle(dialog).width).toBe(`${DEVICE_STATUS_START.dialogSize.width}px`);
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe(
+            `${DEVICE_STATUS_START.dialogSize.height}px`,
+        );
         expect(dialog.querySelector('[data-heating-dialog-title]')?.textContent).toBe(
             'heating_device_status_collection_widget',
         );

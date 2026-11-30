@@ -21,6 +21,7 @@ import { Theme } from '@iobroker/gui-components';
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { accentColors, accentOnRaised, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
 import { numberedListPatch } from '../lib/heating/numberedList';
+import { frameContentBoxOf } from '../lib/heating/standardFrame';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import {
@@ -35,6 +36,7 @@ import { createTestRoot } from '../lib/testing/testRoots';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
+import { ROOM_OVERVIEW_START } from './roomOverviewStages';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.
@@ -1067,8 +1069,8 @@ describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the ent
 });
 
 describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (ADR-0122 Nachtrag 2026-11-28)', () => {
-    /** The frame's Content-Box of the start size 944 × 544 px: 896 × 456 px inside the standard Inhaltsabstand. */
-    const START_CONTENT_BOX: ContentBox = { width: 920, height: 480 };
+    /** The frame's Content-Box of the start size: the box the widget measures before its Inhaltsabstand. */
+    const START_CONTENT_BOX: ContentBox = frameContentBoxOf(ROOM_OVERVIEW_START.size);
 
     /** `count` entries on the three devices in turn, the standard Inhaltsabstand. */
     const entriesOf = (count: number, extra: Record<string, unknown> = {}): Record<string, unknown> => {
@@ -1145,7 +1147,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
     it('plans Einfach by the chips the compact cards draw: an unreachable entry’s triangle takes no chip’s room', async () => {
         // Entry 1 is unreachable: its compact card draws the triangle, not the chip „heating_status_unerreichbar“;
         // the others show no chip. Without a chip three columns of compact cards need 641 px, with that
-        // 27-character chip 963 px — the 896 px of the start size hold three columns only without it.
+        // 27-character chip 963 px — the 824 px of the start size hold three columns only without it.
         const data = entriesOf(7, {
             erreichbarkeit1: N.erreichbarkeit,
             erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
@@ -1194,10 +1196,9 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         expect(card(container, 1)?.querySelector('[data-heating-dimmed]')).not.toBeNull();
     });
 
-    it("starts at 944 × 544 px and takes its section's whole width in the grid", () => {
+    it("takes its section's whole width in the grid", () => {
         const info = HeatingRoomOverviewCollectionWidget.getWidgetInfo();
 
-        expect(info.visDefaultStyle).toMatchObject({ width: '944px', height: '544px' });
         expect(info.visDefaultGrid).toEqual({ columns: 'full' });
     });
 

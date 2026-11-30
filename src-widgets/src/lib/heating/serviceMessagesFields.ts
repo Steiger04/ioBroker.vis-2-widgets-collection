@@ -23,12 +23,15 @@
  *   (`lib/heating/heatingValueFields`).
  */
 import { meaningIdField } from './bindingFields';
-import { readDevice, type DeviceReading } from './deviceReading';
+import { CENTRAL_SWITCH } from './centralServiceMessagesFields';
 import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
 import { DEVICE, headerKeys } from './meaningCatalog';
+import { numberedListCountOf } from './numberedList';
+import { houseTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveBaseFields } from './valveListFields';
+import { readZone, type ZoneReading } from './zoneReading';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -38,13 +41,26 @@ export const DEVICE_NAME = 'heating_geraet';
 
 /**
  * The list of the Servicemeldungen, declared once: its entries are devices, each the device binding
- * numbered by its entry, counted by `eintragAnzahl`, its valves referring to it by `ventil{m}Zone`.
+ * numbered by its entry, counted by `eintragAnzahl`, its valves referring to it by `ventil{m}Zone`;
+ * each entry reads through the one reading of a binding — its Gerätelesung.
  * The fields and the class's Lese-Naht both read it.
  */
-export const SERVICE_MESSAGES_ENTRIES = entryListDeclarationOf<DeviceReading>(DEVICE, {
+export const SERVICE_MESSAGES_ENTRIES = entryListDeclarationOf<ZoneReading>(DEVICE, {
     defaultName: DEVICE_NAME,
     listLabel: 'heating_geraete',
-    readEntry: readDevice,
+    readEntry: readZone,
+});
+
+/**
+ * The Servicemeldungen, declared once (ADR-0121 Nachtrag 2026-11-30): its list of devices, valves
+ * with their Ventilzustand, „Geräte hinzufügen oder Servicemeldungen der Zentrale einschalten“
+ * without a device while the Homematic-Zusatz is off — on, it lists the central unit's devices.
+ * Its fields, its class's Lese-Naht and its frame's notice read it.
+ */
+export const SERVICE_MESSAGES_TYPE = houseTypeDeclarationOf(SERVICE_MESSAGES_ENTRIES, {
+    unboundNotice: 'heating_notice_add_devices_or_central',
+    unboundWhen: data =>
+        numberedListCountOf(SERVICE_MESSAGES_ENTRIES.list, data) === 0 && data[CENTRAL_SWITCH] !== true,
 });
 
 /**
@@ -58,9 +74,12 @@ export function serviceMessagesBindingFields(): RxWidgetInfoAttributesField[] {
     return [
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-        ...heatingEntryListFields(SERVICE_MESSAGES_ENTRIES, { valves: true }),
+        ...heatingEntryListFields(SERVICE_MESSAGES_ENTRIES, {
+            valves: true,
+            valveState: SERVICE_MESSAGES_TYPE.valveState,
+        }),
         meaningIdField('dutyCycleZentrale'),
-        ...heatingValveBaseFields(),
+        ...heatingValveBaseFields(SERVICE_MESSAGES_TYPE),
     ];
 }
 

@@ -20,6 +20,7 @@ import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
+import { houseTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveBaseFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -33,6 +34,15 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 export const ROOM_OVERVIEW_ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT);
 
 /**
+ * The Raumübersicht, declared once (ADR-0121 Nachtrag 2026-11-30): its list of Heizzonen, valves with
+ * their Ventilzustand, „Heizzonen hinzufügen“ without an entry. Its fields, its class's Lese-Naht and
+ * its frame's notice read it.
+ */
+export const ROOM_OVERVIEW_TYPE = houseTypeDeclarationOf(ROOM_OVERVIEW_ENTRIES, {
+    unboundNotice: 'heating_notice_add_zones',
+});
+
+/**
  * The binding fields of the Raumübersicht.
  *
  * @returns Bezeichnung, Unterzeile, the entries with the valves of each zone, and the hidden valve
@@ -43,8 +53,8 @@ export function roomOverviewBindingFields(): RxWidgetInfoAttributesField[] {
     return [
         { name: header.name, type: 'text', label: 'heating_bezeichnung' },
         { name: header.subLine, type: 'text', label: 'heating_unterzeile' },
-        ...heatingEntryListFields(ROOM_OVERVIEW_ENTRIES, { valves: true }),
-        ...heatingValveBaseFields(),
+        ...heatingEntryListFields(ROOM_OVERVIEW_ENTRIES, { valves: true, valveState: ROOM_OVERVIEW_TYPE.valveState }),
+        ...heatingValveBaseFields(ROOM_OVERVIEW_TYPE),
     ];
 }
 

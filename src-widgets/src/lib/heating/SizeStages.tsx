@@ -5,15 +5,17 @@
  * @module lib/heating/SizeStages
  * @remarks
  * Interface: a type hands over its pure rule `(box, own data) → stage`, draws Voll and Einfach itself
- * (`renderStage`) and fills the tile (`renderTile`: main value, line, optional controls) in the area
+ * (`renderStage`; in the widget the call carries the widget's dialog, `StageDialog`, so a stage may
+ * open it from a trigger of its own — inside the dialog it carries none) and fills the tile (`renderTile`: main value, line, optional controls) in the area
  * the hull leaves it (`TileArea`: the box below the head row and its gap, with the gaps the hull
  * sets between the type's parts and the head row's height — computed, not measured again; Nachtrag
  * K3). The type may name a damped factor for the head row (`TileContent.headScale`, ADR-0122
  * Nachtrag „Maßstab und Anordnungswahl“ Nr. 9): the hull draws name, open symbol and status sign at
  * it; the area stays the one at the design's head, so the type counts the head's growth in its own
  * fit (`TileArea.head`). It names
- * itself (`typeName`, `name`), its status (`status`: the chip's tone or a Meldung) and its Voll
- * design size (`fullSize`) for the Mini-Dialog.
+ * itself (`typeName`, `name`), its status (`status`: the chip's tone or a Meldung) and its
+ * Mini-Dialog's size (`dialogSize`, from its Start-Anordnung); it may react to the dialog closing
+ * (`onDialogClose`).
  *
  * Hidden behind it:
  * - the measuring: the frame's Content-Box (`useContentBox`, ADR-0098); before the first measurement
@@ -29,10 +31,12 @@
  *   the platform), the name, the open symbol and the status sign — the warning triangle in the
  *   Meldungsfarbe for a Meldung (Störung full, Hinweis tinted), else no sign (ADR-0124 Nr. 4,
  *   Nachtrag 2 2026-11-27: no dots) — and the status in the accessible name;
- * - the Mini-Dialog the tile opens (`lib/heating/MiniDialog`, Nr. 6, 7): its open state lives here,
- *   above the stages, so it survives the widget growing out of Mini; it shows this module again,
- *   which inside the dialog draws the stage of the dialog's own box, without the `ansicht` cap and
- *   never below Einfach; on closing the focus returns to the tile.
+ * - the widget's one Mini-Dialog (`lib/heating/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
+ *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
+ *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
+ *   the dialog's own box, without the `ansicht` cap and never below Einfach, and offers no stage a
+ *   dialog there (at most two levels); on closing the focus returns to the trigger — to the tile if
+ *   the trigger is gone with its stage.
  *
  * In the editor Mini shows the tile; a locked widget opens the dialog as at runtime — there is no
  * edit path of its own (Nr. 8). The host drops its edit overlay only for a locked widget here: it
@@ -246,6 +250,14 @@ export interface TileContent {
     headScale?: number;
 }
 
+/** The widget's Mini-Dialog as a stage may open it; only in the widget, never inside the dialog. */
+export interface StageDialog {
+    /** Whether the dialog is open. */
+    readonly open: boolean;
+    /** Opens it; the trigger is where the focus returns on closing. */
+    readonly onOpen: (trigger: HTMLElement) => void;
+}
+
 /** Props of {@link SizeStages}. */
 export interface SizeStagesProps<Data> {
     /** The type's pure rule. */
@@ -256,8 +268,8 @@ export interface SizeStagesProps<Data> {
     ansicht: unknown;
     /** The stored Inhaltsabstand in spacing units; unset or unusable reads the standard. */
     inset: unknown;
-    /** Draws Voll or Einfach for the measured box. */
-    renderStage: (stage: DrawnStage, box: MeasuredBox) => ReactNode;
+    /** Draws Voll or Einfach for the measured box; in the widget with its dialog, inside the dialog without. */
+    renderStage: (stage: DrawnStage, box: MeasuredBox, dialog?: StageDialog) => ReactNode;
     /** Fills the tile in the area the hull leaves it. */
     renderTile: (area: TileArea) => TileContent;
     /** The Bezeichnung; empty shows no name line. */
@@ -266,8 +278,10 @@ export interface SizeStagesProps<Data> {
     typeName: string;
     /** The status of the tile's sign and accessible name. */
     status: TileStatus;
-    /** The type's Voll design size of the content (the dialog's size). */
-    fullSize: MeasuredBox;
+    /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/heating/startArrangement`). */
+    dialogSize: MeasuredBox;
+    /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
+    onDialogClose?: () => void;
 }
 
 /**
@@ -313,7 +327,7 @@ interface TileProps {
     /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
     inset: Sides;
     open: boolean;
-    onOpen: () => void;
+    onOpen: (trigger: HTMLElement) => void;
     buttonRef: Ref<HTMLButtonElement>;
 }
 
@@ -327,8 +341,8 @@ interface TileProps {
  * @param props.status - The type's status.
  * @param props.inset - The tile's inner spacing per side in px.
  * @param props.open - Whether the dialog is open.
- * @param props.onOpen - Opens the dialog.
- * @param props.buttonRef - The tile's button, where the focus returns when the dialog closes.
+ * @param props.onOpen - Opens the dialog from the tile's button.
+ * @param props.buttonRef - The tile's button.
  * @returns The tile.
  */
 function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef }: TileProps): ReactElement {
@@ -402,7 +416,7 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 disableRipple={reducedMotion}
-                onClick={onOpen}
+                onClick={event => onOpen(event.currentTarget)}
                 sx={{
                     position: 'absolute',
                     inset: 0,
@@ -431,12 +445,14 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
  * @param props.name - The Bezeichnung.
  * @param props.typeName - The translated type name.
  * @param props.status - The tile's status.
- * @param props.fullSize - The Voll design size of the content: the dialog's size.
+ * @param props.dialogSize - The size of the type's Mini-Dialog.
+ * @param props.onDialogClose - The type's reaction to the dialog closing.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
  */
 export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
-    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, fullSize } = props;
+    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, dialogSize, onDialogClose } =
+        props;
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
     const theme = useTheme();
@@ -444,16 +460,22 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     // Above the stages: an open dialog stays open when the widget grows out of Mini (Nr. 7).
     const [open, setOpen] = useState(false);
     const tileButton = useRef<HTMLButtonElement>(null);
+    const [trigger, setTrigger] = useState<HTMLElement | null>(null);
+    const openFrom = (element: HTMLElement): void => {
+        setTrigger(element);
+        setOpen(true);
+    };
 
-    // Closing returns the focus to the tile (Nr. 6) — after the dialog's focus trap has let go, and
-    // also when the tile was tapped without taking the focus; a widget grown out of Mini has none.
+    // Closing returns the focus to the trigger (Nr. 6) — after the dialog's focus trap has let go, and
+    // also when it was tapped without taking the focus. A trigger gone with its stage hands over to
+    // the tile, if the widget shows one now.
     const wasOpen = useRef(false);
     useEffect(() => {
         if (wasOpen.current && !open) {
-            tileButton.current?.focus();
+            (trigger?.isConnected ? trigger : tileButton.current)?.focus();
         }
         wasOpen.current = open;
-    }, [open]);
+    }, [open, trigger]);
 
     if (!box) {
         return null;
@@ -488,7 +510,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                     status={status}
                     inset={tileSides}
                     open={open}
-                    onOpen={() => setOpen(true)}
+                    onOpen={openFrom}
                     buttonRef={tileButton}
                 />
             ) : inDialog ? (
@@ -505,16 +527,19 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                         p: insetPadding(stageSides) ?? 0,
                     }}
                 >
-                    {renderStage(stage, content)}
+                    {renderStage(stage, content, { open, onOpen: openFrom })}
                 </Box>
             )}
             {inDialog ? null : (
                 <MiniDialog
                     open={open}
-                    onClose={() => setOpen(false)}
+                    onClose={() => {
+                        setOpen(false);
+                        onDialogClose?.();
+                    }}
                     title={typeName}
                     label={name || typeName}
-                    size={fullSize}
+                    size={dialogSize}
                     inset={insetPx}
                 >
                     <SizeStages {...props} />

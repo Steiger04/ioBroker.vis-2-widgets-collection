@@ -19,9 +19,8 @@
  *   (169.3 px at the least); the Kartenkopf row (its name, with a chip the chip's height) and one
  *   row 60.26 px of height (65.1 px with a chip).
  *
- * The start size (1000 × 524 px outer) gives 976 × 460 px of Content-Box in the standard frame and
- * 952 × 436 px inside the standard Inhaltsabstand — Voll with the longest bar label of every
- * interface language („Circuito 12“ needs 951.87 px).
+ * The Start-Anordnung counts the longest bar label of every interface language („Circuito 12“ needs
+ * 951.87 px) and the longest chips; the roster test shows it at the start size.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -30,73 +29,49 @@ import { describe, expect, it } from 'vitest';
 import { tileArea } from '../lib/heating/SizeStages';
 import {
     FLOOR_HEATING_START_SHAPE,
-    FLOOR_HEATING_START_SIZE,
     floorHeatingLeastBox,
     floorHeatingPlan,
     floorHeatingStage,
     type FloorHeatingShapeInput,
 } from './floorHeatingStages';
 
-/** The card's inset, the frame's header and footer line flat at 20 px each, the base padding on both sides. */
-const contentBoxOf = (width: number, height: number): { width: number; height: number } => ({
-    width: width - 8 - 16,
-    height: height - 8 - 2 * 20 - 16,
-});
-
-/** The standard Inhaltsabstand (1.5 units of 8 px) on both sides. */
-const INHALTSABSTAND = 2 * 12;
-
-/** Twelve circuits and four zones, as the design. */
-const START: FloorHeatingShapeInput = FLOOR_HEATING_START_SHAPE;
+/** Twelve circuits and four zones, as the design, with the default labels („Kreis 12“) and no chip. */
+const START: FloorHeatingShapeInput = { circuits: 12, zones: 4 };
 
 const stageOf = (width: number, height: number, shape: FloorHeatingShapeInput = START): string =>
     floorHeatingStage({ width, height }, shape);
 
-describe('Startstufe: the Fußbodenheizung starts in Voll (spec „Fußbodenheizung (Typ)“ → Startgröße)', () => {
-    it('starts at the Voll design size plus the standard Inhaltsabstand: 1000 × 524 px', () => {
-        expect(FLOOR_HEATING_START_SIZE).toEqual({ width: 1000, height: 524 });
-        expect(START).toMatchObject({ circuits: 12, zones: 4 });
-    });
-
-    it('reaches Voll from the start size inside the standard Inhaltsabstand with twelve circuits and four zones', () => {
-        const box = contentBoxOf(1000, 524);
-        const content = { width: box.width - INHALTSABSTAND, height: box.height - INHALTSABSTAND };
-
-        expect(content).toEqual({ width: 952, height: 436 });
-        expect(stageOf(content.width, content.height)).toBe('voll');
-    });
-});
-
 describe('Startstufe in every interface language: the real texts the plan measures', () => {
+    // The Start-Anordnung counts the label and chips at their longest, so the roster
+    // (`lib/heating/startArrangementRoster.test`) shows it — twelve circuits, four zones — in every
+    // language, under the largest Eckeneinzug too, and in the Mini-Dialog.
     const I18N_DIR = resolve(process.cwd(), 'src', 'i18n');
     const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));
     /** A translation with its `%s` filled in order, as the host's `t` fills them. */
     const fill = (text: string, ...args: string[]): string => args.reduce((out, arg) => out.replace('%s', arg), text);
+    /** The real texts of a language: „Kreis 12“, „12 von 12 Kreisen offen“ and „4 Meldungen“ (every zone with a Meldung). */
+    const textsOf = (file: string): { label: string; chips: string[] } => {
+        const words = JSON.parse(readFileSync(resolve(I18N_DIR, file), 'utf8')) as Record<string, string>;
+        return {
+            label: fill(words.heating_kreis, '12'),
+            chips: [fill(words.heating_kreise_geoeffnet, '12', '12'), fill(words.heating_meldungen, '4')],
+        };
+    };
 
     it('reads all eleven language files', () => {
         expect(LANGUAGES).toHaveLength(11);
     });
 
-    it.each(LANGUAGES)(
-        '%s: reaches Voll from the start size with the longest bar label and both chips at their longest',
-        file => {
-            const words = JSON.parse(readFileSync(resolve(I18N_DIR, file), 'utf8')) as Record<string, string>;
-            const { circuits, zones } = START;
-            const box = contentBoxOf(FLOOR_HEATING_START_SIZE.width, FLOOR_HEATING_START_SIZE.height);
-            const shape: FloorHeatingShapeInput = {
-                ...START,
-                // „Kreis 12“: the label of the last circuit, as the content counts it.
-                labelChars: fill(words.heating_kreis, String(circuits)).length,
-                // „12 von 12 Kreisen offen“ and „4 Meldungen“: every zone with a Meldung.
-                chips: [
-                    fill(words.heating_kreise_geoeffnet, String(circuits), String(circuits)),
-                    fill(words.heating_meldungen, String(zones)),
-                ],
-            };
+    it('counts the longest label and chips of all languages in the Start-Anordnung', () => {
+        const texts = LANGUAGES.map(textsOf);
+        const longest = (lengths: number[]): number => Math.max(...lengths);
 
-            expect(stageOf(box.width - INHALTSABSTAND, box.height - INHALTSABSTAND, shape)).toBe('voll');
-        },
-    );
+        expect(FLOOR_HEATING_START_SHAPE.labelChars).toBe(longest(texts.map(text => text.label.length)));
+        expect(FLOOR_HEATING_START_SHAPE.chips.map(chip => chip.length)).toEqual([
+            longest(texts.map(text => text.chips[0].length)),
+            longest(texts.map(text => text.chips[1].length)),
+        ]);
+    });
 });
 
 describe('floorHeatingStage: Voll holds while bars, zone buttons and detail bar fit at the least Maßstab', () => {

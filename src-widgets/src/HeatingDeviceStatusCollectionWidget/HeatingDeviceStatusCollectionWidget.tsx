@@ -8,16 +8,18 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import {
+    DEVICE_STATUS_TYPE,
     deviceStatusBindingFields,
     deviceStatusCentralFields,
     deviceStatusValueFields,
 } from '../lib/heating/deviceStatusFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { valveStatePickFields } from '../lib/heating/valveListShape';
+import { startStyleOf } from '../lib/heating/startArrangement';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
-import { DEVICE_STATUS_START_SIZE } from './deviceStatusStages';
+import { DEVICE_STATUS_START } from './deviceStatusStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -26,17 +28,23 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  *
  * @remarks
  * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry), bound per device with
- * `erreichbarkeit` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at its Voll
- * design size plus the standard Inhaltsabstand in px; in a grid section it takes one section
+ * `erreichbarkeit` as its main Bedeutung (ADR-0118 Nachtrag 2026-11-29). It starts at the start size of its
+ * Start-Anordnung (Voll, {@link DEVICE_STATUS_START}); in a grid section it takes one section
  * column, as the Raumthermostat.
  */
 class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHeatingDeviceStatusCollectionWidget']> {
     /**
-     * The Lese-Naht of the valves' Ventilzustand (ADR-0119 Nachtrag 2026-11-29): `ventilZustand{m}`
-     * for m = 1 … `ventilAnzahl`, so a bare id — as the assistant writes it — reads like a pick. The
-     * Bedeutungen read through their declared id fields.
+     * The Lese-Naht built from the data, as the type declaration says ({@link DEVICE_STATUS_TYPE}): the valves'
+     * Ventilzustand `ventilZustand{m}` for m = 1 … `ventilAnzahl`, so a bare id — as the assistant
+     * writes it — reads like a pick. The Bedeutungen read through their declared id fields.
      */
-    static dataPickFieldsOf = valveStatePickFields;
+    static dataPickFieldsOf = typePickFieldsOf(DEVICE_STATUS_TYPE);
+
+    /**
+     * The Start-Anordnung ({@link DEVICE_STATUS_START}): the start size the widget is inserted with and its
+     * Mini-Dialog's size follow from it (ADR-0122 Nachtrag 2026-11-30, K2).
+     */
+    static startArrangement = DEVICE_STATUS_START;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {
@@ -73,8 +81,7 @@ class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHea
                 },
             ],
             visDefaultStyle: {
-                width: `${DEVICE_STATUS_START_SIZE.width}px`,
-                height: `${DEVICE_STATUS_START_SIZE.height}px`,
+                ...startStyleOf(DEVICE_STATUS_START),
                 position: 'relative',
             },
             visDefaultGrid: { columns: 12 },

@@ -6,8 +6,9 @@
  * @module HeatingServiceMessagesCollectionWidget/ServiceMessagesContent
  * @remarks
  * - **Devices:** entries n = 1 … `eintragAnzahl` of the list declaration, each read by the
- *   Gerätelesung; a device is named by its Bezeichnung, else by its device object (the device of
- *   its `erreichbarkeit{n}`, `lib/heating/useDeviceName`), else „Gerät n“.
+ *   Gerätelesung; what the list says of each — its rows, its name — is its Gerätebefund
+ *   (`lib/heating/useDeviceFinding`, `useListedFindings`): named by its Bezeichnung, else by its device
+ *   object (the device of its `erreichbarkeit{n}`), else „Gerät n“.
  * - **Kartenkopf** (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
  * - **List:** one row per (device, cause), Störungen first, then the newest (`serviceMessageRows`),
@@ -15,15 +16,16 @@
  * - **Footer:** the central unit's duty cycle while `dutyCycleZentrale` is bound; „Alle quittieren“
  *   while a Servicemeldung is open.
  * - **Homematic-Zusatz** (`servicemeldungenZentrale`, ADR-0118 Nachtrag 2026-11-29): only while
- *   switched on, the Servicemeldungen of the Suchbereich (`lib/heating/useCentralServiceMessages`;
- *   empty = every hm-rpc instance) join the rows — merged with a listed device's Meldungen, the rest
- *   at their foreign devices; „Quittieren“ per row. An enumeration that fails or does not answer in
+ *   switched on, the Gerätebefunde take in the Servicemeldungen of the Suchbereich (empty = every
+ *   hm-rpc instance) — merged with a listed device's Meldungen, the rest at their foreign devices;
+ *   „Quittieren“ per row. An enumeration that fails or does not answer in
  *   time says so in a line above the list instead of „Keine Meldungen“.
  *
  * - **Entry dialog** (`lib/heating/EntryDialog`, ADR-0121, ADR-0122 Nr. 10): a tap on the row of a
  *   listed device opens the Gerätestatus-Inhalt of its entry by its dialog description
  *   (`deviceStatusDialog`), around it the Servicemeldungen' own Inhaltsabstand; closing returns the
- *   focus to the row. Its state lives here, above the size stages: it stays open while the stage
+ *   focus to the row. The content shows the list's Gerätebefund of its device — the same rows, from
+ *   the list's Suchbereich — and enumerates nothing of its own (`ListedFindingsContext`). Its state lives here, above the size stages: it stays open while the stage
  *   changes, and a row in the own Mini-Dialog opens it on top of it (two levels). A row of a foreign
  *   device opens nothing; „Quittieren“ stands raised above the row and opens nothing either.
  * - **Einfach:** the Kartenkopf as a row (name and chip), the first row and „und n weitere“.
@@ -43,31 +45,30 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntryDialog from '../lib/heating/EntryDialog';
-import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
-import { useDeviceNames } from '../lib/heating/useDeviceName';
-import { boundMeaningIds } from '../lib/heating/mergedMessages';
+import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
+import { ListedFindingsContext, useListedFindings } from '../lib/heating/useDeviceFinding';
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
+import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useNeutralColors } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
-import { DEVICE_NAME, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
+import { SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
-import { boundIdOf, readMeaning } from '../lib/heating/zoneReading';
+import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
 import AcknowledgeButton from '../lib/heating/AcknowledgeButton';
 import { deviceStatusDialog } from '../HeatingDeviceStatusCollectionWidget/DeviceStatusContent';
 import ServiceMessageRow from './ServiceMessageRow';
 import {
     acknowledgeable,
-    deviceMessageRows,
     dutyCycleFooter,
+    findingRows,
     serviceMessagesSummary,
     sortedRows,
 } from './serviceMessageRows';
 import {
-    SERVICE_MESSAGES_FULL_SIZE,
+    SERVICE_MESSAGES_START,
     serviceMessagesPlan,
     serviceMessagesStage,
     type ServiceMessagesPartSizes,
@@ -112,28 +113,13 @@ export default function ServiceMessagesContent(): ReactElement {
     const quiet = useNeutralColors();
     const theme = useTheme();
 
-    const { subset } = SERVICE_MESSAGES_ENTRIES;
     const listed = readListEntries(SERVICE_MESSAGES_ENTRIES, data, values);
-    const mainIds = listed.map(({ entry }) => boundIdOf(data, meaningKeys(subset.main, entry).field));
-    const objectNames = useDeviceNames(socket, mainIds);
-    const central = useCentralServiceMessages(socket, {
-        enabled: data.servicemeldungenZentrale === true,
-        suchbereich: textOf(data.suchbereich),
-    });
-    const devices = listed.map(({ entry, reading }, index) => {
-        const objectName = mainIds[index] && objectNames.get(mainIds[index]);
-        return {
-            entry,
-            reading,
-            bound: boundMeaningIds(data, entry),
-            name: textOf(data[headerKeys(entry).name]) ?? objectName ?? translate(DEVICE_NAME, String(entry)),
-        };
-    });
-    const rows = sortedRows(deviceMessageRows(devices, central.messages));
+    const findings = useListedFindings(socket, data, listed);
+    const rows = sortedRows(findingRows(findings));
     const anyOpen = rows.some(acknowledgeable);
     const acknowledgeHandler = (message: (typeof rows)[number]['serviceMessage']): (() => void) | undefined =>
-        message?.status === 'offen' ? () => void central.acknowledge(message.id) : undefined;
-    const summary = serviceMessagesSummary(rows, devices.length);
+        message?.status === 'offen' ? () => void findings.acknowledge(message.id) : undefined;
+    const summary = serviceMessagesSummary(rows, findings.devices.length);
     const footer = dutyCycleFooter(readMeaning(data, values, 'dutyCycleZentrale'), lang);
 
     const header = headerKeys();
@@ -141,8 +127,8 @@ export default function ServiceMessagesContent(): ReactElement {
     const secondLine = [textOf(data[header.subLine]), summary.text].filter(Boolean).join(' · ');
     const typeName = translate(SERVICE_MESSAGES_TYPE_NAME);
     const chips = summary.chip ? [summary.chip] : [];
-    const worst = summary.chip?.tone === 'störung' || summary.chip?.tone === 'hinweis' ? summary.chip.tone : undefined;
-    const zusatz = data.servicemeldungenZentrale === true;
+    const worst = summary.chip?.tone;
+    const zusatz = data[CENTRAL_SWITCH] === true;
 
     // The entry dialog (ADR-0122 Nr. 10): which device is open and the row the focus returns to. Its
     // state lives here, above the size stages, so it stays open while the stage changes; a row in the
@@ -192,7 +178,7 @@ export default function ServiceMessagesContent(): ReactElement {
     };
 
     const unreachableLine = (list: ServiceMessagesPartSizes): ReactElement | null =>
-        central.unreachable ? (
+        findings.unreachable ? (
             <Box
                 data-heating-central-unreachable=""
                 sx={{ flex: 'none', py: 1, fontSize: list.detail, color: quiet.label }}
@@ -202,7 +188,7 @@ export default function ServiceMessagesContent(): ReactElement {
         ) : null;
 
     const emptyLine = (list: ServiceMessagesPartSizes): ReactElement | null =>
-        central.unreachable ? null : (
+        findings.unreachable ? null : (
             <Box
                 data-heating-messages-empty=""
                 sx={{ m: 'auto', fontSize: list.empty, color: quiet.label }}
@@ -262,7 +248,7 @@ export default function ServiceMessagesContent(): ReactElement {
                         <AcknowledgeButton
                             kind="all"
                             label={translate('heating_alle_quittieren')}
-                            onClick={() => void central.acknowledgeAll()}
+                            onClick={() => void findings.acknowledgeAll()}
                             sizes={sizes.list}
                         />
                     ) : null}
@@ -330,16 +316,19 @@ export default function ServiceMessagesContent(): ReactElement {
                     ...(worst ? { message: worst } : {}),
                     ...(summary.chip ? { label: summary.chip.text } : {}),
                 }}
-                fullSize={SERVICE_MESSAGES_FULL_SIZE}
+                dialogSize={SERVICE_MESSAGES_START.dialogSize}
             />
-            <EntryDialog
-                description={deviceStatusDialog}
-                entry={dialogEntry}
-                defaultName={SERVICE_MESSAGES_ENTRIES.defaultName}
-                inset={data.inhaltsabstand}
-                opener={opener}
-                onClose={() => setDialogEntry(undefined)}
-            />
+            {/* The entry dialog shows the list's Gerätebefund of its device, enumerating nothing of its own. */}
+            <ListedFindingsContext.Provider value={findings}>
+                <EntryDialog
+                    description={deviceStatusDialog}
+                    entry={dialogEntry}
+                    nameOf={entry => findings.devices.find(device => device.entry === entry)?.name ?? ''}
+                    inset={data.inhaltsabstand}
+                    opener={opener}
+                    onClose={() => setDialogEntry(undefined)}
+                />
+            </ListedFindingsContext.Provider>
         </>
     );
 }

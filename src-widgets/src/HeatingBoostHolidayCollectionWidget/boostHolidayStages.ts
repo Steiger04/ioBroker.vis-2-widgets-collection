@@ -15,8 +15,8 @@
  * inside the Inhaltsabstand and the Eckeneinzug.
  *
  * - **Voll:** the Kartenkopf (symbol, name, second line, chip), the Hinweiszeile, and the Boost and
- *   Urlaub surfaces — **nebeneinander** (Boost at its design width times the Maßstab, Urlaub taking
- *   the rest) or **gestapelt** (both across the width, Boost above). An arrangement holds while its
+ *   Urlaub surfaces — **nebeneinander** (Boost at its design width times the Maßstab, wider where its
+ *   duration pills need it, Urlaub taking the rest) or **gestapelt** (both across the width, Boost above). An arrangement holds while its
  *   content fits at the least Maßstab (± of the Urlaub's Stepper-Leiste 40 px — the design's —, its
  *   keys floored at the 44 px hit area; no text below 11 px); of those the one with the largest
  *   Maßstab draws (at most 2.0), nebeneinander on a tie (Nr. 5). Kartenkopf and Hinweiszeile follow
@@ -32,27 +32,23 @@
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     PILL_DESIGN,
     pillSizes,
     STEPPER_KEY_MIN,
+    textWidth,
     type KartenkopfSizes,
     type PillSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { startSizeAround } from '../lib/heating/standardFrame';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
-
-/**
- * The Voll design size of the content; the dialog's size: the start size less the standard
- * Inhaltsabstand, as for the other types — the canvas's 800 × 400 left the dialog's area below
- * Voll, since the least Maßstab of the type is the design (pinned by test).
- */
-export const BOOST_HOLIDAY_FULL_SIZE: MeasuredBox = { width: 800, height: 496 };
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { BOOST_PILL_MINUTES } from './boostSurfaceModel';
 
 /**
  * The Boost surface's design measures (the design canvas, artboard Modi: Boost card 300 px wide, ring
@@ -60,7 +56,10 @@ export const BOOST_HOLIDAY_FULL_SIZE: MeasuredBox = { width: 800, height: 496 };
  * Hinweiszeile holds the 400 px of the design height.
  */
 const BOOST_DESIGN = {
-    /** The surface: its width beside the Urlaub surface, its padding, its corner radius. */
+    /**
+     * The surface: its width beside the Urlaub surface (the plan widens it where its duration pills
+     * need more), its padding, its corner radius.
+     */
     width: 300,
     padUnits: 2,
     radius: 16,
@@ -146,6 +145,12 @@ const TEXT_EM = {
 } as const;
 
 /**
+ * The longest duration pill of all interface languages („30 Min.“), in characters: the pills stand
+ * unshortened in every language, counted by the family's estimate per character (`textWidth`).
+ */
+const BOOST_PILL_CHARS = 7;
+
+/**
  * The MUI parts that keep the theme's size whatever the Maßstab: the switch (58 × 38 px) and a small
  * date-time field — its width in em of the theme's text (room for „11/29/2026 06:00 PM“, its padding
  * and the open button), its height that of a small outlined field (2.5 em).
@@ -157,9 +162,6 @@ const HOLIDAY_FIXED_GAP_UNITS = { switch: 1, stepper: 1, label: 1 } as const;
 
 /** The arrangements of the drawn stages. */
 export type BoostHolidayArrangement = 'nebeneinander' | 'gestapelt' | 'einfach';
-
-/** The arrangements of Voll. */
-type VollArrangement = Exclude<BoostHolidayArrangement, 'einfach'>;
 
 /** The sizes of all parts Boost und Urlaub draws with, at one Maßstab. */
 export interface BoostHolidaySizes {
@@ -231,6 +233,8 @@ export interface HolidayShown {
 export interface BoostHolidayShown {
     readonly secondLine: boolean;
     readonly chips: readonly KartenkopfChipText[];
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     readonly hint: HintKind;
     readonly boost: BoostShown;
     readonly holiday: HolidayShown;
@@ -289,8 +293,9 @@ const stacked = (heights: readonly (number | undefined)[], gap: number): number 
 };
 
 /**
- * The Boost surface at a Maßstab: its design width (its content holds it by design) and its rows —
- * title, ring, pills or note, button —, the padding around.
+ * The Boost surface at a Maßstab: its design width, wider where its duration pills need more — each
+ * the longest label of all languages ({@link BOOST_PILL_CHARS}) with its padding, the gaps between
+ * them —, and its rows — title, ring, pills or note, button —, the padding around.
  *
  * @param sizes - The sizes at the Maßstab.
  * @param shape - What the plan reads beyond the box.
@@ -299,10 +304,16 @@ const stacked = (heights: readonly (number | undefined)[], gap: number): number 
 function boostNeed(sizes: BoostHolidaySizes, shape: BoostHolidayShape): MeasuredBox {
     const { spacing, textLine } = shape.measures;
     const { boost } = sizes;
+    const { pills } = sizes;
     const shown = shape.shown.boost;
     const pad = 2 * boost.padUnits * spacing;
+    const count = BOOST_PILL_MINUTES.length;
+    const pillRow = shown.pills
+        ? count * (textWidth(BOOST_PILL_CHARS, pills.font) + 2 * pills.padUnits * spacing) +
+          (count - 1) * pills.rowGapUnits * spacing
+        : 0;
     return {
-        width: boost.width,
+        width: Math.max(boost.width, pad + pillRow),
         height:
             pad +
             stacked(
@@ -380,7 +391,13 @@ function headNeed(voll: boolean, sizes: BoostHolidaySizes, shape: BoostHolidaySh
     const gap = sizes.gapUnits * measures.spacing;
     const head = kartenkopfNeed(
         sizes.head,
-        { form: 'zeile', symbol: voll, secondLine: voll && shown.secondLine, chips: shown.chips },
+        {
+            form: 'zeile',
+            symbol: voll,
+            secondLine: voll && shown.secondLine,
+            chips: shown.chips,
+            lines: voll ? shown.headLines : undefined,
+        },
         measures,
     );
     const hint = voll ? hintLineHeight(sizes.hint, shown.hint, measures) : 0;
@@ -479,51 +496,35 @@ function leastOf(voll: boolean, shape: BoostHolidayShape): number {
     });
 }
 
-/** An arrangement and the Maßstab it draws at. */
-interface Choice {
-    readonly arrangement: BoostHolidayArrangement;
-    readonly scale: number;
+/** An arrangement as the stage-choice scaffold reads it. */
+interface NamedArrangement extends Arrangement {
+    readonly name: BoostHolidayArrangement;
 }
 
 /**
- * An arrangement in a box, if it holds its content at the least Maßstab: with the largest Maßstab its
- * box holds.
+ * An arrangement with its need and its stage's least Maßstab.
  *
- * @param arrangement - The arrangement.
- * @param box - The measured box.
+ * @param name - The arrangement.
  * @param shape - What the plan reads beyond the box.
- * @returns The choice, if it holds.
+ * @returns The arrangement.
  */
-function holding(arrangement: BoostHolidayArrangement, box: MeasuredBox, shape: BoostHolidayShape): Choice | undefined {
-    const fits = boxHolds(box);
-    const least = leastOf(arrangement !== 'einfach', shape);
-    if (!fits(arrangementNeed(arrangement, least, shape))) {
-        return undefined;
-    }
-    return {
-        arrangement,
-        scale: Math.max(
-            least,
-            fittingScale(scale => fits(arrangementNeed(arrangement, scale, shape))),
-        ),
-    };
-}
-
-/** The arrangements of Voll, nebeneinander first: it wins a tie. */
-const VOLL_ARRANGEMENTS: readonly VollArrangement[] = ['nebeneinander', 'gestapelt'];
+const arrangementOf = (name: BoostHolidayArrangement, shape: BoostHolidayShape): NamedArrangement => ({
+    name,
+    least: leastOf(name !== 'einfach', shape),
+    need: scale => arrangementNeed(name, scale, shape),
+});
 
 /**
- * The arrangement of Voll in a box: of those that hold, the one with the largest Maßstab.
+ * The arrangements of Voll in one rank, nebeneinander first: of those that hold the one with the
+ * largest Maßstab wins, nebeneinander on a tie.
  *
- * @param box - The measured box.
  * @param shape - What the plan reads beyond the box.
- * @returns The choice, if one holds.
+ * @returns The arrangements.
  */
-const vollChoice = (box: MeasuredBox, shape: BoostHolidayShape): Choice | undefined =>
-    VOLL_ARRANGEMENTS.map(arrangement => holding(arrangement, box, shape)).reduce<Choice | undefined>(
-        (best, choice) => (choice && (!best || choice.scale > best.scale) ? choice : best),
-        undefined,
-    );
+const vollArrangements = (shape: BoostHolidayShape): NamedArrangement[] => [
+    arrangementOf('nebeneinander', shape),
+    arrangementOf('gestapelt', shape),
+];
 
 /**
  * The size-stage rule of Boost und Urlaub: Voll while one of its arrangements holds its content at the
@@ -536,14 +537,11 @@ const vollChoice = (box: MeasuredBox, shape: BoostHolidayShape): Choice | undefi
  */
 export function boostHolidayStage(box: MeasuredBox, data: BoostHolidayShapeInput = {}): SizeStage {
     const shape = shapeOf(data);
-    if (vollChoice(box, shape)) {
-        return 'voll';
-    }
-    return holding('einfach', box, shape) ? 'einfach' : 'mini';
+    return boxStage({ voll: vollArrangements(shape), einfach: [arrangementOf('einfach', shape)] }, box);
 }
 
 /**
- * The least box of an arrangement: its need at the least Maßstab, to the px above.
+ * The least box of an arrangement: its need at the least Maßstab, not rounded.
  *
  * @param arrangement - The arrangement.
  * @param input - What the plan reads beyond the box; the standard where left out.
@@ -553,9 +551,7 @@ export function boostHolidayLeastBox(
     arrangement: BoostHolidayArrangement,
     input: BoostHolidayShapeInput = {},
 ): MeasuredBox {
-    const shape = shapeOf(input);
-    const need = arrangementNeed(arrangement, leastOf(arrangement !== 'einfach', shape), shape);
-    return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
+    return arrangementLeastBox(arrangementOf(arrangement, shapeOf(input)));
 }
 
 /** The plan of a drawn stage: its arrangement and the sizes it draws with. */
@@ -600,22 +596,52 @@ export function boostHolidayPlan(
             tile: countTilePlan(box as TileArea, { text: shape.shown.tile, measures: shape.measures }),
         };
     }
-    const voll = stage === 'voll';
     // A box too small for its stage — floored in the dialog — draws at the least Maßstab, side by side in Voll.
-    const choice = (voll ? vollChoice(box, shape) : holding('einfach', box, shape)) ?? {
-        arrangement: voll ? 'nebeneinander' : 'einfach',
-        scale: leastOf(voll, shape),
+    const [first, ...others] = stage === 'voll' ? vollArrangements(shape) : [arrangementOf('einfach', shape)];
+    const choice = chooseArrangement([[first, ...others]], box, first);
+    const sizes = boostHolidaySizes(choice.scale);
+    // The Boost surface beside the Urlaub surface takes the width its need counts (its pills unshortened).
+    return {
+        arrangement: choice.arrangement.name,
+        sizes: { ...sizes, boost: { ...sizes.boost, width: boostNeed(sizes, shape).width } },
     };
-    return { arrangement: choice.arrangement, sizes: boostHolidaySizes(choice.scale) };
 }
 
 /**
- * The start size of a placed Boost und Urlaub, from the plan: the least box of Voll nebeneinander
- * with the standard content inside the standard frame and the standard Inhaltsabstand, under the
- * largest Eckeneinzug as well (`startSizeAround`), 824 × 520 px — without Theme-Ecken 792 × 488 px
- * would hold it, but unlike the other types its least Maßstab is the design (± keep 40 px), so it
- * starts without reserve and the Theme-Ecken 96/0 dropped it to Einfach. Gestapelt holds from
- * about 480 × 752 px in the same frame (`boostHolidayLeastBox('gestapelt')`; the canvas's 440 × 750 is
- * inventory). Its style and its KI-Leitfaden name it (pinned by test).
+ * The Kartenkopf of the standard content, unshortened: the type name in the longest interface
+ * language (pinned by `lib/heating/startKartenkopf.test`); no second line without an Unterzeile.
  */
-export const BOOST_HOLIDAY_START_SIZE: MeasuredBox = startSizeAround(boostHolidayLeastBox('nebeneinander'));
+export const BOOST_HOLIDAY_START_HEAD: KartenkopfLines = { name: 18 };
+
+/**
+ * The Start-Anordnung's content at its fullest, in the two forms that do not show together: the
+ * standard content (the Urlaub's reason) and a geplant Urlaub (its status line in place of the reason),
+ * each with its Kartenkopf unshortened.
+ */
+const START_CONTENTS: readonly BoostHolidayShapeInput[] = [
+    { shown: { headLines: BOOST_HOLIDAY_START_HEAD } },
+    { shown: { headLines: BOOST_HOLIDAY_START_HEAD, holiday: { status: true, problem: false } } },
+];
+
+/**
+ * The Start-Anordnung of Boost und Urlaub (ADR-0122 Nachtrag 2026-11-30, K2): Voll with both
+ * surfaces nebeneinander, with the standard content and with a geplant Urlaub; its start size and its
+ * Mini-Dialog's size follow from it (`startArrangementOf`). Unlike most types its least Maßstab is
+ * the design (± keep 40 px), so the start size holds it at about that. Gestapelt holds from about
+ * 480 × 752 px in the standard frame (`boostHolidayLeastBox('gestapelt')`; the canvas's 440 × 750 is
+ * inventory).
+ */
+export const BOOST_HOLIDAY_START: StartArrangement = startArrangementOf({
+    least: largestBox(...START_CONTENTS.map(content => boostHolidayLeastBox('nebeneinander', content))),
+    stage: box => boostHolidayStage(box, START_CONTENTS[0]),
+    shows: box =>
+        START_CONTENTS.every(content =>
+            showsVoll(
+                box,
+                { stage: boostHolidayStage, plan: (inBox, input) => boostHolidayPlan('voll', inBox, input) },
+                // As the widget draws it: its plan knows no Kartenkopf texts.
+                { counted: content, drawn: { shown: { ...content.shown, headLines: undefined } } },
+                plan => plan.arrangement === 'nebeneinander',
+            ),
+        ),
+});

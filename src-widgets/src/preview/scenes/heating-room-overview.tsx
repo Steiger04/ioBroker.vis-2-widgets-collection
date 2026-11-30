@@ -3,7 +3,7 @@
  *
  * @module preview/scenes/heating-room-overview
  * @remarks
- * Demo story: six Heizzonen of a house at the start size 944 × 544 px, so the image shows the Voll
+ * Demo story: six Heizzonen of a house at the start size, so the image shows the Voll
  * arrangement of ADR-0122 (Nachtrag 2026-11-28): the Kartenkopf with symbol, Bezeichnung, the
  * Zusammenfassung „6 heating zones · 3 heating“ and the Meldungs-Chip „1 message“ (tinted, a Hinweis),
  * above six entry cards in three columns. The cards show the chip rule and the short line of the
@@ -16,6 +16,8 @@
  */
 
 import HeatingRoomOverviewCollection from '../../HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
+import { ROOM_OVERVIEW_START } from '../../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
+import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -128,7 +130,7 @@ ZONES.forEach((zone, index) => {
 const heatingRoomOverviewScene: PreviewScene = {
     slug: 'heating-room-overview',
     component: HeatingRoomOverviewCollection,
-    size: { width: 992, height: 592 },
+    size: previewSizeOf(ROOM_OVERVIEW_START),
     context: {
         widget: { data, style: {} },
         values,

@@ -40,12 +40,16 @@ import type {
 } from '@iobroker/types-vis-2';
 import type React from 'react';
 
-/** What a valve list offers per valve beyond its level. */
+/**
+ * What a valve list offers per valve beyond its level: the type declaration
+ * (`lib/heating/typeDeclaration`) says it, and is passed as these options.
+ */
 export interface ValveListOptions {
     /**
      * Whether each valve carries its Ventilzustand (ADR-0119 Nachtrag 2026-11-29): the base field
      * `ventilZustand`, its field per valve and the prefill on the valve's pick. Only a type that
-     * reads it offers it — the Verlauf draws the valves' level alone. Offered where left out.
+     * reads it offers it — the Verlauf draws the valves' level alone. Offered where left out; the
+     * house types' valves in the list editor and their circuits follow it as well.
      */
     readonly valveState?: boolean;
 }

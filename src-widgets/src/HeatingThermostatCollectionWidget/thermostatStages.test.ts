@@ -4,11 +4,10 @@
  * @module HeatingThermostatCollectionWidget/thermostatStages.test
  * @remarks
  * The design's thresholds (`layout()` of the design canvas) are outer sizes; the rule works on the
- * Content-Box. The start-step test derives the box from the outer 420 × 700 px with the grid test's
- * frame arithmetic (`lib/aiCatalogView.parity.test.ts`, `frameHeightOf`): the card inset of 8 px, the
- * header and the footer line flat at 20 px each and the base padding of 8 px on both sides — about
- * 416 × 636 px from 440 × 700 px —, and the standard Inhaltsabstand of 12 px on every side, which
- * the size-stage module takes off before the rule (ADR-0122 Nachtrag 2026-11-27). Every threshold is
+ * Content-Box. The start size and its Start-Anordnung follow from the start-size rule and are checked
+ * for every type by the roster (`lib/heating/startArrangementRoster.test`), in the standard frame;
+ * the cases here take off the standard Inhaltsabstand of 12 px on every side, which the size-stage
+ * module takes off before the rule (ADR-0122 Nachtrag 2026-11-27). Every threshold is
  * pinned with a value just before and just behind it; Einfach's follow from its parts at the least
  * Maßstab (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“ Nr. 6). The tile
  * computes in the area the size-stage module's hull leaves it (`tileArea`); its cases stay in
@@ -47,46 +46,13 @@ const MEASURED = {
     tileRowGap: 4,
 } as const;
 
-/** The card's inset (`Generic.wrapContent`, `calc(100% - 8px)`). */
-const CARD_INSET = 8;
-/** One `body2` line: the frame's header and footer, counted flat. */
-const FRAME_LINE = 20;
-/** The standard base padding (1 unit of 8 px) on both sides. */
-const BASE_PADDING = 2 * 8;
-
 /** The standard Inhaltsabstand (1.5 units of 8 px) on both sides. */
 const INHALTSABSTAND = 2 * 12;
-
-/** The Content-Box of an outer widget size in the standard configuration. */
-const contentBoxOf = (width: number, height: number): { width: number; height: number } => ({
-    width: width - CARD_INSET - BASE_PADDING,
-    height: height - CARD_INSET - 2 * FRAME_LINE - BASE_PADDING,
-});
 
 /** The rule with the Raumthermostat's standard data (it reads none). */
 const stageOf = (width: number, height: number): string => thermostatStage({ width, height }, {});
 
-describe('Startstufe: the Raumthermostat starts in Voll (ADR-0122 Nr. 9, Nachtrag 2026-11-27)', () => {
-    it('derives about 416 × 636 px of Content-Box from the outer 440 × 700 px', () => {
-        expect(contentBoxOf(440, 700)).toEqual({ width: 416, height: 636 });
-    });
-
-    it('reaches Voll from the start size inside the standard Inhaltsabstand, in the arrangement Groß', () => {
-        const box = contentBoxOf(440, 700);
-        const content = { width: box.width - INHALTSABSTAND, height: box.height - INHALTSABSTAND };
-
-        expect(content).toEqual({ width: 392, height: 612 });
-        expect(stageOf(content.width, content.height)).toBe('voll');
-        expect(thermostatArrangement('voll', content)).toBe('gross');
-    });
-
-    it('reaches Groß from the former 420 px too: the column narrows with the Maßstab', () => {
-        const box = contentBoxOf(420, 700);
-        const content = { width: box.width - INHALTSABSTAND, height: box.height - INHALTSABSTAND };
-
-        expect(thermostatArrangement('voll', content)).toBe('gross');
-    });
-
+describe('Voll in the grid: the Raumthermostat holds Voll in a section (ADR-0122 Nr. 9, Nachtrag 2026-11-27)', () => {
     it('holds Voll at 11 grid rows (632 px) and in the narrowest section (296 px), inside the standard Inhaltsabstand', () => {
         expect(stageOf(416 - INHALTSABSTAND, 632 - INHALTSABSTAND)).toBe('voll');
         expect(stageOf(296, 632)).toBe('voll');

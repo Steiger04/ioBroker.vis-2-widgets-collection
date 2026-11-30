@@ -10,7 +10,7 @@
  *   (`lib/heating/houseEntries`) through the house types' shell (`lib/heating/useHouseType`) with
  *   name, second line and entry dialog; circuits in circuit order (`floorCircuits`).
  * - The Kartenkopf (`lib/heating/Kartenkopf`): the widget's Bezeichnung, else the translated type
- *   name; the chip „k von b Kreisen geöffnet“ and the Meldungs-Chip (`lib/heating/houseEntries`).
+ *   name; the chip „k von b Kreisen geöffnet“ and the Meldungs-Chip (`lib/heating/deviceMessages`).
  *   In Voll as a row with the fixed type symbol and as second line the Unterzeile and „n Heizkreise
  *   · b belegt“; in Einfach a row of name and chips that stands above the scrolling zone rows.
  * - The size stages (`lib/heating/SizeStages`) measure the box and keep the Inhaltsabstand and the
@@ -37,7 +37,8 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';
 import type { CountTileText } from '../lib/heating/countTile';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import { messageChip, zoneMessages } from '../lib/heating/houseEntries';
+import { messageChip } from '../lib/heating/deviceMessages';
+import { entryMessages } from '../lib/heating/houseEntries';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
@@ -47,7 +48,7 @@ import { translate } from '../lib/translate';
 import CircuitBar, { circuitBarsShown } from './CircuitBar';
 import { circuitListText, circuitSummary, circuitSummaryText, openChip, readCircuits } from './floorCircuits';
 import {
-    FLOOR_HEATING_FULL_SIZE,
+    FLOOR_HEATING_START,
     floorHeatingPlan,
     floorHeatingStage,
     type FloorHeatingShapeInput,
@@ -97,9 +98,8 @@ export default function FloorHeatingContent(): ReactElement {
     const circuits = readCircuits(data, values, zones.length);
     const summary = circuitSummary(circuits);
     const summaryLine = circuitSummaryText(summary);
-    const messages = zoneMessages(zones.map(({ status }) => status));
     const open = openChip(summary);
-    const message = messageChip(messages);
+    const message = messageChip(entryMessages(zones.map(({ status }) => status)));
     const chips = [open, message].filter((chip): chip is KartenkopfChip => !!chip);
     // The tile: „k von b“ open — „–“ while no belegt circuit has reported —, its footer what it counts
     // as a quiet line: a Meldung shows as the hull's triangle.
@@ -259,11 +259,11 @@ export default function FloorHeatingContent(): ReactElement {
                 status={{
                     // The count chip is neutral: the tile names no tone of its own.
                     tone: 'neutral',
-                    ...(messages.message ? { message: messages.message } : {}),
+                    ...(message ? { message: message.tone } : {}),
                     // The tile names a Meldung first, else what it counts.
                     ...((message ?? open) ? { label: (message ?? open)!.text } : {}),
                 }}
-                fullSize={FLOOR_HEATING_FULL_SIZE}
+                dialogSize={FLOOR_HEATING_START.dialogSize}
             />
             {dialog}
         </>

@@ -12,7 +12,7 @@ Das Widget zeigt nur an. Es kennt keine Gerätetechnik und liest wie der [Raumth
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 464 × 804 px (Entwurf 440 × 780 px plus Standard-Inhaltsabstand), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
+- **Startgröße:** 560 × 824 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll, auch mit allen Meldungen, „Quittieren“ und der nicht erreichbaren Zentrale (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
 - **Ohne gebundene Erreichbarkeit** zeigt das Widget den Hinweis „Gerät binden“.
 
 ## Einstellungshierarchie
@@ -87,7 +87,7 @@ Gespeichert werden die Schlüssel `ausstehend`, `ok`, `erreicht`, `verfuegbar`, 
 
 Die Gruppe **Homematic-Zusatz** hat einen Schalter **Servicemeldungen der Zentrale** (`servicemeldungenZentrale`, Standard aus). Eingeschaltet liest das Widget die Servicemeldungen, die die Homematic-Zentrale zu diesem Gerät führt, und legt sie mit seinen eigenen Meldungen zusammen. Eine Hinweisbox sagt, dass Quittieren an die Zentrale schreibt.
 
-- **Welches Gerät:** Das Widget sucht unter der ID der Erreichbarkeit ohne Kanal und Datenpunkt (z. B. `hm-rpc.1.000A0000000B01.`) nach Datenpunkten, deren Name auf `_ALARM` endet und deren Werteliste genau 0, 1 und 2 hat, einmal beim Einbinden. Ist die Erreichbarkeit nicht gebunden, liest der Zusatz nichts; eine Hinweisbox im Panel bittet dann, sie zu binden.
+- **Welches Gerät:** Das Widget sucht unter der ID der Erreichbarkeit ohne Kanal und Datenpunkt (z. B. `hm-rpc.1.000A0000000B01.`) nach Datenpunkten, deren Name auf `_ALARM` endet und deren Werteliste genau 0, 1 und 2 hat, einmal beim Einbinden. Zum Gerät gehört eine Servicemeldung, wenn einer seiner gebundenen Datenpunkte unter ihrem Gerät liegt, nicht nur die Erreichbarkeit. Ist die Erreichbarkeit nicht gebunden, liest der Zusatz nichts; eine Hinweisbox im Panel bittet dann, sie zu binden.
 - **Zusammenlegen:** Eine Servicemeldung, deren ID die gebundene ID plus `_ALARM` ist, gehört zur Meldung derselben Ursache: „Nicht erreichbar“ und `UNREACH_ALARM` sind eine Zeile, „seit“ ist das frühere der beiden. Servicemeldungen ohne gebundene Bedeutung bekommen eigene Zeilen mit einem Text aus ihrem Namen (`UNREACH`, `STICKY_UNREACH`, `LOW_BAT` bzw. `LOWBAT`, `CONFIG_PENDING`, `UPDATE_PENDING` übersetzt, sonst der Datenpunktname ohne `_ALARM`), getönt nach der Ursache ihres Namens, sonst als Hinweis.
 - **Quittieren:** Jede Zeile mit Servicemeldung hat den Knopf „Quittieren“. Er schreibt sofort, ohne Rückfrage, den Wert 2 mit `ack: false` in diesen `_ALARM`-Datenpunkt. Meldet die Zentrale 2, bleibt die Zeile gedämpft mit „Quittiert“ stehen, bis die Ursache weg ist.
 - **Zentrale nicht erreichbar:** Antwortet die Suche 12 s lang nicht, sagt die Meldungsbox „Servicemeldungen der Zentrale nicht erreichbar“ statt „Alles in Ordnung“.
@@ -147,7 +147,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 
 - **Einfach:** Batterie wie in Voll, Funk ist der Funk am Gerät, Ventil das Mittel der gemeldeten Ventilöffnungen, getönt nach dem schwersten Ventilzustand. Ein ungebundener Wert entfällt.
 - **Voll:** Der Maßstab ist der größte, bei dem der ganze Inhalt passt, nie kleiner als der kleinste; dann scrollen die Gruppen. Trägt eine Meldung „Quittieren“ (Zusatz), braucht Voll etwas mehr Breite.
-- **Startgröße:** 464 × 804 px ergeben im Standard-Rahmen eine Inhaltsfläche von 416 × 716 px, also Voll.
+- **Startgröße:** 560 × 824 px ergeben im Standard-Rahmen eine Inhaltsfläche von 512 × 736 px, also Voll.
 
 ### Ansicht
 
@@ -159,7 +159,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ei
 
 ## Mini-Dialog
 
-In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit dem vollen Gerätestatus: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 440 × 780 px innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog). Derselbe Inhalt erscheint im Eintrags-Dialog der [Servicemeldungen](De-Heating-Service-Messages-Widget.md#eintrags-dialog).
+In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit dem vollen Gerätestatus: Titelzeile mit dem Typnamen „Gerätestatus“ und Schließen-Knopf, Größe 536 × 800 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog). Derselbe Inhalt erscheint im Eintrags-Dialog der [Servicemeldungen](De-Heating-Service-Messages-Widget.md#eintrags-dialog).
 
 ## Farben
 
@@ -189,7 +189,7 @@ Laut seinem Leitfaden setzt der Assistent nur die Datenpunkte, die das Gerät ha
 
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht im laufenden vis-2 oder am Gerät beobachtet:
 
-- **Startgröße:** Dass 464 × 804 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 560 × 824 px Voll zeigen, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 - **`ERROR_CODE` und `STICKY_UNREACH`** als Namen der Hinweistabelle sind an keiner Anlage belegt; `RSSI_DEVICE` und `RSSI_PEER` sind nach ihrem Namen zugeordnet.
 - **Quittieren:** Dass der Wert 2 mit `ack: false` die Servicemeldung in der Zentrale quittiert und welche Meldungen danach verschwinden, ist nicht an einer Zentrale geprüft.
 

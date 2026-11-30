@@ -4,8 +4,10 @@
  * @module HeatingHistoryCollectionWidget/HeatingHistoryCollection
  * @remarks
  * The body inside the Collection frame (ADR-0123): the frame draws the card and its general lines
- * `header` / `footer` without a main OID (`useData('')`, as Light2), no corner icon. Without an id
- * of its main Bedeutung `ist` the frame shows the type's own notice „Ist binden“ and
+ * `header` / `footer` without a main OID (`useData('')`, as Light2), no corner icon. Without a usable
+ * object of its main Bedeutung `ist` the frame shows the notice of its type declaration
+ * (`lib/heating/typeDeclaration`) „Ist binden“; for an actual-value object of another
+ * type it says the actual value must be a number. It
  * reports a valid type (ADR-0123 Nr. 5), never its OID hint. Otherwise it shows the content
  * (`HistoryContent`).
  */
@@ -14,16 +16,13 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { meaningKeys } from '../lib/heating/meaningCatalog';
-import { boundIdOf } from '../lib/heating/zoneReading';
+import { HISTORY_TYPE } from '../lib/heating/historyFields';
+import { typeNoticeKey } from '../lib/heating/typeDeclaration';
 import { translate } from '../lib/translate';
 import HistoryContent from './HistoryContent';
 import type { HeatingHistoryCollectionContextProps } from '../types';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
-
-/** The notice without the zone's main Bedeutung. */
-export const BIND_ACTUAL_NOTICE = 'heating_notice_bind_actual';
 
 /**
  * The Verlauf in its frame.
@@ -37,12 +36,12 @@ function HeatingHistoryCollection(): ReactElement {
 
     // Header and footer without a main OID: the main Bedeutung is no `oid` (ADR-0123 Nr. 5).
     const { data } = useData('');
-    const unbound = boundIdOf(rxData as WidgetData, meaningKeys('ist').field) === undefined;
+    const noticeKey = typeNoticeKey(HISTORY_TYPE, rxData as WidgetData);
 
     return (
         <CollectionBase
             data={data}
-            notice={unbound ? translate(BIND_ACTUAL_NOTICE) : undefined}
+            notice={noticeKey === undefined ? undefined : translate(noticeKey)}
             cornerIcon={false}
         >
             <HistoryContent />

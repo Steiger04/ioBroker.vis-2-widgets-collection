@@ -12,7 +12,7 @@ A heating zone is bound as for the room thermostat, through the set point with p
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 824 × 520 px, whatever the width of the view: in the standard frame the widget shows Full there with both surfaces side by side, under the largest [corner inset](En-Theme-Studio.md#corner-inset) of the theme corners as well (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
+- **Start size:** 872 × 520 px, whatever the width of the view: in the standard frame the widget shows Full there with both surfaces side by side, the card head and the duration pills unshortened in every interface language, under the largest [corner inset](En-Theme-Studio.md#corner-inset) of the theme corners as well (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
 - **Without a bound set point** the widget shows the notice "Bind a heating zone".
 
 ## Settings Hierarchy
@@ -98,7 +98,7 @@ The widget chooses its arrangement by the measured content area, that is after f
 
 | Stage  | Arrangement  | holds from content area | Content                                                                        |
 | ------ | ------------ | ----------------------- | ------------------------------------------------------------------------------ |
-| Full   | side by side | 738 × 396 px            | Card head, hint line, boost on the left, holiday on the right                  |
+| Full   | side by side | 785 × 396 px            | Card head, hint line, boost on the left, holiday on the right                  |
 | Full   | stacked      | 426 × 664 px            | Card head, hint line, boost on top, holiday below, both across the whole width |
 | Simple | rows         | 293 × 123 px            | Card head as a row (name and chip), one row boost and one row holiday          |
 | Mini   | tile         | below                   | the running override, else "No boost, no holiday"                              |
@@ -106,7 +106,7 @@ The widget chooses its arrangement by the measured content area, that is after f
 - **Arrangement:** If both Full arrangements fit, the one with the larger scale draws, side by side on a tie.
 - **Simple:** The boost row shows the ring's text and the button; "Start boost" starts with the chosen or reported duration, else with the device's. The holiday row shows the status line and "End holiday"; without an active holiday "Plan holiday" opens Full in the Mini dialog, because the dates do not fit a row.
 - **Tile:** boost before holiday, as the status chip ranks them; a planned holiday stands in its footer. A tap opens the Mini dialog.
-- **Start size:** 824 × 520 px give a content area of 776 × 432 px in the standard frame, enough for Full side by side with every meaning bound. Under the largest corner inset too (every theme corner at 96 px, vis-2 radius 0) 743 × 399 px remain, so Full; without this reserve the theme corners 96/0 would drop the widget to Simple, because Full side by side needs 738 × 396 px already at the least scale. Stacked needs a widget size of about 480 × 752 px in the standard frame.
+- **Start size:** 872 × 520 px give a content area of 824 × 432 px in the standard frame, enough for Full side by side with every meaning bound. Under the largest corner inset too (every theme corner at 96 px, vis-2 radius 0) 791 × 399 px remain, so Full; without this reserve the theme corners 96/0 would drop the widget to Simple, because Full side by side needs 785 × 396 px already at the least scale. The boost surface is as wide as its four duration pills need to stand unshortened in the longest interface language ("30 Min."), at least 300 px times the scale. Stacked needs a widget size of about 480 × 752 px in the standard frame.
 
 ### Layout
 
@@ -118,7 +118,7 @@ The area after the frame and the content inset counts, without correction, as fo
 
 ## Mini Dialog
 
-In the stage Mini and with "Plan holiday" in Simple the Mini dialog opens with the full content: title bar with the type name "Boost and holiday" and close button, size 800 × 496 px within the screen, without the `ansicht` limit and never below Simple. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
+In the stage Mini and with "Plan holiday" in Simple the Mini dialog opens with the full content: title bar with the type name "Boost and holiday" and close button, size 848 × 496 px within the screen, without the `ansicht` limit and never below Simple. Tile and "Plan holiday" open the same dialog; when it shows Simple, it offers no "Plan holiday". On closing the focus returns to what opened the dialog. Closing, theme and corner inset otherwise as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 
@@ -141,14 +141,14 @@ The vis-2 AI assistant finds boost and holiday in the set `vis-2-widgets-collect
 - "Add boost and holiday for the living room from the set `vis-2-widgets-collection-heating`."
 - "In the view 'Heating', add boost and holiday from the set `vis-2-widgets-collection-heating` for the wall thermostat in the bathroom, with boost duration and holiday start."
 
-According to its guide the assistant sets the data points of the meanings itself, `boostDauer`, `urlaubBeginn` and `urlaubTemperatur` included, leaves the value mappings empty and writes the room name into `bezeichnung`. The widget reads objects and mappings itself, as for the [room thermostat](En-Heating-Thermostat-Widget.md#widgets-inserted-by-the-ai-assistant). It recognises units and time formats only for devices of the hint table; for others you set them in the editor. Without a unit of the boost duration there are no duration pills, and a boost starts with the device's duration.
+According to its guide the assistant sets the data points of the meanings itself, `boostDauer`, `urlaubBeginn` and `urlaubTemperatur` included, leaves the value mappings empty and writes the room name into `bezeichnung`. It binds `boostDauer` only to a real boost duration, never to the duration of a time-limited set point (on HmIP `DURATION_VALUE`); without one, `boostDauer` stays empty. The widget reads objects and mappings itself, as for the [room thermostat](En-Heating-Thermostat-Widget.md#widgets-inserted-by-the-ai-assistant). It recognises units and time formats only for devices of the hint table; for others you set them in the editor. Without a unit of the boost duration there are no duration pills, and a boost starts with the device's duration.
 
 ## Assumptions
 
 The following statements are computed or inferred from sources, but not yet observed on a device:
 
 - **Holiday on HmIP:** That the device takes the last written set point as holiday temperature after `SET_POINT_MODE` = 2 is inferred from the sources, not observed on a device.
-- **Start size:** That 824 × 520 px show Full, under the largest corner inset as well, is calculated from the part sizes and secured by test, not measured.
+- **Start size:** That 872 × 520 px show Full, under the largest corner inset as well, is calculated from the part sizes and secured by test, not measured.
 
 ## Related Pages
 

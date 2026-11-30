@@ -3,7 +3,7 @@
  *
  * @module preview/scenes/heating-thermostat
  * @remarks
- * Demo story: a living-room wall thermostat at its start size 420 × 700 px, so the image shows the
+ * Demo story: a living-room wall thermostat at its start size, so the image shows the
  * full arrangement (Voll, Groß) of ADR-0122: the Kartenkopf with Bezeichnung, Unterzeile and the
  * chip „Heating“ (one valve at 35 %), the dial at 21.5 °C over 20.8 °C, the hint line of the Auto
  * mode, the pills Setback / Comfort / Off, the operating-mode segment with Auto lit and the readings
@@ -14,6 +14,8 @@
  */
 
 import HeatingThermostatCollection from '../../HeatingThermostatCollectionWidget/HeatingThermostatCollection';
+import { THERMOSTAT_START } from '../../HeatingThermostatCollectionWidget/thermostatStages';
+import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -45,7 +47,7 @@ const picked = (id: string, type: string, extra: Record<string, unknown> = {}): 
 const heatingThermostatScene: PreviewScene = {
     slug: 'heating-thermostat',
     component: HeatingThermostatCollection,
-    size: { width: 468, height: 748 },
+    size: previewSizeOf(THERMOSTAT_START),
     context: {
         widget: {
             data: {

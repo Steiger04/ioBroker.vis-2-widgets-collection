@@ -3,8 +3,7 @@
  *
  * @module preview/scenes/heating-boost-holiday
  * @remarks
- * Demo story: the neutral boost-holiday device of the widget tests at the start size 824 × 520 px,
- * so the image shows the Voll arrangement with both Erhöhte Flächen side by side. Boost rests: its
+ * Demo story: the neutral boost-holiday device of the widget tests at the start size, so the image shows the Voll arrangement with both Erhöhte Flächen side by side. Boost rests: its
  * writable duration offers the pills 5/10/15/30 min with the reported 10 min chosen, the ring shows
  * the duration a start would take, „Start boost“ below. The holiday is planned: the device reports
  * it on with a start next Friday 14:00 and an end on Sunday 18:00 at 16 °C, so the switch is on,
@@ -18,7 +17,16 @@
 import HeatingBoostHolidayCollection from '../../HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollection';
 import HeatingBoostHolidayCollectionWidget from '../../HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollectionWidget';
 import { NEUTRAL_BOOST_HOLIDAY_DEVICE } from '../../lib/testing/heatingTestDevices';
-import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewAt, previewId, previewValues } from '../heatingFixtures';
+import {
+    objectsSocket,
+    PREVIEW_FRAME,
+    PREVIEW_NOW,
+    previewAt,
+    previewId,
+    previewSizeOf,
+    previewValues,
+} from '../heatingFixtures';
+import { BOOST_HOLIDAY_START } from '../../HeatingBoostHolidayCollectionWidget/boostHolidayStages';
 
 import type { PreviewScene } from '../types';
 
@@ -33,7 +41,7 @@ const heatingBoostHolidayScene: PreviewScene = {
     slug: 'heating-boost-holiday',
     component: HeatingBoostHolidayCollection,
     widgetClass: HeatingBoostHolidayCollectionWidget,
-    size: { width: 872, height: 568 },
+    size: previewSizeOf(BOOST_HOLIDAY_START),
     now: PREVIEW_NOW,
     context: {
         widget: {

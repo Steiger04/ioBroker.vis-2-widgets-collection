@@ -12,7 +12,7 @@ The circuits are display only: the floor heating never writes to a circuit, even
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 1000 × 524 px (design 976 × 500 px plus the standard content inset), whatever the width of the view. With twelve circuits and four heating zones the widget so starts in the full arrangement in every interface language (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
+- **Start size:** 1040 × 432 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. With twelve circuits and four heating zones the widget so starts in the full arrangement in every interface language (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section; the number of rows follows from the start height.
 - **Without circuits** the widget shows the notice "Add heating circuits", even if heating zones are already set up.
 
 ## Settings Hierarchy
@@ -85,7 +85,7 @@ The bars stand in circuit number order, above each its value in %, below it "Cir
 
 ## Entry Dialog
 
-The entry dialog shows the room thermostat's full content for the heating zone, as described for the room overview (see [Entry dialog](En-Heating-Room-Overview-Widget.md#entry-dialog)): 420 × 700 px, title "Room thermostat", the floor heating's content inset and widget values, focus back to the open symbol or the row. Opened from the floor heating's Mini dialog, it lies on top of it; there are never more than two levels.
+The entry dialog shows the room thermostat's full content for the heating zone, as described for the room overview (see [Entry dialog](En-Heating-Room-Overview-Widget.md#entry-dialog)): 416 × 664 px, title "Room thermostat", the floor heating's content inset and widget values, focus back to the open symbol or the row. Opened from the floor heating's Mini dialog, it lies on top of it; there are never more than two levels.
 
 ## Size Stages
 
@@ -114,7 +114,7 @@ The area after the frame and the content inset counts, without correction. A lar
 
 ## Mini Dialog
 
-In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with the full view: a title line with the type name "Floor heating" and a close button, size 976 × 500 px within the screen. In the dialog the rule by the measured area applies without the `ansicht` cap and never below Simple. The open symbol in the Mini dialog opens the entry dialog on top of it. Closing, theme and corner inset as for the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog).
+In the stage Mini a tap, Enter or Space on the tile opens the Mini dialog with the full view: a title line with the type name "Floor heating" and a close button, size 1016 × 408 px (the start size less the standard content inset) within the screen. In the dialog the rule by the measured area applies without the `ansicht` cap and never below Simple. The open symbol in the Mini dialog opens the entry dialog on top of it. Closing, theme and corner inset as for the [room thermostat's Mini dialog](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 
@@ -145,7 +145,7 @@ By its guide the assistant creates the heating zones as numbered entries as in t
 
 The following details are computed or inferred from sources, but not yet measured in a running vis-2:
 
-- **Start size:** That 1000 × 524 px shows Full in every interface language with twelve circuits and four heating zones is computed from the part sizes and pinned by a test, not measured.
+- **Start size:** That 1040 × 432 px shows Full in every interface language with twelve circuits and four heating zones is computed from the part sizes and pinned by a test, not measured.
 - **Text widths:** The size rule estimates text widths (0.6 em per character). In languages with longer labels the detail bar shortens the heating zone's name earlier.
 - **Grid layout:** With twelve circuits Full needs more width than one section column (320–500 px) offers. The widget gets wider only in a section that spans several section columns; in a single-column section it shows Simple. This follows from the vis-2 source code.
 - **Edit time:** An edit in the panel should take at most about 2 s, also with nine heating zones and twelve circuits.

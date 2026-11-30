@@ -12,7 +12,7 @@ Gebunden wird eine Heizzone wie beim Raumthermostat, über den Sollwert mit Vorf
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 824 × 520 px, unabhängig von der Breite der View: Im Standard-Rahmen zeigt das Widget dort Voll mit beiden Flächen nebeneinander, auch unter dem größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug) der Theme-Ecken (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
+- **Startgröße:** 872 × 520 px, unabhängig von der Breite der View: Im Standard-Rahmen zeigt das Widget dort Voll mit beiden Flächen nebeneinander, ungekürztem Kartenkopf und ungekürzten Dauer-Pills in jeder Oberflächensprache, auch unter dem größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug) der Theme-Ecken (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
 - **Ohne gebundenen Sollwert** zeigt das Widget den Hinweis „Heizzone binden“.
 
 ## Einstellungshierarchie
@@ -98,7 +98,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 
 | Stufe   | Anordnung     | gilt ab Inhaltsfläche | Inhalt                                                                             |
 | ------- | ------------- | --------------------- | ---------------------------------------------------------------------------------- |
-| Voll    | nebeneinander | 738 × 396 px          | Kartenkopf, Hinweiszeile, Boost links, Urlaub rechts                               |
+| Voll    | nebeneinander | 785 × 396 px          | Kartenkopf, Hinweiszeile, Boost links, Urlaub rechts                               |
 | Voll    | gestapelt     | 426 × 664 px          | Kartenkopf, Hinweiszeile, Boost oben, Urlaub darunter, beide über die ganze Breite |
 | Einfach | Zeilen        | 293 × 123 px          | Kartenkopf als Zeile (Name und Chip), eine Zeile Boost und eine Zeile Urlaub       |
 | Mini    | Kachel        | darunter              | die laufende Übersteuerung, sonst „Kein Boost, kein Urlaub“                        |
@@ -106,7 +106,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 - **Anordnung:** Passen beide Voll-Anordnungen, zeichnet die mit dem größeren Maßstab, bei Gleichstand nebeneinander.
 - **Einfach:** Die Zeile Boost zeigt den Text des Rings und den Knopf; „Boost starten“ startet mit der gewählten bzw. gemeldeten Dauer, sonst mit der des Geräts. Die Zeile Urlaub zeigt die Statuszeile und „Urlaub beenden“; ohne aktiven Urlaub öffnet „Urlaub planen“ Voll im Mini-Dialog, weil die Daten nicht in eine Zeile passen.
 - **Kachel:** Boost vor Urlaub, wie der Status-Chip sie ordnet; ein geplanter Urlaub steht in ihrer Fußzeile. Ein Tipp öffnet den Mini-Dialog.
-- **Startgröße:** 824 × 520 px ergeben im Standard-Rahmen eine Inhaltsfläche von 776 × 432 px, genug für Voll nebeneinander mit allen Bedeutungen gebunden. Auch unter dem größten Eckeneinzug (alle Theme-Ecken 96 px, vis-2-Radius 0) bleiben 743 × 399 px, also Voll; ohne diese Reserve fiele das Widget mit den Theme-Ecken 96/0 auf Einfach, weil Voll nebeneinander schon beim kleinsten Maßstab 738 × 396 px braucht. Gestapelt braucht im Standard-Rahmen etwa 480 × 752 px Widgetgröße.
+- **Startgröße:** 872 × 520 px ergeben im Standard-Rahmen eine Inhaltsfläche von 824 × 432 px, genug für Voll nebeneinander mit allen Bedeutungen gebunden. Auch unter dem größten Eckeneinzug (alle Theme-Ecken 96 px, vis-2-Radius 0) bleiben 791 × 399 px, also Voll; ohne diese Reserve fiele das Widget mit den Theme-Ecken 96/0 auf Einfach, weil Voll nebeneinander schon beim kleinsten Maßstab 785 × 396 px braucht. Die Boost-Fläche ist dabei so breit, dass ihre vier Dauer-Pills in der längsten Oberflächensprache („30 Min.“) ungekürzt stehen, mindestens 300 px mal Maßstab. Gestapelt braucht im Standard-Rahmen etwa 480 × 752 px Widgetgröße.
 
 ### Ansicht
 
@@ -118,7 +118,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich, wi
 
 ## Mini-Dialog
 
-In der Stufe Mini und mit „Urlaub planen“ in Einfach öffnet sich der Mini-Dialog mit dem vollen Inhalt: Titelzeile mit dem Typnamen „Boost und Urlaub“ und Schließen-Knopf, Größe 800 × 496 px innerhalb des Bildschirms, ohne `ansicht`-Begrenzung und nie unter Einfach. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+In der Stufe Mini und mit „Urlaub planen“ in Einfach öffnet sich der Mini-Dialog mit dem vollen Inhalt: Titelzeile mit dem Typnamen „Boost und Urlaub“ und Schließen-Knopf, Größe 848 × 496 px innerhalb des Bildschirms, ohne `ansicht`-Begrenzung und nie unter Einfach. Kachel und „Urlaub planen“ öffnen denselben Dialog; zeigt er Einfach, bietet er kein „Urlaub planen“. Beim Schließen kehrt der Fokus zu dem zurück, was den Dialog geöffnet hat. Schließen, Theme und Eckeneinzug sonst wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 
@@ -141,14 +141,14 @@ Boost und Urlaub findet der KI-Assistent von vis-2 im Set `vis-2-widgets-collect
 - „Leg im Set `vis-2-widgets-collection-heating` Boost und Urlaub für das Wohnzimmer an.“
 - „Lege in der View ‚Heizung‘ Boost und Urlaub aus dem Set `vis-2-widgets-collection-heating` für das Wandthermostat im Bad an, mit Boost-Dauer und Urlaubsbeginn.“
 
-Laut seinem Leitfaden setzt der Assistent die Datenpunkte der Bedeutungen selbst, auch `boostDauer`, `urlaubBeginn` und `urlaubTemperatur`, lässt die Wertezuordnungen leer und schreibt den Raumnamen in `bezeichnung`. Das Widget liest Objekte und Zuordnungen selbst, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#vom-ki-assistenten-eingefügte-widgets). Einheiten und Zeitformate erkennt es nur bei Geräten der Hinweistabelle; bei anderen setzt du sie im Editor. Ohne Einheit der Boost-Dauer gibt es keine Dauer-Pills, und ein Boost startet mit der Dauer des Geräts.
+Laut seinem Leitfaden setzt der Assistent die Datenpunkte der Bedeutungen selbst, auch `boostDauer`, `urlaubBeginn` und `urlaubTemperatur`, lässt die Wertezuordnungen leer und schreibt den Raumnamen in `bezeichnung`. An `boostDauer` bindet er nur eine echte Boost-Dauer, nie die Dauer eines zeitbegrenzten Sollwerts (bei HmIP `DURATION_VALUE`); ohne eine solche bleibt `boostDauer` leer. Das Widget liest Objekte und Zuordnungen selbst, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#vom-ki-assistenten-eingefügte-widgets). Einheiten und Zeitformate erkennt es nur bei Geräten der Hinweistabelle; bei anderen setzt du sie im Editor. Ohne Einheit der Boost-Dauer gibt es keine Dauer-Pills, und ein Boost startet mit der Dauer des Geräts.
 
 ## Annahmen
 
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht am Gerät beobachtet:
 
 - **Urlaub bei HmIP:** Dass das Gerät nach `SET_POINT_MODE` = 2 den zuletzt geschriebenen Sollwert als Urlaubstemperatur übernimmt, ist aus den Quellen geschlossen, nicht am Gerät beobachtet.
-- **Startgröße:** Dass 824 × 520 px Voll zeigen, auch unter dem größten Eckeneinzug, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 872 × 520 px Voll zeigen, auch unter dem größten Eckeneinzug, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 
 ## Verwandte Seiten
 

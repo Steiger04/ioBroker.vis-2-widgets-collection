@@ -17,10 +17,18 @@ import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { holidayNoticeField } from './holidayNoticeField';
 import { BOOST_HOLIDAY, meaningKeys } from './meaningCatalog';
+import { singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/**
+ * The Boost und Urlaub, declared once (ADR-0121 Nachtrag 2026-11-30): one Heizzone with `soll` as
+ * its main Bedeutung, valves with their Ventilzustand, „Heizzone binden“ without a set-point. Its
+ * fields, its class's Lese-Naht and its frame's notice read it.
+ */
+export const BOOST_HOLIDAY_TYPE = singleTypeDeclarationOf(BOOST_HOLIDAY, { unboundNotice: 'heating_notice_bind_zone' });
 
 /**
  * The binding fields of the Boost und Urlaub.
@@ -29,10 +37,15 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
  *   the valve list.
  */
 export function boostHolidayBindingFields(): RxWidgetInfoAttributesField[] {
-    const fields = heatingBindingFields(BOOST_HOLIDAY);
+    const fields = heatingBindingFields(BOOST_HOLIDAY_TYPE.subset);
     // The notice that the Urlaub only shows stands beside its last parameter.
     const after = fields.findIndex(field => field.name === meaningKeys('urlaubTemperatur').field) + 1;
-    return [...fields.slice(0, after), holidayNoticeField(), ...fields.slice(after), ...heatingValveListFields()];
+    return [
+        ...fields.slice(0, after),
+        holidayNoticeField(),
+        ...fields.slice(after),
+        ...heatingValveListFields(BOOST_HOLIDAY_TYPE),
+    ];
 }
 
 /**

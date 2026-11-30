@@ -22,6 +22,8 @@ import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroke
 export interface EntryListSpec extends EntryListDeclaration<unknown> {
     /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */
     readonly valves: boolean;
+    /** Each listed valve carries its Ventilzustand (the type's declaration). */
+    readonly valveState: boolean;
 }
 
 /** The props vis-2 hands a list editor field (custom-field contract), plus the editor's spec. */

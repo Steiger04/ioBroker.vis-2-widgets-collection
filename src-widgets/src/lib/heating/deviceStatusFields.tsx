@@ -27,6 +27,7 @@ import { heatingBindingFields } from './bindingFields';
 import { CENTRAL_SWITCH, centralServiceMessagesFields } from './centralServiceMessagesFields';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
 import { DEVICE, meaningKeys } from './meaningCatalog';
+import { singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
 import { boundIdOf } from './zoneReading';
 
@@ -42,12 +43,19 @@ function WithoutDevice(): React.JSX.Element {
 }
 
 /**
+ * The Gerätestatus, declared once (ADR-0121 Nachtrag 2026-11-30): one device with `erreichbarkeit`
+ * as its main Bedeutung, valves with their Ventilzustand, „Gerät binden“ without it. Its fields, its
+ * class's Lese-Naht and its frame's notice read it.
+ */
+export const DEVICE_STATUS_TYPE = singleTypeDeclarationOf(DEVICE, { unboundNotice: 'heating_notice_bind_device' });
+
+/**
  * The binding fields of the Gerätestatus.
  *
  * @returns Main Bedeutung, Bezeichnung, Unterzeile, the other Bedeutungen, then the valve list.
  */
 export function deviceStatusBindingFields(): RxWidgetInfoAttributesField[] {
-    return [...heatingBindingFields(DEVICE), ...heatingValveListFields()];
+    return [...heatingBindingFields(DEVICE_STATUS_TYPE.subset), ...heatingValveListFields(DEVICE_STATUS_TYPE)];
 }
 
 /**

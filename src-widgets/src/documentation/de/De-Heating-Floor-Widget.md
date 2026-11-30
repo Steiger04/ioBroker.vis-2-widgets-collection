@@ -12,7 +12,7 @@ Die Kreise sind nur Anzeige: Die Fußbodenheizung schreibt nie in einen Kreis, a
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
-- **Startgröße:** 1000 × 524 px (Entwurf 976 × 500 px plus Standard-Inhaltsabstand), unabhängig von der Breite der View. Mit zwölf Kreisen und vier Heizzonen startet das Widget damit in jeder Oberflächensprache in der vollen Anordnung (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
+- **Startgröße:** 1040 × 432 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Mit zwölf Kreisen und vier Heizzonen startet das Widget damit in jeder Oberflächensprache in der vollen Anordnung (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion; die Zeilenzahl folgt aus der Starthöhe.
 - **Ohne Kreise** zeigt das Widget den Hinweis „Heizkreise hinzufügen“, auch wenn schon Heizzonen angelegt sind.
 
 ## Einstellungshierarchie
@@ -85,7 +85,7 @@ Die Balken stehen in Kreisnummer-Reihenfolge, über jedem der Wert in %, darunte
 
 ## Eintrags-Dialog
 
-Der Eintrags-Dialog zeigt den vollen Inhalt des Raumthermostats für die Heizzone, wie in der Raumübersicht beschrieben (siehe [Eintrags-Dialog](De-Heating-Room-Overview-Widget.md#eintrags-dialog)): 420 × 700 px, Titel „Raumthermostat“, der Inhaltsabstand und die Widget-Werte der Fußbodenheizung, Fokus zurück zum Öffnen-Symbol bzw. zur Zeile. Aus dem Mini-Dialog der Fußbodenheizung geöffnet, legt er sich darüber; mehr als zwei Ebenen gibt es nicht.
+Der Eintrags-Dialog zeigt den vollen Inhalt des Raumthermostats für die Heizzone, wie in der Raumübersicht beschrieben (siehe [Eintrags-Dialog](De-Heating-Room-Overview-Widget.md#eintrags-dialog)): 416 × 664 px, Titel „Raumthermostat“, der Inhaltsabstand und die Widget-Werte der Fußbodenheizung, Fokus zurück zum Öffnen-Symbol bzw. zur Zeile. Aus dem Mini-Dialog der Fußbodenheizung geöffnet, legt er sich darüber; mehr als zwei Ebenen gibt es nicht.
 
 ## Größenstufen
 
@@ -102,7 +102,7 @@ Das Widget wählt seine Anordnung nach der gemessenen Inhaltsfläche, also nach 
 - **Voll:** Jeder Balken ist so breit, wie die längste Standard-Beschriftung („Kreis 12“) in der Sprache von vis-2 braucht; eine eigene Bezeichnung endet mit Auslassung. Die Balken füllen die Höhe, die die übrigen Teile lassen. Das Widget zeichnet beim größten Maßstab, den seine Fläche erlaubt.
 - **Zonenzeile:** Name (mit Warndreieck bei einer Meldung), ein waagerechter Balken des Ventil-Mittels in der Textfarbe des Widgets und das Mittel in %, „–“ ohne Meldung oder ohne Ventil. Keine ±; ein Tipp oder Enter bzw. Leertaste öffnet den Eintrags-Dialog. Passen alle Zeilen, wachsen sie mit dem Maßstab, sonst scrollen sie beim kleinsten Maßstab.
 - **Kachel:** „k von b“ offene Kreise, ohne gemeldeten Kreis „– von b“; die Fußzeile erscheint, wo sie 11 px behält. Die ganze Kachel ist ein Knopf und öffnet den Mini-Dialog.
-- **Beispiele** (Inhaltsfläche nach Rahmen und Standard-Inhaltsabstand): Zwölf Kreise und vier Heizzonen zeigen Voll ab etwa 715 × 307 px mit der Beschriftung „Kreis 12“, mit „Circuit 12“ (Englisch) ab etwa 873 px Breite; acht Heizzonen brauchen eine zweite Reihe Zonen-Knöpfe und etwa 47 px mehr Höhe. Einfach gilt ab etwa 170 × 61 px; jeder Chip im Kartenkopf verbreitert diese Schwelle um seine Textlänge. Die Startgröße ergibt 952 × 436 px und damit Voll, auch mit der längsten Beschriftung „Circuito 12“ (Spanisch, Italienisch, Portugiesisch, ab etwa 952 px).
+- **Beispiele** (Inhaltsfläche nach Rahmen und Standard-Inhaltsabstand): Zwölf Kreise und vier Heizzonen zeigen Voll ab etwa 715 × 307 px mit der Beschriftung „Kreis 12“, mit „Circuit 12“ (Englisch) ab etwa 873 px Breite; acht Heizzonen brauchen eine zweite Reihe Zonen-Knöpfe und etwa 47 px mehr Höhe. Einfach gilt ab etwa 170 × 61 px; jeder Chip im Kartenkopf verbreitert diese Schwelle um seine Textlänge. Die Startgröße ergibt 992 × 344 px und damit Voll, auch mit der längsten Beschriftung „Circuito 12“ (Spanisch, Italienisch, Portugiesisch, ab etwa 952 px).
 
 ### Ansicht
 
@@ -114,7 +114,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich. Ei
 
 ## Mini-Dialog
 
-In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit der vollen Ansicht: Titelzeile mit dem Typnamen „Fußbodenheizung“ und Schließen-Knopf, Größe 976 × 500 px innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Das Öffnen-Symbol im Mini-Dialog öffnet den Eintrags-Dialog darüber. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+In der Stufe Mini öffnen Tippen, Enter oder Leertaste auf der Kachel den Mini-Dialog mit der vollen Ansicht: Titelzeile mit dem Typnamen „Fußbodenheizung“ und Schließen-Knopf, Größe 1016 × 408 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms. Im Dialog gilt die Regel nach der gemessenen Fläche ohne `ansicht`-Begrenzung und nie unter Einfach. Das Öffnen-Symbol im Mini-Dialog öffnet den Eintrags-Dialog darüber. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 
@@ -145,7 +145,7 @@ Laut seinem Leitfaden legt der Assistent die Heizzonen als nummerierte Einträge
 
 Folgende Angaben sind berechnet oder aus Quellen geschlossen, aber noch nicht im laufenden vis-2 gemessen:
 
-- **Startgröße:** Dass 1000 × 524 px mit zwölf Kreisen und vier Heizzonen in allen Oberflächensprachen Voll zeigt, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
+- **Startgröße:** Dass 1040 × 432 px mit zwölf Kreisen und vier Heizzonen in allen Oberflächensprachen Voll zeigt, ist aus den Teilgrößen berechnet und per Test gesichert, nicht gemessen.
 - **Textbreiten:** Die Größenregel schätzt Textbreiten (0,6 em je Zeichen). In Sprachen mit längeren Beschriftungen kürzt die Detailleiste den Namen der Heizzone früher.
 - **Raster-Layout:** Voll braucht mit zwölf Kreisen mehr Breite, als eine Sektionsspalte (320–500 px) bietet. Breiter wird das Widget nur in einer Sektion, die mehrere Sektionsspalten überspannt; in einer einspaltigen Sektion zeigt es Einfach. Das folgt aus dem Quelltext von vis-2.
 - **Bearbeitungsdauer:** Eine Bearbeitung im Panel soll auch bei neun Heizzonen und zwölf Kreisen höchstens etwa 2 s dauern.

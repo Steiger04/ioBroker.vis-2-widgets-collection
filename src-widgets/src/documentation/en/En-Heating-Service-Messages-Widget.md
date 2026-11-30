@@ -12,7 +12,7 @@ Each device is an entry of a list that you set up in the attribute panel, with t
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
-- **Start size:** 504 × 544 px (design 480 × 520 px plus the standard content inset), whatever the width of the view. The widget so starts in Full (see [Size stages](#size-stages)). In the grid layout it takes one section column.
+- **Start size:** 520 × 480 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. The widget so starts in Full (see [Size stages](#size-stages)). In the grid layout it takes one section column.
 - **Without entries** and with the add-on off the widget shows the notice "Add devices or switch on the service messages of the central unit".
 
 ## Settings Hierarchy
@@ -87,7 +87,7 @@ Counted from the reported values, nothing is stored.
 
 ## Entry Dialog
 
-A tap on the row of a device of the list, or Enter or Space on the focused row, opens the device status of this entry in the entry dialog: title bar with the type name "Device status" and close button, size 440 × 780 px, with the content inset of the service messages. It shows the full content of the [device status](En-Heating-Device-Status-Widget.md#display) for this device, with the add-on also its service messages with "Acknowledge". Closing, stacking over the Mini dialog and the behaviour in the editor as for the [entry dialog of the room overview](En-Heating-Room-Overview-Widget.md#entry-dialog). "Acknowledge" and "Acknowledged" never open it.
+A tap on the row of a device of the list, or Enter or Space on the focused row, opens the device status of this entry in the entry dialog: title bar with the type name "Device status" and close button, size 536 × 800 px as the device status's Mini dialog, with the content inset of the service messages. It shows the full content of the [device status](En-Heating-Device-Status-Widget.md#display) for this device with the same rows as the list beside it, so with the add-on the service messages from the search range of the service messages with "Acknowledge"; the dialog searches nothing of its own. Dialog label and card header name the device as its row does: name, else the name of the device object, else "Device n". Closing, stacking over the Mini dialog and the behaviour in the editor as for the [entry dialog of the room overview](En-Heating-Room-Overview-Widget.md#entry-dialog). "Acknowledge" and "Acknowledged" never open it.
 
 ## Size Stages
 
@@ -104,7 +104,7 @@ The widget chooses its arrangement by the measured content area, that is after f
 - **Room, not count:** The stage counts a fixed reserve of rows, never the current messages. Full holds while two rows fit and chooses the scale for four; more rows scroll, fewer leave room. A message that comes or goes so changes neither stage nor scale.
 - **With the add-on** each row reserves room for "Acknowledge", and the footer appears; Full then needs a little more width.
 - **Tile:** The whole tile is a button and opens the Mini dialog.
-- **Start size:** 504 × 544 px give a content area of 456 × 456 px in the standard frame, so Full.
+- **Start size:** 520 × 480 px give a content area of 472 × 392 px in the standard frame, so Full, with the add-on's "Acknowledge" as well.
 
 ### Layout
 
@@ -116,7 +116,7 @@ The area after the frame and the content inset counts, without correction, as fo
 
 ## Mini Dialog
 
-In the stage Mini, a tap, Enter or Space on the tile opens the Mini dialog with the full list: title bar with the type name "Service messages" and close button, size 480 × 520 px within the screen, without the `ansicht` limit and never below Simple. A row in the Mini dialog opens its entry dialog on top of it. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
+In the stage Mini, a tap, Enter or Space on the tile opens the Mini dialog with the full list: title bar with the type name "Service messages" and close button, size 496 × 456 px (the start size less the standard content inset) within the screen, without the `ansicht` limit and never below Simple. A row in the Mini dialog opens its entry dialog on top of it. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 
@@ -145,7 +145,7 @@ According to its guide the assistant creates each device as a numbered entry (`e
 
 The following statements are computed or inferred from sources, but not yet observed in a running vis-2 or on a central unit:
 
-- **Start size:** That 504 × 544 px show Full is computed from the part sizes and secured by a test, not measured.
+- **Start size:** That 520 × 480 px show Full is computed from the part sizes and secured by a test, not measured.
 - **Acknowledge:** That the value 2 with `ack: false` acknowledges the service message in the central unit is not checked on a central unit.
 - **Multi-pick:** The natural ID order does not necessarily match the order of your house; Up and Down correct it.
 

@@ -28,6 +28,7 @@ import EntryDialog from '../lib/heating/EntryDialog';
 import MiniDialog from '../lib/heating/MiniDialog';
 import type { MeasuredBox } from '../lib/heating/stageRule';
 import ThermostatContent, { thermostatDialog } from './ThermostatContent';
+import { THERMOSTAT_START } from './thermostatStages';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -148,12 +149,14 @@ describe('ThermostatContent: entry 3 in the entry dialog of a house type', () =>
         expect(dialog.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.5 °C');
     });
 
-    it('opens in its Voll design size, titled with its type name, labelled with the Bezeichnung', () => {
+    it('opens in its dialog size, titled with its type name, labelled with the Bezeichnung', () => {
         dialogBox = { width: 388, height: 684 };
         const { dialog } = openEntry();
 
-        expect(getComputedStyle(dialog).width).toBe('420px');
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe('700px');
+        expect(getComputedStyle(dialog).width).toBe(`${THERMOSTAT_START.dialogSize.width}px`);
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe(
+            `${THERMOSTAT_START.dialogSize.height}px`,
+        );
         expect(dialog.querySelector('[data-heating-dialog-title]')?.textContent).toBe(
             'heating_thermostat_collection_widget',
         );

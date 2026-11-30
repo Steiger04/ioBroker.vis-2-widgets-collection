@@ -8,7 +8,8 @@
  * the new number — zone and label included), the id, and the object a pick of that circuit's id
  * field stores (`ventil{m}Object`, the shared pick with the valve's pick options
  * `VALVE_PICK_OPTIONS`, as in `valveIdField`), with the Ventilzustand that pick prefills from the
- * valve's channel (`prefillValveStateAsync`, ADR-0119 Nachtrag 2026-11-29). No zone and no label:
+ * valve's channel (`prefillValveStateAsync`, ADR-0119 Nachtrag 2026-11-29) where the type's circuits
+ * carry it. No zone and no label:
  * the user states the Kreiszuordnung. The ids come in natural id order (`MultiIdDialog`), so the channels of one
  * actuator become circuits 1…n in channel order.
  */
@@ -34,6 +35,9 @@ export interface PickedCircuits {
  * @param socket - The object access of the pick.
  * @param data - The widget data; read only.
  * @param ids - The picked valve ids, in the order the circuits get (natural id order).
+ * @param options - What the circuits carry.
+ * @param options.valveState - Whether the pick prefills each circuit's Ventilzustand; it does where
+ *   left out.
  * @returns The patch; `null` without ids or without room: at the limit of 99 the ids beyond it are
  *   left out.
  */
@@ -41,6 +45,7 @@ export const pickedCircuitsAsync = async (
     socket: Connection,
     data: WidgetData,
     ids: readonly string[],
+    { valveState = true }: { valveState?: boolean } = {},
 ): Promise<PickedCircuits | null> => {
     const { patch, added } = numberedListAppend(CIRCUIT_LIST, data, ids);
     if (added.length === 0) {
@@ -56,7 +61,9 @@ export const pickedCircuitsAsync = async (
             const { field, object } = valveKeys(m);
             const picked: WidgetData = { [field]: id };
             await applyOidChangeAsync(socket, picked, VALVE_LIST.valueTypes, field, VALVE_PICK_OPTIONS);
-            await prefillValveStateAsync(socket, picked, m);
+            if (valveState) {
+                await prefillValveStateAsync(socket, picked, m);
+            }
             const state = Object.values(valveStateKeys(m)).filter(key => picked[key] !== undefined);
             return [object, ...state].map(key => [key, picked[key] ?? null] as const);
         }),

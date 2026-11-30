@@ -1,6 +1,7 @@
 /**
- * Heizzonen-Lesung: what the bound data of one Heizzone say right now (ADR-0119, ADR-0120, ADR-0121
- * Nachtrag 2026-11-27; stage-1 spec „Noch nicht gemeldet“, guard rail „Gemeldet statt behauptet“).
+ * Heizzonen-Lesung and Gerätelesung: what the bound data of one Heizzone or one device say right now
+ * (ADR-0119, ADR-0120, ADR-0121 Nachtrag 2026-11-27, ADR-0119 Nachtrag 2026-11-30 K4; stage-1 spec
+ * „Noch nicht gemeldet“, guard rail „Gemeldet statt behauptet“).
  *
  * @module lib/heating/zoneReading
  * @remarks
@@ -9,7 +10,9 @@
  * through the Wertezuordnung, its display text, its number and unit, whether it may be written and
  * which device value a neutral value writes — plus the mean of the zone's valves. A single-room type
  * reads without an entry number, a list entry of a house type with its number; no caller passes the
- * number on.
+ * number on. A device — the Gerätestatus, an entry of the Servicemeldungen — reads through the same
+ * implementation: its Gerätelesung is the Heizzonen-Lesung of the device's binding, valve mean
+ * included.
  *
  * - **Reported:** the values map is the host's — per subscribed id `<id>.val`, `.ack`, `.ts`, `.lc`
  *   and `.q`. A data point has not reported yet when its quality says so (`q = 0x20`, the device's
@@ -21,6 +24,10 @@
  * - **Neutral value and display text:** the Wertezuordnung is read n:1 (`valueMapping`); a device
  *   value without a mapping gives no neutral value, and the display text then names the
  *   `commonStates` label, else the raw value — „–“ while nothing has reported.
+ * - **Point in time and duration:** the one-field reading applies the stored time format and unit of
+ *   the Wertezuordnung too — a point in time in ms (`time`), a duration in ms (`duration`) — so
+ *   no caller converts a reported value itself. Nothing is derived at runtime: without a stored
+ *   format or unit there is neither (ADR-0120).
  * - **Writable:** bound, the stored object (`<field>Object`, from the pick or the Lese-Naht) belongs
  *   to the bound id, and it is not read-only by the Sperre's rule (`isOidReadOnly`: `onlyDisplay` or
  *   `write === false`). Since stage 2 the Lese-Naht covers the numbered fields of a list entry too
@@ -45,7 +52,9 @@ import {
     type MeaningKeys,
     type NeutralKey,
 } from './meaningCatalog';
+import { durationMs } from './duration';
 import { NO_VALUE } from './readingFormat';
+import { parseTimePoint } from './timePoint';
 import {
     deviceValueOfNeutral,
     neutralOfDeviceValue,
@@ -112,6 +121,16 @@ export type MeaningReading = MeaningState & {
     readonly number: number | undefined;
     /** The unit of its stored object. */
     readonly unit: string | undefined;
+    /**
+     * The reported value as a point in time (ms since the epoch), read in the stored time format of
+     * its Wertezuordnung; none without a format or a value that reads in it.
+     */
+    readonly time: number | undefined;
+    /**
+     * The reported number as a duration in ms, read in the stored unit of its Wertezuordnung; none
+     * without a unit or a reported number.
+     */
+    readonly duration: number | undefined;
     /** It may be written: controls writing it may show. */
     readonly writable: boolean;
     /**
@@ -215,8 +234,7 @@ function deviceValueLabel(object: StoredMeaningObject, value: DeviceValue): stri
 
 /**
  * Reads one stored id field with its object and Wertezuordnung: the one-field reading the
- * Heizzonen-Lesung, the Gerätelesung (`lib/heating/deviceReading`) and each valve's Ventilzustand
- * share.
+ * Heizzonen-Lesung (also read as a device's Gerätelesung) and each valve's Ventilzustand share.
  *
  * @param data - The widget data (with the Lese-Naht's objects and mappings).
  * @param values - The host's values map.
@@ -244,6 +262,7 @@ export function readField(
         text = deviceValueLabel(object, state.value);
     }
 
+    const number = state.kind === 'reported' && isFiniteNumber(state.value) ? state.value : undefined;
     return {
         ...state,
         idKey: keys.field,
@@ -251,8 +270,13 @@ export function readField(
         mapping,
         neutral,
         text,
-        number: state.kind === 'reported' && isFiniteNumber(state.value) ? state.value : undefined,
+        number,
         unit: object.unit,
+        time:
+            state.kind === 'reported' && mapping?.zeitformat
+                ? parseTimePoint(state.value, mapping.zeitformat)
+                : undefined,
+        duration: number !== undefined && mapping?.einheit ? durationMs(number, mapping.einheit) : undefined,
         writable:
             id !== undefined &&
             object._id === id &&

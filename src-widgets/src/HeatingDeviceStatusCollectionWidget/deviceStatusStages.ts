@@ -27,10 +27,9 @@
  * are in the theme's spacing units, the others in px; the plan counts the units with the theme's
  * spacing (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from '../lib/heating/HintLine';
-import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
@@ -38,24 +37,21 @@ import {
     textWidth,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
-
-/** The Voll design size of the content (the canvas's 440 × 780); the dialog's size. */
-export const DEVICE_STATUS_FULL_SIZE: MeasuredBox = { width: 440, height: 780 };
-
-/**
- * The start size of a placed Gerätestatus: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Its style and its KI-Leitfaden name it.
- */
-export const DEVICE_STATUS_START_SIZE: MeasuredBox = {
-    width: DEVICE_STATUS_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: DEVICE_STATUS_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
+import {
+    arrangementHolds,
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+} from '../lib/heating/stageChoice';
+import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
+import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
- * What the Voll design shows: a chip whose text the plan does not know, the second line, one Meldung,
+ * What the Start-Anordnung shows: a chip whose text the plan does not know, the second line, one Meldung,
  * the groups „Funk und Energie“ with six rows and „Ventil und Gerät“ with five, the three values of
  * Einfach.
  */
@@ -146,6 +142,8 @@ export interface DeviceStatusShapeInput {
     readonly values?: number;
     /** What the tile says: the worst Meldung or „OK“ and its footer line; „OK“ and a quiet line when left out. */
     readonly tile?: CountTileText;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -160,6 +158,7 @@ interface DeviceStatusShape {
     readonly groups: readonly number[];
     readonly values: number;
     readonly tile: CountTileText;
+    readonly headLines: KartenkopfLines | undefined;
     readonly measures: ThemeMeasures;
 }
 
@@ -172,6 +171,7 @@ const shapeOf = (input: DeviceStatusShapeInput = {}): DeviceStatusShape => ({
     groups: (input.groups ?? []).filter(rows => rows > 0),
     values: Math.max(0, input.values ?? 0),
     tile: input.tile ?? { main: 'OK', line: { text: '' } },
+    headLines: input.headLines,
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -300,6 +300,7 @@ function vollNeed(sizes: DeviceStatusSizes, shape: DeviceStatusShape, whole: boo
             symbol: true,
             secondLine: shape.secondLine,
             chips: shape.chip === undefined ? [] : [shape.chip],
+            lines: shape.headLines,
         },
         shape.measures,
     );
@@ -348,16 +349,14 @@ function einfachNeed(sizes: DeviceStatusSizes, shape: DeviceStatusShape): Measur
     };
 }
 
-/** A drawn stage's least Maßstab. */
-const leastOf = (stage: DrawnStage): number => (stage === 'voll' ? VOLL_LEAST : EINFACH_LEAST);
-
-/** A drawn stage's need at a Maßstab: Voll with what it keeps in view or with everything. */
-const needAt = (stage: DrawnStage, scale: number, shape: DeviceStatusShape, whole: boolean): MeasuredBox =>
-    stage === 'voll' ? vollNeed(sizesAt(scale), shape, whole) : einfachNeed(sizesAt(scale), shape);
-
-/** Whether a drawn stage fits a box at a Maßstab. */
-const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: DeviceStatusShape, whole: boolean): boolean =>
-    boxHolds(box)(needAt(stage, scale, shape, whole));
+/**
+ * A drawn stage as the stage-choice scaffold reads it: its least Maßstab and its need — Voll with
+ * what it keeps in view or with everything.
+ */
+const arrangementOf = (stage: DrawnStage, shape: DeviceStatusShape, whole: boolean): Arrangement => ({
+    least: stage === 'voll' ? VOLL_LEAST : EINFACH_LEAST,
+    need: scale => (stage === 'voll' ? vollNeed(sizesAt(scale), shape, whole) : einfachNeed(sizesAt(scale), shape)),
+});
 
 /**
  * The Gerätestatus' size rule (ADR-0122 Nr. 5): Voll while Kartenkopf, Meldungsbox and the first rows
@@ -369,10 +368,10 @@ const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: DeviceS
  */
 export function deviceStatusStage(box: MeasuredBox, input: DeviceStatusShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (fits('voll', box, VOLL_LEAST, shape, false)) {
-        return 'voll';
-    }
-    return fits('einfach', box, EINFACH_LEAST, shape, true) ? 'einfach' : 'mini';
+    return boxStage(
+        { voll: [arrangementOf('voll', shape, false)], einfach: [arrangementOf('einfach', shape, true)] },
+        box,
+    );
 }
 
 /**
@@ -384,7 +383,7 @@ export function deviceStatusStage(box: MeasuredBox, input: DeviceStatusShapeInpu
  * @returns The least box in px.
  */
 export function deviceStatusLeastBox(stage: DrawnStage, input: DeviceStatusShapeInput = {}): MeasuredBox {
-    return needAt(stage, leastOf(stage), shapeOf(input), stage === 'einfach');
+    return arrangementLeastBox(arrangementOf(stage, shapeOf(input), stage === 'einfach'));
 }
 
 /** The plan of a drawn stage. */
@@ -427,9 +426,52 @@ export function deviceStatusPlan(
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    const scale = Math.max(
-        leastOf(stage),
-        fittingScale(at => fits(stage, box, at, shape, true)),
-    );
+    const arrangement = arrangementOf(stage, shape, true);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(scale) };
 }
+
+/**
+ * The Kartenkopf of the standard content, unshortened: the name of a device without Bezeichnung and
+ * object name — the type name — in the longest interface language (pinned by
+ * `lib/heating/startKartenkopf.test`); no second line without an Unterzeile.
+ */
+export const DEVICE_STATUS_START_HEAD: KartenkopfLines = { name: 22 };
+
+/** The standard content with its Kartenkopf unshortened. */
+const START_STANDARD: DeviceStatusShapeInput = { ...DEVICE_STATUS_START_SHAPE, headLines: DEVICE_STATUS_START_HEAD };
+
+/**
+ * The Start-Anordnung's content at its fullest: the standard content with every Meldung of the
+ * Meldungs-Regel active, each with „Quittieren“ (the Zusatz), the central unit unreachable — Voll
+ * holds it, its groups scroll below the Meldungsbox.
+ */
+const START_CONTENT: DeviceStatusShapeInput = {
+    ...START_STANDARD,
+    messages: MESSAGE_CAUSES.length,
+    acknowledge: true,
+    centralUnreachable: true,
+};
+
+/** Voll with the whole standard content in view, as its plan draws it: both groups, nothing scrolls. */
+const startWhole = arrangementOf('voll', shapeOf(START_STANDARD), true);
+
+/**
+ * The Start-Anordnung of the Gerätestatus (ADR-0122 Nachtrag 2026-11-30, K2): Voll with its whole
+ * standard content in view ({@link DEVICE_STATUS_START_SHAPE}: both groups, nothing scrolls), and Voll
+ * with every Meldung active as well; its start size and its Mini-Dialog's size follow from it.
+ */
+export const DEVICE_STATUS_START: StartArrangement = startArrangementOf({
+    least: largestBox(arrangementLeastBox(startWhole), deviceStatusLeastBox('voll', START_CONTENT)),
+    stage: box => deviceStatusStage(box, START_STANDARD),
+    shows: box =>
+        arrangementHolds(startWhole, box) &&
+        [START_CONTENT, START_STANDARD].every(content =>
+            showsVoll(
+                box,
+                { stage: deviceStatusStage, plan: (inBox, input) => deviceStatusPlan('voll', inBox, input) },
+                // As the widget draws each: its plan knows no Kartenkopf texts.
+                { counted: content, drawn: { ...content, headLines: undefined } },
+            ),
+        ),
+});

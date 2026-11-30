@@ -3,7 +3,7 @@
  *
  * @module preview/scenes/heating-device-status
  * @remarks
- * Demo story: the neutral maintenance device of the widget tests at the start size 464 × 804 px, so
+ * Demo story: the neutral maintenance device of the widget tests at the start size, so
  * the image shows the Voll arrangement: the Kartenkopf with Bezeichnung, Unterzeile and the chip of
  * the heaviest Meldung („Valve faulty“, a Störung), the Meldungsbox with that Störung and the
  * Hinweis „Configuration pending“, and the two groups of condition rows — radio and power
@@ -17,7 +17,8 @@
 import HeatingDeviceStatusCollection from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollection';
 import HeatingDeviceStatusCollectionWidget from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget';
 import { NEUTRAL_MAINTENANCE_DEVICE } from '../../lib/testing/heatingTestDevices';
-import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewValues } from '../heatingFixtures';
+import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
+import { DEVICE_STATUS_START } from '../../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
 
 import type { PreviewScene } from '../types';
 
@@ -29,7 +30,7 @@ const heatingDeviceStatusScene: PreviewScene = {
     slug: 'heating-device-status',
     component: HeatingDeviceStatusCollection,
     widgetClass: HeatingDeviceStatusCollectionWidget,
-    size: { width: 512, height: 852 },
+    size: previewSizeOf(DEVICE_STATUS_START),
     now: PREVIEW_NOW,
     context: {
         widget: {

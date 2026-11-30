@@ -33,8 +33,8 @@ const FRAME_LINE = 20;
 /** The standard base padding on one side in px (1 unit of 8 px). */
 const BASE_PADDING = 8;
 
-/** The standard spacing unit in px. */
-const SPACING = 8;
+/** The standard spacing unit in px: start sizes and the Mini-Dialog count in it. */
+export const SPACING = 8;
 
 /** What the standard frame takes off an outer widget size, in px: 24 × 64. */
 export const STANDARD_FRAME: MeasuredBox = {
@@ -43,7 +43,7 @@ export const STANDARD_FRAME: MeasuredBox = {
 };
 
 /** The standard Inhaltsabstand on one side in px: 12. */
-const STANDARD_INSET_SIDE = CONTENT_INSET.standard * SPACING;
+export const STANDARD_INSET_SIDE = CONTENT_INSET.standard * SPACING;
 
 /** The standard Inhaltsabstand on both sides in px: 2 × 12. */
 const STANDARD_INSET = 2 * STANDARD_INSET_SIDE;

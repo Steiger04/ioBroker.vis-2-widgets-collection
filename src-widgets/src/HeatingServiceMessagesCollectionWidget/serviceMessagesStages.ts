@@ -29,27 +29,22 @@
  * named `…Units` are in the theme's spacing units, the others in px; the plan counts the units with
  * the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
-import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import { KARTENKOPF_DAMPED_TEXTS, kartenkopfSizes, textWidth, type KartenkopfSizes } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import {
+    arrangementHolds,
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+} from '../lib/heating/stageChoice';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
-/** The Voll design size of the content (the canvas's 480 × 520); the dialog's size. */
-export const SERVICE_MESSAGES_FULL_SIZE: MeasuredBox = { width: 480, height: 520 };
-
-/**
- * The start size of a placed Servicemeldungen: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Its style and its KI-Leitfaden name it.
- */
-export const SERVICE_MESSAGES_START_SIZE: MeasuredBox = {
-    width: SERVICE_MESSAGES_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: SERVICE_MESSAGES_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/** What the Voll design shows: the second line and the duty-cycle footer, without the Zusatz. */
+/** What the Start-Anordnung shows: the second line and the duty-cycle footer, without the Zusatz. */
 export const SERVICE_MESSAGES_START_SHAPE = {
     secondLine: true,
     footer: true,
@@ -105,6 +100,8 @@ export interface ServiceMessagesShapeInput {
     readonly footer?: boolean;
     /** Whether the rows end in „Quittieren“: the Zusatz is on. */
     readonly actions?: boolean;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** What the tile says: the count and its footer line; „0“ and a quiet line when left out. */
     readonly tile?: CountTileText;
     /** The theme's measures; the standard where left out. */
@@ -116,6 +113,7 @@ interface ServiceMessagesShape {
     readonly secondLine: boolean;
     readonly footer: boolean;
     readonly actions: boolean;
+    readonly headLines: KartenkopfLines | undefined;
     readonly tile: CountTileText;
     readonly measures: ThemeMeasures;
 }
@@ -124,6 +122,7 @@ const shapeOf = (input: ServiceMessagesShapeInput = {}): ServiceMessagesShape =>
     secondLine: input.secondLine ?? false,
     footer: input.footer ?? false,
     actions: input.actions ?? false,
+    headLines: input.headLines,
     tile: input.tile ?? { main: '0', line: { text: '' } },
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
@@ -192,7 +191,7 @@ function vollNeed(sizes: ServiceMessagesSizes, shape: ServiceMessagesShape, rows
     const gap = p.gapUnits * spacing;
     const head = kartenkopfNeed(
         sizes.head,
-        { form: 'zeile', symbol: true, secondLine: shape.secondLine, chips: [null] },
+        { form: 'zeile', symbol: true, secondLine: shape.secondLine, chips: [null], lines: shape.headLines },
         shape.measures,
     );
     const footerWidth =
@@ -225,13 +224,14 @@ function einfachNeed(sizes: ServiceMessagesSizes, shape: ServiceMessagesShape): 
     };
 }
 
-/** A drawn stage's need at a Maßstab: Voll with the rows it keeps in view or with the design's. */
-const needAt = (stage: DrawnStage, scale: number, shape: ServiceMessagesShape, rows: number): MeasuredBox =>
-    stage === 'voll' ? vollNeed(sizesAt(scale), shape, rows) : einfachNeed(sizesAt(scale), shape);
-
-/** Whether a drawn stage fits a box at a Maßstab. */
-const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: ServiceMessagesShape, rows: number): boolean =>
-    boxHolds(box)(needAt(stage, scale, shape, rows));
+/**
+ * A drawn stage as the stage-choice scaffold reads it: the least Maßstab and its need — Voll with the
+ * rows it keeps in view or with the design's.
+ */
+const arrangementOf = (stage: DrawnStage, shape: ServiceMessagesShape, rows: number): Arrangement => ({
+    least: LEAST,
+    need: scale => (stage === 'voll' ? vollNeed(sizesAt(scale), shape, rows) : einfachNeed(sizesAt(scale), shape)),
+});
 
 /**
  * The Servicemeldungen' size rule (ADR-0122 Nr. 5): Voll while Kartenkopf, two rows and the footer fit
@@ -243,10 +243,10 @@ const fits = (stage: DrawnStage, box: MeasuredBox, scale: number, shape: Service
  */
 export function serviceMessagesStage(box: MeasuredBox, input: ServiceMessagesShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (fits('voll', box, LEAST, shape, VOLL_LEAST_ROWS)) {
-        return 'voll';
-    }
-    return fits('einfach', box, LEAST, shape, 1) ? 'einfach' : 'mini';
+    return boxStage(
+        { voll: [arrangementOf('voll', shape, VOLL_LEAST_ROWS)], einfach: [arrangementOf('einfach', shape, 1)] },
+        box,
+    );
 }
 
 /**
@@ -257,7 +257,7 @@ export function serviceMessagesStage(box: MeasuredBox, input: ServiceMessagesSha
  * @returns The least box in px.
  */
 export function serviceMessagesLeastBox(stage: DrawnStage, input: ServiceMessagesShapeInput = {}): MeasuredBox {
-    return needAt(stage, LEAST, shapeOf(input), VOLL_LEAST_ROWS);
+    return arrangementLeastBox(arrangementOf(stage, shapeOf(input), VOLL_LEAST_ROWS));
 }
 
 /** The plan of a drawn stage. */
@@ -304,9 +304,47 @@ export function serviceMessagesPlan(
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    const scale = Math.max(
-        LEAST,
-        fittingScale(at => fits(stage, box, at, shape, VOLL_DESIGN_ROWS)),
-    );
+    const arrangement = arrangementOf(stage, shape, VOLL_DESIGN_ROWS);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
     return { stage, sizes: sizesAt(scale) };
 }
+
+/**
+ * The Kartenkopf of the standard content, unshortened: the type name and the summary at one-digit
+ * counts, each in the longest interface language (pinned by `lib/heating/startKartenkopf.test`).
+ */
+export const SERVICE_MESSAGES_START_HEAD: KartenkopfLines = { name: 21, second: 32 };
+
+/**
+ * The Start-Anordnung's content at its fullest: the standard content with „Quittieren“ in the rows (the
+ * Zusatz) and its Kartenkopf unshortened.
+ */
+const START_CONTENT: ServiceMessagesShapeInput = {
+    ...SERVICE_MESSAGES_START_SHAPE,
+    actions: true,
+    headLines: SERVICE_MESSAGES_START_HEAD,
+};
+
+/** That content as the widget draws it: its plan knows no Kartenkopf texts. */
+const START_DRAWN: ServiceMessagesShapeInput = { ...SERVICE_MESSAGES_START_SHAPE, actions: true };
+
+/** Voll with the design's rows of that content in view, as its plan draws it. */
+const startRows = arrangementOf('voll', shapeOf(START_CONTENT), VOLL_DESIGN_ROWS);
+
+/**
+ * The Start-Anordnung of the Servicemeldungen (ADR-0122 Nachtrag 2026-11-30, K2): Voll with the
+ * design's rows in view ({@link VOLL_DESIGN_ROWS}) of its standard content
+ * ({@link SERVICE_MESSAGES_START_SHAPE}), with the Zusatz on as well; its start size and its
+ * Mini-Dialog's size follow from it.
+ */
+export const SERVICE_MESSAGES_START: StartArrangement = startArrangementOf({
+    least: arrangementLeastBox(startRows),
+    stage: box => serviceMessagesStage(box, START_CONTENT),
+    shows: box =>
+        arrangementHolds(startRows, box) &&
+        showsVoll(
+            box,
+            { stage: serviceMessagesStage, plan: (inBox, content) => serviceMessagesPlan('voll', inBox, content) },
+            { counted: START_CONTENT, drawn: START_DRAWN },
+        ),
+});

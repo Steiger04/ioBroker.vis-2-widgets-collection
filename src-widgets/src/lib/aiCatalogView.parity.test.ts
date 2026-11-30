@@ -35,7 +35,7 @@ import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
-import { THERMOSTAT_START_SIZE, vollLeastBox } from '../HeatingThermostatCollectionWidget/thermostatStages';
+import { THERMOSTAT_START } from '../HeatingThermostatCollectionWidget/thermostatStages';
 import { CONTENT_INSET } from './heating/contentInset';
 import { entryListDeclarationOf } from './heating/entryListShape';
 import {
@@ -51,32 +51,12 @@ import {
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
 import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
 import { aiGuideExampleOf } from './testing/aiGuideExample';
-import {
-    ROOM_OVERVIEW_START_SIZE,
-    roomOverviewLeastBox,
-} from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
-import {
-    FLOOR_HEATING_START_SHAPE,
-    FLOOR_HEATING_START_SIZE,
-    floorHeatingLeastBox,
-} from '../HeatingFloorCollectionWidget/floorHeatingStages';
-import { BOOST_HOLIDAY_START_SIZE } from '../HeatingBoostHolidayCollectionWidget/boostHolidayStages';
-import {
-    HISTORY_START_SHAPE,
-    HISTORY_START_SIZE,
-    historyLeastBox,
-} from '../HeatingHistoryCollectionWidget/historyStages';
-import {
-    DEVICE_STATUS_START_SHAPE,
-    DEVICE_STATUS_START_SIZE,
-    deviceStatusLeastBox,
-} from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
-import {
-    SERVICE_MESSAGES_START_SHAPE,
-    SERVICE_MESSAGES_START_SIZE,
-    serviceMessagesLeastBox,
-} from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
-import { KARTENKOPF_DESIGN } from './heating/partSizes';
+import { ROOM_OVERVIEW_START } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
+import { FLOOR_HEATING_START } from '../HeatingFloorCollectionWidget/floorHeatingStages';
+import { BOOST_HOLIDAY_START } from '../HeatingBoostHolidayCollectionWidget/boostHolidayStages';
+import { HISTORY_START } from '../HeatingHistoryCollectionWidget/historyStages';
+import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
+import { SERVICE_MESSAGES_START } from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import type { MeasuredBox } from './heating/stageRule';
@@ -1078,6 +1058,16 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
             },
         );
 
+        // The hint table leaves HmIP DURATION_VALUE out; the guide says so too (ADR-0120 Nachtrag 2026-11-30).
+        it.runIf(scheme.subset.meanings.includes('boostDauer'))(
+            'binds the Boost-Dauer only to a real boost duration, never to the duration of a time-limited set point',
+            () => {
+                expect(guide()).toContain(
+                    'Bind "boostDauer" only to a real boost duration, never to the duration of a time-limited set point (on HmIP DURATION_VALUE)',
+                );
+            },
+        );
+
         it('keeps the Homematic-Zusatz off unless the user asks for it, the Suchbereich empty unless named', () => {
             const declares = (field: string): boolean => described().some(one => one.name === field);
             if (!declares(CENTRAL_SWITCH)) {
@@ -1097,15 +1087,15 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
     },
 );
 
-/** The start size of each heating type, as its start-size constant states it. */
+/** The start size of each heating type, as its Start-Anordnung gives it (ADR-0122 Nachtrag 2026-11-30, K2). */
 const START_SIZES: Readonly<Record<HeatingType, MeasuredBox>> = {
-    HeatingThermostatCollectionWidget: THERMOSTAT_START_SIZE,
-    HeatingRoomOverviewCollectionWidget: ROOM_OVERVIEW_START_SIZE,
-    HeatingFloorCollectionWidget: FLOOR_HEATING_START_SIZE,
-    HeatingBoostHolidayCollectionWidget: BOOST_HOLIDAY_START_SIZE,
-    HeatingHistoryCollectionWidget: HISTORY_START_SIZE,
-    HeatingDeviceStatusCollectionWidget: DEVICE_STATUS_START_SIZE,
-    HeatingServiceMessagesCollectionWidget: SERVICE_MESSAGES_START_SIZE,
+    HeatingThermostatCollectionWidget: THERMOSTAT_START.size,
+    HeatingRoomOverviewCollectionWidget: ROOM_OVERVIEW_START.size,
+    HeatingFloorCollectionWidget: FLOOR_HEATING_START.size,
+    HeatingBoostHolidayCollectionWidget: BOOST_HOLIDAY_START.size,
+    HeatingHistoryCollectionWidget: HISTORY_START.size,
+    HeatingDeviceStatusCollectionWidget: DEVICE_STATUS_START.size,
+    HeatingServiceMessagesCollectionWidget: SERVICE_MESSAGES_START.size,
 };
 
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
@@ -1123,7 +1113,7 @@ describe('the start size in the KI-Leitfaden of every heating type (ADR-0122 Nac
     describe.each(Object.keys(START_SIZES) as HeatingType[])('%s', name => {
         const guide = (): string => guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
 
-        it('names its start size once, width × height in px as its constant states it', () => {
+        it('names its start size once, width × height in px as its Start-Anordnung gives it', () => {
             expect(startSizesIn(guide())).toEqual([START_SIZES[name]]);
         });
 
@@ -1296,38 +1286,36 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         px: 220,
         reason: 'ECharts grid default margins (60 px above and below the plot) + a 100 px plot',
     },
+    // A heating type's rule reads the box inside the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27): its
+    // Start-Anordnung's least height (ADR-0122 Nachtrag 2026-11-30, K2) and the standard Inhaltsabstand
+    // in spacing units at the standard 8 px, on both sides.
     HeatingThermostatCollectionWidget: {
-        // The rule reads the box inside the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27): its standard
-        // in spacing units at the standard 8 px, on both sides.
-        px: vollLeastBox('gross').height + 2 * CONTENT_INSET.standard * 8,
-        reason: "starts in its Voll stage, arrangement Groß as in the design (ADR-0122 Nr. 9): Groß's least height (its whole content at the least Maßstab) inside the standard Inhaltsabstand",
+        px: THERMOSTAT_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Start-Anordnung, Voll arrangement Groß (ADR-0122 Nr. 9): its least height inside the standard Inhaltsabstand',
     },
     HeatingRoomOverviewCollectionWidget: {
-        // The rule reads the box inside the Inhaltsabstand: its standard at the standard 8 px, on both sides.
-        px: roomOverviewLeastBox('voll', 3).height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Voll stage with the six entries of its design in three columns (ADR-0122 Nachtrag 2026-11-28): their least height without scrolling (the whole content at the least Maßstab) inside the standard Inhaltsabstand',
+        px: ROOM_OVERVIEW_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Start-Anordnung, six entries in three columns: their least height without scrolling inside the standard Inhaltsabstand',
     },
     HeatingFloorCollectionWidget: {
-        px: floorHeatingLeastBox('voll', FLOOR_HEATING_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
-        reason: "starts in its Voll stage with the design's twelve circuits and four zones: Voll's least height (Kartenkopf, the bars at their least track, one row of zone buttons and the detail bar at the least Maßstab) inside the standard Inhaltsabstand",
+        px: FLOOR_HEATING_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Start-Anordnung, Voll with twelve circuits and four zones: its least height inside the standard Inhaltsabstand',
     },
-    // The four types of stage 3 draw their Kartenkopf only until their size-stage tickets give them a
-    // plan: their least height is the Kartenkopf's symbol row inside the standard Inhaltsabstand.
     HeatingBoostHolidayCollectionWidget: {
-        px: KARTENKOPF_DESIGN.symbol + 2 * CONTENT_INSET.standard * 8,
-        reason: 'the scaffold draws only its Kartenkopf (its symbol row) inside the standard Inhaltsabstand',
+        px: BOOST_HOLIDAY_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Start-Anordnung, Voll with both surfaces side by side: its least height inside the standard Inhaltsabstand',
     },
     HeatingHistoryCollectionWidget: {
-        px: historyLeastBox('voll', HISTORY_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
-        reason: "starts in its Voll stage with the design's three legend entries: Voll's least height (head row with segment, legend and chart at the least Maßstab) inside the standard Inhaltsabstand",
+        px: HISTORY_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Start-Anordnung, Voll with its three legend entries: its least height inside the standard Inhaltsabstand',
     },
     HeatingDeviceStatusCollectionWidget: {
-        px: deviceStatusLeastBox('voll', DEVICE_STATUS_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
-        reason: "starts in its Voll stage with the design's Meldung and two groups: Voll's least height (Kartenkopf, Meldungsbox and the first group's heading with four rows at the least Maßstab; the rest scrolls) inside the standard Inhaltsabstand",
+        px: DEVICE_STATUS_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: 'starts in its Start-Anordnung, Voll with both groups in view: its least height inside the standard Inhaltsabstand',
     },
     HeatingServiceMessagesCollectionWidget: {
-        px: serviceMessagesLeastBox('voll', SERVICE_MESSAGES_START_SHAPE).height + 2 * CONTENT_INSET.standard * 8,
-        reason: "starts in its Voll stage with the design's second line and duty-cycle footer: Voll's least height (Kartenkopf, two rows and the footer at the least Maßstab; the rest scrolls) inside the standard Inhaltsabstand",
+        px: SERVICE_MESSAGES_START.least.height + 2 * CONTENT_INSET.standard * 8,
+        reason: "starts in its Start-Anordnung, Voll with the design's rows in view: its least height inside the standard Inhaltsabstand",
     },
 };
 

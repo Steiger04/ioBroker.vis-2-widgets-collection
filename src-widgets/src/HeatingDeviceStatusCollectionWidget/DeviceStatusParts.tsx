@@ -32,7 +32,7 @@ import { formatSince } from '../lib/heating/readingFormat';
 import { neutralColors } from '../lib/heating/tones';
 import { dimmedSx } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
-import type { MergedMessage } from '../lib/heating/mergedMessages';
+import type { FindingRow } from '../lib/heating/deviceFinding';
 import type { DeviceStatusGroup, DeviceStatusReading, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
 import type { DeviceStatusPartSizes } from './deviceStatusStages';
 
@@ -57,7 +57,7 @@ function MessageItem({
     sizes,
     onAcknowledge,
 }: {
-    message: MergedMessage;
+    message: FindingRow;
     now: number;
     lang: string;
     sizes: DeviceStatusPartSizes;
@@ -138,7 +138,7 @@ export function MessageBox({
     onAcknowledge,
     centralUnreachable = false,
 }: {
-    messages: readonly MergedMessage[];
+    messages: readonly FindingRow[];
     now: number;
     lang: string;
     sizes: DeviceStatusPartSizes;

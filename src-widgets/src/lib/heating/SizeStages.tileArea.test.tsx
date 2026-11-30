@@ -56,7 +56,7 @@ const standIn = (areas: TileArea[], themeOptions?: ThemeOptions, inset: unknown 
                         name="Bad"
                         typeName="Raumthermostat"
                         status={{ tone: 'neutral' }}
-                        fullSize={{ width: 420, height: 700 }}
+                        dialogSize={{ width: 420, height: 700 }}
                     />,
                 )}
             </CollectionBase>

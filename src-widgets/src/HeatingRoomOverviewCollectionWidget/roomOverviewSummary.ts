@@ -11,11 +11,12 @@
  * - the entries with a bound valve (reported or not), against which the count tile counts „k of n“
  *   (Nachtrag 2026-11-29 „Zählkachel ohne Ventile“): an entry without a valve can say nothing about
  *   heating;
- * - the Meldungen of the entries for the Meldungs-Chip, counted by the house types' shared rule
- *   (`lib/heating/houseEntries`).
+ * - the Meldungs-Chip over the Meldungen of the entries, by the Meldungs-Regel
+ *   (`lib/heating/deviceMessages`).
  */
 import { translate } from '../lib/translate';
-import { zoneMessages, type ZoneMessages } from '../lib/heating/houseEntries';
+import { messageChip, type MessageChip } from '../lib/heating/deviceMessages';
+import { entryMessages } from '../lib/heating/houseEntries';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
 
 /**
@@ -35,13 +36,15 @@ export interface EntryReport {
 }
 
 /** The counts of the Kartenkopf. */
-export interface RoomOverviewSummary extends ZoneMessages {
+export interface RoomOverviewSummary {
     /** The number of entries. */
     readonly zones: number;
     /** The entries heating; none while no entry's valve has reported a number. */
     readonly heating?: number;
     /** The entries with a bound valve, reported or not. */
     readonly valved: number;
+    /** The Meldungs-Chip; none without a Meldung. */
+    readonly chip?: MessageChip;
 }
 
 /**
@@ -52,11 +55,12 @@ export interface RoomOverviewSummary extends ZoneMessages {
  */
 export function roomOverviewSummary(entries: readonly EntryReport[]): RoomOverviewSummary {
     const valves = entries.flatMap(({ valveMean }) => (typeof valveMean === 'number' ? [valveMean] : []));
+    const chip = messageChip(entryMessages(entries.map(({ status }) => status)));
     return {
         zones: entries.length,
         valved: entries.filter(({ valveMean }) => valveMean !== undefined).length,
         ...(valves.length ? { heating: valves.filter(valve => valve > 0).length } : {}),
-        ...zoneMessages(entries.map(({ status }) => status)),
+        ...(chip ? { chip } : {}),
     };
 }
 

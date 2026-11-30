@@ -49,8 +49,6 @@
  */
 import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
 import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
-import { durationMs } from './duration';
-import { parseTimePoint } from './timePoint';
 import { translate } from '../translate';
 import { zoneOff } from './zoneOff';
 import type { TileStatus } from './SizeStages';
@@ -152,23 +150,22 @@ function remainingOf(zone: ZoneReading, now: number): { left: boolean; remaining
     if (reading.kind !== 'reported') {
         return { left: false, remaining: undefined };
     }
-    const { mapping } = reading;
-    if (mapping?.zeitformat) {
-        const end = parseTimePoint(reading.value, mapping.zeitformat);
+    // An end in time where the Wertezuordnung stores a time format, else an amount of time.
+    if (reading.mapping?.zeitformat) {
+        const end = reading.time;
         return end === undefined ? { left: false, remaining: undefined } : { left: end > now, remaining: end - now };
     }
     if (reading.number === undefined) {
         return { left: false, remaining: undefined };
     }
     const left = reading.number > 0;
-    if (!mapping?.einheit) {
+    if (reading.duration === undefined) {
         // A duration without a unit: running, but its time is not known.
         return { left, remaining: undefined };
     }
-    const total = durationMs(reading.number, mapping.einheit);
     // The time of the last report: `ts`, else `lc`.
     const since = reading.ts ?? reading.lc;
-    return { left, remaining: left ? total - Math.max(0, now - (since ?? now)) : undefined };
+    return { left, remaining: left ? reading.duration - Math.max(0, now - (since ?? now)) : undefined };
 }
 
 /** The running Boost, or none. */
@@ -184,13 +181,6 @@ function boostOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined): 
     return running ? { remaining: rest.left ? rest.remaining : undefined } : undefined;
 }
 
-/** A reported point in time of the Urlaub, read in its stored time format; none without one. */
-function timePointOf(zone: ZoneReading, field: 'urlaubBeginn' | 'urlaubEnde'): number | undefined {
-    const reading = zone.meaning(field);
-    const format = reading.mapping?.zeitformat;
-    return reading.kind === 'reported' && format ? parseTimePoint(reading.value, format) : undefined;
-}
-
 /** An active Urlaub: its end where it lies ahead, and its Beginn where that still lies ahead (geplant). */
 interface Holiday {
     readonly end: number | undefined;
@@ -204,8 +194,8 @@ function holidayOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined)
     if (!active) {
         return undefined;
     }
-    const end = timePointOf(zone, 'urlaubEnde');
-    const begin = timePointOf(zone, 'urlaubBeginn');
+    const end = zone.meaning('urlaubEnde').time;
+    const begin = zone.meaning('urlaubBeginn').time;
     return {
         end: end !== undefined && end > now ? end : undefined,
         plannedBegin: begin !== undefined && begin > now ? begin : undefined,

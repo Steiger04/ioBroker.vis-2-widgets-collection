@@ -8,7 +8,7 @@
  * stored data alone (it knows no selected entry). It reads the selection like every field of the
  * list editor (`lib/heating/useEntryList`) and hands the entry number to the valve list
  * (`lib/heating/ValveList`) as its filter „Zone n“: the valves of zone n by the Kreiszuordnung, an
- * added valve gets zone n.
+ * added valve gets zone n — each with its Ventilzustand where the type declares it.
  * While the selected widgets hold different entry lists — their zone references included — every
  * edit is locked, as in the rest of the detail.
  */
@@ -37,6 +37,7 @@ function EntryValveField(fieldProps: EntryListFieldProps): React.JSX.Element | n
             props={fieldProps.props}
             filter={{ zone: selected }}
             locked={differs}
+            valveState={fieldProps.spec.valveState}
         />
     );
 }

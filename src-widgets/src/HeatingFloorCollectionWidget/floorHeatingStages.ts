@@ -28,8 +28,7 @@
  * in the theme's spacing units, the others in px; the plan counts the units with the theme's spacing
  * (`ThemeMeasures`). Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
-import { kartenkopfNeed } from '../lib/heating/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '../lib/heating/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
@@ -38,30 +37,26 @@ import {
     textWidth,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /**
- * The Voll design size of the content (976 × 500: twelve circuits, four zones); the dialog's size.
- * Wider than the design canvas's 920 px: inside the standard frame and Inhaltsabstand it leaves
- * 952 px, what twelve bars need at the least Maßstab with the longest label of all interface
- * languages („Circuito 12“, 951.87 px; pinned by test), rounded up to a multiple of 8.
+ * What the Start-Anordnung shows at its fullest: twelve circuits and four zones, each bar as wide as
+ * the longest default label of all interface languages („Circuito 12“, eleven characters), the
+ * Kartenkopf's chips at their longest („12 de 12 circuitos abiertos“, 27, and „4 Meldungen“ in
+ * Ukrainian, 14; pinned by test) — so the start size reaches Voll in every language. The plan counts
+ * only the chips' length.
  */
-export const FLOOR_HEATING_FULL_SIZE: MeasuredBox = { width: 976, height: 500 };
-
-/**
- * The start size of a placed Fußbodenheizung: the Voll design size with the standard Inhaltsabstand
- * on both sides, at the standard spacing of 8 px.
- */
-export const FLOOR_HEATING_START_SIZE: MeasuredBox = {
-    width: FLOOR_HEATING_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: FLOOR_HEATING_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
-
-/** What the Voll design shows: twelve circuits and four zones (the start size reaches Voll with it). */
-export const FLOOR_HEATING_START_SHAPE = { circuits: 12, zones: 4 } as const;
+export const FLOOR_HEATING_START_SHAPE = {
+    circuits: 12,
+    zones: 4,
+    labelChars: 11,
+    chips: ['0'.repeat(27), '0'.repeat(14)],
+} as const satisfies FloorHeatingShapeInput;
 
 /** The design measures of the parts; the plan scales every one by the Maßstab. */
 export const FLOOR_HEATING_DESIGN = {
@@ -175,6 +170,8 @@ export interface FloorHeatingShapeInput {
     readonly chips?: readonly string[];
     /** What the tile says: „k von b“ and its footer line; „0 / 0“ and a quiet line when left out. */
     readonly tile?: CountTileText;
+    /** The Kartenkopf's lines that stand unshortened in Voll (a Start-Anordnung); none when left out. */
+    readonly headLines?: KartenkopfLines;
     /** The theme's measures; the standard where left out. */
     readonly measures?: ThemeMeasures;
 }
@@ -186,6 +183,7 @@ interface FloorHeatingShape {
     readonly labelChars: number;
     readonly chips: readonly string[];
     readonly tile: CountTileText;
+    readonly headLines: KartenkopfLines | undefined;
     readonly measures: ThemeMeasures;
 }
 
@@ -195,6 +193,7 @@ const shapeOf = (input: FloorHeatingShapeInput = {}): FloorHeatingShape => ({
     labelChars: input.labelChars ?? LABEL_CHARS,
     chips: input.chips ?? [],
     tile: input.tile ?? { main: '0 / 0', line: { text: '' } },
+    headLines: input.headLines,
     measures: input.measures ?? STANDARD_THEME_MEASURES,
 });
 
@@ -275,7 +274,13 @@ function sizesAt(scale: number, measures: ThemeMeasures): FloorHeatingSizes {
 const headNeed = (head: KartenkopfSizes, stage: DrawnStage, shape: FloorHeatingShape): MeasuredBox =>
     kartenkopfNeed(
         head,
-        { form: 'zeile', symbol: stage === 'voll', secondLine: stage === 'voll', chips: shape.chips },
+        {
+            form: 'zeile',
+            symbol: stage === 'voll',
+            secondLine: stage === 'voll',
+            chips: shape.chips,
+            lines: stage === 'voll' ? shape.headLines : undefined,
+        },
         shape.measures,
     );
 
@@ -348,11 +353,14 @@ function vollHeight(sizes: FloorHeatingSizes, width: number, shape: FloorHeating
     return parts.reduce((sum, part) => sum + part, 0) + (parts.length - 1) * d.gapUnits * spacing;
 }
 
-/** Whether Voll fits a box at a Maßstab. */
-const vollFits = (box: MeasuredBox, scale: number, shape: FloorHeatingShape): boolean => {
-    const sizes = sizesAt(scale, shape.measures);
-    return boxHolds(box)({ width: vollWidth(sizes, shape), height: vollHeight(sizes, box.width, shape) });
-};
+/** Voll as the stage-choice scaffold reads it: its whole content, the zone buttons wrapped in the box's width. */
+const vollArrangement = (shape: FloorHeatingShape): Arrangement => ({
+    least: VOLL_LEAST,
+    need: (scale, box) => {
+        const sizes = sizesAt(scale, shape.measures);
+        return { width: vollWidth(sizes, shape), height: vollHeight(sizes, box.width, shape) };
+    },
+});
 
 /**
  * The width Einfach needs at a Maßstab: a zone row (name column, the least bar, the value) and the
@@ -388,11 +396,14 @@ function einfachHeight(sizes: FloorHeatingSizes, rows: number, shape: FloorHeati
     return headRow + (rows ? d.gapUnits * shape.measures.spacing + rows * d.rowHeight : 0);
 }
 
-/** Whether Einfach fits a box at a Maßstab with a number of rows. */
-const einfachFits = (box: MeasuredBox, scale: number, rows: number, shape: FloorHeatingShape): boolean => {
-    const sizes = sizesAt(scale, shape.measures);
-    return boxHolds(box)({ width: einfachWidth(sizes, shape), height: einfachHeight(sizes, rows, shape) });
-};
+/** Einfach as the stage-choice scaffold reads it, with a number of zone rows. */
+const einfachArrangement = (rows: number, shape: FloorHeatingShape): Arrangement => ({
+    least: EINFACH_LEAST,
+    need: scale => {
+        const sizes = sizesAt(scale, shape.measures);
+        return { width: einfachWidth(sizes, shape), height: einfachHeight(sizes, rows, shape) };
+    },
+});
 
 /**
  * The Fußbodenheizung's size rule (ADR-0122 Nr. 5): Voll while its whole content fits at the least
@@ -404,10 +415,10 @@ const einfachFits = (box: MeasuredBox, scale: number, rows: number, shape: Floor
  */
 export function floorHeatingStage(box: MeasuredBox, input: FloorHeatingShapeInput = {}): SizeStage {
     const shape = shapeOf(input);
-    if (vollFits(box, VOLL_LEAST, shape)) {
-        return 'voll';
-    }
-    return einfachFits(box, EINFACH_LEAST, Math.min(1, shape.zones), shape) ? 'einfach' : 'mini';
+    return boxStage(
+        { voll: [vollArrangement(shape)], einfach: [einfachArrangement(Math.min(1, shape.zones), shape)] },
+        box,
+    );
 }
 
 /**
@@ -420,13 +431,9 @@ export function floorHeatingStage(box: MeasuredBox, input: FloorHeatingShapeInpu
  */
 export function floorHeatingLeastBox(stage: DrawnStage, input: FloorHeatingShapeInput = {}): MeasuredBox {
     const shape = shapeOf(input);
-    if (stage === 'voll') {
-        const sizes = sizesAt(VOLL_LEAST, shape.measures);
-        const width = vollWidth(sizes, shape);
-        return { width, height: vollHeight(sizes, width, shape) };
-    }
-    const sizes = sizesAt(EINFACH_LEAST, shape.measures);
-    return { width: einfachWidth(sizes, shape), height: einfachHeight(sizes, Math.min(1, shape.zones), shape) };
+    return arrangementLeastBox(
+        stage === 'voll' ? vollArrangement(shape) : einfachArrangement(Math.min(1, shape.zones), shape),
+    );
 }
 
 /** The plan of a drawn stage. */
@@ -468,13 +475,34 @@ export function floorHeatingPlan(
     if (stage === 'mini') {
         return { stage, tile: countTilePlan(box as TileArea, { text: shape.tile, measures: shape.measures }) };
     }
-    if (stage === 'voll') {
-        const scale = Math.max(
-            VOLL_LEAST,
-            fittingScale(at => vollFits(box, at, shape)),
-        );
-        return { stage, sizes: sizesAt(scale, shape.measures) };
-    }
-    const all = fittingScale(at => einfachFits(box, at, shape.zones, shape));
-    return { stage, sizes: sizesAt(Math.max(EINFACH_LEAST, all), shape.measures) };
+    // Einfach draws at the Maßstab at which all of its zone rows fit.
+    const arrangement = stage === 'voll' ? vollArrangement(shape) : einfachArrangement(shape.zones, shape);
+    const { scale } = chooseArrangement([[arrangement]], box, arrangement);
+    return { stage, sizes: sizesAt(scale, shape.measures) };
 }
+
+/**
+ * The Kartenkopf of the standard content, unshortened: the type name and the summary of twelve
+ * circuits all belegt, each in the longest interface language (pinned by
+ * `lib/heating/startKartenkopf.test`).
+ */
+export const FLOOR_HEATING_START_HEAD: KartenkopfLines = { name: 25, second: 43 };
+
+/** The Start-Anordnung's content: its shape ({@link FLOOR_HEATING_START_SHAPE}) with the Kartenkopf unshortened. */
+const START_CONTENT: FloorHeatingShapeInput = { ...FLOOR_HEATING_START_SHAPE, headLines: FLOOR_HEATING_START_HEAD };
+
+/**
+ * The Start-Anordnung of the Fußbodenheizung (ADR-0122 Nachtrag 2026-11-30, K2): Voll with twelve
+ * circuits and four zones ({@link FLOOR_HEATING_START_SHAPE}); its start size and its Mini-Dialog's
+ * size follow from it.
+ */
+export const FLOOR_HEATING_START: StartArrangement = startArrangementOf({
+    least: floorHeatingLeastBox('voll', START_CONTENT),
+    stage: box => floorHeatingStage(box, START_CONTENT),
+    shows: box =>
+        showsVoll(
+            box,
+            { stage: floorHeatingStage, plan: (inBox, content) => floorHeatingPlan('voll', inBox, content) },
+            { counted: START_CONTENT, drawn: FLOOR_HEATING_START_SHAPE },
+        ),
+});

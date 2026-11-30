@@ -28,51 +28,15 @@ import { describe, expect, it } from 'vitest';
 import { tileArea } from '../lib/heating/SizeStages';
 import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
-    HISTORY_FULL_SIZE,
     HISTORY_START_SHAPE,
-    HISTORY_START_SIZE,
     historyLeastBox,
     historyPlan,
     historyStage,
     type HistoryShapeInput,
 } from './historyStages';
 
-/** The Theme-Ecken of the acceptance (96/0) in the vis-2 theme modernDark (radius 10, ADR-0125). */
-const CORNERS_96_0 = { corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 }, baseRadius: 10 };
-
-/** The largest Eckeneinzug ADR-0125 allows: every corner at the studio's 96 px, a vis-2 radius of 0. */
-const CORNERS_96_FROM_0 = { corners: { topLeft: 96, topRight: 96, bottomRight: 96, bottomLeft: 96 }, baseRadius: 0 };
-
 const stageOf = (width: number, height: number, shape: HistoryShapeInput = HISTORY_START_SHAPE): string =>
     historyStage({ width, height }, shape);
-
-describe('Startstufe: the Verlauf starts in Voll (spec „Verlauf (Typ)“, ADR-0122 Nachtrag 2026-11-29)', () => {
-    it('starts at the Voll design size 780 × 380 plus the standard Inhaltsabstand: 804 × 404 px', () => {
-        expect(HISTORY_FULL_SIZE).toEqual({ width: 780, height: 380 });
-        expect(HISTORY_START_SIZE).toEqual({ width: 804, height: 404 });
-        expect(HISTORY_START_SHAPE).toEqual({ legend: 3 });
-    });
-
-    it('reaches Voll from the start size inside the standard frame and Inhaltsabstand, at Maßstab 1.083', () => {
-        const content = ruleBoxOf(HISTORY_START_SIZE);
-
-        expect(content).toEqual({ width: 756, height: 316 });
-        expect(stageOf(content.width, content.height)).toBe('voll');
-        // The chart's design width binds: 756 / 698, rounded down to a thousandth.
-        expect(historyPlan('voll', content, HISTORY_START_SHAPE).sizes.scale).toBe(1.083);
-    });
-
-    it('stays Voll at the start size under the Theme-Ecken 96/0 and the largest Eckeneinzug', () => {
-        for (const geometry of [CORNERS_96_0, CORNERS_96_FROM_0]) {
-            const content = ruleBoxOf(HISTORY_START_SIZE, geometry);
-            expect(stageOf(content.width, content.height)).toBe('voll');
-        }
-    });
-
-    it('draws Voll in its Mini-Dialog: the Voll design size holds it', () => {
-        expect(stageOf(HISTORY_FULL_SIZE.width, HISTORY_FULL_SIZE.height)).toBe('voll');
-    });
-});
 
 describe('historyStage: Voll holds while head row, legend and chart fit at the least Maßstab', () => {
     it('holds Voll from 614.24 × 256.92 px, below it Einfach', () => {

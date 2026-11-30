@@ -86,11 +86,26 @@ export interface KartenkopfShown {
     readonly secondLine?: boolean;
     /** The chips' texts, in order. */
     readonly chips: readonly KartenkopfChipText[];
+    /**
+     * The characters of name and second line where they stand unshortened (a Start-Anordnung):
+     * the lines then take their texts' width, at least the name reserve; left out, the name keeps
+     * its reserve and the rest ends with an ellipsis.
+     */
+    readonly lines?: KartenkopfLines;
+}
+
+/** The characters of the Kartenkopf's lines that stand unshortened. */
+export interface KartenkopfLines {
+    /** The name's characters. */
+    readonly name?: number;
+    /** The second line's characters; counted where the second line shows. */
+    readonly second?: number;
 }
 
 /**
  * The Kartenkopf's need as it draws (ADR-0123 Nachtrag 2026-11-29 K3): the name keeps its reserve
- * ({@link NAME_RESERVE_EM}) and the second line ends with an ellipsis beside it, the chips keep their
+ * ({@link NAME_RESERVE_EM}) and the second line ends with an ellipsis beside it — where the lines
+ * stand unshortened (`lines`), they take their texts' width —, the chips keep their
  * width — each its text (estimated by its characters), padding and a triangle's room, one unit apart.
  * In the row form symbol, lines and chips stand side by side a gap apart, as high as the highest; in
  * the stacked form below one another, as wide as the widest.
@@ -119,7 +134,11 @@ export function kartenkopfNeed(
         (sum, text, index) => sum + (index ? sizes.chipRowGapUnits * spacing : 0) + chip(text),
         0,
     );
-    const name = NAME_RESERVE_EM * sizes.name;
+    const name = Math.max(
+        NAME_RESERVE_EM * sizes.name,
+        textWidth(shown.lines?.name ?? 0, sizes.name),
+        shown.secondLine ? textWidth(shown.lines?.second ?? 0, sizes.second) : 0,
+    );
     const lines = sizes.nameLine + (shown.secondLine ? sizes.textGapUnits * spacing + sizes.second * textLine : 0);
     const symbol = shown.symbol ? sizes.symbol : 0;
     const chipHeight = shown.chips.length ? sizes.chipHeight : 0;

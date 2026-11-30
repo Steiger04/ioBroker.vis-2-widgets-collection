@@ -8,12 +8,13 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
-import { thermostatBindingFields, thermostatValueFields } from '../lib/heating/thermostatFields';
+import { THERMOSTAT_TYPE, thermostatBindingFields, thermostatValueFields } from '../lib/heating/thermostatFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { valveStatePickFields } from '../lib/heating/valveListShape';
+import { startStyleOf } from '../lib/heating/startArrangement';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingThermostatCollection from './HeatingThermostatCollection';
-import { THERMOSTAT_START_SIZE } from './thermostatStages';
+import { THERMOSTAT_START } from './thermostatStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -23,17 +24,24 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * @remarks
  * A type of the heating set (`HEATING_SET`, second `common.visWidgets` entry), bound per
  * Thermostat-Bedeutung with `soll` as its main Bedeutung (ADR-0119, ADR-0123 Nr. 5). It starts in its
- * Voll stage at a fixed 440 × 700 px, whatever the view's width (ADR-0122 Nr. 9 and its Nachtrag
- * 2026-11-27: room for the standard Inhaltsabstand); in a grid section
+ * Start-Anordnung (Voll, arrangement Groß, {@link THERMOSTAT_START}) at its start size, whatever the
+ * view's width (ADR-0122 Nr. 9 and its Nachtrag 2026-11-30); in a grid section
  * it takes one section column and the rows of that height — no `visDefaultGrid.rows`, since the
  * assistant inserts with `visDefaultStyle` only.
  */
 class HeatingThermostatCollectionWidget extends Generic<WidgetRegistry['tplHeatingThermostatCollectionWidget']> {
     /**
-     * The Lese-Naht of the valves' Ventilzustand (ADR-0119 Nachtrag 2026-11-29): `ventilZustand{m}`
-     * for m = 1 … `ventilAnzahl`, so a bare id — as the assistant writes it — reads like a pick.
+     * The Lese-Naht built from the data, as the type declaration says ({@link THERMOSTAT_TYPE}): the valves'
+     * Ventilzustand `ventilZustand{m}` for m = 1 … `ventilAnzahl`, so a bare id — as the assistant
+     * writes it — reads like a pick.
      */
-    static dataPickFieldsOf = valveStatePickFields;
+    static dataPickFieldsOf = typePickFieldsOf(THERMOSTAT_TYPE);
+
+    /**
+     * The Start-Anordnung ({@link THERMOSTAT_START}): the start size the widget is inserted with and its
+     * Mini-Dialog's size follow from it (ADR-0122 Nachtrag 2026-11-30, K2).
+     */
+    static startArrangement = THERMOSTAT_START;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {
@@ -65,8 +73,7 @@ class HeatingThermostatCollectionWidget extends Generic<WidgetRegistry['tplHeati
                 },
             ],
             visDefaultStyle: {
-                width: `${THERMOSTAT_START_SIZE.width}px`,
-                height: `${THERMOSTAT_START_SIZE.height}px`,
+                ...startStyleOf(THERMOSTAT_START),
                 position: 'relative',
             },
             visDefaultGrid: { columns: 12 },

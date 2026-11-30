@@ -9,17 +9,17 @@ import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { centralServiceMessagesFields } from '../lib/heating/centralServiceMessagesFields';
 import {
-    SERVICE_MESSAGES_ENTRIES,
+    SERVICE_MESSAGES_TYPE,
     serviceMessagesBindingFields,
     serviceMessagesValueFields,
 } from '../lib/heating/serviceMessagesFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
-import { withValveStatePickFields } from '../lib/heating/valveListShape';
+import { startStyleOf } from '../lib/heating/startArrangement';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';
-import { SERVICE_MESSAGES_START_SIZE } from './serviceMessagesStages';
+import { SERVICE_MESSAGES_START } from './serviceMessagesStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -31,17 +31,23 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * entries are devices counted by `eintragAnzahl`, each with `erreichbarkeit{n}` as its main Bedeutung
  * (ADR-0118 Nachtrag 2026-11-29, ADR-0121): the class reads them up to the counter through the
  * Lese-Naht ({@link HeatingServiceMessagesCollectionWidget.dataPickFieldsOf}), so data without
- * objects and mappings — as the assistant writes it — reads like picked data. It starts at its Voll design size plus the standard
- * Inhaltsabstand in px; in a grid section it takes one section column, as the Raumthermostat.
+ * objects and mappings — as the assistant writes it — reads like picked data. It starts at the start size of its
+ * Start-Anordnung (Voll, {@link SERVICE_MESSAGES_START}); in a grid section it takes one section column, as the Raumthermostat.
  */
 class HeatingServiceMessagesCollectionWidget extends Generic<
     WidgetRegistry['tplHeatingServiceMessagesCollectionWidget']
 > {
     /**
-     * The Lese-Naht of the devices: every Bedeutung of the device subset for n = 1 … `eintragAnzahl`,
-     * from the list declaration the fields are built from; and the valves' Ventilzustand.
+     * The Lese-Naht built from the data, as the type declaration says ({@link SERVICE_MESSAGES_TYPE}): every Bedeutung of
+     * the device subset for n = 1 … `eintragAnzahl` and the valves' Ventilzustand.
      */
-    static dataPickFieldsOf = withValveStatePickFields(numberedMeaningPickFields(SERVICE_MESSAGES_ENTRIES));
+    static dataPickFieldsOf = typePickFieldsOf(SERVICE_MESSAGES_TYPE);
+
+    /**
+     * The Start-Anordnung ({@link SERVICE_MESSAGES_START}): the start size the widget is inserted with and its
+     * Mini-Dialog's size follow from it (ADR-0122 Nachtrag 2026-11-30, K2).
+     */
+    static startArrangement = SERVICE_MESSAGES_START;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {
@@ -81,8 +87,7 @@ class HeatingServiceMessagesCollectionWidget extends Generic<
                 },
             ],
             visDefaultStyle: {
-                width: `${SERVICE_MESSAGES_START_SIZE.width}px`,
-                height: `${SERVICE_MESSAGES_START_SIZE.height}px`,
+                ...startStyleOf(SERVICE_MESSAGES_START),
                 position: 'relative',
             },
             visDefaultGrid: { columns: 12 },

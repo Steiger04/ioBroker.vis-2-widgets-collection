@@ -35,6 +35,7 @@ import {
 import { serviceMessageSocket, type ServiceMessageSocket } from '../lib/testing/serviceMessageSocket';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import HeatingServiceMessagesCollectionWidget from './HeatingServiceMessagesCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).
@@ -74,6 +75,10 @@ vi.hoisted(() => {
 
 /** A Content-Box that holds the Voll design size. */
 const BOX: ContentBox = { width: 480, height: 520 };
+
+// The entry dialog's content area, measured large enough for the Gerätestatus' Voll (happy-dom lays
+// nothing out).
+installDialogBoxObserver({ box: () => ({ width: 600, height: 900 }) });
 
 /** Where the test devices live in these tests. */
 const PREFIX = 'hz.';
@@ -275,6 +280,23 @@ describe('HeatingServiceMessagesCollectionWidget: without devices and without th
 
         expect(socket.setState).not.toHaveBeenCalled();
         expect(socket.setObject).not.toHaveBeenCalled();
+    });
+});
+
+// The family rule (ADR-0123 Nr. 5, Nachtrag 2026-11-30): a device's reachability takes every value
+// type — no wrong-type sentence, whatever the device's data point is.
+describe('HeatingServiceMessagesCollectionWidget: with a reachability of any type', () => {
+    it('shows its content for an object data point', async () => {
+        const html = (
+            await mount({
+                eintragAnzahl: 1,
+                erreichbarkeit1: 'hz.device.0.UNREACH',
+                erreichbarkeit1Object: { _id: 'hz.device.0.UNREACH', type: 'object' },
+            })
+        ).innerHTML;
+
+        expect(html).toContain('data-heating-region="head"');
+        expect(html).not.toMatch(/heating_notice_\w+_not_number/);
     });
 });
 
@@ -504,6 +526,89 @@ describe('HeatingServiceMessagesCollectionWidget: Servicemeldungen der Zentrale 
 
         expect(socket.setState.mock.calls).toEqual([[`${unreach}_ALARM`, { val: 2, ack: false }]]);
         expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    /** The open entry dialog (portalled into the document body). */
+    const dialogOf = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]');
+    /** The rows of a device's Gerätebefund in the entry dialog: [text, acknowledge]. */
+    const dialogRowsOf = (dialog: HTMLElement | null): [string, string][] =>
+        [...(dialog?.querySelectorAll('[data-heating-messages] [data-heating-message]') ?? [])].map(message => [
+            message.querySelector('[data-heating-message-text]')?.textContent ?? '',
+            message.querySelector('[data-heating-acknowledge]') ? 'quittieren' : '',
+        ]);
+    /** The rows of entry `n` in the list: [text, acknowledge]. */
+    const listRowsOf = (container: HTMLElement, n: number): [string, string][] =>
+        actionsOf(container)
+            .filter(([, entry]) => entry === String(n))
+            .map(([text, , acknowledge]) => [text, acknowledge]);
+
+    it("shows in a device's entry dialog the rows of the list, from the list's Suchbereich, without a second enumeration", async () => {
+        const unreach = `${WTH2}.0.UNREACH`;
+        // The thermostat's battery Servicemeldung lies outside the list's Suchbereich: the list does not show it.
+        await faked.report(`${WTH2}.0.LOW_BAT_ALARM`, 1, T0);
+        const { container } = await mountWidget(
+            zusatz({
+                suchbereich: `${FALMOT}.`,
+                eintragAnzahl: 2,
+                erreichbarkeit1: unreach,
+                erreichbarkeit2: `${FALMOT}.0.UNREACH`,
+            }),
+            reporting({ [unreach]: [true, T2] }),
+        );
+        await faked.report(`${FALMOT}.0.CONFIG_PENDING_ALARM`, 1, T1);
+
+        await click(container.querySelector('[data-heating-message-row][data-entry="1"] [data-heating-entry-open]'));
+
+        expect(listRowsOf(container, 1)).toEqual([['heating_hinweis_keine_verbindung', '']]);
+        expect(dialogRowsOf(dialogOf())).toEqual(listRowsOf(container, 1));
+        expect(socket.getObjectViewSystem.mock.calls.map(([, start]) => start)).toEqual([`${FALMOT}.`, `${FALMOT}.`]);
+    });
+
+    it("names a device alike in its row, its entry dialog's label and its Kartenkopf: object name, else „Gerät n“", async () => {
+        // Device 1 without a Bezeichnung below the WTH-2's device object; device 2 without a device object.
+        const own = 'hz.own.radiator.reachable';
+        const { container } = await mountWidget(
+            zusatz({
+                eintragAnzahl: 2,
+                erreichbarkeit1: `${WTH2}.0.UNREACH`,
+                erreichbarkeit2: own,
+                erreichbarkeit2Zuordnung: { erreichbar: [true], unerreichbar: [false] },
+            }),
+            reporting({ [`${WTH2}.0.UNREACH`]: [true, T1], [own]: [false, T2] }),
+        );
+        const namesOf = async (n: number): Promise<[string | undefined, string | null, string | null]> => {
+            const row = container.querySelector(`[data-heating-message-row][data-entry="${n}"]`);
+            await click(row?.querySelector('[data-heating-entry-open]'));
+            const dialog = dialogOf();
+            const names: [string | undefined, string | null, string | null] = [
+                /\((.*)\|/.exec(row?.querySelector('[data-heating-message-detail]')?.textContent ?? '')?.[1],
+                dialog?.getAttribute('aria-label') ?? null,
+                dialog?.querySelector('[data-heating-head-name]')?.textContent ?? null,
+            ];
+            await act(async () => {
+                dialog?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+                await new Promise<void>(resolve => setTimeout(resolve, 400));
+            });
+            return names;
+        };
+
+        expect(await namesOf(1)).toEqual(['Thermostat Bad', 'Thermostat Bad', 'Thermostat Bad']);
+        expect(await namesOf(2)).toEqual(['heating_geraet(2)', 'heating_geraet(2)', 'heating_geraet(2)']);
+    });
+
+    it('acknowledges from the entry dialog the Servicemeldung of its row in the list', async () => {
+        const unreach = `${WTH2}.0.UNREACH`;
+        const { container } = await mountWidget(
+            zusatz({ eintragAnzahl: 1, erreichbarkeit1: unreach }),
+            reporting({ [unreach]: [true, T2] }),
+        );
+        await faked.report(`${unreach}_ALARM`, 1, T1);
+
+        await click(container.querySelector('[data-heating-message-row][data-entry="1"] [data-heating-entry-open]'));
+        expect(dialogRowsOf(dialogOf())).toEqual(listRowsOf(container, 1));
+        await click(dialogOf()?.querySelector('[data-heating-acknowledge]'));
+
+        expect(socket.setState.mock.calls).toEqual([[`${unreach}_ALARM`, { val: 2, ack: false }]]);
     });
 
     it('writes 2 with ack false to exactly the one Servicemeldung of a row', async () => {

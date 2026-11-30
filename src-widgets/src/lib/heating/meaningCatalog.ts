@@ -143,6 +143,12 @@ export interface ThermostatMeaning {
     readonly writeOnly: boolean;
     /** The translation key of its label. */
     readonly label: string;
+    /**
+     * The translation key of the notice a type shows when this Bedeutung is its main Bedeutung and
+     * its data point has a value type the Bedeutung does not take (ADR-0123 Nr. 5, Nachtrag
+     * 2026-11-30); none where every value type it may meet is taken or it is no main Bedeutung.
+     */
+    readonly wrongTypeNotice?: string;
 }
 
 /** Any of the four value types — the Bedeutungen whose device encoding the Wertezuordnung maps. */
@@ -164,7 +170,7 @@ const meaning = (
     field: MeaningField,
     label: string,
     valueTypes: readonly AllowedType[],
-    extra: Partial<Pick<ThermostatMeaning, 'mapping' | 'writeOnly'>> = {},
+    extra: Partial<Pick<ThermostatMeaning, 'mapping' | 'writeOnly' | 'wrongTypeNotice'>> = {},
 ): ThermostatMeaning => ({ field, label, valueTypes, writeOnly: false, ...extra });
 
 /**
@@ -172,8 +178,8 @@ const meaning = (
  * the code scan against `en.json` finds them.
  */
 export const MEANINGS: Readonly<Record<MeaningField, ThermostatMeaning>> = {
-    soll: meaning('soll', 'heating_soll', NUMBER),
-    ist: meaning('ist', 'heating_ist', NUMBER),
+    soll: meaning('soll', 'heating_soll', NUMBER, { wrongTypeNotice: 'heating_notice_setpoint_not_number' }),
+    ist: meaning('ist', 'heating_ist', NUMBER, { wrongTypeNotice: 'heating_notice_actual_not_number' }),
     luftfeuchte: meaning('luftfeuchte', 'heating_luftfeuchte', NUMBER),
     betriebsart: meaning('betriebsart', 'heating_betriebsart', ANY_VALUE, {
         mapping: values('auto', 'manuell', 'aus', 'boost', 'urlaub'),

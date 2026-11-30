@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import { collectionScene, testScopedMount } from '../testing/collectionScene';
-import { useOrderedWrite, type OrderedWrite } from './useOrderedWrite';
+import { stepWrite, useOrderedWrite, type OrderedWrite, type StepWrite, type WriteStep } from './useOrderedWrite';
 import { readZone, type StateValues } from './zoneReading';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
@@ -98,6 +98,33 @@ function mount(socket: StandInSocket['socket'], entry?: number): HTMLElement {
     const scene = collectionScene('ordered-write', DATA, 20, DATA.soll);
     return mountBody(probeOf(entry), scene, { socket }).container;
 }
+
+describe('the step question', () => {
+    const zone = readZone(DATA, {});
+
+    it.each<[string, WriteStep, StepWrite]>([
+        ['unbound', { field: 'urlaubBeginn', value: '2026_12_24 18:00' }, { exists: false, reason: 'unbound' }],
+        ['read-only', { field: 'urlaubTemperatur', value: 17 }, { exists: false, reason: 'readOnly' }],
+        [
+            'without a neutral value',
+            { field: 'betriebsartSetzen', neutral: 'aus' },
+            { exists: false, reason: 'noValue' },
+        ],
+        ['with a value its type does not take', { field: 'soll', value: 'warm' }, { exists: false, reason: 'noValue' }],
+        [
+            'writable, a neutral value in the type of its object',
+            { field: 'betriebsartSetzen', neutral: 'manuell' },
+            { exists: true, id: 'dev.0.room.CONTROL_MODE', value: 1 },
+        ],
+        [
+            'writable, a device value',
+            { field: 'boostDauer', value: 15 },
+            { exists: true, id: 'dev.0.room.BOOST_DURATION', value: 15 },
+        ],
+    ])('answers a step %s', (_case, step, answer) => {
+        expect(stepWrite(zone, step)).toEqual(answer);
+    });
+});
 
 describe('the order', () => {
     it('writes the steps in the given order, each with `ack: false`, the trigger last', async () => {

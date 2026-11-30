@@ -9,16 +9,16 @@ import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { numberedMeaningPickFields } from '../lib/heating/meaningPick';
-import { withValveStatePickFields } from '../lib/heating/valveListShape';
+import { startStyleOf } from '../lib/heating/startArrangement';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 import {
-    ROOM_OVERVIEW_ENTRIES,
+    ROOM_OVERVIEW_TYPE,
     roomOverviewBindingFields,
     roomOverviewValueFields,
 } from '../lib/heating/roomOverviewFields';
 
 import HeatingRoomOverviewCollection from './HeatingRoomOverviewCollection';
-import { ROOM_OVERVIEW_START_SIZE } from './roomOverviewStages';
+import { ROOM_OVERVIEW_START } from './roomOverviewStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -31,8 +31,8 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * counted by `eintragAnzahl` (ADR-0121 Nachtrag 2026-11-28): the class reads them up to the counter
  * through the Lese-Naht ({@link HeatingRoomOverviewCollectionWidget.dataPickFieldsOf}), so data
  * without objects and mappings — as the assistant writes it — reads and writes like picked data.
- * It starts at its Voll design size plus the standard Inhaltsabstand in px, where six entries draw in
- * three columns. In a grid section it takes the section's whole width (`columns: 'full'`): the host
+ * It starts at the start size of its Start-Anordnung ({@link ROOM_OVERVIEW_START}), where six entries
+ * draw in three columns. In a grid section it takes the section's whole width (`columns: 'full'`): the host
  * gives a section 12 columns per section column it spans and caps a widget's columns at that, so
  * only a section spanning several section columns (each 320–500 px) gives it room for more than one
  * card column in Voll; in a single one it shows what fits there. Its rows come from the start
@@ -40,10 +40,16 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  */
 class HeatingRoomOverviewCollectionWidget extends Generic<WidgetRegistry['tplHeatingRoomOverviewCollectionWidget']> {
     /**
-     * The Lese-Naht of the entries: every Bedeutung of the subset for n = 1 … `eintragAnzahl`, from
-     * the list declaration the fields are built from; and the valves' Ventilzustand.
+     * The Lese-Naht built from the data, as the type declaration says ({@link ROOM_OVERVIEW_TYPE}): every Bedeutung of
+     * the subset for n = 1 … `eintragAnzahl` and the valves' Ventilzustand.
      */
-    static dataPickFieldsOf = withValveStatePickFields(numberedMeaningPickFields(ROOM_OVERVIEW_ENTRIES));
+    static dataPickFieldsOf = typePickFieldsOf(ROOM_OVERVIEW_TYPE);
+
+    /**
+     * The Start-Anordnung ({@link ROOM_OVERVIEW_START}): the start size the widget is inserted with and its
+     * Mini-Dialog's size follow from it (ADR-0122 Nachtrag 2026-11-30, K2).
+     */
+    static startArrangement = ROOM_OVERVIEW_START;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {
@@ -75,8 +81,7 @@ class HeatingRoomOverviewCollectionWidget extends Generic<WidgetRegistry['tplHea
                 },
             ],
             visDefaultStyle: {
-                width: `${ROOM_OVERVIEW_START_SIZE.width}px`,
-                height: `${ROOM_OVERVIEW_START_SIZE.height}px`,
+                ...startStyleOf(ROOM_OVERVIEW_START),
                 position: 'relative',
             },
             visDefaultGrid: { columns: 'full' },
