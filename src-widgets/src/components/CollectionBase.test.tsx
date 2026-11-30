@@ -52,6 +52,7 @@ import {
 import type { PreviewScene } from '../preview/types';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
+import { ruleValue, shadowsOf } from '../lib/testing/cssRules';
 
 installInertResizeObserver();
 
@@ -460,6 +461,97 @@ describe('CollectionBase content background (ADR-0004, ticket 12)', () => {
 
     it.each([true, false])('an explicit value paints as set (card: %s)', hostAllowsCard => {
         expect(contentBackground(mountBackgroundFrame({ background: '#aa0000' }, hostAllowsCard))).toBe('#aa0000');
+    });
+});
+
+describe('CollectionBase Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+    const GRADIENT_THEME: UserTheme = { surfaceGradient: { paper: RED_BLUE } };
+
+    /** The frame value the widget's readers get (the Select's menu, the Gauge). */
+    let frameValue: string | undefined;
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the frame under the theme (put on the canvas as the Theme Studio's draft), in its card or not. */
+    const mountUnder = async (
+        theme: UserTheme,
+        data: Record<string, unknown>,
+        hostAllowsCard = true,
+    ): Promise<MountedCollectionBody> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            frameValue = styleData.frameBackground;
+            return createElement(CollectionBase, { data: styleData });
+        };
+        const scene = frameScene(data);
+        return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
+    };
+
+    /** What a surface paints: its background (a gradient) or its background colour. */
+    const paintOf = ({ container }: MountedCollectionBody, surface: 'BASE-PAPER-0' | 'BASE-PAPER-1'): string => {
+        const style = getComputedStyle(container.querySelector(`.${surface}`)!);
+        return style.background || style.backgroundColor;
+    };
+
+    afterEach(async () => {
+        frameValue = undefined;
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the gradient on the Rahmenfläche and the Inhaltsfläche of a card that inherits', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, {});
+
+        expect(paintOf(frame, 'BASE-PAPER-0')).toBe(RED_BLUE);
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe(RED_BLUE);
+    });
+
+    it('hands the readers of the frame value the Repräsentative Vollfarbe', async () => {
+        await mountUnder(GRADIENT_THEME, {});
+
+        expect(frameValue).toBe('rgb(128, 0, 128)');
+    });
+
+    it('lets an own frame and content colour win over the gradient', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, { frameBackground: '#aa0000', background: '#00aa00' });
+
+        expect(paintOf(frame, 'BASE-PAPER-0')).toBe('#aa0000');
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe('#00aa00');
+    });
+
+    it('paints the gradient on an inheriting Inhaltsfläche under an own frame colour', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, { frameBackground: '#aa0000' });
+
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe(RED_BLUE);
+    });
+
+    it('paints nothing without the card (noCard / embedded)', async () => {
+        const frame = await mountUnder(GRADIENT_THEME, { noCard: true }, false);
+
+        expect(paintOf(frame, 'BASE-PAPER-0')).toBe('transparent');
+        expect(paintOf(frame, 'BASE-PAPER-1')).toBe('transparent');
+    });
+
+    it('keeps the Theme-Ecken on the gradient surfaces', async () => {
+        const frame = await mountUnder(
+            { ...GRADIENT_THEME, corners: { topLeft: 96, topRight: 0, bottomRight: 96, bottomLeft: 0 } },
+            { basePadding: 8 },
+        );
+        const { container } = frame;
+
+        expect(getComputedStyle(container.querySelector('.BASE-PAPER-0')!).borderRadius).toBe('96px 0px');
+        expect(getComputedStyle(container.querySelector('.BASE-PAPER-1')!).borderRadius).toBe('96px 0px');
     });
 });
 
@@ -972,5 +1064,176 @@ describe('CollectionBase Rahmen-Kopf-/-Fußzeile and Eck-Icon keep the Eckeneinz
 
         expectPlace(placeOf(frame, 'header'), 4, 0, 0);
         expectPlace(placeOf(frame, 'footer'), 4, 0, 0);
+    });
+});
+
+describe('CollectionBase Flächenmaterial Glas on the Rahmenfläche (ADR-0126 no. 4)', () => {
+    /** Klarglas as approved (ADR-0126): white at 66 %, blur 20 px. */
+    const GLASS: UserTheme = {
+        palette: {
+            mode: 'light',
+            background: { paper: '#ffffff' },
+            text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+        },
+        surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+    };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the frame under the theme (the Theme Studio's draft on the canvas), in its card or not. */
+    const mountUnder = async (
+        theme: UserTheme,
+        data: Record<string, unknown>,
+        hostAllowsCard = true,
+    ): Promise<MountedCollectionBody> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            return createElement(CollectionBase, { data: styleData });
+        };
+        const scene = frameScene(data);
+        return mountBody(Frame, { ...scene, context: { ...scene.context, hostAllowsCard } });
+    };
+
+    /** A surface of the mounted frame. */
+    const surfaceOf = ({ container }: MountedCollectionBody, surface: 'BASE-PAPER-0' | 'BASE-PAPER-1'): HTMLElement =>
+        container.querySelector<HTMLElement>(`.${surface}`)!;
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the tint of the Widget-Fläche at the glass opacity on an inheriting card, blurring what lies behind', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-0');
+
+        expect(ruleValue(frame, 'background')).toBe('rgba(255, 255, 255, 0.66)');
+        expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+    });
+
+    it('draws the light rim and the shadow of the card as glass', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-0');
+
+        expect(shadowsOf(frame)).toEqual([
+            'inset 0 0 0 1px rgba(255, 255, 255, 0.55)',
+            'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+            'inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+            '0 10px 30px rgba(0, 0, 0, 0.16)',
+        ]);
+    });
+
+    it('paints the tint opaque without backdrop blur and with reduced transparency', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-0');
+
+        expect(ruleValue(frame, 'background', 'not ((backdrop-filter')).toBe('#ffffff');
+        expect(ruleValue(frame, 'background', 'prefers-reduced-transparency')).toBe('#ffffff');
+        expect(ruleValue(frame, 'backdrop-filter', 'prefers-reduced-transparency')).toBe('none');
+    });
+
+    it('keeps the Umrandung of an outlined frame instead of its own ring, and casts no shadow then', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, { outlinedFrame: true }), 'BASE-PAPER-0');
+
+        expect(frame.classList.contains('MuiPaper-outlined')).toBe(true);
+        expect(shadowsOf(frame)).toEqual([
+            'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+            'inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+        ]);
+    });
+
+    it('keeps the rounding of the Theme-Ecken', async () => {
+        const frame = surfaceOf(
+            await mountUnder({ ...GLASS, corners: { topLeft: 24, topRight: 24, bottomRight: 24, bottomLeft: 24 } }, {}),
+            'BASE-PAPER-0',
+        );
+
+        expect(frame.classList.contains('MuiPaper-rounded')).toBe(true);
+        expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+    });
+
+    it('paints the inheriting Inhaltsfläche as a lighter tint without a blur of its own (glass on glass)', async () => {
+        const content = surfaceOf(await mountUnder(GLASS, {}), 'BASE-PAPER-1');
+
+        expect(ruleValue(content, 'background')).toBe('rgba(255, 255, 255, 0.42)');
+        expect(ruleValue(content, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('paints it as a darker tint under dark glass', async () => {
+        const dark: UserTheme = {
+            palette: {
+                mode: 'dark',
+                background: { paper: '#2c2c2e' },
+                text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.78, blur: 20 },
+        };
+        const content = surfaceOf(await mountUnder(dark, {}), 'BASE-PAPER-1');
+
+        expect(ruleValue(content, 'background')).toBe('rgba(0, 0, 0, 0.2)');
+    });
+
+    it('keeps the tint on the Inhaltsfläche under a Theme-Verlauf: the gradient tints the glass, not the content', async () => {
+        const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+        const content = surfaceOf(
+            await mountUnder({ ...GLASS, surfaceGradient: { paper: RED_BLUE } }, {}),
+            'BASE-PAPER-1',
+        );
+
+        expect(ruleValue(content, 'background')).toBe('rgba(255, 255, 255, 0.42)');
+    });
+
+    it('lets an own content colour win over the tint', async () => {
+        const content = surfaceOf(await mountUnder(GLASS, { background: '#00aa00' }), 'BASE-PAPER-1');
+
+        expect(getComputedStyle(content).background || getComputedStyle(content).backgroundColor).toBe('#00aa00');
+    });
+
+    it('leaves the Inhaltsfläche of a card that is no glass (own frame colour) on the paper', async () => {
+        const content = surfaceOf(await mountUnder(GLASS, { frameBackground: '#aa0000' }), 'BASE-PAPER-1');
+
+        expect(ruleValue(content, 'background')).toBeUndefined();
+        expect(getComputedStyle(content).backgroundColor).toBe('#ffffff');
+    });
+
+    it('tints the glass with a Theme-Verlauf of the Widget-Fläche at the glass opacity, opaque in the fallbacks', async () => {
+        const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+        const frame = surfaceOf(
+            await mountUnder({ ...GLASS, surfaceGradient: { paper: RED_BLUE } }, {}),
+            'BASE-PAPER-0',
+        );
+
+        expect(ruleValue(frame, 'background')).toBe(
+            'linear-gradient(90deg, rgba(255, 0, 0, 0.66) 0%, rgba(0, 0, 255, 0.66) 100%)',
+        );
+        expect(ruleValue(frame, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+        expect(ruleValue(frame, 'background', 'not ((backdrop-filter')).toBe(RED_BLUE);
+        expect(ruleValue(frame, 'background', 'prefers-reduced-transparency')).toBe(RED_BLUE);
+    });
+
+    it('lets an own frame colour win over the glass', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, { frameBackground: '#aa0000' }), 'BASE-PAPER-0');
+
+        expect(getComputedStyle(frame).backgroundColor).toBe('#aa0000');
+        expect(ruleValue(frame, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('paints nothing without the card (noCard / embedded)', async () => {
+        const frame = surfaceOf(await mountUnder(GLASS, { noCard: true }, false), 'BASE-PAPER-0');
+
+        expect(getComputedStyle(frame).background || getComputedStyle(frame).backgroundColor).toBe('transparent');
+        expect(ruleValue(frame, 'backdrop-filter')).toBeUndefined();
+    });
+
+    it('stays opaque without Glas', async () => {
+        const frame = surfaceOf(await mountUnder({ palette: GLASS.palette }, {}), 'BASE-PAPER-0');
+
+        expect(ruleValue(frame, 'backdrop-filter')).toBeUndefined();
     });
 });

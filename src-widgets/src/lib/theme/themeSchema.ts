@@ -13,7 +13,8 @@
  * - `object` nodes use `allowUnknown` to model MUI's module augmentation: an
  *   unknown top-level (or palette) key is a warning, not an error.
  * - `color` is a dedicated leaf kind so the validator applies CSS-color logic
- *   (and rejects gradients), not just `typeof === 'string'`.
+ *   (and rejects gradients), not just `typeof === 'string'`; `gradient` is its counterpart for
+ *   the Theme-Verlauf, which takes nothing but a gradient.
  * - `union` models e.g. `PaletteColorOptions = SimplePaletteColorOptions | ColorPartial`
  *   and `cssVariables = boolean | object`.
  * - `record` models `Record<string, X>` shapes (color shade scales, `zIndex`).
@@ -27,7 +28,7 @@ import {
     WIDGET_FRAME_SETTINGS,
     type WidgetFrameSetting,
 } from '../widgetFrame';
-import { CORNER_RADIUS_MAX, THEME_MODES } from './themeUtils';
+import { CORNER_RADIUS_MAX, THEME_CONTROL_RANGES, THEME_MODES } from './themeUtils';
 
 /** How to treat keys not declared in an `object` schema node's `properties`. */
 export type UnknownKeyPolicy = 'warn' | 'error' | 'ignore';
@@ -57,6 +58,7 @@ type SchemaNodeVariant =
       }
     | { kind: 'boolean' }
     | { kind: 'color' }
+    | { kind: 'gradient' }
     | { kind: 'literal'; values: readonly (string | number)[] }
     | {
           kind: 'union';
@@ -315,6 +317,37 @@ const widgetFrameSchema: SchemaNode = {
     ),
 };
 
+/**
+ * The Theme-Verlauf (`surfaceGradient`, ADR-0126 no. 5): per surface a gradient the palette slot can
+ * stand for — linear or radial, every stop one a colour calculation reads. Each surface stands for
+ * itself: an unusable one falls away alone.
+ */
+const surfaceGradientSchema: SchemaNode = {
+    kind: 'object',
+    optional: true,
+    allowUnknown: 'warn',
+    properties: {
+        default: { kind: 'gradient', optional: true },
+        paper: { kind: 'gradient', optional: true },
+    },
+};
+
+/**
+ * The Flächenmaterial (`surfaceMaterial`, ADR-0126 no. 4): Glas with an opacity and a blur in the
+ * bounds of the studio's sliders. Each value stands for itself: an unusable one falls away alone —
+ * without a usable `kind` the surfaces paint opaque.
+ */
+const surfaceMaterialSchema: SchemaNode = {
+    kind: 'object',
+    optional: true,
+    allowUnknown: 'warn',
+    properties: {
+        kind: { kind: 'literal', optional: true, values: ['glass'] },
+        opacity: { kind: 'number', optional: true, ...THEME_CONTROL_RANGES.glassOpacity },
+        blur: { kind: 'number', optional: true, ...THEME_CONTROL_RANGES.glassBlur },
+    },
+};
+
 /** A permissive object whose keys are all ignored (accepts any plain object). */
 const permissiveObject: SchemaNode = { kind: 'object', optional: true, allowUnknown: 'ignore', properties: {} };
 
@@ -396,6 +429,10 @@ export const THEME_OPTIONS_SCHEMA: SchemaNode = {
         },
         // Non-MUI extension: the Rahmenvorgaben of the Widget-Rahmen (see WidgetFramePresets).
         widgetFrame: widgetFrameSchema,
+        // Non-MUI extension: the Theme-Verlauf of the two surfaces (see SurfaceGradients).
+        surfaceGradient: surfaceGradientSchema,
+        // Non-MUI extension: the Flächenmaterial of both surfaces (see SurfaceMaterial).
+        surfaceMaterial: surfaceMaterialSchema,
         unstable_strictMode: { kind: 'boolean', optional: true },
         modularCssLayers: {
             kind: 'union',

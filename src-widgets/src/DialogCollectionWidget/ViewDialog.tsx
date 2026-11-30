@@ -10,6 +10,9 @@ import React from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { gradientTextSx } from '../lib/helper/gradientTextSx';
+import { surfacePaintOf } from '../lib/theme/surfaceGradient';
+
+import type { Theme } from '@mui/material/styles';
 
 import type { StyleData } from '../hooks/useData/types';
 import type { DialogCollectionContextProps } from '../types';
@@ -26,6 +29,13 @@ interface ViewDialogProps {
     /** vis-2 view renderer callback. */
     getWidgetView: DialogCollectionContextProps['getWidgetView'];
 }
+
+/**
+ * What the dialog's separator lines paint where the dialog sets no frame colour: the Grundfläche as
+ * it paints — its Theme-Verlauf, else its palette colour (ADR-0126 no. 5). The close button, a glyph,
+ * takes the palette colour: the gradient's Repräsentative Vollfarbe.
+ */
+const groundPaint = (theme: Theme): string => surfacePaintOf(theme, 'default');
 
 /**
  * Modal dialog that renders an embedded vis view.
@@ -126,7 +136,7 @@ export default function ViewDialog({
                                 sx={{
                                     width: '100%',
                                     opacity: '0.5',
-                                    background: theme => data.frameBackgroundColor || theme.palette.background.default,
+                                    background: theme => data.frameBackgroundColor || groundPaint(theme),
                                 }}
                             />
                         )}
@@ -162,7 +172,7 @@ export default function ViewDialog({
                                 sx={{
                                     width: '100%',
                                     opacity: '0.5',
-                                    background: theme => data.frameBackgroundColor || theme.palette.background.default,
+                                    background: theme => data.frameBackgroundColor || groundPaint(theme),
                                 }}
                             />
                         )}

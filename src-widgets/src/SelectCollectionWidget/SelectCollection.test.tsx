@@ -37,6 +37,7 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
+import { ruleValue } from '../lib/testing/cssRules';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import SelectCollection from './SelectCollection';
@@ -387,5 +388,53 @@ describe('SelectCollection popup under the Theme-Ecken (ADR-0125 no. 6)', () => 
 
         expect(paperStyle.padding).toBe('');
         expect(paperStyle.paddingTop).toBe('');
+    });
+});
+
+describe('SelectCollection popup under the Flächenmaterial Glas (ADR-0126 no. 4)', () => {
+    /** Klarglas as approved (ADR-0126): white at 66 %, blur 20 px. */
+    const GLASS: UserTheme = {
+        palette: { mode: 'light', background: { paper: '#ffffff' } },
+        surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+    };
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the select under glass (the open Theme Studio's draft on the canvas), menu open; returns its paper. */
+    const openUnderGlass = async (data: Record<string, unknown> = {}): Promise<HTMLElement> => {
+        setDraftTheme(GLASS);
+        await nextFrame();
+        const { container } = mountSelect(scene(data));
+        openMenu(container);
+        return popup('.MuiMenu-paper');
+    };
+
+    afterEach(async () => {
+        for (const select of mounted.splice(0)) {
+            select.unmount();
+        }
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('makes the popup of a widget inheriting the Widget-Fläche glass', async () => {
+        const paper = await openUnderGlass();
+
+        expect(ruleValue(paper, 'background')).toBe('rgba(255, 255, 255, 0.66)');
+        expect(ruleValue(paper, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+    });
+
+    it('paints an own frame colour opaque over the glass', async () => {
+        const paper = await openUnderGlass({ frameBackground: '#123456' });
+
+        expect(getComputedStyle(paper).backgroundColor).toBe('#123456');
+        expect(ruleValue(paper, 'backdrop-filter')).toBe('none');
     });
 });

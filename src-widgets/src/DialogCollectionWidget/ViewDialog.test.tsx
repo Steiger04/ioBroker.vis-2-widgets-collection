@@ -23,6 +23,7 @@ import {
     type MountedCollectionBody,
 } from '../lib/testing/collectionScene';
 import dialogFields from '../lib/dialogFields';
+import { ruleValue } from '../lib/testing/cssRules';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
@@ -158,6 +159,160 @@ describe('ViewDialog frame background', () => {
             expect(titleLine()?.textContent).toBe('Küche');
         },
     );
+});
+
+describe('ViewDialog Theme-Verlauf of the Grundfläche (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** Mounts the open dialog (close button top and bottom) under the theme put on the canvas. */
+    const mountUnder = async (theme: UserTheme, style: Record<string, string> = {}): Promise<void> => {
+        setDraftTheme(theme);
+        await nextFrame();
+        mountDialog({ dialogCloseButtonBottom: true }, style);
+    };
+
+    /** What the dialog's separator lines paint. */
+    const linePaints = (): string[] =>
+        [...document.querySelectorAll('.MuiModal-root .MuiDivider-root')].map(line => {
+            const style = getComputedStyle(line);
+            return style.background || style.backgroundColor;
+        });
+
+    /** The colour of the dialog's close buttons. */
+    const closeColors = (): string[] =>
+        [...document.querySelectorAll('.MuiModal-root [aria-label="close"]')].map(
+            button => getComputedStyle(button).color,
+        );
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the gradient where the dialog sets no frame colour; the close button takes its Vollfarbe', async () => {
+        await mountUnder({ surfaceGradient: { default: RED_BLUE } });
+
+        expect(linePaints()).toEqual([RED_BLUE, RED_BLUE]);
+        expect(closeColors()).toEqual(['rgb(128, 0, 128)', 'rgb(128, 0, 128)']);
+    });
+
+    it('lets a frame colour of the dialog win over the gradient', async () => {
+        await mountUnder({ surfaceGradient: { default: RED_BLUE } }, { 'background-color': '#336699' });
+
+        expect(linePaints()).toEqual(['#336699', '#336699']);
+    });
+
+    it('paints the solid Grundfläche as before without a gradient', async () => {
+        await mountUnder({ palette: { background: { default: '#123456' } } });
+
+        expect(linePaints()).toEqual(['#123456', '#123456']);
+    });
+});
+
+describe('ViewDialog Theme-Verlauf of the Widget-Fläche (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    /** What the dialog's Inhaltsfläche (CollectionBase's inner paper) paints. */
+    const contentPaint = (): string => {
+        const style = getComputedStyle(document.querySelector('.MuiModal-root .BASE-PAPER-1')!);
+        return style.background || style.backgroundColor;
+    };
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('paints the gradient on the inheriting Inhaltsfläche, like every card', async () => {
+        setDraftTheme({ surfaceGradient: { paper: RED_BLUE } });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+
+        expect(contentPaint()).toBe(RED_BLUE);
+    });
+
+    it('lets an own content colour win over the gradient', async () => {
+        setDraftTheme({ surfaceGradient: { paper: RED_BLUE } });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true, background: '#00aa00' });
+
+        expect(contentPaint()).toBe('#00aa00');
+    });
+
+    it("keeps MUI's paper colour on the inheriting Inhaltsfläche without the card, as before the Theme-Verlauf", () => {
+        mountDialog({ dialogHeaderAsTitle: true, noCard: true });
+
+        expect(contentPaint()).toBe('#fff');
+    });
+
+    it('paints the gradient on the inheriting Inhaltsfläche without the card, where the paper has one', async () => {
+        setDraftTheme({ surfaceGradient: { paper: RED_BLUE } });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true, noCard: true });
+
+        expect(contentPaint()).toBe(RED_BLUE);
+    });
+});
+
+describe('ViewDialog Flächenmaterial Glas (ADR-0126 no. 4)', () => {
+    /** Waits for the draft store's rAF flush and what it re-renders. */
+    const nextFrame = (): Promise<void> =>
+        act(
+            () =>
+                new Promise<void>(resolve => {
+                    requestAnimationFrame(() => resolve());
+                }),
+        );
+
+    afterEach(async () => {
+        clearDraftTheme();
+        await nextFrame();
+    });
+
+    it('makes the dialog hull glass: the tint of the Widget-Fläche, blurring what lies behind', async () => {
+        setDraftTheme({
+            palette: { mode: 'light', background: { paper: '#ffffff' } },
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+
+        expect(ruleValue(dialogFrame()!, 'background')).toBe('rgba(255, 255, 255, 0.66)');
+        expect(ruleValue(dialogFrame()!, 'backdrop-filter')).toBe('blur(20px) saturate(180%)');
+    });
+
+    it('paints its inheriting Inhaltsfläche as the inner tint without a blur of its own (glass on glass)', async () => {
+        setDraftTheme({
+            palette: { mode: 'light', background: { paper: '#ffffff' } },
+            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+        });
+        await nextFrame();
+        mountDialog({ dialogHeaderAsTitle: true });
+        const content = document.querySelector('.MuiModal-root .BASE-PAPER-1')!;
+
+        expect(ruleValue(content, 'background')).toBe('rgba(255, 255, 255, 0.42)');
+        expect(ruleValue(content, 'backdrop-filter')).toBeUndefined();
+    });
 });
 
 describe('ViewDialog size', () => {

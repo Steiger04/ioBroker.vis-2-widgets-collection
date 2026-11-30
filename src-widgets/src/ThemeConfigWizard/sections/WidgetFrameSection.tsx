@@ -19,11 +19,11 @@
  */
 
 import DeleteIcon from '@mui/icons-material/Delete';
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, IconButton } from '@mui/material';
 import type React from 'react';
 
 import SectionCard from '../../components/SectionCard';
-import { InfoBox, OptionalSliderField, SubGroup, SwitchList, SwitchRow } from '../../components/controls';
+import { ErrorFrame, InfoBox, OptionalSliderField, SubGroup, SwitchList, SwitchRow } from '../../components/controls';
 import Generic from '../../Generic';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
 import { getNestedValue } from '../../lib/theme/themeUtils';
@@ -117,9 +117,10 @@ function FrameControlFrame({
     children: React.ReactNode;
 }): React.JSX.Element {
     return (
-        <Box
+        <ErrorFrame
             data-frame-setting={settingKey}
-            data-theme-error={error ? true : undefined}
+            error={error}
+            errorInset={alignItems === 'center' ? 1 : 0}
         >
             <Box sx={{ display: 'flex', alignItems, gap: 0.5 }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
@@ -134,16 +135,7 @@ function FrameControlFrame({
                     </IconButton>
                 ) : null}
             </Box>
-            {error ? (
-                <Typography
-                    variant="caption"
-                    color="error"
-                    sx={{ display: 'block', px: alignItems === 'center' ? 1 : 0 }}
-                >
-                    {error}
-                </Typography>
-            ) : null}
-        </Box>
+        </ErrorFrame>
     );
 }
 

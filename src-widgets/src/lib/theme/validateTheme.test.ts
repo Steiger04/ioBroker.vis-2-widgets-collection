@@ -288,3 +288,83 @@ describe('validateThemeOptions: where an issue sits', () => {
         expect(result.issues).toContainEqual(expect.objectContaining({ path: '', keys: [] }));
     });
 });
+
+/** A linear Theme-Verlauf of hex stops (Perlmutt, as approved in ADR-0126). */
+const PEARL = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
+
+describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {
+    it.each([
+        ['a linear one on the Widget-Fläche', { paper: PEARL }],
+        ['a radial one on the Grundfläche', { default: 'radial-gradient(circle, #ffffff 0%, rgb(0, 0, 0) 100%)' }],
+        ['both surfaces at once', { default: PEARL, paper: PEARL }],
+        ['one of hsl() stops', { paper: 'linear-gradient(135deg, hsl(330, 70%, 97%) 0%, hsl(214, 85%, 96%) 100%)' }],
+    ])('accepts %s', (_label, surfaceGradient) => {
+        const result = validateThemeOptions({ surfaceGradient });
+        expect(result.issues).toEqual([]);
+        expect(result.isValid).toBe(true);
+    });
+
+    it.each([
+        ['a solid colour', '#ffffff'],
+        ['a conic gradient', 'conic-gradient(#ffffff, #000000)'],
+        ['a repeating gradient', 'repeating-linear-gradient(90deg, #ffffff 0%, #000000 10%)'],
+        ['a gradient without a stop a colour calculation reads', 'linear-gradient(90deg, red, blue)'],
+        ['a gradient with one such stop', 'linear-gradient(90deg, #ffffff, blue)'],
+        ['a gradient fading to transparent', 'linear-gradient(90deg, #ffffff, transparent)'],
+        ['an unfinished gradient', 'linear-gradient(90deg, #ffffff'],
+        ['no text', 7],
+    ])('reports %s as no usable gradient, at its surface', (_label, paper) => {
+        expect(validateThemeOptions({ surfaceGradient: { paper } }).issues).toEqual([
+            expect.objectContaining({
+                path: 'surfaceGradient.paper',
+                keys: ['surfaceGradient', 'paper'],
+                severity: 'error',
+                code: 'invalid-gradient',
+            }),
+        ]);
+    });
+
+    it('keeps a gradient in a palette colour invalid', () => {
+        const result = validateThemeOptions({ palette: { background: { paper: PEARL } } });
+        expect(result.isValid).toBe(false);
+        expect(result.issues).toEqual([
+            expect.objectContaining({ path: 'palette.background.paper', severity: 'error', code: 'invalid-color' }),
+        ]);
+    });
+});
+
+describe('validateThemeOptions: the Flächenmaterial (ADR-0126 no. 4)', () => {
+    it.each([
+        ['glass with opacity and blur', { kind: 'glass', opacity: 0.66, blur: 20 }],
+        ['glass alone (opacity and blur at their standard)', { kind: 'glass' }],
+        ['the lower bounds of both sliders', { kind: 'glass', opacity: 0.3, blur: 0 }],
+        ['the upper bounds', { kind: 'glass', opacity: 1, blur: 40 }],
+    ])('accepts %s', (_label, surfaceMaterial) => {
+        const result = validateThemeOptions({ surfaceMaterial });
+        expect(result.issues).toEqual([]);
+        expect(result.isValid).toBe(true);
+    });
+
+    it.each([
+        ['a material that does not exist', { kind: 'frosted' }, 'kind'],
+        ['an opacity below the slider', { kind: 'glass', opacity: 0.1 }, 'opacity'],
+        ['an opacity above 100 %', { kind: 'glass', opacity: 1.5 }, 'opacity'],
+        ['an opacity as text', { kind: 'glass', opacity: '0.7' }, 'opacity'],
+        ['a negative blur', { kind: 'glass', blur: -1 }, 'blur'],
+        ['a blur beyond the slider', { kind: 'glass', blur: 41 }, 'blur'],
+    ])('reports %s as an error at its value', (_label, surfaceMaterial, key) => {
+        expect(validateThemeOptions({ surfaceMaterial }).issues).toEqual([
+            expect.objectContaining({
+                path: `surfaceMaterial.${key}`,
+                keys: ['surfaceMaterial', key],
+                severity: 'error',
+            }),
+        ]);
+    });
+
+    it('reports a material that does not exist with its code and the materials there are', () => {
+        expect(validateThemeOptions({ surfaceMaterial: { kind: 'frosted' } }).issues).toEqual([
+            expect.objectContaining({ code: 'invalid-choice', params: ['glass'] }),
+        ]);
+    });
+});

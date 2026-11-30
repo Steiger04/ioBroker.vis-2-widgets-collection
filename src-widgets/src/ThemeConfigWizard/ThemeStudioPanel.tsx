@@ -78,6 +78,7 @@ import PaletteSection from './sections/PaletteSection';
 import StatusTextSection from './sections/StatusTextSection';
 import TypographySection from './sections/TypographySection';
 import WidgetFrameSection from './sections/WidgetFrameSection';
+import { SURFACE_MATERIAL_ERROR_PATHS, SURFACE_MATERIAL_ISSUE_PARAMS } from './sections/SurfaceMaterialField';
 
 /** localStorage key for the panel geometry (codebase namespacing idiom, cf. RAIL_STORAGE_KEY). */
 export const STUDIO_GEOMETRY_KEY = 'vis-2-widgets-collection:theme-studio:geometry';
@@ -103,7 +104,8 @@ function sectionForPath(path: string): SectionKey {
     if (colorSection) {
         return colorSection;
     }
-    if (path.startsWith('palette.')) {
+    // The Flächenmaterial sits with the surfaces (ADR-0126 no. 4).
+    if (path.startsWith('palette.') || path.startsWith('surfaceMaterial')) {
         return 'palette';
     }
     if (path.startsWith('typography.') || path.startsWith('corners')) {
@@ -119,6 +121,7 @@ function sectionForPath(path: string): SectionKey {
 const FIELD_ERROR_PATHS: ReadonlySet<string> = new Set([
     'cssVariables.cssVarPrefix',
     ...WIDGET_FRAME_KEYS.map(widgetFramePath),
+    ...SURFACE_MATERIAL_ERROR_PATHS,
 ]);
 
 /** Whether an issue at `path` renders at a field: a colour field or a listed non-colour field. */
@@ -128,6 +131,8 @@ const hasFieldHome = (path: string): boolean => Boolean(colorFieldForIssuePath(p
 const VALIDATION_CODE_KEYS: Record<string, string> = {
     'invalid-color': 'theme_studio_valid_color',
     'uncomputable-color': 'theme_studio_valid_color_computable',
+    'invalid-gradient': 'theme_studio_valid_gradient',
+    'invalid-choice': 'theme_studio_valid_choice',
     'reserved-css-var-prefix': 'theme_studio_valid_css_var_prefix',
     'invalid-number': 'theme_studio_valid_number',
     'number-out-of-range': 'theme_studio_valid_range',
@@ -140,11 +145,18 @@ const VALIDATION_CODE_KEYS: Record<string, string> = {
 /**
  * Formats a validation issue as a friendly localized message, filling its `%s` placeholders from
  * the issue's params (e.g. a range's bounds); falls back to the raw message.
+ *
+ * @param issue - The issue.
+ * @param params - The params as the issue's field shows them; absent: the issue's own.
  */
-const formatIssue = (issue: ThemeValidationIssue): string =>
+const formatIssue = (issue: ThemeValidationIssue, params: readonly string[] = issue.params ?? []): string =>
     issue.code && VALIDATION_CODE_KEYS[issue.code]
-        ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...(issue.params ?? []))
+        ? Generic.t(VALIDATION_CODE_KEYS[issue.code], ...params)
         : issue.message;
+
+/** The params of an issue as the field at its path shows them (a unit of its own), per path. */
+const FIELD_ISSUE_PARAMS: Readonly<Record<string, (params: readonly string[]) => string[]>> =
+    SURFACE_MATERIAL_ISSUE_PARAMS;
 
 /**
  * The panel chrome around one Studio session: mounting starts the session, unmounting ends it
@@ -205,7 +217,8 @@ function ThemeStudioPanel({ onClose, socket, themeType }: ThemeStudioPanelProps)
         for (const issue of validation.issues) {
             const fieldPath = colorFieldForIssuePath(issue.path)?.path ?? issue.path;
             if (issue.severity === 'error' && fieldPath && !map.has(fieldPath)) {
-                map.set(fieldPath, formatIssue(issue));
+                const params = issue.params ?? [];
+                map.set(fieldPath, formatIssue(issue, FIELD_ISSUE_PARAMS[issue.path]?.(params) ?? params));
             }
         }
         return map;
@@ -286,7 +299,7 @@ function ThemeStudioPanel({ onClose, socket, themeType }: ThemeStudioPanelProps)
         apply(() => ({}));
     }, [apply]);
 
-    // Presets merge palette-only and count as ONE discrete undo step.
+    // A Vorlage replaces the Farbwelt and counts as ONE discrete undo step.
     const handleApplyPreset = useCallback(
         (preset: ThemePreset): void => {
             apply(prev => applyPreset(prev, preset));

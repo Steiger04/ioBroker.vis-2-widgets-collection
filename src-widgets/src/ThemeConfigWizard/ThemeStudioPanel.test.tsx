@@ -110,6 +110,12 @@ const button = (label: string): HTMLButtonElement => {
     return found;
 };
 
+/** The card of a Vorlage, found by its (stubbed, key-valued) name. */
+const presetCard = (labelKey: string): HTMLButtonElement | undefined =>
+    Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
+        card => card.querySelector('.MuiTypography-caption')?.textContent === labelKey,
+    );
+
 const SEED: UserTheme = { palette: { primary: { main: '#ff0000' } } };
 
 let handle: RenderComponentHandle<HostProps> | null = null;
@@ -348,13 +354,13 @@ describe('ThemeStudioPanel derivation markers and hints', () => {
         expect(labelOf(TEXT)).toBe(`${TEXT} · theme_studio_text_follows_primary`);
         expect(labelOf('theme_wizard_palette_primary')).toBe('theme_wizard_palette_primary');
 
-        // Presets set primary + secondary (not the text): an own secondary, no derivation.
+        // A Vorlage sets its whole Farbwelt (ADR-0126): an own secondary and an own text, no derivation.
         await expandSections('theme_studio_presets');
         const preset = document.body.querySelector<HTMLButtonElement>('button[aria-pressed]');
         act(() => preset?.click());
         await settle();
         expect(labelOf(SECONDARY)).toBe(SECONDARY);
-        expect(labelOf(TEXT)).toBe(`${TEXT} · theme_studio_text_follows_primary`);
+        expect(labelOf(TEXT)).toBe(TEXT);
     });
 
     it('marks the primary text only while it inherits', async () => {
@@ -392,6 +398,7 @@ describe('ThemeStudioPanel derivation markers and hints', () => {
             'theme_studio_hint_primary',
             'theme_studio_hint_secondary',
             'theme_studio_hint_success',
+            'theme_studio_hint_surface_material',
             'theme_studio_hint_text_primary',
             'theme_studio_hint_text_secondary',
             'theme_studio_hint_warning',
@@ -404,7 +411,7 @@ describe('ThemeStudioPanel presets section', () => {
     const presetsSummary = (): string | null | undefined =>
         sectionHeader('theme_studio_presets').querySelector('.MuiTypography-caption')?.textContent;
 
-    const RUBIN = THEME_PRESETS.find(preset => preset.id === 'rubin');
+    const GRAPHIT = THEME_PRESETS.find(preset => preset.id === 'graphit');
 
     it('starts collapsed, like every section', async () => {
         await mountPanel({});
@@ -412,13 +419,13 @@ describe('ThemeStudioPanel presets section', () => {
     });
 
     it('names the active preset in the summary', async () => {
-        expect(RUBIN).toBeDefined();
-        await mountPanel(applyPreset({}, RUBIN!));
-        expect(presetsSummary()).toBe('theme_studio_presets_active(theme_studio_preset_rubin)');
+        expect(GRAPHIT).toBeDefined();
+        await mountPanel(applyPreset({}, GRAPHIT!));
+        expect(presetsSummary()).toBe('theme_studio_presets_active(theme_studio_preset_graphit)');
     });
 
     it('reads "custom colours" once a colour leaves the preset', async () => {
-        const seed = applyPreset({}, RUBIN!);
+        const seed = applyPreset({}, GRAPHIT!);
         await mountPanel({ ...seed, palette: { ...seed.palette, primary: { main: '#123456' } } });
         expect(presetsSummary()).toBe('theme_studio_presets_custom');
     });
@@ -428,16 +435,53 @@ describe('ThemeStudioPanel presets section', () => {
         expect(presetsSummary()).toBe('theme_studio_default_value');
     });
 
+    it.each<[string, UserTheme]>([
+        ['only glass', { surfaceMaterial: { kind: 'glass' } }],
+        ['only a Theme-Verlauf', { surfaceGradient: { paper: 'linear-gradient(90deg, #102030 0%, #304050 100%)' } }],
+    ])('reads "custom colours" for a theme that sets %s of the Farbwelt', async (_label, theme) => {
+        await mountPanel(theme);
+        expect(presetsSummary()).toBe('theme_studio_presets_custom');
+    });
+
     it('applies a preset from the expanded section', async () => {
         await mountPanel({});
         await expandSections('theme_studio_presets');
-        const rubin = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
-            card => card.textContent === 'theme_studio_preset_rubin',
-        );
-        act(() => rubin?.click());
+        const graphit = presetCard('theme_studio_preset_graphit');
+        act(() => graphit?.click());
         await settle();
-        expect(getDraftTheme()).toEqual(applyPreset({}, RUBIN!));
-        expect(rubin?.getAttribute('aria-pressed')).toBe('true');
+        expect(getDraftTheme()).toEqual(applyPreset({}, GRAPHIT!));
+        expect(graphit?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('replaces own text and divider, keeps the status colours, and undoes in one step', async () => {
+        const own: UserTheme = {
+            palette: {
+                text: { primary: '#222222', secondary: '#555555' },
+                divider: '#cccccc',
+                error: { main: '#b00020' },
+            },
+            spacing: 4,
+        };
+        await mountPanel(own);
+        await expandSections('theme_studio_presets');
+        act(() => presetCard('theme_studio_preset_nebel')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({
+            palette: {
+                mode: 'light',
+                primary: { main: '#475569' },
+                secondary: { main: '#0f766e' },
+                background: { default: '#f2f4f7', paper: '#ffffff' },
+                text: { primary: '#111827', secondary: '#4b5563' },
+                divider: '#e3e6eb',
+                error: { main: '#b00020' },
+            },
+            spacing: 4,
+        });
+
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual(own);
     });
 });
 
@@ -650,6 +694,469 @@ describe('ThemeStudioPanel hex input', () => {
         expect(fieldErrors()).toEqual([[labelKey, 'theme_studio_valid_color_computable']]);
         expect(saveButton().disabled).toBe(true);
     });
+});
+
+describe('ThemeStudioPanel Theme-Verlauf of the surfaces (ADR-0126 no. 5)', () => {
+    /** Red to blue; its Repräsentative Vollfarbe is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+
+    const hexInputOf = (labelKey: string): HTMLInputElement => {
+        const input = document.body.querySelector<HTMLInputElement>(`input[data-hex-input][aria-label="${labelKey}"]`);
+        if (!input) {
+            throw new Error(`no hex input for "${labelKey}"`);
+        }
+        return input;
+    };
+
+    /** Types `value` into the input and commits it with Enter, like a user would. */
+    const enter = async (input: HTMLInputElement, value: string): Promise<void> => {
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        });
+        await settle();
+    };
+
+    /** Opens the Farbwähler of the colour field labelled `labelKey` via its row. */
+    const openPickerOf = (labelKey: string): void => {
+        const label = Array.from(document.body.querySelectorAll<HTMLElement>('p')).find(
+            element => element.textContent === labelKey,
+        );
+        if (!label) {
+            throw new Error(`no colour field "${labelKey}"`);
+        }
+        act(() => label.click());
+    };
+
+    /** The error message shown at the colour field labelled `labelKey`, if any. */
+    const errorAt = (labelKey: string): string | undefined =>
+        Array.from(document.body.querySelectorAll<HTMLElement>('[data-theme-error]'))
+            .find(
+                field =>
+                    field.querySelector('[data-swatch-color]')?.parentElement?.parentElement?.firstElementChild
+                        ?.textContent === labelKey,
+            )
+            ?.querySelector('.MuiTypography-caption')?.textContent ?? undefined;
+
+    const PAPER = 'theme_wizard_palette_background_paper';
+    const GROUND = 'theme_wizard_palette_background_default';
+
+    it.each([PAPER, GROUND])('offers solid and gradient in the Farbwähler of %s', async labelKey => {
+        await mountPanel({});
+        await expandColorSections();
+        openPickerOf(labelKey);
+        expect(lastLibraryProps().hideColorTypeBtns).toBe(false);
+        expect(lastLibraryProps().hideGradientControls).toBe(false);
+    });
+
+    it('keeps the other colour fields solid', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        openPickerOf('theme_wizard_palette_divider');
+        expect(lastLibraryProps().hideColorTypeBtns).toBe(true);
+    });
+
+    it('stores a picked gradient as the Theme-Verlauf, without a solid beside it, and shows it', async () => {
+        await mountPanel({ palette: { background: { paper: '#eeeeee' } } });
+        await expandColorSections();
+        openPickerOf(PAPER);
+        act(() => document.body.querySelector<HTMLElement>('button[data-pick="gradient"]')?.click());
+        await settle();
+        const draft = getDraftTheme();
+        expect(draft?.surfaceGradient?.paper).toMatch(/^linear-gradient\(/);
+        expect(getNestedValue(draft, 'palette.background.paper')).toBeUndefined();
+        expect(displayedSwatches().get(PAPER)).toBe(draft?.surfaceGradient?.paper);
+    });
+
+    it('takes a typed gradient, and back to a solid with one entry; undo restores the colour before', async () => {
+        await mountPanel({ palette: { background: { default: '#101010' } } });
+        await expandColorSections();
+        await enter(hexInputOf(GROUND), RED_BLUE);
+        expect(getDraftTheme()).toEqual({ surfaceGradient: { default: RED_BLUE } });
+        expect(hexInputOf(GROUND).value).toBe(RED_BLUE);
+
+        await enter(hexInputOf(GROUND), '#202020');
+        expect(getDraftTheme()).toEqual({ palette: { background: { default: '#202020' } } });
+
+        // Edits of one field coalesce into one undo step, as for every colour field.
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({ palette: { background: { default: '#101010' } } });
+    });
+
+    it('lets the surface inherit again with one click on the trash', async () => {
+        await mountPanel({ surfaceGradient: { paper: RED_BLUE } });
+        await expandColorSections();
+        // The trash sits beside the hex text and the swatch of its row.
+        const trash = hexInputOf(PAPER).parentElement?.parentElement?.querySelector<HTMLButtonElement>(
+            'button[title="theme_studio_reset_color"]',
+        );
+        expect(trash).toBeTruthy();
+        act(() => trash!.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('reports an unusable gradient at its field, and does not save it', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        await enter(hexInputOf(PAPER), 'linear-gradient(90deg, red, blue)');
+        expect(errorAt(PAPER)).toBe('theme_studio_valid_gradient');
+        expect(button('save').disabled).toBe(true);
+    });
+
+    it('names an active Theme-Verlauf in the summary of the Farben section', async () => {
+        await mountPanel({ surfaceGradient: { paper: RED_BLUE } });
+        expect(sectionHeader('theme_wizard_section_palette').textContent).toContain('theme_studio_summary_gradient');
+    });
+
+    it('names none without a Theme-Verlauf', async () => {
+        await mountPanel({ palette: { background: { paper: '#eeeeee' } } });
+        expect(sectionHeader('theme_wizard_section_palette').textContent).not.toContain(
+            'theme_studio_summary_gradient',
+        );
+    });
+
+    it('takes the Theme-Verlauf away with the studio reset', async () => {
+        await mountPanel({ surfaceGradient: { paper: RED_BLUE } });
+        act(() => button('theme_wizard_reset').click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('saves the Theme-Verlauf into the theme state', async () => {
+        const { setState } = await mountPanel({});
+        await expandColorSections();
+        await enter(hexInputOf(PAPER), RED_BLUE);
+        await act(async () => {
+            button('save').click();
+            await Promise.resolve();
+        });
+        expect(setState).toHaveBeenCalledWith(THEME_STATE_ID, JSON.stringify({ surfaceGradient: { paper: RED_BLUE } }));
+    });
+});
+
+describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
+    /** Klarglas' colours as approved (ADR-0126): the contrast-safe lower bound of its glass is 66 %. */
+    const KLARGLAS_COLOURS: UserTheme = {
+        palette: {
+            mode: 'light',
+            background: { paper: '#ffffff' },
+            text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+        },
+    };
+    const OPACITY = 'theme_studio_glass_opacity';
+    const BLUR = 'theme_studio_glass_blur';
+    const GLASS = 'theme_studio_surface_material_glass';
+    const OPAQUE = 'theme_studio_surface_material_opaque';
+    const NEEDS_BACKGROUND = 'theme_studio_glass_needs_background';
+
+    const section = (): HTMLElement => document.body.querySelector<HTMLElement>('[data-studio-section="palette"]')!;
+
+    /** The number input of a glass slider (its accessible name is the slider's label). */
+    const numberInput = (label: string): HTMLInputElement | null =>
+        section().querySelector<HTMLInputElement>(`input[type="number"][aria-label="${label}"]`);
+
+    const typeInto = async (input: HTMLInputElement, value: string): Promise<void> => {
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await settle();
+    };
+
+    const choose = async (label: string): Promise<void> => {
+        act(() => button(label).click());
+        await settle();
+    };
+
+    const infoTexts = (): string[] =>
+        Array.from(section().querySelectorAll<HTMLElement>('[data-info-box]')).map(box => box.textContent ?? '');
+
+    it('switches the Widget-Fläche to Glas and back to Deckend', async () => {
+        await mountPanel(KLARGLAS_COLOURS);
+        await expandColorSections();
+        expect(button(OPAQUE).getAttribute('aria-pressed')).toBe('true');
+
+        await choose(GLASS);
+        expect(getDraftTheme()).toEqual({ ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
+        expect(button(GLASS).getAttribute('aria-pressed')).toBe('true');
+
+        await choose(OPAQUE);
+        expect(getDraftTheme()).toEqual(KLARGLAS_COLOURS);
+    });
+
+    it('shows the sliders and the background notice only under Glas, an unset opacity at its lower bound, the blur at 20 px', async () => {
+        await mountPanel(KLARGLAS_COLOURS);
+        await expandColorSections();
+        expect(numberInput(OPACITY)).toBeNull();
+        expect(numberInput(BLUR)).toBeNull();
+        expect(infoTexts()).not.toContain(NEEDS_BACKGROUND);
+
+        await choose(GLASS);
+        expect(numberInput(OPACITY)?.value).toBe('66');
+        expect(numberInput(BLUR)?.value).toBe('20');
+        expect(infoTexts()).toContain(NEEDS_BACKGROUND);
+    });
+
+    it('marks the contrast-safe lower bound on the opacity slider', async () => {
+        await mountPanel({ ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass', opacity: 0.9 } });
+        await expandColorSections();
+        const marks = Array.from(section().querySelectorAll<HTMLElement>('.MuiSlider-markLabel'));
+        expect(marks.map(mark => mark.textContent)).toEqual(['theme_studio_glass_safe']);
+        // 66 % on the slider from 30 to 100 %.
+        expect(parseFloat(marks[0].style.left)).toBeCloseTo(((66 - 30) / 70) * 100, 5);
+    });
+
+    it('stores a typed opacity as its share and a typed blur in px', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass' } });
+        await expandColorSections();
+        await typeInto(numberInput(OPACITY)!, '50');
+        await typeInto(numberInput(BLUR)!, '12');
+        expect(getDraftTheme()).toEqual({ surfaceMaterial: { kind: 'glass', opacity: 0.5, blur: 12 } });
+    });
+
+    it('undoes the material and its values', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        await choose(GLASS);
+        await typeInto(numberInput(BLUR)!, '12');
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({ surfaceMaterial: { kind: 'glass' } });
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('takes the material away with the studio reset', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', opacity: 0.7 } });
+        act(() => button('theme_wizard_reset').click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('saves the material into the theme state', async () => {
+        const { setState } = await mountPanel({});
+        await expandColorSections();
+        await choose(GLASS);
+        await act(async () => {
+            button('save').click();
+            await Promise.resolve();
+        });
+        expect(setState).toHaveBeenCalledWith(THEME_STATE_ID, JSON.stringify({ surfaceMaterial: { kind: 'glass' } }));
+    });
+
+    it('takes a discarded material off the canvas', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        await choose(GLASS);
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_close"]')?.click());
+        act(() => button('theme_studio_discard').click());
+        await nextFrame();
+        expect(getDraftTheme()).toBeNull();
+    });
+
+    it('names Glas in the summary of the Farben section', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass' } });
+        expect(sectionHeader('theme_wizard_section_palette').textContent).toContain('theme_studio_summary_glass');
+    });
+
+    it('names no glass for opaque surfaces', async () => {
+        await mountPanel({});
+        expect(sectionHeader('theme_wizard_section_palette').textContent).not.toContain('theme_studio_summary_glass');
+    });
+
+    it('offers a hint naming where the glass shows at the material and at each slider', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass' } });
+        await expandColorSections();
+        const hints = Array.from(
+            section().querySelectorAll<HTMLButtonElement>('button[aria-label^="theme_studio_hint_"]'),
+        )
+            .map(hint => hint.getAttribute('aria-label'))
+            .filter(
+                hint => hint === 'theme_studio_hint_surface_material' || hint?.startsWith('theme_studio_hint_glass_'),
+            );
+        expect(hints).toEqual([
+            'theme_studio_hint_surface_material',
+            'theme_studio_hint_glass_opacity',
+            'theme_studio_hint_glass_blur',
+        ]);
+    });
+
+    it('reports an unusable stored material at its control, in the Farben section', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', blur: 99 } });
+        expect(document.body.querySelector('.MuiAlert-standard.MuiAlert-colorError')).toBeNull();
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(BLUR),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_range(0,40)');
+    });
+
+    it('reports an opacity outside the slider in percent, as the slider shows it', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', opacity: 0.1 } });
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(OPACITY),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_range(30,100)');
+    });
+
+    it('reports a material that does not exist at the switch', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'frosted' } } as unknown as UserTheme);
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(GLASS),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_choice(glass)');
+    });
+});
+
+describe('ThemeStudioPanel Kontrasthinweise (ADR-0126 no. 3)', () => {
+    const TEXT = 'palette.text.primary';
+    const TEXT_SECONDARY = 'palette.text.secondary';
+    const PAPER = 'palette.background.paper';
+
+    /** The contrast hints shown at the colour field of `path`. */
+    const hintsAt = (path: string): string[] =>
+        Array.from(document.body.querySelectorAll<HTMLElement>(`[data-color-field="${path}"] [data-info-box]`))
+            .map(box => box.textContent ?? '')
+            .filter(text => text.startsWith('theme_studio_contrast_'));
+
+    /** Every contrast hint of the colour sections. */
+    const allHints = (): string[] =>
+        Array.from(document.body.querySelectorAll<HTMLElement>('[data-color-field] [data-info-box]'))
+            .map(box => box.textContent ?? '')
+            .filter(text => text.startsWith('theme_studio_contrast_'));
+
+    const hexInputOf = (labelKey: string): HTMLInputElement =>
+        document.body.querySelector<HTMLInputElement>(`input[data-hex-input][aria-label^="${labelKey}"]`)!;
+
+    const enter = async (input: HTMLInputElement, value: string): Promise<void> => {
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        });
+        await settle();
+    };
+
+    /** The footer's scroll-to-error button, if any problem is counted. */
+    const problemCounter = (): Element | null => document.body.querySelector('button.MuiButton-colorError');
+
+    it('warns at the text and at the surface when the text that follows the primary reads below 4.5:1', async () => {
+        // The former Salbei: green text on white, 3.89:1 (spec, problem statement).
+        await mountPanel({ palette: { primary: { main: '#5b8c6a' } } });
+        await expandColorSections();
+        expect(hintsAt(TEXT)).toContain('theme_studio_contrast_low(theme_wizard_palette_background_paper,3.89)');
+        expect(hintsAt(PAPER)).toContain('theme_studio_contrast_low(theme_wizard_palette_text_primary,3.89)');
+    });
+
+    it('comes and goes live with the colour, and neither blocks saving nor counts as a problem', async () => {
+        const { setState } = await mountPanel({});
+        await expandColorSections();
+        await enter(hexInputOf('theme_wizard_palette_text_secondary'), '#999999');
+        expect(hintsAt(TEXT_SECONDARY)).toContain(
+            'theme_studio_contrast_low(theme_wizard_palette_background_paper,2.85)',
+        );
+        expect(problemCounter()).toBeNull();
+        expect(button('save').disabled).toBe(false);
+
+        await enter(hexInputOf('theme_wizard_palette_text_secondary'), '#595959');
+        expect(hintsAt(TEXT_SECONDARY)).toEqual([]);
+
+        await enter(hexInputOf('theme_wizard_palette_text_secondary'), '#999999');
+        await act(async () => {
+            button('save').click();
+            await Promise.resolve();
+        });
+        expect(setState).toHaveBeenCalledWith(
+            THEME_STATE_ID,
+            JSON.stringify({ palette: { text: { secondary: '#999999' } } }),
+        );
+    });
+
+    it('measures every point of a Theme-Verlauf: the weakest stop decides', async () => {
+        // #767676 reads 4.54:1 on white (the middle colour here), 3.99:1 on the last stop #f0f0f0.
+        await mountPanel({
+            palette: { text: { secondary: '#767676' } },
+            surfaceGradient: { paper: 'linear-gradient(90deg, #ffffff 0%, #ffffff 60%, #f0f0f0 100%)' },
+        });
+        await expandColorSections();
+        expect(hintsAt(TEXT_SECONDARY)).toContain(
+            'theme_studio_contrast_low(theme_wizard_palette_background_paper,3.99)',
+        );
+    });
+
+    it('measures glass over its worst backdrop, black or white, and clears at the safe opacity', async () => {
+        // Klarglas' colours: the contrast-safe lower bound is 66 % (approved); at 65 % the secondary
+        // text reads 4.44:1 over black.
+        await mountPanel({
+            palette: {
+                mode: 'light',
+                background: { paper: '#ffffff' },
+                text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+            },
+            surfaceMaterial: { kind: 'glass', opacity: 0.65 },
+        });
+        await expandColorSections();
+        expect(hintsAt(TEXT_SECONDARY)).toEqual([
+            'theme_studio_contrast_low_glass(theme_wizard_palette_background_paper,4.44)',
+        ]);
+        expect(hintsAt(PAPER)).toEqual(['theme_studio_contrast_low_glass(theme_wizard_palette_text_secondary,4.44)']);
+        expect(hintsAt(TEXT)).toEqual([]);
+
+        const opacity = document.body.querySelector<HTMLInputElement>(
+            'input[type="number"][aria-label="theme_studio_glass_opacity"]',
+        )!;
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(opacity, '66');
+            opacity.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await settle();
+        expect(allHints()).toEqual([]);
+    });
+
+    it.each([
+        ['a var() text', { palette: { background: { paper: '#ffffff' }, text: { primary: 'var(--my-text)' } } }],
+        ['a named text', { palette: { background: { paper: '#ffffff' }, text: { primary: 'gray' } } }],
+    ])('claims no contrast for %s it cannot compute', async (_name, seed) => {
+        await mountPanel(seed);
+        await expandColorSections();
+        expect(hintsAt(TEXT)).toEqual([]);
+        expect(hintsAt(PAPER)).toEqual([]);
+    });
+
+    it('claims no contrast on a surface it cannot compute', async () => {
+        // The canvas drops the named paper and inherits white; the text is measured on the
+        // Grundfläche still, never on the paper the user wrote.
+        await mountPanel({ palette: { text: { primary: '#5b8c6a' }, background: { paper: 'red' } } });
+        await expandColorSections();
+        expect(hintsAt(PAPER)).toEqual([]);
+        expect(hintsAt(TEXT).some(hint => hint.includes('theme_wizard_palette_background_paper'))).toBe(false);
+    });
+
+    it('measures no pair the user did not choose (the editor theme alone)', async () => {
+        // The editor theme's text follows its primary #137BF8, 4.03:1 on white — not the user's colours.
+        await mountPanel({});
+        await expandColorSections();
+        expect(allHints()).toEqual([]);
+    });
+
+    it.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))(
+        'shows no hint for the unchanged Vorlage %s',
+        async (_id, preset) => {
+            await mountPanel(applyPreset({}, preset));
+            await expandColorSections();
+            expect(allHints()).toEqual([]);
+        },
+    );
 });
 
 describe('ThemeStudioPanel problem counter', () => {
@@ -970,15 +1477,12 @@ describe('ThemeStudioPanel Widget-Rahmen section (ADR-0117)', () => {
     });
 
     it('keeps the presets when a colour preset is applied; the reset clears them', async () => {
-        const rubin = THEME_PRESETS.find(preset => preset.id === 'rubin')!;
+        const graphit = THEME_PRESETS.find(preset => preset.id === 'graphit')!;
         await mountPanel({ widgetFrame: { baseElevation: 10 } });
         await expandSections('theme_studio_presets');
-        const card = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
-            preset => preset.textContent === 'theme_studio_preset_rubin',
-        );
-        act(() => card?.click());
+        act(() => presetCard('theme_studio_preset_graphit')?.click());
         await settle();
-        expect(getDraftTheme()).toEqual({ ...applyPreset({}, rubin), widgetFrame: { baseElevation: 10 } });
+        expect(getDraftTheme()).toEqual({ ...applyPreset({}, graphit), widgetFrame: { baseElevation: 10 } });
 
         act(() => button('theme_wizard_reset').click());
         await settle();
@@ -1166,15 +1670,12 @@ describe('ticket 03: ThemeStudioPanel Widget-Rahmen — padding, outlines, heade
 
     it('keeps the presets when a colour preset is applied; the reset clears them', async () => {
         const presets = { noHeader: true, outlined: true, basePadding: 2 };
-        const rubin = THEME_PRESETS.find(preset => preset.id === 'rubin')!;
+        const graphit = THEME_PRESETS.find(preset => preset.id === 'graphit')!;
         await mountPanel({ widgetFrame: presets });
         await expandSections('theme_studio_presets');
-        const card = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find(
-            preset => preset.textContent === 'theme_studio_preset_rubin',
-        );
-        act(() => card?.click());
+        act(() => presetCard('theme_studio_preset_graphit')?.click());
         await settle();
-        expect(getDraftTheme()).toEqual({ ...applyPreset({}, rubin), widgetFrame: presets });
+        expect(getDraftTheme()).toEqual({ ...applyPreset({}, graphit), widgetFrame: presets });
 
         act(() => button('theme_wizard_reset').click());
         await settle();

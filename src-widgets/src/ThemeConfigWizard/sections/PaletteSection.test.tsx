@@ -20,9 +20,11 @@ afterEach(() => {
     handle = null;
 });
 
-/** The mode toggle's buttons in display order. */
+/** The mode toggle's buttons in display order (the first toggle group; the Flächenmaterial has its own). */
 const modeButtons = (container: HTMLElement): HTMLButtonElement[] =>
-    Array.from(container.querySelectorAll<HTMLButtonElement>('.MuiToggleButtonGroup-root button'));
+    Array.from(
+        container.querySelectorAll<HTMLButtonElement>('.MuiToggleButtonGroup-root')[0].querySelectorAll('button'),
+    );
 
 describe('PaletteSection colour mode', () => {
     it('orders the modes Automatisch · Hell · Dunkel', () => {
@@ -46,5 +48,21 @@ describe('PaletteSection colour mode', () => {
         expect(onChange).toHaveBeenLastCalledWith('palette.mode', 'dark');
         act(() => auto.click());
         expect(onChange).toHaveBeenLastCalledWith('palette.mode', undefined);
+    });
+});
+
+describe('PaletteSection Flächenmaterial without a resolved theme', () => {
+    /** The number input beside a glass slider. */
+    const numberInput = (container: HTMLElement, label: string): HTMLInputElement | null =>
+        container.querySelector<HTMLInputElement>(`input[type="number"][aria-label="${label}"]`);
+
+    it('shows an unset blur at its standard of 20 px and an unset opacity opaque, as the resolution does', () => {
+        handle = renderComponent<StudioSectionProps>(PaletteSection, {
+            theme: { surfaceMaterial: { kind: 'glass' } },
+            onChange: () => {},
+            expanded: true,
+        });
+        expect(numberInput(handle.container, 'theme_studio_glass_blur')?.value).toBe('20');
+        expect(numberInput(handle.container, 'theme_studio_glass_opacity')?.value).toBe('100');
     });
 });

@@ -32,7 +32,7 @@ import { THEME_STATE_ID } from '../lib/constants';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import { followStoredTheme, lastStoredTheme, noteSavedTheme } from '../lib/theme/canvasTheme';
 import type { ThemeValidationResult, UserTheme } from '../lib/theme/themeTypes';
-import { setNestedValue } from '../lib/theme/themeUtils';
+import { setThemeValue } from '../lib/theme/surfaceGradient';
 import { useEditorHistory, useEditorHistoryKeys } from '../lib/useEditorHistory';
 import { canSave as canSaveStep, isDirty, shouldRebase, validateDraft } from './studioSessionSteps';
 
@@ -58,7 +58,11 @@ export interface StudioSession {
     saving: boolean;
     /** Whether the last save attempt failed (reset by the next attempt). */
     saveFailed: boolean;
-    /** Sets one theme path; consecutive edits of the same path coalesce (one drag = one undo step). */
+    /**
+     * Sets one theme path; consecutive edits of the same path coalesce (one drag = one undo step). A
+     * surface colour keeps one stored value: a gradient its Theme-Verlauf, a solid its palette colour
+     * (lib/theme/surfaceGradient `setThemeValue`).
+     */
     edit: (path: string, value: unknown) => void;
     /** Applies a whole-draft transformation as ONE discrete undo step (presets, reset). */
     apply: (next: (prev: UserTheme) => UserTheme) => void;
@@ -215,7 +219,7 @@ export function useStudioSession(socket: Connection, keyScope?: RefObject<HTMLEl
     }, [dirty]);
 
     const edit = useCallback(
-        (path: string, value: unknown): void => set(prev => setNestedValue(prev, path, value), path),
+        (path: string, value: unknown): void => set(prev => setThemeValue(prev, path, value), path),
         [set],
     );
     const apply = useCallback((next: (prev: UserTheme) => UserTheme): void => set(next), [set]);

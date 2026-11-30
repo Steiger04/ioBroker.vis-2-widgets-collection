@@ -324,3 +324,52 @@ describe('parseStoredTheme: an unusable entry takes its list with it', () => {
         expect(read({ shadows: [1, 2], zIndex: { drawer: 1200 } })).toEqual({ zIndex: { drawer: 1200 } });
     });
 });
+
+describe('parseStoredTheme: the Theme-Verlauf (ADR-0126 no. 5)', () => {
+    const PEARL = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
+    const REST: UserTheme = { palette: { mode: 'light', background: { default: '#f4f2f8' } }, spacing: 6 };
+
+    it('keeps a usable gradient of each surface', () => {
+        const stored = { ...REST, surfaceGradient: { default: PEARL, paper: PEARL } };
+        expect(read(stored)).toEqual(stored);
+    });
+
+    it('drops an unusable gradient alone: the other surface and the rest of the theme hold', () => {
+        expect(read({ ...REST, surfaceGradient: { default: 'conic-gradient(#fff, #000)', paper: PEARL } })).toEqual({
+            ...REST,
+            surfaceGradient: { paper: PEARL },
+        });
+    });
+
+    it('leaves no empty Theme-Verlauf behind', () => {
+        expect(read({ ...REST, surfaceGradient: { paper: 'linear-gradient(90deg, red, blue)' } })).toEqual(REST);
+    });
+});
+
+describe('parseStoredTheme: the Flächenmaterial (ADR-0126 no. 4)', () => {
+    const REST: UserTheme = { palette: { mode: 'light', background: { paper: '#ffffff' } }, spacing: 6 };
+    const GLASS = { kind: 'glass', opacity: 0.66, blur: 20 } as const;
+
+    it('keeps a usable glass', () => {
+        const stored = { ...REST, surfaceMaterial: GLASS };
+        expect(read(stored)).toEqual(stored);
+    });
+
+    it('drops an unusable opacity alone: the glass, its blur and the rest of the theme hold', () => {
+        expect(read({ ...REST, surfaceMaterial: { ...GLASS, opacity: 7 } })).toEqual({
+            ...REST,
+            surfaceMaterial: { kind: 'glass', blur: 20 },
+        });
+    });
+
+    it('drops an unusable blur alone', () => {
+        expect(read({ ...REST, surfaceMaterial: { ...GLASS, blur: 'soft' } })).toEqual({
+            ...REST,
+            surfaceMaterial: { kind: 'glass', opacity: 0.66 },
+        });
+    });
+
+    it('drops a material that is no object, and the rest holds', () => {
+        expect(read({ ...REST, surfaceMaterial: 'glass' })).toEqual(REST);
+    });
+});

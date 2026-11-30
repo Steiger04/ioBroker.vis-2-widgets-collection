@@ -322,9 +322,10 @@ const commonFields = (settings?: Settings): readonly RxWidgetInfoAttributesField
             component: () => <CollectionDivider dividerText="background" />,
         },
         // Content background color field (no fallback of its own; the per-state and Active
-        // variants inherit it, see inheritFrom). Terminal `paper`: with no value the
+        // variants inherit it, see inheritFrom). Terminal `paperPaint`: with no value the
         // card's inner paper (CollectionBase, BASE-PAPER-1) keeps MUI's Paper default
-        // `palette.background.paper`, so the swatch shows that. Under `noCard` the runtime
+        // `palette.background.paper` — or paints the theme's Theme-Verlauf (ADR-0126 no. 5) —, so
+        // the swatch shows that. Under `noCard` the runtime
         // paints `transparent`, so the swatch shows the checkerboard (ADR-0004); an embedded
         // widget paints it too, but its field data does not say so and the swatch stays on
         // paper. Read by the swatch only — the runtime resolver (`propertyResolvers`
@@ -333,7 +334,7 @@ const commonFields = (settings?: Settings): readonly RxWidgetInfoAttributesField
             name: `background${groupName}`,
             label: 'background',
             fallbackFields: inheritFrom('background'),
-            terminal: 'paper',
+            terminal: 'paperPaint',
             terminalWithoutCard: 'transparent',
         }),
         {
@@ -344,13 +345,14 @@ const commonFields = (settings?: Settings): readonly RxWidgetInfoAttributesField
         // Frame background color field (no fallback of its own; the per-state and Active
         // variants inherit it, see inheritFrom). Terminal `paper`: with no
         // explicit override the card/frame surface inherits the effective theme's
-        // `palette.background.paper` (preset-controlled), matching the swatch. Under
+        // `palette.background.paper` (preset-controlled) — its Theme-Verlauf where the theme sets
+        // one (ADR-0126 no. 5) —, matching the swatch. Under
         // `noCard` the frame paints nothing and the swatch shows the checkerboard (ADR-0004).
         createColorField({
             name: `frameBackground${groupName}`,
             label: 'frame_background',
             fallbackFields: inheritFrom('frameBackground'),
-            terminal: 'paper',
+            terminal: 'paperPaint',
             terminalWithoutCard: 'transparent',
         }),
     ];

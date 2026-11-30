@@ -19,6 +19,7 @@ import { WIDGET_FRAME_KEYS, WIDGET_FRAME_SETTINGS } from '../widgetFrame';
 import { createChromeTheme } from './chromeTheme';
 import { BUNDLED_FONTS } from './fontCatalogue';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
+import { GLASS_BLUR_STANDARD } from './surfaceMaterial';
 import { getNestedValue, THEME_CONTROL_RANGES as RANGES } from './themeUtils';
 import { isComputableColor, validateThemeOptions } from './validateTheme';
 
@@ -197,5 +198,57 @@ describe('ticket 07: the Rahmenvorgaben in the theme state description', () => {
             `padding ${WIDGET_FRAME_SETTINGS.basePadding.standard}, elevation ${WIDGET_FRAME_SETTINGS.baseElevation.standard} and false for the rest`,
         );
         expect(booleanKeys.every(key => WIDGET_FRAME_SETTINGS[key].standard === false)).toBe(true);
+    });
+});
+
+// ADR-0126 no. 4/5: the Flächenmaterial and the Theme-Verlauf are keys of the same theme; an MCP client
+// learns their shape here.
+describe('ADR-0126: the Flächenmaterial and the Theme-Verlauf in the theme state description', () => {
+    const GRADIENT = 'linear-gradient(135deg, #fdf1f7 0%, #ecf4fe 100%)';
+
+    it('allows gradients only for the two surfaces, beside the palette, and the validator agrees', () => {
+        expect(description).not.toContain('no gradients.');
+        expect(description).toContain('no gradients in the palette');
+        expect(description).toContain('surfaceGradient.default and surfaceGradient.paper');
+        expect(description).toContain('linear-gradient() or radial-gradient()');
+
+        for (const surface of ['default', 'paper']) {
+            expect(errorsOf({ surfaceGradient: { [surface]: GRADIENT } }), surface).toEqual([]);
+            expect(errorsOf({ palette: { background: { [surface]: GRADIENT } } }), surface).not.toEqual([]);
+        }
+    });
+
+    it('carries a gradient example the validator accepts', () => {
+        const quoted = [...description.matchAll(/"((?:linear|radial)-gradient\([^"]+\))"/g)].map(match => match[1]);
+
+        expect(quoted).not.toEqual([]);
+        for (const gradient of quoted) {
+            expect(errorsOf({ surfaceGradient: { paper: gradient } }), gradient).toEqual([]);
+        }
+    });
+
+    it('names glass as the one material, and that leaving it out keeps the surfaces opaque', () => {
+        expect(description).toContain('surfaceMaterial.kind: "glass"');
+        expect(description).toContain('without surfaceMaterial the widget cards are opaque');
+        expect(errorsOf({ surfaceMaterial: { kind: 'glass' } })).toEqual([]);
+        expect(errorsOf({ surfaceMaterial: { kind: 'frosted' } })).not.toEqual([]);
+    });
+
+    it.each([
+        { key: 'opacity', range: RANGES.glassOpacity },
+        { key: 'blur', range: RANGES.glassBlur },
+    ] as const)(
+        'states the range of surfaceMaterial.$key, which the validator accepts at both ends',
+        ({ key, range }) => {
+            expect(description).toContain(`surfaceMaterial.${key}: number from ${range.min} to ${range.max}`);
+            for (const value of [range.min, range.max]) {
+                expect(errorsOf({ surfaceMaterial: { kind: 'glass', [key]: value } }), `${key} ${value}`).toEqual([]);
+            }
+            expect(errorsOf({ surfaceMaterial: { kind: 'glass', [key]: range.max + 1 } })).not.toEqual([]);
+        },
+    );
+
+    it('names the blur an unset one falls back to', () => {
+        expect(description).toContain(`blur ${GLASS_BLUR_STANDARD}`);
     });
 });

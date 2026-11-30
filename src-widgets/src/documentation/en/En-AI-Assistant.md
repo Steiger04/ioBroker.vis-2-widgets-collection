@@ -84,17 +84,18 @@ The theme of the heating widgets is that of the collection: the entry for the [t
 
 ## Theme by AI
 
-The vis-2 assistant can change the theme of the collection: colors, font, shape and widget frame of all collection widgets, without you opening the [Theme Studio](En-Theme-Studio.md). It edits the same theme as the studio. The theme applies **to the whole installation**, not per project or view: a change takes effect in every project.
+The vis-2 assistant can change the theme of the collection: colors including surface material and theme gradient, font, shape and widget frame of all collection widgets, without you opening the [Theme Studio](En-Theme-Studio.md). It edits the same theme as the studio. The theme applies **to the whole installation**, not per project or view: a change takes effect in every project.
 
 ### What You Can Have Changed
 
-- **Preset:** one of the nine [presets](En-Theme-Studio.md#presets) of the Theme Studio, such as Graphite. As in the studio, it sets only color mode, primary color, secondary color, base surface and widget surface.
+- **Preset:** one of the twenty [presets](En-Theme-Studio.md#presets) of the Theme Studio, such as Graphite, a glass preset (Clear Glass, Smoked Glass) or one with a gradient (Mother of Pearl, Sunset, Aurora). As in the studio, it sets its whole color world: color mode, accents, surfaces, text colors, divider, surface material and theme gradient.
 - **Color mode:** light or dark.
-- **Single colors:** primary color, secondary color, error, warning, info and success color, text (primary), text (secondary), base surface, widget surface and divider. A named color lies on top of a preset from the same request.
+- **Single colors:** primary color, secondary color, error, warning, info and success color, text (primary), text (secondary), base surface, widget surface and divider. A named color lies on top of a preset from the same request. Base surface and widget surface also take a linear or radial gradient as a [theme gradient](En-Theme-Studio.md#theme-gradient); an invalid gradient is skipped.
+- **Surface material:** glass or opaque (see [Surface material glass](En-Theme-Studio.md#surface-material-glass)), with glass the opacity in percent (30–100, like the slider in the studio) and the blur (0–40 px). Opacity and blur take effect only on a theme that has glass or gets it in the same request; otherwise the order skips them. Without an opacity the contrast-safe lower bound applies, without a blur 20 px. Opaque removes the glass together with opacity and blur.
 - **Font:** a font family from the selection of the Theme Studio (included or system, see [Typography & shape section](En-Theme-Studio.md#typography--shape-section)) and the base font size (8–24 px).
 - **Shape:** the border radius for all four corners (0–96 px) and the spacing unit (0–16 px).
 - **Widget frame:** the [frame presets](En-Theme-Studio.md#widget-frame-section) of the Theme Studio, such as all widgets without card or without footer: without card, without header, without header icon, without footer, content outlined, frame outlined (each on or off), padding (0–10) and shadow (0–24, whole numbers). They apply to every widget without an own value for the setting; a widget with an own value keeps it (see [Widget frame](En-Home.md#widget-frame)).
-- **Reset:** the whole theme to the default. This empties every value, including loaded Google fonts, CSS variables and the frame presets. Together with new values, the theme starts from the default and then gets these values.
+- **Reset:** the whole theme to the default. This empties every value, including loaded Google fonts, CSS variables, the frame presets, the surface material and the theme gradient. Together with new values, the theme starts from the default and then gets these values.
 
 Only what you name changes; everything else stays as it was. A value the theme does not accept is skipped, the rest applies. The assistant cannot set Google fonts, different radii per corner, font weights, line height or CSS variables. Without a reset these values are kept; a new border radius replaces all four corners. It cannot clear a single value either, such as putting the color mode back to "Auto" or removing a single frame preset; that is done in the Theme Studio.
 
@@ -107,9 +108,11 @@ On a single widget, the assistant's guide tells it to set the frame settings onl
 - "Reset the theme to the default. You find the entry for it in the set `vis-2-widgets-collection`."
 - "Set in the theme of the widget collection that all widgets appear without card. You find the entry for it in the set `vis-2-widgets-collection`."
 - "Hide the footer of all widgets in the theme of the widget collection, the rest stays. You find the entry for it in the set `vis-2-widgets-collection`."
+- "Set the theme of the widget collection to a glass preset. You find the entry for it in the set `vis-2-widgets-collection`."
+- "Make the widget cards glass in the theme of the widget collection, with 80 % opacity and 10 px blur. You find the entry for it in the set `vis-2-widgets-collection`."
 - "Restore the previous theme." (in the same conversation after a change; the assistant then already knows the entry)
 
-Name the set in the request, as described under [Name the set](#name-the-set): the entry for the theme is in the set `vis-2-widgets-collection`, and the assistant mostly looks there only when you say so. Without the second sentence, the theme stayed unchanged in five of six requests in the check with Claude Haiku and Claude Sonnet; the assistant mostly answered that it had no tool for this. With the sentence it placed the order correctly in every session checked. The check ran with the German wording of these prompts; the English ones are translations. Name presets by their name from the Theme Studio (checked with Graphit and Rubin, the German names of Graphite and Ruby). For the widget frame, name the theme explicitly: asked to "show all widgets of the widget collection without card", the assistant in the check with Claude Sonnet changed every widget on its own or even added a new widget of each type; with "in the theme" it set the frame preset, and a second order added to it without losing the first.
+Name the set in the request, as described under [Name the set](#name-the-set): the entry for the theme is in the set `vis-2-widgets-collection`, and the assistant mostly looks there only when you say so. Without the second sentence, the theme stayed unchanged in five of six requests in the check with Claude Haiku and Claude Sonnet; the assistant mostly answered that it had no tool for this. With the sentence it placed the order correctly in every session checked. The check ran with the German wording of these prompts; the English ones are translations. Name presets by their name from the Theme Studio (checked with Graphit, the German name of Graphite). For the other presets, the surface material and the theme gradient the theme order has been checked with automated tests only, not with a language model; the last two example prompts are unchecked. For the widget frame, name the theme explicitly: asked to "show all widgets of the widget collection without card", the assistant in the check with Claude Sonnet changed every widget on its own or even added a new widget of each type; with "in the theme" it set the frame preset, and a second order added to it without losing the first.
 
 ### What Happens
 
@@ -162,7 +165,7 @@ To change the theme, read this state, change only what is asked for and write th
 A single invalid value is ignored, the rest still applies.
 An empty object {} restores the default look.
 palette.mode: "light" or "dark"; leave it out to follow vis-2.
-Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients.
+Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients in the palette.
 If palette.primary.main is set and palette.secondary.main is not, the secondary color is derived from the primary.
 Without palette.text.primary the text takes the primary color.
 The heating widgets take palette.error for faults and notices and palette.info for cool, such as an open window; palette.warning does not colour them.
@@ -172,6 +175,9 @@ Any other stack needs the font on the device.
 typography.fontSize: number from 8 to 24 (px).
 corners.topLeft, corners.topRight, corners.bottomRight and corners.bottomLeft: each a number from 0 to 96 (px); set all four.
 spacing: number from 0 to 16 (px).
+surfaceGradient.default and surfaceGradient.paper: a gradient for the base surface and for the widget cards, a linear-gradient() or radial-gradient() whose stops are such colors, like "linear-gradient(135deg, #fdf1f7 0%, #ecf4fe 100%)"; a surface with a gradient takes its palette color from the gradient, so set either the gradient or palette.background.default / palette.background.paper, not both.
+surfaceMaterial.kind: "glass" makes the widget cards, the Dialog widget and the menus of the widgets glass; without surfaceMaterial the widget cards are opaque.
+surfaceMaterial.opacity: number from 0.3 to 1 (share of the widget surface color); surfaceMaterial.blur: number from 0 to 40 (px); without them glass takes the lowest opacity at which the text stays readable and blur 20.
 widgetFrame: the frame of all widgets that have no value of their own for a setting; a widget's own value wins.
 widgetFrame.noHeader, widgetFrame.noHeaderIcon, widgetFrame.noFooter, widgetFrame.noCard, widgetFrame.outlined and widgetFrame.outlinedFrame: true or false, meaning what the name says (noCard true: no card).
 widgetFrame.basePadding: number from 0 to 10 (spacing units).
@@ -180,7 +186,7 @@ Without a value the frame uses padding 1, elevation 4 and false for the rest.
 Example: {"palette":{"mode":"dark","primary":{"main":"#38bdf8"},"secondary":{"main":"#818cf8"},"error":{"main":"#f44336"},"warning":{"main":"#ffa726"},"info":{"main":"#29b6f6"},"success":{"main":"#66bb6a"},"text":{"primary":"#e6edf3","secondary":"#9aa7b4"},"background":{"default":"#0f1216","paper":"#181c23"},"divider":"#2a313c"},"typography":{"fontFamily":"'Inter', system-ui, sans-serif","fontSize":14},"corners":{"topLeft":8,"topRight":8,"bottomRight":8,"bottomLeft":8},"spacing":8}
 ```
 
-The ranges for font size, border radius and spacing are those of the sliders in the Theme Studio. [The theme in the datapoint](En-Theme-Studio.md#the-theme-in-the-datapoint) explains the structure of the theme.
+The ranges for font size, border radius, spacing and blur are those of the sliders in the Theme Studio. The opacity is stored in the state as a share from 0.3 to 1; the slider and the assistant take it in percent. [The theme in the datapoint](En-Theme-Studio.md#the-theme-in-the-datapoint) explains the structure of the theme.
 
 ## Limits
 

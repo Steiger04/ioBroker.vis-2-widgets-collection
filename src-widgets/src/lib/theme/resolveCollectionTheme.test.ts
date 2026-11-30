@@ -21,11 +21,13 @@ import { createTheme } from '@mui/material';
 
 import { resolveCollectionTheme, sanitizeHostTheme } from './resolveCollectionTheme';
 import { cornerGeometryOf } from './cornerInset';
+import { surfaceGradientOf } from './surfaceGradient';
+import { glassLowerBound, surfaceMaterialOf } from './surfaceMaterial';
 import type { Theme, ThemeOptions } from '@mui/material/styles';
 import type { UserTheme } from './themeTypes';
 import { getNestedValue } from './themeUtils';
 
-/** A Rubin-style user theme (palette-only, like the curated presets). */
+/** A dark, palette-only user theme (accents and surfaces only). */
 const USER_THEME: ThemeOptions = {
     palette: {
         mode: 'dark',
@@ -505,5 +507,136 @@ describe('resolveCollectionTheme — menus, popovers and option lists keep the E
         const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { corners: CORNERS_96_0 });
 
         expect(theme.components?.MuiDialog).toBeUndefined();
+    });
+});
+
+describe('resolveCollectionTheme — the Theme-Verlauf (ADR-0126 no. 5)', () => {
+    /** Red to blue: its Repräsentative Vollfarbe, the colour at 50 %, is rgb(128, 0, 128). */
+    const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+    const host = (): Theme => createTheme({ palette: { mode: 'light' } });
+
+    it.each(['default', 'paper'] as const)(
+        'gives the palette slot of the %s surface the gradient’s Repräsentative Vollfarbe and the surfaces the gradient',
+        surface => {
+            const theme = resolveCollectionTheme(host(), {}, { surfaceGradient: { [surface]: RED_BLUE } });
+
+            expect(theme.palette.background[surface]).toBe('rgb(128, 0, 128)');
+            expect(surfaceGradientOf(theme, surface)).toBe(RED_BLUE);
+        },
+    );
+
+    it('takes the gradient as the one source: a solid stored for the same surface does not count', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { palette: { background: { paper: '#ffffff' } }, surfaceGradient: { paper: RED_BLUE } },
+        );
+
+        expect(theme.palette.background.paper).toBe('rgb(128, 0, 128)');
+    });
+
+    it('lets the other surface inherit as without a gradient', () => {
+        const theme = resolveCollectionTheme(host(), {}, { surfaceGradient: { paper: RED_BLUE } });
+
+        expect(theme.palette.background.default).toBe(
+            createTheme({ palette: { mode: 'light' } }).palette.background.default,
+        );
+        expect(surfaceGradientOf(theme, 'default')).toBeUndefined();
+    });
+
+    it("counts a gradient as an own surface: the host's neutrals fall as for a solid one", () => {
+        const darkHost = createTheme({ palette: { mode: 'dark', divider: '#1E2837' } });
+        const theme = resolveCollectionTheme(darkHost, {}, { surfaceGradient: { paper: RED_BLUE } });
+
+        expect(theme.palette.divider).toBe(createTheme({ palette: { mode: 'dark' } }).palette.divider);
+    });
+
+    it('lets an unusable gradient of the unchecked studio draft inherit like an unset one', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { palette: { background: { paper: '#eeeeee' } }, surfaceGradient: { paper: 'conic-gradient(#fff, #000)' } },
+        );
+
+        expect(theme.palette.background.paper).toBe('#eeeeee');
+        expect(surfaceGradientOf(theme, 'paper')).toBeUndefined();
+    });
+
+    it('resolves a theme without a gradient as before: no gradient on any surface', () => {
+        const theme = resolveCollectionTheme(host(), {}, { palette: { background: { paper: '#eeeeee' } } });
+
+        expect(theme.palette.background.paper).toBe('#eeeeee');
+        expect(surfaceGradientOf(theme, 'paper')).toBeUndefined();
+        expect(surfaceGradientOf(theme, 'default')).toBeUndefined();
+    });
+});
+
+describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () => {
+    const host = (): Theme => createTheme({ palette: { mode: 'light' } });
+    /** Klarglas as approved (ADR-0126): white Widget-Fläche, its two text colours. */
+    const KLARGLAS_COLOURS: UserTheme = {
+        palette: {
+            mode: 'light',
+            background: { paper: '#ffffff' },
+            text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+        },
+    };
+
+    it('carries the glass to the resolved theme', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { surfaceMaterial: { kind: 'glass', opacity: 0.7, blur: 12 } },
+        );
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.7, blur: 12 });
+    });
+
+    it('reads an unset blur as 20 px and an unset opacity as the contrast-safe lower bound', () => {
+        // Klarglas' approved lower bound: 66 %.
+        const theme = resolveCollectionTheme(host(), {}, { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+    });
+
+    it('measures the lower bound over every stop of a tinting Theme-Verlauf, not its Vollfarbe', () => {
+        // White at its middle (Klarglas: 66 % as a solid), but a stop of Rauchglas' dark paper on which
+        // the dark text never reads: no opacity is safe, so an unset one paints opaque.
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            {
+                ...KLARGLAS_COLOURS,
+                surfaceGradient: { paper: 'linear-gradient(90deg, #ffffff 0%, #ffffff 50%, #2c2c2e 100%)' },
+                surfaceMaterial: { kind: 'glass' },
+            },
+        );
+
+        expect(theme.palette.background.paper).toBe('rgb(255, 255, 255)');
+        expect(glassLowerBound(theme)).toBeUndefined();
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 1, blur: 20 });
+    });
+
+    it('lets each unusable value of the unchecked studio draft fall away alone', () => {
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass', opacity: 5, blur: 'soft' } as never },
+        );
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+    });
+
+    it('paints opaque for a material that is not glass', () => {
+        const theme = resolveCollectionTheme(host(), {}, { surfaceMaterial: { kind: 'frosted' } as never });
+
+        expect(surfaceMaterialOf(theme)).toBeUndefined();
+    });
+
+    it('resolves a theme without the key as before: opaque, no popover style of its own', () => {
+        const theme = resolveCollectionTheme(host(), {}, KLARGLAS_COLOURS);
+
+        expect(surfaceMaterialOf(theme)).toBeUndefined();
+        expect(theme.components?.MuiPopover).toBeUndefined();
     });
 });

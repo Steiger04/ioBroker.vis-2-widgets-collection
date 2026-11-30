@@ -32,11 +32,12 @@ vi.mock('../lib/theme/canvasTheme', () => ({
         return { theme, stored: theme, draft: null };
     },
 }));
-// The collection theme resolved from it, which gives the colours.
+// The collection theme resolved from it, which gives the colours; a test may hand it another one.
+const collectionThemeHolder = vi.hoisted((): { theme: object | undefined } => ({ theme: undefined }));
 vi.mock('../hooks/useCollectionTheme', async () => {
     const { createTheme } = await import('@mui/material');
     const theme = createTheme({ palette: { primary: { main: '#1976d2' }, text: { primary: '#2f3e51' } } });
-    const current = (): unknown => theme;
+    const current = (): unknown => collectionThemeHolder.theme ?? theme;
     return { default: current, useCollectionTheme: current, useCollectionThemeFrom: current };
 });
 
@@ -49,6 +50,8 @@ import { lastLibraryProps, resetFakeLibrary } from './colorPicker/testing/fakeCo
 import type { ExtendedField } from '../types/field-definitions/extended-field';
 import ContractColorField from './ContractColorField';
 import commonFields from '../lib/commonFields';
+import { jsonTableColorContracts } from '../lib/jsonTableColorContracts';
+import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 
 type Props = ComponentProps<typeof ContractColorField>;
 
@@ -81,6 +84,7 @@ afterEach(() => {
     handle = null;
     vi.unstubAllGlobals();
     canvasThemeHolder.widgetFrame = undefined;
+    collectionThemeHolder.theme = undefined;
 });
 
 const mount = (
@@ -183,6 +187,48 @@ describe('ContractColorField resolves the Auflösungskaskade for the swatch', ()
             canvasThemeHolder.widgetFrame = { noCard: true };
             const ownCard = mount(field, { noCard: false });
             expect(getComputedSwatch(ownCard.container)).not.toMatch(/^(transparent|)$/);
+        });
+    });
+
+    // The Widget-Fläche may paint a Theme-Verlauf (ADR-0126 no. 5): an inheriting card surface shows
+    // it, a slot that paints only the paper's Vollfarbe (the table's header bar) shows that.
+    describe('a Theme-Verlauf of the Widget-Fläche', () => {
+        const RED_BLUE = 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)';
+        const surfaces = (['background', 'frameBackground'] as const).map(name => {
+            const field = commonFields().find(candidate => candidate.name === name);
+            if (!field) {
+                throw new Error(`commonFields declares no ${name}`);
+            }
+            return [name, field] as const;
+        });
+
+        beforeEach(() => {
+            collectionThemeHolder.theme = resolveCollectionTheme(
+                createTheme(),
+                {},
+                { surfaceGradient: { paper: RED_BLUE } },
+            );
+        });
+
+        it.each(surfaces)('%s shows the gradient in the card while it inherits', (_name, field) => {
+            const { container, input } = mount(field, {});
+            expect(getComputedSwatch(container)).toBe(RED_BLUE);
+            expect(input.value).toBe('');
+        });
+
+        it.each(surfaces)('%s shows the checkerboard without the card', (_name, field) => {
+            const { container } = mount(field, { noCard: true });
+            expect(getComputedSwatch(container)).toMatch(/^(transparent|)$/);
+        });
+
+        it.each(surfaces)('%s shows an own colour over the gradient', (name, field) => {
+            const { container } = mount(field, { [name]: '#336699' });
+            expect(getComputedSwatch(container).toLowerCase()).toMatch(/#336699|rgb\(51, 102, 153\)/);
+        });
+
+        it("the table's header bar shows the Repräsentative Vollfarbe it paints", () => {
+            const { container } = mount(jsonTableColorContracts.tableHeaderBgColor);
+            expect(getComputedSwatch(container)).toBe('rgb(128, 0, 128)');
         });
     });
 

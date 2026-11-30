@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { extractGradientColors, toEchartsLinearGradient } from './extractColorFromValue';
+import { extractColorFromValue, extractGradientColors, toEchartsLinearGradient } from './extractColorFromValue';
 
 describe('extractGradientColors', () => {
     it('extracts stops from a linear-gradient with explicit positions, in order', () => {
@@ -39,6 +39,84 @@ describe('extractGradientColors', () => {
         expect(extractGradientColors(null)).toBeNull();
         expect(extractGradientColors(undefined)).toBeNull();
         expect(extractGradientColors('')).toBeNull();
+    });
+
+    it.each([
+        ['a colour name', 'linear-gradient(90deg, #000000, red, #ffffff)'],
+        ['a CSS variable with a hex fallback', 'radial-gradient(circle, var(--x, #ff0000), #000000, #ffffff)'],
+    ])('returns null when one stop is %s — a stop no colour calculation reads is never skipped', (_label, value) => {
+        expect(extractGradientColors(value)).toBeNull();
+    });
+
+    it('reads hsl() stops in both syntaxes, as the colour calculation reads a solid hsl()', () => {
+        expect(
+            extractGradientColors('linear-gradient(to right, hsl(0, 100%, 50%), #000000, hsl(0 0% 100% / 50%))'),
+        ).toEqual(['hsl(0, 100%, 50%)', '#000000', 'hsl(0 0% 100% / 50%)']);
+    });
+
+    it('keeps a transparent stop in its place — what no colour calculation measures stays visible to the caller', () => {
+        expect(extractGradientColors('linear-gradient(#000000 0%, transparent 50%, #ffffff 100%)')).toEqual([
+            '#000000',
+            'transparent',
+            '#ffffff',
+        ]);
+    });
+
+    it.each([
+        ['linear-gradient(top, #000000, #ffffff)'],
+        ['linear-gradient(left top, #000000, #ffffff)'],
+        ['radial-gradient(center, #000000, #ffffff)'],
+        ['radial-gradient(50% 50%, circle cover, #000000, #ffffff)'],
+        ['radial-gradient(center, ellipse farthest-corner, #000000, #ffffff)'],
+    ])('ignores the legacy direction and shape words of %s', value => {
+        expect(extractGradientColors(value)).toEqual(['#000000', '#ffffff']);
+    });
+
+    it('reads every stop behind a direction, a radial shape or an interpolation space, and skips colour hints', () => {
+        expect(extractGradientColors('linear-gradient(to top left, #000000, 30%, #ffffff)')).toEqual([
+            '#000000',
+            '#ffffff',
+        ]);
+        expect(extractGradientColors('radial-gradient(ellipse at 30% 40%, #000000, #ffffff)')).toEqual([
+            '#000000',
+            '#ffffff',
+        ]);
+        expect(extractGradientColors('radial-gradient(40px, #000000, #ffffff)')).toEqual(['#000000', '#ffffff']);
+        expect(extractGradientColors('linear-gradient(in oklch, #000000, #ffffff)')).toEqual(['#000000', '#ffffff']);
+        expect(extractGradientColors('linear-gradient(-0.25turn, rgba(0, 0, 0, 0.5) 10% 20%, #ffffff)')).toEqual([
+            'rgba(0, 0, 0, 0.5)',
+            '#ffffff',
+        ]);
+    });
+});
+
+describe('extractColorFromValue — the midpoint of a gradient', () => {
+    it('has none when a stop no colour calculation reads stands in the gradient (instead of a midpoint between the others)', () => {
+        // CSS puts #000000 at 50 % — skipping 'red' would move it to 0 % and report grey.
+        expect(extractColorFromValue('linear-gradient(red, #000000, #ffffff)')).toBeNull();
+    });
+
+    it('reads the midpoint between hsl() stops', () => {
+        expect(extractColorFromValue('linear-gradient(90deg, hsl(0, 100%, 50%) 0%, hsl(240, 100%, 50%) 100%)')).toBe(
+            'rgb(128, 0, 128)',
+        );
+    });
+
+    it('reads the midpoint behind a legacy direction word', () => {
+        expect(extractColorFromValue('linear-gradient(left, #ff0000, #0000ff)')).toBe('rgb(128, 0, 128)');
+    });
+
+    it('keeps the colour of a fade to transparent, as CSS draws it (premultiplied): only its alpha falls', () => {
+        expect(extractColorFromValue('linear-gradient(#ff0000 0%, transparent 100%)')).toBe('rgba(255, 0, 0, 0.5)');
+        expect(extractColorFromValue('linear-gradient(transparent 0%, #0000ff 100%)')).toBe('rgba(0, 0, 255, 0.5)');
+        // 50 % lies a sixth of the way from the red stop at 40 % to the transparent end.
+        expect(extractColorFromValue('linear-gradient(#ff0000, #ff0000 40%, transparent)')).toBe(
+            'rgba(255, 0, 0, 0.833)',
+        );
+    });
+
+    it('has none for a gradient of transparent stops only', () => {
+        expect(extractColorFromValue('linear-gradient(transparent, transparent)')).toBeNull();
     });
 });
 
@@ -93,6 +171,44 @@ describe('toEchartsLinearGradient', () => {
             { offset: 1, color: 'RGB(0, 0, 255)' },
         ]);
         expect(toEchartsLinearGradient('Linear-Gradient(TO TOP, #aaa, #bbb)')).toMatchObject({ y: 1, y2: 0 });
+    });
+
+    it('reads the direction in front of an hsl() or a transparent first stop', () => {
+        expect(toEchartsLinearGradient('linear-gradient(90deg, hsl(0, 100%, 50%) 0%, #0000ff 100%)')).toEqual({
+            type: 'linear',
+            x: 0,
+            y: 0.5,
+            x2: 1,
+            y2: 0.5,
+            colorStops: [
+                { offset: 0, color: 'hsl(0, 100%, 50%)' },
+                { offset: 1, color: '#0000ff' },
+            ],
+        });
+        expect(toEchartsLinearGradient('linear-gradient(to right, transparent 0%, #0000ff 100%)')).toMatchObject({
+            x: 0,
+            y: 0.5,
+            x2: 1,
+            y2: 0.5,
+        });
+    });
+
+    it('draws a fade to transparent in the colour it fades, on either side of a transparent stop', () => {
+        expect(
+            toEchartsLinearGradient('linear-gradient(180deg, rgba(84, 112, 198, 0.6) 0%, transparent 100%)')!
+                .colorStops,
+        ).toEqual([
+            { offset: 0, color: 'rgba(84, 112, 198, 0.6)' },
+            { offset: 1, color: 'rgba(84, 112, 198, 0)' },
+        ]);
+        expect(
+            toEchartsLinearGradient('linear-gradient(90deg, #ff0000 0%, transparent 50%, #0000ff 100%)')!.colorStops,
+        ).toEqual([
+            { offset: 0, color: '#ff0000' },
+            { offset: 0.5, color: 'rgba(255, 0, 0, 0)' },
+            { offset: 0.5, color: 'rgba(0, 0, 255, 0)' },
+            { offset: 1, color: '#0000ff' },
+        ]);
     });
 
     it('returns null for a solid colour or radial-gradient', () => {

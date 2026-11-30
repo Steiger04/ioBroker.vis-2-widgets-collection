@@ -16,6 +16,7 @@
 
 import type { Theme } from '@mui/material/styles';
 
+import { gradientPathOf, palettePathOf } from '../lib/theme/surfaceGradient';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
 
@@ -45,6 +46,11 @@ export interface StudioColorField {
     derivedFrom?: { path: string; userSourceOnly: boolean };
     /** Translation key of the label suffix shown while the field is derived (needs `derivedFrom`). */
     markerKey?: string;
+    /**
+     * Where the field keeps a gradient: the Theme-Verlauf of a surface (ADR-0126 no. 5). A field with
+     * one offers solid and gradient; the session's writer stores either one (`setThemeValue`).
+     */
+    gradientPath?: string;
 }
 
 /** One colour group: its section and title. Array order is the render order. */
@@ -127,18 +133,20 @@ export const STUDIO_COLOR_FIELDS: ReadonlyArray<StudioColorField> = [
         hintKey: 'theme_studio_hint_text_secondary',
     },
     {
-        path: 'palette.background.default',
+        path: palettePathOf('default'),
         section: 'palette',
         group: 'surface',
         labelKey: 'theme_wizard_palette_background_default',
         hintKey: 'theme_studio_hint_background_default',
+        gradientPath: gradientPathOf('default'),
     },
     {
-        path: 'palette.background.paper',
+        path: palettePathOf('paper'),
         section: 'palette',
         group: 'surface',
         labelKey: 'theme_wizard_palette_background_paper',
         hintKey: 'theme_studio_hint_background_paper',
+        gradientPath: gradientPathOf('paper'),
     },
     {
         path: 'palette.divider',
@@ -197,15 +205,15 @@ const slotOf = (path: string): string => path.split('.').slice(0, 2).join('.');
  * The field a validation issue at `path` belongs to (its error renders there), if any.
  *
  * @remarks
- * Besides the field path itself, a slot (`palette.<slot>`) counts when it holds exactly one
- * field: the validator reports a broken `palette.<slot>.main` at `palette.<slot>` (the slot is
+ * Besides the field path itself and the path of its Theme-Verlauf, a slot (`palette.<slot>`)
+ * counts when it holds exactly one field: the validator reports a broken `palette.<slot>.main` at `palette.<slot>` (the slot is
  * a union, and neither option fits). A slot shared by several fields (`palette.text`) and the
  * palette itself stay unmapped.
  * @param path - Issue path as reported by the validator.
  * @returns The field the issue belongs to, or `undefined`.
  */
 export function colorFieldForIssuePath(path: string): StudioColorField | undefined {
-    const exact = STUDIO_COLOR_FIELDS.find(field => field.path === path);
+    const exact = STUDIO_COLOR_FIELDS.find(field => field.path === path || field.gradientPath === path);
     if (exact || slotOf(path) !== path || !path.includes('.')) {
         return exact;
     }
@@ -215,12 +223,17 @@ export function colorFieldForIssuePath(path: string): StudioColorField | undefin
 
 /**
  * The section that renders the colour field(s) a path belongs to — the field itself, its slot
- * (`palette.primary` for a broken slot) or a slot variant without a field (`palette.error.dark`).
+ * (`palette.primary` for a broken slot), its Theme-Verlauf, or a slot variant without a field
+ * (`palette.error.dark`).
  *
  * @param path - Issue path as reported by the validator.
  * @returns The owning section, or `undefined` for paths outside the colour fields' slots.
  */
 export function colorSectionForPath(path: string): StudioColorSection | undefined {
+    const gradientField = STUDIO_COLOR_FIELDS.find(field => field.gradientPath === path);
+    if (gradientField) {
+        return gradientField.section;
+    }
     if (!path.startsWith('palette.')) {
         return undefined;
     }

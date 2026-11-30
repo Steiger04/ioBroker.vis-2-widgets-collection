@@ -84,17 +84,18 @@ Das Theme der Heizungs-Widgets ist das der Collection: Der Eintrag für das [The
 
 ## Theme per KI
 
-Der Assistent von vis-2 kann das Theme der Collection ändern: Farben, Schrift, Form und Widget-Rahmen aller Collection-Widgets, ohne dass du das [Theme-Studio](De-Theme-Studio.md) öffnest. Er bearbeitet dasselbe Theme wie das Studio. Das Theme gilt **für die ganze Installation**, nicht je Projekt oder View: Eine Änderung wirkt in jedem Projekt.
+Der Assistent von vis-2 kann das Theme der Collection ändern: Farben samt Flächenmaterial und Theme-Verlauf, Schrift, Form und Widget-Rahmen aller Collection-Widgets, ohne dass du das [Theme-Studio](De-Theme-Studio.md) öffnest. Er bearbeitet dasselbe Theme wie das Studio. Das Theme gilt **für die ganze Installation**, nicht je Projekt oder View: Eine Änderung wirkt in jedem Projekt.
 
 ### Was du ändern lassen kannst
 
-- **Vorlage (Preset):** eine der neun [Vorlagen](De-Theme-Studio.md#vorlagen) des Theme-Studios, etwa Graphit. Wie im Studio setzt sie nur Farbmodus, Primärfarbe, Sekundärfarbe, Grundfläche und Widget-Fläche.
+- **Vorlage (Preset):** eine der zwanzig [Vorlagen](De-Theme-Studio.md#vorlagen) des Theme-Studios, etwa Graphit, eine Glas-Vorlage (Klarglas, Rauchglas) oder eine mit Verlauf (Perlmutt, Abendrot, Aurora). Wie im Studio setzt sie ihre ganze Farbwelt: Farbmodus, Akzente, Flächen, Textfarben, Trennlinie, Flächenmaterial und Theme-Verlauf.
 - **Farbmodus:** hell oder dunkel.
-- **Einzelne Farben:** Primärfarbe, Sekundärfarbe, Fehler-, Warn-, Info- und Erfolgsfarbe, Text (primär), Text (sekundär), Grundfläche, Widget-Fläche und Trennlinie. Eine genannte Farbe liegt über einer Vorlage aus derselben Anfrage.
+- **Einzelne Farben:** Primärfarbe, Sekundärfarbe, Fehler-, Warn-, Info- und Erfolgsfarbe, Text (primär), Text (sekundär), Grundfläche, Widget-Fläche und Trennlinie. Eine genannte Farbe liegt über einer Vorlage aus derselben Anfrage. Grundfläche und Widget-Fläche nehmen auch einen linearen oder radialen Verlauf als [Theme-Verlauf](De-Theme-Studio.md#theme-verlauf); ein ungültiger Verlauf wird übersprungen.
+- **Flächenmaterial:** Glas oder deckend (siehe [Flächenmaterial Glas](De-Theme-Studio.md#flächenmaterial-glas)), bei Glas die Deckkraft in Prozent (30–100, wie der Regler im Studio) und die Unschärfe (0–40 px). Deckkraft und Unschärfe wirken nur auf ein Theme, das Glas hat oder in derselben Anfrage bekommt; sonst überspringt der Auftrag sie. Ohne Deckkraft gilt die kontrastsichere Untergrenze, ohne Unschärfe 20 px. Deckend entfernt das Glas samt Deckkraft und Unschärfe.
 - **Schrift:** eine Schriftfamilie aus der Auswahl des Theme-Studios (mitgeliefert oder System, siehe [Sektion Schrift & Form](De-Theme-Studio.md#sektion-schrift--form)) und die Basis-Schriftgröße (8–24 px).
 - **Form:** der Eckradius für alle vier Ecken (0–96 px) und die Abstandseinheit (0–16 px).
 - **Widget-Rahmen:** die [Rahmenvorgaben](De-Theme-Studio.md#sektion-widget-rahmen) des Theme-Studios, etwa alle Widgets ohne Karte oder ohne Fußzeile: ohne Karte, ohne Kopfzeile, ohne Kopf-Icon, ohne Fußzeile, Inhalt umrandet, Rahmen umrandet (je an oder aus), Innenabstand (0–10) und Schatten (0–24, ganze Zahlen). Sie gelten für jedes Widget ohne eigenen Wert für die Einstellung; ein Widget mit eigenem Wert behält ihn (siehe [Widget-Rahmen](De-Home.md#widget-rahmen)).
-- **Zurücksetzen:** das ganze Theme auf den Standard. Das leert alle Angaben, auch geladene Google-Schriften, CSS-Variablen und die Rahmenvorgaben. Zusammen mit neuen Werten beginnt das Theme beim Standard und bekommt dann diese Werte.
+- **Zurücksetzen:** das ganze Theme auf den Standard. Das leert alle Angaben, auch geladene Google-Schriften, CSS-Variablen, die Rahmenvorgaben, das Flächenmaterial und den Theme-Verlauf. Zusammen mit neuen Werten beginnt das Theme beim Standard und bekommt dann diese Werte.
 
 Es ändert sich nur, was du nennst; alles andere bleibt, wie es war. Ein Wert, den das Theme nicht annimmt, wird übersprungen, der Rest gilt. Nicht einstellen kann der Assistent Google-Schriften, je Ecke verschiedene Radien, Schriftstärken, Zeilenhöhe und CSS-Variablen. Ohne Zurücksetzen bleiben diese Angaben erhalten; ein neuer Eckradius ersetzt alle vier Ecken. Einen einzelnen Wert leeren, etwa den Farbmodus zurück auf „Automatisch“ stellen oder eine einzelne Rahmenvorgabe entfernen, kann er nicht; das geht im Theme-Studio.
 
@@ -107,9 +108,11 @@ An einem einzelnen Widget soll der Assistent die Rahmen-Einstellungen laut seine
 - „Setze das Theme auf den Standard zurück. Den Eintrag dafür findest du im Set `vis-2-widgets-collection`.“
 - „Stelle im Theme der Widget-Sammlung ein, dass alle Widgets ohne Karte erscheinen. Den Eintrag dafür findest du im Set `vis-2-widgets-collection`.“
 - „Blende im Theme der Widget-Sammlung bei allen Widgets die Fußzeile aus, der Rest bleibt. Den Eintrag dafür findest du im Set `vis-2-widgets-collection`.“
+- „Stelle das Theme der Widget-Sammlung auf eine Glas-Vorlage. Den Eintrag dafür findest du im Set `vis-2-widgets-collection`.“
+- „Mach die Widget-Karten im Theme der Widget-Sammlung zu Glas mit 80 % Deckkraft und 10 px Unschärfe. Den Eintrag dafür findest du im Set `vis-2-widgets-collection`.“
 - „Stell das vorherige Theme wieder her.“ (im selben Gespräch nach einer Änderung; den Eintrag kennt der Assistent dann schon)
 
-Nenne das Set in der Anfrage, wie unter [Das Set nennen](#das-set-nennen) beschrieben: Der Eintrag für das Theme steht im Set `vis-2-widgets-collection`, und der Assistent sucht ihn dort meist nur, wenn du es sagst. Ohne den zweiten Satz blieb das Theme in der Prüfung mit Claude Haiku und Claude Sonnet in fünf von sechs Anfragen unverändert; der Assistent antwortete meist, er habe dafür kein Werkzeug. Mit dem Satz setzte er den Auftrag in jeder geprüften Sitzung richtig. Vorlagen nennst du mit ihrem Namen aus dem Theme-Studio (geprüft mit Graphit und Rubin). Für den Widget-Rahmen nenne das Theme ausdrücklich: Auf „Stell alle Widgets der Widget-Sammlung ohne Karte dar“ änderte der Assistent in der Prüfung mit Claude Sonnet jedes Widget einzeln oder legte sogar je ein neues Widget jedes Typs an; mit „im Theme“ setzte er die Rahmenvorgabe, und ein zweiter Auftrag ergänzte sie, ohne die erste zu verlieren.
+Nenne das Set in der Anfrage, wie unter [Das Set nennen](#das-set-nennen) beschrieben: Der Eintrag für das Theme steht im Set `vis-2-widgets-collection`, und der Assistent sucht ihn dort meist nur, wenn du es sagst. Ohne den zweiten Satz blieb das Theme in der Prüfung mit Claude Haiku und Claude Sonnet in fünf von sechs Anfragen unverändert; der Assistent antwortete meist, er habe dafür kein Werkzeug. Mit dem Satz setzte er den Auftrag in jeder geprüften Sitzung richtig. Vorlagen nennst du mit ihrem Namen aus dem Theme-Studio (geprüft mit Graphit). Für die übrigen Vorlagen, das Flächenmaterial und den Theme-Verlauf ist der Theme-Auftrag nur mit automatischen Tests geprüft, nicht mit einem Sprachmodell; die beiden letzten Beispiel-Prompts sind ungeprüft. Für den Widget-Rahmen nenne das Theme ausdrücklich: Auf „Stell alle Widgets der Widget-Sammlung ohne Karte dar“ änderte der Assistent in der Prüfung mit Claude Sonnet jedes Widget einzeln oder legte sogar je ein neues Widget jedes Typs an; mit „im Theme“ setzte er die Rahmenvorgabe, und ein zweiter Auftrag ergänzte sie, ohne die erste zu verlieren.
 
 ### Was dabei geschieht
 
@@ -162,7 +165,7 @@ To change the theme, read this state, change only what is asked for and write th
 A single invalid value is ignored, the rest still applies.
 An empty object {} restores the default look.
 palette.mode: "light" or "dark"; leave it out to follow vis-2.
-Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients.
+Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients in the palette.
 If palette.primary.main is set and palette.secondary.main is not, the secondary color is derived from the primary.
 Without palette.text.primary the text takes the primary color.
 The heating widgets take palette.error for faults and notices and palette.info for cool, such as an open window; palette.warning does not colour them.
@@ -172,6 +175,9 @@ Any other stack needs the font on the device.
 typography.fontSize: number from 8 to 24 (px).
 corners.topLeft, corners.topRight, corners.bottomRight and corners.bottomLeft: each a number from 0 to 96 (px); set all four.
 spacing: number from 0 to 16 (px).
+surfaceGradient.default and surfaceGradient.paper: a gradient for the base surface and for the widget cards, a linear-gradient() or radial-gradient() whose stops are such colors, like "linear-gradient(135deg, #fdf1f7 0%, #ecf4fe 100%)"; a surface with a gradient takes its palette color from the gradient, so set either the gradient or palette.background.default / palette.background.paper, not both.
+surfaceMaterial.kind: "glass" makes the widget cards, the Dialog widget and the menus of the widgets glass; without surfaceMaterial the widget cards are opaque.
+surfaceMaterial.opacity: number from 0.3 to 1 (share of the widget surface color); surfaceMaterial.blur: number from 0 to 40 (px); without them glass takes the lowest opacity at which the text stays readable and blur 20.
 widgetFrame: the frame of all widgets that have no value of their own for a setting; a widget's own value wins.
 widgetFrame.noHeader, widgetFrame.noHeaderIcon, widgetFrame.noFooter, widgetFrame.noCard, widgetFrame.outlined and widgetFrame.outlinedFrame: true or false, meaning what the name says (noCard true: no card).
 widgetFrame.basePadding: number from 0 to 10 (spacing units).
@@ -180,7 +186,7 @@ Without a value the frame uses padding 1, elevation 4 and false for the rest.
 Example: {"palette":{"mode":"dark","primary":{"main":"#38bdf8"},"secondary":{"main":"#818cf8"},"error":{"main":"#f44336"},"warning":{"main":"#ffa726"},"info":{"main":"#29b6f6"},"success":{"main":"#66bb6a"},"text":{"primary":"#e6edf3","secondary":"#9aa7b4"},"background":{"default":"#0f1216","paper":"#181c23"},"divider":"#2a313c"},"typography":{"fontFamily":"'Inter', system-ui, sans-serif","fontSize":14},"corners":{"topLeft":8,"topRight":8,"bottomRight":8,"bottomLeft":8},"spacing":8}
 ```
 
-Die Bereiche für Schriftgröße, Eckradius und Abstand sind die der Regler im Theme-Studio. Den Aufbau des Themes erklärt [Das Theme im Datenpunkt](De-Theme-Studio.md#das-theme-im-datenpunkt).
+Die Bereiche für Schriftgröße, Eckradius, Abstand und Unschärfe sind die der Regler im Theme-Studio. Die Deckkraft steht im Datenpunkt als Anteil von 0.3 bis 1; Regler und Assistent nehmen sie in Prozent. Den Aufbau des Themes erklärt [Das Theme im Datenpunkt](De-Theme-Studio.md#das-theme-im-datenpunkt).
 
 ## Grenzen
 

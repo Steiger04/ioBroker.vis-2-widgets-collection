@@ -90,6 +90,41 @@ describe('buildMenuChrome — the popup surface', () => {
     });
 });
 
+describe('buildMenuChrome — under the Flächenmaterial Glas (ADR-0126 no. 4)', () => {
+    it('leaves the surface of a popup inheriting the Widget-Fläche to the glass of the theme', () => {
+        const sx = paper({ glass: true, frameBackgroundInherited: true, frameBackground: '#ffffff' });
+
+        expect(sx.background).toBeUndefined();
+        expect(sx.backdropFilter).toBeUndefined();
+    });
+
+    it('paints an own frame colour opaque — without the blur and rim of the glass, with the shadow of MUI', () => {
+        const sx = paper({ glass: true, frameBackgroundInherited: false, frameBackground: '#123456' });
+
+        expect(sx).toMatchObject({
+            background: '#123456',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
+            boxShadow: 'var(--Paper-shadow)',
+        });
+        // The opaque fallbacks of the glass paint the Widget-Fläche: the own colour wins there too.
+        const atRules = Object.entries(sx).filter(([key]) => key.startsWith('@'));
+        expect(atRules).toHaveLength(2);
+        atRules.forEach(([, rule]) => expect(rule).toEqual({ background: '#123456' }));
+    });
+
+    it('keeps a noCard popup flat under glass', () => {
+        const sx = paper({ glass: true, frameBackgroundInherited: false, frameBackground: '#123456', noCard: true });
+
+        expect(sx.boxShadow).toBe('none !important');
+    });
+
+    it('changes nothing without glass', () => {
+        expect(paper({ frameBackgroundInherited: true, frameBackground: '#ffffff' }).background).toBe('#ffffff');
+        expect(paper({ frameBackground: '#123456' }).backdropFilter).toBeUndefined();
+    });
+});
+
 describe('buildMenuChrome — the popup width bound', () => {
     const popupRoot = (width: number | undefined): unknown => menuChrome({ width }).slotProps.root.sx;
 

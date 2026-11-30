@@ -123,6 +123,7 @@ Im Panel ebenfalls unter dem Trenner **Button**, die Felder betreffen aber den D
 - Ohne Wert gilt `background-color` aus CSS Hintergrund, sonst die Farbe `background.default` des Themes
 - Das Icon wird zusätzlich mit `brightness(1.5)` aufgehellt
 - Die Trennlinien nutzen dieselbe Folge ohne `dialogCloseButtonColor`
+- Hat die Grundfläche einen [Theme-Verlauf](De-Theme-Studio.md#theme-verlauf), malen die Trennlinien den Verlauf; das Icon nimmt dessen Repräsentative Vollfarbe
 
 ### Ohne Button
 

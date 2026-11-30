@@ -13,7 +13,9 @@
  * runtime has always fallen back to — `divider` for the four lines (resolved as a solid
  * colour), `paper` for the header bar, `text` for the header text — and this module
  * resolves the same contracts. With `noCard` the header bar stays transparent and the swatch
- * shows the checkerboard. Two documented divergences: the header bar paints its explicit value
+ * shows the checkerboard. In a glass card (ADR-0126 no. 4) the header bar paints the inner tint of glass
+ * on glass instead of the paper, blurring the rows beneath it (`innerGlassStyle`); an own header colour
+ * still wins. Two documented divergences: the header bar paints its explicit value
  * raw (a legacy value the picker rejects keeps painting), and the header text inherits
  * when unset (its contract only drives the swatch). The row stripes are not contracts yet. Cell
  * content (Format type rendering, conditional styles) and the column-resize affordance
@@ -30,6 +32,7 @@ import {
     type ColorFieldContract,
 } from '../lib/helper/resolveEffectiveColor';
 import { jsonTableColorContracts } from '../lib/jsonTableColorContracts';
+import { innerGlassStyle, type Glass } from '../lib/theme/surfaceMaterial';
 import type { JsonTableFieldsRxData } from '../types';
 
 /** Row height (px) per density. */
@@ -124,9 +127,10 @@ function lineColor(contract: ColorFieldContract, settings: TableChromeSettings, 
  * paper with the configured elevation (default 6), or transparent and flat with `noCard`;
  * the bottom line as `::after` (stays visible while the sticky bar scrolls). A gradient
  * header colour paints as `background` over the base, any other set one replaces its
- * `backgroundColor` as stored; an unset one leaves the base.
+ * `backgroundColor` as stored; an unset one leaves the base — in a glass card the inner tint over
+ * the rows instead of the paper (glass on glass, ADR-0126 no. 4).
  */
-function headerSurfaceSx(settings: TableChromeSettings, theme: Theme): SxObject {
+function headerSurfaceSx(settings: TableChromeSettings, theme: Theme, glass: Glass | undefined): SxObject {
     // An emptied slider ('') reads like 0, no shadow, as stored tables always drew it; a numeric
     // string as its number, a bound text that names none like 0 as well.
     const headerElevation = optionalNumber(settings.tableHeaderElevation) ?? 0;
@@ -173,6 +177,10 @@ function headerSurfaceSx(settings: TableChromeSettings, theme: Theme): SxObject 
     }
     if (headerBgColor) {
         return { ...base, backgroundColor: headerBgColor };
+    }
+    if (glass && !flat) {
+        const { backgroundColor: _paper, ...rest } = base;
+        return { ...rest, ...innerGlassStyle(theme, glass, 'scroll') };
     }
     return base;
 }
@@ -254,9 +262,10 @@ function rowBackgroundSx(colorValue: string | null): SxObject | undefined {
  *
  * @param settings The widget data (its `noCard`, own or inherited, never `wrappedContent`).
  * @param theme The effective MUI theme (the shadow ladder and the contract terminals).
+ * @param glass The glass of the card the table lies in (`hooks/useCardGlass`), if it lies on glass.
  * @returns Every sx fragment of the table's presentation shell.
  */
-export function buildTableChrome(settings: TableChromeSettings, theme: Theme): TableChrome {
+export function buildTableChrome(settings: TableChromeSettings, theme: Theme, glass?: Glass): TableChrome {
     const density = String(settings.tableDensity);
     const rowHeight = optionalNumber(settings.tableRowHeight) || DENSITY_ROW_HEIGHT[density] || 52;
     const headerHeight = optionalNumber(settings.tableHeaderHeight) || DENSITY_HEADER_HEIGHT[density] || 56;
@@ -292,7 +301,7 @@ export function buildTableChrome(settings: TableChromeSettings, theme: Theme): T
             position: 'sticky',
             top: 0,
             zIndex: 2,
-            ...headerSurfaceSx(settings, theme),
+            ...headerSurfaceSx(settings, theme, glass),
             '& .resize-handle': { opacity: 0 },
             '&:hover .resize-handle': { opacity: 1 },
         },

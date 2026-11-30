@@ -16,48 +16,13 @@
  * solid → `backgroundColor`) stays with its consumers (ADR-0097).
  */
 
-import { alpha, decomposeColor, lighten } from '@mui/material/styles';
+import { alpha, lighten } from '@mui/material/styles';
 
 import { isGradientColor } from './colorValidation';
 import { extractColorFromValue } from './extractColorFromValue';
+import { calculationReads, forCalculation, solidChannelsOf, type ColorChannels } from './solidChannels';
 
-/** `rgb()` / `hsl()` in CSS's space syntax, an alpha after a slash. */
-const SPACE_SYNTAX = /^(rgb|hsl)a?\(\s*([^\s,/]+)\s+([^\s,/]+)\s+([^\s,/]+)\s*(?:\/\s*([^\s,/]+)\s*)?\)$/;
-
-/**
- * A solid value as MUI's parser can calculate with it. MUI splits `rgb()` / `hsl()` on commas
- * only, so the space syntax CSS also reads comes out as `rgba(51, , , 0.5)` — hand it over in
- * the comma syntax. Trailing whitespace goes too: in a `#rgba` MUI counts it as a fifth digit.
- * So does the letter case: CSS reads `RGB(…)`, MUI's parser only knows the lower-case names.
- */
-function forCalculation(value: string): string {
-    const solid = value.trimEnd().toLowerCase();
-    const match = SPACE_SYNTAX.exec(solid);
-    if (!match) {
-        return solid;
-    }
-    const [, name, first, second, third, opacity] = match;
-    if (opacity === undefined) {
-        return `${name}(${first}, ${second}, ${third})`;
-    }
-    const fraction = opacity.endsWith('%') ? parseFloat(opacity) / 100 : parseFloat(opacity);
-    return `${name}a(${first}, ${second}, ${third}, ${fraction})`;
-}
-
-/**
- * Whether a colour calculation reads a solid value: MUI's `decomposeColor` (the parser behind
- * `alpha`/`lighten`) on the form {@link forCalculation} hands it.
- * MUI's parser throws on few malformed values: `#xyz` or `hsl(foo)` pass it with channels that
- * are no colour, and a derivation from them would write CSS the browser drops. Those read as nothing.
- */
-function calculationReads(value: string): boolean {
-    try {
-        const channels: readonly number[] = decomposeColor(forCalculation(value)).values;
-        return channels.length >= 3 && channels.length <= 4 && channels.every(channel => Number.isFinite(channel));
-    } catch {
-        return false;
-    }
-}
+export type { ColorChannels } from './solidChannels';
 
 /**
  * The Repräsentative Vollfarbe of a color value.
@@ -66,7 +31,7 @@ function calculationReads(value: string): boolean {
  * @returns A gradient's interpolated color at 50 %; any other value a color
  *   calculation reads (hex in every length, rgb(a), hsl(a), `color()`,
  *   each in any letter case) UNCHANGED, never trimmed; `undefined` for a value none reads — a color name,
- *   `transparent`, `var(…)`, a gradient without hex/rgb stops, a value starting
+ *   `transparent`, `var(…)`, a gradient with a stop no colour calculation reads, a value starting
  *   with whitespace, `''` and `null`/`undefined`.
  * @remarks
  * The color calculation itself is the criterion: before this module the hover
@@ -93,6 +58,22 @@ export function solidOf(value: string | null | undefined): string | undefined {
 }
 
 /**
+ * The sRGB channels of a value's Repräsentative Vollfarbe, as the derivations read it — for a
+ * calculation of its own (the Kontrastprüfung, `lib/theme/contrast`).
+ *
+ * @param value - Any color value (see {@link solidOf}).
+ * @returns The channels, or `undefined` when the value has none or names a colour space other than
+ *   sRGB (`color(display-p3 …)`). Never throws.
+ * @example
+ * channelsOf('rgba(0, 0, 0, 0.6)') // → { r: 0, g: 0, b: 0, alpha: 0.6 }
+ * channelsOf('transparent') // → undefined
+ */
+export function channelsOf(value: string | null | undefined): ColorChannels | undefined {
+    const solid = solidOf(value);
+    return solid === undefined ? undefined : solidChannelsOf(solid);
+}
+
+/**
  * The value's Repräsentative Vollfarbe at the given opacity.
  *
  * @param value - Any color value (see {@link solidOf}).
@@ -110,6 +91,41 @@ export function alphaOf(value: string | null | undefined, opacity: number): stri
     } catch {
         return undefined;
     }
+}
+
+/** A colour inside a gradient: hex, `rgb(a)()` or `hsl(a)()`. */
+const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi;
+
+/**
+ * The value as it paints at an opacity: a solid as {@link alphaOf}, a gradient stop by stop — each
+ * stop's own alpha times the opacity, the geometry and positions as given.
+ *
+ * @param value - Any color value (see {@link solidOf}).
+ * @param opacity - Alpha in [0, 1].
+ * @returns The tinted value, or `undefined` when the value (or a stop of the gradient) has no
+ *   Repräsentative Vollfarbe. Never throws.
+ * @example
+ * tintOf('linear-gradient(90deg, #ff0000 0%, #0000ff 100%)', 0.5)
+ * // → 'linear-gradient(90deg, rgba(255, 0, 0, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%)'
+ */
+export function tintOf(value: string | null | undefined, opacity: number): string | undefined {
+    if (typeof value !== 'string' || !isGradientColor(value)) {
+        return alphaOf(value, opacity);
+    }
+    if (solidOf(value) === undefined) {
+        return undefined;
+    }
+    let unreadable = false;
+    const tinted = value.replace(COLOR_TOKEN, token => {
+        const channels = channelsOf(token);
+        const stop = channels && alphaOf(token, channels.alpha * opacity);
+        if (stop === undefined) {
+            unreadable = true;
+            return token;
+        }
+        return stop;
+    });
+    return unreadable ? undefined : tinted;
 }
 
 /**

@@ -26,7 +26,10 @@ import type { SchemaNode, UnknownKeyPolicy } from './themeSchema';
 import { THEME_OPTIONS_SCHEMA } from './themeSchema';
 import type { ThemeValidationIssue, ThemeValidationResult, ThemeValueKeys } from './themeTypes';
 import { isPlainObject } from './themeUtils';
-import { supportsCssColor } from '../helper/colorValidation';
+import { channelsOf, solidOf } from '../helper/colorDerivation';
+import { readStoredColor } from '../helper/colorInputRules';
+import { isGradientColor, supportsCssColor } from '../helper/colorValidation';
+import { extractGradientColors } from '../helper/extractColorFromValue';
 
 /**
  * Validates a plain object against the MUI `ThemeOptions` schema.
@@ -134,6 +137,11 @@ function validateNode(value: unknown, schema: SchemaNode, keys: ThemeValueKeys, 
                 });
             }
             break;
+        case 'gradient':
+            if (!isThemeGradient(value)) {
+                reportTypeError(keys, 'linear or radial gradient', value, issues, 'invalid-gradient');
+            }
+            break;
         case 'literal':
             if (!schema.values.includes(value as string | number)) {
                 const path = formatPath(keys);
@@ -141,7 +149,9 @@ function validateNode(value: unknown, schema: SchemaNode, keys: ThemeValueKeys, 
                     path,
                     keys,
                     severity: 'error',
+                    code: 'invalid-choice',
                     message: `Value at "${path}" must be one of: ${schema.values.join(', ')}.`,
+                    params: [schema.values.join(', ')],
                 });
             }
             break;
@@ -440,6 +450,14 @@ function reportTypeError(
 const GRADIENT_RE = /\b(?:linear|radial|conic)-gradient\b/i;
 
 /**
+ * Whether a text is meant as a gradient — any CSS gradient function, usable or not: what the
+ * palette rejects as a gradient.
+ */
+export function isGradientText(value: unknown): value is string {
+    return typeof value === 'string' && GRADIENT_RE.test(value);
+}
+
+/**
  * Checks whether a value is a solid CSS color.
  *
  * @remarks
@@ -480,6 +498,24 @@ export function isComputableColor(value: string): boolean {
     } catch {
         return false;
     }
+}
+
+/**
+ * Whether a value is a usable Theme-Verlauf (ADR-0126 no. 5): a linear or radial gradient by the
+ * Regeln für Farbeingaben whose every stop a colour calculation reads (hex, `rgb()`, `hsl()`), so
+ * it has the Repräsentative Vollfarbe its surface's palette slot carries and the Kontrastprüfung
+ * measures every stop. A solid colour, a conic or repeating gradient and a gradient with a colour
+ * name, `var(…)` or `transparent` among its stops are none — a fade to `transparent` has a
+ * Vollfarbe, but no contrast to measure.
+ */
+export function isThemeGradient(value: unknown): value is string {
+    return (
+        typeof value === 'string' &&
+        isGradientColor(value) &&
+        readStoredColor(value) === value.trim() &&
+        (extractGradientColors(value)?.every(stop => channelsOf(stop) !== undefined) ?? false) &&
+        isPaletteColor(solidOf(value))
+    );
 }
 
 /**

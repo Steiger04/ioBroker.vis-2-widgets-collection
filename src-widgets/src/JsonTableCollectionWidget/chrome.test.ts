@@ -5,6 +5,7 @@ import type { Theme } from '@mui/material/styles';
 import { resolveEffectiveColor } from '../lib/helper/resolveEffectiveColor';
 import { jsonTableColorContracts } from '../lib/jsonTableColorContracts';
 import type { ExtendedField } from '../types/field-definitions/extended-field';
+import { GLASS_UNSUPPORTED, REDUCED_TRANSPARENCY } from '../lib/theme/surfaceMaterial';
 import { buildTableChrome } from './chrome';
 import type { TableChromeSettings } from './chrome';
 
@@ -505,5 +506,39 @@ describe('table colour fields — each declares the contract the chrome resolves
 
         expect(resolveEffectiveColor(field, { textColor: '#00aa00' }, theme, { color: '#0000aa' })).toBe('#0000aa');
         expect(resolveEffectiveColor(field, { textColor: '#00aa00' }, theme, undefined)).toBe('#2f3e51');
+    });
+});
+
+describe('buildTableChrome — header bar in a glass card (ADR-0126 no. 4, glass on glass)', () => {
+    const GLASS = { opacity: 0.66, blur: 20 };
+    const glassChrome = (settings: TableChromeSettings = {}): ReturnType<typeof buildTableChrome> =>
+        buildTableChrome(readWidgetData(jsonTableFields(), settings), theme, GLASS);
+
+    it('paints the inner tint instead of the paper and blurs the rows that scroll beneath it', () => {
+        const bar = glassChrome().headerBarSx;
+
+        expect(bar.background).toBe('rgba(255, 255, 255, 0.42)');
+        expect(bar.backgroundColor).toBeUndefined();
+        expect(bar.backdropFilter).toBe('blur(20px)');
+    });
+
+    it('paints the tint opaque over the Widget-Fläche without backdrop blur and with reduced transparency', () => {
+        const bar = glassChrome().headerBarSx;
+        const opaque = 'linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.42)), #fafafa';
+
+        expect(bar[GLASS_UNSUPPORTED]).toEqual({ background: opaque });
+        expect(bar[REDUCED_TRANSPARENCY]).toMatchObject({ background: opaque, backdropFilter: 'none' });
+    });
+
+    it('lets an own header colour win over the tint', () => {
+        const bar = glassChrome({ tableHeaderBgColor: '#123456' }).headerBarSx;
+
+        expect(bar.backgroundColor).toBe('#123456');
+        expect(bar.background).toBeUndefined();
+        expect(bar.backdropFilter).toBeUndefined();
+    });
+
+    it('keeps the paper outside a glass card', () => {
+        expect(chrome().headerBarSx.backgroundColor).toBe(PAPER);
     });
 });
