@@ -7,9 +7,10 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
-import { historyBindingFields, historyValueFields } from '../lib/heating/historyFields';
+import { HISTORY_TYPE, historyBindingFields, historyValueFields } from '../lib/heating/historyFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingHistoryCollection from './HeatingHistoryCollection';
 import { HISTORY_START_SIZE } from './historyStages';
@@ -26,6 +27,12 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * Raumübersicht: its chart needs more than one section column.
  */
 class HeatingHistoryCollectionWidget extends Generic<WidgetRegistry['tplHeatingHistoryCollectionWidget']> {
+    /**
+     * The Lese-Naht built from the data, as the type declaration says ({@link HISTORY_TYPE}): none — its
+     * Bedeutungen read through their declared id fields, its valves carry no Ventilzustand.
+     */
+    static dataPickFieldsOf = typePickFieldsOf(HISTORY_TYPE);
+
     static getWidgetInfo(): RxWidgetInfo {
         return {
             id: 'tplHeatingHistoryCollectionWidget',

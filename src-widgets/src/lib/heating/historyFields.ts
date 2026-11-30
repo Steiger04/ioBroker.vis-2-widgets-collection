@@ -15,10 +15,21 @@
 import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
 import { HISTORY } from './meaningCatalog';
+import { singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/**
+ * The Verlauf, declared once (ADR-0121 Nachtrag 2026-11-30): one Heizzone with `ist` as its main
+ * Bedeutung, „Ist binden“ without it. It draws the valves' level alone: its valves carry no
+ * Ventilzustand. Its fields, its class's Lese-Naht and its frame's notice read it.
+ */
+export const HISTORY_TYPE = singleTypeDeclarationOf(HISTORY, {
+    unboundNotice: 'heating_notice_bind_actual',
+    valveState: false,
+});
 
 /**
  * The binding fields of the Verlauf.
@@ -26,8 +37,7 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
  * @returns Ist with its prefill notice, Bezeichnung, Unterzeile, Soll, then the valve list.
  */
 export function historyBindingFields(): RxWidgetInfoAttributesField[] {
-    // The Verlauf draws the valves' level alone: its valve list offers no Ventilzustand.
-    return [...heatingBindingFields(HISTORY), ...heatingValveListFields({ valveState: false })];
+    return [...heatingBindingFields(HISTORY_TYPE.subset), ...heatingValveListFields(HISTORY_TYPE)];
 }
 
 /**

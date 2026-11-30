@@ -8,13 +8,14 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import {
+    DEVICE_STATUS_TYPE,
     deviceStatusBindingFields,
     deviceStatusCentralFields,
     deviceStatusValueFields,
 } from '../lib/heating/deviceStatusFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { valveStatePickFields } from '../lib/heating/valveListShape';
+import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
 import { DEVICE_STATUS_START_SIZE } from './deviceStatusStages';
@@ -32,11 +33,11 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  */
 class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHeatingDeviceStatusCollectionWidget']> {
     /**
-     * The Lese-Naht of the valves' Ventilzustand (ADR-0119 Nachtrag 2026-11-29): `ventilZustand{m}`
-     * for m = 1 … `ventilAnzahl`, so a bare id — as the assistant writes it — reads like a pick. The
-     * Bedeutungen read through their declared id fields.
+     * The Lese-Naht built from the data, as the type declaration says ({@link DEVICE_STATUS_TYPE}): the valves'
+     * Ventilzustand `ventilZustand{m}` for m = 1 … `ventilAnzahl`, so a bare id — as the assistant
+     * writes it — reads like a pick. The Bedeutungen read through their declared id fields.
      */
-    static dataPickFieldsOf = valveStatePickFields;
+    static dataPickFieldsOf = typePickFieldsOf(DEVICE_STATUS_TYPE);
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

@@ -224,24 +224,14 @@ export const valveStatePickField = (m: number): OidPickField => ({
 });
 
 /**
- * The Lese-Naht of every counted valve's Ventilzustand: a widget class with a valve list hands it
- * (with its other data-built fields) to `Generic`'s `dataPickFieldsOf`.
+ * The Lese-Naht of every counted valve's Ventilzustand: part of the reading a type declaration
+ * builds for a type whose valves carry it (`typePickFieldsOf`).
  *
  * @param data - The widget data.
  * @returns The Ventilzustand of valves 1…`ventilAnzahl`.
  */
 export const valveStatePickFields: DataPickFields = (data: WidgetData): OidPickField[] =>
     valveNumbersOf(data).map(valveStatePickField);
-
-/**
- * A house type's Lese-Naht: its own data-built fields and every counted valve's Ventilzustand.
- *
- * @param fields - The type's own data-built fields (its entries' Bedeutungen).
- * @returns Both, in that order.
- */
-export const withValveStatePickFields =
-    (fields: DataPickFields): DataPickFields =>
-    (data: WidgetData): OidPickField[] => [...fields(data), ...valveStatePickFields(data)];
 
 /** The mapped field of each valve's Ventilzustand, built once per number (a stable Lese-Naht reading). */
 const valveStateMappedFields = new Map<number, MappedField>();

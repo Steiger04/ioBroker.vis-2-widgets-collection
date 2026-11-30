@@ -17,10 +17,20 @@
 import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
+import { singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/**
+ * The Raumthermostat, declared once (ADR-0121 Nachtrag 2026-11-30): one Heizzone with `soll` as its
+ * main Bedeutung, valves with their Ventilzustand, „Sollwert-Datenpunkt wählen“ without a set-point.
+ * Its fields, its class's Lese-Naht and its frame's notice read it.
+ */
+export const THERMOSTAT_TYPE = singleTypeDeclarationOf(ROOM_THERMOSTAT, {
+    unboundNotice: 'heating_notice_choose_setpoint',
+});
 
 /**
  * The binding fields of the Raumthermostat.
@@ -28,7 +38,7 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
  * @returns Main Bedeutung, Bezeichnung, Unterzeile, the other Bedeutungen, then the valve list.
  */
 export function thermostatBindingFields(): RxWidgetInfoAttributesField[] {
-    return [...heatingBindingFields(ROOM_THERMOSTAT), ...heatingValveListFields()];
+    return [...heatingBindingFields(THERMOSTAT_TYPE.subset), ...heatingValveListFields(THERMOSTAT_TYPE)];
 }
 
 /**
