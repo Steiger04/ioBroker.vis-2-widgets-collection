@@ -26,6 +26,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
+import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     HISTORY_FULL_SIZE,
     HISTORY_START_SHAPE,
@@ -35,15 +36,6 @@ import {
     historyStage,
     type HistoryShapeInput,
 } from './historyStages';
-
-/** The card's inset, the frame's header and footer line flat at 20 px each, the base padding on both sides. */
-const contentBoxOf = (width: number, height: number): { width: number; height: number } => ({
-    width: width - 8 - 16,
-    height: height - 8 - 2 * 20 - 16,
-});
-
-/** The standard Inhaltsabstand (1.5 units of 8 px) on both sides. */
-const INHALTSABSTAND = 2 * 12;
 
 const stageOf = (width: number, height: number, shape: HistoryShapeInput = HISTORY_START_SHAPE): string =>
     historyStage({ width, height }, shape);
@@ -55,9 +47,8 @@ describe('Startstufe: the Verlauf starts in Voll (spec „Verlauf (Typ)“, ADR-
         expect(HISTORY_START_SHAPE).toEqual({ legend: 3 });
     });
 
-    it('reaches Voll from the start size inside the standard Inhaltsabstand, at Maßstab 1.083', () => {
-        const box = contentBoxOf(HISTORY_START_SIZE.width, HISTORY_START_SIZE.height);
-        const content = { width: box.width - INHALTSABSTAND, height: box.height - INHALTSABSTAND };
+    it('reaches Voll from the start size inside the standard frame and Inhaltsabstand, at Maßstab 1.083', () => {
+        const content = ruleBoxOf(HISTORY_START_SIZE);
 
         expect(content).toEqual({ width: 756, height: 316 });
         expect(stageOf(content.width, content.height)).toBe('voll');
@@ -93,8 +84,8 @@ describe('historyStage: Voll holds while head row, legend and chart fit at the l
         expect(chart.width).toBeCloseTo(614.24, 2);
         expect(chart.width).toBeGreaterThan(518);
         // A box whose chart the canvas would draw at 518 px (600 px outer) falls to Einfach.
-        const box = contentBoxOf(600, 404);
-        expect(stageOf(box.width - INHALTSABSTAND, box.height - INHALTSABSTAND)).toBe('einfach');
+        const content = ruleBoxOf({ width: 600, height: 404 });
+        expect(stageOf(content.width, content.height)).toBe('einfach');
     });
 });
 

@@ -33,6 +33,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
+import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     SERVICE_MESSAGES_FULL_SIZE,
     SERVICE_MESSAGES_START_SHAPE,
@@ -42,15 +43,6 @@ import {
     serviceMessagesStage,
     type ServiceMessagesShapeInput,
 } from './serviceMessagesStages';
-
-/** The card's inset, the frame's header and footer line flat at 20 px each, the base padding on both sides. */
-const contentBoxOf = (width: number, height: number): { width: number; height: number } => ({
-    width: width - 8 - 16,
-    height: height - 8 - 2 * 20 - 16,
-});
-
-/** The standard Inhaltsabstand (1.5 units of 8 px) on both sides. */
-const INHALTSABSTAND = 2 * 12;
 
 const stageOf = (
     width: number,
@@ -64,9 +56,8 @@ describe('Startstufe: the Servicemeldungen start in Voll (spec „Servicemeldung
         expect(SERVICE_MESSAGES_START_SIZE).toEqual({ width: 504, height: 544 });
     });
 
-    it('reaches Voll from the start size inside the standard Inhaltsabstand, at Maßstab 1.146', () => {
-        const box = contentBoxOf(SERVICE_MESSAGES_START_SIZE.width, SERVICE_MESSAGES_START_SIZE.height);
-        const content = { width: box.width - INHALTSABSTAND, height: box.height - INHALTSABSTAND };
+    it('reaches Voll from the start size inside the standard frame and Inhaltsabstand, at Maßstab 1.146', () => {
+        const content = ruleBoxOf(SERVICE_MESSAGES_START_SIZE);
 
         expect(content).toEqual({ width: 456, height: 456 });
         expect(stageOf(content.width, content.height)).toBe('voll');

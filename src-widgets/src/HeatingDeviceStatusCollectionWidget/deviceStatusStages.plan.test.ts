@@ -29,6 +29,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
+import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     DEVICE_STATUS_FULL_SIZE,
     DEVICE_STATUS_START_SHAPE,
@@ -39,15 +40,6 @@ import {
     type DeviceStatusShapeInput,
 } from './deviceStatusStages';
 
-/** The card's inset, the frame's header and footer line flat at 20 px each, the base padding on both sides. */
-const contentBoxOf = (width: number, height: number): { width: number; height: number } => ({
-    width: width - 8 - 16,
-    height: height - 8 - 2 * 20 - 16,
-});
-
-/** The standard Inhaltsabstand (1.5 units of 8 px) on both sides. */
-const INHALTSABSTAND = 2 * 12;
-
 const stageOf = (width: number, height: number, shape: DeviceStatusShapeInput = DEVICE_STATUS_START_SHAPE): string =>
     deviceStatusStage({ width, height }, shape);
 
@@ -57,9 +49,8 @@ describe('Startstufe: the Gerätestatus starts in Voll (spec „Gerätestatus (T
         expect(DEVICE_STATUS_START_SIZE).toEqual({ width: 464, height: 804 });
     });
 
-    it('reaches Voll from the start size inside the standard Inhaltsabstand, its whole content at Maßstab 1.134', () => {
-        const box = contentBoxOf(DEVICE_STATUS_START_SIZE.width, DEVICE_STATUS_START_SIZE.height);
-        const content = { width: box.width - INHALTSABSTAND, height: box.height - INHALTSABSTAND };
+    it('reaches Voll from the start size inside the standard frame and Inhaltsabstand, its whole content at Maßstab 1.134', () => {
+        const content = ruleBoxOf(DEVICE_STATUS_START_SIZE);
 
         expect(content).toEqual({ width: 416, height: 716 });
         expect(stageOf(content.width, content.height)).toBe('voll');
