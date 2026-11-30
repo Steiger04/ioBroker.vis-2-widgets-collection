@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { extractGradientColors, toEchartsLinearGradient } from './extractColorFromValue';
+import { extractColorFromValue, extractGradientColors, toEchartsLinearGradient } from './extractColorFromValue';
 
 describe('extractGradientColors', () => {
     it('extracts stops from a linear-gradient with explicit positions, in order', () => {
@@ -39,6 +39,39 @@ describe('extractGradientColors', () => {
         expect(extractGradientColors(null)).toBeNull();
         expect(extractGradientColors(undefined)).toBeNull();
         expect(extractGradientColors('')).toBeNull();
+    });
+
+    it.each([
+        ['a colour name', 'linear-gradient(90deg, #000000, red, #ffffff)'],
+        ['transparent', 'linear-gradient(#000000 0%, transparent 50%, #ffffff 100%)'],
+        ['a CSS variable with a hex fallback', 'radial-gradient(circle, var(--x, #ff0000), #000000, #ffffff)'],
+        ['hsl()', 'linear-gradient(to right, hsl(0, 100%, 50%), #000000, #ffffff)'],
+    ])('returns null when one stop is %s — a stop no colour calculation reads is never skipped', (_label, value) => {
+        expect(extractGradientColors(value)).toBeNull();
+    });
+
+    it('reads every stop behind a direction, a radial shape or an interpolation space, and skips colour hints', () => {
+        expect(extractGradientColors('linear-gradient(to top left, #000000, 30%, #ffffff)')).toEqual([
+            '#000000',
+            '#ffffff',
+        ]);
+        expect(extractGradientColors('radial-gradient(ellipse at 30% 40%, #000000, #ffffff)')).toEqual([
+            '#000000',
+            '#ffffff',
+        ]);
+        expect(extractGradientColors('radial-gradient(40px, #000000, #ffffff)')).toEqual(['#000000', '#ffffff']);
+        expect(extractGradientColors('linear-gradient(in oklch, #000000, #ffffff)')).toEqual(['#000000', '#ffffff']);
+        expect(extractGradientColors('linear-gradient(-0.25turn, rgba(0, 0, 0, 0.5) 10% 20%, #ffffff)')).toEqual([
+            'rgba(0, 0, 0, 0.5)',
+            '#ffffff',
+        ]);
+    });
+});
+
+describe('extractColorFromValue — the midpoint of a gradient', () => {
+    it('has none when a stop no colour calculation reads stands in the gradient (instead of a midpoint between the others)', () => {
+        // CSS puts #000000 at 50 % — skipping 'red' would move it to 0 % and report grey.
+        expect(extractColorFromValue('linear-gradient(red, #000000, #ffffff)')).toBeNull();
     });
 });
 

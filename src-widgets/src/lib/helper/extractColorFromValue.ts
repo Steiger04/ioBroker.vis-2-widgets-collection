@@ -149,17 +149,68 @@ function parseColorToRGB(color: string): RGBColor | null {
 }
 
 /**
+ * What may stand before a gradient's first stop: a direction (`to …`, an angle), a radial shape,
+ * size or position, or an interpolation space (`in oklch`).
+ */
+const LEADING_ARGUMENT =
+    /^(?:to\s|in\s|at\s|circle\b|ellipse\b|closest-|farthest-|[-+]?[\d.]+(?:deg|grad|rad|turn|[a-z%]*)(?:\s|$))/i;
+
+/** A colour hint between two stops: a lone position. */
+const COLOR_HINT = /^[-+]?[\d.]+[a-z%]*$/i;
+
+/** A stop whose colour a colour calculation reads: hex or `rgb()` / `rgba()`. */
+const READABLE_STOP = /^(?:#[0-9a-f]{3,8}|rgba?\()/i;
+
+/**
+ * Whether every colour stop of a gradient is one a colour calculation reads. A stop it cannot read
+ * (a colour name, `transparent`, `var(…)`, `hsl()`) is never skipped: the remaining stops would
+ * be spread over the gradient as if it were not there, and every colour read from them would be
+ * one the gradient does not show.
+ *
+ * @param gradient - Gradient string (linear-gradient or radial-gradient).
+ * @returns True when every stop is hex or rgb(a).
+ */
+function readsEveryStop(gradient: string): boolean {
+    const open = gradient.indexOf('(');
+    const close = gradient.lastIndexOf(')');
+    const inner = close > open ? gradient.slice(open + 1, close) : gradient.slice(open + 1);
+    const args: string[] = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < inner.length; i++) {
+        const char = inner[i];
+        if (char === '(') {
+            depth++;
+        } else if (char === ')') {
+            depth--;
+        } else if (char === ',' && depth === 0) {
+            args.push(inner.slice(start, i).trim());
+            start = i + 1;
+        }
+    }
+    args.push(inner.slice(start).trim());
+
+    return args.every(
+        (arg, index) => READABLE_STOP.test(arg) || COLOR_HINT.test(arg) || (index === 0 && LEADING_ARGUMENT.test(arg)),
+    );
+}
+
+/**
  * Parses gradient color stops from a gradient string.
  *
  * Extracts color values and positions from linear-gradient or radial-gradient strings.
  * Missing positions are distributed evenly (0%, 50%, 100% for 3 stops, etc.).
- * Vendor prefixes and direction keywords are ignored.
+ * Vendor prefixes and direction keywords are ignored. A gradient with a stop no colour
+ * calculation reads ({@link readsEveryStop}) has none.
  *
  * @param gradient - Gradient string (linear-gradient or radial-gradient)
  * @returns Array of color stops sorted by position, or null if invalid
  */
 function parseGradientColorStops(gradient: string): ColorStop[] | null {
     if (!gradient || typeof gradient !== 'string') {
+        return null;
+    }
+    if (!readsEveryStop(gradient)) {
         return null;
     }
 
