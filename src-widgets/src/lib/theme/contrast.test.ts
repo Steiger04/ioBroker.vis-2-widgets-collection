@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, glassContrast, glassMix, minGlassOpacity } from './contrast';
+import { contrastRatio, glassContrast, glassMix, isMeasurable, minGlassOpacity } from './contrast';
 
 /** The ratio of a measurable result, failing the test for an unreadable one. */
 const ratioOf = (result: ReturnType<typeof contrastRatio>): number => {
@@ -155,5 +155,36 @@ describe('contrastRatio — values no colour calculation reads are reported, not
         ['an unclosed gradient', 'linear-gradient(90deg, #ffffff, #000000'],
     ])('a surface with %s', (_label, value) => {
         expect(contrastRatio('#000000', value)).toEqual({ kind: 'unreadable', value });
+    });
+});
+
+describe('isMeasurable — whether the Kontrastprüfung measures a colour at all', () => {
+    it.each([
+        ['an opaque hex', '#3d3d41', true],
+        ['rgb()', 'rgb(255, 255, 255)', true],
+        ['hsl()', 'hsl(0, 0%, 0%)', true],
+        ['a translucent colour (drawn over the surface first)', 'rgba(0, 0, 0, 0.6)', true],
+        ['a colour name', 'gray', false],
+        ['a CSS variable', 'var(--my-text)', false],
+        ['transparent', 'transparent', false],
+        ['currentColor', 'currentColor', false],
+    ])('as a text or accent colour: %s → %s', (_label, value, expected) => {
+        expect(isMeasurable(value, 'foreground')).toBe(expected);
+    });
+
+    it.each([
+        ['an opaque hex', '#ffffff', true],
+        ['hsl()', 'hsl(0, 0%, 0%)', true],
+        ['a Theme-Verlauf of opaque stops', 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)', true],
+        ['a radial Theme-Verlauf', 'radial-gradient(circle at 30% 40%, #0e2a29, #13203a 55%, #1d1637)', true],
+        ['a colour name', 'white', false],
+        ['a CSS variable', 'var(--vis2-bg-color)', false],
+        ['transparent', 'transparent', false],
+        ['a translucent surface (what lies beneath is unknown)', 'rgba(255, 255, 255, 0.5)', false],
+        ['a gradient with a translucent stop', 'linear-gradient(90deg, #ffffff, rgba(0, 0, 0, 0.5))', false],
+        ['a gradient with a named stop', 'linear-gradient(90deg, #ffffff, black, #ffffff)', false],
+        ['a conic gradient', 'conic-gradient(#000000, #ffffff)', false],
+    ])('as a surface: %s → %s', (_label, value, expected) => {
+        expect(isMeasurable(value, 'surface')).toBe(expected);
     });
 });

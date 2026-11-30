@@ -10,7 +10,9 @@
  * - {@link glassMix} / {@link glassContrast}: a glass tint at an opacity drawn over pure black and
  *   pure white, and the weakest contrast over both;
  * - {@link minGlassOpacity}: the lowest opacity (whole percent) at which every given text colour
- *   holds a threshold over both.
+ *   holds a threshold over both;
+ * - {@link isMeasurable}: whether it measures a colour at all, as a text (or accent) colour or as a
+ *   surface — the answer to „lesbar?“, never a probe measurement.
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
  * (`channelsOf`), a gradient — linear or radial, by the Regeln für Farbeingaben — by every stop
@@ -191,6 +193,27 @@ export function minGlassOpacity(tint: string, foregrounds: readonly string[], th
         }
     }
     return { kind: 'unreachable' };
+}
+
+/** The two roles a colour takes in a contrast check. */
+export type ContrastRole = 'foreground' | 'surface';
+
+/**
+ * Whether the Kontrastprüfung measures a colour at all in a role: a text (or accent) colour when a
+ * colour calculation reads it — a translucent one too, it is drawn over the surface first; a surface
+ * when every point it shows is an opaque colour a calculation reads (a solid, or a linear or radial
+ * gradient of such stops). A colour name, `var(…)`, `transparent` and, for a surface, a translucent
+ * colour or stop (what lies beneath is unknown) are not measurable.
+ *
+ * @param value - The colour.
+ * @param role - Text or accent colour (`foreground`), or the surface it stands on.
+ * @example
+ * isMeasurable('rgba(0, 0, 0, 0.6)', 'foreground') // → true
+ * isMeasurable('rgba(0, 0, 0, 0.6)', 'surface') // → false
+ * isMeasurable('var(--my-text)', 'foreground') // → false
+ */
+export function isMeasurable(value: string, role: ContrastRole): boolean {
+    return role === 'foreground' ? channelsOf(value) !== undefined : measurablePoints(value) !== undefined;
 }
 
 /**
