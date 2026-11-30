@@ -148,7 +148,9 @@ function validateNode(value: unknown, schema: SchemaNode, keys: ThemeValueKeys, 
                     path,
                     keys,
                     severity: 'error',
+                    code: 'invalid-choice',
                     message: `Value at "${path}" must be one of: ${schema.values.join(', ')}.`,
+                    params: [schema.values.join(', ')],
                 });
             }
             break;

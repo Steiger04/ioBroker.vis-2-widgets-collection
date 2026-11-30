@@ -13,6 +13,8 @@
  * (follow the vis-2 host); when Auto, the effective host mode is shown beneath the toggle.
  * Validation errors render at the field via `errorFor`. The accent and surface groups come
  * from the colour-field registry (shared renderer {@link module:ThemeConfigWizard/sections/ColorFieldGroups}).
+ * The surface group ends with the Flächenmaterial ({@link module:ThemeConfigWizard/sections/SurfaceMaterialField});
+ * the summary names an active Theme-Verlauf and Glas.
  */
 
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
@@ -23,8 +25,10 @@ import { FieldLabel } from '../../components/controls';
 import Generic from '../../Generic';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
 import { THEME_SURFACES, surfaceGradientOf } from '../../lib/theme/surfaceGradient';
+import { surfaceMaterialOf } from '../../lib/theme/surfaceMaterial';
 import { getNestedValue } from '../../lib/theme/themeUtils';
 import ColorFieldGroups from './ColorFieldGroups';
+import SurfaceMaterialField from './SurfaceMaterialField';
 
 /** Palette section: color mode + accent and surface slots. */
 function PaletteSection({
@@ -46,6 +50,7 @@ function PaletteSection({
 
     // Summary: mode + the two effective accent colours, then what the surfaces paint beyond a colour.
     const gradient = THEME_SURFACES.some(surface => surfaceGradientOf(resolved, surface) !== undefined);
+    const glass = surfaceMaterialOf(resolved) !== undefined;
     const summary = `${Generic.t(
         modeValue === 'auto'
             ? 'theme_wizard_palette_mode_auto'
@@ -54,7 +59,9 @@ function PaletteSection({
               : 'theme_wizard_palette_mode_light',
     )} · ${getNestedValue<string>(resolved, 'palette.primary.main') ?? ''} / ${
         getNestedValue<string>(resolved, 'palette.secondary.main') ?? ''
-    }${gradient ? ` · ${Generic.t('theme_studio_summary_gradient')}` : ''}`;
+    }${gradient ? ` · ${Generic.t('theme_studio_summary_gradient')}` : ''}${
+        glass ? ` · ${Generic.t('theme_studio_summary_glass')}` : ''
+    }`;
 
     return (
         <SectionCard
@@ -98,6 +105,16 @@ function PaletteSection({
                 resolved={resolved}
                 errorFor={errorFor}
                 colorPresets={colorPresets}
+                groupExtras={{
+                    surface: (
+                        <SurfaceMaterialField
+                            theme={theme}
+                            onChange={onChange}
+                            resolved={resolved}
+                            errorFor={errorFor}
+                        />
+                    ),
+                }}
             />
         </SectionCard>
     );

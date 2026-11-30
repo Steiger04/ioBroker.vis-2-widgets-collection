@@ -398,6 +398,7 @@ describe('ThemeStudioPanel derivation markers and hints', () => {
             'theme_studio_hint_primary',
             'theme_studio_hint_secondary',
             'theme_studio_hint_success',
+            'theme_studio_hint_surface_material',
             'theme_studio_hint_text_primary',
             'theme_studio_hint_text_secondary',
             'theme_studio_hint_warning',
@@ -827,6 +828,174 @@ describe('ThemeStudioPanel Theme-Verlauf of the surfaces (ADR-0126 no. 5)', () =
             await Promise.resolve();
         });
         expect(setState).toHaveBeenCalledWith(THEME_STATE_ID, JSON.stringify({ surfaceGradient: { paper: RED_BLUE } }));
+    });
+});
+
+describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
+    /** Klarglas' colours as approved on the board: the contrast-safe lower bound of its glass is 66 %. */
+    const KLARGLAS_COLOURS: UserTheme = {
+        palette: {
+            mode: 'light',
+            background: { paper: '#ffffff' },
+            text: { primary: '#1d1d1f', secondary: '#3d3d41' },
+        },
+    };
+    const OPACITY = 'theme_studio_glass_opacity';
+    const BLUR = 'theme_studio_glass_blur';
+    const GLASS = 'theme_studio_surface_material_glass';
+    const OPAQUE = 'theme_studio_surface_material_opaque';
+    const NEEDS_BACKGROUND = 'theme_studio_glass_needs_background';
+
+    const section = (): HTMLElement => document.body.querySelector<HTMLElement>('[data-studio-section="palette"]')!;
+
+    /** The number input of a glass slider (its accessible name is the slider's label). */
+    const numberInput = (label: string): HTMLInputElement | null =>
+        section().querySelector<HTMLInputElement>(`input[type="number"][aria-label="${label}"]`);
+
+    const typeInto = async (input: HTMLInputElement, value: string): Promise<void> => {
+        act(() => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await settle();
+    };
+
+    const choose = async (label: string): Promise<void> => {
+        act(() => button(label).click());
+        await settle();
+    };
+
+    const infoTexts = (): string[] =>
+        Array.from(section().querySelectorAll<HTMLElement>('[data-info-box]')).map(box => box.textContent ?? '');
+
+    it('switches the Widget-Fläche to Glas and back to Deckend', async () => {
+        await mountPanel(KLARGLAS_COLOURS);
+        await expandColorSections();
+        expect(button(OPAQUE).getAttribute('aria-pressed')).toBe('true');
+
+        await choose(GLASS);
+        expect(getDraftTheme()).toEqual({ ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
+        expect(button(GLASS).getAttribute('aria-pressed')).toBe('true');
+
+        await choose(OPAQUE);
+        expect(getDraftTheme()).toEqual(KLARGLAS_COLOURS);
+    });
+
+    it('shows the sliders and the background notice only under Glas, an unset opacity at its lower bound, the blur at 20 px', async () => {
+        await mountPanel(KLARGLAS_COLOURS);
+        await expandColorSections();
+        expect(numberInput(OPACITY)).toBeNull();
+        expect(numberInput(BLUR)).toBeNull();
+        expect(infoTexts()).not.toContain(NEEDS_BACKGROUND);
+
+        await choose(GLASS);
+        expect(numberInput(OPACITY)?.value).toBe('66');
+        expect(numberInput(BLUR)?.value).toBe('20');
+        expect(infoTexts()).toContain(NEEDS_BACKGROUND);
+    });
+
+    it('marks the contrast-safe lower bound on the opacity slider', async () => {
+        await mountPanel({ ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass', opacity: 0.9 } });
+        await expandColorSections();
+        const marks = Array.from(section().querySelectorAll<HTMLElement>('.MuiSlider-markLabel'));
+        expect(marks.map(mark => mark.textContent)).toEqual(['theme_studio_glass_safe']);
+        // 66 % on the slider from 30 to 100 %.
+        expect(parseFloat(marks[0].style.left)).toBeCloseTo(((66 - 30) / 70) * 100, 5);
+    });
+
+    it('stores a typed opacity as its share and a typed blur in px', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass' } });
+        await expandColorSections();
+        await typeInto(numberInput(OPACITY)!, '50');
+        await typeInto(numberInput(BLUR)!, '12');
+        expect(getDraftTheme()).toEqual({ surfaceMaterial: { kind: 'glass', opacity: 0.5, blur: 12 } });
+    });
+
+    it('undoes the material and its values', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        await choose(GLASS);
+        await typeInto(numberInput(BLUR)!, '12');
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({ surfaceMaterial: { kind: 'glass' } });
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_undo"]')?.click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('takes the material away with the studio reset', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', opacity: 0.7 } });
+        act(() => button('theme_wizard_reset').click());
+        await settle();
+        expect(getDraftTheme()).toEqual({});
+    });
+
+    it('saves the material into the theme state', async () => {
+        const { setState } = await mountPanel({});
+        await expandColorSections();
+        await choose(GLASS);
+        await act(async () => {
+            button('save').click();
+            await Promise.resolve();
+        });
+        expect(setState).toHaveBeenCalledWith(THEME_STATE_ID, JSON.stringify({ surfaceMaterial: { kind: 'glass' } }));
+    });
+
+    it('takes a discarded material off the canvas', async () => {
+        await mountPanel({});
+        await expandColorSections();
+        await choose(GLASS);
+        act(() => document.body.querySelector<HTMLButtonElement>('button[aria-label="theme_studio_close"]')?.click());
+        act(() => button('theme_studio_discard').click());
+        await nextFrame();
+        expect(getDraftTheme()).toBeNull();
+    });
+
+    it('names Glas in the summary of the Farben section', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass' } });
+        expect(sectionHeader('theme_wizard_section_palette').textContent).toContain('theme_studio_summary_glass');
+    });
+
+    it('names no glass for opaque surfaces', async () => {
+        await mountPanel({});
+        expect(sectionHeader('theme_wizard_section_palette').textContent).not.toContain('theme_studio_summary_glass');
+    });
+
+    it('offers a hint naming where the glass shows at the material and at each slider', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass' } });
+        await expandColorSections();
+        const hints = Array.from(
+            section().querySelectorAll<HTMLButtonElement>('button[aria-label^="theme_studio_hint_"]'),
+        )
+            .map(hint => hint.getAttribute('aria-label'))
+            .filter(
+                hint => hint === 'theme_studio_hint_surface_material' || hint?.startsWith('theme_studio_hint_glass_'),
+            );
+        expect(hints).toEqual([
+            'theme_studio_hint_surface_material',
+            'theme_studio_hint_glass_opacity',
+            'theme_studio_hint_glass_blur',
+        ]);
+    });
+
+    it('reports an unusable stored material at its control, in the Farben section', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'glass', blur: 99 } });
+        expect(document.body.querySelector('.MuiAlert-standard.MuiAlert-colorError')).toBeNull();
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(BLUR),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_range(0,40)');
+    });
+
+    it('reports a material that does not exist at the switch', async () => {
+        await mountPanel({ surfaceMaterial: { kind: 'frosted' } } as unknown as UserTheme);
+        await expandColorSections();
+        const error = Array.from(section().querySelectorAll<HTMLElement>('[data-theme-error]')).find(control =>
+            control.textContent?.includes(GLASS),
+        );
+        expect(error?.textContent).toContain('theme_studio_valid_choice(glass)');
     });
 });
 

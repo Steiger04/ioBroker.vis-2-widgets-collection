@@ -423,7 +423,9 @@ export const SliderField: FC<{
     step?: number;
     onChange: (value: number) => void;
     disabled?: boolean;
-}> = ({ label, value, min, max, step = 1, onChange, disabled }) => {
+    /** Labelled marks on the slider track (e.g. a contrast-safe bound). */
+    marks?: { value: number; label: string }[];
+}> = ({ label, value, min, max, step = 1, onChange, disabled, marks }) => {
     const [draft, setDraft] = useState<string | null>(null);
     const clamp = (n: number): number => Math.min(Math.max(n, min), max);
     return (
@@ -436,6 +438,7 @@ export const SliderField: FC<{
                     min={min}
                     max={max}
                     step={step}
+                    marks={marks}
                     disabled={disabled}
                     onChange={(_, v) => onChange(v)}
                     aria-label={label}

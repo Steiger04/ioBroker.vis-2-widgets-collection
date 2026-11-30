@@ -359,4 +359,10 @@ describe('validateThemeOptions: the Flächenmaterial (ADR-0126 no. 4)', () => {
             }),
         ]);
     });
+
+    it('reports a material that does not exist with its code and the materials there are', () => {
+        expect(validateThemeOptions({ surfaceMaterial: { kind: 'frosted' } }).issues).toEqual([
+            expect.objectContaining({ code: 'invalid-choice', params: ['glass'] }),
+        ]);
+    });
 });

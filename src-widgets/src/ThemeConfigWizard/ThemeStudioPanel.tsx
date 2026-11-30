@@ -78,6 +78,7 @@ import PaletteSection from './sections/PaletteSection';
 import StatusTextSection from './sections/StatusTextSection';
 import TypographySection from './sections/TypographySection';
 import WidgetFrameSection from './sections/WidgetFrameSection';
+import { SURFACE_MATERIAL_ERROR_PATHS } from './sections/SurfaceMaterialField';
 
 /** localStorage key for the panel geometry (codebase namespacing idiom, cf. RAIL_STORAGE_KEY). */
 export const STUDIO_GEOMETRY_KEY = 'vis-2-widgets-collection:theme-studio:geometry';
@@ -103,7 +104,8 @@ function sectionForPath(path: string): SectionKey {
     if (colorSection) {
         return colorSection;
     }
-    if (path.startsWith('palette.')) {
+    // The Flächenmaterial sits with the surfaces (ADR-0126 no. 4).
+    if (path.startsWith('palette.') || path.startsWith('surfaceMaterial')) {
         return 'palette';
     }
     if (path.startsWith('typography.') || path.startsWith('corners')) {
@@ -119,6 +121,7 @@ function sectionForPath(path: string): SectionKey {
 const FIELD_ERROR_PATHS: ReadonlySet<string> = new Set([
     'cssVariables.cssVarPrefix',
     ...WIDGET_FRAME_KEYS.map(widgetFramePath),
+    ...SURFACE_MATERIAL_ERROR_PATHS,
 ]);
 
 /** Whether an issue at `path` renders at a field: a colour field or a listed non-colour field. */
@@ -129,6 +132,7 @@ const VALIDATION_CODE_KEYS: Record<string, string> = {
     'invalid-color': 'theme_studio_valid_color',
     'uncomputable-color': 'theme_studio_valid_color_computable',
     'invalid-gradient': 'theme_studio_valid_gradient',
+    'invalid-choice': 'theme_studio_valid_choice',
     'reserved-css-var-prefix': 'theme_studio_valid_css_var_prefix',
     'invalid-number': 'theme_studio_valid_number',
     'number-out-of-range': 'theme_studio_valid_range',

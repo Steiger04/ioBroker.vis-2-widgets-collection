@@ -38,6 +38,8 @@ type ColorFieldGroupsProps = Pick<
 > & {
     /** Section whose colour groups to render. */
     section: StudioColorSection;
+    /** Controls a group shows after its colour fields, by group key (the surfaces' Flächenmaterial). */
+    groupExtras?: Partial<Record<string, React.ReactNode>>;
 };
 
 /**
@@ -54,6 +56,7 @@ function ColorFieldGroups({
     resolved,
     errorFor,
     colorPresets,
+    groupExtras,
 }: ColorFieldGroupsProps): React.JSX.Element {
     const renderField = (field: StudioColorField): React.JSX.Element => {
         const stored = themeColorAt(theme, field.path);
@@ -98,6 +101,7 @@ function ColorFieldGroups({
                     title={Generic.t(group.titleKey)}
                 >
                     {colorFieldsOfGroup(group.key).map(renderField)}
+                    {groupExtras?.[group.key]}
                 </SubGroup>
             ))}
         </>

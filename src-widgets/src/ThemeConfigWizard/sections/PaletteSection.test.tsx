@@ -20,9 +20,11 @@ afterEach(() => {
     handle = null;
 });
 
-/** The mode toggle's buttons in display order. */
+/** The mode toggle's buttons in display order (the first toggle group; the Flächenmaterial has its own). */
 const modeButtons = (container: HTMLElement): HTMLButtonElement[] =>
-    Array.from(container.querySelectorAll<HTMLButtonElement>('.MuiToggleButtonGroup-root button'));
+    Array.from(
+        container.querySelectorAll<HTMLButtonElement>('.MuiToggleButtonGroup-root')[0].querySelectorAll('button'),
+    );
 
 describe('PaletteSection colour mode', () => {
     it('orders the modes Automatisch · Hell · Dunkel', () => {
