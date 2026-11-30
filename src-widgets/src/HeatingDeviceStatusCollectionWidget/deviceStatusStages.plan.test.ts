@@ -29,6 +29,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tileArea } from '../lib/heating/SizeStages';
+import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
 import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     DEVICE_STATUS_FULL_SIZE,
@@ -56,6 +57,20 @@ describe('Startstufe: the Gerätestatus starts in Voll (spec „Gerätestatus (T
         expect(stageOf(content.width, content.height)).toBe('voll');
         // The height binds: 45.45 px damped and 589 px at the Maßstab ≤ 716 px.
         expect(deviceStatusPlan('voll', content, DEVICE_STATUS_START_SHAPE).sizes.scale).toBe(1.134);
+    });
+
+    it('stays Voll at the start size with every Bedeutung bound and every Meldung active, the Zusatz on', () => {
+        const content = ruleBoxOf(DEVICE_STATUS_START_SIZE);
+        // Every cause of the Meldungs-Regel at once, each with „Quittieren“, the central unit unreachable,
+        // the chip's text not known.
+        const worst = {
+            ...DEVICE_STATUS_START_SHAPE,
+            messages: MESSAGE_CAUSES.length,
+            acknowledge: true,
+            centralUnreachable: true,
+        };
+
+        expect(stageOf(content.width, content.height, worst)).toBe('voll');
     });
 
     it('draws Voll in its Mini-Dialog: the Voll design size holds it', () => {

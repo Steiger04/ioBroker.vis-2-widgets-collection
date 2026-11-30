@@ -64,6 +64,12 @@ describe('Startstufe: the Servicemeldungen start in Voll (spec „Servicemeldung
         expect(serviceMessagesPlan('voll', content, SERVICE_MESSAGES_START_SHAPE).sizes.scale).toBe(1.146);
     });
 
+    it('stays Voll at the start size with the Zusatz on: „Quittieren“ in the rows, the footer', () => {
+        const content = ruleBoxOf(SERVICE_MESSAGES_START_SIZE);
+
+        expect(stageOf(content.width, content.height, { ...SERVICE_MESSAGES_START_SHAPE, actions: true })).toBe('voll');
+    });
+
     it('draws Voll in its Mini-Dialog: the Voll design size holds it', () => {
         expect(stageOf(SERVICE_MESSAGES_FULL_SIZE.width, SERVICE_MESSAGES_FULL_SIZE.height)).toBe('voll');
     });
