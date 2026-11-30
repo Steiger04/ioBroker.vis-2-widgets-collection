@@ -263,6 +263,22 @@ export function opaqueOverGlass(background: string): Record<string, unknown> {
     };
 }
 
+/** The edge of the widgets' popover paper under Glas: no outline of its own, a shadow. */
+const POPOVER_EDGE: GlassEdge = { outlined: false, shadow: true };
+
+/**
+ * The light rim of the widgets' popover glass without its shadow — what a flat popup (a widget
+ * without the card) keeps: the rim belongs to the material, the shadow to the card.
+ *
+ * @param theme - The resolved collection theme.
+ * @returns The box-shadow of the rim, or `undefined` when the popovers paint no glass.
+ */
+export function flatPopoverRim(theme: Theme): string | undefined {
+    const glass = surfaceMaterialOf(theme);
+    const style = glass && glassSurfaceStyle(theme, glass, { ...POPOVER_EDGE, shadow: false });
+    return style?.boxShadow as string | undefined;
+}
+
 /**
  * Gives the Popover paper of the merged theme options glass while they carry a usable Glas — every
  * Menu and the Select list render one, so the widgets' menus and popovers become glass. The style
@@ -281,7 +297,7 @@ export function withGlassPopovers(options: ThemeOptions): ThemeOptions {
     const kept = isPlainObject(own) ? own : {};
     const paper = ({ theme }: { theme: Theme }): Record<string, unknown> => {
         const glass = surfaceMaterialOf(theme);
-        const style = glass && glassSurfaceStyle(theme, glass, { outlined: false, shadow: true });
+        const style = glass && glassSurfaceStyle(theme, glass, POPOVER_EDGE);
         return { ...style, ...kept };
     };
     return deepmerge(options, { components: { MuiPopover: { styleOverrides: { paper } } } });
