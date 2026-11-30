@@ -93,8 +93,8 @@ export function alphaOf(value: string | null | undefined, opacity: number): stri
     }
 }
 
-/** A colour inside a gradient: hex, `rgb(a)()` or `hsl(a)()`. */
-const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi;
+/** A colour inside a gradient: hex, `rgb(a)()`, `hsl(a)()` or `color()`. */
+const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|(?:(?:rgb|hsl)a?|color)\([^)]*\)/gi;
 
 /**
  * The value as it paints at an opacity: a solid as {@link alphaOf}, a gradient stop by stop — each
