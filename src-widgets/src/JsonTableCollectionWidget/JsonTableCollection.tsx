@@ -63,6 +63,7 @@ import ColumnMenu from './components/ColumnMenu';
 import { buildColumnDefs } from './utils/columnDefinitions';
 import { columnCapabilities, tableCapabilities, virtualizesRows, type EffectiveType } from './capabilities';
 import { buildTableChrome, type TableChrome } from './chrome';
+import useCardGlass from '../hooks/useCardGlass';
 import { depthWarningText, emptyState, readJsonTable } from './columns';
 import { translate } from '../lib/translate';
 import { quickFilterOptions } from './utils/quickFilter';
@@ -178,7 +179,8 @@ const JsonTableCollection: FC = () => {
 
     // ── Tabellen-Chrome (frame, header bar, borders, row backgrounds, heights) ──
 
-    const chrome = useMemo(() => buildTableChrome(widget.data, theme), [widget.data, theme]);
+    const cardGlass = useCardGlass();
+    const chrome = useMemo(() => buildTableChrome(widget.data, theme, cardGlass), [widget.data, theme, cardGlass]);
 
     // ── Grid rows ─────────────────────────────────────────────────────────────
 
