@@ -12,6 +12,7 @@ Jedes Gerät ist ein Eintrag einer Liste, die du im Attributpanel anlegst, mit d
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
+- **Überblick:** Alle Heizungs-Widgets, die unterstützte Gerätetechnik und ein Schnellstart stehen auf [Heizungs-Widgets](De-Heating-Overview.md).
 - **Startgröße:** 520 × 480 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
 - **Ohne Einträge** und mit ausgeschaltetem Zusatz zeigt das Widget den Hinweis „Geräte hinzufügen oder Servicemeldungen der Zentrale einschalten“.
 

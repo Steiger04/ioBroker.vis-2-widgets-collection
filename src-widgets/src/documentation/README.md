@@ -26,6 +26,7 @@ documentation/
 │   ├── De-JsonTable-Widget.md
 │   ├── De-Echarts-Widget.md
 │   ├── De-Echarts-JSON-Formate.md
+│   ├── De-Heating-Overview.md
 │   ├── De-Heating-Thermostat-Widget.md
 │   ├── De-Heating-Room-Overview-Widget.md
 │   ├── De-Heating-Floor-Widget.md
@@ -50,6 +51,7 @@ documentation/
 │   ├── En-JsonTable-Widget.md
 │   ├── En-Echarts-Widget.md
 │   ├── En-Echarts-JSON-Formats.md
+│   ├── En-Heating-Overview.md
 │   ├── En-Heating-Thermostat-Widget.md
 │   ├── En-Heating-Room-Overview-Widget.md
 │   ├── En-Heating-Floor-Widget.md

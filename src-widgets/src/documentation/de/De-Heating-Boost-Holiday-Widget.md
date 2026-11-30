@@ -12,6 +12,7 @@ Gebunden wird eine Heizzone wie beim Raumthermostat, über den Sollwert mit Vorf
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
+- **Überblick:** Alle Heizungs-Widgets, die unterstützte Gerätetechnik und ein Schnellstart stehen auf [Heizungs-Widgets](De-Heating-Overview.md).
 - **Startgröße:** 872 × 520 px, unabhängig von der Breite der View: Im Standard-Rahmen zeigt das Widget dort Voll mit beiden Flächen nebeneinander, ungekürztem Kartenkopf und ungekürzten Dauer-Pills in jeder Oberflächensprache, auch unter dem größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug) der Theme-Ecken (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es die ganze Breite seiner Sektion.
 - **Ohne gebundenen Sollwert** zeigt das Widget den Hinweis „Heizzone binden“.
 

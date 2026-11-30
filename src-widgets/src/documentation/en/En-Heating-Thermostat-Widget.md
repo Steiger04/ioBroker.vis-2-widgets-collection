@@ -12,6 +12,7 @@ The widget knows no device technology. It reads the stored bindings and value ma
 
 - **vis-2 2.20.5 or newer.** The heating widgets form a set of their own that older vis-2 versions do not load.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`. The other collection widgets and the Theme Studio stay in the group "Widget collection" (`vis-2-widgets-collection`).
+- **Overview:** All heating widgets, the device technology they support and a quick start are on [Heating Widgets](En-Heating-Overview.md).
 - **Start size:** 440 × 688 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. So the widget starts in the full arrangement Large, with a message and the holiday row as well. In the grid layout it takes one section column; the height of 688 px makes 11 grid rows.
 
 ## Settings Hierarchy

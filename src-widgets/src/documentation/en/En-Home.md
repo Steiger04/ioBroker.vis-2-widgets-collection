@@ -371,6 +371,7 @@ The Widget Collection includes the following widgets:
 - [JSON Table Widget](En-JsonTable-Widget.md) - Table widget for JSON data with sorting, filtering, and pagination
 - [ECharts Widget](En-Echarts-Widget.md) - Charts (line, bar, scatter, pie) with a full configurator — history adapter or JSON data point
 - [ECharts JSON Formats](En-Echarts-JSON-Formats.md) - The JSON payload formats of the ECharts widget, with examples
+- [Heating Widgets](En-Heating-Overview.md) - Overview of the seven heating widgets: which one for what, which devices (Homematic IP and other technology), quick start
 - [Room Thermostat](En-Heating-Thermostat-Widget.md) - Heating of a room: set point with a ring, readings, operating mode and Boost; palette group "Widget collection · Heating"
 - [Room Overview](En-Heating-Room-Overview-Widget.md) - All heating zones of a house as cards with status, actual and set point; list editor with multi-pick; palette group "Widget collection · Heating"
 - [Floor Heating](En-Heating-Floor-Widget.md) - Distributor with its heating circuits and the heating zones they heat; circuit list with zone choice; palette group "Widget collection · Heating"

@@ -12,6 +12,7 @@ The widget only shows. It knows no device technology and, like the [room thermos
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
+- **Overview:** All heating widgets, the device technology they support and a quick start are on [Heating Widgets](En-Heating-Overview.md).
 - **Start size:** 560 × 824 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. The widget so starts in Full, with every message, "Acknowledge" and the central unit unreachable as well (see [Size stages](#size-stages)). In the grid layout it takes one section column.
 - **Without a bound reachability** the widget shows the notice "Bind a device".
 

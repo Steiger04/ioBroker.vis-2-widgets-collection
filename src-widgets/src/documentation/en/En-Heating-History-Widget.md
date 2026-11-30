@@ -13,6 +13,7 @@ A heating zone is bound through the actual temperature with prefill. The widget 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Recording:** actual, set point and valves need a recording in a history adapter, see [Switching on the recording](#switching-on-the-recording).
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
+- **Overview:** All heating widgets, the device technology they support and a quick start are on [Heating Widgets](En-Heating-Overview.md).
 - **Start size:** 696 × 384 px (the least area of its start arrangement with the card head unshortened in every interface language plus the standard frame, the standard content inset and a reserve for the largest [corner inset](En-Theme-Studio.md#corner-inset)), whatever the width of the view. The widget so starts in Full (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
 - **Without a bound actual temperature** the widget shows the notice "Bind the actual temperature".
 

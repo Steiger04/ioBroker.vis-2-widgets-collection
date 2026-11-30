@@ -371,6 +371,7 @@ Die Widget Collection umfasst folgende Widgets:
 - [JSON Table Widget](De-JsonTable-Widget.md) - Tabellen-Widget für JSON-Daten mit Sortierung, Filterung und Seitenumbruch
 - [ECharts Widget](De-Echarts-Widget.md) - Diagramme (Linie, Balken, Punktwolke, Torte) mit vollem Konfigurator — History-Adapter oder JSON-Datenpunkt
 - [ECharts JSON-Formate](De-Echarts-JSON-Formate.md) - Die JSON-Payload-Formate des ECharts-Widgets mit Beispielen
+- [Heizungs-Widgets](De-Heating-Overview.md) - Überblick über die sieben Heizungs-Widgets: welches wofür, für welche Geräte (Homematic IP und andere Technik), Schnellstart
 - [Raumthermostat](De-Heating-Thermostat-Widget.md) - Heizung eines Raums: Sollwert mit Ring, Messwerte, Betriebsart und Boost; Palettengruppe „Widget-Sammlung · Heizung“
 - [Raumübersicht](De-Heating-Room-Overview-Widget.md) - Alle Heizzonen eines Hauses als Karten mit Status, Ist und Sollwert; Listen-Editor mit Mehrfach-Pick; Palettengruppe „Widget-Sammlung · Heizung“
 - [Fußbodenheizung](De-Heating-Floor-Widget.md) - Verteiler mit seinen Heizkreisen und den Heizzonen, die sie heizen; Kreisliste mit Zonenwahl; Palettengruppe „Widget-Sammlung · Heizung“

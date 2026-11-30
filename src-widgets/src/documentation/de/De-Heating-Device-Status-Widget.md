@@ -12,6 +12,7 @@ Das Widget zeigt nur an. Es kennt keine Gerätetechnik und liest wie der [Raumth
 
 - **vis-2 2.20.5 oder neuer**, wie alle Heizungs-Widgets.
 - **Palette:** Gruppe „Widget-Sammlung · Heizung“, technischer Name des Sets `vis-2-widgets-collection-heating`.
+- **Überblick:** Alle Heizungs-Widgets, die unterstützte Gerätetechnik und ein Schnellstart stehen auf [Heizungs-Widgets](De-Heating-Overview.md).
 - **Startgröße:** 560 × 824 px (kleinste Fläche der Start-Anordnung mit ungekürztem Kartenkopf in jeder Oberflächensprache plus Standard-Rahmen, Standard-Inhaltsabstand und Reserve für den größten [Eckeneinzug](De-Theme-Studio.md#eckeneinzug)), unabhängig von der Breite der View. Damit startet das Widget in Voll, auch mit allen Meldungen, „Quittieren“ und der nicht erreichbaren Zentrale (siehe [Größenstufen](#größenstufen)). Im Raster-Layout belegt es eine Sektionsspalte.
 - **Ohne gebundene Erreichbarkeit** zeigt das Widget den Hinweis „Gerät binden“.
 

@@ -12,6 +12,7 @@ A heating zone is bound as for the room thermostat, through the set point with p
 
 - **vis-2 2.20.5 or newer**, like all heating widgets.
 - **Palette:** group "Widget collection · Heating", technical name of the set `vis-2-widgets-collection-heating`.
+- **Overview:** All heating widgets, the device technology they support and a quick start are on [Heating Widgets](En-Heating-Overview.md).
 - **Start size:** 872 × 520 px, whatever the width of the view: in the standard frame the widget shows Full there with both surfaces side by side, the card head and the duration pills unshortened in every interface language, under the largest [corner inset](En-Theme-Studio.md#corner-inset) of the theme corners as well (see [Size stages](#size-stages)). In the grid layout it takes the whole width of its section.
 - **Without a bound set point** the widget shows the notice "Bind a heating zone".
 
