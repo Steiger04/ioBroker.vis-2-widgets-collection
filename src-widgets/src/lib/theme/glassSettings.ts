@@ -83,8 +83,21 @@ export const GLASS_SETTINGS = {
 /** The name of a glass setting. */
 export type GlassSettingKey = keyof typeof GLASS_SETTINGS;
 
-/** The name of a number setting of the glass. */
-export type GlassNumberKey = 'glassOpacity' | 'glassBlur';
+/** The name of a number setting of the glass: every setting of the table whose kind is `number`. */
+export type GlassNumberKey = {
+    [Key in GlassSettingKey]: (typeof GLASS_SETTINGS)[Key]['kind'] extends 'number' ? Key : never;
+}[GlassSettingKey];
+
+/** Whether a glass setting is a number setting (opacity, blur), by its kind in the table. */
+function isGlassNumberKey(key: GlassSettingKey): key is GlassNumberKey {
+    return GLASS_SETTINGS[key].kind === 'number';
+}
+
+/** A stored value in the unit its control shows: a share as a whole percentage, px as stored. */
+function shownIn(unit: GlassUnit, stored: number): number {
+    const scale = SCALE[unit];
+    return scale === 1 ? stored : Math.round(stored * scale);
+}
 
 /**
  * A stored value as the control of its setting shows it: the opacity's share as a whole percentage,
@@ -94,8 +107,7 @@ export type GlassNumberKey = 'glassOpacity' | 'glassBlur';
  * @param stored - The value in the stored measure.
  */
 export function shownGlassValue(key: GlassNumberKey, stored: number): number {
-    const scale = SCALE[GLASS_SETTINGS[key].unit];
-    return scale === 1 ? stored : Math.round(stored * scale);
+    return shownIn(GLASS_SETTINGS[key].unit, stored);
 }
 
 /**
@@ -133,14 +145,15 @@ export interface GlassWrite {
  */
 export function glassWrite(theme: UserTheme, key: GlassSettingKey, value: unknown): GlassWrite | undefined {
     const isGlass = isGlassMaterial(theme.surfaceMaterial);
-    const setting = GLASS_SETTINGS[key];
-    if (setting.kind === 'material') {
+    if (!isGlassNumberKey(key)) {
+        const { path } = GLASS_SETTINGS[key];
         if (value === 'opaque') {
-            return { path: setting.path, value: undefined };
+            return { path, value: undefined };
         }
-        return value === 'glass' && !isGlass ? { path: setting.path, value: { kind: 'glass' } } : undefined;
+        return value === 'glass' && !isGlass ? { path, value: { kind: 'glass' } } : undefined;
     }
-    const { min, max } = shownGlassRange(key as GlassNumberKey);
+    const setting = GLASS_SETTINGS[key];
+    const { min, max } = shownGlassRange(key);
     if (!isGlass || typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
         return undefined;
     }
@@ -180,12 +193,12 @@ export function glassErrorOf(
  * @param params - The issue's parameters.
  */
 export function glassIssueParams(path: string, params: readonly string[]): string[] {
-    const key = (['glassOpacity', 'glassBlur'] as const).find(one => GLASS_SETTINGS[one].path === path);
-    if (key === undefined) {
+    const setting = Object.values(GLASS_SETTINGS).find(one => one.path === path);
+    if (setting?.kind !== 'number') {
         return [...params];
     }
     return params.map(param => {
         const stored = Number(param);
-        return Number.isFinite(stored) ? String(shownGlassValue(key, stored)) : param;
+        return Number.isFinite(stored) ? String(shownIn(setting.unit, stored)) : param;
     });
 }
