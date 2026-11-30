@@ -437,6 +437,18 @@ describe('CollectionColorPicker with a gradient in upper case', () => {
         expect(field('g').value).toBe('128');
     });
 
+    it('leaves a gradient behind leading whitespace as it is', () => {
+        mount({ value: ' LINEAR-GRADIENT(90DEG, #F00, #00F)' });
+
+        expect(lastLibraryProps().value).toBe(' LINEAR-GRADIENT(90DEG, #F00, #00F)');
+    });
+
+    it('leaves a conic gradient as it is', () => {
+        mount({ value: 'CONIC-GRADIENT(#F00, #00F)' });
+
+        expect(lastLibraryProps().value).toBe('CONIC-GRADIENT(#F00, #00F)');
+    });
+
     it('leaves a solid colour as it is', () => {
         mount({ value: 'RGB(0, 128, 255)' });
 

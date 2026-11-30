@@ -19,7 +19,7 @@
 import type { Theme } from '@mui/material/styles';
 
 import { solidOf } from '../helper/colorDerivation';
-import { isCssGradient } from '../helper/colorValidation';
+import { namesCssGradient } from '../helper/colorValidation';
 import type { SurfaceGradients, ThemeSurface, UserTheme } from './themeTypes';
 import { getNestedValue, isPlainObject, setNestedValue } from './themeUtils';
 import { isThemeGradient } from './validateTheme';
@@ -118,7 +118,7 @@ export function setThemeValue(theme: UserTheme, path: string, value: unknown): U
     if (!surface) {
         return setNestedValue(theme, path, value);
     }
-    const gradient = isCssGradient(value);
+    const gradient = namesCssGradient(value);
     const cleared = setNestedValue(theme, gradient ? palettePathOf(surface) : gradientPathOf(surface), undefined);
     return setNestedValue(cleared, gradient ? gradientPathOf(surface) : palettePathOf(surface), value);
 }

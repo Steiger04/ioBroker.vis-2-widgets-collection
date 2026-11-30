@@ -27,7 +27,7 @@ import { THEME_OPTIONS_SCHEMA } from './themeSchema';
 import type { ThemeValidationIssue, ThemeValidationResult, ThemeValueKeys } from './themeTypes';
 import { isPlainObject } from './themeUtils';
 import { readStoredColor } from '../helper/colorInputRules';
-import { isCssGradient, supportsCssColor } from '../helper/colorValidation';
+import { namesCssGradient, supportsCssColor } from '../helper/colorValidation';
 import { readGradient } from '../helper/gradientReading';
 
 /**
@@ -461,7 +461,7 @@ function isValidCssColor(value: unknown): value is string {
         return false;
     }
     const trimmed = value.trim();
-    if (!trimmed || isCssGradient(trimmed)) {
+    if (!trimmed || namesCssGradient(trimmed)) {
         return false;
     }
     // Defensive fallback (no CSS.supports, e.g. node) — modern browsers always expose it.
