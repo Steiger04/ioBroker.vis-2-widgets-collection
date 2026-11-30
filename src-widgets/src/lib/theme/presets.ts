@@ -15,6 +15,7 @@
  */
 
 import { palettePathOf, themeColorAt } from './surfaceGradient';
+import { isGlassMaterial } from './surfaceMaterial';
 import type { ThemeSurface, UserTheme } from './themeTypes';
 import { getNestedValue, sameTheme, setNestedValue } from './themeUtils';
 
@@ -396,7 +397,7 @@ const colorAt = (theme: UserTheme, path: string): string | undefined => {
 const surfaceAt = (theme: UserTheme, surface: ThemeSurface): SurfacePaint | undefined => {
     const paint = themeColorAt(theme, palettePathOf(surface));
     const glassOpacity =
-        surface === 'paper' && theme.surfaceMaterial?.kind === 'glass' ? theme.surfaceMaterial.opacity : undefined;
+        surface === 'paper' && isGlassMaterial(theme.surfaceMaterial) ? theme.surfaceMaterial.opacity : undefined;
     return paint === undefined ? undefined : { paint, ...(glassOpacity !== undefined && { glassOpacity }) };
 };
 

@@ -67,9 +67,18 @@ const RIM = {
 const inRange = (value: unknown, { min, max }: { min: number; max: number }): value is number =>
     typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 
+/**
+ * Whether a stored Flächenmaterial is Glas — whatever its opacity and blur hold.
+ *
+ * @param stored - The theme's `surfaceMaterial` value.
+ */
+export function isGlassMaterial(stored: unknown): stored is { kind: 'glass'; opacity?: unknown; blur?: unknown } {
+    return isPlainObject(stored) && stored.kind === 'glass';
+}
+
 /** The usable values of a stored Flächenmaterial; `undefined` when it is not Glas. */
 function usableMaterial(stored: unknown): SurfaceMaterial | undefined {
-    if (!isPlainObject(stored) || stored.kind !== 'glass') {
+    if (!isGlassMaterial(stored)) {
         return undefined;
     }
     return {

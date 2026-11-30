@@ -16,9 +16,14 @@ import type React from 'react';
 
 import { FieldLabel, FieldWithHint, InfoBox, SliderField } from '../../components/controls';
 import Generic from '../../Generic';
-import { GLASS_BLUR_STANDARD, glassLowerBound, surfaceMaterialOf } from '../../lib/theme/surfaceMaterial';
+import {
+    GLASS_BLUR_STANDARD,
+    glassLowerBound,
+    isGlassMaterial,
+    surfaceMaterialOf,
+} from '../../lib/theme/surfaceMaterial';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
-import { THEME_CONTROL_RANGES, getNestedValue } from '../../lib/theme/themeUtils';
+import { THEME_CONTROL_RANGES } from '../../lib/theme/themeUtils';
 
 /** The paths whose validation errors the Flächenmaterial reports at its controls. */
 export const SURFACE_MATERIAL_ERROR_PATHS: readonly string[] = [
@@ -78,7 +83,7 @@ function SurfaceMaterialField({
     resolved,
     errorFor,
 }: Pick<StudioSectionProps, 'theme' | 'onChange' | 'resolved' | 'errorFor'>): React.JSX.Element {
-    const isGlass = getNestedValue<unknown>(theme, 'surfaceMaterial.kind') === 'glass';
+    const isGlass = isGlassMaterial(theme.surfaceMaterial);
     const glass = surfaceMaterialOf(resolved);
     const { glassOpacity, glassBlur } = THEME_CONTROL_RANGES;
     const opacityMin = percent(glassOpacity.min);

@@ -40,9 +40,10 @@
 import { FONT_CATALOGUE } from '../lib/theme/fontCatalogue';
 import { applyPreset, THEME_PRESETS } from '../lib/theme/presets';
 import { setThemeValue } from '../lib/theme/surfaceGradient';
+import { isGlassMaterial } from '../lib/theme/surfaceMaterial';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import type { ThemeOrderFieldsRxData } from '../types';
-import { getNestedValue, setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '../lib/theme/themeUtils';
+import { setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '../lib/theme/themeUtils';
 import { validateThemeOptions } from '../lib/theme/validateTheme';
 import {
     isUsableFramePreset,
@@ -150,7 +151,7 @@ const frameSetting = (key: WidgetFrameKey): ThemeOrderSetting => {
 const SURFACE_MATERIALS = ['opaque', 'glass'] as const;
 
 /** Whether a theme's Flächenmaterial is Glas. */
-const isGlass = (theme: UserTheme): boolean => getNestedValue<unknown>(theme, 'surfaceMaterial.kind') === 'glass';
+const isGlass = (theme: UserTheme): boolean => isGlassMaterial(theme.surfaceMaterial);
 
 /**
  * A setting that stores a value of the glass (opacity, blur) — only on a theme that is glass, where
