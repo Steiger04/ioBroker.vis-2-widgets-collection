@@ -17,6 +17,7 @@ import {
     solidLuminance,
     solidMix,
     solidRatio,
+    translucentMix,
 } from './contrast';
 
 /** The ratio of a measurable result, failing the test for an unreadable one. */
@@ -262,6 +263,26 @@ describe('solidMix — a colour at an opacity over an opaque solid, as painted',
         expect(solidMix('#ffffff', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
         expect(solidMix('linear-gradient(90deg, #ffffff, #ffffff)', '#000000')).toBeUndefined();
         expect(solidMix('#ffffff', 'black')).toBeUndefined();
+    });
+});
+
+describe('translucentMix — two translucent tints laid one over the other, as one', () => {
+    it('lays white at 0.5 over black at 0.5: alpha 0.5 + 0.5 × 0.5 = 0.75, channels 127.5 / 0.75 = 170', () => {
+        expect(translucentMix('rgba(255, 255, 255, 0.5)', 'rgba(0, 0, 0, 0.5)')).toBe('rgba(170, 170, 170, 0.75)');
+    });
+
+    it('gives an opaque top as it is, and a fully transparent top the colour beneath', () => {
+        expect(translucentMix('#ff0000', 'rgba(0, 0, 255, 0.3)')).toBe('rgba(255, 0, 0, 1)');
+        expect(translucentMix('rgba(255, 255, 255, 0)', 'rgba(0, 0, 255, 0.4)')).toBe('rgba(0, 0, 255, 0.4)');
+    });
+
+    it('gives transparent where both are fully transparent', () => {
+        expect(translucentMix('rgba(255, 255, 255, 0)', 'rgba(0, 0, 0, 0)')).toBe('rgba(0, 0, 0, 0)');
+    });
+
+    it('mixes no gradient and no colour name', () => {
+        expect(translucentMix('linear-gradient(90deg, #ffffff, #ffffff)', 'rgba(0, 0, 0, 0.5)')).toBeUndefined();
+        expect(translucentMix('rgba(255, 255, 255, 0.5)', 'black')).toBeUndefined();
     });
 });
 

@@ -68,7 +68,7 @@ import { darken, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
 import { channelsOf, solidOf } from '../helper/colorDerivation';
-import { glassMixes, solidLuminance, solidMix, solidRatio } from '../theme/contrast';
+import { glassMixes, solidLuminance, solidMix, solidRatio, translucentMix } from '../theme/contrast';
 import { surfacePaintOf } from '../theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
 
@@ -501,7 +501,8 @@ function stepBackUntilReadable<T extends { reads: boolean }>(
 
 /**
  * Two translucent tints laid one over the other, as one translucent colour: drawn over any surface it
- * gives what `upper` over `lower` over that surface gives (source-over composes). For a part that is
+ * gives what `upper` over `lower` over that surface gives — mixed by the Kontrastprüfung
+ * (`translucentMix`, source-over). For a part that is
  * itself a level of the Erhöhte Fläche and tinted on top of it — the selected zone button: the
  * Bedienakzent laid over the first level (`accentColors(theme, 'first')`).
  *
@@ -510,19 +511,7 @@ function stepBackUntilReadable<T extends { reads: boolean }>(
  * @returns One translucent colour.
  */
 export function stackedTint(lower: string, upper: string): string {
-    const beneath = channelsOf(lower);
-    const top = channelsOf(upper);
-    if (!beneath || !top) {
-        return upper;
-    }
-    const { r: lr, g: lg, b: lb, alpha: la } = beneath;
-    const { r: ur, g: ug, b: ub, alpha: ua } = top;
-    const alpha = ua + la * (1 - ua);
-    if (alpha <= 0) {
-        return 'rgba(0, 0, 0, 0)';
-    }
-    const channel = (beneath: number, top: number): number => Math.round((top * ua + beneath * la * (1 - ua)) / alpha);
-    return `rgba(${channel(lr, ur)}, ${channel(lg, ug)}, ${channel(lb, ub)}, ${Math.round(alpha * 10000) / 10000})`;
+    return translucentMix(upper, lower) ?? upper;
 }
 
 /**

@@ -14,8 +14,9 @@
  * - {@link isMeasurable}: whether it measures a colour at all, as a text (or accent) colour or as a
  *   surface — the answer to „lesbar?“, never a probe measurement;
  * - {@link solidRatio}, {@link solidLuminance} and {@link solidMix}: ratio, luminance and mix of
- *   opaque solid colours, for a calculation that builds its own colours step by step (the heating
- *   tones, `lib/heating/tones`) — the same formula, no second one.
+ *   opaque solid colours, and {@link translucentMix}, two translucent tints as one, for a calculation
+ *   that builds its own colours step by step (the heating tones, `lib/heating/tones`) — the same
+ *   formulas, no second one.
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
  * (`channelsOf`), a gradient — linear or radial, by the Regeln für Farbeingaben — by every stop
@@ -43,14 +44,22 @@ export type Contrast = { kind: 'ratio'; ratio: number } | { kind: 'unreadable'; 
 /** An opaque colour as sRGB channels 0..255. */
 type Rgb = readonly [number, number, number];
 
+/**
+ * The one mixing formula: `top` (its alpha times `opacity`) over `under` (its own alpha), composed
+ * source-over, unrounded — the colour and alpha the two give together.
+ */
+const sourceOver = (top: ColorChannels, under: ColorChannels, opacity = 1): ColorChannels => {
+    const a = top.alpha * opacity;
+    const alpha = a + under.alpha * (1 - a);
+    const channel = (upper: number, lower: number): number =>
+        alpha <= 0 ? 0 : (upper * a + lower * under.alpha * (1 - a)) / alpha;
+    return { r: channel(top.r, under.r), g: channel(top.g, under.g), b: channel(top.b, under.b), alpha };
+};
+
 /** `top` (with its alpha) over the opaque `under`, rounded to 8-bit channels as painted. */
 const composite = (top: ColorChannels, under: Rgb, opacity = 1): Rgb => {
-    const a = top.alpha * opacity;
-    return [
-        Math.round(top.r * a + under[0] * (1 - a)),
-        Math.round(top.g * a + under[1] * (1 - a)),
-        Math.round(top.b * a + under[2] * (1 - a)),
-    ];
+    const { r, g, b } = sourceOver(top, { r: under[0], g: under[1], b: under[2], alpha: 1 }, opacity);
+    return [Math.round(r), Math.round(g), Math.round(b)];
 };
 
 /**
@@ -283,6 +292,37 @@ export function solidMix(top: string, under: string, opacity = 1): string | unde
     const alpha = Math.min(1, Math.max(0, color.alpha));
     const [r, g, b] = composite({ ...color, alpha }, rgbOf(ground), Math.min(1, Math.max(0, opacity)));
     return `rgb(${r}, ${g}, ${b})`;
+}
+
+/**
+ * Two solid colours laid one over the other, as one colour: drawn over any surface it gives what
+ * `top` over `under` over that surface gives (source-over composes) — for two translucent tints that
+ * paint as one (a tint on a translucent level, `lib/heating/tones`). The mixing formula of
+ * {@link solidMix}, without an opaque ground.
+ *
+ * @param top - A solid colour, translucent or opaque; an alpha past 0..1 is clamped, as CSS paints it.
+ * @param under - The solid colour beneath, translucent or opaque; its alpha clamped alike.
+ * @returns The mix as `rgba(r, g, b, a)`, channels rounded to 8 bits and the alpha to four places
+ *   (`rgba(0, 0, 0, 0)` where both are fully transparent), or undefined when either is a gradient or
+ *   no colour a calculation reads.
+ * @example
+ * translucentMix('rgba(255, 255, 255, 0.5)', 'rgba(0, 0, 0, 0.5)') // → 'rgba(170, 170, 170, 0.75)'
+ */
+export function translucentMix(top: string, under: string): string | undefined {
+    const upper = isGradientColor(top) ? undefined : channelsOf(top);
+    const lower = isGradientColor(under) ? undefined : channelsOf(under);
+    if (!upper || !lower) {
+        return undefined;
+    }
+    const clamp = (alpha: number): number => Math.min(1, Math.max(0, alpha));
+    const { r, g, b, alpha } = sourceOver(
+        { ...upper, alpha: clamp(upper.alpha) },
+        { ...lower, alpha: clamp(lower.alpha) },
+    );
+    if (alpha <= 0) {
+        return 'rgba(0, 0, 0, 0)';
+    }
+    return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${Math.round(alpha * 10000) / 10000})`;
 }
 
 /** The two roles a colour takes in a contrast check. */
