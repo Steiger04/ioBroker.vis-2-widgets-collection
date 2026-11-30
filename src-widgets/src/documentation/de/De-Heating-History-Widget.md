@@ -101,7 +101,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich, wi
 
 ## Mini-Dialog
 
-Der Mini-Dialog zeigt Voll: Titelzeile mit dem Typnamen „Verlauf“ und Schließen-Knopf, Größe 672 × 360 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms, ohne `ansicht`-Begrenzung. Im Dialog öffnet Einfach nichts. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+Der Mini-Dialog zeigt Voll: Titelzeile mit dem Typnamen „Verlauf“ und Schließen-Knopf, Größe 672 × 360 px (die Startgröße ohne den Standard-Inhaltsabstand) innerhalb des Bildschirms, ohne `ansicht`-Begrenzung. Kachel und Einfach öffnen denselben Dialog; im Dialog öffnet Einfach nichts. Jedes Schließen setzt den Zeitraum auf Heute zurück, und der Fokus kehrt zu dem zurück, was den Dialog geöffnet hat. Schließen, Theme und Eckeneinzug sonst wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 

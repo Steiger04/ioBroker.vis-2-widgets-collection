@@ -101,7 +101,7 @@ The area after the frame and the content inset counts, without correction, as fo
 
 ## Mini Dialog
 
-The Mini dialog shows Full: title bar with the type name "History" and close button, size 672 × 360 px (the start size less the standard content inset) within the screen, without the `ansicht` limit. In the dialog Simple opens nothing. Closing, theme and corner inset as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
+The Mini dialog shows Full: title bar with the type name "History" and close button, size 672 × 360 px (the start size less the standard content inset) within the screen, without the `ansicht` limit. Tile and Simple open the same dialog; in the dialog Simple opens nothing. Every close sets the period back to Today, and the focus returns to what opened the dialog. Closing, theme and corner inset otherwise as for the [Mini dialog of the room thermostat](En-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Colors
 

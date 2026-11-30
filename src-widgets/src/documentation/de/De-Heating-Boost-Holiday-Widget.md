@@ -118,7 +118,7 @@ Es zählt die Fläche nach dem Rahmen und dem Inhaltsabstand, ohne Ausgleich, wi
 
 ## Mini-Dialog
 
-In der Stufe Mini und mit „Urlaub planen“ in Einfach öffnet sich der Mini-Dialog mit dem vollen Inhalt: Titelzeile mit dem Typnamen „Boost und Urlaub“ und Schließen-Knopf, Größe 800 × 496 px innerhalb des Bildschirms, ohne `ansicht`-Begrenzung und nie unter Einfach. Schließen, Theme und Eckeneinzug wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
+In der Stufe Mini und mit „Urlaub planen“ in Einfach öffnet sich der Mini-Dialog mit dem vollen Inhalt: Titelzeile mit dem Typnamen „Boost und Urlaub“ und Schließen-Knopf, Größe 800 × 496 px innerhalb des Bildschirms, ohne `ansicht`-Begrenzung und nie unter Einfach. Kachel und „Urlaub planen“ öffnen denselben Dialog; zeigt er Einfach, bietet er kein „Urlaub planen“. Beim Schließen kehrt der Fokus zu dem zurück, was den Dialog geöffnet hat. Schließen, Theme und Eckeneinzug sonst wie beim [Mini-Dialog des Raumthermostats](De-Heating-Thermostat-Widget.md#mini-dialog).
 
 ## Farben
 
