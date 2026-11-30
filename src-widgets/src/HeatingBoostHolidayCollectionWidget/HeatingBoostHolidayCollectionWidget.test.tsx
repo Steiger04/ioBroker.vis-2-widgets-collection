@@ -795,6 +795,31 @@ const wth2HolidayData = (): Record<string, unknown> => ({
     urlaubEndeZuordnung: { zeitformat: 'YYYY_MM_DD HH:mm' },
 });
 
+describe('HeatingBoostHolidayCollectionWidget: Urlaub colour rule (ADR-0124 Neutralstufe)', () => {
+    /** The theme the widget draws in: the host's light theme without a user theme. */
+    const theme = resolveCollectionTheme(Theme('light'), undefined, {});
+    /** A colour as the browser writes it, without spaces. */
+    const css = (color: string | null | undefined): string => (color ?? '').replace(/\s+/g, '');
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('edges the resting VON and BIS fields in the line of the Erhöhte Fläche they lie on', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(holidayData(), reportingIds({ [bh('urlaub')]: false }));
+        const outlines = [...holiday(container).querySelectorAll<HTMLElement>('[data-heating-holiday-field]')].map(
+            field => field.querySelector<HTMLElement>('.MuiPickersOutlinedInput-notchedOutline'),
+        );
+
+        expect(outlines).toHaveLength(2);
+        for (const outline of outlines) {
+            expect(css(getComputedStyle(outline!).borderColor)).toBe(css(neutralColors(theme).raised.first.line));
+        }
+    });
+});
+
 describe('HeatingBoostHolidayCollectionWidget: switching Urlaub on writes the ordered sequence', () => {
     afterEach(() => {
         vi.useRealTimers();

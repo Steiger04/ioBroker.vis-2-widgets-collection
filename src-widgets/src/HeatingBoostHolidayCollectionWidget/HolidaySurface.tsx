@@ -102,6 +102,9 @@ function TimeField({
     const inDialog = useContext(InMiniDialogContext);
     const Picker = inDialog ? MobileDateTimePicker : DateTimePicker;
     const { onChange } = field;
+    // The resting outline is a Neutralstufe line on the surface beneath; hover, focus, error and
+    // disabled keep the picker's own colours (their selectors outrank this one).
+    const { line } = useNeutralColors();
     return (
         <Box
             data-heating-holiday-field={name}
@@ -119,7 +122,13 @@ function TimeField({
                         onChange(time);
                     }
                 }}
-                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                slotProps={{
+                    textField: {
+                        size: 'small',
+                        fullWidth: true,
+                        sx: { '& .MuiPickersOutlinedInput-notchedOutline': { borderColor: line } },
+                    },
+                }}
             />
         </Box>
     );
