@@ -1273,6 +1273,8 @@
     "theme_config_wizard_help": "Changes the theme of the whole widget collection once, then removes itself.",
     "theme_config_wizard_not_confirmed": "The theme change was not confirmed. Delete this widget and try again.",
     "theme_studio_close": "Close",
+    "theme_studio_contrast_low": "%s: only %s:1 — text needs 4.5:1 to stay readable (WCAG AA). You can still save.",
+    "theme_studio_contrast_low_glass": "%s under glass, over a black or white view background: only %s:1 — text needs 4.5:1 to stay readable (WCAG AA). You can still save.",
     "theme_studio_corner_bottom_left": "Bottom left",
     "theme_studio_corner_bottom_right": "Bottom right",
     "theme_studio_corner_top_left": "Top left",
