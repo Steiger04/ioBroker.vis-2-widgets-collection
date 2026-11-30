@@ -19,9 +19,10 @@
 import type { Theme } from '@mui/material/styles';
 
 import { solidOf } from '../helper/colorDerivation';
+import { isCssGradient } from '../helper/colorValidation';
 import type { SurfaceGradients, ThemeSurface, UserTheme } from './themeTypes';
 import { getNestedValue, isPlainObject, setNestedValue } from './themeUtils';
-import { isGradientText, isThemeGradient } from './validateTheme';
+import { isThemeGradient } from './validateTheme';
 
 /** The two theme surfaces, Grundfläche first. */
 export const THEME_SURFACES: readonly ThemeSurface[] = ['default', 'paper'];
@@ -117,7 +118,7 @@ export function setThemeValue(theme: UserTheme, path: string, value: unknown): U
     if (!surface) {
         return setNestedValue(theme, path, value);
     }
-    const gradient = isGradientText(value);
+    const gradient = isCssGradient(value);
     const cleared = setNestedValue(theme, gradient ? palettePathOf(surface) : gradientPathOf(surface), undefined);
     return setNestedValue(cleared, gradient ? gradientPathOf(surface) : palettePathOf(surface), value);
 }

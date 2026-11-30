@@ -13,9 +13,9 @@
  * CSS draws as a fade (premultiplied) in its neighbour's colour at alpha 0. A stop no colour
  * calculation reads (a colour name, `var(…)`, a colour outside sRGB) is never skipped — the
  * remaining stops would be spread over the gradient as if it were not there, and every colour read
- * from them would be one the gradient does not show — so such a gradient has no reading. Vendor
- * prefixes, direction, shape and position words (also the legacy ones), interpolation spaces and
- * colour hints are no stops. Missing positions are spread evenly; a stop takes its first position.
+ * from them would be one the gradient does not show — so such a gradient has no reading.
+ * Direction, shape and position words (also the legacy ones), interpolation spaces and colour
+ * hints are no stops. Missing positions are spread evenly; a stop takes its first position.
  * Pure, never throws.
  */
 

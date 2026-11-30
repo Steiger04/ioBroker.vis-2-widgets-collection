@@ -27,7 +27,7 @@ import { THEME_OPTIONS_SCHEMA } from './themeSchema';
 import type { ThemeValidationIssue, ThemeValidationResult, ThemeValueKeys } from './themeTypes';
 import { isPlainObject } from './themeUtils';
 import { readStoredColor } from '../helper/colorInputRules';
-import { supportsCssColor } from '../helper/colorValidation';
+import { isCssGradient, supportsCssColor } from '../helper/colorValidation';
 import { readGradient } from '../helper/gradientReading';
 
 /**
@@ -445,17 +445,6 @@ function reportTypeError(
     });
 }
 
-/** Matches CSS gradient function names (invalid for MUI palette colors). */
-const GRADIENT_RE = /\b(?:linear|radial|conic)-gradient\b/i;
-
-/**
- * Whether a text is meant as a gradient — any CSS gradient function, usable or not: what the
- * palette rejects as a gradient.
- */
-export function isGradientText(value: unknown): value is string {
-    return typeof value === 'string' && GRADIENT_RE.test(value);
-}
-
 /**
  * Checks whether a value is a solid CSS color.
  *
@@ -472,7 +461,7 @@ function isValidCssColor(value: unknown): value is string {
         return false;
     }
     const trimmed = value.trim();
-    if (!trimmed || GRADIENT_RE.test(trimmed)) {
+    if (!trimmed || isCssGradient(trimmed)) {
         return false;
     }
     // Defensive fallback (no CSS.supports, e.g. node) — modern browsers always expose it.
