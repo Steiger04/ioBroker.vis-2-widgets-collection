@@ -1,0 +1,159 @@
+/**
+ * The Kontrastprüfung (ADR-0126): the one contrast rule the AA gate, the studio hints and the
+ * opacity slider's mark measure with. Expected values are the approved board's
+ * (`vorlagen.json`), the spec's measured ones and well-known WCAG reference pairs.
+ *
+ * @module lib/theme/contrast.test
+ */
+import { describe, expect, it } from 'vitest';
+
+import { contrastRatio, glassContrast, glassMix, minGlassOpacity } from './contrast';
+
+/** The ratio of a measurable result, failing the test for an unreadable one. */
+const ratioOf = (result: ReturnType<typeof contrastRatio>): number => {
+    if (result.kind !== 'ratio') {
+        throw new Error(`no ratio: ${JSON.stringify(result)}`);
+    }
+    return result.ratio;
+};
+
+describe('contrastRatio — WCAG 2.2 contrast of a text colour on a surface', () => {
+    it('measures white on black as 21:1, in either order', () => {
+        expect(ratioOf(contrastRatio('#ffffff', '#000000'))).toBe(21);
+        expect(ratioOf(contrastRatio('#000000', '#ffffff'))).toBe(21);
+    });
+
+    it('measures a colour on itself as 1:1', () => {
+        expect(ratioOf(contrastRatio('#47785a', '#47785a'))).toBe(1);
+    });
+
+    it('measures the pairs the spec found below AA in the former Vorlagen', () => {
+        // Salbei: the text followed the primary #5b8c6a on white.
+        expect(ratioOf(contrastRatio('#5b8c6a', '#ffffff'))).toBeCloseTo(3.89, 2);
+        // Tageslicht: the secondary #0ea5e9 on its white Widget-Fläche.
+        expect(ratioOf(contrastRatio('#0ea5e9', '#ffffff'))).toBeCloseTo(2.77, 2);
+    });
+
+    it('reads every notation a colour calculation reads', () => {
+        expect(ratioOf(contrastRatio('rgb(255, 255, 255)', '#000'))).toBe(21);
+        expect(ratioOf(contrastRatio('RGB(255 255 255)', 'hsl(0, 0%, 0%)'))).toBe(21);
+        expect(ratioOf(contrastRatio('#FFFF', '#000000FF'))).toBe(21);
+    });
+
+    it('draws a translucent text colour over the surface first', () => {
+        // MUI's light secondary text, rgba(0, 0, 0, 0.6), paints #666666 on white: 5.74:1.
+        expect(ratioOf(contrastRatio('rgba(0, 0, 0, 0.6)', '#ffffff'))).toBeCloseTo(5.74, 2);
+    });
+});
+
+describe('contrastRatio on a Theme-Verlauf — the weakest stop decides', () => {
+    it('measures the Sekundärtext of Perlmutt at its weakest stop (#f1f0fe, board: 6.91:1)', () => {
+        const perlmutt = 'linear-gradient(135deg, #fdf1f7 0%, #f1f0fe 55%, #ecf4fe 100%)';
+        expect(ratioOf(contrastRatio('#544f68', perlmutt))).toBeCloseTo(6.91, 2);
+    });
+
+    it('measures the Sekundärtext of Aurora at its weakest stop (#0e2a29, board: 6.93:1), linear or radial', () => {
+        expect(
+            ratioOf(contrastRatio('#a0b1c4', 'linear-gradient(145deg, #0e2a29 0%, #13203a 55%, #1d1637 100%)')),
+        ).toBeCloseTo(6.93, 2);
+        expect(
+            ratioOf(contrastRatio('#a0b1c4', 'radial-gradient(circle at 30% 40%, #0e2a29, #13203a 55%, #1d1637)')),
+        ).toBeCloseTo(6.93, 2);
+    });
+
+    it('fails a text that is unreadable at one end of the gradient only', () => {
+        expect(ratioOf(contrastRatio('#000000', 'linear-gradient(90deg, #ffffff 0%, #000000 100%)'))).toBe(1);
+    });
+});
+
+/** Klarglas and Rauchglas as approved on the board (`vorlagen.json`). */
+const KLARGLAS = { paper: '#ffffff', text: '#1d1d1f', text2: '#3d3d41' };
+const RAUCHGLAS = { paper: '#2c2c2e', text: '#f5f5f7', text2: '#d1d1d6' };
+
+describe('glassMix — the glass tint at an opacity over pure black and pure white', () => {
+    it('mixes Rauchglas at 78 % as the board paints it', () => {
+        expect(glassMix(RAUCHGLAS.paper, 0.78, '#000000')).toBe('#222224');
+        expect(glassMix(RAUCHGLAS.paper, 0.78, '#ffffff')).toBe('#5a5a5c');
+    });
+
+    it('is the tint itself when opaque and the backdrop when fully clear', () => {
+        expect(glassMix(RAUCHGLAS.paper, 1, '#ffffff')).toBe('#2c2c2e');
+        expect(glassMix(RAUCHGLAS.paper, 0, '#ffffff')).toBe('#ffffff');
+    });
+
+    it('has no mix for a tint no colour calculation reads, nor for a gradient', () => {
+        expect(glassMix('var(--x)', 0.5, '#000000')).toBeUndefined();
+        expect(glassMix('linear-gradient(90deg, #ffffff, #000000)', 0.5, '#000000')).toBeUndefined();
+    });
+});
+
+describe('glassContrast — the weakest contrast over the tint on black and on white', () => {
+    it('measures the Sekundärtext of Klarglas at 66 % over black, its weaker backdrop (board: 4.55:1)', () => {
+        expect(ratioOf(glassContrast(KLARGLAS.text2, KLARGLAS.paper, 0.66))).toBeCloseTo(4.55, 2);
+    });
+
+    it('equals the contrast on the tint when the glass is opaque', () => {
+        expect(ratioOf(glassContrast('#5b8c6a', '#ffffff', 1))).toBeCloseTo(3.89, 2);
+    });
+
+    it('takes every stop of a tinting Theme-Verlauf', () => {
+        expect(ratioOf(glassContrast('#000000', 'linear-gradient(90deg, #ffffff 0%, #000000 100%)', 1))).toBe(1);
+    });
+
+    it('reports a tint or a text no colour calculation reads', () => {
+        expect(glassContrast('#000000', 'var(--x)', 0.7)).toEqual({ kind: 'unreadable', value: 'var(--x)' });
+        expect(glassContrast('red', '#ffffff', 0.7)).toEqual({ kind: 'unreadable', value: 'red' });
+    });
+});
+
+describe('minGlassOpacity — the lowest opacity at which every text holds over black and white', () => {
+    it('is 66 % for Klarglas and 78 % for Rauchglas (board values)', () => {
+        expect(minGlassOpacity(KLARGLAS.paper, [KLARGLAS.text, KLARGLAS.text2])).toEqual({
+            kind: 'opacity',
+            opacity: 0.66,
+        });
+        expect(minGlassOpacity(RAUCHGLAS.paper, [RAUCHGLAS.text, RAUCHGLAS.text2])).toEqual({
+            kind: 'opacity',
+            opacity: 0.78,
+        });
+    });
+
+    it('holds the given threshold — 3:1 for accents asks for less opacity than text', () => {
+        const forAccent = minGlassOpacity(KLARGLAS.paper, [KLARGLAS.text2], 3);
+        expect(forAccent.kind).toBe('opacity');
+        expect(forAccent.kind === 'opacity' && forAccent.opacity).toBeLessThan(0.66);
+    });
+
+    it('is unreachable when even the opaque tint misses the threshold', () => {
+        // White on #808080 reaches 3.95:1 at most.
+        expect(minGlassOpacity('#808080', ['#ffffff'])).toEqual({ kind: 'unreachable' });
+    });
+
+    it('reports a tint or a text no colour calculation reads', () => {
+        expect(minGlassOpacity('transparent', ['#000000'])).toEqual({ kind: 'unreadable', value: 'transparent' });
+        expect(minGlassOpacity('#ffffff', ['#000000', 'var(--text)'])).toEqual({
+            kind: 'unreadable',
+            value: 'var(--text)',
+        });
+    });
+});
+
+describe('contrastRatio — values no colour calculation reads are reported, not measured', () => {
+    it.each(['red', 'var(--text)', 'transparent', 'currentColor'])('a text colour %s', value => {
+        expect(contrastRatio(value, '#ffffff')).toEqual({ kind: 'unreadable', value });
+    });
+
+    it.each([
+        ['a colour name', 'white'],
+        ['a CSS variable', 'var(--vis2-bg-color)'],
+        ['transparent', 'transparent'],
+        ['a translucent surface (what lies beneath is unknown)', 'rgba(255, 255, 255, 0.5)'],
+        ['a conic gradient', 'conic-gradient(#000000, #ffffff)'],
+        ['a repeating gradient', 'repeating-linear-gradient(90deg, #000000 0 10px, #ffffff 10px 20px)'],
+        ['a gradient with a named stop', 'linear-gradient(90deg, #ffffff, black, #ffffff)'],
+        ['a gradient with a translucent stop', 'linear-gradient(90deg, #ffffff, rgba(0, 0, 0, 0.5))'],
+        ['an unclosed gradient', 'linear-gradient(90deg, #ffffff, #000000'],
+    ])('a surface with %s', (_label, value) => {
+        expect(contrastRatio('#000000', value)).toEqual({ kind: 'unreadable', value });
+    });
+});

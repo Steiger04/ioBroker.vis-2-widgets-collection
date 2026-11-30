@@ -16,7 +16,7 @@
  * solid → `backgroundColor`) stays with its consumers (ADR-0097).
  */
 
-import { alpha, decomposeColor, lighten } from '@mui/material/styles';
+import { alpha, decomposeColor, hslToRgb, lighten } from '@mui/material/styles';
 
 import { isGradientColor } from './colorValidation';
 import { extractColorFromValue } from './extractColorFromValue';
@@ -90,6 +90,48 @@ export function solidOf(value: string | null | undefined): string | undefined {
         return extractColorFromValue(value) ?? undefined;
     }
     return calculationReads(value) ? value : undefined;
+}
+
+/** A colour's sRGB channels: red, green and blue 0..255, alpha 0..1. */
+export interface ColorChannels {
+    r: number;
+    g: number;
+    b: number;
+    alpha: number;
+}
+
+/**
+ * The sRGB channels of a value's Repräsentative Vollfarbe, as the derivations read it — for a
+ * calculation of its own (the Kontrastprüfung, `lib/theme/contrast`).
+ *
+ * @param value - Any color value (see {@link solidOf}).
+ * @returns The channels, or `undefined` when the value has none or names a colour space other than
+ *   sRGB (`color(display-p3 …)`). Never throws.
+ * @example
+ * channelsOf('rgba(0, 0, 0, 0.6)') // → { r: 0, g: 0, b: 0, alpha: 0.6 }
+ * channelsOf('transparent') // → undefined
+ */
+export function channelsOf(value: string | null | undefined): ColorChannels | undefined {
+    const solid = solidOf(value);
+    if (solid === undefined) {
+        return undefined;
+    }
+    try {
+        let color = decomposeColor(forCalculation(solid));
+        if (color.type === 'hsl' || color.type === 'hsla') {
+            color = decomposeColor(hslToRgb(forCalculation(solid)));
+        }
+        const values: readonly number[] = color.values;
+        const scale = color.type === 'color' ? 255 : 1;
+        if (color.type === 'color' && color.colorSpace !== 'srgb') {
+            return undefined;
+        }
+        const [r, g, b] = values.map(channel => channel * scale);
+        const alphaChannel = values.length > 3 ? values[3] : 1;
+        return [r, g, b, alphaChannel].every(Number.isFinite) ? { r, g, b, alpha: alphaChannel } : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 /**

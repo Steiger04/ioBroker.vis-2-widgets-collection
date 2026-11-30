@@ -1,0 +1,208 @@
+/**
+ * Kontrastprüfung — the one contrast rule of the theme (ADR-0126 no. 3, 4, 6).
+ *
+ * @module lib/theme/contrast
+ * @remarks
+ * Pure and component-free. The AA gate over the Vorlagen, the studio's contrast hints and the mark
+ * on the glass opacity slider all measure with it, never on their own:
+ * - {@link contrastRatio}: the WCAG 2.2 contrast ratio of a text (or accent) colour on a surface —
+ *   on a Theme-Verlauf the weakest over every stop;
+ * - {@link glassMix} / {@link glassContrast}: a glass tint at an opacity drawn over pure black and
+ *   pure white, and the weakest contrast over both;
+ * - {@link minGlassOpacity}: the lowest opacity (whole percent) at which every given text colour
+ *   holds a threshold over both.
+ *
+ * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
+ * (`channelsOf`), a gradient — linear or radial, by the Regeln für Farbeingaben — by every stop
+ * (`extractGradientColors`). A value no colour calculation reads (a colour name, `var(…)`,
+ * `transparent`, a conic gradient, a gradient with such a stop) is reported as `unreadable`,
+ * never measured. Every mixed colour is rounded to the 8-bit channels the browser paints.
+ */
+
+import { channelsOf, type ColorChannels } from '../helper/colorDerivation';
+import { readStoredColor } from '../helper/colorInputRules';
+import { isGradientColor } from '../helper/colorValidation';
+import { extractGradientColors } from '../helper/extractColorFromValue';
+
+/** WCAG 2.2 AA minimum for text (1.4.3). */
+export const AA_TEXT = 4.5;
+
+/** WCAG 2.2 AA minimum for graphical objects and UI components (1.4.11). */
+export const AA_GRAPHIC = 3;
+
+/** What a contrast check found: the ratio, or the value no colour calculation reads. */
+export type Contrast = { kind: 'ratio'; ratio: number } | { kind: 'unreadable'; value: string };
+
+/** An opaque colour as sRGB channels 0..255. */
+type Rgb = readonly [number, number, number];
+
+/** `top` (with its alpha) over the opaque `under`, rounded to 8-bit channels as painted. */
+const composite = (top: ColorChannels, under: Rgb, opacity = 1): Rgb => {
+    const a = top.alpha * opacity;
+    return [
+        Math.round(top.r * a + under[0] * (1 - a)),
+        Math.round(top.g * a + under[1] * (1 - a)),
+        Math.round(top.b * a + under[2] * (1 - a)),
+    ];
+};
+
+/** WCAG 2.2 relative luminance of an sRGB colour. */
+const luminance = (rgb: Rgb): number => {
+    const [r, g, b] = rgb.map(channel => {
+        const c = channel / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG 2.2 contrast ratio of two opaque colours. */
+const ratioOf = (a: Rgb, b: Rgb): number => {
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (light + 0.05) / (dark + 0.05);
+};
+
+/**
+ * The opaque points a surface shows, or the value that stands in the way.
+ *
+ * @param surface - A solid or a gradient.
+ */
+const surfacePoints = (surface: string): Rgb[] | { unreadable: string } => {
+    // A linear or radial gradient the Regeln für Farbeingaben accept, read stop by stop.
+    const stops = isGradientColor(surface)
+        ? readStoredColor(surface) === null
+            ? null
+            : extractGradientColors(surface)
+        : [surface];
+    const points = (stops ?? []).map(channelsOf);
+    if (!stops || points.some(point => !point || point.alpha < 1)) {
+        return { unreadable: surface };
+    }
+    return (points as ColorChannels[]).map(({ r, g, b }) => [r, g, b] as const);
+};
+
+/** The backdrops a glass tint is checked over: pure black and pure white (ADR-0126 no. 3). */
+export const GLASS_BACKDROPS = ['#000000', '#ffffff'] as const;
+
+/** Pure black and pure white as channels. */
+const BACKDROP_RGB: readonly Rgb[] = [
+    [0, 0, 0],
+    [255, 255, 255],
+];
+
+/** The opaque mixes a glass tint shows at an opacity over black and white, stop by stop. */
+const glassPoints = (tint: readonly Rgb[], opacity: number): Rgb[] =>
+    tint.flatMap(([r, g, b]) =>
+        BACKDROP_RGB.map(backdrop => composite({ r, g, b, alpha: 1 }, backdrop, Math.min(1, Math.max(0, opacity)))),
+    );
+
+/** The weakest ratio of a text colour over opaque points. */
+const weakest = (text: ColorChannels, points: readonly Rgb[]): number =>
+    Math.min(...points.map(point => ratioOf(composite(text, point), point)));
+
+/** `#rrggbb` of opaque channels. */
+const toHex = (rgb: Rgb): string => `#${rgb.map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
+
+/**
+ * A solid glass tint at an opacity, drawn over a backdrop.
+ *
+ * @param tint - The tint (the Widget-Fläche), a solid colour.
+ * @param opacity - Glass opacity 0..1.
+ * @param backdrop - What lies behind, a solid colour ({@link GLASS_BACKDROPS} for the check).
+ * @returns The mixed colour as `#rrggbb`, or undefined when tint or backdrop is no opaque solid a
+ *   colour calculation reads (a gradient tint is mixed stop by stop in {@link glassContrast}).
+ * @example
+ * glassMix('#2c2c2e', 0.78, '#ffffff') // → '#5a5a5c'
+ */
+export function glassMix(tint: string, opacity: number, backdrop: string): string | undefined {
+    if (isGradientColor(tint)) {
+        return undefined;
+    }
+    const tintPoints = surfacePoints(tint);
+    const backdropPoints = surfacePoints(backdrop);
+    if (!Array.isArray(tintPoints) || !Array.isArray(backdropPoints) || isGradientColor(backdrop)) {
+        return undefined;
+    }
+    const [r, g, b] = tintPoints[0];
+    return toHex(composite({ r, g, b, alpha: 1 }, backdropPoints[0], Math.min(1, Math.max(0, opacity))));
+}
+
+/**
+ * The weakest contrast of a colour on a glass tint at an opacity, over pure black and pure white —
+ * on a tinting Theme-Verlauf over every stop as well.
+ *
+ * @param foreground - Text or accent colour.
+ * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
+ * @param opacity - Glass opacity 0..1.
+ * @returns The weakest ratio, or the value no colour calculation reads.
+ */
+export function glassContrast(foreground: string, tint: string, opacity: number): Contrast {
+    const text = channelsOf(foreground);
+    if (!text) {
+        return { kind: 'unreadable', value: foreground };
+    }
+    const points = surfacePoints(tint);
+    if (!Array.isArray(points)) {
+        return { kind: 'unreadable', value: points.unreadable };
+    }
+    return { kind: 'ratio', ratio: weakest(text, glassPoints(points, opacity)) };
+}
+
+/** The lowest safe glass opacity, or why there is none. */
+export type GlassOpacity =
+    { kind: 'opacity'; opacity: number } | { kind: 'unreachable' } | { kind: 'unreadable'; value: string };
+
+/**
+ * The lowest glass opacity, in whole percent, at which every text colour holds a threshold on the
+ * tint over pure black and pure white — the contrast-safe lower bound of the opacity slider.
+ *
+ * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
+ * @param foregrounds - The text colours that must stay readable (text primary and secondary).
+ * @param threshold - Minimum ratio, default {@link AA_TEXT}.
+ * @returns The opacity 0..1, `unreachable` when even the opaque tint misses the threshold, or the
+ *   value no colour calculation reads.
+ * @example
+ * minGlassOpacity('#ffffff', ['#1d1d1f', '#3d3d41']) // → { kind: 'opacity', opacity: 0.66 }
+ */
+export function minGlassOpacity(tint: string, foregrounds: readonly string[], threshold = AA_TEXT): GlassOpacity {
+    const points = surfacePoints(tint);
+    if (!Array.isArray(points)) {
+        return { kind: 'unreadable', value: points.unreadable };
+    }
+    const texts: ColorChannels[] = [];
+    for (const foreground of foregrounds) {
+        const text = channelsOf(foreground);
+        if (!text) {
+            return { kind: 'unreadable', value: foreground };
+        }
+        texts.push(text);
+    }
+    for (let percent = 0; percent <= 100; percent++) {
+        const mixes = glassPoints(points, percent / 100);
+        if (texts.every(text => weakest(text, mixes) >= threshold)) {
+            return { kind: 'opacity', opacity: percent / 100 };
+        }
+    }
+    return { kind: 'unreachable' };
+}
+
+/**
+ * The WCAG 2.2 contrast ratio of a colour on a surface.
+ *
+ * @param foreground - Text or accent colour; a translucent one is drawn over the surface first.
+ * @param surface - The surface it stands on.
+ * @returns The ratio, or the value no colour calculation reads.
+ * @example
+ * contrastRatio('#ffffff', '#000000') // → { kind: 'ratio', ratio: 21 }
+ * contrastRatio('red', '#ffffff') // → { kind: 'unreadable', value: 'red' }
+ */
+export function contrastRatio(foreground: string, surface: string): Contrast {
+    const text = channelsOf(foreground);
+    if (!text) {
+        return { kind: 'unreadable', value: foreground };
+    }
+    const points = surfacePoints(surface);
+    if (!Array.isArray(points)) {
+        return { kind: 'unreadable', value: points.unreadable };
+    }
+    return { kind: 'ratio', ratio: weakest(text, points) };
+}
