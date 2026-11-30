@@ -6,6 +6,8 @@
  * @module lib/testing/cssRules
  */
 
+import { splitTopLevel } from '../helper/splitTopLevel';
+
 /** A grouping rule with its condition: `@supports` (conditionText) or `@media` (media). */
 type ConditionRule = CSSRule & { conditionText?: string; media?: { mediaText: string }; cssRules: CSSRuleList };
 
@@ -62,17 +64,5 @@ export function shadowsOf(element: Element): string[] {
     if (!value) {
         return [];
     }
-    const shadows: string[] = [];
-    let depth = 0;
-    let current = '';
-    for (const char of value) {
-        depth += char === '(' ? 1 : char === ')' ? -1 : 0;
-        if (char === ',' && depth === 0) {
-            shadows.push(current.trim());
-            current = '';
-        } else {
-            current += char;
-        }
-    }
-    return [...shadows, current.trim()];
+    return splitTopLevel(value);
 }

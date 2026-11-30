@@ -15,6 +15,7 @@
 
 import { COLOR_PATTERNS } from './colorValidation';
 import { solidChannelsOf } from './solidChannels';
+import { splitTopLevel } from './splitTopLevel';
 
 /**
  * Color stop interface for gradient parsing
@@ -191,31 +192,6 @@ const COLOR_HINT = /^[-+]?[\d.]+[a-z%]*$/i;
 
 /** The stop that stands for nothing a colour calculation reads, yet CSS draws as a fade. */
 const TRANSPARENT = 'transparent';
-
-/**
- * Splits a text at the separators outside any parentheses, each part trimmed.
- *
- * @param text - The text, e.g. the arguments of a CSS function.
- * @param separator - The separating character.
- */
-function splitTopLevel(text: string, separator = ','): string[] {
-    const parts: string[] = [];
-    let depth = 0;
-    let start = 0;
-    for (let i = 0; i < text.length; i++) {
-        const char = text[i];
-        if (char === '(') {
-            depth++;
-        } else if (char === ')') {
-            depth--;
-        } else if (char === separator && depth === 0) {
-            parts.push(text.slice(start, i).trim());
-            start = i + 1;
-        }
-    }
-    parts.push(text.slice(start).trim());
-    return parts;
-}
 
 /** A gradient taken apart: the arguments before its first stop and its stops, sorted by position. */
 interface ParsedGradient {
