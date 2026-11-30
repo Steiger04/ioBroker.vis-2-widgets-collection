@@ -15,7 +15,9 @@
  * remaining stops would be spread over the gradient as if it were not there, and every colour read
  * from them would be one the gradient does not show — so such a gradient has no reading.
  * Direction, shape and position words (also the legacy ones), interpolation spaces and colour
- * hints are no stops. Missing positions are spread evenly; a stop takes its first position.
+ * hints are no stops. Missing positions are placed as CSS places them (a missing first one at
+ * 0 %, a missing last one at 100 %, the others evenly between their positioned neighbours); a stop
+ * takes its first position.
  * Pure, never throws.
  */
 
@@ -306,6 +308,30 @@ function tinted(value: string, stops: readonly ReadStop[], opacity: number): str
 }
 
 /**
+ * The positions of the stops as CSS places them: a missing first one at 0 %, a missing last one at
+ * 100 %, a run of missing ones spread evenly between the positioned neighbours around it.
+ *
+ * @param given - Each stop's position in percent, if one is written (and finite).
+ * @returns Every stop's position.
+ */
+function spreadPositions(given: readonly (number | undefined)[]): number[] {
+    const positions = given.map(position =>
+        position !== undefined && Number.isFinite(position) ? position : undefined,
+    );
+    const last = positions.length - 1;
+    positions[0] ??= 0;
+    positions[last] ??= 100;
+    for (let i = 1; i < last; i++) {
+        if (positions[i] === undefined) {
+            const next = positions.findIndex((position, j) => j > i && position !== undefined);
+            const before = positions[i - 1] as number;
+            positions[i] = before + ((positions[next] as number) - before) / (next - i + 1);
+        }
+    }
+    return positions as number[];
+}
+
+/**
  * Reads a linear or radial gradient once (see the module remarks for the rules).
  *
  * @param value - A colour value; only a linear or radial gradient has a reading.
@@ -351,11 +377,12 @@ export function readGradient(value: string | null | undefined): GradientReading 
     if (found.length < 2) {
         return undefined;
     }
+    const positions = spreadPositions(found.map(({ given }) => given));
     const stops: ReadStop[] = found
-        .map(({ text, start, given, channels }, index) => ({
+        .map(({ text, start, channels }, index) => ({
             text,
             start,
-            position: given !== undefined && Number.isFinite(given) ? given : (index / (found.length - 1)) * 100,
+            position: positions[index],
             ...(channels ? { channels } : {}),
         }))
         .sort((a, b) => a.position - b.position);
