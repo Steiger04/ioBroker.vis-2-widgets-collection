@@ -168,7 +168,7 @@ The device status has no colour fields of its own; it follows the colour rule of
 
 - **Fault and notice** in the error colour: filled with warning triangle for a fault, tinted for a notice (chip, message box, row values); acknowledged rows muted with "Acknowledged".
 - **The widget's text colour:** name and the values of rows without a message.
-- **Neutral level:** group titles, row labels and the quiet box "All in order".
+- **Neutral shade:** group titles, row labels and the quiet box "All in order".
 - **Raised surface:** The groups lie as raised surfaces on the card, the rows parted by fine lines.
 - **Control accent:** the symbol in the card head and the button "Acknowledge".
 - **No dots**, no state border and no warning colour.

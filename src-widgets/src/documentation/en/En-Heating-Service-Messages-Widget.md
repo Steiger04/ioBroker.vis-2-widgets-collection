@@ -125,7 +125,7 @@ The service messages have no colour fields of their own; they follow the colour 
 
 - **Fault and notice** in the error colour: the round symbol of the row, the message chip and the footer of the tile; acknowledged rows muted.
 - **The widget's text colour:** the message's text and the name.
-- **Neutral level:** the line "device · since", "Acknowledged" and "No messages".
+- **Neutral shade:** the line "device · since", "Acknowledged" and "No messages".
 - **Control accent:** the symbol in the card head, "Acknowledge" and "Acknowledge all".
 - **No dots**, no state border and no warning colour.
 
