@@ -141,7 +141,7 @@ The vis-2 AI assistant finds boost and holiday in the set `vis-2-widgets-collect
 - "Add boost and holiday for the living room from the set `vis-2-widgets-collection-heating`."
 - "In the view 'Heating', add boost and holiday from the set `vis-2-widgets-collection-heating` for the wall thermostat in the bathroom, with boost duration and holiday start."
 
-According to its guide the assistant sets the data points of the meanings itself, `boostDauer`, `urlaubBeginn` and `urlaubTemperatur` included, leaves the value mappings empty and writes the room name into `bezeichnung`. The widget reads objects and mappings itself, as for the [room thermostat](En-Heating-Thermostat-Widget.md#widgets-inserted-by-the-ai-assistant). It recognises units and time formats only for devices of the hint table; for others you set them in the editor. Without a unit of the boost duration there are no duration pills, and a boost starts with the device's duration.
+According to its guide the assistant sets the data points of the meanings itself, `boostDauer`, `urlaubBeginn` and `urlaubTemperatur` included, leaves the value mappings empty and writes the room name into `bezeichnung`. It binds `boostDauer` only to a real boost duration, never to the duration of a time-limited set point (on HmIP `DURATION_VALUE`); without one, `boostDauer` stays empty. The widget reads objects and mappings itself, as for the [room thermostat](En-Heating-Thermostat-Widget.md#widgets-inserted-by-the-ai-assistant). It recognises units and time formats only for devices of the hint table; for others you set them in the editor. Without a unit of the boost duration there are no duration pills, and a boost starts with the device's duration.
 
 ## Assumptions
 

@@ -141,7 +141,7 @@ Boost und Urlaub findet der KI-Assistent von vis-2 im Set `vis-2-widgets-collect
 - „Leg im Set `vis-2-widgets-collection-heating` Boost und Urlaub für das Wohnzimmer an.“
 - „Lege in der View ‚Heizung‘ Boost und Urlaub aus dem Set `vis-2-widgets-collection-heating` für das Wandthermostat im Bad an, mit Boost-Dauer und Urlaubsbeginn.“
 
-Laut seinem Leitfaden setzt der Assistent die Datenpunkte der Bedeutungen selbst, auch `boostDauer`, `urlaubBeginn` und `urlaubTemperatur`, lässt die Wertezuordnungen leer und schreibt den Raumnamen in `bezeichnung`. Das Widget liest Objekte und Zuordnungen selbst, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#vom-ki-assistenten-eingefügte-widgets). Einheiten und Zeitformate erkennt es nur bei Geräten der Hinweistabelle; bei anderen setzt du sie im Editor. Ohne Einheit der Boost-Dauer gibt es keine Dauer-Pills, und ein Boost startet mit der Dauer des Geräts.
+Laut seinem Leitfaden setzt der Assistent die Datenpunkte der Bedeutungen selbst, auch `boostDauer`, `urlaubBeginn` und `urlaubTemperatur`, lässt die Wertezuordnungen leer und schreibt den Raumnamen in `bezeichnung`. An `boostDauer` bindet er nur eine echte Boost-Dauer, nie die Dauer eines zeitbegrenzten Sollwerts (bei HmIP `DURATION_VALUE`); ohne eine solche bleibt `boostDauer` leer. Das Widget liest Objekte und Zuordnungen selbst, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#vom-ki-assistenten-eingefügte-widgets). Einheiten und Zeitformate erkennt es nur bei Geräten der Hinweistabelle; bei anderen setzt du sie im Editor. Ohne Einheit der Boost-Dauer gibt es keine Dauer-Pills, und ein Boost startet mit der Dauer des Geräts.
 
 ## Annahmen
 
