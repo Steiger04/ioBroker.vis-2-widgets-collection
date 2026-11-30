@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Cristal",
     "theme_studio_surface_material_opaque": "Opaco",
     "theme_studio_valid_choice": "Debe ser uno de: %s",
-    "theme_studio_valid_gradient": "Debe ser un degradado lineal o radial cuyos colores sean hex o rgb()",
+    "theme_studio_valid_gradient": "Debe ser un degradado lineal o radial cuyos colores sean hex, rgb() o hsl()",
     "theme_studio_glass_blur": "Desenfoque (px)",
     "theme_studio_glass_needs_background": "El cristal solo se aprecia sobre una imagen o un degradado como fondo de la vista (se define en vis-2) — sobre un color liso las tarjetas solo parecen teñidas.",
     "theme_studio_glass_opacity": "Opacidad (%)",

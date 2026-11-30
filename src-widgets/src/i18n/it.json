@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Vetro",
     "theme_studio_surface_material_opaque": "Opaco",
     "theme_studio_valid_choice": "Deve essere uno tra: %s",
-    "theme_studio_valid_gradient": "Deve essere un gradiente lineare o radiale con colori in formato hex o rgb()",
+    "theme_studio_valid_gradient": "Deve essere un gradiente lineare o radiale i cui colori siano hex, rgb() o hsl()",
     "theme_studio_glass_blur": "Sfocatura (px)",
     "theme_studio_glass_needs_background": "Il vetro è visibile solo su un'immagine o un gradiente come sfondo della vista (impostato in vis-2) — su un colore uniforme le schede appaiono solo colorate.",
     "theme_studio_glass_opacity": "Opacità (%)",

@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Szkło",
     "theme_studio_surface_material_opaque": "Nieprzezroczysty",
     "theme_studio_valid_choice": "Musi być jedną z wartości: %s",
-    "theme_studio_valid_gradient": "Musi być gradientem liniowym lub radialnym, którego kolory są w formacie hex lub rgb()",
+    "theme_studio_valid_gradient": "Musi być gradientem liniowym lub radialnym, którego kolory są w formacie hex, rgb() lub hsl()",
     "theme_studio_glass_blur": "Rozmycie (px)",
     "theme_studio_glass_needs_background": "Szkło jest widoczne tylko na obrazie lub gradiencie jako tle widoku (ustawianym w vis-2) — na jednolitym kolorze karty wyglądają jedynie na przyciemnione.",
     "theme_studio_glass_opacity": "Przezroczystość (%)",

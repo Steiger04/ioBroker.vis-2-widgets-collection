@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "玻璃",
     "theme_studio_surface_material_opaque": "不透明",
     "theme_studio_valid_choice": "必须是以下之一：%s",
-    "theme_studio_valid_gradient": "必须是线性或径向渐变，其颜色为 hex 或 rgb()",
+    "theme_studio_valid_gradient": "必须是线性或径向渐变，且其颜色为 hex、rgb() 或 hsl()",
     "theme_studio_glass_blur": "模糊 (px)",
     "theme_studio_glass_needs_background": "玻璃效果仅在图片或渐变作为视图背景时显示（在 vis-2 中设置）— 在纯色背景上，卡片只会显得有色调。",
     "theme_studio_glass_opacity": "不透明度 (%)",

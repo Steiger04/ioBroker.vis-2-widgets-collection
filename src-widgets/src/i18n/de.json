@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Glas",
     "theme_studio_surface_material_opaque": "Deckend",
     "theme_studio_valid_choice": "Muss einer der folgenden Werte sein: %s",
-    "theme_studio_valid_gradient": "Muss ein linearer oder runder Verlauf sein, dessen Farben als Hex oder rgb() angegeben sind",
+    "theme_studio_valid_gradient": "Muss ein linearer oder runder Verlauf sein, dessen Farben als Hex, rgb() oder hsl() angegeben sind",
     "theme_studio_glass_blur": "Unschärfe (px)",
     "theme_studio_glass_needs_background": "Glas ist nur über einem Bild oder Verlauf als Ansichtshintergrund sichtbar (in vis-2 festlegen) — auf einer einfarbigen Fläche wirken die Karten nur getönt.",
     "theme_studio_glass_opacity": "Deckkraft (%)",

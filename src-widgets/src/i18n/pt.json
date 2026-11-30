@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Vidro",
     "theme_studio_surface_material_opaque": "Opaco",
     "theme_studio_valid_choice": "Deve ser um de: %s",
-    "theme_studio_valid_gradient": "Deve ser um gradiente linear ou radial cujas cores sejam hex ou rgb()",
+    "theme_studio_valid_gradient": "Deve ser um gradiente linear ou radial cujas cores sejam hex, rgb() ou hsl()",
     "theme_studio_glass_blur": "Desfoque (px)",
     "theme_studio_glass_needs_background": "O vidro só se vê sobre uma imagem ou um gradiente como fundo da vista (definido no vis-2) — numa cor simples os cartões apenas parecem tingidos.",
     "theme_studio_glass_opacity": "Opacidade (%)",

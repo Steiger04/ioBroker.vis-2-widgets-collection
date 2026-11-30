@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Стекло",
     "theme_studio_surface_material_opaque": "Непрозрачный",
     "theme_studio_valid_choice": "Должно быть одним из: %s",
-    "theme_studio_valid_gradient": "Должен быть линейный или радиальный градиент с цветами в формате hex или rgb()",
+    "theme_studio_valid_gradient": "Должен быть линейным или радиальным градиентом, цвета которого заданы в hex, rgb() или hsl()",
     "theme_studio_glass_blur": "Размытие (px)",
     "theme_studio_glass_needs_background": "Стекло видно только на изображении или градиенте в качестве фона представления (задаётся в vis-2) — на однотонном цвете карточки выглядят просто подкрашенными.",
     "theme_studio_glass_opacity": "Непрозрачность (%)",

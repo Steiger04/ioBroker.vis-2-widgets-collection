@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Verre",
     "theme_studio_surface_material_opaque": "Opaque",
     "theme_studio_valid_choice": "Doit être l'une des valeurs suivantes : %s",
-    "theme_studio_valid_gradient": "Doit être un dégradé linéaire ou radial dont les couleurs sont en hex ou rgb()",
+    "theme_studio_valid_gradient": "Doit être un dégradé linéaire ou radial dont les couleurs sont en hex, rgb() ou hsl()",
     "theme_studio_glass_blur": "Flou (px)",
     "theme_studio_glass_needs_background": "Le verre n'est visible que sur une image ou un dégradé comme arrière-plan de la vue (défini dans vis-2) — sur une couleur unie, les cartes paraissent simplement teintées.",
     "theme_studio_glass_opacity": "Opacité (%)",

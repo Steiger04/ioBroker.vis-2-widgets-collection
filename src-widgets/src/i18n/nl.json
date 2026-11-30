@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Glas",
     "theme_studio_surface_material_opaque": "Ondoorzichtig",
     "theme_studio_valid_choice": "Moet een van de volgende zijn: %s",
-    "theme_studio_valid_gradient": "Moet een lineair of radiaal verloop zijn waarvan de kleuren hex of rgb() zijn",
+    "theme_studio_valid_gradient": "Moet een lineair of radiaal verloop zijn waarvan de kleuren hex, rgb() of hsl() zijn",
     "theme_studio_glass_blur": "Vervaging (px)",
     "theme_studio_glass_needs_background": "Glas is alleen zichtbaar boven een afbeelding of een verloop als weergaveachtergrond (instelbaar in vis-2) — op een effen kleur lijken de kaarten alleen getint.",
     "theme_studio_glass_opacity": "Dekking (%)",

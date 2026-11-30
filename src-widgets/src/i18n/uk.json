@@ -1725,7 +1725,7 @@
     "theme_studio_surface_material_glass": "Скло",
     "theme_studio_surface_material_opaque": "Непрозорий",
     "theme_studio_valid_choice": "Має бути одним із: %s",
-    "theme_studio_valid_gradient": "Має бути лінійний або радіальний градієнт, кольори якого задано в hex або rgb()",
+    "theme_studio_valid_gradient": "Має бути лінійний або радіальний градієнт, кольори якого задано у форматі hex, rgb() або hsl()",
     "theme_studio_glass_blur": "Розмиття (px)",
     "theme_studio_glass_needs_background": "Скло видно лише на зображенні або градієнті як тлі подання (задається у vis-2) — на однотонному кольорі картки просто виглядають тонованими.",
     "theme_studio_glass_opacity": "Непрозорість (%)",
