@@ -31,7 +31,7 @@ export type { ColorChannels } from './solidChannels';
  * @returns A gradient's interpolated color at 50 %; any other value a color
  *   calculation reads (hex in every length, rgb(a), hsl(a), `color()`,
  *   each in any letter case) UNCHANGED, never trimmed; `undefined` for a value none reads — a color name,
- *   `transparent`, `var(…)`, a gradient without hex/rgb stops, a value starting
+ *   `transparent`, `var(…)`, a gradient with a stop no colour calculation reads, a value starting
  *   with whitespace, `''` and `null`/`undefined`.
  * @remarks
  * The color calculation itself is the criterion: before this module the hover

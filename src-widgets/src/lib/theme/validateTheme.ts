@@ -26,9 +26,10 @@ import type { SchemaNode, UnknownKeyPolicy } from './themeSchema';
 import { THEME_OPTIONS_SCHEMA } from './themeSchema';
 import type { ThemeValidationIssue, ThemeValidationResult, ThemeValueKeys } from './themeTypes';
 import { isPlainObject } from './themeUtils';
-import { solidOf } from '../helper/colorDerivation';
+import { channelsOf, solidOf } from '../helper/colorDerivation';
 import { readStoredColor } from '../helper/colorInputRules';
 import { isGradientColor, supportsCssColor } from '../helper/colorValidation';
+import { extractGradientColors } from '../helper/extractColorFromValue';
 
 /**
  * Validates a plain object against the MUI `ThemeOptions` schema.
@@ -501,15 +502,18 @@ export function isComputableColor(value: string): boolean {
 
 /**
  * Whether a value is a usable Theme-Verlauf (ADR-0126 no. 5): a linear or radial gradient by the
- * Regeln für Farbeingaben whose every stop a colour calculation reads, so it has the Repräsentative
- * Vollfarbe its surface's palette slot carries. A solid colour, a conic or repeating gradient and a
- * gradient with a colour name, `var(…)` or `transparent` among its stops are none.
+ * Regeln für Farbeingaben whose every stop a colour calculation reads (hex, `rgb()`, `hsl()`), so
+ * it has the Repräsentative Vollfarbe its surface's palette slot carries and the Kontrastprüfung
+ * measures every stop. A solid colour, a conic or repeating gradient and a gradient with a colour
+ * name, `var(…)` or `transparent` among its stops are none — a fade to `transparent` has a
+ * Vollfarbe, but no contrast to measure.
  */
 export function isThemeGradient(value: unknown): value is string {
     return (
         typeof value === 'string' &&
         isGradientColor(value) &&
         readStoredColor(value) === value.trim() &&
+        (extractGradientColors(value)?.every(stop => channelsOf(stop) !== undefined) ?? false) &&
         isPaletteColor(solidOf(value))
     );
 }

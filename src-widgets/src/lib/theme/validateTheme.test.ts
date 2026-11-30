@@ -309,6 +309,7 @@ describe('validateThemeOptions: the Theme-Verlauf (ADR-0126 no. 5)', () => {
         ['a repeating gradient', 'repeating-linear-gradient(90deg, #ffffff 0%, #000000 10%)'],
         ['a gradient without a stop a colour calculation reads', 'linear-gradient(90deg, red, blue)'],
         ['a gradient with one such stop', 'linear-gradient(90deg, #ffffff, blue)'],
+        ['a gradient fading to transparent', 'linear-gradient(90deg, #ffffff, transparent)'],
         ['an unfinished gradient', 'linear-gradient(90deg, #ffffff'],
         ['no text', 7],
     ])('reports %s as no usable gradient, at its surface', (_label, paper) => {

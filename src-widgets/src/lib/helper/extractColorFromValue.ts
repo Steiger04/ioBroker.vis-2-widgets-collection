@@ -14,6 +14,7 @@
  */
 
 import { COLOR_PATTERNS } from './colorValidation';
+import { solidChannelsOf } from './solidChannels';
 
 /**
  * Color stop interface for gradient parsing
@@ -149,97 +150,161 @@ function parseColorToRGB(color: string): RGBColor | null {
 }
 
 /**
- * What may stand before a gradient's first stop: a direction (`to …`, an angle), a radial shape,
- * size or position, or an interpolation space (`in oklch`).
+ * Parses a gradient stop's colour: hex and rgb(a) as {@link parseColorToRGB}, every other solid a
+ * colour calculation reads (`hsl(a)`, `color(srgb …)`) by the shared reading of
+ * `lib/helper/solidChannels` — so a gradient reads the stops a solid colour may be. A solid value
+ * itself keeps its own reading ({@link extractColorFromValue}).
+ *
+ * @param color - The stop's colour.
+ * @returns RGB color object or null if no colour calculation reads it
  */
-const LEADING_ARGUMENT =
-    /^(?:to\s|in\s|at\s|circle\b|ellipse\b|closest-|farthest-|[-+]?[\d.]+(?:deg|grad|rad|turn|[a-z%]*)(?:\s|$))/i;
+function parseStopColor(color: string): RGBColor | null {
+    const rgb = parseColorToRGB(color);
+    if (rgb) {
+        return rgb;
+    }
+    const channels = solidChannelsOf(color.trim());
+    return channels
+        ? {
+              r: Math.round(channels.r),
+              g: Math.round(channels.g),
+              b: Math.round(channels.b),
+              a: Math.round(channels.alpha * 1000) / 1000,
+          }
+        : null;
+}
+
+/** A word that may stand in a gradient's arguments before its first stop. */
+const LEADING_WORD =
+    /^(?:to|at|top|bottom|left|right|center|circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner|contain|cover|[-+]?[\d.]+[a-z%]*)$/i;
+
+/**
+ * Whether an argument before a gradient's first stop is no stop: a direction (`to …`, an angle, a
+ * legacy side such as `top` or `left top`), a radial shape, size or position (`circle`,
+ * `at 30% 40%`, a legacy `center` or `circle cover`), or an interpolation space (`in oklch`).
+ */
+const isLeadingArgument = (arg: string): boolean =>
+    /^in\s/i.test(arg) || arg.split(/\s+/).every(word => LEADING_WORD.test(word));
 
 /** A colour hint between two stops: a lone position. */
 const COLOR_HINT = /^[-+]?[\d.]+[a-z%]*$/i;
 
-/** A stop whose colour a colour calculation reads: hex or `rgb()` / `rgba()`. */
-const READABLE_STOP = /^(?:#[0-9a-f]{3,8}|rgba?\()/i;
+/** The stop that stands for nothing a colour calculation reads, yet CSS draws as a fade. */
+const TRANSPARENT = 'transparent';
 
 /**
- * Whether every colour stop of a gradient is one a colour calculation reads. A stop it cannot read
- * (a colour name, `transparent`, `var(…)`, `hsl()`) is never skipped: the remaining stops would
- * be spread over the gradient as if it were not there, and every colour read from them would be
- * one the gradient does not show.
+ * Splits a text at the separators outside any parentheses, each part trimmed.
  *
- * @param gradient - Gradient string (linear-gradient or radial-gradient).
- * @returns True when every stop is hex or rgb(a).
+ * @param text - The text, e.g. the arguments of a CSS function.
+ * @param separator - The separating character.
  */
-function readsEveryStop(gradient: string): boolean {
-    const open = gradient.indexOf('(');
-    const close = gradient.lastIndexOf(')');
-    const inner = close > open ? gradient.slice(open + 1, close) : gradient.slice(open + 1);
-    const args: string[] = [];
+function splitTopLevel(text: string, separator = ','): string[] {
+    const parts: string[] = [];
     let depth = 0;
     let start = 0;
-    for (let i = 0; i < inner.length; i++) {
-        const char = inner[i];
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
         if (char === '(') {
             depth++;
         } else if (char === ')') {
             depth--;
-        } else if (char === ',' && depth === 0) {
-            args.push(inner.slice(start, i).trim());
+        } else if (char === separator && depth === 0) {
+            parts.push(text.slice(start, i).trim());
             start = i + 1;
         }
     }
-    args.push(inner.slice(start).trim());
+    parts.push(text.slice(start).trim());
+    return parts;
+}
 
-    return args.every(
-        (arg, index) => READABLE_STOP.test(arg) || COLOR_HINT.test(arg) || (index === 0 && LEADING_ARGUMENT.test(arg)),
-    );
+/** A gradient taken apart: the arguments before its first stop and its stops, sorted by position. */
+interface ParsedGradient {
+    leading: string[];
+    stops: ColorStop[];
 }
 
 /**
- * Parses gradient color stops from a gradient string.
+ * Takes a gradient apart. Every stop's colour must be one a colour calculation reads (hex, `rgb()`,
+ * `hsl()`, …) or `transparent`: a stop it cannot read (a colour name, `var(…)`) is never skipped —
+ * the remaining stops would be spread over the gradient as if it were not there, and every colour
+ * read from them would be one the gradient does not show — so such a gradient has none. Vendor
+ * prefixes, direction, shape and position words (also the legacy ones) and colour hints are ignored.
+ * Missing positions are distributed evenly; a stop takes its first position.
  *
- * Extracts color values and positions from linear-gradient or radial-gradient strings.
- * Missing positions are distributed evenly (0%, 50%, 100% for 3 stops, etc.).
- * Vendor prefixes and direction keywords are ignored. A gradient with a stop no colour
- * calculation reads ({@link readsEveryStop}) has none.
+ * @param gradient - Gradient string (linear-gradient or radial-gradient).
+ * @returns The leading arguments and the stops, or null for no gradient with two stops.
+ */
+function parseGradient(gradient: string): ParsedGradient | null {
+    if (!gradient || typeof gradient !== 'string') {
+        return null;
+    }
+    const open = gradient.indexOf('(');
+    if (open === -1) {
+        return null;
+    }
+    const close = gradient.lastIndexOf(')');
+    const args = splitTopLevel(close > open ? gradient.slice(open + 1, close) : gradient.slice(open + 1));
+    const leading: string[] = [];
+    const found: { color: string; position?: number }[] = [];
+    for (const arg of args) {
+        if (found.length === 0 && isLeadingArgument(arg)) {
+            leading.push(arg);
+            continue;
+        }
+        if (COLOR_HINT.test(arg)) {
+            continue;
+        }
+        const [color, ...positions] = splitTopLevel(arg, ' ').filter(Boolean);
+        if (color === undefined || (color.toLowerCase() !== TRANSPARENT && !parseStopColor(color))) {
+            return null;
+        }
+        const position = positions[0]?.endsWith('%') ? parseFloat(positions[0]) : undefined;
+        found.push({ color: color.toLowerCase() === TRANSPARENT ? TRANSPARENT : color, position });
+    }
+    if (found.length < 2) {
+        return null; // Invalid gradient: need at least 2 color stops
+    }
+    const stops = found.map(({ color, position }, index) => ({
+        color,
+        // Position explicitly specified, else evenly distributed
+        position: position !== undefined && Number.isFinite(position) ? position : (index / (found.length - 1)) * 100,
+    }));
+    // Sort by position (ascending)
+    stops.sort((a, b) => a.position - b.position);
+    return { leading, stops };
+}
+
+/**
+ * Parses gradient color stops from a gradient string ({@link parseGradient}).
  *
  * @param gradient - Gradient string (linear-gradient or radial-gradient)
  * @returns Array of color stops sorted by position, or null if invalid
  */
 function parseGradientColorStops(gradient: string): ColorStop[] | null {
-    if (!gradient || typeof gradient !== 'string') {
-        return null;
+    return parseGradient(gradient)?.stops ?? null;
+}
+
+/**
+ * The channels a stop draws towards a partner stop. A `transparent` stop draws as CSS interpolates
+ * it (premultiplied): the colour of the stop it fades from or to, at alpha 0 — the partner's, else
+ * the nearest readable stop's.
+ *
+ * @param stops - All stops, sorted by position.
+ * @param index - The stop.
+ * @param partner - The other stop of the segment, if there is one.
+ * @returns The channels, or null when no stop of the gradient is readable.
+ */
+function channelsAt(stops: readonly ColorStop[], index: number, partner?: number): RGBColor | null {
+    if (stops[index].color !== TRANSPARENT) {
+        return parseStopColor(stops[index].color);
     }
-    if (!readsEveryStop(gradient)) {
-        return null;
-    }
-
-    const colorStopRegex = /(#[0-9a-fA-F]{3,8}|rgba?\([^)]+\))\s*(\d+(?:\.\d+)?%)?/gi;
-    const matches = Array.from(gradient.matchAll(colorStopRegex));
-
-    if (matches.length < 2) {
-        return null; // Invalid gradient: need at least 2 color stops
-    }
-
-    const colorStops: ColorStop[] = matches.map((match, index) => {
-        const color = match[1];
-        let position: number;
-
-        if (match[2]) {
-            // Position explicitly specified
-            position = parseFloat(match[2]);
-        } else {
-            // Calculate evenly distributed position
-            position = (index / (matches.length - 1)) * 100;
-        }
-
-        return { color, position };
-    });
-
-    // Sort by position (ascending)
-    colorStops.sort((a, b) => a.position - b.position);
-
-    return colorStops;
+    const order = [
+        ...(partner === undefined ? [] : [partner]),
+        ...stops.map((_stop, i) => i).sort((a, b) => Math.abs(a - index) - Math.abs(b - index) || a - b),
+    ];
+    const source = order.find(i => stops[i].color !== TRANSPARENT);
+    const rgb = source === undefined ? null : parseStopColor(stops[source].color);
+    return rgb && { ...rgb, a: 0 };
 }
 
 /**
@@ -256,72 +321,61 @@ function interpolateColorAt50(colorStops: ColorStop[]): string | null {
     if (!colorStops || colorStops.length < 2) {
         return null;
     }
+    const format = (rgb: RGBColor | null): string | null =>
+        rgb && (rgb.a === 1 ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${rgb.a})`);
 
     // Find exact stop at 50%
-    const exactStop = colorStops.find(stop => stop.position === 50);
-    if (exactStop) {
-        const rgb = parseColorToRGB(exactStop.color);
-        if (!rgb) {
-            return null;
-        }
-        return rgb.a === 1 ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${rgb.a})`;
+    const exact = colorStops.findIndex(stop => stop.position === 50);
+    if (exact !== -1) {
+        return format(channelsAt(colorStops, exact));
     }
 
     // Find adjacent stops around 50%
-    let lowerStop: ColorStop | null = null;
-    let upperStop: ColorStop | null = null;
+    let lower = -1;
+    let upper = -1;
 
     for (let i = 0; i < colorStops.length; i++) {
         if (colorStops[i].position <= 50) {
-            lowerStop = colorStops[i];
+            lower = i;
         }
-        if (colorStops[i].position > 50 && !upperStop) {
-            upperStop = colorStops[i];
+        if (colorStops[i].position > 50 && upper === -1) {
+            upper = i;
             break;
         }
     }
 
     // Edge case: All stops below 50%
-    if (!upperStop && lowerStop) {
-        const rgb = parseColorToRGB(lowerStop.color);
-        if (!rgb) {
-            return null;
-        }
-        return rgb.a === 1 ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${rgb.a})`;
+    if (upper === -1 && lower !== -1) {
+        return format(channelsAt(colorStops, lower));
     }
 
     // Edge case: All stops above 50%
-    if (!lowerStop && upperStop) {
-        const rgb = parseColorToRGB(upperStop.color);
-        if (!rgb) {
-            return null;
-        }
-        return rgb.a === 1 ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${rgb.a})`;
+    if (lower === -1 && upper !== -1) {
+        return format(channelsAt(colorStops, upper));
     }
 
     // Should not happen with valid gradient, but defensive check
-    if (!lowerStop || !upperStop) {
+    if (lower === -1 || upper === -1) {
         return null;
     }
 
-    // Parse both colors
-    const lowerRGB = parseColorToRGB(lowerStop.color);
-    const upperRGB = parseColorToRGB(upperStop.color);
+    // Parse both colors; a transparent end takes the other's colour (premultiplied, as CSS draws it)
+    const lowerRGB = channelsAt(colorStops, lower, upper);
+    const upperRGB = channelsAt(colorStops, upper, lower);
 
     if (!lowerRGB || !upperRGB) {
         return null;
     }
 
     // Calculate interpolation factor
-    const range = upperStop.position - lowerStop.position;
+    const range = colorStops[upper].position - colorStops[lower].position;
 
     // Handle division by zero (identical positions)
     if (range === 0) {
-        const rgb = upperRGB;
-        return rgb.a === 1 ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${rgb.a})`;
+        return format(upperRGB);
     }
 
-    const factor = (50 - lowerStop.position) / range;
+    const factor = (50 - colorStops[lower].position) / range;
 
     // Interpolate each channel
     const r = Math.round(lowerRGB.r + (upperRGB.r - lowerRGB.r) * factor);
@@ -329,8 +383,7 @@ function interpolateColorAt50(colorStops: ColorStop[]): string | null {
     const b = Math.round(lowerRGB.b + (upperRGB.b - lowerRGB.b) * factor);
     const a = Math.round((lowerRGB.a + (upperRGB.a - lowerRGB.a) * factor) * 1000) / 1000; // 3 decimals
 
-    // Return as rgba string
-    return a === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a})`;
+    return format({ r, g, b, a });
 }
 
 /**
@@ -498,6 +551,26 @@ const parseCssGradientDirection = (prefix: string): [number, number] => {
 };
 
 /**
+ * The echarts stops one CSS stop draws. A `transparent` stop fades as CSS draws it (premultiplied):
+ * towards each neighbour in that neighbour's colour at alpha 0 — two stops at one offset where the
+ * neighbours differ.
+ *
+ * @param stops - All stops, sorted by position; at least one readable.
+ * @param index - The stop.
+ */
+function echartsStopsOf(stops: readonly ColorStop[], index: number): EchartsColorStop[] {
+    const offset = stops[index].position / 100;
+    if (stops[index].color !== TRANSPARENT) {
+        return [{ offset, color: stops[index].color }];
+    }
+    const sides = [index - 1, index + 1].filter(side => side >= 0 && side < stops.length);
+    const colors = sides
+        .map(side => channelsAt(stops, index, side))
+        .map(rgb => (rgb ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0)` : TRANSPARENT));
+    return [...new Set(colors)].map(color => ({ offset, color }));
+}
+
+/**
  * Parse a CSS `linear-gradient(...)` string into an echarts {@link EchartsLinearGradient} for use
  * as `areaStyle.color` (ADR-0008 r4 line-family gradient area). Honours the CSS angle/direction
  * (D5): e.g. `linear-gradient(180deg, …)` → top→bottom; `linear-gradient(90deg, …)` → left→right.
@@ -525,16 +598,15 @@ export function toEchartsLinearGradient(value: string | null | undefined): Echar
     if (open === -1 || close === -1 || close < open) {
         return null;
     }
-    const inner = trimmed.slice(open + 1, close);
-    // Direction prefix = everything before the first colour token (# or rgb()/rgba()).
-    const firstColor = inner.search(/#[0-9a-fA-F]|rgba?\(/i);
-    const dirPrefix = firstColor === -1 ? '' : inner.slice(0, firstColor).replace(/[,;]?\s*$/, '');
-    const stopsStr = firstColor === -1 ? inner : inner.slice(firstColor);
-    const [dx, dy] = parseCssGradientDirection(dirPrefix);
-    const stops = parseGradientColorStops(`linear-gradient(${stopsStr})`);
-    if (!stops || !stops.length) {
+    const parsed = parseGradient(trimmed.slice(0, close + 1));
+    if (!parsed) {
         return null;
     }
+    const { leading, stops } = parsed;
+    if (stops.every(stop => stop.color === TRANSPARENT)) {
+        return null;
+    }
+    const [dx, dy] = parseCssGradientDirection(leading.join(' '));
     // Round to 6 decimals: sin/cos of non-cardinal angles leave FP noise (e.g. cos 90° ≈ 6e-17)
     // that is invisible to the renderer but breaks exact-equality assertions / clean values.
     const round6 = (n: number): number => Math.round(n * 1e6) / 1e6;
@@ -544,6 +616,6 @@ export function toEchartsLinearGradient(value: string | null | undefined): Echar
         y: round6(0.5 - dy / 2),
         x2: round6(0.5 + dx / 2),
         y2: round6(0.5 + dy / 2),
-        colorStops: stops.map(s => ({ offset: s.position / 100, color: s.color })),
+        colorStops: stops.flatMap((stop, index) => echartsStopsOf(stops, index)),
     };
 }
