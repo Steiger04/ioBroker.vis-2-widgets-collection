@@ -268,6 +268,8 @@ export interface SizeStagesProps<Data> {
     status: TileStatus;
     /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/heating/startArrangement`). */
     dialogSize: MeasuredBox;
+    /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
+    onDialogClose?: () => void;
 }
 
 /**
@@ -432,11 +434,13 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
  * @param props.typeName - The translated type name.
  * @param props.status - The tile's status.
  * @param props.dialogSize - The size of the type's Mini-Dialog.
+ * @param props.onDialogClose - The type's reaction to the dialog closing.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
  */
 export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
-    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, dialogSize } = props;
+    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, dialogSize, onDialogClose } =
+        props;
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
     const theme = useTheme();
@@ -511,7 +515,10 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
             {inDialog ? null : (
                 <MiniDialog
                     open={open}
-                    onClose={() => setOpen(false)}
+                    onClose={() => {
+                        setOpen(false);
+                        onDialogClose?.();
+                    }}
                     title={typeName}
                     label={name || typeName}
                     size={dialogSize}

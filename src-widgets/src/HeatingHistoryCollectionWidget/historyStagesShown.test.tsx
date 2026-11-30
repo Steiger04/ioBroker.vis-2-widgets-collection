@@ -255,6 +255,34 @@ describe('Kachel: the Ist', () => {
         expect(dialog()?.querySelectorAll('[data-heating-segment] [data-heating-pill]')).toHaveLength(2);
     });
 
+    it('shows Heute again on the next opening after closing its dialog on 7 Tage', async () => {
+        const container = await mount(TILE_BOX);
+        const openTile = async (): Promise<void> => {
+            await act(() => {
+                container.querySelector<HTMLElement>('button[aria-haspopup="dialog"]')!.click();
+                return Promise.resolve();
+            });
+            await settle();
+        };
+        await openTile();
+        await act(() => {
+            dialog()!.querySelector<HTMLElement>('[data-heating-pill="woche"]')!.click();
+            return Promise.resolve();
+        });
+        await settle();
+        expect(dialog()!.querySelector('[data-heating-pill="woche"]')?.getAttribute('aria-pressed')).toBe('true');
+
+        await act(() => {
+            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            return Promise.resolve();
+        });
+        await settle();
+        await openTile();
+
+        expect(dialog()!.querySelector('[data-heating-pill="heute"]')?.getAttribute('aria-pressed')).toBe('true');
+        expect(dialog()!.querySelector('[data-heating-pill="woche"]')?.getAttribute('aria-pressed')).toBe('false');
+    });
+
     it('writes nothing in any stage', async () => {
         await mount(TILE_BOX);
         await mount(EINFACH_BOX);

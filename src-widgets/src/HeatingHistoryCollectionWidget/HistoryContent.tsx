@@ -717,6 +717,8 @@ export default function HistoryContent(): ReactElement {
         typeName,
         status: { tone: 'neutral' },
         dialogSize: HISTORY_START.dialogSize,
+        // Einfach and the tile show only today: every close of the dialog returns the range to Heute.
+        onDialogClose: () => setRange('heute'),
     };
 
     return (
