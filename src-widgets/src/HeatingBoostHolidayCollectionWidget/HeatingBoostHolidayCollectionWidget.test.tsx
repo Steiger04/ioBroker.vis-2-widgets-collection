@@ -31,6 +31,7 @@ import {
     NEUTRAL_DEVICE,
     valuesOf,
 } from '../lib/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingBoostHolidayCollectionWidget from './HeatingBoostHolidayCollectionWidget';
 
@@ -974,6 +975,67 @@ describe('HeatingBoostHolidayCollectionWidget: reading writes nothing', () => {
 
         expect(socket.setState).not.toHaveBeenCalled();
         expect(socket.setObject).not.toHaveBeenCalled();
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: the example of its KI-Leitfaden, as the assistant writes it', () => {
+    /**
+     * The guide's example over the installation's HmIP-WTH-2, whose units and time formats the hint
+     * table knows, and an own writable Boost-Dauer: no objects, no mappings.
+     */
+    const example = (): Record<string, unknown> =>
+        aiGuideExampleOf(
+            'heating_boost_holiday_collection_widget_ai_guide',
+            key =>
+                ({
+                    soll: wth2('1.SET_POINT_TEMPERATURE'),
+                    betriebsart: wth2('1.SET_POINT_MODE'),
+                    boost: wth2('1.BOOST_MODE'),
+                    boostDauer: OWN.duration,
+                    boostRestzeit: wth2('1.BOOST_TIME'),
+                    urlaub: wth2('1.PARTY_MODE'),
+                    urlaubBeginn: wth2('1.PARTY_TIME_START'),
+                    urlaubEnde: wth2('1.PARTY_TIME_END'),
+                    urlaubTemperatur: wth2('1.PARTY_SET_POINT_TEMPERATURE'),
+                })[key],
+        );
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('reads the zone without objects and mappings and writes nothing while it reads', async () => {
+        const container = await mount(example(), allValues());
+
+        expect(headOf(container).name).toBe('Bath');
+        expect(container.querySelector('[data-heating-surface="boost"]')).not.toBeNull();
+        expect(container.querySelector('[data-heating-surface="holiday"]')).not.toBeNull();
+        expect(socket.setState).not.toHaveBeenCalled();
+        expect(socket.setObject).not.toHaveBeenCalled();
+    });
+
+    it('starts a Boost with the device’s duration: no unit of the Boost-Dauer is derived, so Boost only', async () => {
+        const container = await mount(example(), allValues());
+
+        expect(pillsOf(container)).toEqual([]);
+        expect(noteOf(container)).toBe('heating_boost_dauer_geraet');
+        await press(button(container));
+        expect(writes()).toEqual([[wth2('1.BOOST_MODE'), true]]);
+    });
+
+    it('switches the Urlaub on in the time format the hint table knows: Beginn, Ende, mode, then the set-point', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        vi.setSystemTime(NOW);
+        const container = await mount(example(), allValues());
+
+        await press(holidayPill(container, 'wochenende'));
+        await press(holidaySwitch(container));
+        expect(writes()).toEqual([
+            [wth2('1.PARTY_TIME_START'), '2026_11_29 12:00'],
+            [wth2('1.PARTY_TIME_END'), '2026_12_01 12:00'],
+            [wth2('1.SET_POINT_MODE'), 2],
+            [wth2('1.SET_POINT_TEMPERATURE'), 17],
+        ]);
     });
 });
 
