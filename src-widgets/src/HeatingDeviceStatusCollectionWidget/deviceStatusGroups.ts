@@ -31,7 +31,7 @@ import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import { translate } from '../lib/translate';
 
 import type { MeaningField } from '../lib/heating/meaningCatalog';
-import type { ValveReading } from '../lib/heating/zoneReading';
+import type { ValveReading, ZoneReading } from '../lib/heating/zoneReading';
 
 /** One value part of a row: its text and the level of the Meldung it makes. */
 export interface DeviceStatusValue {
@@ -171,12 +171,12 @@ export interface DeviceStatusReading extends DeviceStatusValue {
 /**
  * The values of Einfach: Batterie, Funk, Ventil — the unbound left out.
  *
- * @param device - The Gerätelesung.
+ * @param device - The Gerätelesung, with its valve mean.
  * @param lang - The host language.
- * @returns The battery as its row says it, the radio level at the device, the valves' mean level of
- *   those that have reported („–“ while none has), toned by the worst Meldung of their Ventilzustand.
+ * @returns The battery as its row says it, the radio level at the device, the reading's valve mean of
+ *   the valves that have reported („–“ while none has), toned by the worst Meldung of their Ventilzustand.
  */
-export function deviceStatusValues(device: MeaningSource, lang: string): DeviceStatusReading[] {
+export function deviceStatusValues(device: ZoneReading, lang: string): DeviceStatusReading[] {
     const byField = new Map(deviceRows(device, lang).map(row => [row.field, row]));
     const readings: DeviceStatusReading[] = [];
     const battery = batteryValue(byField.get('batteriestand'), byField.get('batterieSchwach'));
@@ -187,16 +187,13 @@ export function deviceStatusValues(device: MeaningSource, lang: string): DeviceS
     if (radio) {
         readings.push({ key: 'funk', label: translate('heating_messwert_funk'), ...valueOf(radio) });
     }
-    const { valves } = device;
-    if (valves.length) {
-        const levels = valves.flatMap(valve => (valve.level === undefined ? [] : [valve.level]));
+    const { valves, valveMean } = device;
+    if (valveMean !== undefined) {
         const [message] = valveMessagesOf(valves);
         readings.push({
             key: 'ventil',
             label: translate('heating_messwert_ventil'),
-            text: levels.length
-                ? formatReading(levels.reduce((sum, level) => sum + level, 0) / levels.length, 'percent', lang)
-                : NO_VALUE,
+            text: valveMean === null ? NO_VALUE : formatReading(valveMean, 'percent', lang),
             ...(message ? { tone: message.level } : {}),
         });
     }

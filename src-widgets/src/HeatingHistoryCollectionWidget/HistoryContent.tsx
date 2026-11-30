@@ -43,14 +43,13 @@ import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { headerKeys, meaningKeys } from '../lib/heating/meaningCatalog';
+import { headerKeys } from '../lib/heating/meaningCatalog';
 import MiniDialog, { InMiniDialogContext } from '../lib/heating/MiniDialog';
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import SizeStages, { contentInsetPx, themeMeasures, type SizeStagesProps } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
-import { valveKeys, valveNumbersOf } from '../lib/heating/valveListShape';
-import { boundIdOf, readZone } from '../lib/heating/zoneReading';
+import { readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';
 import { translate } from '../lib/translate';
 import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
@@ -582,12 +581,11 @@ export default function HistoryContent(): ReactElement {
     const now = useClock(false);
 
     const [range, setRange] = useState<HistoryRange>('heute');
-    const sollId = boundIdOf(data, meaningKeys('soll').field);
-    const ventile = valveNumbersOf(data).flatMap(m => boundIdOf(data, valveKeys(m).field) ?? []);
+    // The series' ids as the reading binds them: Ist, Soll and the bound valves in valve order.
     const ids: HistoryIds = {
-        ist: boundIdOf(data, meaningKeys('ist').field) ?? '',
-        ...(sollId === undefined ? {} : { soll: sollId }),
-        ventile,
+        ist: ist.kind === 'unbound' ? '' : ist.id,
+        ...(soll.kind === 'unbound' ? {} : { soll: soll.id }),
+        ventile: zone.valves.flatMap(({ state }) => (state.kind === 'unbound' ? [] : [state.id])),
     };
     const history = useRecordedHistory(socket, ids, range);
 
@@ -684,7 +682,7 @@ export default function HistoryContent(): ReactElement {
 
     // What the plan reads beyond the box: the legend's entries, the tile's text, the theme's measures.
     const shape: HistoryShapeInput = {
-        legend: 1 + (sollId === undefined ? 0 : 1) + (ventile.length ? 1 : 0),
+        legend: 1 + (ids.soll === undefined ? 0 : 1) + (ids.ventile.length ? 1 : 0),
         tile: { main: istText, line: { text: translate(ACTUAL_NOW) } },
         measures: themeMeasures(theme),
     };
