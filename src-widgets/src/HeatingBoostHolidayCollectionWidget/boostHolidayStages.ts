@@ -30,7 +30,6 @@
  * What the content shows comes from what it draws (Nachtrag 2026-11-29 K7: data, no sizes). Measures
  * named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText } from '../lib/heating/Kartenkopf';
@@ -45,20 +44,11 @@ import {
 } from '../lib/heating/partSizes';
 import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
+import { startSizeAround } from '../lib/heating/standardFrame';
 import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content; the dialog's size. */
 export const BOOST_HOLIDAY_FULL_SIZE: MeasuredBox = { width: 800, height: 400 };
-
-/**
- * The start size of a placed Boost und Urlaub: the Voll design size with the standard Inhaltsabstand on
- * both sides, at the standard spacing of 8 px. Inside it the standard content draws nebeneinander
- * (pinned by test). Its style and its KI-Leitfaden name it.
- */
-export const BOOST_HOLIDAY_START_SIZE: MeasuredBox = {
-    width: BOOST_HOLIDAY_FULL_SIZE.width + 2 * CONTENT_INSET.standard * 8,
-    height: BOOST_HOLIDAY_FULL_SIZE.height + 2 * CONTENT_INSET.standard * 8,
-};
 
 /**
  * The Boost surface's design measures (the design canvas, artboard Modi: Boost card 300 px wide, ring
@@ -614,3 +604,13 @@ export function boostHolidayPlan(
     };
     return { arrangement: choice.arrangement, sizes: boostHolidaySizes(choice.scale) };
 }
+
+/**
+ * The start size of a placed Boost und Urlaub, from the plan: the least box of Voll nebeneinander
+ * with the standard content inside the standard Inhaltsabstand and the standard frame
+ * (`startSizeAround`), 792 × 488 px. Its least Maßstab is the design (± keep 40 px), so the design
+ * size 800 × 400 plus Inhaltsabstand alone left the content too low in the frame. Gestapelt holds from
+ * about 480 × 752 px in the same frame (`boostHolidayLeastBox('gestapelt')`; the canvas's 440 × 750 is
+ * inventory). Its style and its KI-Leitfaden name it (pinned by test).
+ */
+export const BOOST_HOLIDAY_START_SIZE: MeasuredBox = startSizeAround(boostHolidayLeastBox('nebeneinander'));

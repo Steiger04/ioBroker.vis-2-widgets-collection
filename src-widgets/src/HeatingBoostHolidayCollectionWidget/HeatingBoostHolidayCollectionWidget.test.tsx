@@ -21,6 +21,7 @@ import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { formatUntil } from '../lib/heating/readingFormat';
+import { frameContentBoxOf } from '../lib/heating/standardFrame';
 import { accentColors, MIN_GRAPHIC_CONTRAST, werttextOn } from '../lib/heating/tones';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
@@ -35,6 +36,7 @@ import {
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import HeatingBoostHolidayCollectionWidget from './HeatingBoostHolidayCollectionWidget';
+import { BOOST_HOLIDAY_START_SIZE } from './boostHolidayStages';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).
 vi.hoisted(() => {
@@ -1114,6 +1116,34 @@ describe('HeatingBoostHolidayCollectionWidget: Voll nebeneinander or gestapelt (
         expect(getComputedStyle(region).flexDirection).toBe('column');
         expect(getComputedStyle(surface(narrow)).width).toBe('100%');
         expect(holiday(narrow).querySelector('[data-heating-holiday-switch]')).not.toBeNull();
+    });
+});
+
+describe('HeatingBoostHolidayCollectionWidget: start size (plan)', () => {
+    /** Every Bedeutung of the type bound, as the pick of the neutral boost-holiday device stores them. */
+    const fullBinding = (): Record<string, unknown> =>
+        holidayData({
+            ist: bh('ist'),
+            boost: bh('boost'),
+            boostDauer: bh('boostDauer'),
+            boostRestzeit: bh('boostRestzeit'),
+            boostZuordnung: { an: [true], aus: [false] },
+            boostDauerZuordnung: { einheit: 'min' },
+            boostRestzeitZuordnung: { einheit: 'min' },
+        });
+
+    it('shows Voll nebeneinander at its start size in the standard frame with every Bedeutung bound', async () => {
+        const container = (
+            await mountWidget(
+                fullBinding(),
+                reportingIds({ [bh('urlaub')]: false, [bh('boost')]: false }),
+                frameContentBoxOf(BOOST_HOLIDAY_START_SIZE),
+            )
+        ).container;
+
+        expect(arrangementOf(container)).toBe('nebeneinander');
+        expect(pillsOf(container)).toHaveLength(4);
+        expect(holiday(container).querySelector('[data-heating-holiday-switch]')).not.toBeNull();
     });
 });
 

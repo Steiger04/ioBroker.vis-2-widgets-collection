@@ -59,3 +59,19 @@ export const ruleBoxOf = (outer: MeasuredBox): MeasuredBox => {
     const box = frameContentBoxOf(outer);
     return { width: box.width - STANDARD_INSET, height: box.height - STANDARD_INSET };
 };
+
+/**
+ * The start size around a content's least box: the standard Inhaltsabstand and the standard frame
+ * around it, rounded up to whole spacing units of 8 px — the outer size at which a placed widget
+ * shows that content.
+ *
+ * @param least - The content's least box in px (the rule's input).
+ * @returns The outer widget size in px.
+ */
+export const startSizeAround = (least: MeasuredBox): MeasuredBox => {
+    const up = (px: number): number => Math.ceil(px / SPACING) * SPACING;
+    return {
+        width: up(least.width + STANDARD_INSET + STANDARD_FRAME.width),
+        height: up(least.height + STANDARD_INSET + STANDARD_FRAME.height),
+    };
+};

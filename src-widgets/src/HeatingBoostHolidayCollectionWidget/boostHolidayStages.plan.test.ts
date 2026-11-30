@@ -10,9 +10,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { CONTENT_INSET } from '../lib/heating/contentInset';
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
+import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     BOOST_HOLIDAY_FULL_SIZE,
     BOOST_HOLIDAY_START_SIZE,
@@ -23,12 +23,6 @@ import {
     type BoostHolidaySizes,
     type BoostHolidayStagePlan,
 } from './boostHolidayStages';
-
-/** The box inside the standard Inhaltsabstand of an outer size. */
-const insideInset = (width: number, height: number): { width: number; height: number } => ({
-    width: width - 2 * CONTENT_INSET.standard * 8,
-    height: height - 2 * CONTENT_INSET.standard * 8,
-});
 
 /** A box one px narrower or lower. */
 const narrower = (box: { width: number; height: number }): { width: number; height: number } => ({
@@ -56,16 +50,31 @@ const fullTexts = (sizes: BoostHolidaySizes): number[] => [
 ];
 
 describe('boostHolidayPlan: start size and design size', () => {
-    it('starts at the design 800 × 400 plus the standard Inhaltsabstand: 824 × 424', () => {
-        expect(BOOST_HOLIDAY_START_SIZE).toEqual({ width: 824, height: 424 });
+    it('starts at 792 × 488: nebeneinander at its least box 738 × 396 inside the standard frame and Inhaltsabstand', () => {
+        // 738 + 24 + 24 = 786 and 396 + 64 + 24 = 484, rounded up to whole spacing units of 8 px.
+        expect(BOOST_HOLIDAY_START_SIZE).toEqual({ width: 792, height: 488 });
+        expect(ruleBoxOf(BOOST_HOLIDAY_START_SIZE)).toEqual({ width: 744, height: 400 });
     });
 
-    it('shows Voll nebeneinander at its start size, also in the Mini-Dialog of the design size', () => {
-        const box = insideInset(BOOST_HOLIDAY_START_SIZE.width, BOOST_HOLIDAY_START_SIZE.height);
+    it('shows Voll nebeneinander at its start size inside the standard frame with every Bedeutung bound', () => {
+        const box = ruleBoxOf(BOOST_HOLIDAY_START_SIZE);
 
+        // The standard content: chip text not known, Hinweiszeile, pills and button, VON, BIS and the reason.
         expect(boostHolidayStage(box)).toBe('voll');
         expect(boostHolidayPlan('voll', box).arrangement).toBe('nebeneinander');
+        // A geplant Urlaub: its status line in place of the reason, the draft prefilled.
+        const planned = { shown: { holiday: { status: true, problem: false } } };
+        expect(boostHolidayStage(box, planned)).toBe('voll');
+        expect(boostHolidayPlan('voll', box, planned).arrangement).toBe('nebeneinander');
+    });
+
+    it('draws Voll nebeneinander in the Mini-Dialog of the design size', () => {
         expect(boostHolidayPlan('voll', BOOST_HOLIDAY_FULL_SIZE).arrangement).toBe('nebeneinander');
+    });
+
+    it('stacks the surfaces from about 480 × 752 inside the standard frame (the canvas: 440 × 750)', () => {
+        expect(boostHolidayPlan('voll', ruleBoxOf({ width: 480, height: 752 })).arrangement).toBe('gestapelt');
+        expect(boostHolidayStage(ruleBoxOf({ width: 472, height: 752 }))).toBe('einfach');
     });
 });
 
