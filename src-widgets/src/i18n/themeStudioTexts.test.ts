@@ -34,6 +34,10 @@ const SAME_AS_ENGLISH: { reason: string; keys: (key: string) => boolean }[] = [
         keys: key => key.startsWith('theme_studio_preset_'),
     },
     {
+        reason: 'the WCAG conformance level AA, the same in every language',
+        keys: key => key === 'theme_studio_glass_safe',
+    },
+    {
         reason: 'names and sample text of the font picker',
         keys: key =>
             [
@@ -43,7 +47,7 @@ const SAME_AS_ENGLISH: { reason: string; keys: (key: string) => boolean }[] = [
             ].includes(key),
     },
     {
-        reason: 'words spelled alike in some languages (Layout, Text, Accents, Surfaces, Auto, Bold, 1 problem, standard)',
+        reason: 'words spelled alike in some languages (Layout, Text, Accents, Surfaces, Auto, Bold, 1 problem, standard, Opaque, gradient)',
         keys: key =>
             [
                 'theme_studio_frame_standard',
@@ -52,6 +56,8 @@ const SAME_AS_ENGLISH: { reason: string; keys: (key: string) => boolean }[] = [
                 'theme_studio_group_surface',
                 'theme_studio_group_text',
                 'theme_studio_problems_one',
+                'theme_studio_summary_gradient',
+                'theme_studio_surface_material_opaque',
                 'theme_studio_section_status_text',
                 'theme_wizard_palette_mode_auto',
                 'theme_wizard_typography_weight_bold',
