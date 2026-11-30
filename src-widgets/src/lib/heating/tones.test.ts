@@ -463,6 +463,45 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
             }
         },
     );
+    it.each(
+        glassPresets.flatMap(preset =>
+            (['dark', 'light'] as const).flatMap(mode =>
+                ['#ff8800', '#333333'].map(source => [preset.id, mode, source, preset.theme] as const),
+            ),
+        ),
+    )(
+        '%s on the vis-2 modern %s host: a Werttext in its own colour %s keeps its contrast on the paper, at most 4.5:1, on both levels over black and over white',
+        (_id, mode, source, user) => {
+            const theme = resolve(modern(mode), user);
+            const paper = cards(theme)[0];
+            // The Werttext rule (ADR-0124 Nachtrag 2026-11-29 design review, no. 6): no loss against the paper, never above 4.5:1.
+            const target = Math.min(AA, contrastOrThrow(over(paper, source), paper));
+            const { raised } = neutralColors(theme);
+            const first = werttextOn(theme, source, 'first');
+            const second = werttextOn(theme, source, 'second');
+            for (const card of worstInnerCards(theme)) {
+                const firsts = [over(card, raised.first.surface), over(card, raised.first.hover)];
+                // One pointer: the second level at rest and hovered over the resting first, at rest over the hovered first.
+                const seconds = [
+                    over(firsts[0], raised.second.surface),
+                    over(firsts[0], raised.second.hover),
+                    over(firsts[1], raised.second.surface),
+                ];
+                for (const beneath of firsts) {
+                    expect(
+                        contrastOrThrow(over(beneath, first), beneath),
+                        `${first} on ${beneath}`,
+                    ).toBeGreaterThanOrEqual(target);
+                }
+                for (const beneath of seconds) {
+                    expect(
+                        contrastOrThrow(over(beneath, second), beneath),
+                        `${second} on ${beneath}`,
+                    ).toBeGreaterThanOrEqual(target);
+                }
+            }
+        },
+    );
 });
 
 describe('a pure function', () => {
