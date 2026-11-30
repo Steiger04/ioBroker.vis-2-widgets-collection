@@ -90,6 +90,33 @@ describe('extractGradientColors', () => {
     });
 });
 
+describe('extractColorFromValue — a solid colour (frozen reading, ADR-0004)', () => {
+    it.each([
+        '#ff0000',
+        '#f00',
+        '#ff000080',
+        'rgb(255, 0, 0)',
+        'rgba(255, 0, 0, 0.5)',
+        'RGBA(255,0,0,0.5)',
+        ' #ff0000 ',
+    ])('passes %s on as it stands (trimmed)', value => {
+        expect(extractColorFromValue(value)).toBe(value.trim());
+    });
+
+    it.each([
+        ['hsl()', 'hsl(0, 100%, 50%)'],
+        ['a #rgba', '#f00f'],
+        ['rgb() in space syntax', 'rgb(51 153 204)'],
+        ['an alpha without its leading zero (read digit by digit as 5)', 'rgba(0, 0, 0, .5)'],
+        ['a channel beyond 255', 'rgb(300, 0, 0)'],
+        ['color()', 'color(srgb 1 0 0)'],
+        ['a colour name', 'red'],
+        ['transparent', 'transparent'],
+    ])('has none for %s', (_label, value) => {
+        expect(extractColorFromValue(value)).toBeNull();
+    });
+});
+
 describe('extractColorFromValue — the midpoint of a gradient', () => {
     it('has none when a stop no colour calculation reads stands in the gradient (instead of a midpoint between the others)', () => {
         // CSS puts #000000 at 50 % — skipping 'red' would move it to 0 % and report grey.

@@ -19,7 +19,7 @@
 import { alpha, lighten } from '@mui/material/styles';
 
 import { isGradientColor } from './colorValidation';
-import { extractColorFromValue } from './extractColorFromValue';
+import { readGradient } from './gradientReading';
 import { calculationReads, forCalculation, solidChannelsOf, type ColorChannels } from './solidChannels';
 
 export type { ColorChannels } from './solidChannels';
@@ -52,7 +52,7 @@ export function solidOf(value: string | null | undefined): string | undefined {
         return undefined;
     }
     if (isGradientColor(value)) {
-        return extractColorFromValue(value) ?? undefined;
+        return readGradient(value)?.representative;
     }
     return calculationReads(value) ? value : undefined;
 }
@@ -93,12 +93,10 @@ export function alphaOf(value: string | null | undefined, opacity: number): stri
     }
 }
 
-/** A colour inside a gradient: hex, `rgb(a)()`, `hsl(a)()` or `color()`. */
-const COLOR_TOKEN = /#[0-9a-f]{3,8}\b|(?:(?:rgb|hsl)a?|color)\([^)]*\)/gi;
-
 /**
  * The value as it paints at an opacity: a solid as {@link alphaOf}, a gradient stop by stop — each
- * stop's own alpha times the opacity, the geometry and positions as given.
+ * stop's own alpha times the opacity, the geometry and positions as given (the Verlaufs-Lesung,
+ * `lib/helper/gradientReading`).
  *
  * @param value - Any color value (see {@link solidOf}).
  * @param opacity - Alpha in [0, 1].
@@ -112,20 +110,7 @@ export function tintOf(value: string | null | undefined, opacity: number): strin
     if (typeof value !== 'string' || !isGradientColor(value)) {
         return alphaOf(value, opacity);
     }
-    if (solidOf(value) === undefined) {
-        return undefined;
-    }
-    let unreadable = false;
-    const tinted = value.replace(COLOR_TOKEN, token => {
-        const channels = channelsOf(token);
-        const stop = channels && alphaOf(token, channels.alpha * opacity);
-        if (stop === undefined) {
-            unreadable = true;
-            return token;
-        }
-        return stop;
-    });
-    return unreadable ? undefined : tinted;
+    return readGradient(value)?.tint(opacity);
 }
 
 /**

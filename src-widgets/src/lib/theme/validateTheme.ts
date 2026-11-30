@@ -26,10 +26,9 @@ import type { SchemaNode, UnknownKeyPolicy } from './themeSchema';
 import { THEME_OPTIONS_SCHEMA } from './themeSchema';
 import type { ThemeValidationIssue, ThemeValidationResult, ThemeValueKeys } from './themeTypes';
 import { isPlainObject } from './themeUtils';
-import { channelsOf, solidOf } from '../helper/colorDerivation';
 import { readStoredColor } from '../helper/colorInputRules';
-import { isGradientColor, supportsCssColor } from '../helper/colorValidation';
-import { extractGradientColors } from '../helper/extractColorFromValue';
+import { supportsCssColor } from '../helper/colorValidation';
+import { readGradient } from '../helper/gradientReading';
 
 /**
  * Validates a plain object against the MUI `ThemeOptions` schema.
@@ -502,19 +501,22 @@ export function isComputableColor(value: string): boolean {
 
 /**
  * Whether a value is a usable Theme-Verlauf (ADR-0126 no. 5): a linear or radial gradient by the
- * Regeln für Farbeingaben whose every stop a colour calculation reads (hex, `rgb()`, `hsl()`), so
- * it has the Repräsentative Vollfarbe its surface's palette slot carries and the Kontrastprüfung
- * measures every stop. A solid colour, a conic or repeating gradient and a gradient with a colour
- * name, `var(…)` or `transparent` among its stops are none — a fade to `transparent` has a
- * Vollfarbe, but no contrast to measure.
+ * Regeln für Farbeingaben whose every stop a colour calculation reads (the Verlaufs-Lesung,
+ * `lib/helper/gradientReading`: hex, `rgb()`, `hsl()`, `color(srgb …)`), so it has the
+ * Repräsentative Vollfarbe its surface's palette slot carries. A solid colour, a conic or repeating
+ * gradient and a gradient with a colour name, `var(…)` or `transparent` among its stops are none.
+ * A translucent stop is allowed, like a translucent surface colour: the Kontrastprüfung reports
+ * such a surface as unreadable (what lies beneath is unknown) instead of measuring it.
  */
 export function isThemeGradient(value: unknown): value is string {
+    if (typeof value !== 'string' || readStoredColor(value) !== value.trim()) {
+        return false;
+    }
+    const reading = readGradient(value);
     return (
-        typeof value === 'string' &&
-        isGradientColor(value) &&
-        readStoredColor(value) === value.trim() &&
-        (extractGradientColors(value)?.every(stop => channelsOf(stop) !== undefined) ?? false) &&
-        isPaletteColor(solidOf(value))
+        reading !== undefined &&
+        reading.stops.every(stop => stop.channels !== undefined) &&
+        isPaletteColor(reading.representative)
     );
 }
 

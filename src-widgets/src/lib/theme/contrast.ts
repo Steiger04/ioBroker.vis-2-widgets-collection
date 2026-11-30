@@ -14,15 +14,17 @@
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
  * (`channelsOf`), a gradient — linear or radial, by the Regeln für Farbeingaben — by every stop
- * (`extractGradientColors`). A value no colour calculation reads (a colour name, `var(…)`,
- * `transparent`, a conic gradient, a gradient with such a stop) is reported as `unreadable`,
- * never measured. Every mixed colour is rounded to the 8-bit channels the browser paints.
+ * (the measurable points of the Verlaufs-Lesung, `lib/helper/gradientReading`). A value no colour
+ * calculation reads (a colour name, `var(…)`, `transparent`, a conic gradient, a gradient with
+ * such a stop) and a translucent surface or stop (what lies beneath is unknown) are reported as
+ * `unreadable`, never measured. Every mixed colour is rounded to the 8-bit channels the browser
+ * paints.
  */
 
 import { channelsOf, type ColorChannels } from '../helper/colorDerivation';
 import { readStoredColor } from '../helper/colorInputRules';
 import { isGradientColor } from '../helper/colorValidation';
-import { extractGradientColors } from '../helper/extractColorFromValue';
+import { readGradient } from '../helper/gradientReading';
 
 /** WCAG 2.2 AA minimum for text (1.4.3). */
 export const AA_TEXT = 4.5;
@@ -67,18 +69,24 @@ const ratioOf = (a: Rgb, b: Rgb): number => {
  * @param surface - A solid or a gradient.
  */
 const surfacePoints = (surface: string): Rgb[] | { unreadable: string } => {
-    // A linear or radial gradient the Regeln für Farbeingaben accept, read stop by stop.
-    const stops = isGradientColor(surface)
-        ? readStoredColor(surface) === null
-            ? null
-            : extractGradientColors(surface)
-        : [surface];
-    const points = (stops ?? []).map(channelsOf);
-    if (!stops || points.some(point => !point || point.alpha < 1)) {
-        return { unreadable: surface };
-    }
-    return (points as ColorChannels[]).map(({ r, g, b }) => [r, g, b] as const);
+    const points = measurablePoints(surface);
+    return points ? points.map(({ r, g, b }) => [r, g, b] as const) : { unreadable: surface };
 };
+
+/**
+ * The opaque colours a surface shows: a linear or radial gradient the Regeln für Farbeingaben
+ * accept by the measurable points of its reading, a solid by its own channels.
+ *
+ * @param surface - A solid or a gradient.
+ * @returns The colours, or undefined when one is unreadable or translucent.
+ */
+function measurablePoints(surface: string): readonly ColorChannels[] | undefined {
+    if (isGradientColor(surface)) {
+        return readStoredColor(surface) === null ? undefined : readGradient(surface)?.points;
+    }
+    const solid = channelsOf(surface);
+    return solid && solid.alpha === 1 ? [solid] : undefined;
+}
 
 /** The backdrops a glass tint is checked over: pure black and pure white (ADR-0126 no. 3). */
 export const GLASS_BACKDROPS = ['#000000', '#ffffff'] as const;
