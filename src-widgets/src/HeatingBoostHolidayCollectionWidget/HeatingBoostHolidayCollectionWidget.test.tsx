@@ -200,6 +200,24 @@ describe('HeatingBoostHolidayCollectionWidget: without its main Bedeutung', () =
     });
 });
 
+// The family rule (ADR-0123 Nr. 5, Nachtrag 2026-11-30): a set-point whose data point is no number
+// shows the set-point's own sentence, as in the Raumthermostat — not the content, left empty.
+describe('HeatingBoostHolidayCollectionWidget: with a set-point that is no number', () => {
+    it('says the set-point must be a number for a stored text data point', async () => {
+        const html = (
+            await mount({
+                soll: 'hz.zone.1.SET_POINT_TEMPERATURE',
+                sollObject: { _id: 'hz.zone.1.SET_POINT_TEMPERATURE', type: 'string', write: true },
+            })
+        ).innerHTML;
+
+        expect(html).toContain('heating_notice_setpoint_not_number');
+        expect(html).not.toContain('heating_notice_bind_zone');
+        expect(html).not.toContain('collection_base_invalid_type');
+        expect(html).not.toContain('data-heating-region="head"');
+    });
+});
+
 describe('HeatingBoostHolidayCollectionWidget: Kartenkopf', () => {
     it('names the type without a Bezeichnung', async () => {
         const container = await mount({ soll: 'hz.zone.1.SET_POINT_TEMPERATURE' });

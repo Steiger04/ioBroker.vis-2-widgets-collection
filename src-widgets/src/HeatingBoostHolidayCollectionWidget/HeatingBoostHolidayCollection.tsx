@@ -4,8 +4,10 @@
  * @module HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollection
  * @remarks
  * The body inside the Collection frame (ADR-0123): the frame draws the card and its general lines
- * `header` / `footer` without a main OID (`useData('')`, as Light2), no corner icon. Without an id
- * of its main Bedeutung `soll` the frame shows the notice of its type declaration „Heizzone binden“ and
+ * `header` / `footer` without a main OID (`useData('')`, as Light2), no corner icon. Without a usable
+ * object of its main Bedeutung `soll` the frame shows the notice of its type declaration
+ * (`lib/heating/typeDeclaration`) „Heizzone binden“; for a set-point object of another
+ * type it says the set-point must be a number. It
  * reports a valid type (ADR-0123 Nr. 5), never its OID hint. Otherwise it shows the content
  * (`BoostHolidayContent`).
  */

@@ -4,8 +4,10 @@
  * @module HeatingHistoryCollectionWidget/HeatingHistoryCollection
  * @remarks
  * The body inside the Collection frame (ADR-0123): the frame draws the card and its general lines
- * `header` / `footer` without a main OID (`useData('')`, as Light2), no corner icon. Without an id
- * of its main Bedeutung `ist` the frame shows the notice of its type declaration „Ist binden“ and
+ * `header` / `footer` without a main OID (`useData('')`, as Light2), no corner icon. Without a usable
+ * object of its main Bedeutung `ist` the frame shows the notice of its type declaration
+ * (`lib/heating/typeDeclaration`) „Ist binden“; for an actual-value object of another
+ * type it says the actual value must be a number. It
  * reports a valid type (ADR-0123 Nr. 5), never its OID hint. Otherwise it shows the content
  * (`HistoryContent`).
  */

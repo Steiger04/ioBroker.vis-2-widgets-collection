@@ -176,6 +176,23 @@ describe('HeatingDeviceStatusCollectionWidget: without its device', () => {
     });
 });
 
+// The family rule (ADR-0123 Nr. 5, Nachtrag 2026-11-30): the reachability takes every value type —
+// it has no wrong-type sentence, a device of any type shows its content.
+describe('HeatingDeviceStatusCollectionWidget: with a reachability of any type', () => {
+    it.each(['string', 'number', 'object'])('shows its content for a %s data point', async type => {
+        const html = (
+            await mount({
+                erreichbarkeit: 'hz.device.0.UNREACH',
+                erreichbarkeitObject: { _id: 'hz.device.0.UNREACH', type },
+            })
+        ).innerHTML;
+
+        expect(html).toContain('data-heating-region="head"');
+        expect(html).not.toMatch(/heating_notice_\w+_not_number/);
+        expect(html).not.toContain('heating_notice_bind_device');
+    });
+});
+
 describe('HeatingDeviceStatusCollectionWidget: Kartenkopf', () => {
     it('names the type without a Bezeichnung', async () => {
         const container = await mount({ erreichbarkeit: 'hz.device.0.UNREACH' });
