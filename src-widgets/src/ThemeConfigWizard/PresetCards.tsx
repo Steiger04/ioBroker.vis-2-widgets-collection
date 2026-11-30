@@ -21,8 +21,16 @@ import type React from 'react';
 import Generic from '../Generic';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { SubGroup } from '../components/controls';
-import { THEME_PRESETS, isPresetActive, presetColors, presetGroups, type ThemePreset } from '../lib/theme/presets';
+import {
+    FARBWELT_PATHS,
+    THEME_PRESETS,
+    isPresetActive,
+    presetColors,
+    presetGroups,
+    type ThemePreset,
+} from '../lib/theme/presets';
 import type { UserTheme } from '../lib/theme/themeTypes';
+import { getNestedValue } from '../lib/theme/themeUtils';
 
 /** Props for {@link PresetCards}. */
 interface PresetCardsProps {
@@ -34,7 +42,8 @@ interface PresetCardsProps {
 
 /**
  * The presets section's summary line: the active preset's name, "custom colours" once the
- * palette leaves every preset, and "default" while the theme sets no colour at all.
+ * palette or the rest of the Farbwelt ({@link FARBWELT_PATHS}: a Theme-Verlauf, the Flächenmaterial)
+ * leaves every preset, and "default" while the theme sets neither.
  */
 export function presetsSummary(theme: UserTheme): string {
     const active = THEME_PRESETS.find(preset => isPresetActive(theme, preset));
@@ -42,7 +51,9 @@ export function presetsSummary(theme: UserTheme): string {
         return Generic.t('theme_studio_presets_active', Generic.t(active.labelKey));
     }
     const palette = theme.palette as Record<string, unknown> | undefined;
-    const setsColours = palette ? Object.keys(palette).some(key => key !== 'mode') : false;
+    const setsColours =
+        (palette ? Object.keys(palette).some(key => key !== 'mode') : false) ||
+        FARBWELT_PATHS.some(path => path !== 'palette.mode' && getNestedValue<unknown>(theme, path) !== undefined);
     return Generic.t(setsColours ? 'theme_studio_presets_custom' : 'theme_studio_default_value');
 }
 

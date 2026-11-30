@@ -435,6 +435,14 @@ describe('ThemeStudioPanel presets section', () => {
         expect(presetsSummary()).toBe('theme_studio_default_value');
     });
 
+    it.each<[string, UserTheme]>([
+        ['only glass', { surfaceMaterial: { kind: 'glass' } }],
+        ['only a Theme-Verlauf', { surfaceGradient: { paper: 'linear-gradient(90deg, #102030 0%, #304050 100%)' } }],
+    ])('reads "custom colours" for a theme that sets %s of the Farbwelt', async (_label, theme) => {
+        await mountPanel(theme);
+        expect(presetsSummary()).toBe('theme_studio_presets_custom');
+    });
+
     it('applies a preset from the expanded section', async () => {
         await mountPanel({});
         await expandSections('theme_studio_presets');
