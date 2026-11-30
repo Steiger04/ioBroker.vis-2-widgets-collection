@@ -191,6 +191,17 @@ describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 
     const users: [string, UserTheme][] = [
         ['no user theme', {}],
         ...THEME_PRESETS.map((preset): [string, UserTheme] => [`preset ${preset.id}`, preset.theme]),
+        [
+            'a light dark paper with a bright primary, dark',
+            {
+                palette: {
+                    mode: 'dark',
+                    primary: { main: '#4aa8ff' },
+                    background: { paper: '#2c2c2e' },
+                    text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
+                },
+            },
+        ],
     ];
     const cases = hosts.flatMap(([hostName, host]) =>
         users.map(([userName, user]) => ({ name: `${hostName} + ${userName}`, theme: resolve(host, user) })),
@@ -207,10 +218,11 @@ describe('heizt: a neutral capsule, without a hue of its own (ADR-0124 Nachtrag 
                     ([ground, capsule]) =>
                         getContrastRatio(capsule, ground) >= RAISED && getContrastRatio(colors.text, capsule) >= AA,
                 );
-                if (on === 'second' && !holds) {
-                    // No chip lies on the second level; where both cannot hold there (a dark theme lays the
-                    // capsule too light for any text), the text wins: the tint every tone takes on a level.
-                    expect(colors, on).toEqual(toneColors(theme, 'neutral', 'second'));
+                if (on !== 'card' && !holds) {
+                    // Where both cannot hold on a level (a dark theme lays the capsule too light for any text:
+                    // on the second level, with a light paper on the first already), the text wins: the tint
+                    // every tone takes on a level (ADR-0124 decision 3).
+                    expect(colors, on).toEqual(toneColors(theme, 'neutral', on));
                 } else {
                     expect(holds, on).toBe(true);
                 }
@@ -441,6 +453,17 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             'pale primary on a lifted paper, dark',
             { palette: { mode: 'dark', primary: { main: '#d4d4d8' }, background: { paper: '#232326' } } },
         ],
+        [
+            'a light dark paper with a bright primary, dark',
+            {
+                palette: {
+                    mode: 'dark',
+                    primary: { main: '#4aa8ff' },
+                    background: { paper: '#2c2c2e' },
+                    text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
+                },
+            },
+        ],
     ];
     const cases = hosts.flatMap(([hostName, host]) =>
         users.map(([userName, user]) => ({ name: `${hostName} + ${userName}`, theme: resolve(host, user) })),
@@ -475,6 +498,11 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
      * no. 1).
      */
     const CEILING = 1.21;
+    /**
+     * How close above 4.5:1 a level that gave up standoff for its text leaves white (dark) or black
+     * (light): it steps back in small steps, so it lands just above.
+     */
+    const TEXT_ROOM_CEILING = 1.05;
     /** Whether a colour is opaque: no alpha, or alpha 1. */
     const opaque = (color: string): boolean => (decomposeColor(color).values[3] ?? 1) === 1;
     /** Whether a colour is translucent: an alpha below 1. */
@@ -518,15 +546,32 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
             for (const color of [first.surface, first.hover, second.surface, second.hover, hairline]) {
                 expect(translucent(color), color).toBe(true);
             }
+            // Text wins (ADR-0124 decision 3): where not even white (dark) or black (light) would read 4.5:1
+            // on the second level at its full standoff — a light paper in dark mode under MUI's strongest
+            // card overlay —, the level stands off only as far as that text reads: it leaves it just 4.5:1.
+            const extreme = theme.palette.mode === 'dark' ? '#fff' : '#000';
+            const textRoom = Math.min(
+                ...placesOf(theme).flatMap(place =>
+                    [place.second, place.secondHover, place.secondOnHover].map(surface =>
+                        getContrastRatio(extreme, surface),
+                    ),
+                ),
+            );
+            const yielded = textRoom < AA * TEXT_ROOM_CEILING;
+            if (yielded) {
+                expect(textRoom).toBeGreaterThanOrEqual(AA);
+            }
             for (const place of placesOf(theme)) {
                 expect(getContrastRatio(place.first, place.card)).toBeGreaterThanOrEqual(RAISED);
                 expect(getContrastRatio(place.firstHover, place.card)).toBeGreaterThanOrEqual(RAISED);
                 expect(getContrastRatio(place.hairline, place.card)).toBeGreaterThanOrEqual(HAIRLINE);
-                expect(getContrastRatio(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
-                // The first level beneath at rest or hovered: the second stands off both.
-                expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeGreaterThanOrEqual(RAISED);
                 expect(getContrastRatio(place.firstHover, place.first)).toBeGreaterThanOrEqual(HOVER_STEP);
-                expect(getContrastRatio(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
+                if (!yielded) {
+                    expect(getContrastRatio(place.second, place.first)).toBeGreaterThanOrEqual(RAISED);
+                    // The first level beneath at rest or hovered: the second stands off both.
+                    expect(getContrastRatio(place.secondOnHover, place.firstHover)).toBeGreaterThanOrEqual(RAISED);
+                    expect(getContrastRatio(place.secondHover, place.second)).toBeGreaterThanOrEqual(HOVER_STEP);
+                }
             }
         },
     );

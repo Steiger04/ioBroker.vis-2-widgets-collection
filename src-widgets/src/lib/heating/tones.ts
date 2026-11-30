@@ -13,8 +13,8 @@
  *
  * - **Capsule** (heizt): stepped like the Erhöhte Fläche — a translucent tint of the slot colour whose
  *   alpha is raised until, over every surface the chip may lie on, it stands 1.3:1 off it; its text
- *   4.5:1 on it. On the second level, where the two cannot both hold in a dark theme, the text wins
- *   and the capsule takes the tint below.
+ *   4.5:1 on it. On a level, where the two cannot both hold in a dark theme (the second level; with a
+ *   light paper the first already), the text wins and the capsule takes the tint below.
  *
  * - **Filled** (Störung): the slot colour as surface, black or white text, whichever contrasts more.
  * - **Tinted** (Hinweis, kühl, neutral): the slot colour at alpha 0.16 (dark) / 0.10
@@ -43,8 +43,12 @@
  * lie on nearly constant (ADR-0124 Nachtrag 2026-11-29 design review, no. 1: an opaque level stepped
  * against the lightest card lay at 2.17:1 on the plain dark paper). They lie lighter than what is
  * beneath in dark mode, darker in light mode. Each level carries its own opaque label, 4.5:1 on its
- * surface and hover over every card. A Tönung or the Bedienakzent lying on a level is mixed over that
- * level, not against the paper (`toneColors` / `accentColors` with the level).
+ * surface and hover over every card. Text wins (ADR-0124 decision 3): where not even white (dark) or
+ * black (light) would read 4.5:1 on a level at its full standoff — a light paper in dark mode under
+ * MUI's strongest card overlay —, the level stands off only as far as that text still reads. A Tönung
+ * or the Bedienakzent lying on a level is mixed over that level, not against the paper
+ * (`toneColors` / `accentColors` with the level); where its tint leaves no text 4.5:1, the tint
+ * colour steps back towards the level.
  *
  * Every other returned colour is opaque, so the contrast holds whatever lies beneath the surface —
  * except the Neutralstufe's pill surface and hover (a faint translucent primary that takes on the
@@ -128,6 +132,9 @@ const TINT_ALPHA = { dark: 0.16, light: 0.1 } as const;
 
 /** Step of the lighten/darken coefficient on the way to AA. */
 const CONTRAST_STEP = 0.02;
+
+/** Step by which a level of the Erhöhte Fläche gives up its standoff where its text would not read. */
+const STANDOFF_STEP = 0.05;
 
 /** MUI's defaults per mode — only a never-throw guard for a colour no calculation reads. */
 const FALLBACK = {
@@ -501,19 +508,46 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
             );
             const drawn = unders.map(under => drawnOver(under, surface));
             const text = readableOnAll(drawn, slotOnPaper, MIN_CONTRAST);
-            // On the second level of a dark theme the stepped capsule can lie so light that no text reaches
-            // 4.5:1 on it over every surface beneath; there the text wins and the capsule takes the tint
-            // every tone takes on a level (below). No heating part puts a chip on the second level.
-            if (!on || drawn.every(capsule => getContrastRatio(text, capsule) >= MIN_CONTRAST)) {
+            // On a level of a dark theme the stepped capsule can lie so light that no text reaches 4.5:1 on
+            // it over every surface beneath, or it reaches its standoff only as a tint no text reads on (the
+            // second level; with a light paper the first already); there the text wins and the capsule takes
+            // the tint every tone takes on a level (below), ADR-0124 decision 3.
+            const holds = drawn.every(
+                (capsule, index) =>
+                    getContrastRatio(capsule, unders[index]) >= MIN_RAISED_CONTRAST &&
+                    getContrastRatio(text, capsule) >= MIN_CONTRAST,
+            );
+            if (!on || holds) {
                 return { surface, text, mark };
             }
         }
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
             const slotOnPaper = composite(base, slot, 1);
-            const [surface] = tintsOver(slotOnPaper, [TINT_ALPHA[mode]], backdrops, mode === 'dark');
-            const drawn = backdrops.map(backdrop => drawnOver(backdrop, surface));
-            return { surface, text: readableOnAll([...drawn, ...backdrops], slotOnPaper, MIN_CONTRAST), mark };
+            const lighter = mode === 'dark';
+            /** The tint of a colour over the level, and the text stepped until 4.5:1 on it and the bare level. */
+            const toneOf = (color: string): ToneColors & { reads: boolean } => {
+                const [surface] = tintsOver(color, [TINT_ALPHA[mode]], backdrops, lighter);
+                const shown = [...backdrops.map(backdrop => drawnOver(backdrop, surface)), ...backdrops];
+                const text = readableOnAll(shown, slotOnPaper, MIN_CONTRAST);
+                return { surface, text, mark, reads: shown.every(one => getContrastRatio(text, one) >= MIN_CONTRAST) };
+            };
+            // On a level that leaves its text little room (a light paper in dark mode), the tint can lie so far
+            // towards the text that not even white (black) reads on it: the tint colour steps back towards
+            // the level until the text reads — still on the mode's side of the level (tintsOver), ADR-0124
+            // decision 3.
+            let unstepped: ToneColors | undefined;
+            for (let step = 0; step * CONTRAST_STEP < 1; step++) {
+                const coefficient = step * CONTRAST_STEP;
+                const { reads, ...tone } = toneOf(
+                    lighter ? darken(slotOnPaper, coefficient) : lighten(slotOnPaper, coefficient),
+                );
+                if (reads) {
+                    return tone;
+                }
+                unstepped ??= tone;
+            }
+            return unstepped!;
         }
         const surface = composite(base, slot, TINT_ALPHA[mode]);
         const slotOnSurface = composite(rgbaOf(surface, fallback.paper), slot, 1);
@@ -734,20 +768,42 @@ export function neutralColors(theme: Theme): NeutralColors {
         const line = quiet(MIN_LINE_CONTRAST);
         const raise = (places: readonly Place[], minContrast: number): string =>
             raisedTint(hue.rgb, places, minContrast, lighter);
+        /** The extreme text of the mode: what reads best on a level lying lighter (dark) or darker (light). */
+        const extreme = lighter ? '#fff' : '#000';
         /**
          * A level over each of the opaque `unders`: its rest, its hover a step stronger, its label and
-         * its line on both.
+         * its line on both. Text wins (ADR-0124 decision 3): where not even white (dark) or black (light)
+         * reads 4.5:1 on the level at its full standoff — a light paper in dark mode under MUI's
+         * strongest card overlay —, the level gives up standoff towards what lies beneath until it does.
          */
-        const level = (unders: readonly string[]): RaisedLevel => {
-            const rest = raise(
-                unders.map(under => ({ under, against: under })),
-                MIN_RAISED_CONTRAST,
-            );
-            const over = raise(
-                unders.map(under => ({ under, against: drawnOver(under, rest) })),
-                MIN_RAISED_HOVER_CONTRAST,
-            );
-            const drawn = unders.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
+        const level = (unders: readonly string[], resting: readonly string[] = unders): RaisedLevel => {
+            const standingOff = (share: number): { rest: string; over: string; drawn: string[]; shown: string[] } => {
+                const rest = raise(
+                    unders.map(under => ({ under, against: under })),
+                    MIN_RAISED_CONTRAST ** share,
+                );
+                const over = raise(
+                    unders.map(under => ({ under, against: drawnOver(under, rest) })),
+                    MIN_RAISED_HOVER_CONTRAST ** share,
+                );
+                return {
+                    rest,
+                    over,
+                    drawn: unders.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]),
+                    // One pointer: the level hovered lies over what beneath rests.
+                    shown: [
+                        ...unders.map(under => drawnOver(under, rest)),
+                        ...resting.map(under => drawnOver(under, over)),
+                    ],
+                };
+            };
+            const reads = (surfaces: readonly string[]): boolean =>
+                surfaces.every(surface => getContrastRatio(extreme, surface) >= MIN_CONTRAST);
+            let built = standingOff(1);
+            for (let step = 1; !reads(built.shown) && step * STANDOFF_STEP < 1; step++) {
+                built = standingOff(1 - step * STANDOFF_STEP);
+            }
+            const { rest, over, drawn } = built;
             return {
                 surface: rest,
                 hover: over,
@@ -757,7 +813,10 @@ export function neutralColors(theme: Theme): NeutralColors {
         };
         const first = level(cards);
         // The second level over the first at rest and hovered: it stands off the first in either state.
-        const second = level(backdropsOf(cards, { first }, 'first'));
+        const second = level(
+            backdropsOf(cards, { first }, 'first'),
+            cards.map(card => drawnOver(card, first.surface)),
+        );
 
         return {
             line,
