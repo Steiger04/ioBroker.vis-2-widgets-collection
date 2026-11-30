@@ -25,6 +25,7 @@ import { accentColors, MIN_GRAPHIC_CONTRAST, werttextOn } from '../lib/heating/t
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import {
+    ANLAGE_FALMOT,
     ANLAGE_WTH2,
     heatingTestDevices,
     NEUTRAL_BOOST_HOLIDAY_DEVICE,
@@ -324,6 +325,17 @@ describe('HeatingBoostHolidayCollectionWidget: Kartenkopf chip and hint line (st
 
         expect(chipOf(container)).toEqual(['heating_status_urlaub', 'neutral']);
         expect(hintOf(container)).toBe('heating_hinweis_urlaub');
+    });
+
+    it('reports a valve fault from the bare id of its Ventilzustand, as the pick would have read it', async () => {
+        const falmot = (name: string): string => `${PREFIX}${ANLAGE_FALMOT.id}.${name}`;
+        const container = await mount(
+            zoneData({ ventilAnzahl: 1, ventil1: falmot('1.LEVEL'), ventilZustand1: falmot('1.VALVE_STATE') }),
+            reportingIds({ [falmot('1.LEVEL')]: 30, [falmot('1.VALVE_STATE')]: 5 }),
+        );
+
+        expect(hintOf(container)).toBe('heating_meldung_ventil_stoerung');
+        expect(container.querySelector('[data-heating-hint]')?.getAttribute('data-tone')).toBe('störung');
     });
 
     it('tones the hint line as a Störung for an unreachable device', async () => {
