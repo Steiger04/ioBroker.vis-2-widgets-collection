@@ -145,4 +145,16 @@ describe('PresetCards — groups and card face', () => {
         );
         expect(pressed).toEqual(['theme_studio_preset_fjord']);
     });
+
+    it('names every card by its Vorlage, the active one too — "active" is no name', () => {
+        const fjord = THEME_PRESETS.find(preset => preset.id === 'fjord')!;
+        handle = renderComponent<object>(cardsFor(applyPreset({}, fjord)), {});
+        const cards = Array.from(handle.container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'));
+        expect(cards.map(card => card.getAttribute('aria-label'))).toEqual(
+            presetGroups().flatMap(group => group.presets.map(preset => preset.labelKey)),
+        );
+        // "Active" describes the active card (its tooltip as the description), and only it.
+        const described = cards.filter(card => card.getAttribute('title') === 'theme_studio_preset_active');
+        expect(described.map(card => card.getAttribute('aria-label'))).toEqual(['theme_studio_preset_fjord']);
+    });
 });

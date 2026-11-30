@@ -164,12 +164,15 @@ function PresetCard({
     return (
         <Tooltip
             title={active ? Generic.t('theme_studio_preset_active') : label}
+            // The card's name is its Vorlage; "active" only describes it.
+            describeChild={active}
             arrow
         >
             <Box
                 component="button"
                 type="button"
                 onClick={() => onApply(preset)}
+                aria-label={label}
                 aria-pressed={active}
                 sx={{
                     position: 'relative',
