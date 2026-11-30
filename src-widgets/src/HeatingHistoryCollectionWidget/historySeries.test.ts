@@ -62,13 +62,14 @@ describe('requestOptions', () => {
         });
     });
 
-    it('asks the changes of the set point with their quality at its instance', () => {
+    it('asks the changes of the set point with their quality at its instance, the newest first kept', () => {
         expect(requestOptions(win, 'wechsel', 'sql.0')).toEqual({
             start: at(0),
             end: at(10, 2),
             aggregate: 'onchange',
             count: 500,
             q: true,
+            returnNewestEntries: true,
             instance: 'sql.0',
         });
     });

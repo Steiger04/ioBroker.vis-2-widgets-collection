@@ -22,7 +22,7 @@
  * Without a writable start or end the surface only shows (guard rail „Gemeldet statt behauptet“).
  */
 import { boostStep, type BoostStep } from '../lib/heating/boostStep';
-import { deviceDuration, durationMs } from '../lib/heating/duration';
+import { deviceDuration } from '../lib/heating/duration';
 import type { WriteStep } from '../lib/heating/useOrderedWrite';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';
@@ -90,12 +90,7 @@ export function boostSurface(
     status: Pick<ZoneStatus, 'boosting' | 'boostRemaining'>,
 ): BoostSurfaceModel {
     const running = status.boosting;
-    const duration = zone.meaning('boostDauer');
-    const unit = duration.mapping?.einheit;
-    const reported =
-        duration.kind === 'reported' && duration.number !== undefined && unit
-            ? durationMs(duration.number, unit)
-            : undefined;
+    const reported = zone.meaning('boostDauer').duration;
     const pills = pillsOf(zone);
     const preselected = pills?.find(pill => reported !== undefined && pill.minutes * 60_000 === reported)?.minutes;
     const stop = boostStep(zone, true);

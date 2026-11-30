@@ -40,9 +40,16 @@ import {
     STEPPER_KEY_MIN,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { fittingScale, headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { boxHolds, type DrawnStage, type MeasuredBox, type SizeStage } from '../lib/heating/stageRule';
+import {
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+    type StageRanks,
+} from '../lib/heating/stageChoice';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
 
 /** The Voll design size of the content (920 × 520: six entries in three columns); the dialog's size. */
 export const ROOM_OVERVIEW_FULL_SIZE: MeasuredBox = { width: 920, height: 520 };
@@ -408,57 +415,40 @@ function leastOf(stage: DrawnStage, shape: RoomOverviewShape): number {
     });
 }
 
-/** The column counts an arrangement may take: 1–3, never more than entries. */
-const columnCounts = (shown: RoomOverviewShown): number[] =>
-    Array.from({ length: Math.max(1, Math.min(3, shown.entries)) }, (_, index) => index + 1);
-
-/** An arrangement's column count and the Maßstab it draws at. */
-interface Choice {
+/** An arrangement of a stage with a column count, as the stage-choice scaffold reads it. */
+interface ColumnArrangement extends Arrangement {
     readonly columns: number;
-    readonly scale: number;
 }
 
 /**
- * The column counts of an arrangement that hold their content at the least Maßstab, each with the
- * largest Maßstab its box holds.
+ * An arrangement of a stage with a column count: its need and the stage's least Maßstab.
  *
  * @param stage - Voll or Einfach.
- * @param box - The measured box.
+ * @param columns - The column count.
  * @param shape - What the plan reads beyond the box.
- * @returns The holding choices, by column count.
+ * @returns The arrangement.
  */
-function holdingChoices(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape): Choice[] {
-    const fits = boxHolds(box);
-    const least = leastOf(stage, shape);
-    return columnCounts(shape.shown)
-        .filter(columns => fits(arrangementNeed(stage, columns, least, shape)))
-        .map(columns => ({
-            columns,
-            scale: Math.max(
-                least,
-                fittingScale(scale => fits(arrangementNeed(stage, columns, scale, shape))),
-            ),
-        }));
-}
+const columnArrangement = (stage: DrawnStage, columns: number, shape: RoomOverviewShape): ColumnArrangement => ({
+    columns,
+    least: leastOf(stage, shape),
+    need: scale => arrangementNeed(stage, columns, scale, shape),
+});
+
+/** The column counts an arrangement may take, most first: 3–1, never more than entries. */
+const columnCounts = (shown: RoomOverviewShown): number[] =>
+    Array.from({ length: Math.max(1, Math.min(3, shown.entries)) }, (_, index) => index + 1).reverse();
 
 /**
- * The arrangement of a stage in a box: in Voll the column count with the largest Maßstab (the larger
- * count on a tie), in Einfach the most columns; none when no count holds.
+ * The arrangements of a stage in ranks: in Voll one rank — the column count with the largest Maßstab
+ * wins, the larger count on a tie —, in Einfach a rank per count — the most columns that hold win.
  *
  * @param stage - Voll or Einfach.
- * @param box - The measured box.
  * @param shape - What the plan reads beyond the box.
- * @returns The choice, if any holds.
+ * @returns The ranks.
  */
-function choiceOf(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape): Choice | undefined {
-    const choices = holdingChoices(stage, box, shape);
-    if (stage === 'einfach') {
-        return choices.at(-1);
-    }
-    return choices.reduce<Choice | undefined>(
-        (best, choice) => (best && best.scale > choice.scale ? best : choice),
-        undefined,
-    );
+function stageRanks(stage: DrawnStage, shape: RoomOverviewShape): StageRanks<ColumnArrangement> {
+    const arrangements = columnCounts(shape.shown).map(columns => columnArrangement(stage, columns, shape));
+    return stage === 'voll' ? [arrangements] : arrangements.map(arrangement => [arrangement]);
 }
 
 /**
@@ -472,10 +462,7 @@ function choiceOf(stage: DrawnStage, box: MeasuredBox, shape: RoomOverviewShape)
  */
 export function roomOverviewStage(box: MeasuredBox, data: RoomOverviewShapeInput = {}): SizeStage {
     const shape = shapeOf(data);
-    if (choiceOf('voll', box, shape)) {
-        return 'voll';
-    }
-    return choiceOf('einfach', box, shape) ? 'einfach' : 'mini';
+    return boxStage({ voll: stageRanks('voll', shape).flat(), einfach: stageRanks('einfach', shape).flat() }, box);
 }
 
 /**
@@ -491,8 +478,7 @@ export function roomOverviewLeastBox(
     columns: number,
     input: RoomOverviewShapeInput = {},
 ): MeasuredBox {
-    const shape = shapeOf(input);
-    const need = arrangementNeed(stage, columns, leastOf(stage, shape), shape);
+    const need = arrangementLeastBox(columnArrangement(stage, columns, shapeOf(input)));
     return { width: Math.ceil(need.width), height: Math.ceil(need.height) };
 }
 
@@ -542,11 +528,11 @@ export function roomOverviewPlan(
         };
     }
     // A box too small for its stage — floored in the dialog — draws one column at the least Maßstab.
-    const choice = choiceOf(stage, box, shape) ?? { columns: 1, scale: leastOf(stage, shape) };
+    const choice = chooseArrangement(stageRanks(stage, shape), box, columnArrangement(stage, 1, shape));
     const need = stage === 'voll' ? cardNeed(choice.scale, shape) : compactNeed(choice.scale, shape);
     return {
         arrangement: stage,
-        columns: choice.columns,
+        columns: choice.arrangement.columns,
         sizes: roomOverviewSizes(choice.scale),
         cardHeight: need.height,
     };

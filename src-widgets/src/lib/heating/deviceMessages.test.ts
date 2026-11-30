@@ -26,12 +26,18 @@ vi.hoisted(() => {
 });
 
 import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, valuesOf } from '../testing/heatingTestDevices';
-import { deviceRows, messagesOf } from './deviceMessages';
-import { readDevice } from './deviceReading';
+import {
+    circuitMessagesOf,
+    deviceRows,
+    messageChip,
+    messagesOf,
+    worstMessage,
+    type MessageLevel,
+} from './deviceMessages';
 import { mainPickPatchAsync } from './mainPickPrefill';
 import { DEVICE } from './meaningCatalog';
 
-import type { StateValues } from './zoneReading';
+import { readZone, type StateValues } from './zoneReading';
 import type { Connection } from '@iobroker/gui-components';
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -74,7 +80,7 @@ describe('the Meldungen of the HmIP-WTH-2', () => {
         const data = await wth2();
         const values = reports({ '0.UNREACH': [true, 1_000], '0.CONFIG_PENDING': [true, 2_000] });
 
-        expect(messagesOf(readDevice(data, values))).toEqual([
+        expect(messagesOf(readZone(data, values))).toEqual([
             {
                 cause: 'unerreichbar',
                 level: 'störung',
@@ -95,18 +101,18 @@ describe('the Meldungen of the HmIP-WTH-2', () => {
     it('reports nothing once both are reset', async () => {
         const values = reports({ '0.UNREACH': false, '0.CONFIG_PENDING': false });
 
-        expect(messagesOf(readDevice(await wth2(), values))).toEqual([]);
+        expect(messagesOf(readZone(await wth2(), values))).toEqual([]);
     });
 
     it('reports nothing for a value the device has not reported yet (its substitute value)', async () => {
         const values = valuesOf(DEVICES.states) as StateValues;
         Object.assign(values, { [`${WTH2}.0.LOW_BAT.val`]: true, [`${WTH2}.0.UNREACH.val`]: true });
 
-        expect(messagesOf(readDevice(await wth2(), values))).toEqual([]);
+        expect(messagesOf(readZone(await wth2(), values))).toEqual([]);
     });
 
     it('reports a reached duty cycle at the device as a Hinweis', async () => {
-        const messages = messagesOf(readDevice(await wth2(), reports({ '0.DUTY_CYCLE': true })));
+        const messages = messagesOf(readZone(await wth2(), reports({ '0.DUTY_CYCLE': true })));
 
         expect(messages.map(({ cause, level }) => [cause, level])).toEqual([['dutyCycle', 'hinweis']]);
     });
@@ -119,7 +125,7 @@ describe('the Meldungen of the HmIP-WTH-2', () => {
             '0.UNREACH': true,
         });
 
-        expect(messagesOf(readDevice(await wth2(), values)).map(({ cause }) => cause)).toEqual([
+        expect(messagesOf(readZone(await wth2(), values)).map(({ cause }) => cause)).toEqual([
             'unerreichbar',
             'batterieSchwach',
             'konfigurationAusstehend',
@@ -132,15 +138,15 @@ describe('the Meldungen of the HmIP-WTH-2', () => {
         const numbered = await wth2(3);
 
         expect(numbered.erreichbarkeit3).toBe(`${WTH2}.0.UNREACH`);
-        expect(messagesOf(readDevice(numbered, values, 3))).toEqual(messagesOf(readDevice(await wth2(), values)));
+        expect(messagesOf(readZone(numbered, values, 3))).toEqual(messagesOf(readZone(await wth2(), values)));
     });
 });
 
 describe('the Fehlercode', () => {
     const ERROR = 'dev.0.device.0.ERROR_CODE';
     /** A bound Fehlercode with its preset mapping, reporting `val`; `states` its object's value list. */
-    const errorDevice = (val: number, states?: Record<string, string>): ReturnType<typeof readDevice> =>
-        readDevice(
+    const errorDevice = (val: number, states?: Record<string, string>): ReturnType<typeof readZone> =>
+        readZone(
             {
                 fehlercode: ERROR,
                 fehlercodeObject: { _id: ERROR, ...(states ? { commonStates: states } : {}) },
@@ -173,7 +179,7 @@ describe('the Fehlercode', () => {
     });
 
     it('says nothing without a mapping: a value without it means nothing', () => {
-        const device = readDevice({ fehlercode: ERROR }, { [`${ERROR}.val`]: 3, [`${ERROR}.q`]: 0 });
+        const device = readZone({ fehlercode: ERROR }, { [`${ERROR}.val`]: 3, [`${ERROR}.q`]: 0 });
 
         expect(messagesOf(device)).toEqual([]);
     });
@@ -189,7 +195,7 @@ describe('the state rows of the HmIP-WTH-2', () => {
             '1.FROST_PROTECTION': false,
         });
 
-        expect(deviceRows(readDevice(await wth2(), values), 'en')).toEqual([
+        expect(deviceRows(readZone(await wth2(), values), 'en')).toEqual([
             { field: 'erreichbarkeit', text: 'heating_neutral_unerreichbar', message: 'störung' },
             { field: 'funkGeraet', text: '-67 dBm' },
             { field: 'funkZentrale', text: '–' },
@@ -203,7 +209,7 @@ describe('the state rows of the HmIP-WTH-2', () => {
     });
 
     it('writes a radio level without a stored unit in dBm, a battery level as reported', () => {
-        const device = readDevice(
+        const device = readZone(
             { funkZentrale: 'dev.0.rssi', batteriestand: 'dev.0.battery', batteriestandObject: { unit: '%' } },
             {
                 'dev.0.rssi.val': -80,
@@ -243,10 +249,10 @@ describe('the Ventilzustand (stage-3 spec)', () => {
         'dev.0.2.VALVE_STATE.lc': 20,
     });
     const causes = (one: number, two: number, unreachable?: boolean): string[] =>
-        messagesOf(readDevice(DATA, values(one, two, unreachable))).map(({ cause }) => cause);
+        messagesOf(readZone(DATA, values(one, two, unreachable))).map(({ cause }) => cause);
 
     it('reports a valve in adaption as a Störung „Ventil-Adaption läuft“', () => {
-        expect(messagesOf(readDevice(DATA, values(3, 4)))).toEqual([
+        expect(messagesOf(readZone(DATA, values(3, 4)))).toEqual([
             {
                 cause: 'ventilAdaption',
                 level: 'störung',
@@ -258,7 +264,7 @@ describe('the Ventilzustand (stage-3 spec)', () => {
     });
 
     it('reports a faulty valve as „Ventil gestört“, since the first of them changed', () => {
-        expect(messagesOf(readDevice(DATA, values(5, 7)))).toEqual([
+        expect(messagesOf(readZone(DATA, values(5, 7)))).toEqual([
             {
                 cause: 'ventilStoerung',
                 level: 'störung',
@@ -277,9 +283,65 @@ describe('the Ventilzustand (stage-3 spec)', () => {
         expect(causes(3, 6, true)).toEqual(['unerreichbar', 'ventilStoerung', 'ventilAdaption']);
     });
 
+    it('names a circuit’s Meldung by its circuit number, from the cause table (the Fußbodenheizung’s bars)', () => {
+        const [first, second] = readZone(DATA, values(5, 2)).valves;
+
+        expect(circuitMessagesOf(first).map(({ level, text }) => [level, text])).toEqual([
+            ['störung', 'heating_kreis_stoerung|1'],
+        ]);
+        expect(circuitMessagesOf(second).map(({ level, text }) => [level, text])).toEqual([
+            ['störung', 'heating_kreis_adaption|2'],
+        ]);
+        expect(circuitMessagesOf(readZone(DATA, values(4, 0)).valves[0])).toEqual([]);
+    });
+
     it('says nothing without a Ventilzustand: the valves of a binding without it report nothing', () => {
         const plain = { ventilAnzahl: 1, ventil1: 'dev.0.1.LEVEL' };
 
-        expect(messagesOf(readDevice(plain, { 'dev.0.1.LEVEL.val': 30 }))).toEqual([]);
+        expect(messagesOf(readZone(plain, { 'dev.0.1.LEVEL.val': 30 }))).toEqual([]);
+    });
+});
+
+describe('the worst Meldung and the Meldungs-Chip of a set of Meldungen (ADR-0123 Nachtrag 2026-11-30)', () => {
+    /** A row of a list: its level, its name and — for a Servicemeldung — whether it was acknowledged. */
+    const row = (
+        level: MessageLevel,
+        name: string,
+        status?: 'offen' | 'quittiert',
+    ): { level: MessageLevel; name: string; status?: string } => ({
+        level,
+        name,
+        ...(status ? { status } : {}),
+    });
+
+    it.each([
+        { set: 'an empty set', messages: [], worst: undefined, chip: undefined },
+        {
+            set: 'one Hinweis',
+            messages: [row('hinweis', 'battery')],
+            worst: 'battery',
+            chip: { text: 'heating_meldungen_eine', tone: 'hinweis' },
+        },
+        {
+            set: 'only Hinweise',
+            messages: [row('hinweis', 'battery'), row('hinweis', 'config')],
+            worst: 'battery',
+            chip: { text: 'heating_meldungen|2', tone: 'hinweis' },
+        },
+        {
+            set: 'a Störung beside Hinweise',
+            messages: [row('hinweis', 'battery'), row('störung', 'unreachable'), row('störung', 'valve')],
+            worst: 'unreachable',
+            chip: { text: 'heating_meldungen|3', tone: 'störung' },
+        },
+        {
+            set: 'acknowledged rows: their cause holds, they count',
+            messages: [row('störung', 'unreachable', 'quittiert'), row('hinweis', 'battery', 'offen')],
+            worst: 'unreachable',
+            chip: { text: 'heating_meldungen|2', tone: 'störung' },
+        },
+    ])('for $set', ({ messages, worst, chip }) => {
+        expect(worstMessage(messages)?.name).toBe(worst);
+        expect(messageChip(messages)).toEqual(chip);
     });
 });

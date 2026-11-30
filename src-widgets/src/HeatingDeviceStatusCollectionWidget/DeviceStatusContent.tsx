@@ -12,7 +12,7 @@
  * the Gerätelesung; the widget values (`ansicht`, `inhaltsabstand`) stay unnumbered, the opening
  * widget's.
  *
- * Everything reads through the Gerätelesung (`lib/heating/deviceReading`) and the Meldungs-Regel
+ * Everything reads through the Gerätelesung (`lib/heating/zoneReading` `readZone`) and the Meldungs-Regel
  * (`lib/heating/deviceMessages`) — nothing is written by reading or rendering.
  * - **Kartenkopf** (`lib/heating/Kartenkopf`): the Bezeichnung, else the name of the device above the
  *   main Bedeutung's data point (`useDeviceName`), else the translated type name; the chip of the
@@ -39,8 +39,7 @@ import { belongsToDevice, deviceSearchRange } from '../lib/heating/centralServic
 import { CENTRAL_SWITCH } from '../lib/heating/centralServiceMessagesFields';
 import { useClock } from '../lib/heating/clock';
 import { countTileContent } from '../lib/heating/CountTileContent';
-import { messagesOf } from '../lib/heating/deviceMessages';
-import { readDevice } from '../lib/heating/deviceReading';
+import { messagesOf, worstMessage } from '../lib/heating/deviceMessages';
 import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
@@ -52,7 +51,7 @@ import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
 import { useCentralServiceMessages } from '../lib/heating/useCentralServiceMessages';
 import { useDeviceName } from '../lib/heating/useDeviceName';
-import { boundIdOf } from '../lib/heating/zoneReading';
+import { boundIdOf, readZone } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneHint } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import { ConditionGroup, DeviceValues, MessageBox } from './DeviceStatusParts';
@@ -121,7 +120,7 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
     const theme = useTheme();
 
     // The device's data, read once for the entry number (ADR-0121).
-    const device = readDevice(data, values, entry);
+    const device = readZone(data, values, entry);
     const mainId = boundIdOf(data, meaningKeys('erreichbarkeit', entry).field);
     // The Homematic-Zusatz looks at this device only, and only behind its switch.
     const range = deviceSearchRange(mainId);
@@ -147,7 +146,7 @@ function DeviceStatusContent({ entry }: DeviceStatusContentProps): ReactElement 
     const secondLine = typeof subLine === 'string' && subLine ? subLine : undefined;
     const typeName = translate(DEVICE_STATUS_TYPE_NAME);
     // Acknowledged rows still count: their cause holds.
-    const worst = messages.find(message => message.level === 'störung') ?? messages[0];
+    const worst = worstMessage(messages);
     const chips: KartenkopfChip[] = worst ? [{ text: worst.shortText, tone: worst.level }] : [];
     const line: ZoneHint = worst
         ? { text: worst.text, message: worst.level }

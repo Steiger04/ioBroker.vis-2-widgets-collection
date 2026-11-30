@@ -24,11 +24,17 @@
  * - **Hinweis:** battery low, configuration pending, the device's duty-cycle limit reached.
  * - **Only a state row:** radio levels, battery level, frost protection, firmware update, earlier
  *   radio failure — {@link deviceRows} gives every bound Bedeutung of a device as a displayable value.
+ *
+ * For any set of Meldungen — a device's rows, the list's rows, the Meldung each entry of a house type
+ * leads with — the rule also answers the worst one ({@link worstMessage}: the first Störung, else the
+ * first Meldung) and the Meldungs-Chip ({@link messageChip}: „n Meldungen“ in the tone of the worst),
+ * so a chip means the same in every type (ADR-0123 Nachtrag 2026-11-30).
  */
 import { translate } from '../translate';
 import { DEVICE, type MeaningField, type NeutralKey } from './meaningCatalog';
 import { formatReading, NO_VALUE } from './readingFormat';
 
+import type { KartenkopfChip } from './Kartenkopf';
 import type { HeatingTone } from './tones';
 import type { MeaningReading, ValveReading } from './zoneReading';
 
@@ -77,6 +83,8 @@ export interface MeaningCauseEntry extends MessageCauseText {
 export interface ValveCauseEntry extends MessageCauseText {
     /** The neutral value of the Ventilzustand that makes it. */
     readonly valveState: NeutralKey;
+    /** The translation key of its text at one circuit, the circuit number as `%s` (the Fußbodenheizung). */
+    readonly circuitText: string;
 }
 
 /** One cause of the table. */
@@ -108,6 +116,7 @@ export const MESSAGE_CAUSES: readonly MessageCauseEntry[] = [
         level: 'störung',
         text: 'heating_meldung_ventil_stoerung',
         shortText: 'heating_kurz_ventil_stoerung',
+        circuitText: 'heating_kreis_stoerung',
     },
     {
         cause: 'ventilAdaption',
@@ -115,6 +124,7 @@ export const MESSAGE_CAUSES: readonly MessageCauseEntry[] = [
         level: 'störung',
         text: 'heating_meldung_ventil_adaption',
         shortText: 'heating_kurz_ventil_adaption',
+        circuitText: 'heating_kreis_adaption',
     },
     {
         cause: 'fehlercode',
@@ -216,14 +226,31 @@ function valveMessages(entry: ValveCauseEntry, valves: readonly ValveReading[]):
 }
 
 /**
- * The Meldungen of valves alone, in precedence order: what a single circuit's bar marks (the
- * Fußbodenheizung) by the same table.
+ * The Meldungen of valves alone, in precedence order: what the Gerätestatus marks at its valves.
  *
  * @param valves - The valves, each with its Ventilzustand.
  * @returns One Meldung per active valve cause.
  */
 export function valveMessagesOf(valves: readonly ValveReading[]): DeviceMessage[] {
     return MESSAGE_CAUSES.flatMap(entry => ('valveState' in entry ? valveMessages(entry, valves) : []));
+}
+
+/**
+ * The Meldungen of one circuit, in precedence order: its valve's Meldungen named by the circuit number
+ * in each cause's circuit text — what the Fußbodenheizung's bars mark.
+ *
+ * @param valve - The circuit's valve, with its Ventilzustand.
+ * @returns One Meldung per active valve cause, its text „Kreis m …“.
+ */
+export function circuitMessagesOf(valve: ValveReading): DeviceMessage[] {
+    return MESSAGE_CAUSES.flatMap(entry =>
+        'valveState' in entry
+            ? valveMessages(entry, [valve]).map(message => ({
+                  ...message,
+                  text: translate(entry.circuitText, String(valve.m)),
+              }))
+            : [],
+    );
 }
 
 /**
@@ -251,6 +278,46 @@ export function messagesOf(source: MeaningSource): DeviceMessage[] {
             },
         ];
     });
+}
+
+/** Anything that carries a Meldung's level: a Meldung, a row of a list, the Meldung an entry leads with. */
+export interface LeveledMessage {
+    readonly level: MessageLevel;
+}
+
+/**
+ * The worst Meldung of a set: Störung before Hinweis.
+ *
+ * @param messages - The Meldungen, each in its order of precedence.
+ * @returns The first Störung, else the first Meldung; none for an empty set.
+ */
+export function worstMessage<Message extends LeveledMessage>(messages: readonly Message[]): Message | undefined {
+    return messages.find(message => message.level === 'störung') ?? messages[0];
+}
+
+/** The Meldungs-Chip: a count in the tone of the worst Meldung. */
+export interface MessageChip extends KartenkopfChip {
+    readonly tone: MessageLevel;
+}
+
+/**
+ * The Meldungs-Chip of a set of Meldungen.
+ *
+ * @param messages - The Meldungen; every one counts, an acknowledged one too (its cause holds).
+ * @returns „1 Meldung“ / „n Meldungen“ in the tone of the worst; none for an empty set.
+ */
+export function messageChip(messages: readonly LeveledMessage[]): MessageChip | undefined {
+    const worst = worstMessage(messages);
+    if (!worst) {
+        return undefined;
+    }
+    return {
+        text:
+            messages.length === 1
+                ? translate('heating_meldungen_eine')
+                : translate('heating_meldungen', String(messages.length)),
+        tone: worst.level,
+    };
 }
 
 /** One state row: a bound Bedeutung of a device as a displayable value. */

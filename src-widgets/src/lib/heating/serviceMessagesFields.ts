@@ -24,7 +24,6 @@
  */
 import { meaningIdField } from './bindingFields';
 import { CENTRAL_SWITCH } from './centralServiceMessagesFields';
-import { readDevice, type DeviceReading } from './deviceReading';
 import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
@@ -32,6 +31,7 @@ import { DEVICE, headerKeys } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
 import { houseTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveBaseFields } from './valveListFields';
+import { readZone, type ZoneReading } from './zoneReading';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -41,13 +41,14 @@ export const DEVICE_NAME = 'heating_geraet';
 
 /**
  * The list of the Servicemeldungen, declared once: its entries are devices, each the device binding
- * numbered by its entry, counted by `eintragAnzahl`, its valves referring to it by `ventil{m}Zone`.
+ * numbered by its entry, counted by `eintragAnzahl`, its valves referring to it by `ventil{m}Zone`;
+ * each entry reads through the one reading of a binding — its Gerätelesung.
  * The fields and the class's Lese-Naht both read it.
  */
-export const SERVICE_MESSAGES_ENTRIES = entryListDeclarationOf<DeviceReading>(DEVICE, {
+export const SERVICE_MESSAGES_ENTRIES = entryListDeclarationOf<ZoneReading>(DEVICE, {
     defaultName: DEVICE_NAME,
     listLabel: 'heating_geraete',
-    readEntry: readDevice,
+    readEntry: readZone,
 });
 
 /**

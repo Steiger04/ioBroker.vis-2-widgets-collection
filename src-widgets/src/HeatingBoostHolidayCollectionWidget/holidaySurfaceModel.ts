@@ -25,7 +25,7 @@
  *   in the past (devices drop times behind them). The switch stays locked with the reason otherwise.
  */
 import { holidayOff, holidayPlannable, holidayTimeFormat, holidayTrigger } from '../lib/heating/holidayWrites';
-import { deviceTimePoint, parseTimePoint } from '../lib/heating/timePoint';
+import { deviceTimePoint } from '../lib/heating/timePoint';
 import { setpointScale, snap, type SetpointScale } from '../lib/heating/setpointScale';
 import type { WriteStep } from '../lib/heating/useOrderedWrite';
 import type { ZoneReading } from '../lib/heating/zoneReading';
@@ -83,13 +83,6 @@ export type HolidayProblem =
     /** The Beginn lies more than five minutes in the past. */
     | 'beginPast';
 
-/** A reported point in time, read in its stored time format; none without one. */
-function reportedTime(zone: ZoneReading, field: 'urlaubBeginn' | 'urlaubEnde'): number | undefined {
-    const reading = zone.meaning(field);
-    const format = reading.mapping?.zeitformat;
-    return reading.kind === 'reported' && format ? parseTimePoint(reading.value, format) : undefined;
-}
-
 /** A reported number of a Bedeutung; none while it has not reported one. */
 const reportedNumber = (zone: ZoneReading, field: 'urlaubTemperatur' | 'soll'): number | undefined => {
     const reading = zone.meaning(field);
@@ -114,7 +107,7 @@ export function holidaySurface(
     const temperature =
         reportedNumber(zone, 'urlaubTemperatur') ?? (running ? reportedNumber(zone, 'soll') : undefined);
     // A running Urlaub keeps its reported Beginn behind it; a geplant one has it ahead.
-    const begin = planned?.begin ?? (running ? reportedTime(zone, 'urlaubBeginn') : undefined);
+    const begin = planned?.begin ?? (running ? zone.meaning('urlaubBeginn').time : undefined);
     const end = planned?.end ?? running?.end;
 
     return {

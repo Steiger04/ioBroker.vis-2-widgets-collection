@@ -1,5 +1,5 @@
 /**
- * The list entries of a house type as they read right now, and the Meldungs-Chip they add up to
+ * The list entries of a house type as they read right now, and the Meldungen their chip counts
  * (ADR-0121 Nachtrag 2026-11-28, ADR-0123 Nachtrag 2026-11-28).
  *
  * @module lib/heating/houseEntries
@@ -10,18 +10,17 @@
  * - entries n = 1 … `eintragAnzahl`, each read through the list declaration's entry reading — the
  *   Heizzonen-Lesung (`zoneReading`, bound to n) — and the shared status rule (`zoneStatus`); an
  *   entry without a Bezeichnung is named by the declaration's default name, „Heizzone n“;
- * - the Meldungs-Chip „n Meldungen“ — n counts the entries with a Meldung (the Meldung their status
- *   leads with); `störung` as soon as one entry has a Störung, else `hinweis`; none without.
+ * - the Meldungen of the entries — the one each entry's status leads with — that the Meldungs-Regel
+ *   counts into the Meldungs-Chip.
  *
  * Counted from what the entries report, never stored. Pure; no component.
  */
-import { translate } from '../translate';
 import { entryName } from './entryName';
 import { entryCountOf } from './entryListShape';
 import type { EntryListDeclaration } from './entryListShape';
 import type { StateValues, ZoneReading } from './zoneReading';
-import { zoneStatus, type ZoneMessage, type ZoneStatus, type ZoneStatusContext } from './zoneStatus';
-import type { KartenkopfChip } from './Kartenkopf';
+import { zoneStatus, type ZoneStatus, type ZoneStatusContext } from './zoneStatus';
+import type { LeveledMessage } from './deviceMessages';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -93,39 +92,13 @@ export function readHouseEntries(
     }));
 }
 
-/** The Meldungen of the entries. */
-export interface ZoneMessages {
-    /** The entries with a Meldung. */
-    readonly messages: number;
-    /** The tone of the Meldungs-Chip; none without a Meldung. */
-    readonly message?: ZoneMessage;
-}
-
 /**
- * Counts the Meldungen of the entries.
+ * The Meldung each entry leads with: what the house type's Meldungs-Chip counts by the Meldungs-Regel
+ * (`lib/heating/deviceMessages` `messageChip`).
  *
  * @param statuses - The status of each entry.
- * @returns The entries with a Meldung and the chip's tone.
+ * @returns One Meldung per entry with a Meldung, in entry order.
  */
-export function zoneMessages(statuses: readonly ZoneStatus[]): ZoneMessages {
-    const messages = statuses.flatMap(({ hint }) => (hint?.message ? [hint.message] : []));
-    const message = messages.includes('störung') ? 'störung' : messages.length ? 'hinweis' : undefined;
-    return { messages: messages.length, ...(message ? { message } : {}) };
-}
-
-/**
- * The Meldungs-Chip.
- *
- * @param counts - The Meldungen of the entries.
- * @returns The chip; none without a Meldung.
- */
-export function messageChip(counts: ZoneMessages): KartenkopfChip | undefined {
-    const { messages, message } = counts;
-    if (!message) {
-        return undefined;
-    }
-    return {
-        text: messages === 1 ? translate('heating_meldungen_eine') : translate('heating_meldungen', String(messages)),
-        tone: message,
-    };
+export function entryMessages(statuses: readonly ZoneStatus[]): LeveledMessage[] {
+    return statuses.flatMap(({ hint }) => (hint?.message ? [{ level: hint.message }] : []));
 }
