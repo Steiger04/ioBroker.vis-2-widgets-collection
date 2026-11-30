@@ -123,6 +123,7 @@ In the panel also below the **Button** divider, but the fields concern the dialo
 - Without a value `background-color` from CSS Background applies, otherwise the theme's `background.default` color
 - The icon is additionally brightened with `brightness(1.5)`
 - The dividers use the same order without `dialogCloseButtonColor`
+- If the base surface has a [theme gradient](En-Theme-Studio.md#theme-gradient), the dividers paint the gradient; the icon takes its representative solid color
 
 ### Without a Button
 
