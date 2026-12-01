@@ -50,7 +50,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
                 text: { primary: '#1d1d1f', secondary: '#3d3d41' },
                 divider: '#d2d2d7',
             },
-            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+            surfaceMaterial: { kind: 'glass', opacity: 0.53, blur: 20 },
         },
     },
     // light, neutral slate
@@ -202,7 +202,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
                 text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
                 divider: '#3a3a3c',
             },
-            surfaceMaterial: { kind: 'glass', opacity: 0.78, blur: 20 },
+            surfaceMaterial: { kind: 'glass', opacity: 0.33, blur: 20 },
         },
     },
     // dark, neutral

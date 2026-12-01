@@ -1705,7 +1705,7 @@
     "heating_kreis_adaption": "Circuito %s: adaptação da válvula em curso",
     "heating_notice_actual_not_number": "O ponto de dados do valor real tem de ser um número",
     "theme_studio_hint_glass_blur": "Intensidade com que o vidro desfoca o que está atrás dos cartões dos widgets, do widget Diálogo e dos menus e popovers dos widgets.",
-    "theme_studio_hint_glass_opacity": "Quanto da cor da Superfície do widget o vidro mantém. A marca AA é a opacidade mais baixa com que o texto continua legível (4,5:1) sobre qualquer fundo.",
+    "theme_studio_hint_glass_opacity": "Quanto da cor da Superfície do widget o vidro mantém. A marca 3:1 é a opacidade mais baixa com que o texto permanece legível (3:1) sobre qualquer fundo.",
     "theme_studio_hint_surface_material": "Opaco ou vidro para os cartões dos widgets, o widget Diálogo e os menus e popovers dos widgets. O Theme Studio, os configuradores e o editor do vis-2 permanecem opacos.",
     "theme_studio_preset_aurora": "Aurora",
     "theme_studio_preset_fjord": "Fiorde",
@@ -1729,7 +1729,7 @@
     "theme_studio_glass_blur": "Desfoque (px)",
     "theme_studio_glass_needs_background": "O vidro só se vê sobre uma imagem ou um gradiente como fundo da vista (definido no vis-2) — numa cor simples os cartões apenas parecem tingidos.",
     "theme_studio_glass_opacity": "Opacidade (%)",
-    "theme_studio_glass_safe": "AA",
+    "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: apenas %s:1 — o texto precisa de 4,5:1 para continuar legível (WCAG AA). Ainda pode guardar.",
-    "theme_studio_contrast_low_glass": "%s sob vidro, sobre um fundo da vista preto ou branco: apenas %s:1 — o texto precisa de 4,5:1 para continuar legível (WCAG AA). Ainda pode guardar."
+    "theme_studio_contrast_low_glass": "%s sob vidro, sobre um fundo de vista preto ou branco: apenas %s:1 — o texto sobre vidro precisa de 3:1 para continuar legível. Ainda pode guardar."
 }

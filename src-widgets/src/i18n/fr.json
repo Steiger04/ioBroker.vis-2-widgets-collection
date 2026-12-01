@@ -1705,7 +1705,7 @@
     "heating_kreis_adaption": "Circuit %s : adaptation de la vanne en cours",
     "heating_notice_actual_not_number": "Le point de données de valeur réelle doit être un nombre",
     "theme_studio_hint_glass_blur": "Intensité du flou du verre sur ce qui se trouve derrière les cartes des widgets, le widget Dialogue ainsi que les menus et popovers des widgets.",
-    "theme_studio_hint_glass_opacity": "Part de la couleur Surface des widgets que le verre conserve. Le repère AA est l'opacité minimale à laquelle le texte reste lisible (4,5:1) sur n'importe quel arrière-plan.",
+    "theme_studio_hint_glass_opacity": "Part de la couleur Surface des widgets que conserve le verre. Le repère 3:1 est l'opacité minimale à laquelle le texte reste lisible (3:1) sur n'importe quel arrière-plan.",
     "theme_studio_hint_surface_material": "Opaque ou verre pour les cartes des widgets, le widget Dialogue ainsi que les menus et popovers des widgets. Le Theme Studio, les configurateurs et l'éditeur vis-2 restent opaques.",
     "theme_studio_preset_aurora": "Aurora",
     "theme_studio_preset_fjord": "Fjord",
@@ -1729,7 +1729,7 @@
     "theme_studio_glass_blur": "Flou (px)",
     "theme_studio_glass_needs_background": "Le verre n'est visible que sur une image ou un dégradé comme arrière-plan de la vue (défini dans vis-2) — sur une couleur unie, les cartes paraissent simplement teintées.",
     "theme_studio_glass_opacity": "Opacité (%)",
-    "theme_studio_glass_safe": "AA",
+    "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s : seulement %s:1 — le texte nécessite 4,5:1 pour rester lisible (WCAG AA). Vous pouvez tout de même enregistrer.",
-    "theme_studio_contrast_low_glass": "%s sous le verre, sur un arrière-plan de vue noir ou blanc : seulement %s:1 — le texte nécessite 4,5:1 pour rester lisible (WCAG AA). Vous pouvez tout de même enregistrer."
+    "theme_studio_contrast_low_glass": "%s sous verre, sur un arrière-plan de vue noir ou blanc : seulement %s:1 — le texte sur verre nécessite 3:1 pour rester lisible. Vous pouvez tout de même enregistrer."
 }

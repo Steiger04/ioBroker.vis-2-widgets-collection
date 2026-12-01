@@ -897,7 +897,7 @@ describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
         expect(infoTexts()).not.toContain(NEEDS_BACKGROUND);
 
         await choose(GLASS);
-        expect(numberInput(OPACITY)?.value).toBe('66');
+        expect(numberInput(OPACITY)?.value).toBe('53');
         expect(numberInput(BLUR)?.value).toBe('20');
         expect(infoTexts()).toContain(NEEDS_BACKGROUND);
     });
@@ -907,8 +907,8 @@ describe('ThemeStudioPanel Flächenmaterial (ADR-0126 no. 4)', () => {
         await expandColorSections();
         const marks = Array.from(section().querySelectorAll<HTMLElement>('.MuiSlider-markLabel'));
         expect(marks.map(mark => mark.textContent)).toEqual(['theme_studio_glass_safe']);
-        // 66 % on the slider from 30 to 100 %.
-        expect(parseFloat(marks[0].style.left)).toBeCloseTo(((66 - 30) / 70) * 100, 5);
+        // 53 % (3:1 on glass, ADR-0126 addendum 2026-12-01) on the slider from 30 to 100 %.
+        expect(parseFloat(marks[0].style.left)).toBeCloseTo(((53 - 30) / 70) * 100, 5);
     });
 
     it('stores a typed opacity as its share and a typed blur in px', async () => {
@@ -1095,28 +1095,28 @@ describe('ThemeStudioPanel Kontrasthinweise (ADR-0126 no. 3)', () => {
     });
 
     it('measures glass over its worst backdrop, black or white, and clears at the safe opacity', async () => {
-        // Klarglas' colours: the contrast-safe lower bound is 66 % (approved); at 65 % the secondary
-        // text reads 4.44:1 over black.
+        // Klarglas' colours: the lower bound for 3:1 on glass is 53 % (ADR-0126 addendum 2026-12-01); at
+        // 52 % the secondary text reads 2.93:1 over black.
         await mountPanel({
             palette: {
                 mode: 'light',
                 background: { paper: '#ffffff' },
                 text: { primary: '#1d1d1f', secondary: '#3d3d41' },
             },
-            surfaceMaterial: { kind: 'glass', opacity: 0.65 },
+            surfaceMaterial: { kind: 'glass', opacity: 0.52 },
         });
         await expandColorSections();
         expect(hintsAt(TEXT_SECONDARY)).toEqual([
-            'theme_studio_contrast_low_glass(theme_wizard_palette_background_paper,4.44)',
+            'theme_studio_contrast_low_glass(theme_wizard_palette_background_paper,2.93)',
         ]);
-        expect(hintsAt(PAPER)).toEqual(['theme_studio_contrast_low_glass(theme_wizard_palette_text_secondary,4.44)']);
+        expect(hintsAt(PAPER)).toEqual(['theme_studio_contrast_low_glass(theme_wizard_palette_text_secondary,2.93)']);
         expect(hintsAt(TEXT)).toEqual([]);
 
         const opacity = document.body.querySelector<HTMLInputElement>(
             'input[type="number"][aria-label="theme_studio_glass_opacity"]',
         )!;
         act(() => {
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(opacity, '66');
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(opacity, '53');
             opacity.dispatchEvent(new Event('input', { bubbles: true }));
         });
         await settle();

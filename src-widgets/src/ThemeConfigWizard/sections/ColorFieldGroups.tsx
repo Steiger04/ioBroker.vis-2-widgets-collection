@@ -68,7 +68,7 @@ const shortfallText = (shortfall: ContrastShortfall, fieldPath: string): string 
     Generic.t(
         shortfall.glass ? 'theme_studio_contrast_low_glass' : 'theme_studio_contrast_low',
         labelOfPath(fieldPath === shortfall.textPath ? shortfall.surfacePath : shortfall.textPath),
-        formatShortfall(shortfall.ratio),
+        formatShortfall(shortfall.ratio, shortfall.minimum),
     );
 
 /** Renders the colour groups of one studio section. */

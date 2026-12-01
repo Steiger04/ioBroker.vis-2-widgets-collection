@@ -1187,7 +1187,7 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Vorlagen with glass and gra
     /** What a Vorlage leaves outside its Farbwelt: typography, corners, spacing and the rest. */
     const { palette: _palette, surfaceMaterial: _material, surfaceGradient: _gradient, ...KEPT } = DRESSED;
 
-    // The approved Vorlagen values, ADR-0126 (Klarglas: light, opacity 66 %, blur 20 px).
+    // The approved Vorlagen values, ADR-0126 (Klarglas: light, opacity 53 % since the addendum 2026-12-01, blur 20 px).
     it('klarglas sets its whole Farbwelt, glass included', async () => {
         expect(await themeAfter({ preset: 'klarglas' }, DRESSED)).toEqual({
             ...KEPT,
@@ -1199,7 +1199,7 @@ describe('ADR-0126: Naht „Theme-Auftrag“ — the Vorlagen with glass and gra
                 text: { primary: '#1d1d1f', secondary: '#3d3d41' },
                 divider: '#d2d2d7',
             },
-            surfaceMaterial: { kind: 'glass', opacity: 0.66, blur: 20 },
+            surfaceMaterial: { kind: 'glass', opacity: 0.53, blur: 20 },
         });
     });
 

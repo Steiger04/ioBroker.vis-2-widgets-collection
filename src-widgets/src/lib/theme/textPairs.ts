@@ -8,14 +8,15 @@
  * Kontrasthinweise both call {@link textPairs}, so the choice glass or opaque stands here alone.
  * A surface is measured as it paints: its Theme-Verlauf at every stop, else its colour; the
  * Widget-Fläche under Glas as its tint at the effective glass opacity over pure black and pure
- * white (the Grundfläche never paints glass). The texts are the resolved ones — an unset text
+ * white, both darkened under dark glass (the Grundfläche never paints glass). Each pair carries the
+ * minimum it must hold: 4.5:1, on glass 3:1 (ADR-0126 addendum 2026-12-01). The texts are the resolved ones — an unset text
  * primary follows the effective primary, an unset text secondary is the host's or MUI's neutral.
  * Every ratio comes from the Kontrastprüfung ({@link module:lib/theme/contrast}).
  */
 
 import type { Theme } from '@mui/material/styles';
 
-import { contrastRatio, glassContrast, type Contrast } from './contrast';
+import { AA_TEXT, TEXT_ON_GLASS, contrastRatio, glassContrast, type Contrast } from './contrast';
 import { surfacePaintOf, THEME_SURFACES } from './surfaceGradient';
 import { surfaceMaterialOf } from './surfaceMaterial';
 import type { ThemeSurface } from './themeTypes';
@@ -36,6 +37,8 @@ export interface TextPair {
     glass: boolean;
     /** The weakest ratio, or the value no colour calculation reads. */
     contrast: Contrast;
+    /** The ratio the pair must hold: {@link AA_TEXT}, on glass {@link TEXT_ON_GLASS}. */
+    minimum: number;
 }
 
 /**
@@ -55,7 +58,10 @@ export function textPairs(theme: Theme): TextPair[] {
                 text,
                 surface,
                 glass: underGlass,
-                contrast: underGlass ? glassContrast(color, paint, glass.opacity) : contrastRatio(color, paint),
+                contrast: underGlass
+                    ? glassContrast(color, paint, glass.opacity, glass.brightness)
+                    : contrastRatio(color, paint),
+                minimum: underGlass ? TEXT_ON_GLASS : AA_TEXT,
             };
         }),
     );

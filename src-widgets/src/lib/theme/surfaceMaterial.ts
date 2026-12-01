@@ -25,7 +25,7 @@ import type { Theme, ThemeOptions } from '@mui/material/styles';
 import { deepmerge } from '@mui/utils';
 
 import { tintOf } from '../helper/colorDerivation';
-import { minGlassOpacity } from './contrast';
+import { TEXT_ON_GLASS, minGlassOpacity } from './contrast';
 import { resolvedSurfacesOf } from './resolvedSurfaces';
 import { surfacePaintOf } from './surfaceGradient';
 import type { SurfaceMaterial, UserTheme } from './themeTypes';
@@ -37,6 +37,14 @@ export const GLASS_BLUR_STANDARD = 20;
 /** The saturation glass gives what it blurs — designed, not configurable. */
 const GLASS_SATURATION = '180%';
 
+/**
+ * What dark glass leaves of the brightness behind it (its backdrop filter, ADR-0126 addendum
+ * 2026-12-01 "glass look"): it darkens what lies behind instead of only mixing it with grey, so the
+ * colours behind stay saturated and less tint is needed — designed, not configurable. Light glass
+ * darkens nothing: its white tint is the lift a filter would give.
+ */
+export const GLASS_DARKENING = 0.6;
+
 /** The at-rule under which a browser without backdrop blur paints the tint opaque. */
 export const GLASS_UNSUPPORTED = '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))';
 
@@ -47,25 +55,31 @@ export const REDUCED_TRANSPARENCY = '@media (prefers-reduced-transparency: reduc
 export interface Glass {
     opacity: number;
     blur: number;
+    /** What the glass leaves of the brightness behind it ({@link GLASS_DARKENING} under dark glass); absent: 1. */
+    brightness?: number;
 }
 
 /**
- * The light rim and shadows of glass per mode, as approved (ADR-0126): a floating surface (a menu)
- * casts the wide shadow; a card casts a close one that stays within its margin — the widget clips
- * at its box (`CARD_MARGIN` in components/cardPaint), a wider one would show the box's square corners.
+ * The light rim and shadows of glass per mode (ADR-0126, Liquid accents of the addendum 2026-12-01): a
+ * bright ring, a highlight line above and a light reflex below; light glass also a white sheen over
+ * its upper part (it lightens only, so it never weakens dark text). A floating surface (a menu) casts
+ * the wide shadow; a card casts a close one that stays within its margin — the widget clips at its
+ * box (`CARD_MARGIN` in components/cardPaint), a wider one would show the box's square corners.
  */
 const RIM = {
     light: {
-        ring: 'rgba(255, 255, 255, 0.55)',
-        top: 'rgba(255, 255, 255, 0.85)',
-        bottom: 'rgba(0, 0, 0, 0.05)',
+        ring: 'rgba(255, 255, 255, 0.75)',
+        top: 'rgba(255, 255, 255, 1)',
+        bottom: 'rgba(255, 255, 255, 0.5)',
+        sheen: 'inset 0 24px 32px -16px rgba(255, 255, 255, 0.45)',
         floating: '0 10px 30px rgba(0, 0, 0, 0.16)',
         card: '0 1px 3px rgba(0, 0, 0, 0.16)',
     },
     dark: {
-        ring: 'rgba(255, 255, 255, 0.14)',
-        top: 'rgba(255, 255, 255, 0.2)',
-        bottom: 'rgba(0, 0, 0, 0.25)',
+        ring: 'rgba(255, 255, 255, 0.16)',
+        top: 'rgba(255, 255, 255, 0.38)',
+        bottom: 'rgba(255, 255, 255, 0.1)',
+        sheen: undefined,
         floating: '0 12px 34px rgba(0, 0, 0, 0.45)',
         card: '0 1px 3px rgba(0, 0, 0, 0.45)',
     },
@@ -113,35 +127,46 @@ export function withSurfaceMaterial(theme: UserTheme): UserTheme {
     return usable ? { ...rest, surfaceMaterial: usable } : rest;
 }
 
+/** What the glass of a theme leaves of the brightness behind it: {@link GLASS_DARKENING} in dark mode, else 1. */
+const glassBrightnessOf = (theme: Theme): number => (theme.palette.mode === 'dark' ? GLASS_DARKENING : 1);
+
 /**
  * The contrast-safe lower bound of the glass opacity on a resolved theme: the lowest opacity at
- * which text primary and secondary hold 4.5:1 on the tint (the Widget-Fläche — its Theme-Verlauf at
- * every stop, which tints the glass) over pure black and pure white — measured by the
- * Kontrastprüfung alone ({@link minGlassOpacity}).
+ * which text primary and secondary hold 3:1 on glass (ADR-0126 addendum 2026-12-01) on the tint (the
+ * Widget-Fläche — its Theme-Verlauf at every stop, which tints the glass) over pure black and pure
+ * white, both darkened under dark glass — measured by the Kontrastprüfung alone ({@link minGlassOpacity}).
  *
  * @param theme - The resolved collection theme.
  * @returns The opacity 0..1, or `undefined` when no opacity reaches it or a colour is unreadable.
  */
 export function glassLowerBound(theme: Theme): number | undefined {
     const { text } = theme.palette;
-    const bound = minGlassOpacity(surfacePaintOf(theme, 'paper'), [text.primary, text.secondary]);
+    const bound = minGlassOpacity(
+        surfacePaintOf(theme, 'paper'),
+        [text.primary, text.secondary],
+        TEXT_ON_GLASS,
+        glassBrightnessOf(theme),
+    );
     return bound.kind === 'opacity' ? bound.opacity : undefined;
 }
 
 /**
  * The glass a usable Glas paints on a created theme — decided once, by the resolution: an unset
  * opacity takes the contrast-safe lower bound ({@link glassLowerBound}, within the slider, opaque
- * where none is reached), an unset blur {@link GLASS_BLUR_STANDARD}.
+ * where none is reached), an unset blur {@link GLASS_BLUR_STANDARD}; dark glass darkens what lies
+ * behind it ({@link GLASS_DARKENING}).
  *
  * @param theme - The created collection theme, its Theme-Verlauf already decided (it tints the glass).
  * @param material - The usable Flächenmaterial ({@link withSurfaceMaterial}).
- * @returns Opacity and blur.
+ * @returns Opacity, blur and, under dark glass, the brightness it leaves.
  */
 export function resolvedGlass(theme: Theme, material: SurfaceMaterial): Glass {
     const { min, max } = THEME_CONTROL_RANGES.glassOpacity;
+    const brightness = glassBrightnessOf(theme);
     return {
         opacity: material.opacity ?? Math.min(max, Math.max(min, glassLowerBound(theme) ?? max)),
         blur: material.blur ?? GLASS_BLUR_STANDARD,
+        ...(brightness < 1 && { brightness }),
     };
 }
 
@@ -238,11 +263,13 @@ export function glassSurfaceStyle(
         return undefined;
     }
     const rim = RIM[theme.palette.mode === 'dark' ? 'dark' : 'light'];
-    const filter = `blur(${glass.blur}px) saturate(${GLASS_SATURATION})`;
+    const darkening = glass.brightness !== undefined && glass.brightness < 1 ? ` brightness(${glass.brightness})` : '';
+    const filter = `blur(${glass.blur}px) saturate(${GLASS_SATURATION})${darkening}`;
     const shadows = [
         ...(edge.outlined ? [] : [`inset 0 0 0 1px ${rim.ring}`]),
         `inset 0 1px 0 ${rim.top}`,
         `inset 0 -1px 0 ${rim.bottom}`,
+        ...(rim.sheen ? [rim.sheen] : []),
         ...(edge.shadow === 'none' ? [] : [rim[edge.shadow]]),
     ];
     return {

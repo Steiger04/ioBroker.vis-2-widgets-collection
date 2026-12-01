@@ -8,7 +8,9 @@
  * - {@link contrastRatio}: the WCAG 2.2 contrast ratio of a text (or accent) colour on a surface —
  *   on a Theme-Verlauf the weakest over every stop;
  * - {@link glassMix} / {@link glassMixes} / {@link glassContrast}: a glass tint at an opacity drawn
- *   over pure black and pure white, and the weakest contrast over both;
+ *   over pure black and pure white — darkened where the glass darkens what lies behind (a brightness
+ *   factor, applied to the channels as the browser's backdrop filter does) —, and the weakest
+ *   contrast over both;
  * - {@link minGlassOpacity}: the lowest opacity (whole percent) at which every given text colour
  *   holds a threshold over both;
  * - {@link isMeasurable}: whether it measures a colour at all, as a text (or accent) colour or as a
@@ -37,6 +39,12 @@ export const AA_TEXT = 4.5;
 
 /** WCAG 2.2 AA minimum for graphical objects and UI components (1.4.11). */
 export const AA_GRAPHIC = 3;
+
+/**
+ * The minimum for text on glass at its worst (ADR-0126 addendum 2026-12-01 "glass look"): WCAG's
+ * threshold for large text — less than {@link AA_TEXT}, the price of a see-through glass.
+ */
+export const TEXT_ON_GLASS = 3;
 
 /** What a contrast check found: the ratio, or the value no colour calculation reads. */
 export type Contrast = { kind: 'ratio'; ratio: number } | { kind: 'unreadable'; value: string };
@@ -126,11 +134,17 @@ const BACKDROP_RGB: readonly Rgb[] = [
     [255, 255, 255],
 ];
 
-/** The opaque mixes a glass tint shows at an opacity over black and white, stop by stop. */
-const glassPoints = (tint: readonly Rgb[], opacity: number): Rgb[] =>
-    tint.flatMap(([r, g, b]) =>
-        BACKDROP_RGB.map(backdrop => composite({ r, g, b, alpha: 1 }, backdrop, Math.min(1, Math.max(0, opacity)))),
+/**
+ * The opaque mixes a glass tint shows at an opacity over black and white — both at the brightness the
+ * glass leaves them (its backdrop filter scales the channels: white × 0.6 = 153) —, stop by stop.
+ */
+const glassPoints = (tint: readonly Rgb[], opacity: number, brightness: number): Rgb[] => {
+    const dimmed = (channel: number): number => Math.round(channel * brightness);
+    const backdrops = BACKDROP_RGB.map(([r, g, b]): Rgb => [dimmed(r), dimmed(g), dimmed(b)]);
+    return tint.flatMap(([r, g, b]) =>
+        backdrops.map(backdrop => composite({ r, g, b, alpha: 1 }, backdrop, Math.min(1, Math.max(0, opacity)))),
     );
+};
 
 /** The weakest ratio of a text colour over opaque points. */
 const weakest = (text: ColorChannels, points: readonly Rgb[]): number =>
@@ -170,14 +184,17 @@ export function glassMix(tint: string, opacity: number, backdrop: string): strin
  *
  * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
  * @param opacity - Glass opacity 0..1.
+ * @param brightness - What the glass leaves of the brightness behind it (1: none darkened).
  * @returns `rgb()` per stop, over black and then over white; undefined when no colour calculation
  *   reads the tint or it is translucent.
  * @example
  * glassMixes('#2c2c2e', 0.78) // → ['rgb(34, 34, 36)', 'rgb(90, 90, 92)']
  */
-export function glassMixes(tint: string, opacity: number): string[] | undefined {
+export function glassMixes(tint: string, opacity: number, brightness = 1): string[] | undefined {
     const points = surfacePoints(tint);
-    return Array.isArray(points) ? glassPoints(points, opacity).map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`) : undefined;
+    return Array.isArray(points)
+        ? glassPoints(points, opacity, brightness).map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`)
+        : undefined;
 }
 
 /**
@@ -187,9 +204,10 @@ export function glassMixes(tint: string, opacity: number): string[] | undefined 
  * @param foreground - Text or accent colour.
  * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
  * @param opacity - Glass opacity 0..1.
+ * @param brightness - What the glass leaves of the brightness behind it (1: none darkened).
  * @returns The weakest ratio, or the value no colour calculation reads.
  */
-export function glassContrast(foreground: string, tint: string, opacity: number): Contrast {
+export function glassContrast(foreground: string, tint: string, opacity: number, brightness = 1): Contrast {
     const text = channelsOf(foreground);
     if (!text) {
         return { kind: 'unreadable', value: foreground };
@@ -198,7 +216,7 @@ export function glassContrast(foreground: string, tint: string, opacity: number)
     if (!Array.isArray(points)) {
         return { kind: 'unreadable', value: points.unreadable };
     }
-    return { kind: 'ratio', ratio: weakest(text, glassPoints(points, opacity)) };
+    return { kind: 'ratio', ratio: weakest(text, glassPoints(points, opacity, brightness)) };
 }
 
 /** The lowest safe glass opacity, or why there is none. */
@@ -212,12 +230,18 @@ export type GlassOpacity =
  * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
  * @param foregrounds - The text colours that must stay readable (text primary and secondary).
  * @param threshold - Minimum ratio, default {@link AA_TEXT}.
+ * @param brightness - What the glass leaves of the brightness behind it (1: none darkened).
  * @returns The opacity 0..1, `unreachable` when even the opaque tint misses the threshold, or the
  *   value no colour calculation reads.
  * @example
  * minGlassOpacity('#ffffff', ['#1d1d1f', '#3d3d41']) // → { kind: 'opacity', opacity: 0.66 }
  */
-export function minGlassOpacity(tint: string, foregrounds: readonly string[], threshold = AA_TEXT): GlassOpacity {
+export function minGlassOpacity(
+    tint: string,
+    foregrounds: readonly string[],
+    threshold = AA_TEXT,
+    brightness = 1,
+): GlassOpacity {
     const points = surfacePoints(tint);
     if (!Array.isArray(points)) {
         return { kind: 'unreadable', value: points.unreadable };
@@ -231,7 +255,7 @@ export function minGlassOpacity(tint: string, foregrounds: readonly string[], th
         texts.push(text);
     }
     for (let percent = 0; percent <= 100; percent++) {
-        const mixes = glassPoints(points, percent / 100);
+        const mixes = glassPoints(points, percent / 100, brightness);
         if (texts.every(text => weakest(text, mixes) >= threshold)) {
             return { kind: 'opacity', opacity: percent / 100 };
         }

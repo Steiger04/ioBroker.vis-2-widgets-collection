@@ -29,6 +29,7 @@ import {
     presetGroups,
     type ThemePreset,
 } from '../lib/theme/presets';
+import { GLASS_DARKENING } from '../lib/theme/surfaceMaterial';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
 
@@ -61,7 +62,8 @@ export function presetsSummary(theme: UserTheme): string {
  * The mini UI: Grundfläche holding a Widget-Fläche card with „Aa“ in the text colour and both accents.
  * A glass Vorlage shows its card as glass (ADR-0126 no. 1): the tint at the glass opacity — a
  * Theme-Verlauf tinted stop by stop ({@link tintOf}) — blurring two blots of the accents on the
- * Grundfläche behind it; glass needs something behind it to show.
+ * Grundfläche behind it, dark glass darkening them ({@link GLASS_DARKENING}); glass needs something
+ * behind it to show.
  */
 function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
     const { background, paper, text, primary, secondary } = presetColors(preset);
@@ -91,7 +93,9 @@ function PresetThumb({ preset }: { preset: ThemePreset }): React.JSX.Element {
                     height: 32,
                     borderRadius: 0.75,
                     background: glass ? tintOf(paper?.paint, glassOpacity) : paper?.paint,
-                    ...(glass && { backdropFilter: 'blur(4px) saturate(180%)' }),
+                    ...(glass && {
+                        backdropFilter: `blur(4px) saturate(180%)${preset.theme.palette?.mode === 'dark' ? ` brightness(${GLASS_DARKENING})` : ''}`,
+                    }),
                     boxShadow: 1,
                     display: 'flex',
                     alignItems: 'center',

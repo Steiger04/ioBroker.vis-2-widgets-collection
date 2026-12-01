@@ -57,9 +57,10 @@
  * Every contrast is measured with the Kontrastprüfung (`lib/theme/contrast`), the collection's one
  * WCAG 2.2 rule, unrounded; the stepping and its thresholds stay in here. Under the Flächenmaterial
  * Glas every text — labels, tone and accent texts, signs, Werttexte — is stepped over the glass card at
- * its worst as well (the inner tint over the glass drawn over pure black and pure white, as the AA gate
- * measures text under Glas, ADR-0126 no. 3); levels, lines and the arc keep their contrast to the
- * opaque cards.
+ * its worst as well (the inner tint over the glass drawn over pure black and pure white, both darkened
+ * under dark glass, as the AA gate measures text under Glas, ADR-0126 no. 3), there to 3:1 — text on
+ * glass (ADR-0126 addendum 2026-12-01) — instead of 4.5:1; levels, lines and the arc keep their
+ * contrast to the opaque cards.
  * Pure and component-free, each derivation computed once per theme object; never throws on an
  * unreadable theme colour.
  */
@@ -68,7 +69,7 @@ import { darken, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
 import { channelsOf, solidOf } from '../helper/colorDerivation';
-import { glassMixes, solidLuminance, solidMix, solidRatio, translucentMix } from '../theme/contrast';
+import { TEXT_ON_GLASS, glassMixes, solidLuminance, solidMix, solidRatio, translucentMix } from '../theme/contrast';
 import { surfacePaintOf } from '../theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
 
@@ -197,10 +198,11 @@ function cardsOf(mode: 'dark' | 'light', base: string): string[] {
 
 /**
  * The Inhaltsfläche of a glass card as it may paint (ADR-0126 no. 3, 4): the inner tint over the
- * Widget-Fläche's glass at its effective opacity drawn over pure black and over pure white — stop by
- * stop on a Theme-Verlauf, the backdrops the AA gate measures text under Glas on (`glassMixes`). Only
- * the texts step over these as well (ADR-0126 no. 3: text under Glas reads over black and white), so a
- * text that would not read there steps on, and a level gives up standoff for it (ADR-0124 decision 3);
+ * Widget-Fläche's glass at its effective opacity drawn over pure black and over pure white, both
+ * darkened under dark glass — stop by stop on a Theme-Verlauf, the backdrops the AA gate measures text
+ * under Glas on (`glassMixes`). Only the texts step over these as well, to 3:1 (ADR-0126 no. 3 and its
+ * addendum 2026-12-01: text on glass holds 3:1 over black and white), so a text that would not read
+ * there steps on, and a level gives up standoff for it (ADR-0124 decision 3);
  * levels, lines and the Bedienakzent's arc keep their contrast to the opaque cards. None on opaque
  * surfaces.
  */
@@ -210,7 +212,9 @@ function glassCardsOf(theme: Theme, mode: 'dark' | 'light'): string[] {
         return [];
     }
     const { color, alpha } = GLASS_INNER_TINT[mode];
-    return (glassMixes(surfacePaintOf(theme, 'paper'), glass.opacity) ?? []).map(card => drawnOver(card, color, alpha));
+    return (glassMixes(surfacePaintOf(theme, 'paper'), glass.opacity, glass.brightness) ?? []).map(card =>
+        drawnOver(card, color, alpha),
+    );
 }
 
 /**
@@ -243,8 +247,11 @@ interface Ground {
     base: string;
     /** Every card a heating widget may stand on ({@link cardsOf}); the first is the plain paper. */
     cards: string[];
-    /** What a text stands on: every card, and under Glas also the glass cards at their worst ({@link glassCardsOf}). */
-    textCards: string[];
+    /**
+     * What a text stands on and must hold there ({@link TextGround}): every card at 4.5:1, and under Glas
+     * also the glass cards at their worst at 3:1 ({@link glassCardsOf}).
+     */
+    textCards: TextGround[];
 }
 
 /** The {@link Ground} of a theme. */
@@ -253,7 +260,11 @@ function groundOf(theme: Theme): Ground {
     const fallback = FALLBACK[mode];
     const base = opaqueOf(colorOf(theme.palette.background?.paper, fallback.paper));
     const cards = cardsOf(mode, base);
-    return { mode, fallback, base, cards, textCards: [...cards, ...glassCardsOf(theme, mode)] };
+    const textCards = [
+        ...cards.map(surface => ({ surface, minimum: MIN_CONTRAST })),
+        ...glassCardsOf(theme, mode).map(surface => ({ surface, minimum: TEXT_ON_GLASS })),
+    ];
+    return { mode, fallback, base, cards, textCards };
 }
 
 /**
@@ -287,9 +298,14 @@ function backdropsOf(
  * and hovered ({@link backdropsOf}): what a colour drawn on that level is checked against — a text
  * over every card a text stands on (`textCards`).
  */
-function raisedBackdrops(theme: Theme, level: RaisedLevelName, forText = false): string[] {
-    const { cards, textCards } = groundOf(theme);
-    return backdropsOf(forText ? textCards : cards, neutralColors(theme).raised, level);
+function raisedBackdrops(theme: Theme, level: RaisedLevelName): string[] {
+    return backdropsOf(groundOf(theme).cards, neutralColors(theme).raised, level);
+}
+
+/** {@link raisedBackdrops} over every card a text stands on (`textCards`), each with the contrast a text must hold there. */
+function raisedTextBackdrops(theme: Theme, level: RaisedLevelName): TextGround[] {
+    const { raised } = neutralColors(theme);
+    return groundsOver(groundOf(theme).textCards, card => backdropsOf([card], raised, level));
 }
 
 /**
@@ -297,11 +313,11 @@ function raisedBackdrops(theme: Theme, level: RaisedLevelName, forText = false):
  * it while the pointer hovers that part — one pointer hovers one thing, a part raised above the entry
  * card's tap surface takes the pointer from the card (`lib/heating/EntrySurface`).
  */
-function restingBackdrops(theme: Theme, level: RaisedLevelName): string[] {
+function restingBackdrops(theme: Theme, level: RaisedLevelName): TextGround[] {
     const { raised } = neutralColors(theme);
-    return groundOf(theme).textCards.map(card => {
+    return groundsOver(groundOf(theme).textCards, card => {
         const first = drawnOver(card, raised.first.surface);
-        return level === 'first' ? first : drawnOver(first, raised.second.surface);
+        return [level === 'first' ? first : drawnOver(first, raised.second.surface)];
     });
 }
 
@@ -338,6 +354,46 @@ function readableOn(surface: string, color: string, minContrast = MIN_CONTRAST):
         }
     }
     return blackOrWhite(surface);
+}
+
+/**
+ * A surface a text stands on and the contrast it must hold there: 4.5:1, on a glass card at its worst
+ * 3:1 (ADR-0126 addendum 2026-12-01 "glass look") — carried along as the surface is drawn over.
+ */
+interface TextGround {
+    surface: string;
+    minimum: number;
+}
+
+/** Every surface `over` gives for each ground's surface, each keeping the ground's minimum. */
+function groundsOver(grounds: readonly TextGround[], over: (surface: string) => string[]): TextGround[] {
+    return grounds.flatMap(({ surface, minimum }) => over(surface).map(drawn => ({ surface: drawn, minimum })));
+}
+
+/** Each ground with `tint` drawn over it ({@link drawnOver}), keeping its minimum. */
+function drawnGrounds(grounds: readonly TextGround[], tint: string, opacity = 1): TextGround[] {
+    return grounds.map(({ surface, minimum }) => ({ surface: drawnOver(surface, tint, opacity), minimum }));
+}
+
+/** Whether a text colour holds on every ground its minimum. */
+function readsOn(color: string, grounds: readonly TextGround[]): boolean {
+    return grounds.every(({ surface, minimum }) => contrastOrNone(color, surface) >= minimum);
+}
+
+/**
+ * {@link readableOnAll} for text grounds: stepped in the direction the first ground asks for until the
+ * colour holds on every ground its minimum. The last step is white or black.
+ */
+function readableOnGrounds(grounds: readonly TextGround[], color: string): string {
+    const towardsWhite = blackOrWhite(grounds[0].surface) === '#fff';
+    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
+        const coefficient = step * CONTRAST_STEP;
+        const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
+        if (readsOn(candidate, grounds)) {
+            return candidate;
+        }
+    }
+    return towardsWhite ? '#fff' : '#000';
 }
 
 /**
@@ -547,7 +603,7 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
             // against every surface it may lie on (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
             // family“).
             const unders = on ? raisedBackdrops(theme, on) : cards;
-            const textUnders = on ? raisedBackdrops(theme, on, true) : textCards;
+            const textUnders = on ? raisedTextBackdrops(theme, on) : textCards;
             const slotOnPaper = drawnOver(base, slot);
             const surface = raisedTint(
                 rgbOf(slotOnPaper),
@@ -556,30 +612,30 @@ export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName
                 mode === 'dark',
             );
             const drawn = unders.map(under => drawnOver(under, surface));
-            const textDrawn = textUnders.map(under => drawnOver(under, surface));
-            const text = readableOnAll(textDrawn, slotOnPaper, MIN_CONTRAST);
+            const textDrawn = drawnGrounds(textUnders, surface);
+            const text = readableOnGrounds(textDrawn, slotOnPaper);
             // On a level of a dark theme the stepped capsule can lie so light that no text reaches 4.5:1 on
             // it over every surface beneath, or it reaches its standoff only as a tint no text reads on (the
             // second level; with a light paper the first already); there the text wins and the capsule takes
             // the tint every tone takes on a level (below), ADR-0124 decision 3.
             const holds =
                 drawn.every((capsule, index) => contrastOrNone(capsule, unders[index]) >= MIN_RAISED_CONTRAST) &&
-                textDrawn.every(capsule => contrastOrNone(text, capsule) >= MIN_CONTRAST);
+                readsOn(text, textDrawn);
             if (!on || holds) {
                 return { surface, text, mark };
             }
         }
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
-            const textBackdrops = raisedBackdrops(theme, on, true);
+            const textBackdrops = raisedTextBackdrops(theme, on);
             const slotOnPaper = drawnOver(base, slot);
             const lighter = mode === 'dark';
             /** The tint of a colour over the level, and the text stepped until 4.5:1 on it and the bare level. */
             const toneOf = (color: string): ToneColors & { reads: boolean } => {
                 const [surface] = tintsOver(color, [TINT_ALPHA[mode]], backdrops, lighter);
-                const shown = [...textBackdrops.map(backdrop => drawnOver(backdrop, surface)), ...textBackdrops];
-                const text = readableOnAll(shown, slotOnPaper, MIN_CONTRAST);
-                return { surface, text, mark, reads: shown.every(one => contrastOrNone(text, one) >= MIN_CONTRAST) };
+                const shown = [...drawnGrounds(textBackdrops, surface), ...textBackdrops];
+                const text = readableOnGrounds(shown, slotOnPaper);
+                return { surface, text, mark, reads: readsOn(text, shown) };
             };
             // On a level that leaves its text little room (a light paper in dark mode), the tint can lie so far
             // towards the text that not even white (black) reads on it: the tint colour steps back towards
@@ -633,7 +689,7 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
 
         if (on) {
             const backdrops = raisedBackdrops(theme, on);
-            const textBackdrops = raisedBackdrops(theme, on, true);
+            const textBackdrops = raisedTextBackdrops(theme, on);
             const resting = restingBackdrops(theme, on);
             const lighter = mode === 'dark';
             const line = readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST);
@@ -646,12 +702,9 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
                     lighter,
                 );
                 // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
-                const drawn = [
-                    ...textBackdrops.map(backdrop => drawnOver(backdrop, surface)),
-                    ...resting.map(backdrop => drawnOver(backdrop, hover)),
-                ];
-                const text = readableOnAll(drawn, primaryOnPaper, MIN_CONTRAST);
-                const reads = drawn.every(one => contrastOrNone(text, one) >= MIN_CONTRAST);
+                const drawn = [...drawnGrounds(textBackdrops, surface), ...drawnGrounds(resting, hover)];
+                const text = readableOnGrounds(drawn, primaryOnPaper);
+                const reads = readsOn(text, drawn);
                 return { line, surface, hover, text, reads };
             };
             // A pale primary in dark mode (a deep one in light mode) can tint the hover so far towards the
@@ -778,7 +831,7 @@ export function neutralColors(theme: Theme): NeutralColors {
         const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
         const surface = translucent(surfaceOpacity);
         const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
-        const beneath = textCards.flatMap(card => [
+        const beneath = groundsOver(textCards, card => [
             card,
             drawnOver(card, primary, surfaceOpacity),
             drawnOver(card, primary, surfaceOpacity * HOVER_TINT_FACTOR),
@@ -803,12 +856,12 @@ export function neutralColors(theme: Theme): NeutralColors {
         const level = (
             unders: readonly string[],
             resting: readonly string[],
-            textUnders: readonly string[],
-            textResting: readonly string[],
+            textUnders: readonly TextGround[],
+            textResting: readonly TextGround[],
         ): RaisedLevel => {
             const standingOff = (
                 share: number,
-            ): { rest: string; over: string; drawn: string[]; textDrawn: string[]; shown: string[] } => {
+            ): { rest: string; over: string; drawn: string[]; textDrawn: TextGround[]; shown: TextGround[] } => {
                 const rest = raise(
                     unders.map(under => ({ under, against: under })),
                     MIN_RAISED_CONTRAST ** share,
@@ -823,16 +876,12 @@ export function neutralColors(theme: Theme): NeutralColors {
                     rest,
                     over,
                     drawn: drawnOn(unders),
-                    textDrawn: drawnOn(textUnders),
+                    textDrawn: groundsOver(textUnders, under => drawnOn([under])),
                     // One pointer: the level hovered lies over what beneath rests.
-                    shown: [
-                        ...textUnders.map(under => drawnOver(under, rest)),
-                        ...textResting.map(under => drawnOver(under, over)),
-                    ],
+                    shown: [...drawnGrounds(textUnders, rest), ...drawnGrounds(textResting, over)],
                 };
             };
-            const reads = (surfaces: readonly string[]): boolean =>
-                surfaces.every(surface => contrastOrNone(extreme, surface) >= MIN_CONTRAST);
+            const reads = (grounds: readonly TextGround[]): boolean => readsOn(extreme, grounds);
             let built = standingOff(1);
             for (let step = 1; !reads(built.shown) && step * STANDOFF_STEP < 1; step++) {
                 built = standingOff(1 - step * STANDOFF_STEP);
@@ -841,7 +890,7 @@ export function neutralColors(theme: Theme): NeutralColors {
             return {
                 surface: rest,
                 hover: over,
-                label: readableOnAll(textDrawn, fullHue, MIN_CONTRAST),
+                label: readableOnGrounds(textDrawn, fullHue),
                 line: readableOnAll(drawn, line, MIN_LINE_CONTRAST),
             };
         };
@@ -850,14 +899,14 @@ export function neutralColors(theme: Theme): NeutralColors {
         const second = level(
             backdropsOf(cards, { first }, 'first'),
             cards.map(card => drawnOver(card, first.surface)),
-            backdropsOf(textCards, { first }, 'first'),
-            textCards.map(card => drawnOver(card, first.surface)),
+            groundsOver(textCards, card => backdropsOf([card], { first }, 'first')),
+            drawnGrounds(textCards, first.surface),
         );
 
         return {
             line,
             tick: quiet(MIN_GRAPHIC_CONTRAST),
-            label: readableOnAll(beneath, fullHue, MIN_CONTRAST),
+            label: readableOnGrounds(beneath, fullHue),
             surface,
             hover,
             raised: { first, second },
@@ -889,7 +938,7 @@ export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
     return memo(theme, `accentOnRaised:${level}`, () => {
         const { fallback, base } = groundOf(theme);
         const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
-        return readableOnAll(raisedBackdrops(theme, level, true), primaryOnPaper, MIN_CONTRAST);
+        return readableOnGrounds(raisedTextBackdrops(theme, level), primaryOnPaper);
     });
 }
 
@@ -922,16 +971,20 @@ export function werttextOn(theme: Theme, color: string | undefined, level: Raise
         if (typeof source !== 'string' || text === undefined) {
             return typeof source === 'string' ? source : fallback.text;
         }
-        const surfaces = raisedBackdrops(theme, level, true);
         const onPaper = drawnOver(base, text);
-        const target = Math.max(minContrast, Math.min(MIN_CONTRAST, contrastOrNone(onPaper, cards[0])));
-        if (surfaces.every(surface => contrastOrNone(drawnOver(surface, text), surface) >= target)) {
+        const own = contrastOrNone(onPaper, cards[0]);
+        // Its own contrast on the paper, never more than the ground asks of a text (4.5:1, on glass 3:1).
+        const targets = raisedTextBackdrops(theme, level).map(({ surface, minimum }) => ({
+            surface,
+            minimum: Math.max(minContrast, Math.min(minimum, own)),
+        }));
+        if (targets.every(({ surface, minimum }) => contrastOrNone(drawnOver(surface, text), surface) >= minimum)) {
             return source;
         }
         const lighter = mode === 'dark';
         for (let step = 1; step * CONTRAST_STEP < 1; step++) {
             const candidate = lighter ? lighten(onPaper, step * CONTRAST_STEP) : darken(onPaper, step * CONTRAST_STEP);
-            if (surfaces.every(surface => contrastOrNone(candidate, surface) >= target)) {
+            if (readsOn(candidate, targets)) {
                 return candidate;
             }
         }

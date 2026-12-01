@@ -17,6 +17,7 @@ import {
     solidLuminance,
     solidMix,
     solidRatio,
+    TEXT_ON_GLASS,
     translucentMix,
 } from './contrast';
 
@@ -114,6 +115,33 @@ describe('glassContrast — the weakest contrast over the tint on black and on w
     it('reports a tint or a text no colour calculation reads', () => {
         expect(glassContrast('#000000', 'var(--x)', 0.7)).toEqual({ kind: 'unreadable', value: 'var(--x)' });
         expect(glassContrast('red', '#ffffff', 0.7)).toEqual({ kind: 'unreadable', value: 'red' });
+    });
+});
+
+describe('glass that darkens what lies behind (ADR-0126 addendum 2026-12-01 "glass look")', () => {
+    it('text on glass holds 3:1, the threshold for large text', () => {
+        expect(TEXT_ON_GLASS).toBe(3);
+    });
+
+    it('mixes the tint over black and over white darkened to 60 % (white × 0.6 = 153, as the browser filters)', () => {
+        expect(glassMixes(RAUCHGLAS.paper, 0.33, 0.6)).toEqual(['rgb(15, 15, 15)', 'rgb(117, 117, 118)']);
+    });
+
+    it('measures the weakest contrast over the darkened backdrops', () => {
+        // White text on #2c2c2e at 33 % over white × 0.6 = rgb(117, 117, 118): 4.60:1 — over plain white 1.96:1.
+        expect(ratioOf(glassContrast('#ffffff', RAUCHGLAS.paper, 0.33, 0.6))).toBeCloseTo(4.6, 2);
+        expect(ratioOf(glassContrast('#ffffff', RAUCHGLAS.paper, 0.33))).toBeLessThan(3);
+    });
+
+    it('needs 33 % Rauchglas (darkened) and 53 % Klarglas for 3:1 — the Vorlagen values', () => {
+        expect(minGlassOpacity(RAUCHGLAS.paper, [RAUCHGLAS.text, RAUCHGLAS.text2], TEXT_ON_GLASS, 0.6)).toEqual({
+            kind: 'opacity',
+            opacity: 0.33,
+        });
+        expect(minGlassOpacity(KLARGLAS.paper, [KLARGLAS.text, KLARGLAS.text2], TEXT_ON_GLASS)).toEqual({
+            kind: 'opacity',
+            opacity: 0.53,
+        });
     });
 });
 

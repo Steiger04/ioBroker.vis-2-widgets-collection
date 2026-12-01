@@ -595,10 +595,28 @@ describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () 
     });
 
     it('reads an unset blur as 20 px and an unset opacity as the contrast-safe lower bound', () => {
-        // Klarglas' approved lower bound: 66 %.
+        // Klarglas' lower bound for 3:1 on glass (ADR-0126 addendum 2026-12-01): 53 %.
         const theme = resolveCollectionTheme(host(), {}, { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass' } });
 
-        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.53, blur: 20 });
+    });
+
+    it('lets dark glass darken what lies behind it to 60 %, and bounds its opacity over the darkened backdrops', () => {
+        // Rauchglas' lower bound for 3:1 over black and white × 0.6 (ADR-0126 addendum 2026-12-01): 33 %.
+        const theme = resolveCollectionTheme(
+            host(),
+            {},
+            {
+                palette: {
+                    mode: 'dark',
+                    background: { paper: '#2c2c2e' },
+                    text: { primary: '#f5f5f7', secondary: '#d1d1d6' },
+                },
+                surfaceMaterial: { kind: 'glass' },
+            },
+        );
+
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.33, blur: 20, brightness: 0.6 });
     });
 
     it('measures the lower bound over every stop of a tinting Theme-Verlauf, not its Vollfarbe', () => {
@@ -626,7 +644,7 @@ describe('resolveCollectionTheme — the Flächenmaterial (ADR-0126 no. 4)', () 
             { ...KLARGLAS_COLOURS, surfaceMaterial: { kind: 'glass', opacity: 5, blur: 'soft' } as never },
         );
 
-        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.66, blur: 20 });
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.53, blur: 20 });
     });
 
     it('paints opaque for a material that is not glass', () => {
@@ -651,7 +669,8 @@ describe('resolveCollectionTheme — the surfaces decided once (Theme-Verlauf an
         const theme = resolveCollectionTheme(buildMui9StyleHost(), {}, { cssVariables: true, ...STORED } as UserTheme);
 
         expect(surfaceGradientOf(theme, 'paper')).toBe(RED_BLUE);
-        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.7, blur: 12 });
+        // The host is dark: its glass darkens what lies behind it.
+        expect(surfaceMaterialOf(theme)).toEqual({ opacity: 0.7, blur: 12, brightness: 0.6 });
     });
 
     it('lets the readers read nothing on a theme that did not come from the resolution, stored keys or not', () => {

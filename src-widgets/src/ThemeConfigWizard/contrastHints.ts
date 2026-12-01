@@ -19,13 +19,13 @@
 
 import type { Theme } from '@mui/material/styles';
 
-import { AA_TEXT, isMeasurable } from '../lib/theme/contrast';
+import { isMeasurable } from '../lib/theme/contrast';
 import { palettePathOf, themeColorAt } from '../lib/theme/surfaceGradient';
 import { textPairs, type ThemeText } from '../lib/theme/textPairs';
 import type { ThemeSurface, UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
 
-/** One text pair that reads below AA. */
+/** One text pair that reads below its minimum (4.5:1, on glass 3:1). */
 export interface ContrastShortfall {
     /** Path of the text field (`palette.text.primary` / `.secondary`). */
     textPath: string;
@@ -35,6 +35,8 @@ export interface ContrastShortfall {
     ratio: number;
     /** Measured under Glas, over the worse of black and white. */
     glass: boolean;
+    /** The ratio the pair must hold. */
+    minimum: number;
 }
 
 /** Whether the user chose the text of a pair: the text itself, or the primary a text primary follows. */
@@ -67,19 +69,28 @@ function storedMeasurable(theme: UserTheme, text: ThemeText, surface: ThemeSurfa
 }
 
 /**
- * The text pairs of the studio draft that read below 4.5:1 on the canvas.
+ * The text pairs of the studio draft that read below their minimum on the canvas: 4.5:1, on glass 3:1
+ * (ADR-0126 addendum 2026-12-01).
  *
  * @param theme - The user theme (studio draft).
  * @param resolved - The resolved collection theme for `theme` (what the canvas renders).
  * @returns The shortfalls, text primary first, Grundfläche first.
  */
 export function textContrastShortfalls(theme: UserTheme, resolved: Theme): ContrastShortfall[] {
-    return textPairs(resolved).flatMap(({ text, surface, glass, contrast }) =>
+    return textPairs(resolved).flatMap(({ text, surface, glass, contrast, minimum }) =>
         (ownText(theme, text) || ownSurface(theme, surface)) &&
         storedMeasurable(theme, text, surface) &&
         contrast.kind === 'ratio' &&
-        contrast.ratio < AA_TEXT
-            ? [{ textPath: `palette.text.${text}`, surfacePath: palettePathOf(surface), ratio: contrast.ratio, glass }]
+        contrast.ratio < minimum
+            ? [
+                  {
+                      textPath: `palette.text.${text}`,
+                      surfacePath: palettePathOf(surface),
+                      ratio: contrast.ratio,
+                      glass,
+                      minimum,
+                  },
+              ]
             : [],
     );
 }
@@ -88,7 +99,8 @@ export function textContrastShortfalls(theme: UserTheme, resolved: Theme): Contr
  * A ratio as a hint writes it: two decimals, never shown at or above the threshold it misses
  * (4.497 reads 4.49, not 4.50).
  *
- * @param ratio - A ratio below {@link AA_TEXT}.
+ * @param ratio - A ratio below its minimum.
+ * @param minimum - The minimum it misses.
  */
-export const formatShortfall = (ratio: number): string =>
-    (Math.min(Math.round(ratio * 100), AA_TEXT * 100 - 1) / 100).toFixed(2);
+export const formatShortfall = (ratio: number, minimum: number): string =>
+    (Math.min(Math.round(ratio * 100), minimum * 100 - 1) / 100).toFixed(2);
