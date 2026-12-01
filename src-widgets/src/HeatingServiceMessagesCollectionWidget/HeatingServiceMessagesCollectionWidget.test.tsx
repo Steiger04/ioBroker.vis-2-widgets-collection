@@ -391,6 +391,26 @@ describe('HeatingServiceMessagesCollectionWidget: the name of a device', () => {
     });
 });
 
+describe('HeatingServiceMessagesCollectionWidget: the Unterzeile of a device in its rows', () => {
+    it('joins the Unterzeile to the name, so two devices of one room read apart', async () => {
+        // The pick prefills the room as Bezeichnung and the device's name as Unterzeile (ADR-0123 Nr. 7).
+        const container = await mount(
+            threeDevices({ bezeichnung1: 'Office', unterzeile1: 'Wall thermostat', bezeichnung2: 'Office' }),
+            reporting({ [N.erreichbarkeit]: [false, T1], [P.batterie]: [true, T2] }),
+        );
+
+        expect(rowsOf(container).map(([, rowDetail]) => rowDetail)).toEqual([
+            detail('Office · Wall thermostat', T1),
+            detail('Office', T2),
+        ]);
+        expect(
+            container
+                .querySelector('[data-heating-message-row][data-entry="1"] [data-heating-entry-open]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Office · Wall thermostat · heating_hinweis_keine_verbindung');
+    });
+});
+
 describe('HeatingServiceMessagesCollectionWidget: the duty cycle of the central unit', () => {
     const central = 'hz.central.dutyCycle';
     const footerOf = (container: HTMLElement): string | null =>

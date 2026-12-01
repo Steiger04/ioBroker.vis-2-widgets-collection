@@ -41,7 +41,7 @@ export interface ServiceMessageRow {
     readonly level: MessageLevel;
     /** The Meldung's text. */
     readonly text: string;
-    /** The device's name. */
+    /** The device's name, with its Unterzeile where it has one („Büro · Wandthermostat“). */
     readonly device: string;
     /** Since when it holds: the earliest `lc` of its data points, where the host knows it. */
     readonly since: number | undefined;
@@ -63,6 +63,16 @@ const rowOf = (message: FindingRow, at: { key: string; entry?: number; device: s
 });
 
 /**
+ * How a row and a device without a Meldung name a listed device: its name, with its Unterzeile after a
+ * „ · “ where it has one.
+ *
+ * @param name - The device's name (Bezeichnung, else device object, else „Gerät n“).
+ * @param subLine - Its Unterzeile, if any.
+ * @returns The label.
+ */
+export const deviceLabel = (name: string, subLine?: string): string => (subLine ? `${name} · ${subLine}` : name);
+
+/**
  * The rows of the Gerätebefunde: the listed devices' in list order and, per device, in its rows'
  * order; then the foreign devices', by device in their order.
  *
@@ -70,9 +80,14 @@ const rowOf = (message: FindingRow, at: { key: string; entry?: number; device: s
  * @returns One row per row of a Gerätebefund, named by its device.
  */
 export function findingRows(findings: DeviceFindings): ServiceMessageRow[] {
-    const listedRows = findings.devices.flatMap(({ entry, name, rows }) =>
+    // The Unterzeile tells devices of one room apart: the pick prefills the room as Bezeichnung.
+    const listedRows = findings.devices.flatMap(({ entry, name, subLine, rows }) =>
         rows.map(message =>
-            rowOf(message, { key: `${entry}`, ...(entry === undefined ? {} : { entry }), device: name }),
+            rowOf(message, {
+                key: `${entry}`,
+                ...(entry === undefined ? {} : { entry }),
+                device: deviceLabel(name, subLine),
+            }),
         ),
     );
     const foreignRows = findings.foreign.flatMap(({ id, name, rows }) =>

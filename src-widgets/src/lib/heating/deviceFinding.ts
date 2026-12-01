@@ -89,6 +89,8 @@ export interface FindingDevice {
     readonly bound: BoundMeaningIds;
     /** Its Bezeichnung, if it has a non-empty one. */
     readonly bezeichnung?: string;
+    /** Its Unterzeile, if it has a non-empty one. */
+    readonly unterzeile?: string;
     /** The name of the device object above its main Bedeutung, once read. */
     readonly objectName?: string;
     /** The translated name of its type: what names the one device of a Gerätestatus without both. */
@@ -107,6 +109,8 @@ export interface DeviceFinding {
     readonly name: string;
     /** Its name without the fallback — its Bezeichnung or device object's name —, if it has one. */
     readonly ownName?: string;
+    /** Its Unterzeile, if it has a non-empty one. */
+    readonly subLine?: string;
 }
 
 /** A device no listed device stands for, with its Servicemeldungen. */
@@ -220,6 +224,7 @@ function findingOf(device: FindingDevice, serviceMessages: readonly MergeableSer
             ownName ??
             (device.entry === undefined ? (device.typeName ?? '') : translate(DEVICE_NAME, String(device.entry))),
         ...(ownName ? { ownName } : {}),
+        ...(device.unterzeile ? { subLine: device.unterzeile } : {}),
     };
 }
 
@@ -276,12 +281,15 @@ export function findingDeviceOf(
     reading: MeaningSource,
     { objectName, typeName }: { readonly objectName?: string; readonly typeName?: string },
 ): FindingDevice {
-    const bezeichnung = textOf(data[headerKeys(entry).name]);
+    const header = headerKeys(entry);
+    const bezeichnung = textOf(data[header.name]);
+    const unterzeile = textOf(data[header.subLine]);
     return {
         ...(entry === undefined ? {} : { entry }),
         reading,
         bound: boundMeaningIds(data, entry),
         ...(bezeichnung ? { bezeichnung } : {}),
+        ...(unterzeile ? { unterzeile } : {}),
         ...(objectName ? { objectName } : {}),
         ...(typeName === undefined ? {} : { typeName }),
     };

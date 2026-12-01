@@ -189,7 +189,8 @@ describe('ServiceMessagesContent: a row opens the Gerätestatus of its device in
         expect(surface.tagName).toBe('BUTTON');
         expect(surface.getAttribute('type')).toBe('button');
         expect(surface.getAttribute('aria-haspopup')).toBe('dialog');
-        expect(surface.getAttribute('aria-label')).toBe('Thermostat Bad · heating_hinweis_keine_verbindung');
+        // Its Unterzeile joins its name, as in the row's detail line.
+        expect(surface.getAttribute('aria-label')).toBe('Thermostat Bad · Bathroom · heating_hinweis_keine_verbindung');
         act(() => surface.focus());
         expect(document.activeElement).toBe(surface);
     });
