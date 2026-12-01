@@ -67,7 +67,7 @@ Die Gruppe **Homematic-Zusatz** hat den Schalter **Servicemeldungen der Zentrale
 
 - **Ansicht** `ansicht`: `voll` (Standard) erlaubt alle Größenstufen, `einfach` begrenzt auf Einfach, siehe [Ansicht](#ansicht).
 - **Inhaltsabstand** `inhaltsabstand` (Standard 1,5): in Voll und Einfach ganz, in der Kachel halb, im Mini-Dialog und im Eintrags-Dialog ganz, wie beim [Gerätestatus](De-Heating-Device-Status-Widget.md#widget-werte).
-- **Geräte ohne Meldung zeigen** `geraeteOhneMeldung` (Standard aus): Steht keine Meldung an, listen Voll und der Mini-Dialog statt „Keine Meldungen“ die überwachten Geräte, siehe [Zeilen](#zeilen).
+- **Geräte ohne Meldung zeigen** `geraeteOhneMeldung` (Standard aus): Voll und der Mini-Dialog listen die Geräte der Liste, die keine Zeile haben, unter den Meldungen, siehe [Zeilen](#zeilen).
 
 ## Anzeige
 
@@ -82,7 +82,8 @@ Die Gruppe **Homematic-Zusatz** hat den Schalter **Servicemeldungen der Zentrale
 - **Eine Zeile je Gerät und Ursache:** jede aktive Meldung jedes Geräts nach der Meldungs-Regel des [Gerätestatus](De-Heating-Device-Status-Widget.md#meldungsbox); ein ruhiges Gerät hat keine Zeile.
 - **Inhalt:** ein rundes Symbol mit Warndreieck in der Tönung der Meldung (Störung gefüllt, Hinweis getönt), der Text der Meldung und darunter „Gerät · seit“, etwa „Bad · seit 24.11., 21:40“; mit Unterzeile „Büro · Wandthermostat · seit 24.11., 21:40“. Zu lange Texte enden mit Auslassungszeichen.
 - **Reihenfolge:** Störungen vor Hinweisen, darin die neueste zuerst; eine Meldung ohne bekannten Zeitpunkt steht am Ende ihrer Stufe. Bei Gleichstand gelten die Reihenfolge der Liste und der Vorrang der Ursachen.
-- **Ohne Zeile** steht „Keine Meldungen“. Mit **Geräte ohne Meldung zeigen** listen Voll und der Mini-Dialog stattdessen unter „Überwachte Geräte“ die Geräte der Liste in ihrer Reihenfolge, gedämpft wie eine Gruppe des Gerätestatus: auf einer Erhöhten Fläche, je Gerät der Name und darunter die Unterzeile, getrennt durch die Haarlinie, am Ende ein Pfeil. Ein Tipp öffnet den Gerätestatus des Geräts im Eintrags-Dialog. Einfach und die Kachel bleiben bei „Keine Meldungen“ bzw. „0“.
+- **Ohne Zeile** steht „Keine Meldungen“.
+- **Geräte ohne Meldung zeigen:** Voll und der Mini-Dialog listen unter den Meldungen, abgesetzt unter „Geräte ohne Meldung“, die Geräte der Liste, die keine Zeile haben, in ihrer Reihenfolge; ohne Meldung steht diese Liste allein statt „Keine Meldungen“. Zeilen fremder Geräte und quittierte Servicemeldungen des Homematic-Zusatzes blenden sie nicht aus. Die Geräte stehen gedämpft wie eine Gruppe des Gerätestatus: auf einer Erhöhten Fläche, je Gerät der Name und darunter die Unterzeile, getrennt durch die Haarlinie, am Ende ein Pfeil. Ein Tipp öffnet den Gerätestatus des Geräts im Eintrags-Dialog. Einfach und die Kachel zeigen sie nicht.
 - **Fußzeile:** der Duty Cycle der Zentrale, wenn gebunden, und „Alle quittieren“ mit dem Zusatz.
 
 Gezählt wird aus den gemeldeten Werten, gespeichert wird nichts.

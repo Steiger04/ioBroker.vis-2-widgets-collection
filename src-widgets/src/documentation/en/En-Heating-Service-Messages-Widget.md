@@ -67,7 +67,7 @@ The group **Homematic add-on** has the switch **Service messages of the central 
 
 - **Layout** `ansicht`: `voll` (default) allows all size stages, `einfach` limits to Simple, see [Layout](#layout).
 - **Content inset** `inhaltsabstand` (default 1.5): in Full and Simple all of it, in the tile half of it, in the Mini dialog and the entry dialog all of it, as for the [device status](En-Heating-Device-Status-Widget.md#widget-values).
-- **Show devices without a message** `geraeteOhneMeldung` (default off): while no message stands, Full and the Mini dialog list the monitored devices instead of "No messages", see [Rows](#rows).
+- **Show devices without a message** `geraeteOhneMeldung` (default off): Full and the Mini dialog list the devices of the list that have no row below the messages, see [Rows](#rows).
 
 ## Display
 
@@ -82,7 +82,8 @@ The group **Homematic add-on** has the switch **Service messages of the central 
 - **One row per device and cause:** every active message of every device by the message rule of the [device status](En-Heating-Device-Status-Widget.md#message-box); a quiet device has no row.
 - **Content:** a round symbol with warning triangle in the message's tone (fault filled, notice tinted), the message's text and below it "device · since", e.g. "Bathroom · since 24/11, 21:40"; with a sub-line "Office · Wall thermostat · since 24/11, 21:40". Texts too long end with an ellipsis.
 - **Order:** faults before notices, within them the newest first; a message without a known time stands at the end of its level. On a tie the order of the list and the precedence of the causes apply.
-- **Without a row** it says "No messages". With **Show devices without a message** Full and the Mini dialog list instead, under "Monitored devices", the devices of the list in their order, muted like a group of the device status: on a raised surface, per device its name and below it the sub-line, parted by the hairline, an arrow at the end. A tap opens the device's device status in the entry dialog. Simple and the tile stay at "No messages" and "0".
+- **Without a row** it says "No messages".
+- **Show devices without a message:** Full and the Mini dialog list below the messages, set apart under "Devices without a message", the devices of the list that have no row, in their order; without a message this list stands alone instead of "No messages". Rows of foreign devices and acknowledged service messages of the Homematic add-on do not hide it. The devices stand muted like a group of the device status: on a raised surface, per device its name and below it the sub-line, parted by the hairline, an arrow at the end. A tap opens the device's device status in the entry dialog. Simple and the tile do not show them.
 - **Footer:** the duty cycle of the central unit, when bound, and "Acknowledge all" with the add-on.
 
 Counted from the reported values, nothing is stored.
