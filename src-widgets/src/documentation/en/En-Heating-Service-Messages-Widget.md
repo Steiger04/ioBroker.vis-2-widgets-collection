@@ -4,7 +4,7 @@
 
 ## Description
 
-The service messages gather the active messages of many devices in one list: faults first, within them the newest on top, then the notices. Each row names the message, the device and since when it holds. A tap on a row opens the full [device status](En-Heating-Device-Status-Widget.md) of that device in the entry dialog.
+The service messages gather the active messages of many devices in one list: faults first, within them the newest on top, then the notices. Each row names the message, the device with its sub-line and since when it holds. A tap on a row opens the full [device status](En-Heating-Device-Status-Widget.md) of that device in the entry dialog.
 
 Each device is an entry of a list that you set up in the attribute panel, with the same meanings as the device status. The widget only shows; it writes only when you acknowledge a service message with the [Homematic add-on](#homematic-add-on) switched on.
 
@@ -20,7 +20,7 @@ Each device is an entry of a list that you set up in the attribute panel, with t
 
 This widget uses the **vis-2 Settings** and the **Common Settings** with the [widget frame](En-Home.md#widget-frame), see [Home](En-Home.md). Which common settings it hides is listed under [Frame and hidden fields](#frame-and-hidden-fields).
 
-Its own settings sit in three groups: the binding (name and sub-line of the widget, the list of devices with the detail of the selected entry and its valves, the duty cycle of the central unit), the "Homematic add-on" (switch and search range) and the group "Service messages" with the widget values (`ansicht`, `inhaltsabstand`).
+Its own settings sit in three groups: the binding (name and sub-line of the widget, the list of devices with the detail of the selected entry and its valves, the duty cycle of the central unit), the "Homematic add-on" (switch and search range) and the group "Service messages" with the widget values (`ansicht`, `inhaltsabstand`, `geraeteOhneMeldung`).
 
 ## List Editor
 
@@ -36,7 +36,7 @@ The multi-pick chooses several reachability data points at once; each becomes a 
 
 ### Detail of an Entry
 
-The detail is the binding of the [device status](En-Heating-Device-Status-Widget.md#binding-and-prefill) for entry n: the reachability as main meaning, whose pick prefills the whole device with value mappings, name and sub-line (only empty fields, only on the pick in the editor), then the maintenance meanings with their value mappings, stored in `<meaning>{n}Zuordnung`. **Name** `bezeichnung{n}` is the device's name in its rows, **sub-line** `unterzeile{n}` the second line in the entry dialog. Without a name the rows name the device object above the reachability, without one "Device n".
+The detail is the binding of the [device status](En-Heating-Device-Status-Widget.md#binding-and-prefill) for entry n: the reachability as main meaning, whose pick prefills the whole device with value mappings, name and sub-line (only empty fields, only on the pick in the editor), then the maintenance meanings with their value mappings, stored in `<meaning>{n}Zuordnung`. **Name** `bezeichnung{n}` is the device's name in its rows, **sub-line** `unterzeile{n}` follows the name in its rows and is the second line in the entry dialog. So two devices of one room stay apart: the pick prefills the room as name and the device name as sub-line. Without a name the rows name the device object above the reachability, without one "Device n".
 
 ### Valves in the Detail
 
@@ -67,6 +67,7 @@ The group **Homematic add-on** has the switch **Service messages of the central 
 
 - **Layout** `ansicht`: `voll` (default) allows all size stages, `einfach` limits to Simple, see [Layout](#layout).
 - **Content inset** `inhaltsabstand` (default 1.5): in Full and Simple all of it, in the tile half of it, in the Mini dialog and the entry dialog all of it, as for the [device status](En-Heating-Device-Status-Widget.md#widget-values).
+- **Show devices without a message** `geraeteOhneMeldung` (default off): while no message stands, Full and the Mini dialog list the monitored devices instead of "No messages", see [Rows](#rows).
 
 ## Display
 
@@ -79,9 +80,9 @@ The group **Homematic add-on** has the switch **Service messages of the central 
 ### Rows
 
 - **One row per device and cause:** every active message of every device by the message rule of the [device status](En-Heating-Device-Status-Widget.md#message-box); a quiet device has no row.
-- **Content:** a round symbol with warning triangle in the message's tone (fault filled, notice tinted), the message's text and below it "device · since", e.g. "Bathroom · since 24/11, 21:40". Texts too long end with an ellipsis.
+- **Content:** a round symbol with warning triangle in the message's tone (fault filled, notice tinted), the message's text and below it "device · since", e.g. "Bathroom · since 24/11, 21:40"; with a sub-line "Office · Wall thermostat · since 24/11, 21:40". Texts too long end with an ellipsis.
 - **Order:** faults before notices, within them the newest first; a message without a known time stands at the end of its level. On a tie the order of the list and the precedence of the causes apply.
-- **Without a row** it says "No messages".
+- **Without a row** it says "No messages". With **Show devices without a message** Full and the Mini dialog list instead, under "Monitored devices", the devices of the list in their order, muted like a group of the device status: on a raised surface, per device its name and below it the sub-line, parted by the hairline, an arrow at the end. A tap opens the device's device status in the entry dialog. Simple and the tile stay at "No messages" and "0".
 - **Footer:** the duty cycle of the central unit, when bound, and "Acknowledge all" with the add-on.
 
 Counted from the reported values, nothing is stored.
@@ -125,7 +126,7 @@ The service messages have no colour fields of their own; they follow the colour 
 
 - **Fault and notice** in the error colour: the round symbol of the row, the message chip and the footer of the tile; acknowledged rows muted.
 - **The widget's text colour:** the message's text and the name.
-- **Neutral shade:** the line "device · since", "Acknowledged" and "No messages".
+- **Neutral shade:** the line "device · since", "Acknowledged", "No messages" and the devices without a message.
 - **Control accent:** the symbol in the card head, "Acknowledge" and "Acknowledge all".
 - **No dots**, no state border and no warning colour.
 
