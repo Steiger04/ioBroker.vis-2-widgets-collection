@@ -1731,5 +1731,7 @@
     "theme_studio_glass_opacity": "Opacidade (%)",
     "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: apenas %s:1 — o texto precisa de 4,5:1 para continuar legível (WCAG AA). Ainda pode guardar.",
-    "theme_studio_contrast_low_glass": "%s sob vidro, sobre um fundo de vista preto ou branco: apenas %s:1 — o texto sobre vidro precisa de 3:1 para continuar legível. Ainda pode guardar."
+    "theme_studio_contrast_low_glass": "%s sob vidro, sobre um fundo de vista preto ou branco: apenas %s:1 — o texto sobre vidro precisa de 3:1 para continuar legível. Ainda pode guardar.",
+    "heating_geraete_ohne_meldung_zeigen": "Mostrar dispositivos sem mensagem",
+    "heating_ueberwachte_geraete": "Dispositivos monitorizados"
 }

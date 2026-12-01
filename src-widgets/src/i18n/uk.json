@@ -1731,5 +1731,7 @@
     "theme_studio_glass_opacity": "Непрозорість (%)",
     "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: лише %s:1 — для читабельності тексту потрібно 4,5:1 (WCAG AA). Зберегти все одно можна.",
-    "theme_studio_contrast_low_glass": "%s під склом, на чорному або білому тлі подання: лише %s:1 — для чіткості тексту на склі потрібно 3:1. Зберегти все одно можна."
+    "theme_studio_contrast_low_glass": "%s під склом, на чорному або білому тлі подання: лише %s:1 — для чіткості тексту на склі потрібно 3:1. Зберегти все одно можна.",
+    "heating_geraete_ohne_meldung_zeigen": "Показувати пристрої без повідомлень",
+    "heating_ueberwachte_geraete": "Пристрої під наглядом"
 }

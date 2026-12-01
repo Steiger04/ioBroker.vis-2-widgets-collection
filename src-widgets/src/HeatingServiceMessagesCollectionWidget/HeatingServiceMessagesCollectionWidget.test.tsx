@@ -411,6 +411,82 @@ describe('HeatingServiceMessagesCollectionWidget: the Unterzeile of a device in 
     });
 });
 
+describe('HeatingServiceMessagesCollectionWidget: the devices without a Meldung', () => {
+    /** The devices without a Meldung as listed: [name, detail, entry]. */
+    const quietOf = (container: HTMLElement): [string, string, string | null][] =>
+        [...container.querySelectorAll('[data-heating-quiet-device]')].map(row => [
+            row.querySelector('[data-heating-quiet-name]')?.textContent ?? '',
+            row.querySelector('[data-heating-quiet-detail]')?.textContent ?? '',
+            row.getAttribute('data-entry'),
+        ]);
+    const quietData = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+        threeDevices({ unterzeile1: 'Wall thermostat', geraeteOhneMeldung: true, ...extra });
+
+    it('lists no device by default: „Keine Meldungen“ as before', async () => {
+        const container = await mount(threeDevices(), reporting());
+
+        expect(quietOf(container)).toEqual([]);
+        expect(container.querySelector('[data-heating-quiet-heading]')).toBeNull();
+        expect(container.querySelector('[data-heating-messages-empty]')?.textContent).toBe('heating_keine_meldungen');
+    });
+
+    it('lists the watched devices in list order under their heading instead of „Keine Meldungen“, switched on', async () => {
+        const container = await mount(quietData(), reporting());
+
+        expect(container.querySelector('[data-heating-messages-empty]')).toBeNull();
+        expect(container.querySelector('[data-heating-quiet-heading]')?.textContent).toBe(
+            'heating_ueberwachte_geraete',
+        );
+        expect(quietOf(container)).toEqual([
+            ['Bath', 'Wall thermostat', '1'],
+            ['Neutral thermostat with mode command', '', '2'],
+            ['Neutral maintenance device', '', '3'],
+        ]);
+        expect(headOf(container).second).toBe('heating_geraete_keine_meldungen(3)');
+    });
+
+    it('names each device as a button opening its Gerätestatus in the entry dialog', async () => {
+        const container = await mount(quietData(), reporting());
+        const surface = container.querySelector<HTMLButtonElement>(
+            '[data-heating-quiet-device][data-entry="1"] [data-heating-entry-open]',
+        );
+
+        expect(surface?.tagName).toBe('BUTTON');
+        expect(surface?.getAttribute('aria-label')).toBe('Bath · Wall thermostat');
+        await act(async () => {
+            surface?.click();
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+        });
+        const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+        expect(dialog?.getAttribute('aria-label')).toBe('Bath');
+        expect(dialog?.querySelector('[data-heating-head-name]')?.textContent).toBe('Bath');
+        expect(dialog?.querySelector('[data-heating-head-second]')?.textContent).toBe('Wall thermostat');
+    });
+
+    it('lists only the Meldungen while one stands', async () => {
+        const container = await mount(quietData(), reporting({ [P.batterie]: [true, T2] }));
+
+        expect(rowsOf(container)).toHaveLength(1);
+        expect(quietOf(container)).toEqual([]);
+        expect(container.querySelector('[data-heating-quiet-heading]')).toBeNull();
+    });
+
+    it('is a checkbox of the widget values, off by default', () => {
+        type Field = { name: string; type?: string; default?: unknown; label?: string };
+        const fields =
+            (
+                HeatingServiceMessagesCollectionWidget.getWidgetInfo().visAttrs as { name: string; fields: Field[] }[]
+            ).find(group => group.name === 'service_messages')?.fields ?? [];
+
+        expect(fields.find(field => field.name === 'geraeteOhneMeldung')).toEqual({
+            name: 'geraeteOhneMeldung',
+            type: 'checkbox',
+            label: 'heating_geraete_ohne_meldung_zeigen',
+            default: false,
+        });
+    });
+});
+
 describe('HeatingServiceMessagesCollectionWidget: the duty cycle of the central unit', () => {
     const central = 'hz.central.dutyCycle';
     const footerOf = (container: HTMLElement): string | null =>
