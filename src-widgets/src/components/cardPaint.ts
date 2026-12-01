@@ -104,6 +104,12 @@ export interface CardPaint {
  * @param input - The widget's colours, its card, the Theme-Verlauf, the glass and the Umrandung.
  * @returns The paint, glass style and border colour of both surfaces, and the glass of the contents.
  */
+/**
+ * The margin of a widget's card inside the widget's box (px): `Generic.wrapContent` insets the card by
+ * it on every side and clips at the box, so what the card casts beyond its edge must stay within it.
+ */
+export const CARD_MARGIN = 4;
+
 export default function cardPaint(input: CardPaintInput): CardPaint {
     const { theme, card, frame, content, gradient, borderColor } = input;
 
@@ -111,7 +117,13 @@ export default function cardPaint(input: CardPaintInput): CardPaint {
     // one), blur, rim and, unless outlined, the card's shadow.
     const glass = frame.inherited && card ? input.glass : undefined;
     const glassStyle =
-        glass && glassSurfaceStyle(theme, glass, { outlined: frame.outlined, shadow: !frame.outlined }, gradient);
+        glass &&
+        glassSurfaceStyle(
+            theme,
+            glass,
+            { outlined: frame.outlined, shadow: frame.outlined ? 'none' : 'card' },
+            gradient,
+        );
     const { background: glassTint, ...frameGlass } = glassStyle ?? {};
 
     // Without the card an unset frame paints nothing: its terminal, the paper, names the card (ADR-0004).

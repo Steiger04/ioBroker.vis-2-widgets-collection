@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTheme } from '@mui/material/styles';
 
-import cardPaint, { type CardPaintInput } from './cardPaint';
+import cardPaint, { CARD_MARGIN, type CardPaintInput } from './cardPaint';
 import { GLASS_UNSUPPORTED, REDUCED_TRANSPARENCY } from '../lib/theme/surfaceMaterial';
 
 const LIGHT = createTheme({ palette: { mode: 'light', background: { paper: '#ffffff' } } });
@@ -188,8 +188,24 @@ describe('cardPaint — Flächenmaterial Glas (ADR-0126 no. 4)', () => {
             WebkitBackdropFilter: 'blur(20px) saturate(180%)',
             boxShadow:
                 'inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.85), ' +
-                'inset 0 -1px 0 rgba(0, 0, 0, 0.05), 0 10px 30px rgba(0, 0, 0, 0.16)',
+                'inset 0 -1px 0 rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.16)',
         });
+    });
+
+    it('the card casts its shadow within the card margin, where the widget does not clip it', () => {
+        // Generic.wrapContent clips at the widget's box; the card sits the card margin inside it.
+        for (const theme of [LIGHT, DARK]) {
+            const shadows = String(paintOf({ theme, glass: KLAR }).frame.glass?.boxShadow)
+                .split(/,\s*(?![^()]*\))/)
+                .filter(shadow => !shadow.startsWith('inset'));
+
+            expect(shadows).toHaveLength(1);
+            for (const shadow of shadows) {
+                const [x, y, blur, spread = 0] = (shadow.match(/-?\d+(?:\.\d+)?(?=px|\s|$)/g) ?? []).map(Number);
+                expect(Math.abs(x) + blur + spread).toBeLessThanOrEqual(CARD_MARGIN);
+                expect(Math.abs(y) + blur + spread).toBeLessThanOrEqual(CARD_MARGIN);
+            }
+        }
     });
 
     it('its glass style leaves the tint to the paint', () => {

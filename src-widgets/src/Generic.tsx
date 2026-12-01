@@ -32,6 +32,7 @@ import { CollectionContext } from './components/CollectionProvider';
 import { I18N_PREFIX } from './lib/translate';
 import { usableWidgetData } from './lib/usableWidgetData';
 import { fieldReadingOf } from './lib/fieldReading';
+import { CARD_MARGIN } from './components/cardPaint';
 
 import type { FieldReadingClass } from './lib/fieldReading';
 import type { CollectionContextProps } from './types';
@@ -50,8 +51,8 @@ function CardInset({ children }: { children: JSX.Element | JSX.Element[] }): JSX
         <Box
             className="GENERIC-1"
             sx={{
-                width: wrappedContent ? 'calc(100% - 8px)' : '100%',
-                height: wrappedContent ? 'calc(100% - 8px)' : '100%',
+                width: wrappedContent ? `calc(100% - ${2 * CARD_MARGIN}px)` : '100%',
+                height: wrappedContent ? `calc(100% - ${2 * CARD_MARGIN}px)` : '100%',
             }}
         >
             {children}

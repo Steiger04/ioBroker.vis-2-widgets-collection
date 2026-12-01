@@ -49,19 +49,25 @@ export interface Glass {
     blur: number;
 }
 
-/** The light rim and shadow of glass per mode, as approved (ADR-0126). */
+/**
+ * The light rim and shadows of glass per mode, as approved (ADR-0126): a floating surface (a menu)
+ * casts the wide shadow; a card casts a close one that stays within its margin — the widget clips
+ * at its box (`CARD_MARGIN` in components/cardPaint), a wider one would show the box's square corners.
+ */
 const RIM = {
     light: {
         ring: 'rgba(255, 255, 255, 0.55)',
         top: 'rgba(255, 255, 255, 0.85)',
         bottom: 'rgba(0, 0, 0, 0.05)',
-        drop: '0 10px 30px rgba(0, 0, 0, 0.16)',
+        floating: '0 10px 30px rgba(0, 0, 0, 0.16)',
+        card: '0 1px 3px rgba(0, 0, 0, 0.16)',
     },
     dark: {
         ring: 'rgba(255, 255, 255, 0.14)',
         top: 'rgba(255, 255, 255, 0.2)',
         bottom: 'rgba(0, 0, 0, 0.25)',
-        drop: '0 12px 34px rgba(0, 0, 0, 0.45)',
+        floating: '0 12px 34px rgba(0, 0, 0, 0.45)',
+        card: '0 1px 3px rgba(0, 0, 0, 0.45)',
     },
 } as const;
 
@@ -199,8 +205,11 @@ export function innerGlassStyle(theme: Theme, glass: Glass, place: InnerGlassPla
 export interface GlassEdge {
     /** The surface keeps its own outline (MUI's outlined variant): no light ring of its own. */
     outlined: boolean;
-    /** The surface casts a shadow (its shadow level is above 0). */
-    shadow: boolean;
+    /**
+     * The shadow the surface casts: none (its shadow level is 0), a card's (close, within the card
+     * margin) or a floating surface's (wide).
+     */
+    shadow: 'none' | 'card' | 'floating';
 }
 
 /**
@@ -234,7 +243,7 @@ export function glassSurfaceStyle(
         ...(edge.outlined ? [] : [`inset 0 0 0 1px ${rim.ring}`]),
         `inset 0 1px 0 ${rim.top}`,
         `inset 0 -1px 0 ${rim.bottom}`,
-        ...(edge.shadow ? [rim.drop] : []),
+        ...(edge.shadow === 'none' ? [] : [rim[edge.shadow]]),
     ];
     return {
         background: tint,
@@ -266,7 +275,7 @@ export function opaqueOverGlass(background: string): Record<string, unknown> {
 }
 
 /** The edge of the widgets' popover paper under Glas: no outline of its own, a shadow. */
-const POPOVER_EDGE: GlassEdge = { outlined: false, shadow: true };
+const POPOVER_EDGE: GlassEdge = { outlined: false, shadow: 'floating' };
 
 /**
  * The light rim of the widgets' popover glass without its shadow — what a flat popup (a widget
@@ -277,7 +286,7 @@ const POPOVER_EDGE: GlassEdge = { outlined: false, shadow: true };
  */
 export function flatPopoverRim(theme: Theme): string | undefined {
     const glass = surfaceMaterialOf(theme);
-    const style = glass && glassSurfaceStyle(theme, glass, { ...POPOVER_EDGE, shadow: false });
+    const style = glass && glassSurfaceStyle(theme, glass, { ...POPOVER_EDGE, shadow: 'none' });
     return style?.boxShadow as string | undefined;
 }
 
