@@ -1731,5 +1731,7 @@
     "theme_studio_glass_opacity": "Opacité (%)",
     "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s : seulement %s:1 — le texte nécessite 4,5:1 pour rester lisible (WCAG AA). Vous pouvez tout de même enregistrer.",
-    "theme_studio_contrast_low_glass": "%s sous verre, sur un arrière-plan de vue noir ou blanc : seulement %s:1 — le texte sur verre nécessite 3:1 pour rester lisible. Vous pouvez tout de même enregistrer."
+    "theme_studio_contrast_low_glass": "%s sous verre, sur un arrière-plan de vue noir ou blanc : seulement %s:1 — le texte sur verre nécessite 3:1 pour rester lisible. Vous pouvez tout de même enregistrer.",
+    "heating_geraete_ohne_meldung_zeigen": "Afficher les appareils sans message",
+    "heating_geraete_ohne_meldung": "Appareils sans message"
 }

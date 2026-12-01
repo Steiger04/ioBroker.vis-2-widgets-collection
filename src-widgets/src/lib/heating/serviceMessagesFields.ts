@@ -36,6 +36,12 @@ import { readZone, type ZoneReading } from './zoneReading';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
+/**
+ * The switch „Geräte ohne Meldung zeigen“: while no Meldung stands, Voll lists the watched devices
+ * instead of „Keine Meldungen“; off by default, as the list stood before.
+ */
+export const QUIET_DEVICES_SWITCH = 'geraeteOhneMeldung';
+
 /** The default name of a device without a Bezeichnung: „Gerät n“. */
 export const DEVICE_NAME = 'heating_geraet';
 
@@ -86,8 +92,12 @@ export function serviceMessagesBindingFields(): RxWidgetInfoAttributesField[] {
 /**
  * The widget values of the Servicemeldungen.
  *
- * @returns `ansicht` (`voll`) and `inhaltsabstand` (1.5).
+ * @returns `ansicht` (`voll`), `inhaltsabstand` (1.5) and the switch {@link QUIET_DEVICES_SWITCH} (off).
  */
 export function serviceMessagesValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [heatingViewField(), heatingContentInsetField()];
+    return [
+        heatingViewField(),
+        heatingContentInsetField(),
+        { name: QUIET_DEVICES_SWITCH, type: 'checkbox', label: 'heating_geraete_ohne_meldung_zeigen', default: false },
+    ];
 }

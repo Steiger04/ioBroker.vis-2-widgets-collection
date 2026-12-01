@@ -1731,5 +1731,7 @@
     "theme_studio_glass_opacity": "Deckkraft (%)",
     "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: nur %s:1 — Text braucht 4,5:1, um lesbar zu bleiben (WCAG AA). Du kannst trotzdem speichern.",
-    "theme_studio_contrast_low_glass": "%s unter Glas, über einem schwarzen oder weißen Ansichtshintergrund: nur %s:1 — Text auf Glas braucht 3:1, um lesbar zu bleiben. Du kannst trotzdem speichern."
+    "theme_studio_contrast_low_glass": "%s unter Glas, über einem schwarzen oder weißen Ansichtshintergrund: nur %s:1 — Text auf Glas braucht 3:1, um lesbar zu bleiben. Du kannst trotzdem speichern.",
+    "heating_geraete_ohne_meldung_zeigen": "Geräte ohne Meldung zeigen",
+    "heating_geraete_ohne_meldung": "Geräte ohne Meldung"
 }

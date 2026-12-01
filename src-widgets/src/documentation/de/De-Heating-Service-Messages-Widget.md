@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Die Servicemeldungen sammeln die aktiven Meldungen vieler Geräte in einer Liste: Störungen zuerst, darin die neueste oben, dann die Hinweise. Jede Zeile nennt die Meldung, das Gerät und seit wann sie gilt. Ein Tipp auf eine Zeile öffnet den vollen [Gerätestatus](De-Heating-Device-Status-Widget.md) dieses Geräts im Eintrags-Dialog.
+Die Servicemeldungen sammeln die aktiven Meldungen vieler Geräte in einer Liste: Störungen zuerst, darin die neueste oben, dann die Hinweise. Jede Zeile nennt die Meldung, das Gerät mit seiner Unterzeile und seit wann sie gilt. Ein Tipp auf eine Zeile öffnet den vollen [Gerätestatus](De-Heating-Device-Status-Widget.md) dieses Geräts im Eintrags-Dialog.
 
 Jedes Gerät ist ein Eintrag einer Liste, die du im Attributpanel anlegst, mit denselben Bedeutungen wie der Gerätestatus. Das Widget zeigt nur an; geschrieben wird nur, wenn du mit eingeschaltetem [Homematic-Zusatz](#homematic-zusatz) eine Servicemeldung quittierst.
 
@@ -20,7 +20,7 @@ Jedes Gerät ist ein Eintrag einer Liste, die du im Attributpanel anlegst, mit d
 
 Dieses Widget nutzt die **vis-2 Einstellungen** und die **Common Einstellungen** mit dem [Widget-Rahmen](De-Home.md#widget-rahmen), siehe [Home](De-Home.md). Welche Common-Einstellungen es ausblendet, steht unter [Rahmen und ausgeblendete Felder](#rahmen-und-ausgeblendete-felder).
 
-Eigene Einstellungen stehen in drei Gruppen: der Bindung (Bezeichnung und Unterzeile des Widgets, die Liste der Geräte mit dem Detail des gewählten Eintrags und dessen Ventilen, der Duty Cycle der Zentrale), dem „Homematic-Zusatz“ (Schalter und Suchbereich) und der Gruppe „Servicemeldungen“ mit den Widget-Werten (`ansicht`, `inhaltsabstand`).
+Eigene Einstellungen stehen in drei Gruppen: der Bindung (Bezeichnung und Unterzeile des Widgets, die Liste der Geräte mit dem Detail des gewählten Eintrags und dessen Ventilen, der Duty Cycle der Zentrale), dem „Homematic-Zusatz“ (Schalter und Suchbereich) und der Gruppe „Servicemeldungen“ mit den Widget-Werten (`ansicht`, `inhaltsabstand`, `geraeteOhneMeldung`).
 
 ## Listen-Editor
 
@@ -36,7 +36,7 @@ Der Mehrfach-Pick wählt mehrere Erreichbarkeits-Datenpunkte auf einmal; jeder w
 
 ### Detail eines Eintrags
 
-Das Detail ist die Bindung des [Gerätestatus](De-Heating-Device-Status-Widget.md#binden-und-vorfüllen) für Eintrag n: die Erreichbarkeit als Haupt-Bedeutung, deren Pick das ganze Gerät samt Wertezuordnungen, Bezeichnung und Unterzeile vorfüllt (nur leere Felder, nur beim Pick im Editor), dann die Wartungs-Bedeutungen mit ihren Wertezuordnungen, gespeichert in `<bedeutung>{n}Zuordnung`. **Bezeichnung** `bezeichnung{n}` ist der Name des Geräts in seinen Zeilen, **Unterzeile** `unterzeile{n}` die zweite Zeile im Eintrags-Dialog. Ohne Bezeichnung nennen die Zeilen den Namen des Geräteobjekts über der Erreichbarkeit, ohne ihn „Gerät n“.
+Das Detail ist die Bindung des [Gerätestatus](De-Heating-Device-Status-Widget.md#binden-und-vorfüllen) für Eintrag n: die Erreichbarkeit als Haupt-Bedeutung, deren Pick das ganze Gerät samt Wertezuordnungen, Bezeichnung und Unterzeile vorfüllt (nur leere Felder, nur beim Pick im Editor), dann die Wartungs-Bedeutungen mit ihren Wertezuordnungen, gespeichert in `<bedeutung>{n}Zuordnung`. **Bezeichnung** `bezeichnung{n}` ist der Name des Geräts in seinen Zeilen, **Unterzeile** `unterzeile{n}` steht in seinen Zeilen hinter dem Namen und ist die zweite Zeile im Eintrags-Dialog. So bleiben zwei Geräte eines Raums unterscheidbar: Der Pick füllt den Raum als Bezeichnung und den Gerätenamen als Unterzeile vor. Ohne Bezeichnung nennen die Zeilen den Namen des Geräteobjekts über der Erreichbarkeit, ohne ihn „Gerät n“.
 
 ### Ventile im Detail
 
@@ -67,6 +67,7 @@ Die Gruppe **Homematic-Zusatz** hat den Schalter **Servicemeldungen der Zentrale
 
 - **Ansicht** `ansicht`: `voll` (Standard) erlaubt alle Größenstufen, `einfach` begrenzt auf Einfach, siehe [Ansicht](#ansicht).
 - **Inhaltsabstand** `inhaltsabstand` (Standard 1,5): in Voll und Einfach ganz, in der Kachel halb, im Mini-Dialog und im Eintrags-Dialog ganz, wie beim [Gerätestatus](De-Heating-Device-Status-Widget.md#widget-werte).
+- **Geräte ohne Meldung zeigen** `geraeteOhneMeldung` (Standard aus): Voll und der Mini-Dialog listen die Geräte der Liste, die keine Zeile haben, unter den Meldungen, siehe [Zeilen](#zeilen).
 
 ## Anzeige
 
@@ -79,9 +80,10 @@ Die Gruppe **Homematic-Zusatz** hat den Schalter **Servicemeldungen der Zentrale
 ### Zeilen
 
 - **Eine Zeile je Gerät und Ursache:** jede aktive Meldung jedes Geräts nach der Meldungs-Regel des [Gerätestatus](De-Heating-Device-Status-Widget.md#meldungsbox); ein ruhiges Gerät hat keine Zeile.
-- **Inhalt:** ein rundes Symbol mit Warndreieck in der Tönung der Meldung (Störung gefüllt, Hinweis getönt), der Text der Meldung und darunter „Gerät · seit“, etwa „Bad · seit 24.11., 21:40“. Zu lange Texte enden mit Auslassungszeichen.
+- **Inhalt:** ein rundes Symbol mit Warndreieck in der Tönung der Meldung (Störung gefüllt, Hinweis getönt), der Text der Meldung und darunter „Gerät · seit“, etwa „Bad · seit 24.11., 21:40“; mit Unterzeile „Büro · Wandthermostat · seit 24.11., 21:40“. Zu lange Texte enden mit Auslassungszeichen.
 - **Reihenfolge:** Störungen vor Hinweisen, darin die neueste zuerst; eine Meldung ohne bekannten Zeitpunkt steht am Ende ihrer Stufe. Bei Gleichstand gelten die Reihenfolge der Liste und der Vorrang der Ursachen.
 - **Ohne Zeile** steht „Keine Meldungen“.
+- **Geräte ohne Meldung zeigen:** Voll und der Mini-Dialog listen unter den Meldungen, abgesetzt unter „Geräte ohne Meldung“, die Geräte der Liste, die keine Zeile haben, in ihrer Reihenfolge; ohne Meldung steht diese Liste allein statt „Keine Meldungen“. Zeilen fremder Geräte und quittierte Servicemeldungen des Homematic-Zusatzes blenden sie nicht aus. Die Geräte stehen gedämpft wie eine Gruppe des Gerätestatus: auf einer Erhöhten Fläche, je Gerät der Name und darunter die Unterzeile, getrennt durch die Haarlinie, am Ende ein Pfeil. Ein Tipp öffnet den Gerätestatus des Geräts im Eintrags-Dialog. Einfach und die Kachel zeigen sie nicht.
 - **Fußzeile:** der Duty Cycle der Zentrale, wenn gebunden, und „Alle quittieren“ mit dem Zusatz.
 
 Gezählt wird aus den gemeldeten Werten, gespeichert wird nichts.
@@ -125,7 +127,7 @@ Die Servicemeldungen haben keine eigenen Farbfelder; sie folgen der Farbregel de
 
 - **Störung und Hinweis** in der Fehlerfarbe: das runde Symbol der Zeile, der Meldungs-Chip und die Fußzeile der Kachel; quittierte Zeilen gedämpft.
 - **Textfarbe des Widgets:** der Text der Meldung und der Name.
-- **Neutralstufe:** die Zeile „Gerät · seit“, „Quittiert“ und „Keine Meldungen“.
+- **Neutralstufe:** die Zeile „Gerät · seit“, „Quittiert“, „Keine Meldungen“ und die Geräte ohne Meldung.
 - **Bedienakzent:** das Symbol im Kartenkopf, „Quittieren“ und „Alle quittieren“.
 - **Keine Punkte**, kein Zustandsrand und keine Warnfarbe.
 

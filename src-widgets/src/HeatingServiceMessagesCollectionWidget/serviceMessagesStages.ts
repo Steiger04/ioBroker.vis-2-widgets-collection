@@ -80,6 +80,19 @@ export const SERVICE_MESSAGES_DESIGN = {
     gapUnits: 1.5,
     /** Einfach: between Kartenkopf, row and „und n weitere“. */
     einfachGapUnits: 1,
+    /**
+     * The devices without a Meldung (switched on, none standing): their heading and the gap below it,
+     * their Erhöhte Fläche's padding across and radius, a device's least height, its name, its
+     * Unterzeile and the open symbol at its end — as the Gerätestatus draws a condition group.
+     */
+    quietHeading: 11.5,
+    quietGapUnits: 1,
+    quietPadXUnits: 1.75,
+    quietRadius: 16,
+    quietRow: 52,
+    quietName: 14,
+    quietDetail: 12,
+    quietOpen: 18,
 } as const;
 
 /**

@@ -52,13 +52,14 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useNeutralColors } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
-import { SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
+import { QUIET_DEVICES_SWITCH, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
 import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
 import AcknowledgeButton from '../lib/heating/AcknowledgeButton';
 import { deviceStatusDialog } from '../HeatingDeviceStatusCollectionWidget/DeviceStatusContent';
+import QuietDeviceList from './QuietDeviceList';
 import ServiceMessageRow from './ServiceMessageRow';
 import {
     acknowledgeable,
@@ -129,6 +130,16 @@ export default function ServiceMessagesContent(): ReactElement {
     const chips = summary.chip ? [summary.chip] : [];
     const worst = summary.chip?.tone;
     const zusatz = data[CENTRAL_SWITCH] === true;
+    // Switched on, Voll lists the listed devices without a row below the rows — alone, in place of
+    // „Keine Meldungen“, while no row stands. A row of a foreign device or an acknowledged
+    // Servicemeldung hides none of them (user, 2026-12-01).
+    const withRow = new Set(rows.map(row => row.entry));
+    const quietDevices =
+        data[QUIET_DEVICES_SWITCH] === true
+            ? findings.devices.flatMap(({ entry, name, subLine }) =>
+                  entry === undefined || withRow.has(entry) ? [] : [{ entry, name, ...(subLine ? { subLine } : {}) }],
+              )
+            : [];
 
     // The entry dialog (ADR-0122 Nr. 10): which device is open and the row the focus returns to. Its
     // state lives here, above the size stages, so it stays open while the stage changes; a row in the
@@ -217,7 +228,18 @@ export default function ServiceMessagesContent(): ReactElement {
                 sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflowY: 'auto' }}
             >
                 {unreachableLine(sizes.list)}
-                {rows.length ? rows.map(row => rowOf(row, sizes.list)) : emptyLine(sizes.list)}
+                {rows.map(row => rowOf(row, sizes.list))}
+                {quietDevices.length ? (
+                    <QuietDeviceList
+                        devices={quietDevices}
+                        sizes={sizes.list}
+                        belowRows={rows.length > 0}
+                        openEntry={dialogEntry}
+                        onOpen={openEntry}
+                    />
+                ) : rows.length ? null : (
+                    emptyLine(sizes.list)
+                )}
             </Box>
             {footer || anyOpen ? (
                 <Box

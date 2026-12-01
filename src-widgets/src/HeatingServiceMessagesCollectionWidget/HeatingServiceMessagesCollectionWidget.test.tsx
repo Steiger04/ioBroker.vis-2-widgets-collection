@@ -391,6 +391,121 @@ describe('HeatingServiceMessagesCollectionWidget: the name of a device', () => {
     });
 });
 
+describe('HeatingServiceMessagesCollectionWidget: the Unterzeile of a device in its rows', () => {
+    it('joins the Unterzeile to the name, so two devices of one room read apart', async () => {
+        // The pick prefills the room as Bezeichnung and the device's name as Unterzeile (ADR-0123 Nr. 7).
+        const container = await mount(
+            threeDevices({ bezeichnung1: 'Office', unterzeile1: 'Wall thermostat', bezeichnung2: 'Office' }),
+            reporting({ [N.erreichbarkeit]: [false, T1], [P.batterie]: [true, T2] }),
+        );
+
+        expect(rowsOf(container).map(([, rowDetail]) => rowDetail)).toEqual([
+            detail('Office · Wall thermostat', T1),
+            detail('Office', T2),
+        ]);
+        expect(
+            container
+                .querySelector('[data-heating-message-row][data-entry="1"] [data-heating-entry-open]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Office · Wall thermostat · heating_hinweis_keine_verbindung');
+    });
+});
+
+describe('HeatingServiceMessagesCollectionWidget: the devices without a Meldung', () => {
+    /** The devices without a Meldung as listed: [name, detail, entry]. */
+    const quietOf = (container: HTMLElement): [string, string, string | null][] =>
+        [...container.querySelectorAll('[data-heating-quiet-device]')].map(row => [
+            row.querySelector('[data-heating-quiet-name]')?.textContent ?? '',
+            row.querySelector('[data-heating-quiet-detail]')?.textContent ?? '',
+            row.getAttribute('data-entry'),
+        ]);
+    const quietData = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+        threeDevices({ unterzeile1: 'Wall thermostat', geraeteOhneMeldung: true, ...extra });
+
+    it('lists no device by default: „Keine Meldungen“ as before', async () => {
+        const container = await mount(threeDevices(), reporting());
+
+        expect(quietOf(container)).toEqual([]);
+        expect(container.querySelector('[data-heating-quiet-heading]')).toBeNull();
+        expect(container.querySelector('[data-heating-messages-empty]')?.textContent).toBe('heating_keine_meldungen');
+    });
+
+    it('lists the watched devices in list order under their heading instead of „Keine Meldungen“, switched on', async () => {
+        const container = await mount(quietData(), reporting());
+
+        expect(container.querySelector('[data-heating-messages-empty]')).toBeNull();
+        expect(container.querySelector('[data-heating-quiet-heading]')?.textContent).toBe(
+            'heating_geraete_ohne_meldung',
+        );
+        expect(quietOf(container)).toEqual([
+            ['Bath', 'Wall thermostat', '1'],
+            ['Neutral thermostat with mode command', '', '2'],
+            ['Neutral maintenance device', '', '3'],
+        ]);
+        expect(headOf(container).second).toBe('heating_geraete_keine_meldungen(3)');
+    });
+
+    it('names each device as a button opening its Gerätestatus in the entry dialog', async () => {
+        const container = await mount(quietData(), reporting());
+        const surface = container.querySelector<HTMLButtonElement>(
+            '[data-heating-quiet-device][data-entry="1"] [data-heating-entry-open]',
+        );
+
+        expect(surface?.tagName).toBe('BUTTON');
+        expect(surface?.getAttribute('aria-label')).toBe('Bath · Wall thermostat');
+        await act(async () => {
+            surface?.click();
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+        });
+        const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+        expect(dialog?.getAttribute('aria-label')).toBe('Bath');
+        expect(dialog?.querySelector('[data-heating-head-name]')?.textContent).toBe('Bath');
+        expect(dialog?.querySelector('[data-heating-head-second]')?.textContent).toBe('Wall thermostat');
+    });
+
+    it('lists the devices without a Meldung below the Meldungen while one stands', async () => {
+        const container = await mount(quietData(), reporting({ [P.batterie]: [true, T2] }));
+
+        expect(rowsOf(container)).toHaveLength(1);
+        expect(quietOf(container)).toEqual([
+            ['Bath', 'Wall thermostat', '1'],
+            ['Neutral maintenance device', '', '3'],
+        ]);
+        const row = container.querySelector('[data-heating-message-row]');
+        const quietList = container.querySelector('[data-heating-quiet-devices]');
+        expect(
+            row && quietList && row.compareDocumentPosition(quietList) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(container.querySelector('[data-heating-messages-empty]')).toBeNull();
+    });
+
+    it('lists no heading while every device has a Meldung', async () => {
+        const container = await mount(
+            quietData(),
+            reporting({ [N.erreichbarkeit]: [false, T1], [P.batterie]: [true, T2], [M.batterie]: [true, T2] }),
+        );
+
+        expect(rowsOf(container)).toHaveLength(3);
+        expect(quietOf(container)).toEqual([]);
+        expect(container.querySelector('[data-heating-quiet-heading]')).toBeNull();
+    });
+
+    it('is a checkbox of the widget values, off by default', () => {
+        type Field = { name: string; type?: string; default?: unknown; label?: string };
+        const fields =
+            (
+                HeatingServiceMessagesCollectionWidget.getWidgetInfo().visAttrs as { name: string; fields: Field[] }[]
+            ).find(group => group.name === 'service_messages')?.fields ?? [];
+
+        expect(fields.find(field => field.name === 'geraeteOhneMeldung')).toEqual({
+            name: 'geraeteOhneMeldung',
+            type: 'checkbox',
+            label: 'heating_geraete_ohne_meldung_zeigen',
+            default: false,
+        });
+    });
+});
+
 describe('HeatingServiceMessagesCollectionWidget: the duty cycle of the central unit', () => {
     const central = 'hz.central.dutyCycle';
     const footerOf = (container: HTMLElement): string | null =>

@@ -60,6 +60,12 @@ export interface HeatingServiceMessagesFieldsRxData {
      * @default 1.5
      */
     inhaltsabstand?: number;
+    /**
+     * While no Meldung stands, Voll lists the watched devices instead of „Keine Meldungen“.
+     *
+     * @default false
+     */
+    geraeteOhneMeldung?: boolean;
     /** The devices' bindings and texts, the valves, and the Wertezuordnungen, by their generated names. */
     [key: HeatingDeviceEntryKey]: string | undefined;
     [key: `ventil${number}Zone`]: number | undefined;
