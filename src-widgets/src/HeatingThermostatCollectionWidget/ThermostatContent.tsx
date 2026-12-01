@@ -44,6 +44,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useClock } from '../lib/heating/clock';
 import type { DialogDescription } from '../lib/heating/EntryDialog';
 import Kartenkopf from '../lib/heating/Kartenkopf';
+import { entryName } from '../lib/heating/entryName';
 import { headerKeys, NEUTRAL_LABELS } from '../lib/heating/meaningCatalog';
 import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/heating/motion';
@@ -133,7 +134,14 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     const setpointReading = zone.meaning('soll');
     const { unit } = setpointReading;
     const header = headerKeys(entry);
-    const name = widgetData[header.name] as string | undefined;
+    // The Bezeichnung; the tile shows its name line for it only and names itself by the type otherwise.
+    const bezeichnung = widgetData[header.name];
+    const name = typeof bezeichnung === 'string' && bezeichnung ? bezeichnung : undefined;
+    // The Kartenkopf's name as every heating type names it: the Bezeichnung, else — as an entry of a house
+    // type — the entry's name as its card shows it („Heizzone n“), else the type's name (ADR-0123
+    // Nachtrag 2026-12-02).
+    const headName =
+        name ?? (entry !== undefined ? entryName(widgetData, entry) : translate(thermostatDialog.typeName));
     const subLine = widgetData[header.subLine] as string | undefined;
     // The set-point shows only once reported, never the device's substitute value (ADR-0119).
     const reported = setpointReading.number;
@@ -277,7 +285,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
             head: (form, full) => (
                 <Kartenkopf
                     form={form}
-                    name={name}
+                    name={headName}
                     chips={status.chip ? [status.chip] : []}
                     sizes={sizes.head}
                     // The full arrangement: the fixed type symbol and the Unterzeile (ADR-0123 Nr. 1, 7).

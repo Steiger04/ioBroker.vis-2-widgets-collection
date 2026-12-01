@@ -204,6 +204,26 @@ describe('ThermostatContent: entry 3 in the entry dialog of a house type', () =>
     });
 });
 
+describe('ThermostatContent: an entry without a Bezeichnung', () => {
+    it('names it „Heizzone n“ in its Kartenkopf, as its card and the dialog label do', () => {
+        dialogBox = { width: 388, height: 684 };
+        mountBody(
+            houseType(),
+            withContentBox(
+                collectionScene('heating-house-stand-in', { ...HOUSE_DATA, bezeichnung3: '' }, 19.5, 'hz.e3.setpoint'),
+                { width: 300, height: 200 },
+            ),
+        );
+        act(() => {
+            document.body.querySelector<HTMLElement>('[data-entry="3"]')!.click();
+        });
+        const dialog = dialogs().at(-1)!;
+
+        expect(dialog.getAttribute('aria-label')).toBe('heating_heizzone');
+        expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('heating_heizzone');
+    });
+});
+
 describe("ThermostatContent: the entry dialog over the house type's own Mini-Dialog", () => {
     it('lies over it at the second level and opens no third: a Mini-sized box gives Einfach, no tile', () => {
         dialogBox = { width: 156, height: 66 };
