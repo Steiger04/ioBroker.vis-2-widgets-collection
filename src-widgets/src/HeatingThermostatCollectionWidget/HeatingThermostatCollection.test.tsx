@@ -217,6 +217,15 @@ describe('HeatingThermostatCollection: the Kartenkopf per arrangement', () => {
 
         expect(headOf(container)).toEqual({ form: 'zeile', symbol: true, name: 'Bad', second: null, chip: null });
     });
+
+    it.each([
+        ['without a Bezeichnung', {}],
+        ['with an empty Bezeichnung', { bezeichnung: '' }],
+    ])('names the type %s, as the other heating types do', (_case, names) => {
+        const { container } = mountBody(HeatingThermostatCollection, scene(names, START_BOX));
+
+        expect(headOf(container).name).toBe('heating_thermostat_collection_widget');
+    });
 });
 
 describe('HeatingThermostatCollection: the frame settings', () => {
