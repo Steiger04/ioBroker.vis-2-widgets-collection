@@ -1733,5 +1733,5 @@
     "theme_studio_contrast_low": "%s：仅 %s:1——文字需要达到 4.5:1 才能保持可读（WCAG AA）。您仍然可以保存。",
     "theme_studio_contrast_low_glass": "%s 在玻璃下方、黑色或白色视图背景之上：仅 %s:1——玻璃上的文字需要达到 3:1 才能保持清晰可辨。您仍然可以保存。",
     "heating_geraete_ohne_meldung_zeigen": "显示无消息的设备",
-    "heating_ueberwachte_geraete": "受监控的设备"
+    "heating_geraete_ohne_meldung": "无消息的设备"
 }

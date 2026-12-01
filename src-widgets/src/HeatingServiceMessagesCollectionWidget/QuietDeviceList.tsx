@@ -1,6 +1,8 @@
 /**
- * The devices without a Meldung: what the Servicemeldungen show in Voll — and so in their Mini-Dialog —
- * instead of „Keine Meldungen“ while switched on (`geraeteOhneMeldung`) and no Meldung stands.
+ * The devices without a Meldung: the listed devices that have no row, which the Servicemeldungen show
+ * in Voll — and so in their Mini-Dialog — while switched on (`geraeteOhneMeldung`): below the rows,
+ * or alone in place of „Keine Meldungen“ while no row stands. A row of a foreign device or an
+ * acknowledged Servicemeldung hides none of them (user, 2026-12-01).
  *
  * @module HeatingServiceMessagesCollectionWidget/QuietDeviceList
  * @remarks
@@ -10,7 +12,7 @@
  * quiet label colour, ending in a quiet open symbol: no tone, no symbol of a Meldung, nothing that asks
  * for attention. A row is a tap surface (`lib/heating/EntrySurface`, ADR-0122 Nr. 10): a tap, or Enter
  * and Space, opens the Gerätestatus of its entry as a Meldung's row does. Foreign devices have no entry
- * and no Meldung here, so the list shows the listed devices only, in list order. Its sizes come from
+ * and are no part of it: the list shows listed devices only, in list order. Its sizes come from
  * the type's sizes; it reads nothing and writes nothing.
  */
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -39,6 +41,8 @@ export interface QuietDeviceListProps {
     devices: readonly QuietDevice[];
     /** The list's sizes. */
     sizes: ServiceMessagesPartSizes;
+    /** Whether it follows rows of Meldungen: it then keeps a gap from them. */
+    belowRows?: boolean;
     /** The entry whose dialog is open, if any. */
     openEntry?: number;
     /** Opens the entry dialog of a device. */
@@ -141,16 +145,29 @@ function QuietDeviceRow({
  * @param props - See {@link QuietDeviceListProps}.
  * @param props.devices - The devices, in list order.
  * @param props.sizes - The list's sizes.
+ * @param props.belowRows - Whether it follows rows of Meldungen.
  * @param props.openEntry - The entry whose dialog is open.
  * @param props.onOpen - Opens the entry dialog of a device.
  * @returns The list.
  */
-export default function QuietDeviceList({ devices, sizes, openEntry, onOpen }: QuietDeviceListProps): ReactElement {
+export default function QuietDeviceList({
+    devices,
+    sizes,
+    belowRows = false,
+    openEntry,
+    onOpen,
+}: QuietDeviceListProps): ReactElement {
     const quiet = useNeutralColors();
     return (
         <Box
             data-heating-quiet-devices=""
-            sx={{ display: 'flex', flexDirection: 'column', gap: sizes.quietGapUnits, flex: 'none' }}
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: sizes.quietGapUnits,
+                flex: 'none',
+                mt: belowRows ? sizes.gapUnits : 0,
+            }}
         >
             <Box
                 component="span"
@@ -164,7 +181,7 @@ export default function QuietDeviceList({ devices, sizes, openEntry, onOpen }: Q
                     color: quiet.label,
                 }}
             >
-                {translate('heating_ueberwachte_geraete')}
+                {translate('heating_geraete_ohne_meldung')}
             </Box>
             <Box
                 sx={{

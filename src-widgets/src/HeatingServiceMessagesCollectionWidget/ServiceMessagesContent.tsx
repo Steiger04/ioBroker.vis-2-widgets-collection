@@ -130,11 +130,14 @@ export default function ServiceMessagesContent(): ReactElement {
     const chips = summary.chip ? [summary.chip] : [];
     const worst = summary.chip?.tone;
     const zusatz = data[CENTRAL_SWITCH] === true;
-    // Switched on, Voll lists the watched devices while no Meldung stands, instead of „Keine Meldungen“.
+    // Switched on, Voll lists the listed devices without a row below the rows — alone, in place of
+    // „Keine Meldungen“, while no row stands. A row of a foreign device or an acknowledged
+    // Servicemeldung hides none of them (user, 2026-12-01).
+    const withRow = new Set(rows.map(row => row.entry));
     const quietDevices =
-        data[QUIET_DEVICES_SWITCH] === true && rows.length === 0
+        data[QUIET_DEVICES_SWITCH] === true
             ? findings.devices.flatMap(({ entry, name, subLine }) =>
-                  entry === undefined ? [] : [{ entry, name, ...(subLine ? { subLine } : {}) }],
+                  entry === undefined || withRow.has(entry) ? [] : [{ entry, name, ...(subLine ? { subLine } : {}) }],
               )
             : [];
 
@@ -225,16 +228,16 @@ export default function ServiceMessagesContent(): ReactElement {
                 sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflowY: 'auto' }}
             >
                 {unreachableLine(sizes.list)}
-                {rows.length ? (
-                    rows.map(row => rowOf(row, sizes.list))
-                ) : quietDevices.length ? (
+                {rows.map(row => rowOf(row, sizes.list))}
+                {quietDevices.length ? (
                     <QuietDeviceList
                         devices={quietDevices}
                         sizes={sizes.list}
+                        belowRows={rows.length > 0}
                         openEntry={dialogEntry}
                         onOpen={openEntry}
                     />
-                ) : (
+                ) : rows.length ? null : (
                     emptyLine(sizes.list)
                 )}
             </Box>

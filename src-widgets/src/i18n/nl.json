@@ -1733,5 +1733,5 @@
     "theme_studio_contrast_low": "%s: slechts %s:1 — tekst heeft 4,5:1 nodig om leesbaar te blijven (WCAG AA). U kunt nog steeds opslaan.",
     "theme_studio_contrast_low_glass": "%s onder glas, boven een zwarte of witte weergaveachtergrond: slechts %s:1 — tekst op glas heeft 3:1 nodig om leesbaar te blijven. U kunt nog steeds opslaan.",
     "heating_geraete_ohne_meldung_zeigen": "Apparaten zonder melding tonen",
-    "heating_ueberwachte_geraete": "Bewaakte apparaten"
+    "heating_geraete_ohne_meldung": "Apparaten zonder melding"
 }

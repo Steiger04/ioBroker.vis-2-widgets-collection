@@ -435,7 +435,7 @@ describe('HeatingServiceMessagesCollectionWidget: the devices without a Meldung'
 
         expect(container.querySelector('[data-heating-messages-empty]')).toBeNull();
         expect(container.querySelector('[data-heating-quiet-heading]')?.textContent).toBe(
-            'heating_ueberwachte_geraete',
+            'heating_geraete_ohne_meldung',
         );
         expect(quietOf(container)).toEqual([
             ['Bath', 'Wall thermostat', '1'],
@@ -463,10 +463,29 @@ describe('HeatingServiceMessagesCollectionWidget: the devices without a Meldung'
         expect(dialog?.querySelector('[data-heating-head-second]')?.textContent).toBe('Wall thermostat');
     });
 
-    it('lists only the Meldungen while one stands', async () => {
+    it('lists the devices without a Meldung below the Meldungen while one stands', async () => {
         const container = await mount(quietData(), reporting({ [P.batterie]: [true, T2] }));
 
         expect(rowsOf(container)).toHaveLength(1);
+        expect(quietOf(container)).toEqual([
+            ['Bath', 'Wall thermostat', '1'],
+            ['Neutral maintenance device', '', '3'],
+        ]);
+        const row = container.querySelector('[data-heating-message-row]');
+        const quietList = container.querySelector('[data-heating-quiet-devices]');
+        expect(
+            row && quietList && row.compareDocumentPosition(quietList) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(container.querySelector('[data-heating-messages-empty]')).toBeNull();
+    });
+
+    it('lists no heading while every device has a Meldung', async () => {
+        const container = await mount(
+            quietData(),
+            reporting({ [N.erreichbarkeit]: [false, T1], [P.batterie]: [true, T2], [M.batterie]: [true, T2] }),
+        );
+
+        expect(rowsOf(container)).toHaveLength(3);
         expect(quietOf(container)).toEqual([]);
         expect(container.querySelector('[data-heating-quiet-heading]')).toBeNull();
     });

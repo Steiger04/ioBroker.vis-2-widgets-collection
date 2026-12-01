@@ -1733,5 +1733,5 @@
     "heating_soll_ring": "Set point, drag along the ring",
     "heating_pill_bis": "until %s",
     "heating_geraete_ohne_meldung_zeigen": "Show devices without a message",
-    "heating_ueberwachte_geraete": "Monitored devices"
+    "heating_geraete_ohne_meldung": "Devices without a message"
 }
