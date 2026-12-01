@@ -62,9 +62,10 @@ describe('a widget menu under Glas (ADR-0126 no. 4)', () => {
 
     it('draws the light rim and the designed shadow of light glass', () => {
         expect(shadowsOf(openMenu(KLARGLAS))).toEqual([
-            'inset 0 0 0 1px rgba(255, 255, 255, 0.55)',
-            'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
-            'inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+            'inset 0 0 0 1px rgba(255, 255, 255, 0.75)',
+            'inset 0 1px 0 rgba(255, 255, 255, 1)',
+            'inset 0 -1px 0 rgba(255, 255, 255, 0.5)',
+            'inset 0 24px 32px -16px rgba(255, 255, 255, 0.45)',
             '0 10px 30px rgba(0, 0, 0, 0.16)',
         ]);
     });

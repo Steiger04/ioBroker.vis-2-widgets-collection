@@ -113,11 +113,11 @@ describe('PresetCards — groups and card face', () => {
     });
 
     it.each([
-        ['klarglas', 'rgba(255, 255, 255, 0.66)'],
-        ['rauchglas', 'rgba(44, 44, 46, 0.78)'],
+        ['klarglas', 'rgba(255, 255, 255, 0.53)', 'blur(4px) saturate(180%)'],
+        ['rauchglas', 'rgba(44, 44, 46, 0.33)', 'blur(4px) saturate(180%) brightness(0.6)'],
     ])(
-        'shows the glass of %s: its Widget-Fläche a tint at the glass opacity, blurring what lies behind',
-        (id, tint) => {
+        'shows the glass of %s: its Widget-Fläche a tint at the glass opacity, blurring (dark glass: darkening) what lies behind',
+        (id, tint, filter) => {
             handle = renderComponent<object>(cardsFor({}), {});
             const card = Array.from(handle.container.querySelectorAll<HTMLElement>('button[aria-pressed]')).find(
                 one => one.querySelector('.MuiTypography-caption')?.textContent === `theme_studio_preset_${id}`,
@@ -126,7 +126,7 @@ describe('PresetCards — groups and card face', () => {
                 node => getComputedStyle(node).backgroundColor === computed('backgroundColor', tint),
             );
             expect(glass).toBeDefined();
-            expect(getComputedStyle(glass!).backdropFilter).toMatch(/^blur\(\d+px\) saturate\(180%\)$/);
+            expect(getComputedStyle(glass!).backdropFilter).toBe(filter);
         },
     );
 

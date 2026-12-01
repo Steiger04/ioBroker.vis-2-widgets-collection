@@ -10,7 +10,15 @@ import { describe, expect, it } from 'vitest';
 import { createTheme, type Theme } from '@mui/material';
 
 import en from '../../i18n/en.json';
-import { AA_GRAPHIC, AA_TEXT, GLASS_BACKDROPS, contrastRatio, glassMix, type Contrast } from './contrast';
+import {
+    AA_GRAPHIC,
+    AA_TEXT,
+    GLASS_BACKDROPS,
+    TEXT_ON_GLASS,
+    contrastRatio,
+    glassMix,
+    type Contrast,
+} from './contrast';
 import { THEME_PRESETS, applyPreset, isPresetActive, presetColors, presetGroups, type ThemePreset } from './presets';
 import { deltaE2000, labOf } from '../testing/colorDifference';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
@@ -102,11 +110,12 @@ const APPROVED_GRADIENT: Record<string, readonly [string, string, string, string
 
 /**
  * The glass Vorlagen as approved (ADR-0126): the Farbwelt (as above) and the glass opacity — the
- * approved contrast-safe lower bound (spec: Klarglas 66 %, Rauchglas 78 %); blur at its 20 px standard.
+ * contrast-safe lower bound for 3:1 on glass (ADR-0126 addendum 2026-12-01: Klarglas 53 %, Rauchglas 33 %
+ * over the darkened backdrops); blur at its 20 px standard.
  */
 const APPROVED_GLASS: Record<string, readonly [(typeof APPROVED)[string], number]> = {
-    klarglas: [['light', '#eef1f6', '#ffffff', '#0066cc', '#8944ab', '#1d1d1f', '#3d3d41', '#d2d2d7'], 0.66],
-    rauchglas: [['dark', '#1c1c1e', '#2c2c2e', '#4aa8ff', '#d08af5', '#f5f5f7', '#d1d1d6', '#3a3a3c'], 0.78],
+    klarglas: [['light', '#eef1f6', '#ffffff', '#0066cc', '#8944ab', '#1d1d1f', '#3d3d41', '#d2d2d7'], 0.53],
+    rauchglas: [['dark', '#1c1c1e', '#2c2c2e', '#4aa8ff', '#d08af5', '#f5f5f7', '#d1d1d6', '#3a3a3c'], 0.33],
 };
 
 /** The palette an approved row describes. */
@@ -201,8 +210,8 @@ describe('the Vorlagen-Katalog', () => {
     });
 
     it('shows a glass Vorlage on its card as glass: its Widget-Fläche at the glass opacity', () => {
-        expect(presetColors(byId('klarglas')).paper).toEqual({ paint: '#ffffff', glassOpacity: 0.66 });
-        expect(presetColors(byId('rauchglas')).paper).toEqual({ paint: '#2c2c2e', glassOpacity: 0.78 });
+        expect(presetColors(byId('klarglas')).paper).toEqual({ paint: '#ffffff', glassOpacity: 0.53 });
+        expect(presetColors(byId('rauchglas')).paper).toEqual({ paint: '#2c2c2e', glassOpacity: 0.33 });
         expect(presetColors(byId('nebel')).paper).toEqual({ paint: '#ffffff' });
     });
 
@@ -274,14 +283,14 @@ describe('applying a Vorlage', () => {
 
     it('removes Glas with a Vorlage that has none', () => {
         const withGlass = applyPreset(OWN, byId('rauchglas'));
-        expect(withGlass.surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.78, blur: 20 });
+        expect(withGlass.surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.33, blur: 20 });
 
         expect(applyPreset(withGlass, byId('graphit'))).toEqual(applyPreset(OWN, byId('graphit')));
     });
 
     it('replaces an own glass with the glass of a glass Vorlage', () => {
         const own = { ...OWN, surfaceMaterial: { kind: 'glass', opacity: 0.4, blur: 8 } } as const;
-        expect(applyPreset(own, byId('klarglas')).surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.66, blur: 20 });
+        expect(applyPreset(own, byId('klarglas')).surfaceMaterial).toEqual({ kind: 'glass', opacity: 0.53, blur: 20 });
     });
 
     it('replaces an own solid Widget-Fläche with the Theme-Verlauf of a Vorlage that has one', () => {
@@ -391,9 +400,9 @@ const aaGate = (preset: ThemePreset): GateCheck[] => {
     return [
         ...textPairs(resolved).map(pair =>
             check(
-                `text ${pair.text} reads ≥ 4.5:1 on the ${SURFACE_NAMES[pair.surface]}${pair.glass ? ' under glass' : ''}`,
+                `text ${pair.text} reads ≥ ${pair.minimum}:1 on the ${SURFACE_NAMES[pair.surface]}${pair.glass ? ' under glass' : ''}`,
                 pair.contrast,
-                AA_TEXT,
+                pair.minimum,
             ),
         ),
         ...(['primary', 'secondary'] as const).map(slot =>
@@ -424,9 +433,9 @@ describe('the AA gate', () => {
     it('measures the four text pairs, the accents, their contrast texts and the divider', () => {
         expect(aaGate(byId('klarglas')).map(one => one.name)).toEqual([
             'text primary reads ≥ 4.5:1 on the Grundfläche',
-            'text primary reads ≥ 4.5:1 on the Widget-Fläche under glass',
+            'text primary reads ≥ 3:1 on the Widget-Fläche under glass',
             'text secondary reads ≥ 4.5:1 on the Grundfläche',
-            'text secondary reads ≥ 4.5:1 on the Widget-Fläche under glass',
+            'text secondary reads ≥ 3:1 on the Widget-Fläche under glass',
             'the primary stands ≥ 3:1 on the Widget-Fläche',
             'the secondary stands ≥ 3:1 on the Widget-Fläche',
             'the contrast text on the primary reads ≥ 4.5:1',
@@ -480,25 +489,38 @@ describe.each(THEME_PRESETS.map(preset => [preset.id, preset] as const))('the AA
     );
 });
 
+/** A backdrop as the glass leaves it: each `#rrggbb` channel times the brightness, as the browser filters. */
+const dimmed = (hex: string, brightness: number): string =>
+    `#${[1, 3, 5]
+        .map(at =>
+            Math.round(parseInt(hex.slice(at, at + 2), 16) * brightness)
+                .toString(16)
+                .padStart(2, '0'),
+        )
+        .join('')}`;
+
 describe.each(
     THEME_PRESETS.filter(preset => surfaceMaterialOf(resolvedOf(preset)) !== undefined).map(
         preset => [preset.id, preset] as const,
     ),
 )('the AA gate under glass on glass: %s', (_id, preset) => {
     const resolved = resolvedOf(preset);
-    const { opacity } = surfaceMaterialOf(resolved)!;
+    const { opacity, brightness = 1 } = surfaceMaterialOf(resolved)!;
     const paint = surfacePaintOf(resolved, 'paper');
     const inner = GLASS_INNER_TINT[resolved.palette.mode === 'dark' ? 'dark' : 'light'];
 
     it.each([
         ['text primary', resolved.palette.text.primary],
         ['text secondary', resolved.palette.text.secondary],
-    ])('%s reads ≥ 4.5:1 on the inner tint over the glass, over black and white', (_label, text) => {
-        for (const backdrop of GLASS_BACKDROPS) {
-            const glass = glassMix(paint, opacity, backdrop);
-            const surface = glass && glassMix(inner.color, inner.alpha, glass);
-            expect(surface).toBeDefined();
-            expect(ratioOf(contrastRatio(text, surface!))).toBeGreaterThanOrEqual(AA_TEXT);
-        }
-    });
+    ])(
+        '%s reads ≥ 3:1 on the inner tint over the glass, over black and white (darkened under dark glass)',
+        (_label, text) => {
+            for (const backdrop of GLASS_BACKDROPS) {
+                const glass = glassMix(paint, opacity, dimmed(backdrop, brightness));
+                const surface = glass && glassMix(inner.color, inner.alpha, glass);
+                expect(surface).toBeDefined();
+                expect(ratioOf(contrastRatio(text, surface!))).toBeGreaterThanOrEqual(TEXT_ON_GLASS);
+            }
+        },
+    );
 });

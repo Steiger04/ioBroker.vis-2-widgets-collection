@@ -395,17 +395,26 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
         expect(glassPresets.map(preset => preset.id)).toEqual(['klarglas', 'rauchglas']);
     });
 
+    /** What text on glass holds at its worst: 3:1, WCAG's large-text threshold (ADR-0126 addendum 2026-12-01). */
+    const ON_GLASS = 3;
+
     /**
      * The worst case beneath the inner tint (ADR-0126 no. 3, as the AA gate measures the Widget-Fläche
      * under Glas, `lib/theme/textPairs`): the glass card is its tint at the effective glass opacity over
-     * pure black and over pure white, mixed by the Kontrastprüfung; the inner tint lies over each.
+     * pure black and over pure white — both darkened under dark glass (white × 0.6 = #999999) —, mixed by
+     * the Kontrastprüfung; the inner tint lies over each.
      */
     const worstInnerCards = (theme: Theme): string[] => {
         const glass = surfaceMaterialOf(theme);
         expect(glass).toBeDefined();
         const { color, alpha } = GLASS_INNER_TINT[theme.palette.mode === 'dark' ? 'dark' : 'light'];
         return GLASS_BACKDROPS.map(backdrop => {
-            const card = glassMix(surfacePaintOf(theme, 'paper'), glass!.opacity, backdrop);
+            const dark = glass!.brightness !== undefined;
+            const card = glassMix(
+                surfacePaintOf(theme, 'paper'),
+                glass!.opacity,
+                dark && backdrop === '#ffffff' ? '#999999' : backdrop,
+            );
             expect(card).toBeDefined();
             return over(card!, color, alpha);
         });
@@ -420,12 +429,12 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
             (['dark', 'light'] as const).map(mode => [preset.id, mode, preset.theme] as const),
         ),
     )(
-        '%s on the vis-2 modern %s host: over black and over white, every tone text, the Neutralstufe label and the labels of both levels keep 4.5:1',
+        '%s on the vis-2 modern %s host: over black and over white, every tone text, the Neutralstufe label and the labels of both levels keep 3:1 (text on glass)',
         (_id, mode, user) => {
             const theme = resolve(modern(mode), user);
             const { label, raised } = neutralColors(theme);
             for (const card of worstInnerCards(theme)) {
-                expect(contrastOrThrow(label, card)).toBeGreaterThanOrEqual(AA);
+                expect(contrastOrThrow(label, card)).toBeGreaterThanOrEqual(ON_GLASS);
                 const firsts = [over(card, raised.first.surface), over(card, raised.first.hover)];
                 // One pointer: the second level at rest and hovered over the resting first, at rest over the hovered first.
                 const seconds = [
@@ -434,10 +443,10 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
                     over(firsts[1], raised.second.surface),
                 ];
                 for (const first of firsts) {
-                    expect(contrastOrThrow(raised.first.label, first)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOrThrow(raised.first.label, first)).toBeGreaterThanOrEqual(ON_GLASS);
                 }
                 for (const second of seconds) {
-                    expect(contrastOrThrow(raised.second.label, second)).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOrThrow(raised.second.label, second)).toBeGreaterThanOrEqual(ON_GLASS);
                 }
                 // The Bedienakzent on a level (its tints over the level, one pointer), its bare sign, the Werttext.
                 const restingSeconds = [seconds[0]];
@@ -448,33 +457,37 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
                     const accent = accentColors(theme, on);
                     for (const beneath of levels) {
                         expect(contrastOrThrow(accent.text, drawnOn(beneath, accent.surface))).toBeGreaterThanOrEqual(
-                            AA,
+                            ON_GLASS,
                         );
                     }
                     for (const beneath of resting) {
-                        expect(contrastOrThrow(accent.text, drawnOn(beneath, accent.hover))).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOrThrow(accent.text, drawnOn(beneath, accent.hover))).toBeGreaterThanOrEqual(
+                            ON_GLASS,
+                        );
                     }
                     const sign = accentOnRaised(theme, on);
                     const werttext = werttextOn(theme, undefined, on);
                     for (const beneath of levels) {
-                        expect(contrastOrThrow(sign, beneath)).toBeGreaterThanOrEqual(AA);
-                        expect(contrastOrThrow(werttext, beneath)).toBeGreaterThanOrEqual(AA);
+                        expect(contrastOrThrow(sign, beneath)).toBeGreaterThanOrEqual(ON_GLASS);
+                        expect(contrastOrThrow(werttext, beneath)).toBeGreaterThanOrEqual(ON_GLASS);
                     }
                 }
                 for (const tone of HEATING_TONES) {
                     const onCard = toneColors(theme, tone);
-                    expect(contrastOrThrow(onCard.text, drawnOn(card, onCard.surface))).toBeGreaterThanOrEqual(AA);
+                    expect(contrastOrThrow(onCard.text, drawnOn(card, onCard.surface))).toBeGreaterThanOrEqual(
+                        ON_GLASS,
+                    );
                     const onFirst = toneColors(theme, tone, 'first');
                     for (const first of firsts) {
                         expect(contrastOrThrow(onFirst.text, drawnOn(first, onFirst.surface))).toBeGreaterThanOrEqual(
-                            AA,
+                            ON_GLASS,
                         );
                     }
                     const onSecond = toneColors(theme, tone, 'second');
                     for (const second of seconds) {
                         expect(
                             contrastOrThrow(onSecond.text, drawnOn(second, onSecond.surface)),
-                        ).toBeGreaterThanOrEqual(AA);
+                        ).toBeGreaterThanOrEqual(ON_GLASS);
                     }
                 }
             }
@@ -487,12 +500,13 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
             ),
         ),
     )(
-        '%s on the vis-2 modern %s host: a Werttext in its own colour %s keeps its contrast on the paper, at most 4.5:1, on both levels over black and over white',
+        '%s on the vis-2 modern %s host: a Werttext in its own colour %s keeps its contrast on the paper, at most 3:1, on both levels over black and over white',
         (_id, mode, source, user) => {
             const theme = resolve(modern(mode), user);
             const paper = cards(theme)[0];
-            // The Werttext rule (ADR-0124 Nachtrag 2026-11-29 design review, no. 6): no loss against the paper, never above 4.5:1.
-            const target = Math.min(AA, contrastOrThrow(over(paper, source), paper));
+            // The Werttext rule (ADR-0124 Nachtrag 2026-11-29 design review, no. 6): no loss against the paper, never above
+            // what the ground asks of a text — on glass at its worst 3:1 (ADR-0126 addendum 2026-12-01).
+            const target = Math.min(ON_GLASS, contrastOrThrow(over(paper, source), paper));
             const { raised } = neutralColors(theme);
             const first = werttextOn(theme, source, 'first');
             const second = werttextOn(theme, source, 'second');

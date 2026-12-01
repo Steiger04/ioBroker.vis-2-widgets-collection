@@ -187,8 +187,23 @@ describe('cardPaint — Flächenmaterial Glas (ADR-0126 no. 4)', () => {
             backdropFilter: 'blur(20px) saturate(180%)',
             WebkitBackdropFilter: 'blur(20px) saturate(180%)',
             boxShadow:
-                'inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.85), ' +
-                'inset 0 -1px 0 rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.16)',
+                'inset 0 0 0 1px rgba(255, 255, 255, 0.75), inset 0 1px 0 rgba(255, 255, 255, 1), ' +
+                'inset 0 -1px 0 rgba(255, 255, 255, 0.5), inset 0 24px 32px -16px rgba(255, 255, 255, 0.45), ' +
+                '0 1px 3px rgba(0, 0, 0, 0.16)',
+        });
+    });
+
+    it('dark glass darkens what lies behind it and draws the light rim of dark glass, without a sheen', () => {
+        // ADR-0126 addendum 2026-12-01 "glass look": Rauchglas at 33 %, brightness 0.6.
+        const { frame } = paintOf({ theme: DARK, glass: { opacity: 0.33, blur: 20, brightness: 0.6 } });
+
+        expect(frame.paint.background).toBe('rgba(44, 44, 46, 0.33)');
+        expect(frame.glass).toMatchObject({
+            backdropFilter: 'blur(20px) saturate(180%) brightness(0.6)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%) brightness(0.6)',
+            boxShadow:
+                'inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.38), ' +
+                'inset 0 -1px 0 rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.45)',
         });
     });
 
@@ -228,7 +243,8 @@ describe('cardPaint — Flächenmaterial Glas (ADR-0126 no. 4)', () => {
 
         expect(frame.paint.outlined).toBe(true);
         expect(frame.glass?.boxShadow).toBe(
-            'inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.05)',
+            'inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(255, 255, 255, 0.5), ' +
+                'inset 0 24px 32px -16px rgba(255, 255, 255, 0.45)',
         );
     });
 

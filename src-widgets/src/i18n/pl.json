@@ -1705,7 +1705,7 @@
     "heating_kreis_adaption": "Obieg %s: adaptacja zaworu aktywna",
     "heating_notice_actual_not_number": "Punkt danych wartości rzeczywistej musi być liczbą",
     "theme_studio_hint_glass_blur": "Jak mocno szkło rozmywa to, co znajduje się za kartami widżetów, widżetem Dialog oraz menu i oknami podręcznymi widżetów.",
-    "theme_studio_hint_glass_opacity": "Jaką część koloru powierzchni widżetu szkło zachowuje. Oznaczenie AA to najniższa przezroczystość, przy której tekst pozostaje czytelny (4,5:1) na dowolnym tle.",
+    "theme_studio_hint_glass_opacity": "Jaką część koloru powierzchni widżetu zachowuje szkło. Znacznik 3:1 oznacza najniższą przezroczystość, przy której tekst pozostaje czytelny (3:1) na dowolnym tle.",
     "theme_studio_hint_surface_material": "Nieprzezroczysta lub szklana powierzchnia kart widżetów, widżetu Dialog oraz menu i okien podręcznych widżetów. Theme Studio, konfiguratory i edytor vis-2 pozostają nieprzezroczyste.",
     "theme_studio_preset_aurora": "Zorza",
     "theme_studio_preset_fjord": "Fiord",
@@ -1729,7 +1729,7 @@
     "theme_studio_glass_blur": "Rozmycie (px)",
     "theme_studio_glass_needs_background": "Szkło jest widoczne tylko na obrazie lub gradiencie jako tle widoku (ustawianym w vis-2) — na jednolitym kolorze karty wyglądają jedynie na przyciemnione.",
     "theme_studio_glass_opacity": "Przezroczystość (%)",
-    "theme_studio_glass_safe": "AA",
+    "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: tylko %s:1 — tekst wymaga 4,5:1, aby pozostać czytelnym (WCAG AA). Nadal możesz zapisać.",
-    "theme_studio_contrast_low_glass": "%s pod szkłem, na czarnym lub białym tle widoku: tylko %s:1 — tekst wymaga 4,5:1, aby pozostać czytelnym (WCAG AA). Nadal możesz zapisać."
+    "theme_studio_contrast_low_glass": "%s pod szkłem, na czarnym lub białym tle widoku: tylko %s:1 — tekst na szkle wymaga 3:1, aby pozostać czytelnym. Nadal możesz zapisać."
 }

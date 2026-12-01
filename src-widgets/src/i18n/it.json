@@ -1705,7 +1705,7 @@
     "heating_kreis_adaption": "Circuito %s: adattamento valvola in corso",
     "heating_notice_actual_not_number": "Il punto dati del valore reale deve essere un numero",
     "theme_studio_hint_glass_blur": "Quanto il vetro sfoca ciò che si trova dietro le schede dei widget, il widget Dialog e i menu e i popover dei widget.",
-    "theme_studio_hint_glass_opacity": "Quanta parte del colore Superficie widget conserva il vetro. Il contrassegno AA è l'opacità minima alla quale il testo resta leggibile (4,5:1) su qualsiasi sfondo.",
+    "theme_studio_hint_glass_opacity": "Quanta parte del colore Superficie widget mantiene il vetro. Il segno 3:1 è l'opacità minima alla quale il testo resta leggibile (3:1) su qualsiasi sfondo.",
     "theme_studio_hint_surface_material": "Opaco o vetro per le schede dei widget, il widget Dialog e i menu e i popover dei widget. Theme Studio, i configuratori e l'editor vis-2 restano opachi.",
     "theme_studio_preset_aurora": "Aurora",
     "theme_studio_preset_fjord": "Fjord",
@@ -1729,7 +1729,7 @@
     "theme_studio_glass_blur": "Sfocatura (px)",
     "theme_studio_glass_needs_background": "Il vetro è visibile solo su un'immagine o un gradiente come sfondo della vista (impostato in vis-2) — su un colore uniforme le schede appaiono solo colorate.",
     "theme_studio_glass_opacity": "Opacità (%)",
-    "theme_studio_glass_safe": "AA",
+    "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: solo %s:1 — il testo richiede 4,5:1 per restare leggibile (WCAG AA). Puoi comunque salvare.",
-    "theme_studio_contrast_low_glass": "%s sotto il vetro, su uno sfondo della vista nero o bianco: solo %s:1 — il testo richiede 4,5:1 per restare leggibile (WCAG AA). Puoi comunque salvare."
+    "theme_studio_contrast_low_glass": "%s sotto vetro, su uno sfondo della vista nero o bianco: solo %s:1 — il testo sul vetro richiede 3:1 per restare leggibile. Puoi comunque salvare."
 }

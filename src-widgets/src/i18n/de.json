@@ -1705,7 +1705,7 @@
     "heating_kreis_adaption": "Heizkreis %s: Ventil-Adaption läuft",
     "heating_notice_actual_not_number": "Der Ist-Datenpunkt muss eine Zahl sein",
     "theme_studio_hint_glass_blur": "Wie stark das Glas den Hintergrund hinter den Widget-Karten, dem Dialog-Widget sowie den Menüs und Popovers der Widgets unscharf macht.",
-    "theme_studio_hint_glass_opacity": "Wie viel von der Farbe der Widget-Fläche das Glas behält. Die Markierung AA ist die niedrigste Deckkraft, bei der der Text über jedem Hintergrund lesbar bleibt (4,5:1).",
+    "theme_studio_hint_glass_opacity": "Wie viel von der Farbe der Widget-Fläche das Glas behält. Die Markierung 3:1 ist die niedrigste Deckkraft, bei der der Text über jedem Hintergrund lesbar bleibt (3:1).",
     "theme_studio_hint_surface_material": "Deckend oder Glas für die Widget-Karten, das Dialog-Widget sowie die Menüs und Popovers der Widgets. Das Theme-Studio, die Konfiguratoren und der vis-2-Editor bleiben deckend.",
     "theme_studio_preset_aurora": "Aurora",
     "theme_studio_preset_fjord": "Fjord",
@@ -1729,7 +1729,7 @@
     "theme_studio_glass_blur": "Unschärfe (px)",
     "theme_studio_glass_needs_background": "Glas ist nur über einem Bild oder Verlauf als Ansichtshintergrund sichtbar (in vis-2 festlegen) — auf einer einfarbigen Fläche wirken die Karten nur getönt.",
     "theme_studio_glass_opacity": "Deckkraft (%)",
-    "theme_studio_glass_safe": "AA",
+    "theme_studio_glass_safe": "3:1",
     "theme_studio_contrast_low": "%s: nur %s:1 — Text braucht 4,5:1, um lesbar zu bleiben (WCAG AA). Du kannst trotzdem speichern.",
-    "theme_studio_contrast_low_glass": "%s unter Glas, über einem schwarzen oder weißen Ansichtshintergrund: nur %s:1 — Text braucht 4,5:1, um lesbar zu bleiben (WCAG AA). Du kannst trotzdem speichern."
+    "theme_studio_contrast_low_glass": "%s unter Glas, über einem schwarzen oder weißen Ansichtshintergrund: nur %s:1 — Text auf Glas braucht 3:1, um lesbar zu bleiben. Du kannst trotzdem speichern."
 }
