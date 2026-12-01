@@ -85,7 +85,7 @@ When several data points of the device fit a meaning, those in the set point's c
 - **Name** `bezeichnung`: The pick of the set point fills in the room from the enumeration "Rooms" (data point, then channel, then device; the first room wins) in the language of the editor, otherwise the device name.
 - **Sub-line** `unterzeile`: the device name when the name came from the room, otherwise it stays empty.
 
-The pick fills both fields only when they are empty. They make up the widget's card head; the frame's header and footer stay untouched. Without a name the card head shows no name line.
+The pick fills both fields only when they are empty. They make up the widget's card head; the frame's header and footer stay untouched. Without a name the card head shows the type name "Room thermostat", in the entry dialog of the room overview and the floor heating the entry's name as its card shows it ("Heating zone n"); the tile then shows no name line.
 
 ### Valves
 

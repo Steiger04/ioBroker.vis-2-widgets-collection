@@ -85,7 +85,7 @@ Passen mehrere Datenpunkte des Geräts zu einer Bedeutung, gelten zuerst die im 
 - **Bezeichnung** `bezeichnung`: Der Pick des Sollwerts füllt den Raum aus der Aufzählung „Räume“ ein (Datenpunkt, dann Kanal, dann Gerät; der erste Raum gewinnt) in der Sprache des Editors, sonst den Gerätenamen.
 - **Unterzeile** `unterzeile`: der Gerätename, wenn die Bezeichnung aus dem Raum kam, sonst bleibt sie leer.
 
-Beide Felder füllt der Pick nur, wenn sie leer sind. Sie bilden den Kartenkopf des Widgets; die Kopf- und Fußzeile des Rahmens bleiben davon unberührt. Ohne Bezeichnung zeigt der Kartenkopf keine Namenszeile.
+Beide Felder füllt der Pick nur, wenn sie leer sind. Sie bilden den Kartenkopf des Widgets; die Kopf- und Fußzeile des Rahmens bleiben davon unberührt. Ohne Bezeichnung nennt der Kartenkopf den Typnamen „Raumthermostat“, im Eintrags-Dialog der Raumübersicht und der Fußbodenheizung den Namen des Eintrags wie seine Karte („Heizzone n“); die Kachel zeigt dann keine Namenszeile.
 
 ### Ventile
 
