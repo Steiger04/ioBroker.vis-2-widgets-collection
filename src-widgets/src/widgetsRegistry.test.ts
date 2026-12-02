@@ -98,15 +98,21 @@ describe('the heating set: one source, coupled to io-package.json and to every h
         });
     });
 
-    it.each(heatingWidgets)('%s takes set id, label key and colour from it, and no set icon', async name => {
-        const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
-            default: { getWidgetInfo: () => RxWidgetInfo };
-        };
-        const info = widget.getWidgetInfo();
+    // The dynamic import pays the widget module chain's cold Vite transform
+    // (MUI, TanStack, …) — above the 5 s default on a loaded CI runner.
+    it.each(heatingWidgets)(
+        '%s takes set id, label key and colour from it, and no set icon',
+        async name => {
+            const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
+                default: { getWidgetInfo: () => RxWidgetInfo };
+            };
+            const info = widget.getWidgetInfo();
 
-        expect(info).toMatchObject(HEATING_SET);
-        expect(info.visSetIcon).toBeUndefined();
-    });
+            expect(info).toMatchObject(HEATING_SET);
+            expect(info.visSetIcon).toBeUndefined();
+        },
+        30_000,
+    );
 
     it('requires the vis-2 version that loads a set by its entry key', () => {
         const dependencies = (
