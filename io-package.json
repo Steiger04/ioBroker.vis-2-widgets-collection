@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-collection",
-    "version": "3.3.1",
+    "version": "3.4.0",
     "news": {
+      "3.4.0": {
+        "en": "vis-2 2.20.5 or newer is required\nSeven new heating widgets: room thermostat, room overview, floor heating, boost and holiday, history, device status and service messages; picking a set point fills in the other data points of the device\nThe vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents\nMany fixes across all widgets",
+        "de": "vis-2 2.20.5 oder neuer ist erforderlich\nSieben neue Heizungs-Widgets: Raumthermostat, Raumübersicht, Fußbodenheizung, Boost und Urlaub, Verlauf, Gerätestatus und Servicemeldungen; die Wahl eines Sollwerts füllt die übrigen Datenpunkte des Geräts aus\nDer KI-Assistent von vis-2 baut die Heizungs-Widgets, wenn man das Set `vis-2-widgets-collection-heating` nennt\nTheme Studio: 20 Vorlagen, Glas-Optik und Farbverläufe; große abgerundete Ecken schneiden den Inhalt nicht mehr ab\nViele Fehlerbehebungen in allen Widgets",
+        "ru": "Требуется vis-2 2.20.5 или новее\nСемь новых виджетов отопления: комнатный термостат, обзор помещения, подогрев пола, наддув и отпуск, история, состояние устройства и служебные сообщения; выбор заданного значения заполняет остальные точки данных устройства\nПомощник vis-2 AI может создавать виджеты отопления, если вы назовете набор «vis-2-widgets-collection-heating»\nТематическая студия: 20 пресетов, внешний вид стекла и цветовые градиенты; большие закругленные углы больше не обрезают содержимое\nМножество исправлений во всех виджетах",
+        "pt": "requer vis-2 2.20.5 ou maior\nSete novos widgets de aquecimento: termostato, visão geral da sala, aquecimento do piso, reforço e férias, histórico, status e mensagens de serviço; escolher um ponto de ajuste preenche outros dados\nO assistente de IA vis-2 pode criar os widgets de aquecimento se você nomear o conjunto `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, aparência de vidro e gradientes de cor; cantos grandes não cortam mais\nVárias correções em widgets",
+        "nl": "vis-2 2.20.5 of nieuwer is vereist\nZeven nieuwe verwarmingswidgets: kamerthermostaat, kameroverzicht, vloerverwarming, boost en vakantie, geschiedenis, apparaatstatus en serviceberichten; als u een instelpunt kiest, worden de andere gegevenspunten van het apparaat ingevuld\nDe vis-2 AI-assistent kan de verwarmingswidgets samenstellen als u de set `vis-2-widgets-collection-heating` noemt\nThemastudio: 20 voorinstellingen, een glaslook en kleurovergangen; grote afgeronde hoeken zorgen ervoor dat de inhoud niet langer wordt afgeschermd\nVeel oplossingen voor alle widgets",
+        "fr": "vis-2 2.20.5 ou plus est requis\nSept nouveaux widgets de chauffage : thermostat d'ambiance, aperçu de la pièce, chauffage au sol, Boost et Holiday, historique, état de l'appareil et messages de service ; le choix d'un point de consigne permet de remplir les autres données de l'appareil\nL'assistant IA vis-2 peut créer les widgets de chauffage si vous le nommez « vis-2-widgets-collection-heating »\nTheme Studio : 20 préréglages, aspect vitré et dégradés de couleurs ; les grands coins arrondis ne coupent plus le contenu\nDe nombreux correctifs sur tous les widgets",
+        "it": "Richiede vis-2 2.20.5 o più\nSette nuovi widget di riscaldamento: termostato ambiente, panoramica delle stanze, riscaldamento a pavimento, boost e holiday, cronologia, stato e messaggi di servizio; scegliendo un set point compila gli altri dati\nL'assistente vis-2 AI può creare i widget di riscaldamento chiamando il set `vis-2-widgets-collection-heating`\nTheme Studio: 20 preset, effetto vetro e sfumature di colore; ampi angoli arrotondati non tagliano più\nMolte correzioni su tutti i widget",
+        "es": "Se necesita vis-2 2.20.5 o más\nSiete nuevos widgets de calefacción: termostato de habitación, descripción general de la habitación, calefacción por suelo radiante, impulso y vacaciones, historial, mensajes de estado y servicio; al elegir un punto fijo, se rellenan los demás puntos de datos del dispositivo\nEl asistente de IA del vis-2 puede crear los widgets de calefacción si llama al conjunto «vis-2-widgets-collection-heating»\nTheme Studio: 20 presets, aspecto cristal y degradados de color; las esquinas grandes y redondeadas ya no cortan el contenido\nMuchos arreglos en todos los widgets",
+        "pl": "vis-2 2.20.5 lub nowszy jest wymagany\nSiedem nowych widżetów ogrzewania: termostat pokojowy, przegląd pomieszczeń, ogrzewanie podłogowe, doładowania i wakacje, historia, stan urządzenia i komunikaty serwisowe; wybranie punktu zadanego wypełnia inne punkty danych urządzenia\nAsystent vis-2 AI może zbudować widżety grzewcze, jeśli nazwiesz zestaw „vis-2-widgets-collection-heating”\nStudio tematyczne: 20 ustawień wstępnych, szklany wygląd i gradienty kolorów; duże zaokrąglone rogi nie odcinają już zawartości\nWiele poprawek we wszystkich widżetach",
+        "uk": "вимагається vis-2 2.20.5 або новіша версія\nСім нових віджетів опалення: кімнатний термостат, огляд приміщення, підігрів підлоги, підвищення та відпустка, історія, стан пристрою та сервісні повідомлення; вибір заданої точки заповнює інші точки даних пристрою\nАсистент vis-2 AI може створювати віджети опалення, якщо ви назвете набір `vis-2-widgets-collection-heating`\nТематична студія: 20 пресетів, скляний вигляд та кольорові градієнти; великі закруглені кути більше не відрізають вміст\nБагато виправлень у всіх віджетах",
+        "zh-cn": "需要 vis-2 2.20.5 或更高版本\n七个新的供暖小部件：房间恒温器、房间概览、地板采暖、升压和休假、历史记录、设备状态和服务消息；选择设定点填充设备的其他数据点\n如果你将该集合命名为 “vis-2-widgets-collection-heating”，vis-2 AI 助手可以构建加热小部件\n主题工作室：20 个预设、玻璃外观和颜色渐变；大圆角不再截断内容\n修复了所有小部件的许多问题"
+      },
       "3.3.1": {
         "en": "Same content as 3.3.0, whose release build failed before it reached npm",
         "de": "Derselbe Inhalt wie 3.3.0, dessen Release-Build vor npm fehlschlug",
@@ -80,19 +93,6 @@
         "pl": "Dodany widżet wejścia (tekst / numer z edycją inline)\nopcja noIcon teraz poprawnie ukrywa ikonę widget",
         "uk": "Вхідний віджет додано (текст/номер з вбудованим редагуванням)\nnoIcon тепер правильно приховує значок віджету",
         "zh-cn": "添加输入部件( 文本/ 数字输入, 内含编辑)\nnoIcon 选项现在正确隐藏部件图标"
-      },
-      "2.5.1": {
-        "en": "JSON Table: image column type — render URLs, data-URIs and icon glyphs as avatar cells (auto-detected, XSS-safe)",
-        "de": "JSON-Tabelle: Spaltentyp „Bild“ – URLs, Data-URIs und Symbolglyphen als Avatarzellen darstellen (automatisch erkannt, XSS-sicher)",
-        "ru": "JSON Table: тип столбца image — отображение URL-адресов, data-URI и символов значков в виде ячеек аватара (автоматическое определение, XSS-безопасность)",
-        "pt": "Tabela JSON: tipo de coluna de imagem — renderiza URLs, data-URIs e ícones como células de avatar (detectadas automaticamente, seguras contra XSS)",
-        "nl": "JSON-tabel: kolomtype afbeelding — URL's, data-URI's en iconen weergeven als avatarcellen (automatisch gedetecteerd, XSS-veilig)",
-        "fr": "Tableau JSON : type de colonne image — affiche les URL, les URI de données et les glyphes d’icônes comme cellules d’avatar (détection automatique, protection XSS)",
-        "it": "Tabella JSON: tipo di colonna immagine — visualizza URL, URI di dati e glifi delle icone come celle avatar (rilevamento automatico, sicuro contro XSS)",
-        "es": "Tabla JSON: tipo de columna de imagen: renderiza URL, URI de datos y glifos de iconos como celdas de avatar (autodetectado, seguro contra XSS).",
-        "pl": "Tabela JSON: typ kolumny obrazu — renderuje adresy URL, identyfikatory URI danych i glify ikon jako komórki awatara (wykrywane automatycznie, bezpieczne pod kątem XSS)",
-        "uk": "Таблиця JSON: тип стовпця зображення — відображати URL-адреси, URI даних та гліфи значків як комірки аватара (автоматично визначено, безпечно для XSS)",
-        "zh-cn": "JSON 表格：图像列类型 — 将 URL、数据 URI 和图标字形渲染为头像单元格（自动检测，XSS 安全）"
       }
     },
     "titleLang": {
