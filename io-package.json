@@ -17,19 +17,6 @@
         "zh-cn": "需要 vis-2 2.20.5 或更高版本\n七个新的供暖小部件：房间恒温器、房间概览、地板采暖、升压和休假、历史记录、设备状态和服务消息；选择设定点填充设备的其他数据点\n如果你将该集合命名为 “vis-2-widgets-collection-heating”，vis-2 AI 助手可以构建加热小部件\n主题工作室：20 个预设、玻璃外观和颜色渐变；大圆角不再截断内容\n修复了所有小部件的许多问题"
       },
       "3.3.1": {
-        "en": "Same content as 3.3.0, whose release build failed before it reached npm",
-        "de": "Derselbe Inhalt wie 3.3.0, dessen Release-Build vor npm fehlschlug",
-        "ru": "То же содержимое, что и в версии 3.3.0, сборка релиза которой завершилась неудачей до достижения npm",
-        "pt": "Mesmo conteúdo do 3.3.0, cuja versão falhou antes de chegar ao npm",
-        "nl": "Zelfde inhoud als 3.3.0, waarvan het bouwen van de release mislukte voordat de npm werd bereikt",
-        "fr": "Même contenu que la version 3.3.0, dont la version a échoué avant npm",
-        "it": "Stesso contenuto della 3.3.0, la cui release non è riuscita a npm",
-        "es": "El mismo contenido que la 3.3.0, cuya versión falló antes de llegar a npm",
-        "pl": "Ta sama zawartość co 3.3.0, której kompilacja wydania nie powiodła się, zanim osiągnęła wartość npm",
-        "uk": "Той самий вміст, що і 3.3.0, збирання випуску якого не вдалося до досягнення npm",
-        "zh-cn": "与 3.3.0 的内容相同，其发布版本在到达 npm 之前就失败了"
-      },
-      "3.3.0": {
         "en": "Theme Studio: the new \"Widget frame\" section sets the frame of all widgets at once\nAttribute panel: frame settings show the value they inherit from the theme\nExisting widgets keep their frame settings and look unchanged\nThe vis-2 AI assistant can set the widget frame of all widgets with the theme\nA widget without card no longer shows a shadow",
         "de": "Theme Studio: Der neue Bereich „Widget-Rahmen“ legt den Rahmen aller Widgets auf einmal fest\nAttributpanel: Rahmen-Einstellungen zeigen den Wert, den sie vom Theme erben\nBestehende Widgets behalten ihre Rahmen-Einstellungen und sehen unverändert aus\nDer KI-Assistent von vis-2 kann den Widget-Rahmen aller Widgets über das Theme setzen\nEin Widget ohne Karte zeigt keinen Schatten mehr",
         "ru": "Theme Studio: новый раздел «Рамка виджета» задает рамку всех виджетов одновременно\nПанель атрибутов: в настройках фрейма отображается значение, которое они унаследовали от темы\nСуществующие виджеты сохраняют настройки фрейма и выглядят без изменений\nПомощник vis-2 AI может устанавливать рамку виджетов всех виджетов с темой\nВиджет без карты больше не показывает тень",
