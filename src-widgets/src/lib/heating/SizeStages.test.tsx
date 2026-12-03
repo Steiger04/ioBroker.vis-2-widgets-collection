@@ -469,6 +469,26 @@ describe('SizeStages: the Mini-Dialog', () => {
         expect(unquoted(getComputedStyle(dialogContent).fontFamily)).toBe(fontFamily);
     });
 
+    it("hands the collection theme's font on to buttons, which do not inherit it by themselves", () => {
+        // Browsers give <button> the system font (UA stylesheet), so pills, segments and the tile
+        // (ButtonBase, no Typography) kept the system font after a theme font change. happy-dom has
+        // no UA stylesheet: the browser's rule stands in here.
+        const uaRule = document.createElement('style');
+        uaRule.textContent = 'button { font-family: system-ui; }';
+        document.head.prepend(uaRule);
+        try {
+            const handle = mountBody(standIn(), scene(VOLL));
+
+            const unquoted = (family: string | undefined): string | undefined => family?.replace(/["']/g, '');
+            const fontFamily = unquoted(themesSeen.find(seen => seen.where === 'widget')!.theme.typography.fontFamily);
+            const trigger = handle.container.querySelector<HTMLElement>('[data-heating-stage] button')!;
+            expect(fontFamily).toBeTruthy();
+            expect(unquoted(getComputedStyle(trigger).fontFamily)).toBe(fontFamily);
+        } finally {
+            uaRule.remove();
+        }
+    });
+
     it.each<[string, () => void]>([
         [
             'the close button',

@@ -500,7 +500,16 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
             data-heating-stage={stage}
             // The collection theme's font for all of the content: chips, hint line and dial labels are
             // no Typography and would take the host page's font (the dialog renders this Box again).
-            sx={{ width: '100%', height: '100%', minWidth: 0, minHeight: 0, fontFamily: t => t.typography.fontFamily }}
+            // Buttons (pills, segments, the tile — ButtonBase) do not inherit it by themselves: the
+            // browser's UA stylesheet gives <button> the system font, so they get it set as well.
+            sx={{
+                width: '100%',
+                height: '100%',
+                minWidth: 0,
+                minHeight: 0,
+                fontFamily: t => t.typography.fontFamily,
+                '& button': { fontFamily: t => t.typography.fontFamily },
+            }}
         >
             {stage === 'mini' ? (
                 <Tile
