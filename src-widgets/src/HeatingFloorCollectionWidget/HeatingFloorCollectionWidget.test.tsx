@@ -21,6 +21,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decomposeColor } from '@mui/material/styles';
 
 import { contrastOrThrow } from '../lib/testing/contrastOracle';
+import { ruleValue } from '../lib/testing/cssRules';
+import { mockReducedMotion } from '../lib/testing/reducedMotion';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -1378,5 +1380,31 @@ describe('HeatingFloorCollectionWidget: a zone opens in the entry dialog (ADR-01
         expect(dialogs()).toHaveLength(1);
         expect(dialogs()[0]).toBe(own);
         expect(document.activeElement).toBe(open);
+    });
+});
+
+describe('HeatingFloorCollectionWidget: keyboard focus', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** The outline style of a control with the keyboard focus on it. */
+    const ringOf = (control: HTMLElement): string | undefined => {
+        act(() => control.focus());
+        return ruleValue(control, 'outline-style');
+    };
+
+    it.each([false, true])('shows on a zone button (prefers-reduced-motion: %s)', async reduce => {
+        mockReducedMotion(reduce);
+        const container = await mount(fbzOg(), zoneValues());
+
+        expect(zoneButtons(container).map(ringOf)).toEqual(['solid', 'solid', 'solid']);
+    });
+
+    it('shows on the detail bar’s open symbol without the ripple under prefers-reduced-motion', async () => {
+        mockReducedMotion(true);
+        const container = await mount(fbzOg(), zoneValues());
+
+        expect(ringOf(container.querySelector<HTMLElement>('[data-heating-detail-open]')!)).toBe('solid');
     });
 });

@@ -99,6 +99,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                       }),
                 transition: reducedMotion ? 'none' : undefined,
                 '&:hover': { bgcolor: selected ? stackedTint(first.surface, accent.hover) : first.hover },
+                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
             }}
         >
             <Typography

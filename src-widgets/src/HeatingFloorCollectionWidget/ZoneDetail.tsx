@@ -208,6 +208,14 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
                         transition: reducedMotion ? 'none' : undefined,
                         // Laid over the bar's surface: together they give the level's hover.
                         '&:hover': { bgcolor: hoverOnSurface(level.surface, level.hover) },
+                        // Without the ripple, its only sign of the keyboard focus, a ring as on the ± beside it.
+                        ...(reducedMotion && {
+                            '&.Mui-focusVisible': {
+                                outline: '2px solid',
+                                outlineColor: 'currentColor',
+                                outlineOffset: -2,
+                            },
+                        }),
                     }}
                 >
                     <OpenInFull sx={{ fontSize: theme.typography.pxToRem(design.stepIcon) }} />
