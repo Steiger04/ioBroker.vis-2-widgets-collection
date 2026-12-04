@@ -26,10 +26,11 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
-import { useReducedMotion } from '../lib/heating/motion';
-import { useWerttext } from '../lib/heating/neutralSurface';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
+import { useWerttext } from '../lib/widgetFamily/neutralSurface';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
-import { MIN_GRAPHIC_CONTRAST, neutralColors } from '../lib/heating/tones';
+import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import type { Circuit } from './floorCircuits';
 import {

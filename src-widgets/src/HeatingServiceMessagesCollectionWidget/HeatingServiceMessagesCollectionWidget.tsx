@@ -15,7 +15,7 @@ import {
 } from '../lib/heating/serviceMessagesFields';
 import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { startStyleOf } from '../lib/heating/startArrangement';
+import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';

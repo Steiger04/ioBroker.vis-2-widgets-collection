@@ -12,7 +12,7 @@
  * - `ansicht` — the upper bound of the size stages (ADR-0122): `voll` allows every stage, `einfach`
  *   stops at Einfach;
  * - `inhaltsabstand` — the Inhaltsabstand inside the card in the theme's spacing units (ADR-0122
- *   Nachtrag 2026-11-27, `lib/heating/contentInset`).
+ *   Nachtrag 2026-11-27, `lib/widgetFamily/contentInset`).
  */
 import { heatingBindingFields } from './bindingFields';
 import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';

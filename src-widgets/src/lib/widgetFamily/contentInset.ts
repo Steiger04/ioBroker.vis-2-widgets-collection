@@ -1,8 +1,8 @@
 /**
- * The Inhaltsabstand of the heating family: the space a type keeps inside the card around its
+ * The Inhaltsabstand: the space a type keeps inside the card around its
  * content (ADR-0122 Nachtrag 2026-11-27, ADR-0123 Nr. 4).
  *
- * @module lib/heating/contentInset
+ * @module lib/widgetFamily/contentInset
  * @remarks
  * Stored per widget in the theme's spacing units. The size-stage module turns it into px in the
  * theme it draws in, keeps it all round Voll and Einfach, half of it in the tile and all of it in the

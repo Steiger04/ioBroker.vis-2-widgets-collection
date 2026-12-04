@@ -20,7 +20,7 @@ import {
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages from './SizeStages';
-import type { MeasuredBox } from './stageRule';
+import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 installInertResizeObserver();
 

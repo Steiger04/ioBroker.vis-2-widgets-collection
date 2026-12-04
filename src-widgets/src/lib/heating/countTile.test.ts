@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { countTilePlan, type CountTileText } from './countTile';
-import { headScale } from './scaleRule';
+import { headScale } from '../widgetFamily/scaleRule';
 import { tileArea } from './HeatingSizeStages';
 
 /** What a tile says: the count and a quiet footer line. */

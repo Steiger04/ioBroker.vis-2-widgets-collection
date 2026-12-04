@@ -20,11 +20,12 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import EntrySurface from '../lib/heating/EntrySurface';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
-import { useWerttext } from '../lib/heating/neutralSurface';
-import { MIN_GRAPHIC_CONTRAST, neutralColors } from '../lib/heating/tones';
+import { useWerttext } from '../lib/widgetFamily/neutralSurface';
+import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';

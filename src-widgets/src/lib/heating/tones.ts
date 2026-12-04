@@ -28,39 +28,15 @@
  * the primary itself, stepped until 3:1 on the paper (a graphical object); surfaces take its tint,
  * the hover a step stronger; a sign or text on them is stepped until 4.5:1 on both.
  *
- * The **Neutralstufe** (ADR-0124 Nachtrag 2 2026-11-27) gives the quiet parts — lines, the scale,
- * labels, the resting pills — a light primary hue: the secondary text colour on the paper with a
- * fifth of the primary mixed in. Lines are stepped until 2:1, ticks until 3:1, labels until 4.5:1,
- * each on every card the widget may stand on (in dark mode MUI lightens an elevated card by up to
- * 0.16 white) and the labels on the resting pill surface and its hover as well.
- *
- * The **Erhöhte Fläche** and its **Haarlinie** (ADR-0124 Nachtrag 2026-11-29 design review) are two
- * more shades of the Neutralstufe, built from the same hue as a translucent tint whose alpha is
- * stepped until, drawn over every card, it stands 1.3:1 off it (`raised.first`: entry card, zone
- * button, detail bar, tracks), again 1.3:1 off that level at rest and hovered over every card
- * (`raised.second`: the Stepper-Leiste on an entry card), each hover 1.1:1 off its rest; the
- * Haarlinie (`hairline`) 1.5:1 off every card. Translucent, they keep their distance to the card they
- * lie on nearly constant (ADR-0124 Nachtrag 2026-11-29 design review, no. 1: an opaque level stepped
- * against the lightest card lay at 2.17:1 on the plain dark paper). They lie lighter than what is
- * beneath in dark mode, darker in light mode. Each level carries its own opaque label, 4.5:1 on its
- * surface and hover over every card. Text wins (ADR-0124 decision 3): where not even white (dark) or
- * black (light) would read 4.5:1 on a level at its full standoff — a light paper in dark mode under
- * MUI's strongest card overlay —, the level stands off only as far as that text still reads. A Tönung
- * or the Bedienakzent lying on a level is mixed over that level, not against the paper
+ * Both build on the **Neutralstufe** and its **Erhöhte Fläche** (`lib/widgetFamily/neutralColors`): a
+ * Tönung or the Bedienakzent lying on a level is mixed over that level, not against the paper
  * (`toneColors` / `accentColors` with the level); where its tint leaves no text 4.5:1, the tint
  * colour steps back towards the level.
  *
  * Every other returned colour is opaque, so the contrast holds whatever lies beneath the surface —
- * except the Neutralstufe's pill surface and hover (a faint translucent primary that takes on the
- * card it lies on; the labels on it are checked against every card beneath) and the tints of a tone
- * or the accent on a level (checked against the level over every card).
- * Every contrast is measured with the Kontrastprüfung (`lib/theme/contrast`), the collection's one
- * WCAG 2.2 rule, unrounded; the stepping and its thresholds stay in here. Under the Flächenmaterial
- * Glas every text — labels, tone and accent texts, signs, Werttexte — is stepped over the glass card at
- * its worst as well (the inner tint over the glass drawn over pure black and pure white, both darkened
- * under dark glass, as the AA gate measures text under Glas, ADR-0126 no. 3), there to 3:1 — text on
- * glass (ADR-0126 addendum 2026-12-01) — instead of 4.5:1; levels, lines and the arc keep their
- * contrast to the opaque cards.
+ * except the capsule and the tints of a tone or the accent on a level (checked against every card, or
+ * the level over every card). Contrast, stepping and text under the Flächenmaterial Glas are those of
+ * the shared layer (`lib/widgetFamily/colorStepping`).
  * Pure and component-free, each derivation computed once per theme object; never throws on an
  * unreadable theme colour.
  */
@@ -68,10 +44,36 @@
 import { darken, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
-import { channelsOf, solidOf } from '../helper/colorDerivation';
-import { TEXT_ON_GLASS, glassMixes, solidLuminance, solidMix, solidRatio, translucentMix } from '../theme/contrast';
-import { surfacePaintOf } from '../theme/surfaceGradient';
-import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
+import { channelsOf } from '../helper/colorDerivation';
+import { translucentMix } from '../theme/contrast';
+import {
+    CONTRAST_STEP,
+    MIN_CONTRAST,
+    MIN_GRAPHIC_CONTRAST,
+    blackOrWhite,
+    colorOf,
+    contrastOrNone,
+    drawnGrounds,
+    drawnOver,
+    groundOf,
+    groundsOver,
+    luminanceOrZero,
+    memo,
+    raisedTint,
+    readableOnAll,
+    readableOnGrounds,
+    readsOn,
+    rgbOf,
+    type TextGround,
+} from '../widgetFamily/colorStepping';
+import {
+    HOVER_TINT_FACTOR,
+    MIN_RAISED_CONTRAST,
+    neutralColors,
+    raisedBackdrops,
+    raisedTextBackdrops,
+    type RaisedLevelName,
+} from '../widgetFamily/neutralColors';
 
 /** The five tones of the heating family. */
 export type HeatingTone = 'neutral' | 'heizt' | 'kühl' | 'störung' | 'hinweis';
@@ -93,220 +95,8 @@ export interface ToneColors {
     mark: 'triangle' | null;
 }
 
-/** WCAG AA for normal text — the chips' 12 px text. */
-const MIN_CONTRAST = 4.5;
-
-/** WCAG AA for graphical objects — the ring's arc against the card, a valve fill against its track. */
-export const MIN_GRAPHIC_CONTRAST = 3;
-
-/** How much stronger the hover tint of an accent surface is than its rest tint. */
-const HOVER_TINT_FACTOR = 1.75;
-
-/** WCAG 2:1 for the quiet lines (pill borders, the readings bar's rule) against the card. */
-const MIN_LINE_CONTRAST = 2;
-
-/** Share of the primary colour mixed into the Neutralstufe's secondary text colour. */
-const NEUTRAL_HUE_SHARE = 0.2;
-
-/** Alpha of the Neutralstufe's translucent pill surface, per mode. */
-const NEUTRAL_SURFACE_ALPHA = { dark: 0.06, light: 0.05 } as const;
-
-/** The Erhöhte Fläche against the surface beneath it, per level (ADR-0124 Nachtrag 2026-11-29 design review). */
-const MIN_RAISED_CONTRAST = 1.3;
-
-/** The Haarlinie, the quiet edge of a raised card or button, against the surface beneath it. */
-const MIN_HAIRLINE_CONTRAST = 1.5;
-
-/** A raised level's hover against its resting surface: one step stronger. */
-const MIN_RAISED_HOVER_CONTRAST = 1.1;
-
-/** Step of the alpha of the Erhöhte Fläche's and the Haarlinie's tint, small to land close to the threshold. */
-const RAISED_ALPHA_STEP = 0.005;
-
-/** Start alpha of a quiet line or tick over the paper, raised until it reaches its contrast. */
-const NEUTRAL_LINE_START = 0.2;
-
-/** The strongest white overlay MUI lays on a dark elevated card (elevation 24). */
-const MAX_CARD_OVERLAY = 0.16;
-
 /** Alpha of the tint on the paper, per mode (start values of the design). */
 const TINT_ALPHA = { dark: 0.16, light: 0.1 } as const;
-
-/** Step of the lighten/darken coefficient on the way to AA. */
-const CONTRAST_STEP = 0.02;
-
-/** Step by which a level of the Erhöhte Fläche gives up its standoff where its text would not read. */
-const STANDOFF_STEP = 0.05;
-
-/** MUI's defaults per mode — only a never-throw guard for a colour no calculation reads. */
-const FALLBACK = {
-    dark: { paper: '#121212', text: 'rgba(255, 255, 255, 0.7)', primary: '#90caf9' },
-    light: { paper: '#ffffff', text: 'rgba(0, 0, 0, 0.6)', primary: '#1976d2' },
-} as const;
-
-/** A colour's sRGB channels `[r, g, b]` in 0–255. */
-type Rgb = readonly [number, number, number];
-
-/** Where a translucent tint is drawn: over the opaque `under`, compared with the opaque `against`. */
-interface Place {
-    under: string;
-    against: string;
-}
-
-/**
- * A colour as the colour helpers read it: its Repräsentative Vollfarbe (`solidOf`), when the
- * Kontrastprüfung reads its channels; none for a value no colour calculation reads.
- */
-function readColor(value: unknown): string | undefined {
-    const solid = typeof value === 'string' ? solidOf(value) : undefined;
-    return solid !== undefined && channelsOf(solid) !== undefined ? solid : undefined;
-}
-
-/** A theme colour as {@link readColor} reads it, else `fallback`. */
-function colorOf(value: unknown, fallback: string): string {
-    return readColor(value) ?? fallback;
-}
-
-/** The channels of a colour this module read or built (black for none, never thrown). */
-function rgbOf(color: string): Rgb {
-    const { r, g, b } = channelsOf(color) ?? { r: 0, g: 0, b: 0 };
-    return [r, g, b];
-}
-
-/** A colour at alpha 1, as `rgb()` of its unrounded channels: a translucent paper read as opaque ground. */
-function opaqueOf(color: string): string {
-    const [r, g, b] = rgbOf(color);
-    return `rgb(${r}, ${g}, ${b})`;
-}
-
-/**
- * `tint` (its own alpha, times `opacity`) over the opaque `under`, as opaque `rgb()` — mixed by the
- * Kontrastprüfung (`solidMix`); both are colours this module read or built.
- */
-function drawnOver(under: string, tint: string, opacity = 1): string {
-    return solidMix(tint, under, opacity) ?? under;
-}
-
-/**
- * Every card a heating widget may stand on, opaque: the paper, and in dark mode also the paper under
- * MUI's strongest elevation overlay.
- */
-function cardsOf(mode: 'dark' | 'light', base: string): string[] {
-    const paper = drawnOver(base, base);
-    return mode === 'dark' ? [paper, drawnOver(base, '#ffffff', MAX_CARD_OVERLAY)] : [paper];
-}
-
-/**
- * The Inhaltsfläche of a glass card as it may paint (ADR-0126 no. 3, 4): the inner tint over the
- * Widget-Fläche's glass at its effective opacity drawn over pure black and over pure white, both
- * darkened under dark glass — stop by stop on a Theme-Verlauf, the backdrops the AA gate measures text
- * under Glas on (`glassMixes`). Only the texts step over these as well, to 3:1 (ADR-0126 no. 3 and its
- * addendum 2026-12-01: text on glass holds 3:1 over black and white), so a text that would not read
- * there steps on, and a level gives up standoff for it (ADR-0124 decision 3);
- * levels, lines and the Bedienakzent's arc keep their contrast to the opaque cards. None on opaque
- * surfaces.
- */
-function glassCardsOf(theme: Theme, mode: 'dark' | 'light'): string[] {
-    const glass = surfaceMaterialOf(theme);
-    if (!glass) {
-        return [];
-    }
-    const { color, alpha } = GLASS_INNER_TINT[mode];
-    return (glassMixes(surfacePaintOf(theme, 'paper'), glass.opacity, glass.brightness) ?? []).map(card =>
-        drawnOver(card, color, alpha),
-    );
-}
-
-/**
- * Every colour derived from a theme, per theme object and request: the derivations step in small
- * increments over every card, so each runs once per theme instead of on every render (a sign on the
- * Stepper-Leiste read the Neutralstufe twice per render). Keyed weakly by the theme object: the vis-2
- * host rebuilds the theme when a widget moves in the editor, and a rebuilt theme simply derives anew.
- * The results are shared between callers and read-only.
- */
-const derived = new WeakMap<Theme, Map<string, unknown>>();
-
-/** The colours `derive` gives for `theme` under `key`, derived on the first request only. */
-function memo<T>(theme: Theme, key: string, derive: () => T): T {
-    let entries = derived.get(theme);
-    if (!entries) {
-        entries = new Map();
-        derived.set(theme, entries);
-    }
-    if (!entries.has(key)) {
-        entries.set(key, derive());
-    }
-    return entries.get(key) as T;
-}
-
-/** What every derivation of a theme starts from: its mode, the never-throw fallbacks, the paper and every card. */
-interface Ground {
-    mode: 'dark' | 'light';
-    fallback: (typeof FALLBACK)['dark' | 'light'];
-    /** The paper at alpha 1, unrounded (`rgb()`). */
-    base: string;
-    /** Every card a heating widget may stand on ({@link cardsOf}); the first is the plain paper. */
-    cards: string[];
-    /**
-     * What a text stands on and must hold there ({@link TextGround}): every card at 4.5:1, and under Glas
-     * also the glass cards at their worst at 3:1 ({@link glassCardsOf}).
-     */
-    textCards: TextGround[];
-}
-
-/** The {@link Ground} of a theme. */
-function groundOf(theme: Theme): Ground {
-    const mode = theme.palette.mode === 'dark' ? 'dark' : 'light';
-    const fallback = FALLBACK[mode];
-    const base = opaqueOf(colorOf(theme.palette.background?.paper, fallback.paper));
-    const cards = cardsOf(mode, base);
-    const textCards = [
-        ...cards.map(surface => ({ surface, minimum: MIN_CONTRAST })),
-        ...glassCardsOf(theme, mode).map(surface => ({ surface, minimum: TEXT_ON_GLASS })),
-    ];
-    return { mode, fallback, base, cards, textCards };
-}
-
-/**
- * Every opaque surface a level of the Erhöhte Fläche shows over the given cards, under one pointer:
- * the first level at rest and hovered; the second at rest and hovered over the resting first, and at
- * rest over the hovered first — a pointer on the Stepper-Leiste's middle hits the entry card's tap
- * surface (the card takes its hover beneath the bar), on a sign it hovers the area around the sign.
- */
-function backdropsOf(
-    cards: readonly string[],
-    raised: { first: RaisedLevel; second?: RaisedLevel },
-    level: RaisedLevelName,
-): string[] {
-    return cards.flatMap(card => {
-        const first = drawnOver(card, raised.first.surface);
-        const firstHover = drawnOver(card, raised.first.hover);
-        if (level === 'first' || !raised.second) {
-            return [first, firstHover];
-        }
-        const { second } = raised;
-        return [
-            drawnOver(first, second.surface),
-            drawnOver(first, second.hover),
-            drawnOver(firstHover, second.surface),
-        ];
-    });
-}
-
-/**
- * Every opaque surface a level of the Erhöhte Fläche shows in the theme, over every card, at rest
- * and hovered ({@link backdropsOf}): what a colour drawn on that level is checked against — a text
- * over every card a text stands on (`textCards`).
- */
-function raisedBackdrops(theme: Theme, level: RaisedLevelName): string[] {
-    return backdropsOf(groundOf(theme).cards, neutralColors(theme).raised, level);
-}
-
-/** {@link raisedBackdrops} over every card a text stands on (`textCards`), each with the contrast a text must hold there. */
-function raisedTextBackdrops(theme: Theme, level: RaisedLevelName): TextGround[] {
-    const { raised } = neutralColors(theme);
-    return groundsOver(groundOf(theme).textCards, card => backdropsOf([card], raised, level));
-}
 
 /**
  * The opaque surfaces a level of the Erhöhte Fläche shows at rest over every card a text stands on (`textCards`): beneath a part on
@@ -319,25 +109,6 @@ function restingBackdrops(theme: Theme, level: RaisedLevelName): TextGround[] {
         const first = drawnOver(card, raised.first.surface);
         return [level === 'first' ? first : drawnOver(first, raised.second.surface)];
     });
-}
-
-/**
- * The contrast of two opaque colours this module built, by the Kontrastprüfung (`solidRatio`, the one
- * WCAG 2.2 rule); 1 (none) for a colour it does not read — never thrown, unlike the test oracle's
- * `contrastOrThrow`.
- */
-function contrastOrNone(a: string, b: string): number {
-    return solidRatio(a, b) ?? 1;
-}
-
-/** The relative luminance of an opaque colour this module built, by the Kontrastprüfung; 0 for one it does not read, never thrown. */
-function luminanceOrZero(color: string): number {
-    return solidLuminance(color) ?? 0;
-}
-
-/** Black or white, whichever contrasts more with `surface`. */
-function blackOrWhite(surface: string): '#000' | '#fff' {
-    return contrastOrNone('#000', surface) >= contrastOrNone('#fff', surface) ? '#000' : '#fff';
 }
 
 /**
@@ -354,107 +125,6 @@ function readableOn(surface: string, color: string, minContrast = MIN_CONTRAST):
         }
     }
     return blackOrWhite(surface);
-}
-
-/**
- * A surface a text stands on and the contrast it must hold there: 4.5:1, on a glass card at its worst
- * 3:1 (ADR-0126 addendum 2026-12-01 "glass look") — carried along as the surface is drawn over.
- */
-interface TextGround {
-    surface: string;
-    minimum: number;
-}
-
-/** Every surface `over` gives for each ground's surface, each keeping the ground's minimum. */
-function groundsOver(grounds: readonly TextGround[], over: (surface: string) => string[]): TextGround[] {
-    return grounds.flatMap(({ surface, minimum }) => over(surface).map(drawn => ({ surface: drawn, minimum })));
-}
-
-/** Each ground with `tint` drawn over it ({@link drawnOver}), keeping its minimum. */
-function drawnGrounds(grounds: readonly TextGround[], tint: string, opacity = 1): TextGround[] {
-    return grounds.map(({ surface, minimum }) => ({ surface: drawnOver(surface, tint, opacity), minimum }));
-}
-
-/** Whether a text colour holds on every ground its minimum. */
-function readsOn(color: string, grounds: readonly TextGround[]): boolean {
-    return grounds.every(({ surface, minimum }) => contrastOrNone(color, surface) >= minimum);
-}
-
-/**
- * {@link readableOnAll} for text grounds: stepped in the direction the first ground asks for until the
- * colour holds on every ground its minimum. The last step is white or black.
- */
-function readableOnGrounds(grounds: readonly TextGround[], color: string): string {
-    const towardsWhite = blackOrWhite(grounds[0].surface) === '#fff';
-    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-        const coefficient = step * CONTRAST_STEP;
-        const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
-        if (readsOn(candidate, grounds)) {
-            return candidate;
-        }
-    }
-    return towardsWhite ? '#fff' : '#000';
-}
-
-/**
- * {@link readableOn} for several surfaces at once: stepped in the direction the first surface asks
- * for until the colour reaches `minContrast` on every one. The last step is white or black.
- */
-function readableOnAll(surfaces: readonly string[], color: string, minContrast: number): string {
-    const towardsWhite = blackOrWhite(surfaces[0]) === '#fff';
-    const reaches = (candidate: string): boolean =>
-        surfaces.every(surface => contrastOrNone(candidate, surface) >= minContrast);
-    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-        const coefficient = step * CONTRAST_STEP;
-        const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
-        if (reaches(candidate)) {
-            return candidate;
-        }
-    }
-    return towardsWhite ? '#fff' : '#000';
-}
-
-/**
- * The faintest tint of `rgb` — over each place's `under`, compared with its `against` — that reaches
- * `minContrast` on the mode's side everywhere (lighter in dark mode, darker in light mode); none when
- * even the full colour does not.
- */
-function faintestTint(rgb: Rgb, places: readonly Place[], minContrast: number, lighter: boolean): string | undefined {
-    const [r, g, b] = rgb.map(channel => Math.round(channel));
-    for (let step = 1; step * RAISED_ALPHA_STEP <= 1; step++) {
-        const candidate = `rgba(${r}, ${g}, ${b}, ${Math.round(step * RAISED_ALPHA_STEP * 1000) / 1000})`;
-        const reaches = places.every(({ under, against }) => {
-            const drawn = drawnOver(under, candidate);
-            const side = lighter
-                ? luminanceOrZero(drawn) > luminanceOrZero(against)
-                : luminanceOrZero(drawn) < luminanceOrZero(against);
-            return side && contrastOrNone(drawn, against) >= minContrast;
-        });
-        if (reaches) {
-            return candidate;
-        }
-    }
-    return undefined;
-}
-
-/**
- * The stepping of the Erhöhte Fläche: a tint of `rgb` whose alpha is stepped from faint to full until it
- * reaches `minContrast` at every place on the mode's side; past the full colour, white or black as the
- * tint. The levels and the Haarlinie take it ({@link neutralColors}), and the capsule of `heizt`
- * ({@link toneColors}).
- *
- * @param rgb - The opaque hue to tint with.
- * @param places - Where the tint is drawn and what it is compared with.
- * @param minContrast - The contrast to reach at every place.
- * @param lighter - Dark mode: the tint lies lighter; light mode: darker.
- * @returns The translucent tint.
- */
-function raisedTint(rgb: Rgb, places: readonly Place[], minContrast: number, lighter: boolean): string {
-    return (
-        faintestTint(rgb, places, minContrast, lighter) ??
-        faintestTint(lighter ? [255, 255, 255] : [0, 0, 0], places, minContrast, lighter) ??
-        (lighter ? '#fff' : '#000')
-    );
 }
 
 /** The palette slot colour a tone derives from. */
@@ -721,206 +391,6 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
     });
 }
 
-/** One level of the Erhöhte Fläche: its resting surface and its hover. */
-export interface RaisedLevel {
-    /** Translucent surface colour of the level at rest, laid over what lies beneath. */
-    surface: string;
-    /**
-     * Translucent surface colour of the level under the pointer, a step stronger than
-     * {@link RaisedLevel.surface} — it replaces the rest, it is not laid on it (`hoverOnSurface` thins
-     * it for a part that lays its hover over the rest).
-     */
-    hover: string;
-    /**
-     * Opaque label colour on this level, at least 4.5:1 on its surface and its hover over every card:
-     * the Neutralstufe label stepped against the surface it lies on (labels, the quiet Hinweiszeile, a
-     * neutral chip).
-     */
-    label: string;
-    /**
-     * Opaque line colour on this level (pill borders, field outlines), at least 2:1 on its surface and
-     * its hover over every card: the Neutralstufe line stepped against the surface it lies on.
-     */
-    line: string;
-}
-
-/** The colours of the Neutralstufe. */
-export interface NeutralColors {
-    /** Opaque line colour (pill borders, the readings bar's rule), at least 2:1 on every card. */
-    line: string;
-    /** Opaque colour of the scale's ticks, at least 3:1 on every card. */
-    tick: string;
-    /**
-     * Opaque label colour, at least 4.5:1 on every card and on the pill surface and its hover. A label
-     * on the Erhöhte Fläche takes its level's {@link RaisedLevel.label}.
-     */
-    label: string;
-    /** Translucent primary: the resting pill's faint surface. */
-    surface: string;
-    /** Translucent primary, a step stronger than {@link NeutralColors.surface}: the resting pill's hover. */
-    hover: string;
-    /**
-     * The Erhöhte Fläche (CONTEXT): how an inner part stands off the surface beneath by tone, not by a
-     * line — lighter in dark mode, darker in light mode, a translucent tint of the Neutralstufe's hue.
-     */
-    raised: {
-        /**
-         * First level, a part lying on the widget's card: entry card (Voll and compact), zone button,
-         * detail bar, circuit bar track, Einfach bar track. Over every card, at rest and under the
-         * pointer at least 1.3:1 off it; the hover at least 1.1:1 off the rest.
-         */
-        first: RaisedLevel;
-        /**
-         * Second level, a part lying on a first-level part (the Stepper-Leiste on an entry card): laid
-         * over the first level at rest and hovered over every card (a pointer on the bar's middle
-         * hovers the entry card beneath), at least 1.3:1 off it; the hover (the area around a sign on
-         * it, in place of the rest) at least 1.1:1 off the rest.
-         */
-        second: RaisedLevel;
-    };
-    /**
-     * The Haarlinie (CONTEXT): the quiet edge of a first-level card or a resting button (entry card,
-     * resting zone button), a translucent tint, over every card at least 1.5:1 off it — visible,
-     * clearly quieter than {@link NeutralColors.line}. Drawn over the card, not over the part's own
-     * surface (the part clips its background to its padding box). Not drawn where the surface alone
-     * is enough (detail bar, track, Stepper-Leiste).
-     */
-    hairline: string;
-}
-
-/**
- * The colours of the Neutralstufe in the given theme: the quiet parts with a light primary hue
- * (ADR-0124 Nachtrag 2 2026-11-27).
- *
- * The Erhöhte Fläche and the Haarlinie (ADR-0124 Nachtrag 2026-11-29 design review) take the same
- * hue as a translucent tint, its alpha stepped from faint to full until, drawn over every surface
- * beneath, it reaches its contrast and lies on the mode's side of it (lighter in dark mode, darker in
- * light mode); a part asking for more than the full hue takes white or black as the tint. Each level carries its own label,
- * stepped against that level only, so a label on the card keeps its colour. Types name only the role
- * (`raised.first`, `raised.second`, `hairline`), never colour values of their own.
- *
- * @param theme - The resolved collection theme (`useCollectionTheme`).
- * @returns Opaque line, tick and label colours, translucent raised levels and hairline (each level
- * with its opaque label), and a translucent pill surface and hover.
- */
-export function neutralColors(theme: Theme): NeutralColors {
-    return memo(theme, 'neutral', () => {
-        const { mode, fallback, base, cards, textCards } = groundOf(theme);
-        const primary = colorOf(theme.palette.primary?.main, fallback.primary);
-
-        const secondaryOnPaper = drawnOver(base, colorOf(theme.palette.text?.secondary, fallback.text));
-        const hue = drawnOver(secondaryOnPaper, primary, NEUTRAL_HUE_SHARE);
-
-        /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
-        const quiet = (minContrast: number): string => {
-            for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
-                const candidate = drawnOver(base, hue, opacity);
-                if (cards.every(card => contrastOrNone(candidate, card) >= minContrast)) {
-                    return candidate;
-                }
-            }
-            return readableOnAll(cards, drawnOver(base, hue), minContrast);
-        };
-
-        const primaryAlpha = Math.min(1, Math.max(0, channelsOf(primary)?.alpha ?? 1));
-        const translucent = (opacity: number): string => {
-            const alpha = Math.round(opacity * primaryAlpha * 1000) / 1000;
-            const [r, g, b] = rgbOf(primary).map(channel => Math.round(channel));
-            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        };
-        const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
-        const surface = translucent(surfaceOpacity);
-        const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
-        const beneath = groundsOver(textCards, card => [
-            card,
-            drawnOver(card, primary, surfaceOpacity),
-            drawnOver(card, primary, surfaceOpacity * HOVER_TINT_FACTOR),
-        ]);
-
-        // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
-        // light mode — it keeps its distance to whatever card it lies on nearly constant.
-        const lighter = mode === 'dark';
-        const fullHue = drawnOver(base, hue);
-        const line = quiet(MIN_LINE_CONTRAST);
-        const raise = (places: readonly Place[], minContrast: number): string =>
-            raisedTint(rgbOf(hue), places, minContrast, lighter);
-        /** The extreme text of the mode: what reads best on a level lying lighter (dark) or darker (light). */
-        const extreme = lighter ? '#fff' : '#000';
-        /**
-         * A level over each of the opaque `unders`: its rest, its hover a step stronger, its line on
-         * both; its label on both over each of `textUnders` (the unders, under Glas also over the glass
-         * cards at their worst). Text wins (ADR-0124 decision 3): where not even white (dark) or black
-         * (light) reads 4.5:1 on the level at its full standoff — a light paper in dark mode under MUI's
-         * strongest card overlay —, the level gives up standoff towards what lies beneath until it does.
-         */
-        const level = (
-            unders: readonly string[],
-            resting: readonly string[],
-            textUnders: readonly TextGround[],
-            textResting: readonly TextGround[],
-        ): RaisedLevel => {
-            const standingOff = (
-                share: number,
-            ): { rest: string; over: string; drawn: string[]; textDrawn: TextGround[]; shown: TextGround[] } => {
-                const rest = raise(
-                    unders.map(under => ({ under, against: under })),
-                    MIN_RAISED_CONTRAST ** share,
-                );
-                const over = raise(
-                    unders.map(under => ({ under, against: drawnOver(under, rest) })),
-                    MIN_RAISED_HOVER_CONTRAST ** share,
-                );
-                const drawnOn = (beneath: readonly string[]): string[] =>
-                    beneath.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
-                return {
-                    rest,
-                    over,
-                    drawn: drawnOn(unders),
-                    textDrawn: groundsOver(textUnders, under => drawnOn([under])),
-                    // One pointer: the level hovered lies over what beneath rests.
-                    shown: [...drawnGrounds(textUnders, rest), ...drawnGrounds(textResting, over)],
-                };
-            };
-            const reads = (grounds: readonly TextGround[]): boolean => readsOn(extreme, grounds);
-            let built = standingOff(1);
-            for (let step = 1; !reads(built.shown) && step * STANDOFF_STEP < 1; step++) {
-                built = standingOff(1 - step * STANDOFF_STEP);
-            }
-            const { rest, over, drawn, textDrawn } = built;
-            return {
-                surface: rest,
-                hover: over,
-                label: readableOnGrounds(textDrawn, fullHue),
-                line: readableOnAll(drawn, line, MIN_LINE_CONTRAST),
-            };
-        };
-        const first = level(cards, cards, textCards, textCards);
-        // The second level over the first at rest and hovered: it stands off the first in either state.
-        const second = level(
-            backdropsOf(cards, { first }, 'first'),
-            cards.map(card => drawnOver(card, first.surface)),
-            groundsOver(textCards, card => backdropsOf([card], { first }, 'first')),
-            drawnGrounds(textCards, first.surface),
-        );
-
-        return {
-            line,
-            tick: quiet(MIN_GRAPHIC_CONTRAST),
-            label: readableOnGrounds(beneath, fullHue),
-            surface,
-            hover,
-            raised: { first, second },
-            hairline: raise(
-                cards.map(card => ({ under: card, against: card })),
-                MIN_HAIRLINE_CONTRAST,
-            ),
-        };
-    });
-}
-
-/** A level of the Erhöhte Fläche: the first on the widget's card, the second on a first-level part. */
-export type RaisedLevelName = 'first' | 'second';
-
 /**
  * A bare sign in the Bedienakzent — no accent surface of its own — on a level of the Erhöhte Fläche
  * (ADR-0124 Nachtrag 2026-11-29 design review: − and + of the Stepper-Leiste). The accent text is
@@ -939,55 +409,5 @@ export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
         const { fallback, base } = groundOf(theme);
         const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
         return readableOnGrounds(raisedTextBackdrops(theme, level), primaryOnPaper);
-    });
-}
-
-/**
- * A Werttext on a level of the Erhöhte Fläche (ADR-0124 Nachtrag 2026-11-29 design review, spec
- * „Werttexte halten ihre Schwellen auch auf jeder neuen Fläche“): its source — the widget's text
- * colour, else the theme's — as it is where it holds; else stepped (lightened in dark mode, darkened
- * in light mode) until, on the level's surface at rest and hovered over every card, it reaches its own
- * contrast on the widget's paper — no loss against the paper, but never more than 4.5:1 asked
- * (ADR-0124 Nachtrag 2026-11-29 design review, no. 6). The Werttext rule (the source) stays; only the readability
- * step is added.
- *
- * A valve fill drawn in the Werttext (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the family“)
- * is a graphical object on its track: `minContrast` raises the contrast asked to at least 3:1 there,
- * even where the source reads less on the paper.
- *
- * @param theme - The resolved collection theme (`useCollectionTheme`).
- * @param color - The widget's text colour (vis-2 „Farbe“); none for the theme's text colour.
- * @param level - The level the Werttext lies on.
- * @param minContrast - The least contrast asked on the level whatever the source reads on the paper;
- * none for a text.
- * @returns The source where it holds, else the stepped opaque colour; a source no colour calculation
- * reads stays as it is.
- */
-export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName, minContrast = 0): string {
-    return memo(theme, `werttext:${level}:${minContrast}:${color ?? ''}`, () => {
-        const { mode, fallback, base, cards } = groundOf(theme);
-        const source = color ?? theme.palette.text?.primary;
-        const text = readColor(source);
-        if (typeof source !== 'string' || text === undefined) {
-            return typeof source === 'string' ? source : fallback.text;
-        }
-        const onPaper = drawnOver(base, text);
-        const own = contrastOrNone(onPaper, cards[0]);
-        // Its own contrast on the paper, never more than the ground asks of a text (4.5:1, on glass 3:1).
-        const targets = raisedTextBackdrops(theme, level).map(({ surface, minimum }) => ({
-            surface,
-            minimum: Math.max(minContrast, Math.min(minimum, own)),
-        }));
-        if (targets.every(({ surface, minimum }) => contrastOrNone(drawnOver(surface, text), surface) >= minimum)) {
-            return source;
-        }
-        const lighter = mode === 'dark';
-        for (let step = 1; step * CONTRAST_STEP < 1; step++) {
-            const candidate = lighter ? lighten(onPaper, step * CONTRAST_STEP) : darken(onPaper, step * CONTRAST_STEP);
-            if (readsOn(candidate, targets)) {
-                return candidate;
-            }
-        }
-        return lighter ? '#fff' : '#000';
     });
 }

@@ -36,7 +36,7 @@ import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { THERMOSTAT_START } from '../HeatingThermostatCollectionWidget/thermostatStages';
-import { CONTENT_INSET } from './heating/contentInset';
+import { CONTENT_INSET } from './widgetFamily/contentInset';
 import { entryListDeclarationOf } from './heating/entryListShape';
 import {
     BOOST_HOLIDAY,
@@ -59,7 +59,7 @@ import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/devi
 import { SERVICE_MESSAGES_START } from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
-import type { MeasuredBox } from './heating/stageRule';
+import type { MeasuredBox } from './widgetFamily/stageRule';
 import { ROLE_TABLE } from './heating/roleTable';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
 import { THEME_PRESETS } from './theme/presets';

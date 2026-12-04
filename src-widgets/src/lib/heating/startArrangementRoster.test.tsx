@@ -16,10 +16,10 @@ import { describe, expect, it } from 'vitest';
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import { heatingWidgets } from '../../widgetsRegistry';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from './standardFrame';
-import { miniDialogAreaOf, type StartArrangement } from './startArrangement';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../widgetFamily/standardFrame';
+import { miniDialogAreaOf, type StartArrangement } from '../widgetFamily/startArrangement';
 
-import type { MeasuredBox } from './stageRule';
+import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 /** What the roster reads from a widget class. */
 interface HeatingClass {

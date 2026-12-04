@@ -20,7 +20,7 @@ import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
 import useContentBox from '../../hooks/useContentBox';
 import EntryDialog, { type DialogDescription } from './EntryDialog';
 import MiniDialog from './MiniDialog';
-import type { MeasuredBox } from './stageRule';
+import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 /** The box the ResizeObserver fake reports for every dialog's content area. */
 let dialogBox: MeasuredBox | undefined;

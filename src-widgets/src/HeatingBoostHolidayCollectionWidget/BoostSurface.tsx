@@ -18,11 +18,12 @@
 import { Box, ButtonBase, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useReducedMotion } from '../lib/heating/motion';
-import { OnRaisedSurface, useAccentColors, useNeutralColors, useWerttext } from '../lib/heating/neutralSurface';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
+import { useAccentColors } from '../lib/heating/toneSurface';
+import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import { formatDuration, NO_VALUE } from '../lib/heating/readingFormat';
-import { MIN_GRAPHIC_CONTRAST } from '../lib/heating/tones';
+import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import type { PillSizes } from '../lib/heating/partSizes';
 import type { BoostSizes } from './boostHolidayStages';
 

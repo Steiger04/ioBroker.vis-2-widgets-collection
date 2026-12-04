@@ -39,7 +39,7 @@ import {
     STEPPER_KEY_MIN,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
 import {
@@ -48,9 +48,9 @@ import {
     chooseArrangement,
     type Arrangement,
     type StageRanks,
-} from '../lib/heating/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+} from '../lib/widgetFamily/stageChoice';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/widgetFamily/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 
 /**
  * The widths of the cards' texts whose content varies, in em of their font: reserves at the design.

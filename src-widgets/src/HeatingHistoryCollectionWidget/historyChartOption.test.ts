@@ -10,7 +10,8 @@ import { createTheme, decomposeColor } from '@mui/material/styles';
 
 import { contrastOrThrow } from '../lib/testing/contrastOracle';
 
-import { accentColors, neutralColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
 import { rangeWindow, type HistoryPoint } from './historySeries';
 

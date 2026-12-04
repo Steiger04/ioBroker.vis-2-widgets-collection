@@ -47,7 +47,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { entryName } from '../lib/heating/entryName';
 import { headerKeys, NEUTRAL_LABELS } from '../lib/heating/meaningCatalog';
 import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingFormat';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import { setpointScale } from '../lib/heating/setpointScale';

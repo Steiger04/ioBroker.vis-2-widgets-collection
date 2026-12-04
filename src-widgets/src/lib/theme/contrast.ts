@@ -17,7 +17,7 @@
  *   surface — the answer to „lesbar?“, never a probe measurement;
  * - {@link solidRatio}, {@link solidLuminance} and {@link solidMix}: ratio, luminance and mix of
  *   opaque solid colours, and {@link translucentMix}, two translucent tints as one, for a calculation
- *   that builds its own colours step by step (the heating tones, `lib/heating/tones`) — the same
+ *   that builds its own colours step by step (the Neutralstufe, `lib/widgetFamily/colorStepping`) — the same
  *   formulas, no second one.
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
@@ -180,7 +180,7 @@ export function glassMix(tint: string, opacity: number, backdrop: string): strin
 /**
  * Every opaque colour a glass tint shows at an opacity over pure black and pure white — stop by stop
  * on a Theme-Verlauf: the backdrops {@link glassContrast} measures a text on, for a calculation that
- * steps its own colours over them (the heating tones under Glas, `lib/heating/tones`).
+ * steps its own colours over them (the Neutralstufe under Glas, `lib/widgetFamily/colorStepping`).
  *
  * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
  * @param opacity - Glass opacity 0..1.

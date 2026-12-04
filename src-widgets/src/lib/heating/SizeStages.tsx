@@ -41,10 +41,17 @@ import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
-import { useReducedMotion } from './motion';
-import { contentInsetUnits } from './contentInset';
-import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
-import { neutralColors } from './tones';
+import { useReducedMotion } from '../widgetFamily/motion';
+import { contentInsetUnits } from '../widgetFamily/contentInset';
+import {
+    cappedStage,
+    dialogStage,
+    measuredBoxOf,
+    type DrawnStage,
+    type MeasuredBox,
+    type SizeRule,
+} from '../widgetFamily/stageRule';
+import { neutralColors } from '../widgetFamily/neutralColors';
 
 /** The least gap between a tile's rows, in spacing units. */
 export const TILE_ROW_GAP = 0.5;

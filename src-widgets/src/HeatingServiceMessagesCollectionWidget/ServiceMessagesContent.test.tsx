@@ -14,7 +14,7 @@ import { act, type FC } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ContentBox } from '../hooks/useContentBox';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';

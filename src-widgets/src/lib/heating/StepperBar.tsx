@@ -18,9 +18,9 @@
 import { Box, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import { useReducedMotion } from './motion';
-import { OnRaisedSurface } from './neutralSurface';
-import { neutralColors } from './tones';
+import { useReducedMotion } from '../widgetFamily/motion';
+import { OnRaisedSurface } from '../widgetFamily/neutralSurface';
+import { neutralColors } from '../widgetFamily/neutralColors';
 import { dimmedSx } from './zoneStatus';
 
 /** Props of {@link StepperBar}. */

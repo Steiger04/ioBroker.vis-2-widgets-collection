@@ -30,9 +30,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
+import { SCALE_BOUNDS } from '../lib/widgetFamily/scaleRule';
 import { tileArea } from '../lib/heating/HeatingSizeStages';
-import { ruleBoxOf } from '../lib/heating/standardFrame';
+import { ruleBoxOf } from '../lib/widgetFamily/standardFrame';
 import {
     LONGEST_CHIP_CHARS,
     ROOM_OVERVIEW_START,

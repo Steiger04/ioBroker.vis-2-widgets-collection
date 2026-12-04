@@ -1,40 +1,27 @@
 /**
- * The surface a heating part lies on, for the Neutralstufe's label (ADR-0124 Nachtrag 2026-11-29
+ * The surface a part of a widget lies on, for the Neutralstufe's label (ADR-0124 Nachtrag 2026-11-29
  * design review).
  *
- * @module lib/heating/neutralSurface
+ * @module lib/widgetFamily/neutralSurface
  * @remarks
  * A label is stepped against the surface it lies on: on the widget's card it takes the Neutralstufe's
- * `label`, on a level of the Erhöhte Fläche that level's `label` (`lib/heating/tones`). A part that
- * stands as an Erhöhte Fläche names its level for its content ({@link OnRaisedSurface}); a part
- * drawing a label reads the Neutralstufe through {@link useNeutralColors} and needs to know nothing
- * of where it lies — the Kartenkopf, the Hinweiszeile and a neutral chip read the same on the card
- * and on an entry card. The context reaches only the components rendered inside the raised part:
- * the part itself, which draws the surface, names its level's label directly (`raised.first.label`).
- * A portal keeps the context of where it is declared, so a dialog belongs outside the raised part
- * (as the entry dialog does).
+ * `label`, on a level of the Erhöhte Fläche that level's `label` (`lib/widgetFamily/neutralColors`). A
+ * part that stands as an Erhöhte Fläche names its level for its content ({@link OnRaisedSurface}); a
+ * part drawing a label reads the Neutralstufe through {@link useNeutralColors} and needs to know nothing
+ * of where it lies. The context reaches only the components rendered inside the raised part: the part
+ * itself, which draws the surface, names its level's label directly (`raised.first.label`).
+ * A portal keeps the context of where it is declared, so a dialog belongs outside the raised part.
  *
  * A Werttext on a level is stepped against it as well ({@link useWerttext}, `werttextOn`): its source
  * stays the widget's text colour, else the theme's; on the widget's card it is left to the frame. A
- * Tönung or the Bedienakzent on a level is mixed over that level, not against the paper
- * ({@link useToneColors}, {@link useAccentColors}): a chip or the Hinweiszeile on an entry card, a
- * round ± on the detail bar.
+ * colour a family builds itself is mixed over the level as well: {@link useRaisedLevel} names it.
  */
 import { useTheme } from '@mui/material';
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import {
-    accentColors,
-    neutralColors,
-    toneColors,
-    werttextOn,
-    type AccentColors,
-    type HeatingTone,
-    type NeutralColors,
-    type RaisedLevelName,
-    type ToneColors,
-} from './tones';
+import { neutralColors, type NeutralColors, type RaisedLevelName } from './neutralColors';
+import { werttextOn } from './werttext';
 
 /** The surface a part lies on: the widget's card, or a level of the Erhöhte Fläche. */
 export type NeutralSurface = 'card' | RaisedLevelName;
@@ -75,7 +62,7 @@ export function useNeutralColors(): NeutralColors {
  *
  * @param level - The level, for a part that draws the surface itself and so lies outside its own
  * {@link OnRaisedSurface}; else the level the part lies on.
- * @param minContrast - The least contrast asked on the level (a valve fill as a graphical object,
+ * @param minContrast - The least contrast asked on the level (a fill as a graphical object,
  * `MIN_GRAPHIC_CONTRAST`); none for a text.
  * @returns The Werttext's colour on a level; `undefined` on the widget's card.
  */
@@ -93,33 +80,12 @@ export function useWerttext(level?: RaisedLevelName, minContrast?: number): stri
     return werttextOn(theme, typeof color === 'string' && color.trim() ? color : undefined, on, minContrast);
 }
 
-/** The level the calling part lies on: `undefined` on the widget's card. */
-function useLevel(): RaisedLevelName | undefined {
+/**
+ * The level of the Erhöhte Fläche the calling part lies on, for a colour a family lays over it.
+ *
+ * @returns The level; `undefined` on the widget's card.
+ */
+export function useRaisedLevel(): RaisedLevelName | undefined {
     const surface = useContext(NeutralSurfaceContext);
     return surface === 'card' ? undefined : surface;
-}
-
-/**
- * The colours of a tone where the calling part lies (`toneColors`): on the widget's card mixed against
- * the paper, on a level of the Erhöhte Fläche over that level.
- *
- * @param tone - The tone; none for a part without one (a quiet Hinweiszeile).
- * @returns The tone's colours; `undefined` without a tone.
- */
-export function useToneColors(tone: HeatingTone): ToneColors;
-export function useToneColors(tone: HeatingTone | undefined): ToneColors | undefined;
-export function useToneColors(tone: HeatingTone | undefined): ToneColors | undefined {
-    const theme = useTheme();
-    const level = useLevel();
-    return tone ? toneColors(theme, tone, level) : undefined;
-}
-
-/**
- * The Bedienakzent where the calling part lies (`accentColors`): on the widget's card mixed against
- * the paper, on a level of the Erhöhte Fläche over that level.
- *
- * @returns The Bedienakzent's colours.
- */
-export function useAccentColors(): AccentColors {
-    return accentColors(useTheme(), useLevel());
 }

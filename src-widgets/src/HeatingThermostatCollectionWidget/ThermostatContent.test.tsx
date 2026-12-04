@@ -26,7 +26,7 @@ import { ContentBoxContext } from '../hooks/useContentBox';
 import useData from '../hooks/useData';
 import EntryDialog from '../lib/heating/EntryDialog';
 import MiniDialog from '../lib/heating/MiniDialog';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import ThermostatContent, { thermostatDialog } from './ThermostatContent';
 import { THERMOSTAT_START } from './thermostatStages';
 

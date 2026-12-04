@@ -41,12 +41,12 @@ import {
     type KartenkopfSizes,
     type SegmentSizes,
 } from '../lib/heating/partSizes';
-import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
-import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/widgetFamily/stageChoice';
+import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/widgetFamily/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 
 /** What the Start-Anordnung shows: the legend's three entries Ist, Soll and Ventil. */
 export const HISTORY_START_SHAPE = { legend: 3 } as const;

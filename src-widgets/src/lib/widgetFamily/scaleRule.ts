@@ -1,11 +1,11 @@
 /**
- * The Maßstab rule of the heating family (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“): one
+ * The Maßstab rule (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“): one
  * continuous factor relative to the design by which an arrangement draws its parts.
  *
- * @module lib/heating/scaleRule
+ * @module lib/widgetFamily/scaleRule
  * @remarks
  * A type's plan computes the Maßstab of an arrangement from the room its box gives and draws every
- * part by it; the Kartenkopf and the Hinweiszeile follow damped (Nr. 1). The bounds (Nr. 2) hold for
+ * part by it; head and hint lines follow damped (Nr. 1). The bounds (Nr. 2) hold for
  * every type: at most 2.0, at least the Maßstab at which ± keep 40 px and no text falls below 11 px —
  * below it the type takes a smaller arrangement. Sizes in px and in the theme's spacing units scale
  * alike, so theme typography and spacing stay the basis. Pure; no component.
@@ -24,7 +24,7 @@ const HEAD_AT_DOUBLE = 1.3;
 const HEAD_EXPONENT = Math.log(HEAD_AT_DOUBLE) / Math.log(2);
 
 /**
- * The factor of the Kartenkopf and the Hinweiszeile at a Maßstab: damped, so neighbouring widgets
+ * The factor of head and hint lines at a Maßstab: damped, so neighbouring widgets
  * keep similar names (1 at the design, 1.3 at 2.0).
  *
  * @param scale - The arrangement's Maßstab.
@@ -37,7 +37,7 @@ export interface ScaleNeeds {
     readonly controls: readonly number[];
     /** The texts that follow the Maßstab in full. */
     readonly texts: readonly number[];
-    /** The texts that follow it damped (`headScale`): the Kartenkopf, the Hinweiszeile. */
+    /** The texts that follow it damped (`headScale`): head and hint lines. */
     readonly damped?: readonly number[];
 }
 

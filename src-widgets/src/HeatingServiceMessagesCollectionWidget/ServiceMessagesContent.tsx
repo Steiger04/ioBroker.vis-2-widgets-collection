@@ -50,12 +50,12 @@ import { ListedFindingsContext, useListedFindings } from '../lib/heating/useDevi
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import { useNeutralColors } from '../lib/heating/neutralSurface';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { QUIET_DEVICES_SWITCH, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
 import { themeMeasures } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
+import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
 import AcknowledgeButton from '../lib/heating/AcknowledgeButton';

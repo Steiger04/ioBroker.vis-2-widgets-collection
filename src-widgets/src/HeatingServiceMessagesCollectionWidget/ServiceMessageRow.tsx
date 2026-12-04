@@ -25,8 +25,9 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { RowAcknowledge } from '../lib/heating/AcknowledgeButton';
 import EntrySurface, { Raised } from '../lib/heating/EntrySurface';
-import { useReducedMotion } from '../lib/heating/motion';
-import { useNeutralColors, useToneColors } from '../lib/heating/neutralSurface';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
+import { useToneColors } from '../lib/heating/toneSurface';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { dimmedSx } from '../lib/heating/zoneStatus';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';
 import type { ServiceMessageRow as Row } from './serviceMessageRows';

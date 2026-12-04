@@ -16,7 +16,7 @@
  *
  * The content draws by one plan (`thermostatPlan`): the helpers below are its pieces, each size
  * computed once there. The plan names the arrangement's Maßstab (ADR-0122 Nachtrag „Maßstab und
- * Anordnungswahl“, `lib/heating/scaleRule`) and the sizes of every part from it
+ * Anordnungswahl“, `lib/widgetFamily/scaleRule`) and the sizes of every part from it
  * (`thermostatSizes`): ±, set-point, actual temperature, Kartenkopf and hint line (damped), pills,
  * readings and gaps; the parts set no size of their own.
  *
@@ -51,7 +51,7 @@ import {
 } from '../lib/heating/partSizes';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
-import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
+import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
 import {
@@ -61,9 +61,9 @@ import {
     type Arrangement,
     type ArrangementChoice,
     type StageRanks,
-} from '../lib/heating/stageChoice';
-import { startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+} from '../lib/widgetFamily/stageChoice';
+import { startArrangementOf, type StartArrangement } from '../lib/widgetFamily/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 
 /**
  * The drawn sizes the set-point's fit counts with (measured in the browser at the design's 48 px):

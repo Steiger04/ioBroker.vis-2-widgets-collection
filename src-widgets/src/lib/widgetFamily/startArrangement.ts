@@ -1,18 +1,17 @@
 /**
- * The Start-Anordnung of a heating type and the two sizes that follow from it (ADR-0122 Nachtrag
+ * The Start-Anordnung of a widget type and the two sizes that follow from it (ADR-0122 Nachtrag
  * 2026-11-30, K2): the start size a placed widget is inserted with and the Mini-Dialog's size.
  *
- * @module lib/heating/startArrangement
+ * @module lib/widgetFamily/startArrangement
  * @remarks
  * Each type names its Start-Anordnung beside its plan function, the one size source (ADR-0122
  * Nachtrag K7): the least box in which exactly that arrangement holds, read from the plan's own
  * arrangement at its least Maßstab and not rounded, and how the plan tells it in a box. Its content is
- * the type's standard content at its fullest: every line a bound device adds to that arrangement
- * shown (a Meldung, a running Urlaub, all Meldungen, the Zusatz's parts) and the longest default text
- * of all interface languages, so a placed widget keeps its Start-Anordnung whatever its device
- * reports. Its Kartenkopf stands unshortened (ADR-0123): the type name and summary of the standard
- * content in the longest language, at the Maßstab the widget draws ({@link showsVoll}). One rule
- * makes the rest for every type:
+ * the type's standard content at its fullest: every line its data can add to that arrangement shown
+ * and the longest default text of all interface languages, so a placed widget keeps its
+ * Start-Anordnung whatever its data says. Its head lines stand unshortened (ADR-0123): the type name
+ * and summary of the standard content in the longest language, at the Maßstab the widget draws
+ * ({@link showsVoll}). One rule makes the rest for every type:
  * - **start size** — the least box plus the standard frame plus the largest Eckeneinzug, in whole
  *   spacing units (`startSizeAround`), wider by spacing units where the Start-Anordnung needs it
  *   without Theme-Ecken or in the Mini-Dialog (there the widget draws at a larger Maßstab);
@@ -41,7 +40,7 @@ export interface StartArrangementRule {
     readonly stage: (box: MeasuredBox) => SizeStage;
     /**
      * Whether a box shows the Start-Anordnung with that content: the rule gives Voll, the plan draws
-     * it and its Kartenkopf stands unshortened at the Maßstab the widget draws.
+     * it and its head lines stand unshortened at the Maßstab the widget draws.
      */
     readonly shows: (box: MeasuredBox) => boolean;
 }
@@ -117,7 +116,7 @@ function widenedUntil(
  * @returns The Start-Anordnung and its sizes.
  */
 export function startArrangementOf(rule: StartArrangementRule): StartArrangement {
-    // The plan's least box counts the Kartenkopf at its least Maßstab; where the widget draws larger
+    // The plan's least box counts the head lines at their least Maßstab; where the widget draws larger
     // there, the box widens a px at a time until the Start-Anordnung shows.
     const least = widenedUntil(
         rule.least,
@@ -141,7 +140,7 @@ export function startArrangementOf(rule: StartArrangementRule): StartArrangement
 }
 
 /**
- * Whether the Kartenkopf's lines stand unshortened where the widget draws (ADR-0123): the widget
+ * Whether the head lines stand unshortened where the widget draws (ADR-0123): the widget
  * draws at the Maßstab its plan chooses without them; they fit there where the plan, counting them,
  * reaches at least that Maßstab in the same box — a need grows with the Maßstab.
  *
@@ -165,16 +164,16 @@ export interface VollReading<Content, Plan extends ScaledPlan> {
 }
 
 /**
- * Whether a box shows Voll with a content as the widget draws it, its Kartenkopf unshortened there:
- * the rule gives Voll counting the Kartenkopf, the plan draws the arrangement the Start-Anordnung
- * names both counting it and as the widget draws (its plan knows no Kartenkopf texts), and the lines
+ * Whether a box shows Voll with a content as the widget draws it, its head lines unshortened there:
+ * the rule gives Voll counting the head lines, the plan draws the arrangement the Start-Anordnung
+ * names both counting them and as the widget draws (its plan knows no head texts), and the lines
  * fit at the Maßstab the widget draws ({@link keepsLinesAt}). The part of a type's `shows` that every
  * type shares.
  *
  * @param box - The box the rule reads.
  * @param reading - The type's size rule and plan of Voll.
- * @param content - The content with its Kartenkopf counted, and as the widget draws it.
- * @param content.counted - The content with the unshortened Kartenkopf lines.
+ * @param content - The content with its head lines counted, and as the widget draws it.
+ * @param content.counted - The content with the unshortened head lines.
  * @param content.drawn - The same content without them.
  * @param arranged - Whether a plan draws the Start-Anordnung's arrangement; absent: Voll has one.
  * @returns Whether it shows.

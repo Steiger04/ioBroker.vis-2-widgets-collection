@@ -26,8 +26,9 @@ import type { ReactElement, ReactNode } from 'react';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import { Raised } from './EntrySurface';
 import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from './SizeStages';
-import type { MeasuredBox } from './stageRule';
-import { neutralColors, toneColors, type HeatingTone } from './tones';
+import type { MeasuredBox } from '../widgetFamily/stageRule';
+import { neutralColors } from '../widgetFamily/neutralColors';
+import { toneColors, type HeatingTone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {
