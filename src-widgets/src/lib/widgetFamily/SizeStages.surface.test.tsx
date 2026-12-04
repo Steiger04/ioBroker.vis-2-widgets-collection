@@ -5,7 +5,7 @@
  * @remarks
  * A stand-in type of no family that is always Mini hands the surface to its frame and its size stages.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Typography } from '@mui/material';
 import { act, type FC } from 'react';
@@ -13,6 +13,7 @@ import { act, type FC } from 'react';
 import { collectionScene, testScopedMount, withContentBox } from '../testing/collectionScene';
 import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
 import { ruleValue } from '../testing/cssRules';
+import { mockReducedMotion } from '../testing/reducedMotion';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import useCardSurface, { type CardSurface } from '../../hooks/useCardSurface';
@@ -110,5 +111,30 @@ describe('SizeStages: a surface of the type’s own', () => {
 
         expect(focusRing(mountTile({ card: SURFACE }))).toBe(SURFACE.text);
         expect(focusRing(mountTile({ dialog: SURFACE }))).not.toBe(SURFACE.text);
+    });
+});
+
+describe('SizeStages: the Mini-Dialog’s close button under prefers-reduced-motion', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** The ring the close button shows with the keyboard focus on it. */
+    const closeButtonRing = (surfaces: Parameters<typeof mountTile>[0]): (string | undefined)[] => {
+        const close = openDialog(mountTile(surfaces)).querySelector('button')!;
+        act(() => close.focus());
+        return [ruleValue(close, 'outline-style'), ruleValue(close, 'outline-color')];
+    };
+
+    it('shows its keyboard focus without the ripple', () => {
+        mockReducedMotion(true);
+
+        expect(closeButtonRing({})[0]).toBe('solid');
+    });
+
+    it('shows it in the text colour of the type’s own surface, which reads on it', () => {
+        mockReducedMotion(true);
+
+        expect(closeButtonRing({ dialog: SURFACE })).toEqual(['solid', SURFACE.text]);
     });
 });

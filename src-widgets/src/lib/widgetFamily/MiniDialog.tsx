@@ -24,7 +24,7 @@ import { Box, Dialog, IconButton, Typography, useTheme } from '@mui/material';
 import { createContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
-import { CardSurfaceContext, surfaceTextSx, type CardSurface } from '../../hooks/useCardSurface';
+import { CardSurfaceContext, focusRingSx, surfaceTextSx, type CardSurface } from '../../hooks/useCardSurface';
 import useElementDimensions from '../../hooks/useElementDimensions';
 import {
     PAINTED_ROUNDED_SURFACE,
@@ -193,7 +193,13 @@ export default function MiniDialog({
                     aria-label={translate('widget_family_dialog_close')}
                     onClick={onClose}
                     disableRipple={reducedMotion}
-                    sx={{ width: 44, height: 44, color: ownSurface?.text ?? 'text.primary' }}
+                    sx={{
+                        width: 44,
+                        height: 44,
+                        color: ownSurface?.text ?? 'text.primary',
+                        // The ripple is the button's only sign of the keyboard focus; without it, a ring.
+                        ...(reducedMotion && { '&.Mui-focusVisible': focusRingSx(ownSurface) }),
+                    }}
                 >
                     <Close sx={{ fontSize: 20 }} />
                 </IconButton>

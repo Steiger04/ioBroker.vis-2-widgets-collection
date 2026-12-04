@@ -30,6 +30,7 @@ import {
     withContentBox,
 } from '../testing/collectionScene';
 import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
+import { mockReducedMotion } from '../testing/reducedMotion';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import type { ContentBox } from '../../hooks/useContentBox';
@@ -310,27 +311,10 @@ describe('SizeStages: motion', () => {
         vi.restoreAllMocks();
     });
 
-    /** Answers `prefers-reduced-motion: reduce` as given. */
-    const reducedMotion = (reduce: boolean): void => {
-        vi.spyOn(window, 'matchMedia').mockImplementation(
-            query =>
-                ({
-                    matches: reduce && query.includes('prefers-reduced-motion: reduce'),
-                    media: query,
-                    onchange: null,
-                    addListener: () => {},
-                    removeListener: () => {},
-                    addEventListener: () => {},
-                    removeEventListener: () => {},
-                    dispatchEvent: () => false,
-                }) as MediaQueryList,
-        );
-    };
-
     const HEATING = { tone: 'heizt', label: 'Heizt' } as const;
 
     it('ripples the tile by default, and nothing pulses', () => {
-        reducedMotion(false);
+        mockReducedMotion(false);
         const { container } = mountBody(standIn({ status: HEATING }), scene({ width: 100, height: 200 }));
 
         expect(container.querySelector('[data-pulse]')).toBeNull();
@@ -342,7 +326,7 @@ describe('SizeStages: motion', () => {
     });
 
     it('runs no animation under prefers-reduced-motion: no ripple, no transition', () => {
-        reducedMotion(true);
+        mockReducedMotion(true);
         const { container } = mountBody(standIn({ status: HEATING }), scene({ width: 100, height: 200 }));
 
         act(() => {
