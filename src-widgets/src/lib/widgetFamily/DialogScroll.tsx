@@ -12,7 +12,7 @@
 import { Box } from '@mui/material';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
-import useCardSurface from '../../hooks/useCardSurface';
+import useCardSurface, { focusRingSx } from '../../hooks/useCardSurface';
 import useElementDimensions from '../../hooks/useElementDimensions';
 import type { MeasuredBox } from './stageRule';
 
@@ -42,8 +42,7 @@ export interface DialogScrollProps {
  * @returns The content in its area.
  */
 export default function DialogScroll({ area, heightIn, label, children }: DialogScrollProps): ReactElement {
-    // On a surface of the type's own the primary colour need not read; its text colour does.
-    const onSurface = useCardSurface()?.text;
+    const surface = useCardSurface();
     const scrolls = heightIn(area) > area.height;
     // A scrollbar may take width: the content is drawn for what it leaves.
     const [content, setContent] = useState<HTMLElement | null>(null);
@@ -63,11 +62,7 @@ export default function DialogScroll({ area, heightIn, label, children }: Dialog
                 mx: `${-FOCUS_ROOM}px`,
                 px: `${FOCUS_ROOM}px`,
                 ...(scrolls ? { overflowX: 'hidden', overflowY: 'scroll' } : undefined),
-                '&:focus-visible': {
-                    outline: '2px solid',
-                    outlineColor: onSurface ?? 'primary.main',
-                    outlineOffset: -2,
-                },
+                '&:focus-visible': focusRingSx(surface),
             }}
         >
             <Box

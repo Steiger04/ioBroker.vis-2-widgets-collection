@@ -13,8 +13,8 @@
  * The module knows no family.
  *
  * Two deviations a type may hand in (ADR-0122 Nachtrag 2026-12-04, a widget that shows everything),
- * each the heating rule without it: `tap` — the dialog exists only while the widget shows less than
- * there is to see, and then the whole surface opens it in every stage; `dialogHeight` — the dialog
+ * each the shared rule without it: `tap` — the dialog exists only while the widget shows less than
+ * there is to see, and then the whole surface opens it in every stage; `dialogContentHeight` — the dialog
  * leaves nothing out and scrolls (`lib/widgetFamily/DialogScroll`).
  *
  * Hidden behind it:
@@ -42,10 +42,10 @@
 import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
 import { useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
-import useCardSurface, { type CardSurface } from '../../hooks/useCardSurface';
+import useCardSurface, { focusRingSx, type CardSurface } from '../../hooks/useCardSurface';
 import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
-import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
+import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import DialogScroll from './DialogScroll';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
@@ -119,10 +119,7 @@ export function themeMeasures(theme: Theme): ThemeMeasures {
     const measures: ThemeMeasures = {
         spacing: themeSpacingPx(theme, 1),
         text: cssLengthPx(fontSize, rootPx) ?? standard.text,
-        textLine:
-            typeof lineHeight === 'number' || /^\s*\d*\.?\d+\s*$/.test(String(lineHeight))
-                ? Number(lineHeight)
-                : standard.textLine,
+        textLine: lineHeightFactor(lineHeight) ?? standard.textLine,
         h3: cssLengthPx(theme.typography.h3.fontSize, rootPx) ?? standard.h3,
     };
     themeMeasuresCache.set(theme, measures);
@@ -189,7 +186,7 @@ export interface SizeStagesProps<Data> {
      * draws Voll and leaves nothing out: what the area does not hold scrolls. Without it the rule
      * decides there as well, down to Einfach.
      */
-    dialogHeight?: (area: MeasuredBox) => number;
+    dialogContentHeight?: (area: MeasuredBox) => number;
     /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
     onDialogClose?: () => void;
     /** A surface of the type's own behind its Mini-Dialog; the card's it hands to the frame itself. */
@@ -221,9 +218,9 @@ function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps):
     const reducedMotion = useReducedMotion();
     const quiet = neutralColors(useTheme());
     const descriptionId = useId();
-    // On a surface of the type's own hover and focus are rings in its text colour: a tint over the tile
-    // would take contrast from the text, and the primary colour need not read there.
-    const onSurface = useCardSurface()?.text;
+    // On a surface of the type's own the hover is a ring in its text colour as the focus is: a tint over
+    // the tile would take contrast from the text.
+    const surface = useCardSurface();
 
     return (
         <>
@@ -248,14 +245,10 @@ function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps):
                     inset: 0,
                     zIndex: 0,
                     // The rings take the rounding of the content area they run along, which would clip them.
-                    borderRadius: onSurface ? 1 : 'inherit',
+                    borderRadius: surface ? 1 : 'inherit',
                     transition: reducedMotion ? 'none' : 'background-color 150ms',
-                    '&:hover': onSurface ? { boxShadow: `inset 0 0 0 1px ${onSurface}` } : { bgcolor: quiet.hover },
-                    '&.Mui-focusVisible': {
-                        outline: '2px solid',
-                        outlineColor: onSurface ?? 'primary.main',
-                        outlineOffset: -2,
-                    },
+                    '&:hover': surface ? { boxShadow: `inset 0 0 0 1px ${surface.text}` } : { bgcolor: quiet.hover },
+                    '&.Mui-focusVisible': focusRingSx(surface),
                 }}
             />
         </>
@@ -308,8 +301,88 @@ function Tile({ children, inset }: TileProps): ReactElement {
     );
 }
 
+/** Props of {@link StageBox}. */
+interface StageBoxProps {
+    /** The stage drawn inside. */
+    stage: SizeStage;
+    children: ReactNode;
+}
+
 /**
- * The content of a type by its size stage.
+ * The box round a type's content, in the widget and in its dialog.
+ *
+ * @param props - Component props.
+ * @param props.stage - The stage drawn inside.
+ * @param props.children - The content.
+ * @returns The box.
+ */
+function StageBox({ stage, children }: StageBoxProps): ReactElement {
+    return (
+        <Box
+            data-widget-family-stage={stage}
+            // The collection theme's font for all of the content: chips, hint line and dial labels are
+            // no Typography and would take the host page's font (the dialog renders this Box again).
+            // Buttons (pills, segments, the tile — ButtonBase) do not inherit it by themselves: the
+            // browser's UA stylesheet gives <button> the system font, so they get it set as well.
+            sx={{
+                width: '100%',
+                height: '100%',
+                minWidth: 0,
+                minHeight: 0,
+                fontFamily: t => t.typography.fontFamily,
+                '& button': { fontFamily: t => t.typography.fontFamily },
+            }}
+        >
+            {children}
+        </Box>
+    );
+}
+
+/**
+ * The type's content in its Mini-Dialog, for the dialog's own box: without the `ansicht` cap, never
+ * below Einfach, with no dialog of its own (Nr. 7). The dialog keeps the Inhaltsabstand around its area
+ * already.
+ *
+ * @param props - Component props, see {@link SizeStagesProps}.
+ * @param props.rule - The type's pure rule.
+ * @param props.data - The type's own data the rule reads.
+ * @param props.renderStage - Draws Voll or Einfach.
+ * @param props.dialogContentHeight - The height everything needs in the dialog's area.
+ * @param props.name - The Bezeichnung.
+ * @param props.typeName - The translated type name.
+ * @returns Nothing before the first measurement, else the type's stage.
+ */
+function DialogStages<Data>({
+    rule,
+    data,
+    renderStage,
+    dialogContentHeight,
+    name,
+    typeName,
+}: SizeStagesProps<Data>): ReactElement | null {
+    const box = measuredBoxOf(useContentBox());
+    if (!box) {
+        return null;
+    }
+    if (dialogContentHeight) {
+        return (
+            <StageBox stage="voll">
+                <DialogScroll
+                    area={box}
+                    heightIn={dialogContentHeight}
+                    label={name || typeName}
+                >
+                    {full => renderStage('voll', full)}
+                </DialogScroll>
+            </StageBox>
+        );
+    }
+    const stage = dialogStage(rule(box, data));
+    return <StageBox stage={stage}>{renderStage(stage, box)}</StageBox>;
+}
+
+/**
+ * The type's content in the widget: its stage or the tile, and the widget's one Mini-Dialog.
  *
  * @param props - Component props, see {@link SizeStagesProps}; the Mini-Dialog shows the module
  * again with the same props.
@@ -324,13 +397,12 @@ function Tile({ children, inset }: TileProps): ReactElement {
  * @param props.typeName - The translated type name.
  * @param props.statusText - The type's status in words.
  * @param props.dialogSize - The size of the type's Mini-Dialog.
- * @param props.dialogHeight - The height everything needs in the dialog's area.
  * @param props.onDialogClose - The type's reaction to the dialog closing.
  * @param props.surface - A surface of the type's own behind its Mini-Dialog.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
  */
-export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
+function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     const {
         rule,
         data,
@@ -343,14 +415,12 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         typeName,
         statusText,
         dialogSize,
-        dialogHeight,
         onDialogClose,
         surface,
     } = props;
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
     const theme = useTheme();
-    const inDialog = useContext(InMiniDialogContext);
     // Above the stages: an open dialog stays open when the widget grows out of Mini (Nr. 7).
     const [open, setOpen] = useState(false);
     const tapSurface = useRef<HTMLButtonElement>(null);
@@ -375,29 +445,21 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         return null;
     }
 
-    // The Mini-Dialog keeps the Inhaltsabstand around its area already; inside it counts none. In the
-    // widget it counts towards the frame's Eckeneinzug per side: full around Voll and Einfach, half in
-    // the tile.
+    // The Inhaltsabstand counts towards the frame's Eckeneinzug per side: full around Voll and Einfach,
+    // half in the tile.
     const insetPx = contentInsetPx(theme, inset);
-    const ownInset = inDialog ? 0 : insetPx;
     // What the Inhaltsabstand keeps beyond the box per side: the box lies inside the frame's
     // Eckeneinzug already (ADR-0125), and the two count side by side — the larger keeps the content
     // off the card's edge, they never add up (ADR-0122 addendum 2026-11-28, no. 2).
     const frameInset = contentBox.cornerInset ?? 0;
-    const stageSides = sideBySide(ownInset, frameInset).beyond;
-    const tileSides = sideBySide(ownInset / 2, frameInset).beyond;
+    const stageSides = sideBySide(insetPx, frameInset).beyond;
+    const tileSides = sideBySide(insetPx / 2, frameInset).beyond;
     const content = insideSides(box, stageSides);
     const tileContent = insideSides(box, tileSides);
-    const stage = !inDialog
-        ? cappedStage(rule(content, data), ansicht)
-        : dialogHeight
-          ? 'voll'
-          : dialogStage(rule(box, data));
-    // The widget's dialog, if there is one to open here: never inside the dialog (Nr. 7).
+    const stage = cappedStage(rule(content, data), ansicht);
+    // The widget's dialog, if there is one to open here.
     const dialog: StageDialog | undefined =
-        inDialog || tap?.opens(stage, stage === 'mini' ? tileContent : content) === false
-            ? undefined
-            : { open, onOpen: openFrom };
+        tap?.opens(stage, stage === 'mini' ? tileContent : content) === false ? undefined : { open, onOpen: openFrom };
     const tapButton = dialog ? (
         <TapSurface
             label={tap?.label ?? [name || typeName, statusText].filter(Boolean).join(', ')}
@@ -408,36 +470,12 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     ) : null;
 
     return (
-        <Box
-            data-widget-family-stage={stage}
-            // The collection theme's font for all of the content: chips, hint line and dial labels are
-            // no Typography and would take the host page's font (the dialog renders this Box again).
-            // Buttons (pills, segments, the tile — ButtonBase) do not inherit it by themselves: the
-            // browser's UA stylesheet gives <button> the system font, so they get it set as well.
-            sx={{
-                width: '100%',
-                height: '100%',
-                minWidth: 0,
-                minHeight: 0,
-                fontFamily: t => t.typography.fontFamily,
-                '& button': { fontFamily: t => t.typography.fontFamily },
-            }}
-        >
+        <StageBox stage={stage}>
             {stage === 'mini' ? (
                 <Tile inset={tileSides}>
                     {renderTile(tileContent, dialog)}
                     {tapButton}
                 </Tile>
-            ) : inDialog && dialogHeight ? (
-                <DialogScroll
-                    area={box}
-                    heightIn={dialogHeight}
-                    label={name || typeName}
-                >
-                    {full => renderStage(stage, full)}
-                </DialogScroll>
-            ) : inDialog ? (
-                renderStage(stage, box)
             ) : (
                 <Box
                     data-widget-family-inset=""
@@ -455,22 +493,30 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                     {tap ? tapButton : null}
                 </Box>
             )}
-            {inDialog ? null : (
-                <MiniDialog
-                    open={open}
-                    onClose={() => {
-                        setOpen(false);
-                        onDialogClose?.();
-                    }}
-                    title={typeName}
-                    label={name || typeName}
-                    size={dialogSize}
-                    inset={insetPx}
-                    surface={surface}
-                >
-                    <SizeStages {...props} />
-                </MiniDialog>
-            )}
-        </Box>
+            <MiniDialog
+                open={open}
+                onClose={() => {
+                    setOpen(false);
+                    onDialogClose?.();
+                }}
+                title={typeName}
+                label={name || typeName}
+                size={dialogSize}
+                inset={insetPx}
+                surface={surface}
+            >
+                <SizeStages {...props} />
+            </MiniDialog>
+        </StageBox>
     );
+}
+
+/**
+ * The content of a type by its size stage: in the widget, and again in the Mini-Dialog it opens.
+ *
+ * @param props - Component props, see {@link SizeStagesProps}.
+ * @returns Nothing before the first measurement, else the type's content for its box.
+ */
+export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
+    return useContext(InMiniDialogContext) ? <DialogStages {...props} /> : <WidgetStages {...props} />;
 }

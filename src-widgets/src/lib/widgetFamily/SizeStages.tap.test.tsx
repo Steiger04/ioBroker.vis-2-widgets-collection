@@ -145,7 +145,7 @@ describe('SizeStages: a type that shows less opens its dialog from the whole sur
 
 describe('SizeStages: a dialog that leaves nothing out', () => {
     /** Everything the stand-in has needs 500 px. */
-    const everything: Deviation = { dialogHeight: () => 500 };
+    const everything: Deviation = { dialogContentHeight: () => 500 };
 
     /** Opens the stand-in's dialog on an area and returns what it drew and the area it scrolls in. */
     const openOn = (box: MeasuredBox, deviation?: Deviation): { drawn: HTMLElement; scroller: HTMLElement | null } => {

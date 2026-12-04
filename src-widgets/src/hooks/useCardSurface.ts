@@ -43,3 +43,14 @@ export default function useCardSurface(): CardSurface | undefined {
 export function surfaceTextSx(surface: CardSurface | undefined): Record<string, unknown> {
     return surface ? { color: surface.text, '& .MuiTypography-root': { color: surface.text } } : {};
 }
+
+/**
+ * The keyboard focus of a part that fills its area: a ring just inside its edge.
+ *
+ * @param surface - The surface the part lies on; absent: none.
+ * @returns The `sx` fragment of the focused state: on a surface of the type's own the ring takes its text
+ * colour, which reads there — the primary colour need not.
+ */
+export function focusRingSx(surface: CardSurface | undefined): Record<string, unknown> {
+    return { outline: '2px solid', outlineColor: surface?.text ?? 'primary.main', outlineOffset: -2 };
+}
