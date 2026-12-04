@@ -58,7 +58,7 @@ import {
     groundOf,
     groundsOver,
     luminanceOrZero,
-    memo,
+    oncePerTheme,
     raisedTint,
     readableOnAll,
     readableOnGrounds,
@@ -111,20 +111,9 @@ function restingBackdrops(theme: Theme, level: RaisedLevelName): TextGround[] {
     });
 }
 
-/**
- * The colour lightened (dark surface) or darkened (light surface) in small steps until it
- * reaches `minContrast` on `surface`. The last step is white or black.
- */
+/** The colour stepped until it reaches `minContrast` on the one surface ({@link readableOnAll}). */
 function readableOn(surface: string, color: string, minContrast = MIN_CONTRAST): string {
-    const towardsWhite = blackOrWhite(surface) === '#fff';
-    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-        const coefficient = step * CONTRAST_STEP;
-        const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
-        if (contrastOrNone(candidate, surface) >= minContrast) {
-            return candidate;
-        }
-    }
-    return blackOrWhite(surface);
+    return readableOnAll([surface], color, minContrast);
 }
 
 /** The palette slot colour a tone derives from. */
@@ -258,66 +247,64 @@ export function stackedTint(lower: string, upper: string): string {
  * @returns Surface (opaque on the card or filled, translucent on a level), text with at least 4.5:1 on
  * it, and the sign.
  */
-export function toneColors(theme: Theme, tone: HeatingTone, on?: RaisedLevelName): ToneColors {
-    return memo(theme, `tone:${tone}:${on ?? 'card'}`, () => {
-        const { mode, fallback, base, cards, textCards } = groundOf(theme);
-        const slot = colorOf(slotOf(theme, tone), fallback.text);
-        const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
+export const toneColors = oncePerTheme((theme: Theme, tone: HeatingTone, on?: RaisedLevelName): ToneColors => {
+    const { mode, fallback, base, cards, textCards } = groundOf(theme);
+    const slot = colorOf(slotOf(theme, tone), fallback.text);
+    const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
 
-        if (tone === 'störung') {
-            const surface = drawnOver(base, slot);
-            return { surface, text: blackOrWhite(surface), mark };
+    if (tone === 'störung') {
+        const surface = drawnOver(base, slot);
+        return { surface, text: blackOrWhite(surface), mark };
+    }
+    if (tone === 'heizt') {
+        // A neutral capsule stands off as clearly as the Erhöhte Fläche: its tint stepped until 1.3:1
+        // against every surface it may lie on (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
+        // family“).
+        const unders = on ? raisedBackdrops(theme, on) : cards;
+        const textUnders = on ? raisedTextBackdrops(theme, on) : textCards;
+        const slotOnPaper = drawnOver(base, slot);
+        const surface = raisedTint(
+            rgbOf(slotOnPaper),
+            unders.map(under => ({ under, against: under })),
+            MIN_RAISED_CONTRAST,
+            mode === 'dark',
+        );
+        const drawn = unders.map(under => drawnOver(under, surface));
+        const textDrawn = drawnGrounds(textUnders, surface);
+        const text = readableOnGrounds(textDrawn, slotOnPaper);
+        // On a level of a dark theme the stepped capsule can lie so light that no text reaches 4.5:1 on
+        // it over every surface beneath, or it reaches its standoff only as a tint no text reads on (the
+        // second level; with a light paper the first already); there the text wins and the capsule takes
+        // the tint every tone takes on a level (below), ADR-0124 decision 3.
+        const holds =
+            drawn.every((capsule, index) => contrastOrNone(capsule, unders[index]) >= MIN_RAISED_CONTRAST) &&
+            readsOn(text, textDrawn);
+        if (!on || holds) {
+            return { surface, text, mark };
         }
-        if (tone === 'heizt') {
-            // A neutral capsule stands off as clearly as the Erhöhte Fläche: its tint stepped until 1.3:1
-            // against every surface it may lie on (ADR-0124 Nachtrag 2026-11-29 „the warm tone leaves the
-            // family“).
-            const unders = on ? raisedBackdrops(theme, on) : cards;
-            const textUnders = on ? raisedTextBackdrops(theme, on) : textCards;
-            const slotOnPaper = drawnOver(base, slot);
-            const surface = raisedTint(
-                rgbOf(slotOnPaper),
-                unders.map(under => ({ under, against: under })),
-                MIN_RAISED_CONTRAST,
-                mode === 'dark',
-            );
-            const drawn = unders.map(under => drawnOver(under, surface));
-            const textDrawn = drawnGrounds(textUnders, surface);
-            const text = readableOnGrounds(textDrawn, slotOnPaper);
-            // On a level of a dark theme the stepped capsule can lie so light that no text reaches 4.5:1 on
-            // it over every surface beneath, or it reaches its standoff only as a tint no text reads on (the
-            // second level; with a light paper the first already); there the text wins and the capsule takes
-            // the tint every tone takes on a level (below), ADR-0124 decision 3.
-            const holds =
-                drawn.every((capsule, index) => contrastOrNone(capsule, unders[index]) >= MIN_RAISED_CONTRAST) &&
-                readsOn(text, textDrawn);
-            if (!on || holds) {
-                return { surface, text, mark };
-            }
-        }
-        if (on) {
-            const backdrops = raisedBackdrops(theme, on);
-            const textBackdrops = raisedTextBackdrops(theme, on);
-            const slotOnPaper = drawnOver(base, slot);
-            const lighter = mode === 'dark';
-            /** The tint of a colour over the level, and the text stepped until 4.5:1 on it and the bare level. */
-            const toneOf = (color: string): ToneColors & { reads: boolean } => {
-                const [surface] = tintsOver(color, [TINT_ALPHA[mode]], backdrops, lighter);
-                const shown = [...drawnGrounds(textBackdrops, surface), ...textBackdrops];
-                const text = readableOnGrounds(shown, slotOnPaper);
-                return { surface, text, mark, reads: readsOn(text, shown) };
-            };
-            // On a level that leaves its text little room (a light paper in dark mode), the tint can lie so far
-            // towards the text that not even white (black) reads on it: the tint colour steps back towards
-            // the level until the text reads — still on the mode's side of the level (tintsOver), ADR-0124
-            // decision 3.
-            return stepBackUntilReadable(slotOnPaper, lighter, toneOf);
-        }
-        const surface = drawnOver(base, slot, TINT_ALPHA[mode]);
-        const slotOnSurface = drawnOver(surface, slot);
-        return { surface, text: readableOn(surface, slotOnSurface), mark };
-    });
-}
+    }
+    if (on) {
+        const backdrops = raisedBackdrops(theme, on);
+        const textBackdrops = raisedTextBackdrops(theme, on);
+        const slotOnPaper = drawnOver(base, slot);
+        const lighter = mode === 'dark';
+        /** The tint of a colour over the level, and the text stepped until 4.5:1 on it and the bare level. */
+        const toneOf = (color: string): ToneColors & { reads: boolean } => {
+            const [surface] = tintsOver(color, [TINT_ALPHA[mode]], backdrops, lighter);
+            const shown = [...drawnGrounds(textBackdrops, surface), ...textBackdrops];
+            const text = readableOnGrounds(shown, slotOnPaper);
+            return { surface, text, mark, reads: readsOn(text, shown) };
+        };
+        // On a level that leaves its text little room (a light paper in dark mode), the tint can lie so far
+        // towards the text that not even white (black) reads on it: the tint colour steps back towards
+        // the level until the text reads — still on the mode's side of the level (tintsOver), ADR-0124
+        // decision 3.
+        return stepBackUntilReadable(slotOnPaper, lighter, toneOf);
+    }
+    const surface = drawnOver(base, slot, TINT_ALPHA[mode]);
+    const slotOnSurface = drawnOver(surface, slot);
+    return { surface, text: readableOn(surface, slotOnSurface), mark };
+});
 
 /** The colours of the Bedienakzent. */
 export interface AccentColors {
@@ -350,46 +337,44 @@ export interface AccentColors {
  * @param on - The level of the Erhöhte Fläche the accent lies on; none on the widget's card.
  * @returns Line, surface, hover and text colours (surface and hover translucent on a level).
  */
-export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
-    return memo(theme, `accent:${on ?? 'card'}`, () => {
-        const { mode, fallback, base, cards } = groundOf(theme);
-        const paper = cards[0];
-        const primary = colorOf(theme.palette.primary?.main, fallback.primary);
-        const primaryOnPaper = drawnOver(base, primary);
+export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): AccentColors => {
+    const { mode, fallback, base, cards } = groundOf(theme);
+    const paper = cards[0];
+    const primary = colorOf(theme.palette.primary?.main, fallback.primary);
+    const primaryOnPaper = drawnOver(base, primary);
 
-        if (on) {
-            const backdrops = raisedBackdrops(theme, on);
-            const textBackdrops = raisedTextBackdrops(theme, on);
-            const resting = restingBackdrops(theme, on);
-            const lighter = mode === 'dark';
-            const line = readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST);
-            /** The tints of a colour, and the sign stepped until 4.5:1 on every surface they show. */
-            const accentOf = (color: string): AccentColors & { reads: boolean } => {
-                const [surface, hover] = tintsOver(
-                    color,
-                    [TINT_ALPHA[mode], TINT_ALPHA[mode] * HOVER_TINT_FACTOR],
-                    backdrops,
-                    lighter,
-                );
-                // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
-                const drawn = [...drawnGrounds(textBackdrops, surface), ...drawnGrounds(resting, hover)];
-                const text = readableOnGrounds(drawn, primaryOnPaper);
-                const reads = readsOn(text, drawn);
-                return { line, surface, hover, text, reads };
-            };
-            // A pale primary in dark mode (a deep one in light mode) can tint the hover so far towards the
-            // sign that not even white (black) reads on it: the tint colour steps back towards the level
-            // until the sign reads — still on the mode's side of the level (tintsOver).
-            return stepBackUntilReadable(primaryOnPaper, lighter, accentOf);
-        }
-        const surface = drawnOver(base, primary, TINT_ALPHA[mode]);
-        const hover = drawnOver(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
-        // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
-        const onHover = readableOn(hover, primaryOnPaper);
-        const text = contrastOrNone(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
-        return { line: readableOn(paper, primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
-    });
-}
+    if (on) {
+        const backdrops = raisedBackdrops(theme, on);
+        const textBackdrops = raisedTextBackdrops(theme, on);
+        const resting = restingBackdrops(theme, on);
+        const lighter = mode === 'dark';
+        const line = readableOnAll(backdrops, primaryOnPaper, MIN_GRAPHIC_CONTRAST);
+        /** The tints of a colour, and the sign stepped until 4.5:1 on every surface they show. */
+        const accentOf = (color: string): AccentColors & { reads: boolean } => {
+            const [surface, hover] = tintsOver(
+                color,
+                [TINT_ALPHA[mode], TINT_ALPHA[mode] * HOVER_TINT_FACTOR],
+                backdrops,
+                lighter,
+            );
+            // One pointer: the hovered surface lies over the level at rest, the resting one over it in either state.
+            const drawn = [...drawnGrounds(textBackdrops, surface), ...drawnGrounds(resting, hover)];
+            const text = readableOnGrounds(drawn, primaryOnPaper);
+            const reads = readsOn(text, drawn);
+            return { line, surface, hover, text, reads };
+        };
+        // A pale primary in dark mode (a deep one in light mode) can tint the hover so far towards the
+        // sign that not even white (black) reads on it: the tint colour steps back towards the level
+        // until the sign reads — still on the mode's side of the level (tintsOver).
+        return stepBackUntilReadable(primaryOnPaper, lighter, accentOf);
+    }
+    const surface = drawnOver(base, primary, TINT_ALPHA[mode]);
+    const hover = drawnOver(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
+    // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
+    const onHover = readableOn(hover, primaryOnPaper);
+    const text = contrastOrNone(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
+    return { line: readableOn(paper, primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
+});
 
 /**
  * A bare sign in the Bedienakzent — no accent surface of its own — on a level of the Erhöhte Fläche
@@ -404,10 +389,8 @@ export function accentColors(theme: Theme, on?: RaisedLevelName): AccentColors {
  * @param level - The level the sign lies on.
  * @returns The opaque sign colour.
  */
-export function accentOnRaised(theme: Theme, level: RaisedLevelName): string {
-    return memo(theme, `accentOnRaised:${level}`, () => {
-        const { fallback, base } = groundOf(theme);
-        const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
-        return readableOnGrounds(raisedTextBackdrops(theme, level), primaryOnPaper);
-    });
-}
+export const accentOnRaised = oncePerTheme((theme: Theme, level: RaisedLevelName): string => {
+    const { fallback, base } = groundOf(theme);
+    const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
+    return readableOnGrounds(raisedTextBackdrops(theme, level), primaryOnPaper);
+});

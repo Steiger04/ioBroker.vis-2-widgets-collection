@@ -10,7 +10,7 @@
 import { darken, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
-import { CONTRAST_STEP, contrastOrNone, drawnOver, groundOf, memo, readColor, readsOn } from './colorStepping';
+import { CONTRAST_STEP, contrastOrNone, drawnOver, groundOf, oncePerTheme, readColor, readsOn } from './colorStepping';
 import { raisedTextBackdrops, type RaisedLevelName } from './neutralColors';
 
 /**
@@ -34,8 +34,8 @@ import { raisedTextBackdrops, type RaisedLevelName } from './neutralColors';
  * @returns The source where it holds, else the stepped opaque colour; a source no colour calculation
  * reads stays as it is.
  */
-export function werttextOn(theme: Theme, color: string | undefined, level: RaisedLevelName, minContrast = 0): string {
-    return memo(theme, `werttext:${level}:${minContrast}:${color ?? ''}`, () => {
+export const werttextOn = oncePerTheme(
+    (theme: Theme, color: string | undefined, level: RaisedLevelName, minContrast: number = 0): string => {
         const { mode, fallback, base, cards } = groundOf(theme);
         const source = color ?? theme.palette.text?.primary;
         const text = readColor(source);
@@ -60,5 +60,5 @@ export function werttextOn(theme: Theme, color: string | undefined, level: Raise
             }
         }
         return lighter ? '#fff' : '#000';
-    });
-}
+    },
+);

@@ -23,7 +23,7 @@ import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, Typography, useTheme, type Theme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
+import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import { Raised } from './EntrySurface';
 import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '../widgetFamily/SizeStages';
 import type { MeasuredBox } from '../widgetFamily/stageRule';
@@ -98,12 +98,9 @@ export function tileHullMeasures(theme: Theme): TileHullMeasures {
     const rootPx = rootFontPx(theme);
     const { fontSize, lineHeight } = theme.typography.body2;
     const fontPx = cssLengthPx(fontSize, rootPx);
+    const factor = lineHeightFactor(lineHeight);
     const linePx =
-        fontPx === undefined
-            ? undefined
-            : typeof lineHeight === 'number' || /^\s*\d*\.?\d+\s*$/.test(String(lineHeight))
-              ? Number(lineHeight) * fontPx
-              : cssLengthPx(lineHeight, rootPx);
+        fontPx === undefined ? undefined : factor === undefined ? cssLengthPx(lineHeight, rootPx) : factor * fontPx;
     const measures: TileHullMeasures = {
         head: linePx === undefined ? STANDARD_TILE_HULL.head : Math.round(Math.max(linePx, OPEN_SYMBOL_SIZE)),
         rowGap: themeSpacingPx(theme, TILE_ROW_GAP),

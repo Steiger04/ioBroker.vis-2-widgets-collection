@@ -41,7 +41,7 @@ import {
     drawnOver,
     groundOf,
     groundsOver,
-    memo,
+    oncePerTheme,
     raisedTint,
     readableOnAll,
     readableOnGrounds,
@@ -186,120 +186,118 @@ function backdropsOf(
  * @returns Opaque line, tick and label colours, translucent raised levels and hairline (each level
  * with its opaque label), and a translucent pill surface and hover.
  */
-export function neutralColors(theme: Theme): NeutralColors {
-    return memo(theme, 'neutral', () => {
-        const { mode, fallback, base, cards, textCards } = groundOf(theme);
-        const primary = colorOf(theme.palette.primary?.main, fallback.primary);
+export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
+    const { mode, fallback, base, cards, textCards } = groundOf(theme);
+    const primary = colorOf(theme.palette.primary?.main, fallback.primary);
 
-        const secondaryOnPaper = drawnOver(base, colorOf(theme.palette.text?.secondary, fallback.text));
-        const hue = drawnOver(secondaryOnPaper, primary, NEUTRAL_HUE_SHARE);
+    const secondaryOnPaper = drawnOver(base, colorOf(theme.palette.text?.secondary, fallback.text));
+    const hue = drawnOver(secondaryOnPaper, primary, NEUTRAL_HUE_SHARE);
 
-        /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
-        const quiet = (minContrast: number): string => {
-            for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
-                const candidate = drawnOver(base, hue, opacity);
-                if (cards.every(card => contrastOrNone(candidate, card) >= minContrast)) {
-                    return candidate;
-                }
+    /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
+    const quiet = (minContrast: number): string => {
+        for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
+            const candidate = drawnOver(base, hue, opacity);
+            if (cards.every(card => contrastOrNone(candidate, card) >= minContrast)) {
+                return candidate;
             }
-            return readableOnAll(cards, drawnOver(base, hue), minContrast);
-        };
+        }
+        return readableOnAll(cards, drawnOver(base, hue), minContrast);
+    };
 
-        const primaryAlpha = Math.min(1, Math.max(0, channelsOf(primary)?.alpha ?? 1));
-        const translucent = (opacity: number): string => {
-            const alpha = Math.round(opacity * primaryAlpha * 1000) / 1000;
-            const [r, g, b] = rgbOf(primary).map(channel => Math.round(channel));
-            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        };
-        const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
-        const surface = translucent(surfaceOpacity);
-        const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
-        const beneath = groundsOver(textCards, card => [
-            card,
-            drawnOver(card, primary, surfaceOpacity),
-            drawnOver(card, primary, surfaceOpacity * HOVER_TINT_FACTOR),
-        ]);
+    const primaryAlpha = Math.min(1, Math.max(0, channelsOf(primary)?.alpha ?? 1));
+    const translucent = (opacity: number): string => {
+        const alpha = Math.round(opacity * primaryAlpha * 1000) / 1000;
+        const [r, g, b] = rgbOf(primary).map(channel => Math.round(channel));
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+    const surfaceOpacity = NEUTRAL_SURFACE_ALPHA[mode];
+    const surface = translucent(surfaceOpacity);
+    const hover = translucent(surfaceOpacity * HOVER_TINT_FACTOR);
+    const beneath = groundsOver(textCards, card => [
+        card,
+        drawnOver(card, primary, surfaceOpacity),
+        drawnOver(card, primary, surfaceOpacity * HOVER_TINT_FACTOR),
+    ]);
 
-        // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
-        // light mode — it keeps its distance to whatever card it lies on nearly constant.
-        const lighter = mode === 'dark';
-        const fullHue = drawnOver(base, hue);
-        const line = quiet(MIN_LINE_CONTRAST);
-        const raise = (places: readonly Place[], minContrast: number): string =>
-            raisedTint(rgbOf(hue), places, minContrast, lighter);
-        /** The extreme text of the mode: what reads best on a level lying lighter (dark) or darker (light). */
-        const extreme = lighter ? '#fff' : '#000';
-        /**
-         * A level over each of the opaque `unders`: its rest, its hover a step stronger, its line on
-         * both; its label on both over each of `textUnders` (the unders, under Glas also over the glass
-         * cards at their worst). Text wins (ADR-0124 decision 3): where not even white (dark) or black
-         * (light) reads 4.5:1 on the level at its full standoff — a light paper in dark mode under MUI's
-         * strongest card overlay —, the level gives up standoff towards what lies beneath until it does.
-         */
-        const level = (
-            unders: readonly string[],
-            resting: readonly string[],
-            textUnders: readonly TextGround[],
-            textResting: readonly TextGround[],
-        ): RaisedLevel => {
-            const standingOff = (
-                share: number,
-            ): { rest: string; over: string; drawn: string[]; textDrawn: TextGround[]; shown: TextGround[] } => {
-                const rest = raise(
-                    unders.map(under => ({ under, against: under })),
-                    MIN_RAISED_CONTRAST ** share,
-                );
-                const over = raise(
-                    unders.map(under => ({ under, against: drawnOver(under, rest) })),
-                    MIN_RAISED_HOVER_CONTRAST ** share,
-                );
-                const drawnOn = (beneath: readonly string[]): string[] =>
-                    beneath.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
-                return {
-                    rest,
-                    over,
-                    drawn: drawnOn(unders),
-                    textDrawn: groundsOver(textUnders, under => drawnOn([under])),
-                    // One pointer: the level hovered lies over what beneath rests.
-                    shown: [...drawnGrounds(textUnders, rest), ...drawnGrounds(textResting, over)],
-                };
-            };
-            const reads = (grounds: readonly TextGround[]): boolean => readsOn(extreme, grounds);
-            let built = standingOff(1);
-            for (let step = 1; !reads(built.shown) && step * STANDOFF_STEP < 1; step++) {
-                built = standingOff(1 - step * STANDOFF_STEP);
-            }
-            const { rest, over, drawn, textDrawn } = built;
+    // The Erhöhte Fläche: a translucent tint, lighter than the surface beneath in dark mode, darker in
+    // light mode — it keeps its distance to whatever card it lies on nearly constant.
+    const lighter = mode === 'dark';
+    const fullHue = drawnOver(base, hue);
+    const line = quiet(MIN_LINE_CONTRAST);
+    const raise = (places: readonly Place[], minContrast: number): string =>
+        raisedTint(rgbOf(hue), places, minContrast, lighter);
+    /** The extreme text of the mode: what reads best on a level lying lighter (dark) or darker (light). */
+    const extreme = lighter ? '#fff' : '#000';
+    /**
+     * A level over each of the opaque `unders`: its rest, its hover a step stronger, its line on
+     * both; its label on both over each of `textUnders` (the unders, under Glas also over the glass
+     * cards at their worst). Text wins (ADR-0124 decision 3): where not even white (dark) or black
+     * (light) reads 4.5:1 on the level at its full standoff — a light paper in dark mode under MUI's
+     * strongest card overlay —, the level gives up standoff towards what lies beneath until it does.
+     */
+    const level = (
+        unders: readonly string[],
+        resting: readonly string[],
+        textUnders: readonly TextGround[],
+        textResting: readonly TextGround[],
+    ): RaisedLevel => {
+        const standingOff = (
+            share: number,
+        ): { rest: string; over: string; drawn: string[]; textDrawn: TextGround[]; shown: TextGround[] } => {
+            const rest = raise(
+                unders.map(under => ({ under, against: under })),
+                MIN_RAISED_CONTRAST ** share,
+            );
+            const over = raise(
+                unders.map(under => ({ under, against: drawnOver(under, rest) })),
+                MIN_RAISED_HOVER_CONTRAST ** share,
+            );
+            const drawnOn = (beneath: readonly string[]): string[] =>
+                beneath.flatMap(under => [drawnOver(under, rest), drawnOver(under, over)]);
             return {
-                surface: rest,
-                hover: over,
-                label: readableOnGrounds(textDrawn, fullHue),
-                line: readableOnAll(drawn, line, MIN_LINE_CONTRAST),
+                rest,
+                over,
+                drawn: drawnOn(unders),
+                textDrawn: groundsOver(textUnders, under => drawnOn([under])),
+                // One pointer: the level hovered lies over what beneath rests.
+                shown: [...drawnGrounds(textUnders, rest), ...drawnGrounds(textResting, over)],
             };
         };
-        const first = level(cards, cards, textCards, textCards);
-        // The second level over the first at rest and hovered: it stands off the first in either state.
-        const second = level(
-            backdropsOf(cards, { first }, 'first'),
-            cards.map(card => drawnOver(card, first.surface)),
-            groundsOver(textCards, card => backdropsOf([card], { first }, 'first')),
-            drawnGrounds(textCards, first.surface),
-        );
-
+        const reads = (grounds: readonly TextGround[]): boolean => readsOn(extreme, grounds);
+        let built = standingOff(1);
+        for (let step = 1; !reads(built.shown) && step * STANDOFF_STEP < 1; step++) {
+            built = standingOff(1 - step * STANDOFF_STEP);
+        }
+        const { rest, over, drawn, textDrawn } = built;
         return {
-            line,
-            tick: quiet(MIN_GRAPHIC_CONTRAST),
-            label: readableOnGrounds(beneath, fullHue),
-            surface,
-            hover,
-            raised: { first, second },
-            hairline: raise(
-                cards.map(card => ({ under: card, against: card })),
-                MIN_HAIRLINE_CONTRAST,
-            ),
+            surface: rest,
+            hover: over,
+            label: readableOnGrounds(textDrawn, fullHue),
+            line: readableOnAll(drawn, line, MIN_LINE_CONTRAST),
         };
-    });
-}
+    };
+    const first = level(cards, cards, textCards, textCards);
+    // The second level over the first at rest and hovered: it stands off the first in either state.
+    const second = level(
+        backdropsOf(cards, { first }, 'first'),
+        cards.map(card => drawnOver(card, first.surface)),
+        groundsOver(textCards, card => backdropsOf([card], { first }, 'first')),
+        drawnGrounds(textCards, first.surface),
+    );
+
+    return {
+        line,
+        tick: quiet(MIN_GRAPHIC_CONTRAST),
+        label: readableOnGrounds(beneath, fullHue),
+        surface,
+        hover,
+        raised: { first, second },
+        hairline: raise(
+            cards.map(card => ({ under: card, against: card })),
+            MIN_HAIRLINE_CONTRAST,
+        ),
+    };
+});
 
 /**
  * Every opaque surface a level of the Erhöhte Fläche shows in the theme, over every card, at rest

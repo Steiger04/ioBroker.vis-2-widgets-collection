@@ -11,7 +11,7 @@
  * contrast, the caller names.
  *
  * Every contrast is measured with the Kontrastprüfung (`lib/theme/contrast`), the collection's one
- * WCAG 2.2 rule, unrounded; the stepping stays in here. Under the Flächenmaterial Glas every text is
+ * WCAG 2.2 rule, unrounded. Under the Flächenmaterial Glas every text is
  * stepped over the glass card at its worst as well (the inner tint over the glass drawn over pure black
  * and pure white, both darkened under dark glass, as the AA gate measures text under Glas, ADR-0126
  * no. 3), there to 3:1 — text on glass (ADR-0126 addendum 2026-12-01) — instead of 4.5:1.
@@ -121,28 +121,31 @@ function glassCardsOf(theme: Theme, mode: 'dark' | 'light'): string[] {
 }
 
 /**
- * Every colour derived from a theme, per theme object and request: the derivations step in small
- * increments over every card, so each runs once per theme instead of on every render (one part may
- * read the same colours twice per render). Keyed weakly by the theme object: the vis-2
- * host rebuilds the theme when a widget moves in the editor, and a rebuilt theme simply derives anew.
- * The results are shared between callers and read-only.
+ * A derivation from the theme that runs once per theme object and arguments: the colours step in small
+ * increments over every card, too much for every render (one part may read the same colours twice per
+ * render). Keyed weakly by the theme object: the vis-2 host rebuilds the theme when a widget moves in
+ * the editor, and a rebuilt theme simply derives anew. The results are shared between callers and
+ * read-only.
+ *
+ * @param derive - The derivation; pure.
+ * @returns The derivation, remembering its results — its own only, whatever other derivations are asked.
  */
-const derived = new WeakMap<Theme, Map<string, unknown>>();
-
-/**
- * The colours `derive` gives for `theme` under `key`, derived on the first request only. The entries are
- * shared by every module that derives colours: a key starts with the name of what it holds.
- */
-export function memo<T>(theme: Theme, key: string, derive: () => T): T {
-    let entries = derived.get(theme);
-    if (!entries) {
-        entries = new Map();
-        derived.set(theme, entries);
-    }
-    if (!entries.has(key)) {
-        entries.set(key, derive());
-    }
-    return entries.get(key) as T;
+export function oncePerTheme<Args extends readonly (string | number | undefined)[], T>(
+    derive: (theme: Theme, ...args: Args) => T,
+): (theme: Theme, ...args: Args) => T {
+    const derived = new WeakMap<Theme, Map<string, T>>();
+    return (theme, ...args) => {
+        let results = derived.get(theme);
+        if (!results) {
+            results = new Map();
+            derived.set(theme, results);
+        }
+        const key = JSON.stringify(args);
+        if (!results.has(key)) {
+            results.set(key, derive(theme, ...args));
+        }
+        return results.get(key) as T;
+    };
 }
 
 /** What every derivation of a theme starts from: its mode, the never-throw fallbacks, the paper and every card. */
@@ -217,8 +220,8 @@ export function readsOn(color: string, grounds: readonly TextGround[]): boolean 
 }
 
 /**
- * {@link readableOnAll} for text grounds: stepped in the direction the first ground asks for until the
- * colour holds on every ground its minimum. The last step is white or black.
+ * The colour lightened (dark ground) or darkened (light ground) in small steps, in the direction the
+ * first ground asks for, until it holds on every ground its minimum. The last step is white or black.
  */
 export function readableOnGrounds(grounds: readonly TextGround[], color: string): string {
     const towardsWhite = blackOrWhite(grounds[0].surface) === '#fff';
@@ -232,22 +235,12 @@ export function readableOnGrounds(grounds: readonly TextGround[], color: string)
     return towardsWhite ? '#fff' : '#000';
 }
 
-/**
- * The colour lightened (dark surface) or darkened (light surface) in small steps, in the direction the
- * first surface asks for, until the colour reaches `minContrast` on every one. The last step is white or black.
- */
+/** {@link readableOnGrounds} for surfaces that all ask for the same contrast. */
 export function readableOnAll(surfaces: readonly string[], color: string, minContrast: number): string {
-    const towardsWhite = blackOrWhite(surfaces[0]) === '#fff';
-    const reaches = (candidate: string): boolean =>
-        surfaces.every(surface => contrastOrNone(candidate, surface) >= minContrast);
-    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-        const coefficient = step * CONTRAST_STEP;
-        const candidate = towardsWhite ? lighten(color, coefficient) : darken(color, coefficient);
-        if (reaches(candidate)) {
-            return candidate;
-        }
-    }
-    return towardsWhite ? '#fff' : '#000';
+    return readableOnGrounds(
+        surfaces.map(surface => ({ surface, minimum: minContrast })),
+        color,
+    );
 }
 
 /**
