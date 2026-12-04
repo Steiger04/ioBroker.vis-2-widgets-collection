@@ -26,8 +26,9 @@
  *   Mini-Dialog; the rule reads the box without it, so a large one lowers the stage. With Theme-Ecken
  *   it counts towards the Eckeneinzug per side (ADR-0122 Nachtrag 2026-11-28): the box lies inside
  *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off;
- * - the tap surface: one button beside the content, over all of it (keyboard by the platform) — on the
- *   tile named by the name, else the type name, and the status in words;
+ * - the tap surface: one button beside the content (keyboard by the platform) — over the tile, named by
+ *   the name, else the type name, and the status in words; with `tap` over the whole card, header,
+ *   footer and spacing included;
  * - the widget's one Mini-Dialog (`lib/widgetFamily/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
  *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
@@ -41,7 +42,9 @@
  */
 import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
 import { useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
+import { createPortal } from 'react-dom';
 
+import useCardElement from '../../hooks/useCardElement';
 import useCardSurface, { focusRingSx, type CardSurface } from '../../hooks/useCardSurface';
 import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
@@ -193,6 +196,12 @@ export interface SizeStagesProps<Data> {
     surface?: CardSurface;
 }
 
+/**
+ * What a box needs for a {@link TapSurface} in it. A stacking context of its own: controls a type
+ * raises above the surface never show through a widget above.
+ */
+const UNDER_TAP_SURFACE = { position: 'relative', isolation: 'isolate' } as const;
+
 /** Props of {@link TapSurface}. */
 interface TapSurfaceProps {
     /** The accessible name. */
@@ -202,19 +211,22 @@ interface TapSurfaceProps {
     /** The dialog it opens. */
     dialog: StageDialog;
     buttonRef: Ref<HTMLButtonElement>;
+    /** The card it covers whole; without it the box it stands in (the parent positions it). */
+    card?: HTMLElement;
 }
 
 /**
- * The button over the whole surface, beside the content it lies over: the parent positions it.
+ * The button over the whole surface, beside the content it lies over.
  *
  * @param props - Component props.
  * @param props.label - The accessible name.
  * @param props.description - What assistive technology reads after the name.
  * @param props.dialog - The dialog it opens.
  * @param props.buttonRef - The button.
+ * @param props.card - The card it covers whole.
  * @returns The button, after its description.
  */
-function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps): ReactElement {
+function TapSurface({ label, description, dialog, buttonRef, card }: TapSurfaceProps): ReactElement {
     const reducedMotion = useReducedMotion();
     const quiet = neutralColors(useTheme());
     const descriptionId = useId();
@@ -222,7 +234,7 @@ function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps):
     // the tile would take contrast from the text.
     const surface = useCardSurface();
 
-    return (
+    const button = (
         <>
             {description == null ? null : (
                 <span
@@ -244,22 +256,20 @@ function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps):
                     position: 'absolute',
                     inset: 0,
                     zIndex: 0,
-                    // The rings take the rounding of the content area they run along, which would clip them.
-                    borderRadius: surface ? 1 : 'inherit',
+                    // The rings take the rounding of the area they run along, which would clip them: the
+                    // card hands it down, the tile has none of its own.
+                    borderRadius: surface && !card ? 1 : 'inherit',
                     transition: reducedMotion ? 'none' : 'background-color 150ms',
                     '&:hover': surface ? { boxShadow: `inset 0 0 0 1px ${surface.text}` } : { bgcolor: quiet.hover },
                     '&.Mui-focusVisible': focusRingSx(surface),
+                    // Only a card with this button in it is its box.
+                    ...(card && { '*:has(> &)': UNDER_TAP_SURFACE }),
                 }}
             />
         </>
     );
+    return card ? createPortal(button, card) : button;
 }
-
-/**
- * What a box needs for a {@link TapSurface} in it. A stacking context of its own: controls a type
- * raises above the surface never show through a widget above.
- */
-const UNDER_TAP_SURFACE = { position: 'relative', isolation: 'isolate' } as const;
 
 /** Props of {@link Tile}. */
 interface TileProps {
@@ -421,6 +431,7 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
     const theme = useTheme();
+    const card = useCardElement();
     // Above the stages: an open dialog stays open when the widget grows out of Mini (Nr. 7).
     const [open, setOpen] = useState(false);
     const tapSurface = useRef<HTMLButtonElement>(null);
@@ -460,21 +471,21 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     // The widget's dialog, if there is one to open here.
     const dialog: StageDialog | undefined =
         tap?.opens(stage, stage === 'mini' ? tileContent : content) === false ? undefined : { open, onOpen: openFrom };
-    const tapButton = dialog ? (
-        <TapSurface
-            label={tap?.label ?? [name || typeName, statusText].filter(Boolean).join(', ')}
-            description={tap?.description}
-            dialog={dialog}
-            buttonRef={tapSurface}
-        />
-    ) : null;
+    const tileButton =
+        dialog && !tap ? (
+            <TapSurface
+                label={[name || typeName, statusText].filter(Boolean).join(', ')}
+                dialog={dialog}
+                buttonRef={tapSurface}
+            />
+        ) : null;
 
     return (
         <StageBox stage={stage}>
             {stage === 'mini' ? (
                 <Tile inset={tileSides}>
                     {renderTile(tileContent, dialog)}
-                    {tapButton}
+                    {tileButton}
                 </Tile>
             ) : (
                 <Box
@@ -486,13 +497,22 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
                         minHeight: 0,
                         boxSizing: 'border-box',
                         p: insetPadding(stageSides) ?? 0,
-                        ...(tap ? UNDER_TAP_SURFACE : undefined),
+                        // Nothing a stage stacks lies above the button over the card.
+                        ...(tap ? { isolation: 'isolate' } : undefined),
                     }}
                 >
                     {renderStage(stage, content, dialog)}
-                    {tap ? tapButton : null}
                 </Box>
             )}
+            {dialog && tap && card ? (
+                <TapSurface
+                    label={tap.label}
+                    description={tap.description}
+                    dialog={dialog}
+                    buttonRef={tapSurface}
+                    card={card}
+                />
+            ) : null}
             <MiniDialog
                 open={open}
                 onClose={() => {

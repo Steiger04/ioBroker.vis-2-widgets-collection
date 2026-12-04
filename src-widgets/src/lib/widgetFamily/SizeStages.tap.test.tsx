@@ -117,6 +117,20 @@ describe('SizeStages: a type that shows less opens its dialog from the whole sur
         expect(symbolIn(container)).not.toBeNull();
     });
 
+    it.each(Object.entries(BOXES))(
+        '%s: the button covers the whole card, header and footer included',
+        (_stage, box) => {
+            const { container } = mountBody(standIn(less), scene(box));
+            const button = container.querySelector<HTMLElement>('button')!;
+            const card = container.querySelector<HTMLElement>('.BASE-PAPER-0')!;
+
+            // The card makes itself the button's box by a `:has` rule, which only a browser applies.
+            expect(button.parentElement).toBe(card);
+            expect(ruleValue(button, 'position')).toBe('absolute');
+            expect(ruleValue(button, 'inset')).toBe('0');
+        },
+    );
+
     it.each(Object.entries(BOXES))('%s: a tap opens the dialog, closing returns the focus', (_stage, box) => {
         dialogBox = { width: 388, height: 684 };
         const { container } = mountBody(standIn(less), scene(box));

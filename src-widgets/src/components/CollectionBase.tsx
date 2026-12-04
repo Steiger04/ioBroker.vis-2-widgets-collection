@@ -25,7 +25,8 @@
  * {@link module:components/useFrameGeometry}), which takes that paint as given, and both surfaces draw
  * paint and squareness from its one output. Without Theme-Ecken nothing changes. The frame publishes
  * the glass the contents lie on ({@link module:hooks/useCardGlass}) and the surface a widget gives its
- * card, while it paints ({@link module:hooks/useCardSurface}): every text on it takes its colour.
+ * card, while it paints ({@link module:hooks/useCardSurface}): every text on it takes its colour. A part
+ * a widget lays over its whole card goes into the Rahmenfläche ({@link module:hooks/useCardElement}).
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -46,6 +47,7 @@ import { cleanSx } from '../lib/helper/sxUtils';
 import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
 import { surfaceGradientOf } from '../lib/theme/surfaceGradient';
 import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
+import { CardElementContext } from '../hooks/useCardElement';
 import { CardGlassContext } from '../hooks/useCardGlass';
 import { CardSurfaceContext, surfaceTextSx, type CardSurface } from '../hooks/useCardSurface';
 import cardPaint from './cardPaint';
@@ -464,7 +466,9 @@ function CollectionBase({
                             <ContentBoxContext.Provider value={contentBox}>
                                 <CardGlassContext.Provider value={contentGlass}>
                                     <CardSurfaceContext.Provider value={surface}>
-                                        {children}
+                                        <CardElementContext.Provider value={framePaper}>
+                                            {children}
+                                        </CardElementContext.Provider>
                                     </CardSurfaceContext.Provider>
                                 </CardGlassContext.Provider>
                             </ContentBoxContext.Provider>
