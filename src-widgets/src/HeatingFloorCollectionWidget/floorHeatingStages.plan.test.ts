@@ -43,7 +43,7 @@ const stageOf = (width: number, height: number, shape: FloorHeatingShapeInput = 
 
 describe('Startstufe in every interface language: the real texts the plan measures', () => {
     // The Start-Anordnung counts the label and chips at their longest, so the roster
-    // (`lib/heating/startArrangementRoster.test`) shows it — twelve circuits, four zones — in every
+    // (`lib/widgetFamily/startArrangementRoster.test`) shows it — twelve circuits, four zones — in every
     // language, under the largest Eckeneinzug too, and in the Mini-Dialog.
     const I18N_DIR = resolve(process.cwd(), 'src', 'i18n');
     const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));

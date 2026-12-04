@@ -101,7 +101,7 @@ describe('boostHolidayPlan: the duration pills unshortened in the longest langua
 
 describe('boostHolidayPlan: gestapelt in the standard frame', () => {
     // The Start-Anordnung (nebeneinander with the standard content and with a geplant Urlaub, under the
-    // largest Eckeneinzug too) and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
+    // largest Eckeneinzug too) and the Mini-Dialog are the roster's (`lib/widgetFamily/startArrangementRoster.test`).
     it('stacks the surfaces from about 480 × 752 inside the standard frame (the canvas: 440 × 750)', () => {
         expect(boostHolidayPlan('voll', ruleBoxOf({ width: 480, height: 752 })).arrangement).toBe('gestapelt');
         expect(boostHolidayStage(ruleBoxOf({ width: 472, height: 752 }))).toBe('einfach');
