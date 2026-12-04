@@ -27,9 +27,10 @@ import type { ReactElement } from 'react';
 
 import { RowAcknowledge } from '../lib/heating/AcknowledgeButton';
 import { useReducedMotion } from '../lib/heating/motion';
-import { OnRaisedSurface, useNeutralColors, useToneColors, useWerttext } from '../lib/heating/neutralSurface';
+import { useToneColors } from '../lib/heating/toneSurface';
+import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
-import { neutralColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { dimmedSx } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
 import type { FindingRow } from '../lib/heating/deviceFinding';

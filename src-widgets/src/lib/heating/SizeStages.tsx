@@ -54,7 +54,8 @@ import { Raised } from './EntrySurface';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
 import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
-import { neutralColors, toneColors, type HeatingTone } from './tones';
+import { neutralColors } from '../widgetFamily/neutralColors';
+import { toneColors, type HeatingTone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {

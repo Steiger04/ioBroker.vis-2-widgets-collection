@@ -20,7 +20,7 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import EntrySurface from '../lib/heating/EntrySurface';
-import { OnRaisedSurface, useNeutralColors } from '../lib/heating/neutralSurface';
+import { OnRaisedSurface, useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { translate } from '../lib/translate';
 import { deviceLabel } from './serviceMessageRows';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';

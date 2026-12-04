@@ -21,7 +21,9 @@ import { contrastOrThrow } from '../lib/testing/contrastOracle';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, accentOnRaised, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
+import { accentColors, accentOnRaised, toneColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { werttextOn } from '../lib/widgetFamily/werttext';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { frameContentBoxOf } from '../lib/heating/standardFrame';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';

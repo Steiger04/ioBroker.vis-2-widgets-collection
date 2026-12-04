@@ -50,7 +50,7 @@ import { ListedFindingsContext, useListedFindings } from '../lib/heating/useDevi
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import { useNeutralColors } from '../lib/heating/neutralSurface';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { QUIET_DEVICES_SWITCH, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';

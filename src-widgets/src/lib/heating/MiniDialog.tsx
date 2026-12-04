@@ -36,7 +36,7 @@ import {
 import { translate } from '../translate';
 import { useReducedMotion } from './motion';
 import { measuredBoxOf, type MeasuredBox } from './stageRule';
-import { neutralColors } from './tones';
+import { neutralColors } from '../widgetFamily/neutralColors';
 
 /** Whether the content draws inside the Mini-Dialog; provided by {@link MiniDialog} only. */
 export const InMiniDialogContext = createContext(false);
