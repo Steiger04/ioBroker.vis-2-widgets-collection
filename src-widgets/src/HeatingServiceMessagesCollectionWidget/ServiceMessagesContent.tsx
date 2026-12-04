@@ -54,7 +54,7 @@ import { useNeutralColors } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { QUIET_DEVICES_SWITCH, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
 import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
+import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
 import AcknowledgeButton from '../lib/heating/AcknowledgeButton';

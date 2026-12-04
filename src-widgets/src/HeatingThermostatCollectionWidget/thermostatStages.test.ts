@@ -22,7 +22,7 @@ import {
     type ThermostatShapeInput,
     type ThermostatTilePlan,
 } from './thermostatStages';
-import { headScale } from '../lib/heating/scaleRule';
+import { headScale } from '../lib/widgetFamily/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
 
 /**

@@ -15,7 +15,7 @@
  * Pure; no component.
  */
 import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from './HintLine';
-import { fittingScale, headScale, leastScale, scaled } from './scaleRule';
+import { fittingScale, headScale, leastScale, scaled } from '../widgetFamily/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from './SizeStages';
 import type { ZoneHint } from './zoneStatus';
 

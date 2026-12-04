@@ -18,7 +18,7 @@
 import { Box, ButtonBase, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { OnRaisedSurface, useAccentColors, useNeutralColors, useWerttext } from '../lib/heating/neutralSurface';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
 import { formatDuration, NO_VALUE } from '../lib/heating/readingFormat';

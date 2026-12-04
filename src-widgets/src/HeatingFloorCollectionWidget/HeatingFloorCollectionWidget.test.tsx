@@ -42,7 +42,7 @@ import {
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`

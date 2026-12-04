@@ -21,7 +21,7 @@ import type { ReactElement } from 'react';
 
 import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { useWerttext } from '../lib/heating/neutralSurface';

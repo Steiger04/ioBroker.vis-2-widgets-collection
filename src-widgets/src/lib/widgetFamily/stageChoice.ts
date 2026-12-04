@@ -1,9 +1,9 @@
 /**
- * The stage-choice scaffold of the heating family (ADR-0122 Nachtrag 2026-11-30, K2): from a type's
+ * The stage-choice scaffold (ADR-0122 Nachtrag 2026-11-30, K2): from a type's
  * arrangements — each its need at a Maßstab and its least Maßstab — to the box's stage, the
  * arrangement a stage draws, its Maßstab and an arrangement's least box.
  *
- * @module lib/heating/stageChoice
+ * @module lib/widgetFamily/stageChoice
  * @remarks
  * The plan function stays each type's only size source (ADR-0122 Nachtrag K7): the type names its
  * arrangements, their needs, least Maßstäbe and ranks, and keeps every threshold; this module only

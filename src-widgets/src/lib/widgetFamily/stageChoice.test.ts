@@ -1,7 +1,7 @@
 /**
- * The stage-choice scaffold of the heating family at its interface (ADR-0122 Nachtrag 2026-11-30, K2).
+ * The stage-choice scaffold at its interface (ADR-0122 Nachtrag 2026-11-30, K2).
  *
- * @module lib/heating/stageChoice.test
+ * @module lib/widgetFamily/stageChoice.test
  * @remarks
  * Pinned with plain arrangements whose need grows linearly with the Maßstab: a stage holds while one
  * of its arrangements fits at its least Maßstab; the box's stage is Voll, else Einfach, else Mini; in

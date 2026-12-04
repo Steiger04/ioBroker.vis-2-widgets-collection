@@ -22,7 +22,7 @@ import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
 import EntryDialog from '../lib/heating/EntryDialog';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { deviceStatusDialog } from './DeviceStatusContent';
 import { DEVICE_STATUS_START } from './deviceStatusStages';
 

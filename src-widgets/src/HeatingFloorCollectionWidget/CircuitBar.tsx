@@ -26,7 +26,7 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { useWerttext } from '../lib/heating/neutralSurface';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import { MIN_GRAPHIC_CONTRAST, neutralColors } from '../lib/heating/tones';

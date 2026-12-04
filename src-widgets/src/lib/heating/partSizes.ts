@@ -6,11 +6,11 @@
  * @module lib/heating/partSizes
  * @remarks
  * A type's plan hands each part its sizes: the Kartenkopf at the damped factor of the Maßstab, the
- * pills and the segment at the Maßstab (`lib/heating/scaleRule`); the plan counts the segment's
+ * pills and the segment at the Maßstab (`lib/widgetFamily/scaleRule`); the plan counts the segment's
  * width (`segmentWidth`). The parts set no size of their own. Measures named `…Units` are in the
  * theme's spacing units, the others in px. Pure; no component.
  */
-import { scaled } from './scaleRule';
+import { scaled } from '../widgetFamily/scaleRule';
 
 /** The Kartenkopf's design measures. */
 export const KARTENKOPF_DESIGN = {

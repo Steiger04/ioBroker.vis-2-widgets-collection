@@ -23,7 +23,7 @@ import { Theme } from '@iobroker/gui-components';
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { accentColors, accentOnRaised, neutralColors, toneColors, werttextOn } from '../lib/heating/tones';
 import { numberedListPatch } from '../lib/heating/numberedList';
-import { frameContentBoxOf } from '../lib/heating/standardFrame';
+import { frameContentBoxOf } from '../lib/widgetFamily/standardFrame';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import {
@@ -36,7 +36,7 @@ import {
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
 import { ROOM_OVERVIEW_START } from './roomOverviewStages';
 

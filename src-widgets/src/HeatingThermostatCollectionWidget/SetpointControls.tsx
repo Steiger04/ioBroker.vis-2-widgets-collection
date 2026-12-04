@@ -20,7 +20,7 @@
 import { Box, useTheme } from '@mui/material';
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { fractionOf, RING_START, RING_SWEEP, valueAtAngle, type SetpointScale } from '../lib/heating/setpointScale';
 import { accentColors, neutralColors } from '../lib/heating/tones';
 import { translate } from '../lib/translate';

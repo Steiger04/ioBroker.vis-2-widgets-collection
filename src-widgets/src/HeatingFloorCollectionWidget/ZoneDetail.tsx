@@ -27,7 +27,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { StepButton } from '../lib/heating/StepButton';
 import { OnRaisedSurface, useWerttext } from '../lib/heating/neutralSurface';
 import { hoverOnSurface, neutralColors } from '../lib/heating/tones';

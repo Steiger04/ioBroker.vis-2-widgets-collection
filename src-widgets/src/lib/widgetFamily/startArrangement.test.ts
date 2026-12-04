@@ -1,7 +1,7 @@
 /**
  * The Start-Anordnung's sizes where a type's rule is broken: the widget still loads.
  *
- * @module lib/heating/startArrangement.test
+ * @module lib/widgetFamily/startArrangement.test
  * @remarks
  * The Start-Anordnung runs when a type's stage module loads; a broken rule must not fail the widget's
  * import in the host — the roster test (`startArrangementRoster.test`) catches the break instead.

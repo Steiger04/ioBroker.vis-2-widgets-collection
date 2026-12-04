@@ -13,10 +13,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { textWidth } from '../lib/heating/partSizes';
-import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
+import { SCALE_BOUNDS } from '../lib/widgetFamily/scaleRule';
 import { tileArea } from '../lib/heating/SizeStages';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
-import { miniDialogAreaOf } from '../lib/heating/startArrangement';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/widgetFamily/standardFrame';
+import { miniDialogAreaOf } from '../lib/widgetFamily/startArrangement';
 import { BOOST_PILL_MINUTES } from './boostSurfaceModel';
 import {
     BOOST_HOLIDAY_START,

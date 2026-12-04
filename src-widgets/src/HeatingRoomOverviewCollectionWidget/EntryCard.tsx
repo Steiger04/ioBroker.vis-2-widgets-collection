@@ -34,7 +34,7 @@ import EntrySurface, { Raised } from '../lib/heating/EntrySurface';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { StepButton } from '../lib/heating/StepButton';
 import StepperBar from '../lib/heating/StepperBar';

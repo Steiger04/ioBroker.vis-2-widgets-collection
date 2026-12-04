@@ -36,7 +36,7 @@ import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 import type { UserTheme } from '../theme/themeTypes';
 import SizeStages, { type StageDialog, type TileStatus } from './SizeStages';
-import type { MeasuredBox, SizeStage } from './stageRule';
+import type { MeasuredBox, SizeStage } from '../widgetFamily/stageRule';
 
 /** The box the ResizeObserver fake reports for the Mini-Dialog's content area; `undefined` reports nothing. */
 let dialogBox: MeasuredBox | undefined;

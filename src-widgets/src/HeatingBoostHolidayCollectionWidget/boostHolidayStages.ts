@@ -43,11 +43,11 @@ import {
     type KartenkopfSizes,
     type PillSizes,
 } from '../lib/heating/partSizes';
-import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
+import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
-import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/heating/stageChoice';
-import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/widgetFamily/stageChoice';
+import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/widgetFamily/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { BOOST_PILL_MINUTES } from './boostSurfaceModel';
 
 /**

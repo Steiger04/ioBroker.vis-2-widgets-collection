@@ -21,7 +21,7 @@ import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { formatUntil } from '../lib/heating/readingFormat';
-import { frameContentBoxOf } from '../lib/heating/standardFrame';
+import { frameContentBoxOf } from '../lib/widgetFamily/standardFrame';
 import { accentColors, MIN_GRAPHIC_CONTRAST, neutralColors, werttextOn } from '../lib/heating/tones';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';

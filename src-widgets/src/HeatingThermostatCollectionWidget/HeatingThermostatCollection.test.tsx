@@ -23,7 +23,7 @@ import { FIXTURES, SETPOINT_OID } from '../lib/testing/widgetFixtures';
 import { readWidgetData } from '../lib/testing/widgetReading';
 import { thermostatBindingFields, thermostatValueFields } from '../lib/heating/thermostatFields';
 import HeatingThermostatCollection from './HeatingThermostatCollection';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { PreviewScene } from '../preview/types';
 
 installInertResizeObserver();

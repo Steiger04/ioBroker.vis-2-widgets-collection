@@ -1,8 +1,8 @@
 /**
- * Motion of the heating family: animations (the heating dot's pulse, transitions) stop under
+ * Reduced motion: animations (pulses, transitions) stop under
  * `prefers-reduced-motion` (accessibility).
  *
- * @module lib/heating/motion
+ * @module lib/widgetFamily/motion
  */
 import { useMediaQuery } from '@mui/material';
 

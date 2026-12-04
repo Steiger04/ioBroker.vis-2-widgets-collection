@@ -10,9 +10,9 @@
  * - `ansicht` — the upper bound of the size stages (ADR-0122): `voll` allows every stage, `einfach`
  *   stops at Einfach;
  * - `inhaltsabstand` — the Inhaltsabstand inside the card in the theme's spacing units
- *   (`lib/heating/contentInset`).
+ *   (`lib/widgetFamily/contentInset`).
  */
-import { CONTENT_INSET } from './contentInset';
+import { CONTENT_INSET } from '../widgetFamily/contentInset';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

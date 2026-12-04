@@ -1,10 +1,10 @@
 /**
- * The three shared size stages of the heating family (ADR-0122): the vocabulary a type's rule
+ * The three shared size stages (ADR-0122): the vocabulary a type's rule
  * speaks and the `ansicht` cap.
  *
- * @module lib/heating/stageRule
+ * @module lib/widgetFamily/stageRule
  * @remarks
- * A type hands the size-stage module (`lib/heating/SizeStages`) a pure rule `(box, own data) → stage`.
+ * A type hands the size-stage module a pure rule `(box, own data) → stage`.
  * Arrangements within a stage and all thresholds belong to the type. The effective stage is the
  * lower of the box's stage and `ansicht` (Nr. 2); the cap never raises a stage. Inside the Mini-Dialog
  * the cap does not apply and the floor is Einfach (Nr. 7).

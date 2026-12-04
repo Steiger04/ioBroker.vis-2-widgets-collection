@@ -20,7 +20,7 @@
 import { ButtonBase, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { useWerttext } from '../lib/heating/neutralSurface';

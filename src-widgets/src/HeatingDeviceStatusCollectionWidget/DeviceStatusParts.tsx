@@ -26,7 +26,7 @@ import { Box, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { RowAcknowledge } from '../lib/heating/AcknowledgeButton';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { OnRaisedSurface, useNeutralColors, useToneColors, useWerttext } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { neutralColors } from '../lib/heating/tones';

@@ -34,8 +34,8 @@ import {
     type SurfaceShape,
 } from '../theme/cornerInset';
 import { translate } from '../translate';
-import { useReducedMotion } from './motion';
-import { measuredBoxOf, type MeasuredBox } from './stageRule';
+import { useReducedMotion } from '../widgetFamily/motion';
+import { measuredBoxOf, type MeasuredBox } from '../widgetFamily/stageRule';
 import { neutralColors } from './tones';
 
 /** Whether the content draws inside the Mini-Dialog; provided by {@link MiniDialog} only. */
@@ -68,7 +68,7 @@ export interface MiniDialogProps {
     label: string;
     /**
      * The type's Mini-Dialog size (its start size less the standard Inhaltsabstand,
-     * `lib/heating/startArrangement`): the content area's size within the screen.
+     * `lib/widgetFamily/startArrangement`): the content area's size within the screen.
      */
     size: MeasuredBox;
     /**

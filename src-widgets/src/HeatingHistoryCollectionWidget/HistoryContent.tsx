@@ -48,7 +48,7 @@ import { headerKeys } from '../lib/heating/meaningCatalog';
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import SizeStages, { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
+import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';
 import { translate } from '../lib/translate';

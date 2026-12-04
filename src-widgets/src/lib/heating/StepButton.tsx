@@ -19,7 +19,7 @@ import Remove from '@mui/icons-material/Remove';
 import { IconButton, useTheme, type Theme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useReducedMotion } from './motion';
+import { useReducedMotion } from '../widgetFamily/motion';
 import { useAccentColors } from './neutralSurface';
 import { accentOnRaised, hoverOnSurface, neutralColors } from './tones';
 import { translate } from '../translate';

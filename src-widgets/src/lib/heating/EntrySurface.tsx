@@ -35,7 +35,7 @@
 import { Box, ButtonBase, useTheme, type SxProps, type Theme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import { useReducedMotion } from './motion';
+import { useReducedMotion } from '../widgetFamily/motion';
 import { OnRaisedSurface } from './neutralSurface';
 import { neutralColors } from './tones';
 import { dimmedSx } from './zoneStatus';

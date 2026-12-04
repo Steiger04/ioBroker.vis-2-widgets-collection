@@ -20,7 +20,7 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import EntrySurface from '../lib/heating/EntrySurface';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
 import { useWerttext } from '../lib/heating/neutralSurface';

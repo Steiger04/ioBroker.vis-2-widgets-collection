@@ -1,8 +1,8 @@
 /**
- * The standard frame around a placed heating type: what the card takes off an outer widget size
+ * The standard frame around a placed widget type: what the card takes off an outer widget size
  * before the type's content gets its box (ADR-0117, ADR-0122 Nachtrag 2026-11-27).
  *
- * @module lib/heating/standardFrame
+ * @module lib/widgetFamily/standardFrame
  * @remarks
  * The frame in the standard configuration — as a palette insert leaves it, with no Rahmenvorgabe:
  * the card's inset (`Generic.wrapContent`, `calc(100% - 8px)`), the header and the footer line

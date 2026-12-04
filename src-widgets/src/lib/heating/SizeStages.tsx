@@ -51,9 +51,16 @@ import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { Raised } from './EntrySurface';
-import { useReducedMotion } from './motion';
-import { contentInsetUnits } from './contentInset';
-import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
+import { useReducedMotion } from '../widgetFamily/motion';
+import { contentInsetUnits } from '../widgetFamily/contentInset';
+import {
+    cappedStage,
+    dialogStage,
+    measuredBoxOf,
+    type DrawnStage,
+    type MeasuredBox,
+    type SizeRule,
+} from '../widgetFamily/stageRule';
 import { neutralColors, toneColors, type HeatingTone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */

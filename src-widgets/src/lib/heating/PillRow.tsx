@@ -20,7 +20,7 @@
 import { Box, ButtonBase } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useReducedMotion } from './motion';
+import { useReducedMotion } from '../widgetFamily/motion';
 import { useAccentColors, useNeutralColors } from './neutralSurface';
 import type { PillSizes } from './partSizes';
 

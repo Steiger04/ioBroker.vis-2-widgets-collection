@@ -16,7 +16,7 @@ import { Box, ButtonBase } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { translate } from '../translate';
-import { useReducedMotion } from './motion';
+import { useReducedMotion } from '../widgetFamily/motion';
 import { useAccentColors, useNeutralColors } from './neutralSurface';
 
 import type { ServiceMessageStatus } from './centralServiceMessages';

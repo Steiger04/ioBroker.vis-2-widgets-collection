@@ -1,8 +1,8 @@
 /**
- * The Maßstab rule of the heating family at its interface (ADR-0122 Nachtrag „Maßstab und
+ * The Maßstab rule at its interface (ADR-0122 Nachtrag „Maßstab und
  * Anordnungswahl“ Nr. 1, 2).
  *
- * @module lib/heating/scaleRule.test
+ * @module lib/widgetFamily/scaleRule.test
  * @remarks
  * Pinned: the bounds (at most 2.0; ± keep 40 px, no text below 11 px), the least Maßstab a design
  * allows by them, the damped head (1 at the design, about 1.3 at 2.0) and design measures at a
