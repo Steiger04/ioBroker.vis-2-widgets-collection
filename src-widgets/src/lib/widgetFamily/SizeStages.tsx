@@ -12,6 +12,11 @@
  * (`dialogSize`, from its Start-Anordnung); it may react to the dialog closing (`onDialogClose`).
  * The module knows no family.
  *
+ * Two deviations a type may hand in (ADR-0122 Nachtrag 2026-12-04, a widget that shows everything),
+ * each the heating rule without it: `tap` — the dialog exists only while the widget shows less than
+ * there is to see, and then the whole surface opens it in every stage; `dialogHeight` — the dialog
+ * leaves nothing out and scrolls (`lib/widgetFamily/DialogScroll`).
+ *
  * Hidden behind it:
  * - the measuring: the frame's Content-Box (`useContentBox`, ADR-0098); before the first measurement
  *   the content area stays empty (Nr. 3);
@@ -21,8 +26,8 @@
  *   Mini-Dialog; the rule reads the box without it, so a large one lowers the stage. With Theme-Ecken
  *   it counts towards the Eckeneinzug per side (ADR-0122 Nachtrag 2026-11-28): the box lies inside
  *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off;
- * - the tile hull: the whole surface is one button (keyboard by the platform), named by the name, else
- *   the type name, and the status in words;
+ * - the tap surface: one button beside the content, over all of it (keyboard by the platform) — on the
+ *   tile named by the name, else the type name, and the status in words;
  * - the widget's one Mini-Dialog (`lib/widgetFamily/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
  *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
@@ -35,15 +40,24 @@
  * hides its helpers for can.js widgets alone, so that way does not reach a React widget.
  */
 import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
-import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
+import DialogScroll from './DialogScroll';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
-import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
+import {
+    cappedStage,
+    dialogStage,
+    measuredBoxOf,
+    type DrawnStage,
+    type MeasuredBox,
+    type SizeRule,
+    type SizeStage,
+} from './stageRule';
 import { neutralColors } from './neutralColors';
 
 /** The least gap between a tile's rows, in spacing units. */
@@ -122,6 +136,22 @@ export interface StageDialog {
     readonly onOpen: (trigger: HTMLElement) => void;
 }
 
+/**
+ * A type whose dialog exists only while the widget shows less than there is to see: the whole surface
+ * opens it then, in every stage (ADR-0122 Nachtrag 2026-12-04).
+ */
+export interface TapOpening {
+    /**
+     * Whether the widget shows less in this stage and box (the one the type draws it in) than its
+     * dialog does; pure, from the box and the settings. If not, there is no dialog to open.
+     */
+    opens: (stage: SizeStage, box: MeasuredBox) => boolean;
+    /** The tap surface's accessible name. */
+    label: string;
+    /** What assistive technology reads after the name; never seen. */
+    description?: ReactNode;
+}
+
 /** Props of {@link SizeStages}. */
 export interface SizeStagesProps<Data> {
     /** The type's pure rule. */
@@ -132,13 +162,19 @@ export interface SizeStagesProps<Data> {
     ansicht: unknown;
     /** The stored Inhaltsabstand in spacing units; unset or unusable reads the standard. */
     inset: unknown;
-    /** Draws Voll or Einfach for the measured box; in the widget with its dialog, inside the dialog without. */
+    /** Draws Voll or Einfach for the measured box; in the widget with its dialog, if there is one, inside the dialog without. */
     renderStage: (stage: DrawnStage, box: MeasuredBox, dialog?: StageDialog) => ReactNode;
     /**
      * Draws the whole tile for its box: one row or several, stacked from the tile's top to its
-     * bottom edge with at least {@link TILE_ROW_GAP} between them.
+     * bottom edge with at least {@link TILE_ROW_GAP} between them. The call carries the dialog the
+     * tile opens, if there is one: only then may the tile show an open symbol.
      */
-    renderTile: (box: MeasuredBox) => ReactNode;
+    renderTile: (box: MeasuredBox, dialog?: StageDialog) => ReactNode;
+    /**
+     * When and by what name the whole surface opens the dialog. Without it there always is one: the
+     * tile opens it, Voll and Einfach by a trigger of their own.
+     */
+    tap?: TapOpening;
     /** The Bezeichnung, for the accessible names. */
     name: string | undefined;
     /** The translated type name: the dialog's title, the accessible name without a Bezeichnung. */
@@ -147,67 +183,60 @@ export interface SizeStagesProps<Data> {
     statusText?: string;
     /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/widgetFamily/startArrangement`). */
     dialogSize: MeasuredBox;
+    /**
+     * The height in px everything the type has to show needs in the dialog's area. With it the dialog
+     * draws Voll and leaves nothing out: what the area does not hold scrolls. Without it the rule
+     * decides there as well, down to Einfach.
+     */
+    dialogHeight?: (area: MeasuredBox) => number;
     /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
     onDialogClose?: () => void;
 }
 
-/** Props of {@link Tile}. */
-interface TileProps {
-    /** What the type draws into the tile. */
-    children: ReactNode;
-    /** The tap surface's accessible name. */
+/** Props of {@link TapSurface}. */
+interface TapSurfaceProps {
+    /** The accessible name. */
     label: string;
-    /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
-    inset: Sides;
-    open: boolean;
-    onOpen: (trigger: HTMLElement) => void;
+    /** What assistive technology reads after the name. */
+    description?: ReactNode;
+    /** The dialog it opens. */
+    dialog: StageDialog;
     buttonRef: Ref<HTMLButtonElement>;
 }
 
 /**
- * The Mini tile: the type's content, the whole surface one button.
+ * The button over the whole surface, beside the content it lies over: the parent positions it.
  *
  * @param props - Component props.
- * @param props.children - What the type draws into the tile.
- * @param props.label - The tap surface's accessible name.
- * @param props.inset - The tile's inner spacing per side in px.
- * @param props.open - Whether the dialog is open.
- * @param props.onOpen - Opens the dialog from the tile's button.
- * @param props.buttonRef - The tile's button.
- * @returns The tile.
+ * @param props.label - The accessible name.
+ * @param props.description - What assistive technology reads after the name.
+ * @param props.dialog - The dialog it opens.
+ * @param props.buttonRef - The button.
+ * @returns The button, after its description.
  */
-function Tile({ children, label, inset, open, onOpen, buttonRef }: TileProps): ReactElement {
+function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps): ReactElement {
     const reducedMotion = useReducedMotion();
     const quiet = neutralColors(useTheme());
+    const descriptionId = useId();
 
     return (
-        <Box
-            data-widget-family-tile=""
-            sx={{
-                position: 'relative',
-                // A stacking context of its own: controls a type raises above the tile button never show through a widget above.
-                isolation: 'isolate',
-                width: '100%',
-                height: '100%',
-                boxSizing: 'border-box',
-                // The button below covers the padding as well: the whole card stays one button.
-                p: insetPadding(inset) ?? 0,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: TILE_ROW_GAP,
-                minWidth: 0,
-                overflow: 'hidden',
-            }}
-        >
-            {children}
+        <>
+            {description == null ? null : (
+                <span
+                    id={descriptionId}
+                    hidden
+                >
+                    {description}
+                </span>
+            )}
             <ButtonBase
                 ref={buttonRef}
                 aria-label={label}
+                aria-describedby={description == null ? undefined : descriptionId}
                 aria-haspopup="dialog"
-                aria-expanded={open}
+                aria-expanded={dialog.open}
                 disableRipple={reducedMotion}
-                onClick={event => onOpen(event.currentTarget)}
+                onClick={event => dialog.onOpen(event.currentTarget)}
                 sx={{
                     position: 'absolute',
                     inset: 0,
@@ -218,6 +247,52 @@ function Tile({ children, label, inset, open, onOpen, buttonRef }: TileProps): R
                     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                 }}
             />
+        </>
+    );
+}
+
+/**
+ * What a box needs for a {@link TapSurface} in it. A stacking context of its own: controls a type
+ * raises above the surface never show through a widget above.
+ */
+const UNDER_TAP_SURFACE = { position: 'relative', isolation: 'isolate' } as const;
+
+/** Props of {@link Tile}. */
+interface TileProps {
+    /** What the type draws into the tile, and the tap surface over it. */
+    children: ReactNode;
+    /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
+    inset: Sides;
+}
+
+/**
+ * The Mini tile's hull.
+ *
+ * @param props - Component props.
+ * @param props.children - What the type draws into the tile, and the tap surface over it.
+ * @param props.inset - The tile's inner spacing per side in px.
+ * @returns The tile.
+ */
+function Tile({ children, inset }: TileProps): ReactElement {
+    return (
+        <Box
+            data-widget-family-tile=""
+            sx={{
+                ...UNDER_TAP_SURFACE,
+                width: '100%',
+                height: '100%',
+                boxSizing: 'border-box',
+                // The tap surface covers the padding as well: the whole card stays one button.
+                p: insetPadding(inset) ?? 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: TILE_ROW_GAP,
+                minWidth: 0,
+                overflow: 'hidden',
+            }}
+        >
+            {children}
         </Box>
     );
 }
@@ -233,10 +308,12 @@ function Tile({ children, label, inset, open, onOpen, buttonRef }: TileProps): R
  * @param props.inset - The stored Inhaltsabstand.
  * @param props.renderStage - Draws Voll or Einfach.
  * @param props.renderTile - Draws the whole tile for its box.
+ * @param props.tap - When and by what name the whole surface opens the dialog.
  * @param props.name - The Bezeichnung.
  * @param props.typeName - The translated type name.
  * @param props.statusText - The type's status in words.
  * @param props.dialogSize - The size of the type's Mini-Dialog.
+ * @param props.dialogHeight - The height everything needs in the dialog's area.
  * @param props.onDialogClose - The type's reaction to the dialog closing.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
@@ -249,10 +326,12 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         inset,
         renderStage,
         renderTile,
+        tap,
         name,
         typeName,
         statusText,
         dialogSize,
+        dialogHeight,
         onDialogClose,
     } = props;
     const contentBox = useContentBox();
@@ -261,7 +340,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     const inDialog = useContext(InMiniDialogContext);
     // Above the stages: an open dialog stays open when the widget grows out of Mini (Nr. 7).
     const [open, setOpen] = useState(false);
-    const tileButton = useRef<HTMLButtonElement>(null);
+    const tapSurface = useRef<HTMLButtonElement>(null);
     const [trigger, setTrigger] = useState<HTMLElement | null>(null);
     const openFrom = (element: HTMLElement): void => {
         setTrigger(element);
@@ -274,7 +353,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     const wasOpen = useRef(false);
     useEffect(() => {
         if (wasOpen.current && !open) {
-            (trigger?.isConnected ? trigger : tileButton.current)?.focus();
+            (trigger?.isConnected ? trigger : tapSurface.current)?.focus();
         }
         wasOpen.current = open;
     }, [open, trigger]);
@@ -295,7 +374,25 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
     const stageSides = sideBySide(ownInset, frameInset).beyond;
     const tileSides = sideBySide(ownInset / 2, frameInset).beyond;
     const content = insideSides(box, stageSides);
-    const stage = inDialog ? dialogStage(rule(box, data)) : cappedStage(rule(content, data), ansicht);
+    const tileContent = insideSides(box, tileSides);
+    const stage = !inDialog
+        ? cappedStage(rule(content, data), ansicht)
+        : dialogHeight
+          ? 'voll'
+          : dialogStage(rule(box, data));
+    // The widget's dialog, if there is one to open here: never inside the dialog (Nr. 7).
+    const dialog: StageDialog | undefined =
+        inDialog || tap?.opens(stage, stage === 'mini' ? tileContent : content) === false
+            ? undefined
+            : { open, onOpen: openFrom };
+    const tapButton = dialog ? (
+        <TapSurface
+            label={tap?.label ?? [name || typeName, statusText].filter(Boolean).join(', ')}
+            description={tap?.description}
+            dialog={dialog}
+            buttonRef={tapSurface}
+        />
+    ) : null;
 
     return (
         <Box
@@ -314,15 +411,18 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
             }}
         >
             {stage === 'mini' ? (
-                <Tile
-                    label={[name || typeName, statusText].filter(Boolean).join(', ')}
-                    inset={tileSides}
-                    open={open}
-                    onOpen={openFrom}
-                    buttonRef={tileButton}
-                >
-                    {renderTile(insideSides(box, tileSides))}
+                <Tile inset={tileSides}>
+                    {renderTile(tileContent, dialog)}
+                    {tapButton}
                 </Tile>
+            ) : inDialog && dialogHeight ? (
+                <DialogScroll
+                    area={box}
+                    heightIn={dialogHeight}
+                    label={name || typeName}
+                >
+                    {full => renderStage(stage, full)}
+                </DialogScroll>
             ) : inDialog ? (
                 renderStage(stage, box)
             ) : (
@@ -335,9 +435,11 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                         minHeight: 0,
                         boxSizing: 'border-box',
                         p: insetPadding(stageSides) ?? 0,
+                        ...(tap ? UNDER_TAP_SURFACE : undefined),
                     }}
                 >
-                    {renderStage(stage, content, { open, onOpen: openFrom })}
+                    {renderStage(stage, content, dialog)}
+                    {tap ? tapButton : null}
                 </Box>
             )}
             {inDialog ? null : (

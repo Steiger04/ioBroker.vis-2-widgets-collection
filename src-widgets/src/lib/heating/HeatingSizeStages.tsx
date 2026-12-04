@@ -257,8 +257,8 @@ function TileRows({ content, name, status }: TileRowsProps): ReactElement {
     );
 }
 
-/** Props of {@link HeatingSizeStages}. */
-export interface HeatingSizeStagesProps<Data> extends Omit<SizeStagesProps<Data>, 'renderTile' | 'statusText'> {
+/** Props of {@link HeatingSizeStages}: a heating tile always opens a dialog (no `tap`). */
+export interface HeatingSizeStagesProps<Data> extends Omit<SizeStagesProps<Data>, 'renderTile' | 'statusText' | 'tap'> {
     /** Fills the tile in the area below its head row. */
     renderTile: (area: TileArea) => TileContent;
     /** The status of the tile's sign and accessible name. */
