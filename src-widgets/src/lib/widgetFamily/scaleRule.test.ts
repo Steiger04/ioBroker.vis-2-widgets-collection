@@ -76,6 +76,20 @@ describe('scaleRule: the Maßstab that fills the box', () => {
         expect(fittingScale(scale => 100 * scale <= 900)).toBe(2);
     });
 
+    it.each([
+        // Parts 100 px wide at the design.
+        ['a lower one, where the box holds more', 1.1, 900, 1.1],
+        ['a higher one, where the box holds more', 3, 900, 3],
+        ['none: the box alone bounds it', Infinity, 1920, 19.2],
+        ['none, in a box below the design', Infinity, 37, 0.37],
+    ])('takes the upper bound of a type: %s', (_case, max, width, scale) => {
+        expect(fittingScale(at => 100 * at <= width, max)).toBe(scale);
+    });
+
+    it('ends without an upper bound even for a part that does not grow', () => {
+        expect(Number.isFinite(fittingScale(() => true, Infinity))).toBe(true);
+    });
+
     it('gives 0 when not even the smallest Maßstab fits', () => {
         expect(fittingScale(() => false)).toBe(0);
     });
