@@ -1,7 +1,7 @@
 /**
  * The area the size-stage module hands a type's tile (ADR-0122 Nr. 5, Nachtrag K3).
  *
- * @module lib/heating/SizeStages.tileArea.test
+ * @module lib/heating/HeatingSizeStages.tileArea.test
  * @remarks
  * The tile hull keeps its own measures: a type fills its tile in the box below the hull's head row
  * and the gap under it, computed (no second measurement), and learns the gaps the hull sets between
@@ -23,7 +23,8 @@ import {
 } from '../testing/collectionScene';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
-import SizeStages, { themeMeasures, type TileArea } from './SizeStages';
+import SizeStages, { type TileArea } from './HeatingSizeStages';
+import { themeMeasures } from './SizeStages';
 import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 

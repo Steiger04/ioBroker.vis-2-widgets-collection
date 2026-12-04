@@ -46,7 +46,8 @@ import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatSince } from '../lib/heating/readingFormat';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readZone, type ZoneReading } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneHint } from '../lib/heating/zoneStatus';
@@ -314,7 +315,7 @@ function DeviceStatusView({ entry, device, central }: DeviceStatusViewProps): Re
     };
 
     return (
-        <SizeStages
+        <HeatingSizeStages
             rule={deviceStatusStage}
             data={shape}
             ansicht={data.ansicht}

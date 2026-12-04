@@ -20,7 +20,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '../lib/heating/SizeStages';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
 import { thermostatPlan, vollLeastBox } from './thermostatStages';
 
 describe('thermostatPlan: Voll fills its box (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“)', () => {

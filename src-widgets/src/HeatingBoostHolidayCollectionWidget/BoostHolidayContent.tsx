@@ -49,7 +49,8 @@ import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { HEATING_TEMPERATURE_DEFAULTS } from '../lib/heating/heatingValueFields';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import SizeStages, { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
 import { useOrderedWrite } from '../lib/heating/useOrderedWrite';
 import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
@@ -321,7 +322,7 @@ export default function BoostHolidayContent(): ReactElement {
     );
 
     return (
-        <SizeStages
+        <HeatingSizeStages
             rule={boostHolidayStage}
             data={shape}
             ansicht={data.ansicht}
