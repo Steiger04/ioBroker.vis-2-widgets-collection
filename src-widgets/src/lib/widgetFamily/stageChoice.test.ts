@@ -8,7 +8,8 @@
  * a stage the first rank with a holding arrangement wins, within it the larger Maßstab, the earlier on
  * a tie; the arrangement draws at the largest Maßstab its box holds, never below its least; a box too
  * small for the stage draws the type's floor at its least Maßstab; the least box is the need at the
- * least Maßstab, in the width it needs itself.
+ * least Maßstab, in the width it needs itself. What a type hands in — upper bound, comparison, text
+ * widths — takes effect; without it the rule above holds.
  */
 import { describe, expect, it } from 'vitest';
 

@@ -36,7 +36,7 @@ export interface Arrangement<Name extends string = string> {
 
 /**
  * A stage's arrangements in ranks: an earlier rank wins whenever one of its arrangements holds;
- * within a rank the one with the larger Maßstab wins, the earlier on a tie.
+ * within a rank the one with the larger Maßstab (or what the type compares by) wins, the earlier on a tie.
  */
 export type StageRanks<A> = readonly (readonly A[])[];
 
@@ -104,9 +104,9 @@ export function boxStage<Name extends string>(
 
 /**
  * The arrangement a stage draws in a box: of the first rank with a holding arrangement the one whose
- * box holds the larger Maßstab — or the larger measure the type compares by — (the earlier on a tie), at
- * its largest Maßstab and never below its least. A
- * box too small for the stage — floored in the dialog — draws the type's floor at its least Maßstab.
+ * box holds the larger Maßstab — or that is larger by what the type compares by — (the earlier on a
+ * tie), at the largest Maßstab its box holds and never below its least. A box too small for the stage —
+ * floored in the dialog — draws the type's floor at its least Maßstab.
  *
  * @param ranks - The stage's arrangements in ranks.
  * @param box - The measured box.
