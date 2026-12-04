@@ -52,7 +52,8 @@ import PillRow, { type Pill } from '../lib/heating/PillRow';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import { setpointScale } from '../lib/heating/setpointScale';
 import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/heating/SizeStages';
 import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
 import { dimmedSx, zoneStatus } from '../lib/heating/zoneStatus';
@@ -395,7 +396,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     };
 
     return (
-        <SizeStages
+        <HeatingSizeStages
             rule={thermostatStage}
             data={shape}
             ansicht={widgetData.ansicht}

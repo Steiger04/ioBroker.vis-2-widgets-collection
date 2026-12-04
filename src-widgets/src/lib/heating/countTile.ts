@@ -16,7 +16,8 @@
  */
 import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from './HintLine';
 import { fittingScale, headScale, leastScale, scaled } from '../widgetFamily/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from './SizeStages';
+import type { TileArea } from './HeatingSizeStages';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures } from './SizeStages';
 import type { ZoneHint } from './zoneStatus';
 
 /** The count tile's design measures: the count's font and line, the footer line's sizes. */

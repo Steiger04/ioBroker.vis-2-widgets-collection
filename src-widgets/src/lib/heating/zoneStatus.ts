@@ -51,7 +51,7 @@ import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
 import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
 import { translate } from '../translate';
 import { zoneOff } from './zoneOff';
-import type { TileStatus } from './SizeStages';
+import type { TileStatus } from './HeatingSizeStages';
 import type { NeutralKey } from './meaningCatalog';
 import type { HeatingTone } from './tones';
 import type { ZoneReading } from './zoneReading';

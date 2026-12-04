@@ -41,7 +41,8 @@ import { messageChip } from '../lib/heating/deviceMessages';
 import { entryMessages } from '../lib/heating/houseEntries';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/heating/SizeStages';
 import { FLOOR_HEATING_ENTRIES } from '../lib/heating/floorHeatingFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
@@ -244,7 +245,7 @@ export default function FloorHeatingContent(): ReactElement {
 
     return (
         <>
-            <SizeStages
+            <HeatingSizeStages
                 rule={floorHeatingStage}
                 data={shape}
                 ansicht={data.ansicht}

@@ -28,7 +28,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '../lib/heating/SizeStages';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
 import {
     DEVICE_STATUS_START_SHAPE,
     deviceStatusLeastBox,
