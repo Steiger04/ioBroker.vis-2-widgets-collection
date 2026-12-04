@@ -25,7 +25,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '../lib/heating/SizeStages';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
 import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     HISTORY_START_SHAPE,

@@ -37,7 +37,8 @@ import type { CountTileText } from '../lib/heating/countTile';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/heating/SizeStages';
 import { ROOM_OVERVIEW_ENTRIES } from '../lib/heating/roomOverviewFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
@@ -202,7 +203,7 @@ export default function RoomOverviewContent(): ReactElement {
 
     return (
         <>
-            <SizeStages
+            <HeatingSizeStages
                 rule={roomOverviewStage}
                 data={shape}
                 ansicht={data.ansicht}

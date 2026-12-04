@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { countTilePlan, type CountTileText } from './countTile';
 import { headScale } from './scaleRule';
-import { tileArea } from './SizeStages';
+import { tileArea } from './HeatingSizeStages';
 
 /** What a tile says: the count and a quiet footer line. */
 const says = (main: string): CountTileText => ({ main, line: { text: 'heating' } });

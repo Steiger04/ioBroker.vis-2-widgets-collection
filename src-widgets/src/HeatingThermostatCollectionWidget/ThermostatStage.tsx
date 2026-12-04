@@ -27,7 +27,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { ThermostatDial, ThermostatStagePlan, ThermostatTilePlan } from './thermostatStages';
 import type { KartenkopfForm } from '../lib/heating/Kartenkopf';
-import type { TileContent } from '../lib/heating/SizeStages';
+import type { TileContent } from '../lib/heating/HeatingSizeStages';
 import type { HintLineProps } from '../lib/heating/HintLine';
 
 /** How the Meldung's hint line looks in a place (its sizes come with the parts). */

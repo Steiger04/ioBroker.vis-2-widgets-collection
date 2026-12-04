@@ -52,7 +52,8 @@ import {
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/heating/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
+import type { TileArea } from '../lib/heating/HeatingSizeStages';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
 import {
     arrangementLeastBox,
     boxStage,

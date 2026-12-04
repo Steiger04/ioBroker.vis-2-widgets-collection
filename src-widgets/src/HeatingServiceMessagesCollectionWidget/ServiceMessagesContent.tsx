@@ -53,7 +53,8 @@ import { headerKeys } from '../lib/heating/meaningCatalog';
 import { useNeutralColors } from '../lib/heating/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { QUIET_DEVICES_SWITCH, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
 import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
@@ -324,7 +325,7 @@ export default function ServiceMessagesContent(): ReactElement {
 
     return (
         <>
-            <SizeStages
+            <HeatingSizeStages
                 rule={serviceMessagesStage}
                 data={shape}
                 ansicht={data.ansicht}

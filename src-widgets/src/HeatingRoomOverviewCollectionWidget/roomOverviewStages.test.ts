@@ -31,7 +31,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
-import { tileArea } from '../lib/heating/SizeStages';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
 import { ruleBoxOf } from '../lib/heating/standardFrame';
 import {
     LONGEST_CHIP_CHARS,

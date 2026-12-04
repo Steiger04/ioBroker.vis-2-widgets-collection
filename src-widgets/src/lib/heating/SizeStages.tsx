@@ -1,21 +1,16 @@
 /**
- * The size-stage module of the heating family (ADR-0122 Nr. 5): from the measured Content-Box and a
- * type's rule to Voll, Einfach or the Mini tile.
+ * The size-stage module (ADR-0122 Nr. 5): from the measured Content-Box and a type's rule to Voll,
+ * Einfach or the Mini tile.
  *
  * @module lib/heating/SizeStages
  * @remarks
  * Interface: a type hands over its pure rule `(box, own data) → stage`, draws Voll and Einfach itself
  * (`renderStage`; in the widget the call carries the widget's dialog, `StageDialog`, so a stage may
- * open it from a trigger of its own — inside the dialog it carries none) and fills the tile (`renderTile`: main value, line, optional controls) in the area
- * the hull leaves it (`TileArea`: the box below the head row and its gap, with the gaps the hull
- * sets between the type's parts and the head row's height — computed, not measured again; Nachtrag
- * K3). The type may name a damped factor for the head row (`TileContent.headScale`, ADR-0122
- * Nachtrag „Maßstab und Anordnungswahl“ Nr. 9): the hull draws name, open symbol and status sign at
- * it; the area stays the one at the design's head, so the type counts the head's growth in its own
- * fit (`TileArea.head`). It names
- * itself (`typeName`, `name`), its status (`status`: the chip's tone or a Meldung) and its
- * Mini-Dialog's size (`dialogSize`, from its Start-Anordnung); it may react to the dialog closing
- * (`onDialogClose`).
+ * open it from a trigger of its own — inside the dialog it carries none) and draws the whole tile
+ * (`renderTile`, for the box inside half the Inhaltsabstand; Nachtrag 2026-12-04 shared parts). It names
+ * itself (`typeName`, `name`), its status in words (`statusText`) and its Mini-Dialog's size
+ * (`dialogSize`, from its Start-Anordnung); it may react to the dialog closing (`onDialogClose`).
+ * The module knows no family.
  *
  * Hidden behind it:
  * - the measuring: the frame's Content-Box (`useContentBox`, ADR-0098); before the first measurement
@@ -26,11 +21,8 @@
  *   Mini-Dialog; the rule reads the box without it, so a large one lowers the stage. With Theme-Ecken
  *   it counts towards the Eckeneinzug per side (ADR-0122 Nachtrag 2026-11-28): the box lies inside
  *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off;
- * - the tile hull and its measures (a `body2` head row, gaps in spacing units — the area's
- *   arithmetic reads them from the theme it draws in): the whole surface is one button (keyboard by
- *   the platform), the name, the open symbol and the status sign — the warning triangle in the
- *   Meldungsfarbe for a Meldung (Störung full, Hinweis tinted), else no sign (ADR-0124 Nr. 4,
- *   Nachtrag 2 2026-11-27: no dots) — and the status in the accessible name;
+ * - the tile hull: the whole surface is one button (keyboard by the platform), named by the name, else
+ *   the type name, and the status in words;
  * - the widget's one Mini-Dialog (`lib/heating/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
  *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
@@ -42,69 +34,20 @@
  * edit path of its own (Nr. 8). The host drops its edit overlay only for a locked widget here: it
  * hides its helpers for can.js widgets alone, so that way does not reach a React widget.
  */
-import OpenInFull from '@mui/icons-material/OpenInFull';
-import { Box, ButtonBase, Typography, useTheme, type Theme } from '@mui/material';
+import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
-import { Raised } from './EntrySurface';
 import { useReducedMotion } from './motion';
 import { contentInsetUnits } from './contentInset';
 import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
-import { neutralColors, toneColors, type HeatingTone } from './tones';
+import { neutralColors } from './tones';
 
-/** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
-export interface TileStatus {
-    /** The tone of the type's chip. */
-    tone: Extract<HeatingTone, 'neutral' | 'heizt' | 'kühl'>;
-    /** A Meldung, which wins over the tone. */
-    message?: Extract<HeatingTone, 'störung' | 'hinweis'>;
-    /** The status in words, for the accessible name (the chip's or the Meldung's text). */
-    label?: string;
-}
-
-/** The tile hull's gaps in spacing units: between the tile's rows, between a control and the main value. */
-const TILE_GAP_UNITS = { row: 0.5, control: 0.75 } as const;
-
-/** The open symbol's size in px: the head row is never lower. */
-const OPEN_SYMBOL_SIZE = 16;
-
-/** The status sign's triangle in px. */
-const STATUS_SIGN = { width: 10, height: 9 } as const;
-
-/** The tile hull's drawn sizes in px: the head row and the two gaps it sets. */
-export interface TileHullMeasures {
-    readonly head: number;
-    readonly rowGap: number;
-    readonly controlGap: number;
-}
-
-/**
- * The hull's measures in the standard theme (spacing 8 px, a `body2` line of 20 px) — also what a
- * theme value stands in for that does not read as px (e.g. a spacing in em or a CSS variable
- * without the theme's value).
- */
-const STANDARD_TILE_HULL: TileHullMeasures = { head: 20, rowGap: 4, controlGap: 6 };
-
-/**
- * The name's font at the head row's factor: the theme's `body2` at 1 (its own rules included), else
- * its size times the factor — the line height follows.
- *
- * @param theme - The theme.
- * @param factor - The head row's factor.
- * @returns The `sx` font size, if any.
- */
-const headFontSize = (theme: Theme, factor: number): { fontSize?: string } => {
-    if (factor === 1) {
-        return {};
-    }
-    const size = theme.typography.body2.fontSize;
-    const px = cssLengthPx(size, rootFontPx(theme));
-    return { fontSize: px === undefined ? `calc(${size} * ${factor})` : `${px * factor}px` };
-};
+/** The least gap between a tile's rows, in spacing units. */
+export const TILE_ROW_GAP = 0.5;
 
 /**
  * The Inhaltsabstand in px in the theme it draws in.
@@ -122,39 +65,6 @@ const insideSides = (box: MeasuredBox, { top, right, bottom, left }: Sides): Mea
     width: Math.max(0, box.width - left - right),
     height: Math.max(0, box.height - top - bottom),
 });
-
-/** The hull's measures per theme: a theme with CSS variables builds its style sheets to answer. */
-const tileHullCache = new WeakMap<Theme, TileHullMeasures>();
-
-/**
- * The tile hull's measures in the theme it draws in: the head row is one `body2` line (the name),
- * at least the open symbol; the gaps are the theme's spacing units.
- *
- * @param theme - The theme the hull draws in.
- * @returns The measures in px; the standard one for a value that does not read as px.
- */
-export function tileHullMeasures(theme: Theme): TileHullMeasures {
-    const cached = tileHullCache.get(theme);
-    if (cached) {
-        return cached;
-    }
-    const rootPx = rootFontPx(theme);
-    const { fontSize, lineHeight } = theme.typography.body2;
-    const fontPx = cssLengthPx(fontSize, rootPx);
-    const linePx =
-        fontPx === undefined
-            ? undefined
-            : typeof lineHeight === 'number' || /^\s*\d*\.?\d+\s*$/.test(String(lineHeight))
-              ? Number(lineHeight) * fontPx
-              : cssLengthPx(lineHeight, rootPx);
-    const measures: TileHullMeasures = {
-        head: linePx === undefined ? STANDARD_TILE_HULL.head : Math.round(Math.max(linePx, OPEN_SYMBOL_SIZE)),
-        rowGap: themeSpacingPx(theme, TILE_GAP_UNITS.row),
-        controlGap: themeSpacingPx(theme, TILE_GAP_UNITS.control),
-    };
-    tileHullCache.set(theme, measures);
-    return measures;
-}
 
 /**
  * The theme's measures a type's plan counts with (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“:
@@ -204,52 +114,6 @@ export function themeMeasures(theme: Theme): ThemeMeasures {
     return measures;
 }
 
-/** The area a type fills in its tile, below the hull's head row and the gap under it. */
-export interface TileArea extends MeasuredBox {
-    /**
-     * The head row's height in px at the design: a type that grows the head (`TileContent.headScale`)
-     * takes the growth off this area.
-     */
-    readonly head: number;
-    /** The gap the hull sets between the main row and the footer line, in px. */
-    readonly rowGap: number;
-    /** The gap the hull sets between a control and the main value, in px. */
-    readonly controlGap: number;
-}
-
-/**
- * The area the tile hull leaves a type in a box: the same width, the height below the head row and
- * its gap (never below 0), and the hull's gaps between the type's parts — computed, no second
- * measurement.
- *
- * @param box - The measured Content-Box of the Mini stage.
- * @param hull - The hull's measures ({@link tileHullMeasures}); those of the standard theme by default.
- * @returns The area of the type's tile content.
- */
-export function tileArea(box: MeasuredBox, hull: TileHullMeasures = STANDARD_TILE_HULL): TileArea {
-    return {
-        width: box.width,
-        height: Math.max(0, box.height - hull.head - hull.rowGap),
-        head: hull.head,
-        rowGap: hull.rowGap,
-        controlGap: hull.controlGap,
-    };
-}
-
-/** What a type puts into its tile below the hull's head. */
-export interface TileContent {
-    /** The main value. */
-    main: ReactNode;
-    /** The footer line. */
-    line?: ReactNode;
-    /** A control before the main value, raised above the tile's button. */
-    start?: ReactNode;
-    /** A control after the main value, raised above the tile's button. */
-    end?: ReactNode;
-    /** The factor of the head row — name, open symbol and status sign —, damped; 1 by default. */
-    headScale?: number;
-}
-
 /** The widget's Mini-Dialog as a stage may open it; only in the widget, never inside the dialog. */
 export interface StageDialog {
     /** Whether the dialog is open. */
@@ -270,60 +134,29 @@ export interface SizeStagesProps<Data> {
     inset: unknown;
     /** Draws Voll or Einfach for the measured box; in the widget with its dialog, inside the dialog without. */
     renderStage: (stage: DrawnStage, box: MeasuredBox, dialog?: StageDialog) => ReactNode;
-    /** Fills the tile in the area the hull leaves it. */
-    renderTile: (area: TileArea) => TileContent;
-    /** The Bezeichnung; empty shows no name line. */
+    /**
+     * Draws the whole tile for its box: one row or several, stacked from the tile's top to its
+     * bottom edge with at least {@link TILE_ROW_GAP} between them.
+     */
+    renderTile: (box: MeasuredBox) => ReactNode;
+    /** The Bezeichnung, for the accessible names. */
     name: string | undefined;
     /** The translated type name: the dialog's title, the accessible name without a Bezeichnung. */
     typeName: string;
-    /** The status of the tile's sign and accessible name. */
-    status: TileStatus;
+    /** The type's status in words, which the tile's accessible name adds. */
+    statusText?: string;
     /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/heating/startArrangement`). */
     dialogSize: MeasuredBox;
     /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
     onDialogClose?: () => void;
 }
 
-/**
- * The tile's status sign: precedence Störung > Hinweis (ADR-0124 Nr. 4); without a Meldung none
- * (Nachtrag 2 2026-11-27: no dots — the chip's tone stays in the accessible name).
- *
- * @param props - Component props.
- * @param props.status - The type's status.
- * @param props.factor - The head row's factor.
- * @returns The triangle in the Meldungsfarbe, else nothing.
- */
-function StatusSign({ status, factor }: { status: TileStatus; factor: number }): ReactElement | null {
-    const theme = useTheme();
-
-    if (status.message) {
-        const colors = toneColors(theme, status.message);
-        return (
-            <Box
-                component="span"
-                aria-hidden
-                data-heating-status="triangle"
-                data-tone={status.message}
-                sx={{
-                    width: STATUS_SIGN.width * factor,
-                    height: STATUS_SIGN.height * factor,
-                    flex: 'none',
-                    // A Störung fills the triangle, a Hinweis tints it.
-                    bgcolor: status.message === 'störung' ? colors.surface : colors.text,
-                    clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                }}
-            />
-        );
-    }
-    return null;
-}
-
 /** Props of {@link Tile}. */
 interface TileProps {
-    content: TileContent;
-    name: string | undefined;
-    typeName: string;
-    status: TileStatus;
+    /** What the type draws into the tile. */
+    children: ReactNode;
+    /** The tap surface's accessible name. */
+    label: string;
     /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
     inset: Sides;
     open: boolean;
@@ -332,33 +165,27 @@ interface TileProps {
 }
 
 /**
- * The Mini tile: the type's content under the hull's head, the whole surface one button.
+ * The Mini tile: the type's content, the whole surface one button.
  *
  * @param props - Component props.
- * @param props.content - What the type puts into the tile.
- * @param props.name - The Bezeichnung.
- * @param props.typeName - The translated type name.
- * @param props.status - The type's status.
+ * @param props.children - What the type draws into the tile.
+ * @param props.label - The tap surface's accessible name.
  * @param props.inset - The tile's inner spacing per side in px.
  * @param props.open - Whether the dialog is open.
  * @param props.onOpen - Opens the dialog from the tile's button.
  * @param props.buttonRef - The tile's button.
  * @returns The tile.
  */
-function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef }: TileProps): ReactElement {
+function Tile({ children, label, inset, open, onOpen, buttonRef }: TileProps): ReactElement {
     const reducedMotion = useReducedMotion();
-    const theme = useTheme();
-    const quiet = neutralColors(theme);
-    const factor = content.headScale ?? 1;
-    const label = [name || typeName, status.label].filter(Boolean).join(', ');
-    const hasControls = content.start != null || content.end != null;
+    const quiet = neutralColors(useTheme());
 
     return (
         <Box
             data-heating-tile=""
             sx={{
                 position: 'relative',
-                // A stacking context of its own: the raised controls above the tile button never show through a widget above.
+                // A stacking context of its own: controls a type raises above the tile button never show through a widget above.
                 isolation: 'isolate',
                 width: '100%',
                 height: '100%',
@@ -368,48 +195,12 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                gap: TILE_GAP_UNITS.row,
+                gap: TILE_ROW_GAP,
                 minWidth: 0,
                 overflow: 'hidden',
             }}
         >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                <StatusSign
-                    status={status}
-                    factor={factor}
-                />
-                {name ? (
-                    <Typography
-                        data-heating-tile-name=""
-                        variant="body2"
-                        noWrap
-                        sx={{ flex: 1, minWidth: 0, fontWeight: 500, ...headFontSize(theme, factor) }}
-                    >
-                        {name}
-                    </Typography>
-                ) : (
-                    <Box sx={{ flex: 1 }} />
-                )}
-                <OpenInFull
-                    data-heating-open=""
-                    aria-hidden
-                    sx={{ fontSize: OPEN_SYMBOL_SIZE * factor, flex: 'none', color: quiet.label }}
-                />
-            </Box>
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: hasControls ? 'space-between' : 'flex-start',
-                    gap: TILE_GAP_UNITS.control,
-                    minWidth: 0,
-                }}
-            >
-                <Raised>{content.start}</Raised>
-                {content.main}
-                <Raised>{content.end}</Raised>
-            </Box>
-            {content.line == null ? null : <Box sx={{ minWidth: 0 }}>{content.line}</Box>}
+            {children}
             <ButtonBase
                 ref={buttonRef}
                 aria-label={label}
@@ -432,7 +223,7 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
 }
 
 /**
- * The content of a heating type by its size stage.
+ * The content of a type by its size stage.
  *
  * @param props - Component props, see {@link SizeStagesProps}; the Mini-Dialog shows the module
  * again with the same props.
@@ -441,18 +232,29 @@ function Tile({ content, name, typeName, status, inset, open, onOpen, buttonRef 
  * @param props.ansicht - The stored `ansicht`.
  * @param props.inset - The stored Inhaltsabstand.
  * @param props.renderStage - Draws Voll or Einfach.
- * @param props.renderTile - Fills the tile in the area the hull leaves it.
+ * @param props.renderTile - Draws the whole tile for its box.
  * @param props.name - The Bezeichnung.
  * @param props.typeName - The translated type name.
- * @param props.status - The tile's status.
+ * @param props.statusText - The type's status in words.
  * @param props.dialogSize - The size of the type's Mini-Dialog.
  * @param props.onDialogClose - The type's reaction to the dialog closing.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
  */
 export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
-    const { rule, data, ansicht, inset, renderStage, renderTile, name, typeName, status, dialogSize, onDialogClose } =
-        props;
+    const {
+        rule,
+        data,
+        ansicht,
+        inset,
+        renderStage,
+        renderTile,
+        name,
+        typeName,
+        statusText,
+        dialogSize,
+        onDialogClose,
+    } = props;
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
     const theme = useTheme();
@@ -513,15 +315,14 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         >
             {stage === 'mini' ? (
                 <Tile
-                    content={renderTile(tileArea(insideSides(box, tileSides), tileHullMeasures(theme)))}
-                    name={name}
-                    typeName={typeName}
-                    status={status}
+                    label={[name || typeName, statusText].filter(Boolean).join(', ')}
                     inset={tileSides}
                     open={open}
                     onOpen={openFrom}
                     buttonRef={tileButton}
-                />
+                >
+                    {renderTile(insideSides(box, tileSides))}
+                </Tile>
             ) : inDialog ? (
                 renderStage(stage, box)
             ) : (

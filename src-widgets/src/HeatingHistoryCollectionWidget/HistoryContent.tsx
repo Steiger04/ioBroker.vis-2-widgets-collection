@@ -47,7 +47,8 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
-import SizeStages, { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
 import { readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';
@@ -687,7 +688,7 @@ export default function HistoryContent(): ReactElement {
     };
 
     return (
-        <SizeStages
+        <HeatingSizeStages
             rule={historyStage}
             data={shape}
             ansicht={data.ansicht}
