@@ -26,8 +26,9 @@
  * review: the entry cards of the Raumübersicht) takes the Neutralstufe's first level as its
  * background and the Haarlinie as its edge, both translucent; under the pointer the box takes the
  * level's hover in place of its rest (the tap surface is a layer above the content: a colour of its
- * own would lie over the content and stack on the rest); its content lies on that level, so its labels are stepped against it (`lib/heating/neutralSurface`). Any other
- * entry lies on the card bare, its hover the faint translucent primary of a resting pill.
+ * own would lie over the content and stack on the rest); its content lies on that level, so its
+ * labels are stepped against it (`lib/widgetFamily/neutralSurface`). Any other entry lies on the card
+ * bare, its hover the faint translucent primary of a resting pill.
  *
  * In the editor the host's edit overlay takes the tap, unless the widget is locked — then it opens
  * as at runtime; there is no edit path of its own (ADR-0122 Nr. 8).

@@ -41,7 +41,7 @@ import {
 } from '../lib/heating/partSizes';
 import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/widgetFamily/SizeStages';
 import {
     arrangementLeastBox,
     boxStage,

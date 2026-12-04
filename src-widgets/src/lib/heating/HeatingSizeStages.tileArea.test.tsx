@@ -24,7 +24,7 @@ import {
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages, { type TileArea } from './HeatingSizeStages';
-import { themeMeasures } from './SizeStages';
+import { themeMeasures } from '../widgetFamily/SizeStages';
 import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 

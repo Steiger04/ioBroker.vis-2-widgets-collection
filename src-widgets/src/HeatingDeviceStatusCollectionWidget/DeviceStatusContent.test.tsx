@@ -145,7 +145,9 @@ describe('DeviceStatusContent: entry 3 in the entry dialog of a list type', () =
         dialogBox = { width: 408, height: 748 };
         const { dialog } = openEntry();
 
-        expect(dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(dialog.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'voll',
+        );
         expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('Thermostat Bad');
         expect(dialog.querySelector('[data-heating-head-second]')?.textContent).toBe('Bathroom');
         expect(
@@ -172,10 +174,10 @@ describe('DeviceStatusContent: entry 3 in the entry dialog of a list type', () =
         const { dialog } = openEntry();
 
         expect(getComputedStyle(dialog).width).toBe(`${DEVICE_STATUS_START.dialogSize.width}px`);
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe(
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!).height).toBe(
             `${DEVICE_STATUS_START.dialogSize.height}px`,
         );
-        expect(dialog.querySelector('[data-heating-dialog-title]')?.textContent).toBe(
+        expect(dialog.querySelector('[data-widget-family-dialog-title]')?.textContent).toBe(
             'heating_device_status_collection_widget',
         );
         expect(dialog.getAttribute('aria-label')).toBe('Thermostat Bad');
@@ -184,10 +186,12 @@ describe('DeviceStatusContent: entry 3 in the entry dialog of a list type', () =
     it("reads the list type's widget values: its Inhaltsabstand, no `ansicht` cap", () => {
         dialogBox = { width: 408, height: 748 };
         const { dialog } = openEntry();
-        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!);
 
         expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
-        expect(dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(dialog.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'voll',
+        );
     });
 
     it('draws nothing of the Collection frame, and Einfach — never the tile — in a Mini-sized dialog box', () => {
@@ -196,8 +200,10 @@ describe('DeviceStatusContent: entry 3 in the entry dialog of a list type', () =
 
         expect(container.querySelector('.BASE-HEADER')?.textContent).toBe('Wartung');
         expect(dialog.querySelector('.BASE-PAPER-0, .BASE-HEADER, .BASE-PAPER-1')).toBeNull();
-        expect(dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('einfach');
-        expect(dialog.querySelector('[data-heating-tile]')).toBeNull();
+        expect(dialog.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'einfach',
+        );
+        expect(dialog.querySelector('[data-widget-family-tile]')).toBeNull();
         expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('Thermostat Bad');
     });
 });

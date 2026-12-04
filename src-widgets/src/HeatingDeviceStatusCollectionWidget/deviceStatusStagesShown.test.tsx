@@ -129,7 +129,7 @@ async function mount(box: ContentBox, values: Record<string, unknown>, data = DA
 }
 
 const stageOf = (root: ParentNode | null): string | null | undefined =>
-    root?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage');
+    root?.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage');
 
 const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]');
 
@@ -199,7 +199,7 @@ describe('Kachel: the worst Meldung, else „OK“', () => {
         expect(container.querySelector('[data-heating-tile-name]')?.textContent).toBe('Thermostat Bad');
         expect(container.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_neutral_ok');
         expect(container.querySelector('[data-heating-status]')).toBeNull();
-        expect(container.querySelector('[data-heating-tile] [data-heating-hint]')).toBeNull();
+        expect(container.querySelector('[data-widget-family-tile] [data-heating-hint]')).toBeNull();
     });
 
     it('says the worst Meldung’s short text with its triangle and its „seit“', async () => {
@@ -207,7 +207,7 @@ describe('Kachel: the worst Meldung, else „OK“', () => {
 
         expect(container.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_kurz_batterie_schwach');
         expect(container.querySelector('[data-heating-status]')?.getAttribute('data-tone')).toBe('hinweis');
-        expect(container.querySelector('[data-heating-tile] [data-heating-hint]')?.textContent).toMatch(
+        expect(container.querySelector('[data-widget-family-tile] [data-heating-hint]')?.textContent).toMatch(
             /^heating_meldung_seit\(.+\)$/,
         );
     });
@@ -228,7 +228,7 @@ describe('Kachel: the worst Meldung, else „OK“', () => {
         expect(dialog()?.querySelector('[data-heating-group="funk"]')).not.toBeNull();
 
         await act(() => {
-            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            dialog()!.querySelector<HTMLElement>('button[aria-label="widget_family_dialog_close"]')!.click();
             return Promise.resolve();
         });
         await act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));

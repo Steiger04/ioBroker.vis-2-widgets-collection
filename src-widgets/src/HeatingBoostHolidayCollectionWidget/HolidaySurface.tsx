@@ -27,7 +27,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { useContext, type ReactElement } from 'react';
 
-import { InMiniDialogContext } from '../lib/heating/MiniDialog';
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import { pickerLocale } from '../lib/heating/pickerLocale';
 import { useAccentColors } from '../lib/heating/toneSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';

@@ -1,5 +1,5 @@
 /**
- * The size stages of the heating family: the shared ones (`lib/heating/SizeStages`) with the
+ * The size stages of the heating family: the shared ones (`lib/widgetFamily/SizeStages`) with the
  * family's tile (ADR-0122 Nr. 5, Nachtrag 2026-12-04 shared parts).
  *
  * @module lib/heating/HeatingSizeStages
@@ -25,7 +25,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import { Raised } from './EntrySurface';
-import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from './SizeStages';
+import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '../widgetFamily/SizeStages';
 import type { MeasuredBox } from '../widgetFamily/stageRule';
 import { neutralColors } from '../widgetFamily/neutralColors';
 import { toneColors, type HeatingTone } from './tones';

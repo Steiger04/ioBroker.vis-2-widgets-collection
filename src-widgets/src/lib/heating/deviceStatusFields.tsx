@@ -11,8 +11,8 @@
  *   Bedeutungen with their Wertezuordnungen.
  * - Then the valve list as the Raumthermostat's (`lib/heating/valveListFields`): flat, without a zone
  *   reference, each valve with its optional Ventilzustand.
- * - The widget values are the family's `ansicht` and `inhaltsabstand`
- *   (`lib/heating/heatingValueFields`).
+ * - The widget values are those of the size stages, `ansicht` and `inhaltsabstand`
+ *   (`lib/widgetFamily/stageFields`).
  * - The Homematic-Zusatz „Servicemeldungen der Zentrale“ is the family's group
  *   (`lib/heating/centralServiceMessagesFields`) without a Suchbereich — the Gerätestatus looks at the
  *   device of its binding —, plus an InfoBox while the switch is on and the reachability unbound:
@@ -23,9 +23,9 @@ import type React from 'react';
 import { InfoBox } from '../../components/controls';
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { heatingBindingFields } from './bindingFields';
 import { CENTRAL_SWITCH, centralServiceMessagesFields } from './centralServiceMessagesFields';
-import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
 import { DEVICE, meaningKeys } from './meaningCatalog';
 import { singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
@@ -64,7 +64,7 @@ export function deviceStatusBindingFields(): RxWidgetInfoAttributesField[] {
  * @returns `ansicht` (`voll`) and `inhaltsabstand` (1.5).
  */
 export function deviceStatusValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [heatingViewField(), heatingContentInsetField()];
+    return [viewField(), contentInsetField()];
 }
 
 /**

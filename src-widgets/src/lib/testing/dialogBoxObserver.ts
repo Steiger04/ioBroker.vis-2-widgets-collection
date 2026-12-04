@@ -1,5 +1,5 @@
 /**
- * A ResizeObserver fake for the heating Mini-Dialog: it reports the dialog's content area at a given
+ * A ResizeObserver fake for the Mini-Dialog: it reports the dialog's content area at a given
  * box, so a test opens the dialog at a size stage of its choosing.
  *
  * @module lib/testing/dialogBoxObserver
@@ -10,7 +10,7 @@ import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 /** What the fake reports; `undefined` from a reader reports nothing for that element. */
 export interface DialogBoxSizes {
-    /** The box of the dialog's content area (`data-heating-dialog-box`). */
+    /** The box of the dialog's content area (`data-widget-family-dialog-box`). */
     box: () => MeasuredBox | undefined;
     /** The size of the dialog's paper (`role="dialog"`); without it the paper stays unmeasured. */
     paper?: () => MeasuredBox | undefined;
@@ -35,7 +35,7 @@ export function installDialogBoxObserver(sizes: DialogBoxSizes): void {
         }
 
         observe(element: Element): void {
-            const box = element.hasAttribute('data-heating-dialog-box') ? sizes.box() : undefined;
+            const box = element.hasAttribute('data-widget-family-dialog-box') ? sizes.box() : undefined;
             if (box) {
                 this.#callback([{ contentRect: box } as unknown as ResizeObserverEntry], this);
             }

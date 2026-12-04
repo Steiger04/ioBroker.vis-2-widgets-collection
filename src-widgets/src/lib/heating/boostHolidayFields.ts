@@ -10,11 +10,13 @@
  *   `urlaubTemperatur`) from the binding building block (`lib/heating/bindingFields`), unnumbered —
  *   one Heizzone — and the valve list as in the Raumthermostat (`lib/heating/valveListFields`).
  * - After the Urlaubstemperatur the InfoBox that the Urlaub only shows (`lib/heating/holidayNoticeField`).
- * - The widget values are the family's `komfort`, `absenk` (the holiday temperature starts at it),
- *   `ansicht` and `inhaltsabstand` (`lib/heating/heatingValueFields`).
+ * - The widget values are the family's `komfort` and `absenk` (`lib/heating/heatingValueFields`; the
+ *   holiday temperature starts at it) and those of the size stages, `ansicht` and `inhaltsabstand`
+ *   (`lib/widgetFamily/stageFields`).
  */
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { heatingBindingFields } from './bindingFields';
-import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
+import { heatingTemperatureFields } from './heatingValueFields';
 import { holidayNoticeField } from './holidayNoticeField';
 import { BOOST_HOLIDAY, meaningKeys } from './meaningCatalog';
 import { singleTypeDeclarationOf } from './typeDeclaration';
@@ -54,5 +56,5 @@ export function boostHolidayBindingFields(): RxWidgetInfoAttributesField[] {
  * @returns `komfort` (21), `absenk` (17), `ansicht` (`voll`) and `inhaltsabstand` (1.5).
  */
 export function boostHolidayValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [...heatingTemperatureFields(), heatingViewField(), heatingContentInsetField()];
+    return [...heatingTemperatureFields(), viewField(), contentInsetField()];
 }

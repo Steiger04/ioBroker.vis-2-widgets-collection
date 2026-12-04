@@ -25,7 +25,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { ContentBoxContext } from '../hooks/useContentBox';
 import useData from '../hooks/useData';
 import EntryDialog from '../lib/heating/EntryDialog';
-import MiniDialog from '../lib/heating/MiniDialog';
+import MiniDialog from '../lib/widgetFamily/MiniDialog';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import ThermostatContent, { thermostatDialog } from './ThermostatContent';
 import { THERMOSTAT_START } from './thermostatStages';
@@ -137,7 +137,7 @@ const openEntry = (stacked = false): { container: HTMLElement; dialog: HTMLEleme
 
 /** The stage drawn in a dialog. */
 const stageIn = (dialog: HTMLElement): string | null | undefined =>
-    dialog.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage');
+    dialog.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage');
 
 describe('ThermostatContent: entry 3 in the entry dialog of a house type', () => {
     it("shows the entry's Kartenkopf and set-point in the dialog's Voll stage", () => {
@@ -154,10 +154,10 @@ describe('ThermostatContent: entry 3 in the entry dialog of a house type', () =>
         const { dialog } = openEntry();
 
         expect(getComputedStyle(dialog).width).toBe(`${THERMOSTAT_START.dialogSize.width}px`);
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe(
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!).height).toBe(
             `${THERMOSTAT_START.dialogSize.height}px`,
         );
-        expect(dialog.querySelector('[data-heating-dialog-title]')?.textContent).toBe(
+        expect(dialog.querySelector('[data-widget-family-dialog-title]')?.textContent).toBe(
             'heating_thermostat_collection_widget',
         );
         expect(dialog.getAttribute('aria-label')).toBe('Bad');
@@ -166,7 +166,7 @@ describe('ThermostatContent: entry 3 in the entry dialog of a house type', () =>
     it("keeps the house type's Inhaltsabstand at the sides and below", () => {
         dialogBox = { width: 388, height: 684 };
         const { dialog } = openEntry();
-        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!);
 
         expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
     });
@@ -199,7 +199,7 @@ describe('ThermostatContent: entry 3 in the entry dialog of a house type', () =>
 
         expect(dialogs()).toHaveLength(1);
         expect(stageIn(dialog)).toBe('einfach');
-        expect(dialog.querySelector('[data-heating-tile]')).toBeNull();
+        expect(dialog.querySelector('[data-widget-family-tile]')).toBeNull();
         expect(dialog.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.5 °C');
     });
 });
@@ -232,7 +232,7 @@ describe("ThermostatContent: the entry dialog over the house type's own Mini-Dia
         expect(dialogs()).toHaveLength(2);
         expect(dialog.getAttribute('aria-label')).toBe('Bad');
         expect(stageIn(dialog)).toBe('einfach');
-        expect(dialog.querySelector('[data-heating-tile]')).toBeNull();
+        expect(dialog.querySelector('[data-widget-family-tile]')).toBeNull();
     });
 });
 
