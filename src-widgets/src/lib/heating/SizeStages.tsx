@@ -61,7 +61,8 @@ import {
     type MeasuredBox,
     type SizeRule,
 } from '../widgetFamily/stageRule';
-import { neutralColors, toneColors, type HeatingTone } from './tones';
+import { neutralColors } from '../widgetFamily/neutralColors';
+import { toneColors, type HeatingTone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {

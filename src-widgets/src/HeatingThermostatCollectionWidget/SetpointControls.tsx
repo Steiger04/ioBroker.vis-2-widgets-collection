@@ -22,7 +22,8 @@ import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement, type 
 
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { fractionOf, RING_START, RING_SWEEP, valueAtAngle, type SetpointScale } from '../lib/heating/setpointScale';
-import { accentColors, neutralColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import { DIAL_LABELS } from './thermostatStages';
 

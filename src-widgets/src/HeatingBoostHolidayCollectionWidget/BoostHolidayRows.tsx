@@ -13,7 +13,8 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../lib/widgetFamily/motion';
-import { OnRaisedSurface, useAccentColors, useNeutralColors, useWerttext } from '../lib/heating/neutralSurface';
+import { useAccentColors } from '../lib/heating/toneSurface';
+import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import type { RowSizes } from './boostHolidayStages';
 
 /** A row's button: its label and its action; none to show it locked. */

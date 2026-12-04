@@ -28,7 +28,9 @@ import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentB
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
-import { accentColors, neutralColors, stackedTint, toneColors, werttextOn } from '../lib/heating/tones';
+import { accentColors, stackedTint, toneColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { werttextOn } from '../lib/widgetFamily/werttext';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
 import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';

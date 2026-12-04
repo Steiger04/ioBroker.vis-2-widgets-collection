@@ -24,15 +24,9 @@ import { surfacePaintOf } from '../theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
-import {
-    accentColors,
-    accentOnRaised,
-    HEATING_TONES,
-    neutralColors,
-    stackedTint,
-    toneColors,
-    werttextOn,
-} from './tones';
+import { neutralColors } from '../widgetFamily/neutralColors';
+import { werttextOn } from '../widgetFamily/werttext';
+import { accentColors, accentOnRaised, HEATING_TONES, stackedTint, toneColors } from './tones';
 
 /** WCAG AA for normal text. */
 const AA = 4.5;

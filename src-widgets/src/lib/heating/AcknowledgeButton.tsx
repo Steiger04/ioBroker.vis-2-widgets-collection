@@ -17,7 +17,8 @@ import type { ReactElement } from 'react';
 
 import { translate } from '../translate';
 import { useReducedMotion } from '../widgetFamily/motion';
-import { useAccentColors, useNeutralColors } from './neutralSurface';
+import { useNeutralColors } from '../widgetFamily/neutralSurface';
+import { useAccentColors } from './toneSurface';
 
 import type { ServiceMessageStatus } from './centralServiceMessages';
 

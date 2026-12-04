@@ -29,8 +29,9 @@ import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingForm
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { StepButton } from '../lib/heating/StepButton';
-import { OnRaisedSurface, useWerttext } from '../lib/heating/neutralSurface';
-import { hoverOnSurface, neutralColors } from '../lib/heating/tones';
+import { OnRaisedSurface, useWerttext } from '../lib/widgetFamily/neutralSurface';
+import { hoverOnSurface } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';

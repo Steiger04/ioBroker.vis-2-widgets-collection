@@ -15,7 +15,8 @@
  */
 import type { Theme } from '@mui/material/styles';
 
-import { accentColors, neutralColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { rangeWindow, type HistoryPoint, type HistoryRange, type RangeWindow } from './historySeries';
 
 import type { CustomSeriesRenderItem, EChartsOption } from 'echarts';

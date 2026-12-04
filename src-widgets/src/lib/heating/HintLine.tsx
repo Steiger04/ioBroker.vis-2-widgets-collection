@@ -16,7 +16,8 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useNeutralColors, useToneColors } from './neutralSurface';
+import { useNeutralColors } from '../widgetFamily/neutralSurface';
+import { useToneColors } from './toneSurface';
 import type { ZoneHint } from './zoneStatus';
 
 /** The sizes of the Hinweiszeile. */

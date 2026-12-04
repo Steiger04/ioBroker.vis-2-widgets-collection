@@ -12,7 +12,8 @@
 import { Box, type Theme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { toneColors, type RaisedLevelName } from './tones';
+import { type RaisedLevelName } from '../widgetFamily/neutralColors';
+import { toneColors } from './tones';
 import type { ZoneMessage } from './zoneStatus';
 
 /**
