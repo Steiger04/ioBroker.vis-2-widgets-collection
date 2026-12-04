@@ -146,7 +146,7 @@ describe('SizeStages: a type that shows less opens its dialog from the whole sur
         expect(document.activeElement).toBe(button);
     });
 
-    it('keeps an open dialog when the widget grows to show everything, and offers none after', () => {
+    it('keeps an open dialog when the widget grows to show everything, and offers none after; the focus goes to the widget', () => {
         dialogBox = { width: 388, height: 684 };
         const handle = mountBody(standIn(less), scene(BOXES.voll));
         act(() => handle.container.querySelector<HTMLElement>('button')!.click());
@@ -154,6 +154,10 @@ describe('SizeStages: a type that shows less opens its dialog from the whole sur
         handle.rerender(scene({ width: ALL, height: 200 }));
         expect(dialog()?.querySelector('[data-stand-in="voll"]')).not.toBeNull();
         expect(handle.container.querySelector('button')).toBeNull();
+
+        act(() => dialog()!.querySelector<HTMLElement>('button')!.click());
+        expect(document.activeElement).toBe(handle.container.querySelector('[data-widget-family-stage]'));
+        expect(handle.container.querySelector('[tabindex="0"]')).toBeNull();
     });
 });
 
@@ -184,6 +188,17 @@ describe('SizeStages: a dialog that leaves nothing out', () => {
 
         expect(drawn.dataset).toMatchObject({ standIn: 'voll', height: '684' });
         expect(scroller).toBeNull();
+    });
+
+    // The dialog cuts off what reaches beyond its spacing: the focus ring and a part of the scrollbar.
+    it.each([
+        [0, '0px'],
+        [0.25, '-2px'],
+        [1.5, '-4px'],
+    ])('reaches into an Inhaltsabstand of %s no further than it is wide', (inset, margin) => {
+        const { scroller } = openOn({ width: 264, height: 300 }, { inset });
+
+        expect([ruleValue(scroller!, 'margin-left'), ruleValue(scroller!, 'margin-right')]).toEqual([margin, margin]);
     });
 
     it.each<[string, Deviation, string]>([

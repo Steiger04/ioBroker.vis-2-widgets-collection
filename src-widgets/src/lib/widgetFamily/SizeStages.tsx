@@ -34,7 +34,7 @@
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
  *   the dialog's own box, without the `ansicht` cap and never below Einfach, and offers no stage a
  *   dialog there (at most two levels); on closing the focus returns to the trigger — to the tile if
- *   the trigger is gone with its stage.
+ *   the trigger is gone with its stage, to the widget if it has none any more (`tap`).
  *
  * In the editor Mini shows the tile; a locked widget opens the dialog as at runtime — there is no
  * edit path of its own (Nr. 8). The host drops its edit overlay only for a locked widget here: it
@@ -315,6 +315,8 @@ function Tile({ children, inset }: TileProps): ReactElement {
 interface StageBoxProps {
     /** The stage drawn inside. */
     stage: SizeStage;
+    /** The box as a target for the focus, never a tab stop. */
+    focusRef?: Ref<HTMLDivElement>;
     children: ReactNode;
 }
 
@@ -323,12 +325,15 @@ interface StageBoxProps {
  *
  * @param props - Component props.
  * @param props.stage - The stage drawn inside.
+ * @param props.focusRef - The box as a target for the focus.
  * @param props.children - The content.
  * @returns The box.
  */
-function StageBox({ stage, children }: StageBoxProps): ReactElement {
+function StageBox({ stage, focusRef, children }: StageBoxProps): ReactElement {
     return (
         <Box
+            ref={focusRef}
+            tabIndex={focusRef ? -1 : undefined}
             data-widget-family-stage={stage}
             // The collection theme's font for all of the content: chips, hint line and dial labels are
             // no Typography and would take the host page's font (the dialog renders this Box again).
@@ -341,6 +346,8 @@ function StageBox({ stage, children }: StageBoxProps): ReactElement {
                 minHeight: 0,
                 fontFamily: t => t.typography.fontFamily,
                 '& button': { fontFamily: t => t.typography.fontFamily },
+                // Nothing to operate, so no ring.
+                ...(focusRef && { outline: 'none' }),
             }}
         >
             {children}
@@ -356,6 +363,7 @@ function StageBox({ stage, children }: StageBoxProps): ReactElement {
  * @param props - Component props, see {@link SizeStagesProps}.
  * @param props.rule - The type's pure rule.
  * @param props.data - The type's own data the rule reads.
+ * @param props.inset - The stored Inhaltsabstand.
  * @param props.renderStage - Draws Voll or Einfach.
  * @param props.dialogContentHeight - The height everything needs in the dialog's area.
  * @param props.name - The Bezeichnung.
@@ -365,12 +373,14 @@ function StageBox({ stage, children }: StageBoxProps): ReactElement {
 function DialogStages<Data>({
     rule,
     data,
+    inset,
     renderStage,
     dialogContentHeight,
     name,
     typeName,
 }: SizeStagesProps<Data>): ReactElement | null {
     const box = measuredBoxOf(useContentBox());
+    const theme = useTheme();
     if (!box) {
         return null;
     }
@@ -380,6 +390,7 @@ function DialogStages<Data>({
                 <DialogScroll
                     area={box}
                     heightIn={dialogContentHeight}
+                    spacing={contentInsetPx(theme, inset)}
                     label={name || typeName}
                 >
                     {full => renderStage('voll', full)}
@@ -435,6 +446,7 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     // Above the stages: an open dialog stays open when the widget grows out of Mini (Nr. 7).
     const [open, setOpen] = useState(false);
     const tapSurface = useRef<HTMLButtonElement>(null);
+    const stageBox = useRef<HTMLDivElement>(null);
     const [trigger, setTrigger] = useState<HTMLElement | null>(null);
     const openFrom = (element: HTMLElement): void => {
         setTrigger(element);
@@ -443,11 +455,12 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
 
     // Closing returns the focus to the trigger (Nr. 6) — after the dialog's focus trap has let go, and
     // also when it was tapped without taking the focus. A trigger gone with its stage hands over to
-    // the tile, if the widget shows one now.
+    // the tile, if the widget shows one now; with `tap` there may be no button any more, then to the
+    // widget itself.
     const wasOpen = useRef(false);
     useEffect(() => {
         if (wasOpen.current && !open) {
-            (trigger?.isConnected ? trigger : tapSurface.current)?.focus();
+            (trigger?.isConnected ? trigger : (tapSurface.current ?? stageBox.current))?.focus();
         }
         wasOpen.current = open;
     }, [open, trigger]);
@@ -481,7 +494,10 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
         ) : null;
 
     return (
-        <StageBox stage={stage}>
+        <StageBox
+            stage={stage}
+            focusRef={tap && trigger ? stageBox : undefined}
+        >
             {stage === 'mini' ? (
                 <Tile inset={tileSides}>
                     {renderTile(tileContent, dialog)}

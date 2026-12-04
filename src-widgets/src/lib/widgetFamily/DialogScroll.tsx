@@ -25,6 +25,8 @@ export interface DialogScrollProps {
     area: MeasuredBox;
     /** The height everything needs in an area, in px. */
     heightIn: (area: MeasuredBox) => number;
+    /** The spacing the dialog keeps beside the area, in px: beyond it the dialog cuts off. */
+    spacing: number;
     /** The scrolling area's accessible name. */
     label: string;
     /** Draws everything for its box. */
@@ -37,11 +39,12 @@ export interface DialogScrollProps {
  * @param props - Component props, see {@link DialogScrollProps}.
  * @param props.area - The dialog's measured area.
  * @param props.heightIn - The height everything needs in an area.
+ * @param props.spacing - The spacing the dialog keeps beside the area.
  * @param props.label - The scrolling area's accessible name.
  * @param props.children - Draws everything for its box.
  * @returns The content in its area.
  */
-export default function DialogScroll({ area, heightIn, label, children }: DialogScrollProps): ReactElement {
+export default function DialogScroll({ area, heightIn, spacing, label, children }: DialogScrollProps): ReactElement {
     const surface = useCardSurface();
     const scrolls = heightIn(area) > area.height;
     // A scrollbar may take width: the content is drawn for what it leaves.
@@ -58,10 +61,16 @@ export default function DialogScroll({ area, heightIn, label, children }: Dialog
             sx={{
                 height: '100%',
                 boxSizing: 'border-box',
-                // Reaches into the area's spacing, so the focus ring keeps off the content.
-                mx: `${-FOCUS_ROOM}px`,
-                px: `${FOCUS_ROOM}px`,
-                ...(scrolls ? { overflowX: 'hidden', overflowY: 'scroll' } : undefined),
+                ...(scrolls
+                    ? {
+                          overflowX: 'hidden',
+                          overflowY: 'scroll',
+                          // The focus ring keeps off the content: in the spacing beside the area as far as
+                          // there is one, else the content gives the room.
+                          mx: `${-Math.min(FOCUS_ROOM, spacing)}px`,
+                          px: `${FOCUS_ROOM}px`,
+                      }
+                    : undefined),
                 '&:focus-visible': focusRingSx(surface),
             }}
         >
