@@ -31,6 +31,7 @@ import { FIXTURES } from './testing/widgetFixtures';
 import type { UserTheme } from './theme/themeTypes';
 import type { WidgetName } from './testing/aiSeams';
 import type { WidgetFrameKey } from './widgetFrame';
+import { familyWidgets } from '../widgetsRegistry';
 
 // The host base class with what renderWidgetBody reaches (as in Naht 2): props, state, the signal
 // check. Its `t` reads `this` like the host's (see lib/testing/visRxWidgetStub).
@@ -314,19 +315,9 @@ const FRAME_SETTING_CASES: readonly FrameSettingCase[] = [
         own: false,
         draft: false,
         shown: f => !f.headerIcon,
-        // The chart and the heating types draw no corner icon at all (ADR-0123 Nr. 3); the gauge's is
+        // The chart and the types of the widget families draw no corner icon at all (ADR-0123 Nr. 3); the gauge's is
         // the active highlight zone's (none here).
-        notShownBy: [
-            'EchartsCollectionWidget',
-            'GaugeCollectionWidget',
-            'HeatingThermostatCollectionWidget',
-            'HeatingRoomOverviewCollectionWidget',
-            'HeatingFloorCollectionWidget',
-            'HeatingBoostHolidayCollectionWidget',
-            'HeatingHistoryCollectionWidget',
-            'HeatingDeviceStatusCollectionWidget',
-            'HeatingServiceMessagesCollectionWidget',
-        ],
+        notShownBy: ['EchartsCollectionWidget', 'GaugeCollectionWidget', ...familyWidgets],
     },
     { key: 'noFooter', standard: false, preset: true, own: false, draft: false, shown: f => !f.footer },
 ];
