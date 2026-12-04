@@ -5,13 +5,16 @@
  * @module lib/widgetFamily/scaleRule
  * @remarks
  * A type's plan computes the Maßstab of an arrangement from the room its box gives and draws every
- * part by it; head and hint lines follow damped (Nr. 1). The bounds (Nr. 2) hold for
- * every type: at most 2.0, at least the Maßstab at which ± keep 40 px and no text falls below 11 px —
- * below it the type takes a smaller arrangement. Sizes in px and in the theme's spacing units scale
- * alike, so theme typography and spacing stay the basis. Pure; no component.
+ * part by it; head and hint lines follow damped (Nr. 1). The bounds (Nr. 2): at most 2.0 unless the type
+ * names another upper bound or none (Nachtrag 2026-12-04), at least the Maßstab at which ± keep 40 px
+ * and no text falls below 11 px — below it the type takes a smaller arrangement. Sizes in px and in the
+ * theme's spacing units scale alike, so theme typography and spacing stay the basis. Pure; no component.
  */
 
-/** The Maßstab's bounds: the largest factor, the least ± edge and the least text in px (Nr. 2). */
+/**
+ * The Maßstab's bounds: the largest factor unless a type names its own, the least ± edge and the least
+ * text in px (Nr. 2).
+ */
 export const SCALE_BOUNDS = { max: 2, minControl: 40, minText: 11 } as const;
 
 /**
@@ -80,19 +83,32 @@ export function scaled<Measures extends Readonly<Record<string, number>>>(
 const SCALE_STEP = 1000;
 
 /**
- * The largest Maßstab up to {@link SCALE_BOUNDS.max} at which an arrangement fits its box — the
- * arrangement takes the room its box gives (Nr. 1). The type names the fit: whether its parts at a
- * Maßstab fit the box; it must hold for every smaller Maßstab once it holds for one.
+ * Where the search for the Maßstab ends without an upper bound: beyond any screen (11 px of text are
+ * 11000 px there), so only a part that does not grow with the Maßstab gets this far.
+ */
+const SEARCH_END = 1000;
+
+/**
+ * The largest Maßstab up to the upper bound at which an arrangement fits its box — the arrangement
+ * takes the room its box gives (Nr. 1). The type names the fit: whether its parts at a Maßstab fit the
+ * box; it must hold for every smaller Maßstab once it holds for one.
  *
  * @param fits - Whether the arrangement's parts at a Maßstab fit its box.
+ * @param max - The type's upper bound; `Infinity`: none, the box alone bounds the Maßstab. Left out:
+ *   {@link SCALE_BOUNDS.max}.
  * @returns The Maßstab as a factor, rounded down to a thousandth; 0 when not even the smallest fits. The type
  *   compares it with its least Maßstab ({@link leastScale}) to decide whether the arrangement holds.
  */
-export function fittingScale(fits: (scale: number) => boolean): number {
+export function fittingScale(fits: (scale: number) => boolean, max: number = SCALE_BOUNDS.max): number {
+    const top = Math.round(Math.min(max, SEARCH_END) * SCALE_STEP);
     let low = 0;
-    let high = SCALE_BOUNDS.max * SCALE_STEP;
-    if (fits(high / SCALE_STEP)) {
-        return SCALE_BOUNDS.max;
+    let high = Math.min(top, SCALE_BOUNDS.max * SCALE_STEP);
+    while (fits(high / SCALE_STEP)) {
+        if (high === top) {
+            return top / SCALE_STEP;
+        }
+        low = high;
+        high = Math.min(top, 2 * high);
     }
     // `low` fits (or is 0), `high` does not.
     while (high - low > 1) {
