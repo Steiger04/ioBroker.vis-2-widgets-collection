@@ -13,9 +13,9 @@ import {
     serviceMessagesBindingFields,
     serviceMessagesValueFields,
 } from '../lib/heating/serviceMessagesFields';
-import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { startStyleOf } from '../lib/heating/startArrangement';
+import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';
@@ -64,7 +64,7 @@ class HeatingServiceMessagesCollectionWidget extends Generic<
                     // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
                     fields: [
                         createAiGuideField('heating_service_messages_collection_widget_ai_guide'),
-                        ...heatingCommonFields(),
+                        ...familyCommonFields(),
                     ],
                 },
                 {

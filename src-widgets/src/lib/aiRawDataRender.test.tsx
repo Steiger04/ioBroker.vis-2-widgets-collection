@@ -64,7 +64,7 @@ import {
     TABLE_OID,
     type WidgetFixture,
 } from './testing/widgetFixtures';
-import { heatingWidgets } from '../widgetsRegistry';
+import { familyWidgets } from '../widgetsRegistry';
 import { InjectedContentBoxContext } from '../hooks/useContentBox';
 import { meaningIdField } from './heating/bindingFields';
 import { ENTRY_LIST, MEANINGS, VALVE_LIST, type MeaningField } from './heating/meaningCatalog';
@@ -1740,13 +1740,14 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             return idName ? [[name, idName] as const] : [];
         });
 
+        /** Whether a widget belongs to a widget family. */
+        const isFamilyWidget = (name: WidgetName): boolean => (familyWidgets as readonly string[]).includes(name);
+
         /**
          * The widgets that show the frame's OID hint; the Dialog's Sitzungs-OID is optional (ADR-0111),
-         * a heating type names its main Bedeutung in its own notice (ADR-0123 Nr. 5, checked below).
+         * a family's type says in its own notice what it lacks (ADR-0123 Nr. 5, checked below).
          */
-        const HINTING = ID_FIELDS.filter(
-            ([name]) => name !== 'DialogCollectionWidget' && !(heatingWidgets as readonly string[]).includes(name),
-        );
+        const HINTING = ID_FIELDS.filter(([name]) => name !== 'DialogCollectionWidget' && !isFamilyWidget(name));
 
         const HINT = 'collection_base_select_oid';
 
@@ -1821,11 +1822,11 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             return stored!;
         };
 
-        /** A Content-Box in which every heating type draws its Voll. */
-        const HEATING_BOX = { width: 1500, height: 900 };
+        /** A Content-Box in which every family's type draws its Voll. */
+        const FAMILY_BOX = { width: 1500, height: 900 };
 
         /**
-         * A heating type draws its content only in a measured box (its size stages, ADR-0122): it is
+         * A family's type draws its content only in a measured box (its size stages, ADR-0122): it is
          * rendered in a Content-Box that holds its Voll, so the comparison sees its content, not an
          * empty stage. Every other widget as `renderWidget` renders it.
          */
@@ -1835,9 +1836,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             data: Record<string, unknown>,
             values: Record<string, unknown>,
         ): Promise<string> =>
-            (heatingWidgets as readonly string[]).includes(name)
+            isFamilyWidget(name)
                 ? markupOf(
-                      <InjectedContentBoxContext.Provider value={HEATING_BOX}>
+                      <InjectedContentBoxContext.Provider value={FAMILY_BOX}>
                           {widgetElement(widget, data, values)}
                       </InjectedContentBoxContext.Provider>,
                       container => container.querySelector('.GENERIC-1')?.innerHTML ?? '<no widget body>',

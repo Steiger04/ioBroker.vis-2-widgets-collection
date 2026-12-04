@@ -1,14 +1,15 @@
 /**
- * The stage-choice scaffold of the heating family at its interface (ADR-0122 Nachtrag 2026-11-30, K2).
+ * The stage-choice scaffold at its interface (ADR-0122 Nachtrag 2026-11-30, K2).
  *
- * @module lib/heating/stageChoice.test
+ * @module lib/widgetFamily/stageChoice.test
  * @remarks
  * Pinned with plain arrangements whose need grows linearly with the Maßstab: a stage holds while one
  * of its arrangements fits at its least Maßstab; the box's stage is Voll, else Einfach, else Mini; in
  * a stage the first rank with a holding arrangement wins, within it the larger Maßstab, the earlier on
  * a tie; the arrangement draws at the largest Maßstab its box holds, never below its least; a box too
  * small for the stage draws the type's floor at its least Maßstab; the least box is the need at the
- * least Maßstab, in the width it needs itself.
+ * least Maßstab, in the width it needs itself. What a type hands in — upper bound, comparison, text
+ * widths — takes effect; without it the rule above holds.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -18,6 +19,7 @@ import {
     boxStage,
     chooseArrangement,
     type Arrangement,
+    type ChoiceInputs,
     type StageRanks,
 } from './stageChoice';
 import type { MeasuredBox } from './stageRule';
@@ -93,6 +95,74 @@ describe('stageChoice: the arrangement of a stage', () => {
         // 100 × 50 at 0.8125 in 81.25 × 41: the found Maßstab is rounded down to 0.812.
         const card = linear('card', 100, 50, 0.8125);
         expect(chooseArrangement([[card]], box(81.25, 41), floor)).toEqual({ arrangement: card, scale: 0.8125 });
+    });
+});
+
+describe('stageChoice: what a type hands in', () => {
+    const card = linear('card', 100, 50, 0.5);
+
+    it.each([
+        ['at most at 2.0 without an upper bound handed in', undefined, 2],
+        ['at most at its own upper bound', { maxScale: 3 }, 3],
+        ['as large as its box holds without one', { maxScale: Infinity }, 12.8],
+    ])('draws %s', (_case, inputs, scale) => {
+        expect(chooseArrangement([[card]], box(1280, 800), card, inputs).scale).toBe(scale);
+    });
+
+    // A main value that fills the room beside the rest. In 400 × 120 the row draws at 2.0 and leaves it
+    // 400 − 2 × 170 = 60 px, the column at 0.6 and leaves it 400 − 0.6 × 50 = 370 px.
+    const row = { ...linear('row', 200, 50, 0.5), rest: 170 };
+    const column = { ...linear('column', 50, 200, 0.5), rest: 50 };
+    const byMainValue: ChoiceInputs<typeof row>['compareBy'] = ({ arrangement, scale }, at) =>
+        at.width - scale * arrangement.rest;
+
+    it.each([
+        ['by the Maßstab without a measure handed in', undefined, 'row', 2],
+        ['by the measure handed in', { compareBy: byMainValue }, 'column', 0.6],
+    ])('compares two arrangements %s', (_case, inputs, name, scale) => {
+        const choice = chooseArrangement([[row, column]], box(400, 120), row, inputs);
+        expect(choice.arrangement.name).toBe(name);
+        expect(choice.scale).toBe(scale);
+    });
+});
+
+describe('stageChoice: the text widths a type hands in', () => {
+    // A 20 px text, estimated at 3 em (60 px) by the type itself, and a font that needs 4 em (80 px).
+    const clock: Arrangement<'time'> = {
+        least: 1,
+        need: (scale, _box, widths = { time: 3 }) => ({ width: widths.time * 20 * scale, height: 20 * scale }),
+    };
+    const wideFont = { textWidths: { time: 4 } };
+
+    it('count in whether an arrangement holds', () => {
+        expect(arrangementHolds(clock, box(79, 100))).toBe(true);
+        expect(arrangementHolds(clock, box(79, 100), wideFont)).toBe(false);
+    });
+
+    it('count in the box stage', () => {
+        const stages = { voll: [clock], einfach: [] };
+        expect(boxStage(stages, box(79, 100))).toBe('voll');
+        expect(boxStage(stages, box(79, 100), wideFont)).toBe('mini');
+    });
+
+    it('count in the Maßstab an arrangement draws at', () => {
+        expect(chooseArrangement([[clock]], box(96, 100), clock).scale).toBe(1.6);
+        expect(chooseArrangement([[clock]], box(96, 100), clock, wideFont).scale).toBe(1.2);
+    });
+
+    it('count in the least box', () => {
+        expect(arrangementLeastBox(clock)).toEqual({ width: 60, height: 20 });
+        expect(arrangementLeastBox(clock, wideFont)).toEqual({ width: 80, height: 20 });
+    });
+
+    it('reach the measure two arrangements are compared by', () => {
+        const second = { ...clock };
+        // Both draw at the same Maßstab; the measure alone decides, by the width of the time.
+        const inputs: ChoiceInputs<typeof clock, 'time'> = {
+            ...wideFont,
+            compareBy: ({ arrangement }, _box, widths) => (arrangement === second ? (widths?.time ?? 0) : 3),
+        };
+        expect(chooseArrangement([[clock, second]], box(96, 100), clock, inputs).arrangement).toBe(second);
     });
 });
 

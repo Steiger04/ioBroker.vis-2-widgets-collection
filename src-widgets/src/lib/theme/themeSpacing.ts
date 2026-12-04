@@ -51,6 +51,16 @@ export function cssLengthPx(value: unknown, rootPx: number): number | undefined 
 }
 
 /**
+ * A line height as a factor of the font, if it is one: a number, also written as text.
+ *
+ * @param value - The CSS `line-height`.
+ * @returns The factor, or `undefined` (a length, `normal`).
+ */
+export function lineHeightFactor(value: unknown): number | undefined {
+    return typeof value === 'number' || /^\s*\d*\.?\d+\s*$/.test(String(value)) ? Number(value) : undefined;
+}
+
+/**
  * A spacing as an expression: with CSS variables on `calc(0.5 * var(--vis2c-spacing))`, or the bare
  * `var(…)` for one unit — with the theme's value as fallback when the theme is fresh from
  * `createTheme`, without once a ThemeProvider has rebuilt it; for a spacing given as a string

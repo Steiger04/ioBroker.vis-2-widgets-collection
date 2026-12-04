@@ -25,7 +25,7 @@
  *   size stages: it stays open while the stage changes, and a card in the Raumübersicht's own
  *   Mini-Dialog opens it on top of it (two levels); closing returns the focus to that card.
  *
- * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug. Nothing is written by reading or rendering; ± of a card writes its entry's set-point.
  */
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
@@ -37,7 +37,8 @@ import type { CountTileText } from '../lib/heating/countTile';
 import { countTileContent } from '../lib/heating/CountTileContent';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/widgetFamily/SizeStages';
 import { ROOM_OVERVIEW_ENTRIES } from '../lib/heating/roomOverviewFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
@@ -202,7 +203,7 @@ export default function RoomOverviewContent(): ReactElement {
 
     return (
         <>
-            <SizeStages
+            <HeatingSizeStages
                 rule={roomOverviewStage}
                 data={shape}
                 ansicht={data.ansicht}

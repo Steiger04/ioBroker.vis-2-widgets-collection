@@ -32,7 +32,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '../lib/heating/SizeStages';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
 import {
     SERVICE_MESSAGES_START_SHAPE,
     serviceMessagesLeastBox,

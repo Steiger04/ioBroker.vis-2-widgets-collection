@@ -21,7 +21,7 @@
  *   trigger (→ set-point), the status line names a geplant or running Urlaub. Both surfaces share one
  *   ordered write: while one writes, the other's controls are locked.
  *
- * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug; the type's plan (`boostHolidayStages`) chooses the stage and the arrangement and is
  * its only size source, counting what the parts draw (ADR-0122 Nachtrag 2026-11-29 K7):
  * - **Voll** the surfaces nebeneinander or gestapelt (Boost above, both across the width).
@@ -49,7 +49,8 @@ import HintLine from '../lib/heating/HintLine';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { HEATING_TEMPERATURE_DEFAULTS } from '../lib/heating/heatingValueFields';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import SizeStages, { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures, type StageDialog } from '../lib/widgetFamily/SizeStages';
 import { useOrderedWrite } from '../lib/heating/useOrderedWrite';
 import { readZone } from '../lib/heating/zoneReading';
 import { zoneStatus } from '../lib/heating/zoneStatus';
@@ -321,7 +322,7 @@ export default function BoostHolidayContent(): ReactElement {
     );
 
     return (
-        <SizeStages
+        <HeatingSizeStages
             rule={boostHolidayStage}
             data={shape}
             ansicht={data.ansicht}

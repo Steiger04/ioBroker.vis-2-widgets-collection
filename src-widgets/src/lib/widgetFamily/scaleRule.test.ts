@@ -1,8 +1,8 @@
 /**
- * The Maßstab rule of the heating family at its interface (ADR-0122 Nachtrag „Maßstab und
+ * The Maßstab rule at its interface (ADR-0122 Nachtrag „Maßstab und
  * Anordnungswahl“ Nr. 1, 2).
  *
- * @module lib/heating/scaleRule.test
+ * @module lib/widgetFamily/scaleRule.test
  * @remarks
  * Pinned: the bounds (at most 2.0; ± keep 40 px, no text below 11 px), the least Maßstab a design
  * allows by them, the damped head (1 at the design, about 1.3 at 2.0) and design measures at a
@@ -74,6 +74,20 @@ describe('scaleRule: the Maßstab that fills the box', () => {
 
     it('stops at the upper bound of 2.0', () => {
         expect(fittingScale(scale => 100 * scale <= 900)).toBe(2);
+    });
+
+    it.each([
+        // Parts 100 px wide at the design.
+        ['a lower one, where the box holds more', 1.1, 900, 1.1],
+        ['a higher one, where the box holds more', 3, 900, 3],
+        ['none: the box alone bounds it', Infinity, 1920, 19.2],
+        ['none, in a box below the design', Infinity, 37, 0.37],
+    ])('takes the upper bound of a type: %s', (_case, max, width, scale) => {
+        expect(fittingScale(at => 100 * at <= width, max)).toBe(scale);
+    });
+
+    it('ends without an upper bound even for a part that does not grow', () => {
+        expect(Number.isFinite(fittingScale(() => true, Infinity))).toBe(true);
     });
 
     it('gives 0 when not even the smallest Maßstab fits', () => {

@@ -24,6 +24,12 @@
  * inherits like every card's — without the card it keeps the paper, where every other widget's content
  * stays transparent. Nothing is read from a widget's styles.
  *
+ * A widget may give its card a surface of its own (`surface`, `hooks/useCardSurface`): it paints the
+ * Rahmenfläche in place of the Widget-Fläche — under Glas as the tint of a glass at least as opaque as it
+ * asks — and the Inhaltsfläche stays transparent without a shadow, so it is one surface behind both,
+ * spacing, header and footer included. An own frame or content colour wins over it as a whole, and without the card there is
+ * none; the card then paints as without it.
+ *
  * The Rahmen-Geometrie ({@link module:components/frameGeometry}) takes both paints as given; the two
  * decisions stay apart (ADR-0125 addendum 2026-11-30).
  */
@@ -32,6 +38,7 @@ import type { Theme } from '@mui/material/styles';
 
 import { gradientColor } from '../lib/helper/gradientColor';
 import { glassSurfaceStyle, innerGlassStyle, type Glass } from '../lib/theme/surfaceMaterial';
+import type { CardSurface } from '../hooks/useCardSurface';
 import type { SurfacePaint } from './frameGeometry';
 
 /** What the Kartenanstrich decides from. */
@@ -72,6 +79,8 @@ export interface CardPaintInput {
     readonly glass: Glass | undefined;
     /** The border colour the widget's vis-2 CSS sets; absent: none. */
     readonly borderColor: string | null | undefined;
+    /** The surface the widget gives its card; absent: none. */
+    readonly surface?: CardSurface;
 }
 
 /** What the Kartenanstrich decides. */
@@ -96,6 +105,8 @@ export interface CardPaint {
     };
     /** The glass of the card the contents lie on (`hooks/useCardGlass`); absent: none. */
     readonly contentGlass: Glass | undefined;
+    /** The widget's own surface, while the card paints it. */
+    readonly surface: CardSurface | undefined;
 }
 
 /**
@@ -111,11 +122,24 @@ export interface CardPaint {
 export const CARD_MARGIN = 4;
 
 export default function cardPaint(input: CardPaintInput): CardPaint {
-    const { theme, card, frame, content, gradient, borderColor } = input;
+    const { theme, card, frame, content, borderColor } = input;
+
+    // A content colour of the widget's own: a declared one, or the content colour while it counts.
+    const own = content.inherits?.background;
+    const ownPaints = !!own;
+    const ownContent = ownPaints || !!(content.active && content.background);
+
+    // The widget's own surface lies behind a card that inherits on both surfaces; any own colour wins.
+    const surface = card && frame.inherited && !ownContent ? input.surface : undefined;
+    const gradient = surface?.paint ?? input.gradient;
 
     // Only an inheriting card paints glass: the tint of the Widget-Fläche (its Theme-Verlauf where it has
-    // one), blur, rim and, unless outlined, the card's shadow.
-    const glass = frame.inherited && card ? input.glass : undefined;
+    // one) or of the widget's own surface, blur, rim and, unless outlined, the card's shadow.
+    const themeGlass = frame.inherited && card ? input.glass : undefined;
+    const glass =
+        themeGlass && surface
+            ? { ...themeGlass, opacity: Math.max(themeGlass.opacity, surface.glassOpacity) }
+            : themeGlass;
     const glassStyle =
         glass &&
         glassSurfaceStyle(
@@ -144,13 +168,12 @@ export default function cardPaint(input: CardPaintInput): CardPaint {
                 ? gradient
                 : 'transparent';
     // A declared own colour paints; unset, the surface inherits — without the card the paper.
-    const own = content.inherits?.background;
-    const ownPaints = !!own;
     const inheritsUnset = !!content.inherits && !ownPaints;
     // Glass on glass (ADR-0126 no. 4): in a glass card an inheriting Inhaltsfläche paints the inner tint
     // and the contents lie on the card's glass; an own content colour paints as set, without either.
-    const contentGlass = glassStyle && !ownPaints && !(content.active && content.background) ? input.glass : undefined;
+    const contentGlass = glassStyle && !ownContent ? glass : undefined;
     const innerTint = contentGlass ? innerGlassStyle(theme, contentGlass).background : undefined;
+    const contentBackground = ownPaints ? own : (innerTint ?? (inheritsUnset && !card ? gradient : shownBackground));
 
     return {
         frame: {
@@ -173,12 +196,14 @@ export default function cardPaint(input: CardPaintInput): CardPaint {
         },
         content: {
             paint: {
-                background: ownPaints ? own : (innerTint ?? (inheritsUnset && !card ? gradient : shownBackground)),
-                elevation: content.outlined ? 0 : (content.elevation ?? 0),
+                // The widget's own surface shows through: one surface behind frame and content.
+                background: surface ? 'transparent' : contentBackground,
+                elevation: surface || content.outlined ? 0 : (content.elevation ?? 0),
                 outlined: content.outlined,
             },
             borderColor: card ? '' : content.background || borderColor,
         },
         contentGlass,
+        surface,
     };
 }

@@ -32,7 +32,7 @@
  * - **Mini:** the family's count tile: the number of the rows, its footer line in the tone of the
  *   worst; a tap opens Voll in the Mini-Dialog.
  *
- * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug; the type's rule (`serviceMessagesStage`) chooses the stage, the plan
  * (`serviceMessagesPlan`) its Maßstab and the sizes of every part. Nothing is written by reading,
  * rendering or opening a dialog; only Quittieren writes, on a tap.
@@ -50,11 +50,12 @@ import { ListedFindingsContext, useListedFindings } from '../lib/heating/useDevi
 import { readListEntries } from '../lib/heating/houseEntries';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import { useNeutralColors } from '../lib/heating/neutralSurface';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { formatSince } from '../lib/heating/readingFormat';
 import { QUIET_DEVICES_SWITCH, SERVICE_MESSAGES_ENTRIES } from '../lib/heating/serviceMessagesFields';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/widgetFamily/SizeStages';
+import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readMeaning } from '../lib/heating/zoneReading';
 import { translate } from '../lib/translate';
 import AcknowledgeButton from '../lib/heating/AcknowledgeButton';
@@ -324,7 +325,7 @@ export default function ServiceMessagesContent(): ReactElement {
 
     return (
         <>
-            <SizeStages
+            <HeatingSizeStages
                 rule={serviceMessagesStage}
                 data={shape}
                 ansicht={data.ansicht}

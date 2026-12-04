@@ -9,11 +9,11 @@
  *   2026-11-29), then `soll` — and the valve list as in the Raumthermostat
  *   (`lib/heating/valveListFields`), for the valve series, without the Ventilzustand: the chart draws
  *   the valves' level, the state has no place in it.
- * - The widget values are the family's `ansicht` and `inhaltsabstand`
- *   (`lib/heating/heatingValueFields`).
+ * - The widget values are those of the size stages, `ansicht` and `inhaltsabstand`
+ *   (`lib/widgetFamily/stageFields`).
  */
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { heatingBindingFields } from './bindingFields';
-import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
 import { HISTORY } from './meaningCatalog';
 import { singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
@@ -46,5 +46,5 @@ export function historyBindingFields(): RxWidgetInfoAttributesField[] {
  * @returns `ansicht` (`voll`) and `inhaltsabstand` (1.5).
  */
 export function historyValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [heatingViewField(), heatingContentInsetField()];
+    return [viewField(), contentInsetField()];
 }

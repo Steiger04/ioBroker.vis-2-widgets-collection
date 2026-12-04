@@ -1,8 +1,8 @@
 /**
- * The Mini-Dialog of the heating family (ADR-0122 Nr. 6, 7; ADR-0123 Nr. 6): the full layout a Mini
+ * The Mini-Dialog (ADR-0122 Nr. 6, 7; ADR-0123 Nr. 6): the full layout a Mini
  * tile opens, in a hull of its own.
  *
- * @module lib/heating/MiniDialog
+ * @module lib/widgetFamily/MiniDialog
  * @remarks
  * No Collection frame: a title line (the translated type name, the close button) above the content
  * area. The area is measured here and published through the same `ContentBoxContext` the frame uses
@@ -16,14 +16,15 @@
  *
  * The dialog is a MUI `Dialog`: focus trap, Escape and backdrop close come with it, and its portal
  * keeps the collection theme and context, which travel through React context. Returning the focus
- * to the tile is the opener's part (the tile may be gone by then). The content is any node — in
- * stage 2 a house type opens one entry's Raumthermostat here.
+ * to the tile is the opener's part (the tile may be gone by then). The content is any node: a type may
+ * open one of its entries here.
  */
 import Close from '@mui/icons-material/Close';
 import { Box, Dialog, IconButton, Typography, useTheme } from '@mui/material';
 import { createContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
+import { CardSurfaceContext, surfaceTextSx, type CardSurface } from '../../hooks/useCardSurface';
 import useElementDimensions from '../../hooks/useElementDimensions';
 import {
     PAINTED_ROUNDED_SURFACE,
@@ -36,7 +37,7 @@ import {
 import { translate } from '../translate';
 import { useReducedMotion } from './motion';
 import { measuredBoxOf, type MeasuredBox } from './stageRule';
-import { neutralColors } from './tones';
+import { neutralColors } from './neutralColors';
 
 /** Whether the content draws inside the Mini-Dialog; provided by {@link MiniDialog} only. */
 export const InMiniDialogContext = createContext(false);
@@ -68,7 +69,7 @@ export interface MiniDialogProps {
     label: string;
     /**
      * The type's Mini-Dialog size (its start size less the standard Inhaltsabstand,
-     * `lib/heating/startArrangement`): the content area's size within the screen.
+     * `lib/widgetFamily/startArrangement`): the content area's size within the screen.
      */
     size: MeasuredBox;
     /**
@@ -77,6 +78,11 @@ export interface MiniDialogProps {
      * towards the hull's Eckeneinzug per side — the larger of the two applies.
      */
     inset: number;
+    /**
+     * A surface of the type's own: it stands still behind title line and content area, opaque as the
+     * dialog is. Absent: the dialog's own.
+     */
+    surface?: CardSurface;
     /** The content, drawn once the area is measured. */
     children: ReactNode;
 }
@@ -91,6 +97,7 @@ export interface MiniDialogProps {
  * @param props.label - The accessible name.
  * @param props.size - The type's Mini-Dialog size of the content area.
  * @param props.inset - The content area's inner spacing in px.
+ * @param props.surface - A surface of the type's own behind all of it.
  * @param props.children - The content.
  * @returns The dialog.
  */
@@ -101,6 +108,7 @@ export default function MiniDialog({
     label,
     size,
     inset,
+    surface: ownSurface,
     children,
 }: MiniDialogProps): ReactElement {
     const reducedMotion = useReducedMotion();
@@ -155,6 +163,7 @@ export default function MiniDialog({
                         maxHeight: `calc(100% - ${2 * SCREEN_MARGIN}px)`,
                         m: `${SCREEN_MARGIN}px`,
                         overflow: 'hidden',
+                        ...(ownSurface && { background: ownSurface.paint, ...surfaceTextSx(ownSurface) }),
                     },
                 },
             }}
@@ -173,7 +182,7 @@ export default function MiniDialog({
                 }}
             >
                 <Typography
-                    data-heating-dialog-title=""
+                    data-widget-family-dialog-title=""
                     variant="subtitle2"
                     noWrap
                     sx={{ color: quiet.label, letterSpacing: '0.04em' }}
@@ -181,17 +190,17 @@ export default function MiniDialog({
                     {title}
                 </Typography>
                 <IconButton
-                    aria-label={translate('heating_dialog_close')}
+                    aria-label={translate('widget_family_dialog_close')}
                     onClick={onClose}
                     disableRipple={reducedMotion}
-                    sx={{ width: 44, height: 44, color: 'text.primary' }}
+                    sx={{ width: 44, height: 44, color: ownSurface?.text ?? 'text.primary' }}
                 >
                     <Close sx={{ fontSize: 20 }} />
                 </IconButton>
             </Box>
             <Box
                 ref={setArea}
-                data-heating-dialog-box=""
+                data-widget-family-dialog-box=""
                 sx={{
                     flex: '0 1 auto',
                     height: size.height - titleGrowth,
@@ -203,7 +212,9 @@ export default function MiniDialog({
             >
                 {measuredBoxOf(box) ? (
                     <InMiniDialogContext.Provider value>
-                        <ContentBoxContext.Provider value={box}>{children}</ContentBoxContext.Provider>
+                        <CardSurfaceContext.Provider value={ownSurface}>
+                            <ContentBoxContext.Provider value={box}>{children}</ContentBoxContext.Provider>
+                        </CardSurfaceContext.Provider>
                     </InMiniDialogContext.Provider>
                 ) : null}
             </Box>

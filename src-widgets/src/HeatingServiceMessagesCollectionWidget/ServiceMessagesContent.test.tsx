@@ -14,7 +14,7 @@ import { act, type FC } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ContentBox } from '../hooks/useContentBox';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
@@ -127,7 +127,7 @@ const surfaceOf = (root: ParentNode, n: number): HTMLButtonElement | null =>
 
 /** The drawn stage within `root`. */
 const stageOf = (root: ParentNode): string | null =>
-    root.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null;
+    root.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage') ?? null;
 
 const press = async (element: HTMLElement | null): Promise<void> => {
     expect(element).toBeTruthy();
@@ -156,7 +156,7 @@ describe('ServiceMessagesContent: a row opens the Gerätestatus of its device in
 
         expect(dialogs()).toHaveLength(1);
         const [dialog] = dialogs();
-        expect(dialog.querySelector('[data-heating-dialog-title]')?.textContent).toBe(
+        expect(dialog.querySelector('[data-widget-family-dialog-title]')?.textContent).toBe(
             'heating_device_status_collection_widget',
         );
         expect(dialog.getAttribute('aria-label')).toBe('Thermostat Bad');
@@ -176,7 +176,7 @@ describe('ServiceMessagesContent: a row opens the Gerätestatus of its device in
         dialogBox = DEVICE_DIALOG_BOX;
         const container = mount(VOLL_BOX);
         await press(surfaceOf(container, 1));
-        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-widget-family-dialog-box]')!);
 
         expect(dialogs()[0].querySelector('[data-heating-head-name]')?.textContent).toBe('Bath');
         expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
@@ -216,7 +216,7 @@ describe('ServiceMessagesContent: a row opens the Gerätestatus of its device in
         const container = mount(TILE_BOX);
         expect(stageOf(container)).toBe('mini');
 
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
         expect(dialogs()).toHaveLength(1);
         const [mini] = dialogs();
         expect(stageOf(mini)).toBe('voll');
@@ -273,7 +273,7 @@ describe('ServiceMessagesContent: Einfach and the tile', () => {
 
     it('draws the tile: the number of open Meldungen in the tone of the worst', () => {
         const container = mount(TILE_BOX);
-        const tile = container.querySelector('[data-heating-tile]')!;
+        const tile = container.querySelector('[data-widget-family-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('2');
         expect(tile.querySelector('[data-heating-status="triangle"]')?.getAttribute('data-tone')).toBe('störung');
@@ -293,7 +293,7 @@ describe('ServiceMessagesContent: Einfach and the tile', () => {
         );
         expect(container.querySelector('[data-heating-quiet-device]')).toBeNull();
 
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
         const [mini] = dialogs();
 
         expect(
@@ -308,7 +308,7 @@ describe('ServiceMessagesContent: Einfach and the tile', () => {
             'dev.0.e1.unreach.val': false,
             'dev.0.e3.unreach.val': false,
         });
-        const tile = container.querySelector('[data-heating-tile]')!;
+        const tile = container.querySelector('[data-widget-family-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('0');
         expect(tile.querySelector('[data-heating-status="triangle"]')).toBeNull();

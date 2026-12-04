@@ -13,10 +13,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { textWidth } from '../lib/heating/partSizes';
-import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
-import { tileArea } from '../lib/heating/SizeStages';
-import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/heating/standardFrame';
-import { miniDialogAreaOf } from '../lib/heating/startArrangement';
+import { SCALE_BOUNDS } from '../lib/widgetFamily/scaleRule';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/widgetFamily/standardFrame';
+import { miniDialogAreaOf } from '../lib/widgetFamily/startArrangement';
 import { BOOST_PILL_MINUTES } from './boostSurfaceModel';
 import {
     BOOST_HOLIDAY_START,
@@ -101,7 +101,7 @@ describe('boostHolidayPlan: the duration pills unshortened in the longest langua
 
 describe('boostHolidayPlan: gestapelt in the standard frame', () => {
     // The Start-Anordnung (nebeneinander with the standard content and with a geplant Urlaub, under the
-    // largest Eckeneinzug too) and the Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
+    // largest Eckeneinzug too) and the Mini-Dialog are the roster's (`lib/widgetFamily/startArrangementRoster.test`).
     it('stacks the surfaces from about 480 × 752 inside the standard frame (the canvas: 440 × 750)', () => {
         expect(boostHolidayPlan('voll', ruleBoxOf({ width: 480, height: 752 })).arrangement).toBe('gestapelt');
         expect(boostHolidayStage(ruleBoxOf({ width: 472, height: 752 }))).toBe('einfach');

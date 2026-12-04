@@ -13,9 +13,9 @@ import {
     deviceStatusCentralFields,
     deviceStatusValueFields,
 } from '../lib/heating/deviceStatusFields';
-import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
-import { startStyleOf } from '../lib/heating/startArrangement';
+import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
 
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
@@ -61,7 +61,7 @@ class HeatingDeviceStatusCollectionWidget extends Generic<WidgetRegistry['tplHea
                     // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
                     fields: [
                         createAiGuideField('heating_device_status_collection_widget_ai_guide'),
-                        ...heatingCommonFields(),
+                        ...familyCommonFields(),
                     ],
                 },
                 {

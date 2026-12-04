@@ -344,3 +344,69 @@ describe('cardPaint — a widget that declares its content inherits (the Dialog 
         expect(paint.contentGlass).toBeUndefined();
     });
 });
+
+describe('cardPaint — a widget that gives its card a surface', () => {
+    /** Green to teal, opaque in the theme, at least 70 % under glass, black text. */
+    const SURFACE = {
+        paint: 'linear-gradient(180deg, #00ff00 0%, #00ffff 100%)',
+        glassOpacity: 0.7,
+        text: '#000000',
+    };
+
+    it('lies on the Rahmenfläche alone, the Inhaltsfläche shows it through', () => {
+        const paint = paintOf({ surface: SURFACE });
+
+        expect(paint.frame.paint.background).toBe(SURFACE.paint);
+        expect(paint.frame.backgroundColor).toBeUndefined();
+        expect(paint.content.paint.background).toBe('transparent');
+        expect(paint.surface).toBe(SURFACE);
+    });
+
+    it('the Inhaltsfläche casts no shadow on it, header and footer lie there; its Umrandung stays', () => {
+        expect(paintOf({ surface: SURFACE, content: { elevation: 3 } }).content.paint.elevation).toBe(0);
+        expect(paintOf({ surface: SURFACE, content: { outlined: true } }).content.paint.outlined).toBe(true);
+    });
+
+    it('takes the place of the Theme-Verlauf', () => {
+        const paint = paintOf({ surface: SURFACE, gradient: RED_BLUE });
+
+        expect(paint.frame.paint.background).toBe(SURFACE.paint);
+        expect(paint.content.paint.background).toBe('transparent');
+    });
+
+    it('tints the glass at its own opacity where the theme’s is lower, opaque in the fallbacks, without the inner tint', () => {
+        const paint = paintOf({ surface: SURFACE, glass: { opacity: 0.53, blur: 20 } });
+
+        expect(paint.frame.paint.background).toBe(
+            'linear-gradient(180deg, rgba(0, 255, 0, 0.7) 0%, rgba(0, 255, 255, 0.7) 100%)',
+        );
+        expect(paint.frame.glass?.backdropFilter).toBe('blur(20px) saturate(180%)');
+        expect(paint.frame.glass?.[GLASS_UNSUPPORTED]).toEqual({ background: SURFACE.paint });
+        expect(paint.content.paint.background).toBe('transparent');
+        expect(paint.contentGlass).toEqual({ opacity: 0.7, blur: 20 });
+    });
+
+    it('keeps a glass the theme makes denser', () => {
+        expect(paintOf({ surface: SURFACE, glass: { opacity: 0.9, blur: 20 } }).frame.paint.background).toBe(
+            'linear-gradient(180deg, rgba(0, 255, 0, 0.9) 0%, rgba(0, 255, 255, 0.9) 100%)',
+        );
+    });
+
+    it.each([
+        ['an own frame colour', { frame: OWN_FRAME }],
+        ['an own content colour', { content: { background: '#00aa00' } }],
+        ['an own colour of a content that inherits while unset', { content: { inherits: { background: '#00aa00' } } }],
+        ['no card', { card: false }],
+    ] as const)('%s: the card paints as without the surface', (_name, overrides) => {
+        for (const glass of [undefined, KLAR]) {
+            const paint = paintOf({ ...overrides, glass, surface: SURFACE });
+
+            expect(paint).toEqual(paintOf({ ...overrides, glass }));
+            expect(paint.surface).toBeUndefined();
+        }
+    });
+
+    it('a content colour that does not count leaves the surface', () => {
+        expect(paintOf({ surface: SURFACE, content: { active: false, background: '#00aa00' } }).surface).toBe(SURFACE);
+    });
+});

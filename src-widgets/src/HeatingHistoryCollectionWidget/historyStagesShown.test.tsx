@@ -156,7 +156,9 @@ describe('Einfach: today’s small curve and „Ist jetzt“', () => {
     it('draws its head row with the name and the reported Ist, and today’s curve of Ist alone', async () => {
         const container = await mount(EINFACH_BOX);
 
-        expect(container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('einfach');
+        expect(container.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'einfach',
+        );
         expect(container.querySelector('[data-heating-head-name]')?.textContent).toBe('Bath');
         expect(container.querySelector('[data-heating-history-now]')?.textContent).toBe('heating_verlauf_jetzt21.4 °C');
         const series = optionIn(container, 'curve')?.series as { id?: string; data?: [number, number][] }[];
@@ -183,7 +185,9 @@ describe('Einfach: today’s small curve and „Ist jetzt“', () => {
         });
         await settle();
 
-        expect(dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(dialog()?.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'voll',
+        );
         expect(dialog()?.querySelectorAll('[data-heating-segment] [data-heating-pill]')).toHaveLength(2);
         expect(optionIn(dialog(), 'chart')).toBeDefined();
         expect(fetchesPerId()).toEqual({ [IST]: 1, [SOLL]: 1 });
@@ -204,7 +208,7 @@ describe('Einfach: today’s small curve and „Ist jetzt“', () => {
         env.history.calls.length = 0;
 
         await act(() => {
-            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            dialog()!.querySelector<HTMLElement>('button[aria-label="widget_family_dialog_close"]')!.click();
             return Promise.resolve();
         });
         await settle();
@@ -226,7 +230,7 @@ describe('Einfach: today’s small curve and „Ist jetzt“', () => {
         expect(document.activeElement).not.toBe(surface());
 
         await act(() => {
-            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            dialog()!.querySelector<HTMLElement>('button[aria-label="widget_family_dialog_close"]')!.click();
             return Promise.resolve();
         });
         await act(() => vi.advanceTimersByTimeAsync(400));
@@ -275,7 +279,9 @@ describe('Kachel: the Ist', () => {
     it('shows the reported Ist with the footer line „Ist jetzt“', async () => {
         const container = await mount(TILE_BOX);
 
-        expect(container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('mini');
+        expect(container.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'mini',
+        );
         expect(container.querySelector('[data-heating-tile-count]')?.textContent).toBe('21.4 °C');
     });
 
@@ -294,7 +300,9 @@ describe('Kachel: the Ist', () => {
         });
         await settle();
 
-        expect(dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(dialog()?.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'voll',
+        );
         expect(dialog()?.querySelectorAll('[data-heating-segment] [data-heating-pill]')).toHaveLength(2);
     });
 
@@ -316,7 +324,7 @@ describe('Kachel: the Ist', () => {
         expect(dialog()!.querySelector('[data-heating-pill="woche"]')?.getAttribute('aria-pressed')).toBe('true');
 
         await act(() => {
-            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            dialog()!.querySelector<HTMLElement>('button[aria-label="widget_family_dialog_close"]')!.click();
             return Promise.resolve();
         });
         await settle();

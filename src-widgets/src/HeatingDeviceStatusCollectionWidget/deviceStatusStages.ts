@@ -37,18 +37,19 @@ import {
     textWidth,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
-import { headScale, leastScale, scaled } from '../lib/heating/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures, type TileArea } from '../lib/heating/SizeStages';
+import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
+import type { TileArea } from '../lib/heating/HeatingSizeStages';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/widgetFamily/SizeStages';
 import {
     arrangementHolds,
     arrangementLeastBox,
     boxStage,
     chooseArrangement,
     type Arrangement,
-} from '../lib/heating/stageChoice';
+} from '../lib/widgetFamily/stageChoice';
 import { MESSAGE_CAUSES } from '../lib/heating/deviceMessages';
-import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/heating/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/heating/stageRule';
+import { largestBox, showsVoll, startArrangementOf, type StartArrangement } from '../lib/widgetFamily/startArrangement';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 
 /**
  * What the Start-Anordnung shows: a chip whose text the plan does not know, the second line, one Meldung,

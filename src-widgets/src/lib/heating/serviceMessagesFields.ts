@@ -19,14 +19,14 @@
  * - `dutyCycleZentrale` is a widget binding, not a device's: the central unit's load in its footer.
  * - The Homematic-Zusatz `servicemeldungenZentrale` with its `suchbereich` is a group of its own
  *   (`lib/heating/centralServiceMessagesFields`).
- * - The widget values are the family's `ansicht` and `inhaltsabstand`
- *   (`lib/heating/heatingValueFields`).
+ * - The widget values are those of the size stages, `ansicht` and `inhaltsabstand`
+ *   (`lib/widgetFamily/stageFields`).
  */
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { meaningIdField } from './bindingFields';
 import { CENTRAL_SWITCH } from './centralServiceMessagesFields';
 import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
-import { heatingContentInsetField, heatingViewField } from './heatingValueFields';
 import { DEVICE, headerKeys } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
 import { houseTypeDeclarationOf } from './typeDeclaration';
@@ -96,8 +96,8 @@ export function serviceMessagesBindingFields(): RxWidgetInfoAttributesField[] {
  */
 export function serviceMessagesValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
-        heatingViewField(),
-        heatingContentInsetField(),
+        viewField(),
+        contentInsetField(),
         { name: QUIET_DEVICES_SWITCH, type: 'checkbox', label: 'heating_geraete_ohne_meldung_zeigen', default: false },
     ];
 }

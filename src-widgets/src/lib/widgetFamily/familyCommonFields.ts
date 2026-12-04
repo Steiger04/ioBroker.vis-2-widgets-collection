@@ -1,17 +1,17 @@
 /**
- * The core fields of a heating type: `commonFields()` with the fields its frame never reads hidden
- * (ADR-0123 Nr. 3–4).
+ * The core fields of a type that draws its head row and values in its own content: `commonFields()`
+ * with the fields its frame never reads hidden (ADR-0123 Nr. 3–4).
  *
- * @module lib/heating/heatingCommonFields
+ * @module lib/widgetFamily/familyCommonFields
  * @remarks
- * A heating type draws its Kartenkopf, readings and hint line in the content; the frame keeps its
- * general lines `header` and `footer` (with their sizes, empty by default) and the eight frame
- * settings, and draws the card. What the frame would read beyond that has no consumer:
+ * Such a type draws everything it shows in the content; the frame keeps its general lines `header`
+ * and `footer` (with their sizes, empty by default) and the eight frame settings, and draws the card.
+ * What the frame would read beyond that has no consumer:
  * - the icon block and the corner-icon switch `noHeaderIcon` — no corner icon
  *   (`CollectionBase` with `cornerIcon={false}`);
- * - alias, value and value size — the main Bedeutung is no `oid`, so the frame shows no value text;
+ * - alias, value and value size — the type's main value is no `oid`, so the frame shows no value text;
  * - the geometry square / ellipse / circle — the size stages measure a rectangular Content-Box, a
- *   round frame would cut off Kartenkopf and hint line.
+ *   round frame would cut off the content's first and last line.
  *
  * The ECharts pattern (`EchartsCollectionWidget`): hidden, not removed, so the fields stay declared
  * (all eight frame settings among them) and stored values stay in the widget data untouched; a
@@ -21,8 +21,8 @@ import commonFields from '../commonFields';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
-/** The core fields a heating type's frame never reads. */
-export const INERT_HEATING_COMMON_FIELDS: ReadonlySet<string> = new Set([
+/** The core fields the type's frame never reads. */
+export const INERT_FAMILY_COMMON_FIELDS: ReadonlySet<string> = new Set([
     'icon',
     'iconSmall',
     'iconSize',
@@ -46,16 +46,16 @@ const HIDDEN_IN_EVERY_STATE = (): boolean => true;
 const isSectionDivider = (field: RxWidgetInfoAttributesField): boolean =>
     'type' in field && field.type === 'custom' && (field.name === undefined || field.name === 'allFieldsDivider');
 
-/** Whether a field is one of {@link INERT_HEATING_COMMON_FIELDS}. */
+/** Whether a field is one of {@link INERT_FAMILY_COMMON_FIELDS}. */
 const isInert = (field: RxWidgetInfoAttributesField): boolean =>
-    field.name !== undefined && INERT_HEATING_COMMON_FIELDS.has(field.name);
+    field.name !== undefined && INERT_FAMILY_COMMON_FIELDS.has(field.name);
 
 /**
- * Builds the core fields of a heating type.
+ * Builds the core fields of the type.
  *
  * @returns `commonFields()` with the inert fields and their wholly inert sections hidden.
  */
-export function heatingCommonFields(): RxWidgetInfoAttributesField[] {
+export function familyCommonFields(): RxWidgetInfoAttributesField[] {
     const fields = commonFields() as RxWidgetInfoAttributesField[];
 
     return fields.map((field, index) => {

@@ -30,9 +30,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { SCALE_BOUNDS } from '../lib/heating/scaleRule';
-import { tileArea } from '../lib/heating/SizeStages';
-import { ruleBoxOf } from '../lib/heating/standardFrame';
+import { SCALE_BOUNDS } from '../lib/widgetFamily/scaleRule';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
+import { ruleBoxOf } from '../lib/widgetFamily/standardFrame';
 import {
     LONGEST_CHIP_CHARS,
     ROOM_OVERVIEW_START,
@@ -57,7 +57,7 @@ const planOf = (width: number, height: number, input: RoomOverviewShapeInput = {
 
 describe('Startgröße: the standard configuration starts in Voll (ADR-0122 Nachtrag 2026-11-28)', () => {
     // The Start-Anordnung (six entries in three columns, under the largest Eckeneinzug too) and the
-    // Mini-Dialog are the roster's (`lib/heating/startArrangementRoster.test`).
+    // Mini-Dialog are the roster's (`lib/widgetFamily/startArrangementRoster.test`).
     it('falls to Einfach with a seventh entry: three rows no longer fit without scrolling', () => {
         const box = ruleBoxOf(ROOM_OVERVIEW_START.size);
 
@@ -67,7 +67,7 @@ describe('Startgröße: the standard configuration starts in Voll (ADR-0122 Nach
 
 describe('Startgröße in every interface language: the chips the plan counts from their texts', () => {
     // The Start-Anordnung counts these chips at their longest, so the roster
-    // (`lib/heating/startArrangementRoster.test`) shows it in every language, under the largest
+    // (`lib/widgetFamily/startArrangementRoster.test`) shows it in every language, under the largest
     // Eckeneinzug too.
     const I18N_DIR = resolve(process.cwd(), 'src', 'i18n');
     const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));

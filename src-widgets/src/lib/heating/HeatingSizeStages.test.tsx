@@ -1,7 +1,7 @@
 /**
  * The size-stage module in the body scene, with a stand-in type (ADR-0122 Nr. 3, 5; ADR-0124 Nr. 4).
  *
- * @module lib/heating/SizeStages.test
+ * @module lib/heating/HeatingSizeStages.test
  * @remarks
  * A stand-in type hands the module its rule, its stages, its tile and its status through the
  * interface — no Raumthermostat logic. The scene injects the Content-Box the frame publishes.
@@ -35,8 +35,9 @@ import useData from '../../hooks/useData';
 import type { ContentBox } from '../../hooks/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '../theme/draftThemeStore';
 import type { UserTheme } from '../theme/themeTypes';
-import SizeStages, { type StageDialog, type TileStatus } from './SizeStages';
-import type { MeasuredBox, SizeStage } from './stageRule';
+import SizeStages, { type TileStatus } from './HeatingSizeStages';
+import type { StageDialog } from '../widgetFamily/SizeStages';
+import type { MeasuredBox, SizeStage } from '../widgetFamily/stageRule';
 
 /** The box the ResizeObserver fake reports for the Mini-Dialog's content area; `undefined` reports nothing. */
 let dialogBox: MeasuredBox | undefined;
@@ -148,11 +149,11 @@ const scene = (box?: ContentBox): ReturnType<typeof collectionScene> => {
 
 /** The stage the module drew, if any. */
 const stageIn = (container: HTMLElement): string | null =>
-    container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null;
+    container.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage') ?? null;
 
 /** The tile's button. */
 const tileButton = (container: HTMLElement): HTMLElement => {
-    const button = container.querySelector<HTMLElement>('[data-heating-tile] button[aria-haspopup="dialog"]');
+    const button = container.querySelector<HTMLElement>('[data-widget-family-tile] button[aria-haspopup="dialog"]');
     if (!button) {
         throw new Error('tile button not rendered');
     }
@@ -171,7 +172,7 @@ describe('SizeStages: before the first measurement', () => {
 
         expect(stageIn(container)).toBeNull();
         expect(container.querySelector('[data-stand-in]')).toBeNull();
-        expect(container.querySelector('[data-heating-tile]')).toBeNull();
+        expect(container.querySelector('[data-widget-family-tile]')).toBeNull();
         expect(container.querySelector('button')).toBeNull();
     });
 });
@@ -190,10 +191,10 @@ describe('SizeStages: the stage', () => {
     it('hands Voll and Einfach to the type, Mini to the tile', () => {
         const voll = mountBody(standIn(), scene({ width: 320, height: 200 }));
         expect(voll.container.querySelector('[data-stand-in="voll"]')).not.toBeNull();
-        expect(voll.container.querySelector('[data-heating-tile]')).toBeNull();
+        expect(voll.container.querySelector('[data-widget-family-tile]')).toBeNull();
 
         const mini = mountBody(standIn(), scene({ width: 100, height: 200 }));
-        expect(mini.container.querySelector('[data-heating-tile] [data-stand-in="main"]')).not.toBeNull();
+        expect(mini.container.querySelector('[data-widget-family-tile] [data-stand-in="main"]')).not.toBeNull();
     });
 
     it('caps a Voll box at Einfach with `ansicht: einfach`', () => {
@@ -237,14 +238,14 @@ describe('SizeStages: the tile hull', () => {
     it('keeps its raised controls inside the tile: the tile is a stacking context of its own', () => {
         const { container } = mountBody(standIn(), scene(MINI));
 
-        expect(getComputedStyle(container.querySelector<HTMLElement>('[data-heating-tile]')!).isolation).toBe(
+        expect(getComputedStyle(container.querySelector<HTMLElement>('[data-widget-family-tile]')!).isolation).toBe(
             'isolate',
         );
     });
 
     it('shows the name and the open symbol, and no status sign without a Meldung', () => {
         const { container } = mountBody(standIn(), scene(MINI));
-        const tile = container.querySelector('[data-heating-tile]')!;
+        const tile = container.querySelector('[data-widget-family-tile]')!;
 
         expect(tile.textContent).toContain('Wohnzimmer');
         expect(statusSign(container).kind).toBeNull();
@@ -336,7 +337,7 @@ describe('SizeStages: motion', () => {
         act(() => {
             tileButton(container).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         });
-        expect(container.querySelector('[data-heating-tile] .MuiTouchRipple-root')).not.toBeNull();
+        expect(container.querySelector('[data-widget-family-tile] .MuiTouchRipple-root')).not.toBeNull();
         expect(getComputedStyle(tileButton(container)).transition).toContain('background');
     });
 
@@ -347,7 +348,7 @@ describe('SizeStages: motion', () => {
         act(() => {
             tileButton(container).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         });
-        expect(container.querySelector('[data-heating-tile] .MuiTouchRipple-root')).toBeNull();
+        expect(container.querySelector('[data-widget-family-tile] .MuiTouchRipple-root')).toBeNull();
         expect(getComputedStyle(tileButton(container)).transition).not.toContain('background');
     });
 });
@@ -366,7 +367,7 @@ describe('SizeStages: the Mini-Dialog', () => {
 
     /** The stage drawn inside the dialog, if any. */
     const dialogStage = (): string | null =>
-        dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null;
+        dialog()?.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage') ?? null;
 
     /** Mounts the stand-in as Mini and taps its tile. */
     const openFromTile = (props: StandIn = {}): ReturnType<typeof mountBody> => {
@@ -389,7 +390,7 @@ describe('SizeStages: the Mini-Dialog', () => {
         const { container } = openFromTile();
 
         expect(dialog()).not.toBeNull();
-        expect(dialog()!.querySelector('[data-heating-dialog-title]')!.textContent).toBe('Raumthermostat');
+        expect(dialog()!.querySelector('[data-widget-family-dialog-title]')!.textContent).toBe('Raumthermostat');
         expect(dialog()!.getAttribute('aria-label')).toBe('Wohnzimmer');
         expect(dialog()!.hasAttribute('aria-labelledby')).toBe(false);
         expect(tileButton(container).getAttribute('aria-expanded')).toBe('true');
@@ -423,7 +424,7 @@ describe('SizeStages: the Mini-Dialog', () => {
         openFromTile();
 
         expect(dialogStage()).toBe('einfach');
-        expect(dialog()!.querySelector('[data-heating-tile]')).toBeNull();
+        expect(dialog()!.querySelector('[data-widget-family-tile]')).toBeNull();
     });
 
     it('does not cap the dialog at `ansicht: einfach`', () => {
@@ -462,8 +463,8 @@ describe('SizeStages: the Mini-Dialog', () => {
         // Quotes around family names are the one thing the computed value normalises.
         const unquoted = (family: string | undefined): string | undefined => family?.replace(/["']/g, '');
         const fontFamily = unquoted(themesSeen.find(seen => seen.where === 'widget')!.theme.typography.fontFamily);
-        const widgetContent = handle.container.querySelector<HTMLElement>('[data-heating-stage]')!;
-        const dialogContent = dialog()!.querySelector<HTMLElement>('[data-heating-stage]')!;
+        const widgetContent = handle.container.querySelector<HTMLElement>('[data-widget-family-stage]')!;
+        const dialogContent = dialog()!.querySelector<HTMLElement>('[data-widget-family-stage]')!;
         expect(fontFamily).toBeTruthy();
         expect(unquoted(getComputedStyle(widgetContent).fontFamily)).toBe(fontFamily);
         expect(unquoted(getComputedStyle(dialogContent).fontFamily)).toBe(fontFamily);
@@ -481,7 +482,7 @@ describe('SizeStages: the Mini-Dialog', () => {
 
             const unquoted = (family: string | undefined): string | undefined => family?.replace(/["']/g, '');
             const fontFamily = unquoted(themesSeen.find(seen => seen.where === 'widget')!.theme.typography.fontFamily);
-            const trigger = handle.container.querySelector<HTMLElement>('[data-heating-stage] button')!;
+            const trigger = handle.container.querySelector<HTMLElement>('[data-widget-family-stage] button')!;
             expect(fontFamily).toBeTruthy();
             expect(unquoted(getComputedStyle(trigger).fontFamily)).toBe(fontFamily);
         } finally {
@@ -492,7 +493,7 @@ describe('SizeStages: the Mini-Dialog', () => {
     it.each<[string, () => void]>([
         [
             'the close button',
-            () => dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click(),
+            () => dialog()!.querySelector<HTMLElement>('button[aria-label="widget_family_dialog_close"]')!.click(),
         ],
         [
             'Escape',
@@ -553,7 +554,9 @@ describe('SizeStages: the Mini-Dialog from a stage (ADR-0122 Nachtrag 2026-11-30
         });
 
         expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
-        expect(dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(dialog()?.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'voll',
+        );
         expect(trigger(container).getAttribute('aria-expanded')).toBe('true');
     });
 
@@ -565,7 +568,9 @@ describe('SizeStages: the Mini-Dialog from a stage (ADR-0122 Nachtrag 2026-11-30
             trigger(container).click();
         });
 
-        expect(dialog()?.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('einfach');
+        expect(dialog()?.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe(
+            'einfach',
+        );
         expect(dialog()?.querySelector('[data-stand-in="trigger"]')).toBeNull();
     });
 
@@ -579,7 +584,7 @@ describe('SizeStages: the Mini-Dialog from a stage (ADR-0122 Nachtrag 2026-11-30
         expect(document.activeElement).not.toBe(trigger(container));
 
         act(() => {
-            dialog()!.querySelector<HTMLElement>('button[aria-label="heating_dialog_close"]')!.click();
+            dialog()!.querySelector<HTMLElement>('button[aria-label="widget_family_dialog_close"]')!.click();
         });
         await transitionOut();
 
@@ -596,7 +601,7 @@ describe('SizeStages: the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27)', () => 
 
     /** The padding the module keeps around Voll and Einfach, if it draws the inset. */
     const insetOf = (container: HTMLElement): string | null => {
-        const inset = container.querySelector<HTMLElement>('[data-heating-inset]');
+        const inset = container.querySelector<HTMLElement>('[data-widget-family-inset]');
         return inset ? getComputedStyle(inset).padding : null;
     };
 
@@ -637,7 +642,7 @@ describe('SizeStages: the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27)', () => 
 
     it('keeps half of it in the tile, and the tile’s button still covers the whole card', () => {
         const { container } = mountBody(standIn({ inset: 2 }), scene({ width: 100, height: 200 }));
-        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+        const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
 
         expect(stageIn(container)).toBe('mini');
         expect(getComputedStyle(tile).padding).toBe('8px');
@@ -651,10 +656,10 @@ describe('SizeStages: the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27)', () => 
             tileButton(container).click();
         });
         const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
-        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+        const area = getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!);
 
         expect([area.paddingLeft, area.paddingRight, area.paddingBottom]).toEqual(['16px', '16px', '16px']);
-        expect(dialog.querySelector('[data-heating-inset]')).toBeNull();
+        expect(dialog.querySelector('[data-widget-family-inset]')).toBeNull();
     });
 });
 
@@ -718,7 +723,7 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
 
         expect(stageIn(container)).toBe('voll');
         // Top and left: 26.95 > 12 — the box lies inside the inset already, nothing more.
-        expectSides(sides(container.querySelector('[data-heating-inset]')!), [0, 12, 12, 0]);
+        expectSides(sides(container.querySelector('[data-widget-family-inset]')!), [0, 12, 12, 0]);
 
         // 200 − 26.95 ≈ 173, less 12 = 161: Einfach, with the same spacing.
         const einfach = mountBody(
@@ -726,7 +731,7 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
             scene({ width: 173, height: 273, cornerInset: TOP_LEFT_96_INSET }),
         );
         expect(stageIn(einfach.container)).toBe('einfach');
-        expectSides(sides(einfach.container.querySelector('[data-heating-inset]')!), [0, 12, 12, 0]);
+        expectSides(sides(einfach.container.querySelector('[data-widget-family-inset]')!), [0, 12, 12, 0]);
     });
 
     it('the rule reads the box less only what the Inhaltsabstand keeps beyond the Eckeneinzug', async () => {
@@ -757,7 +762,7 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
 
         expect(stageIn(container)).toBe('mini');
         // Half of 16 px is 8 px: kept on the square right and bottom sides only.
-        expectSides(sides(container.querySelector('[data-heating-tile]')!), [0, 8, 8, 0]);
+        expectSides(sides(container.querySelector('[data-widget-family-tile]')!), [0, 8, 8, 0]);
         expect(getComputedStyle(tileButton(container)).inset).toBe('0');
     });
 
@@ -770,8 +775,8 @@ describe('SizeStages: the Inhaltsabstand counted towards the Eckeneinzug (ADR-01
         });
         const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
         return {
-            title: dialog.querySelector<HTMLElement>('[data-heating-dialog-title]')!.parentElement!,
-            area: dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!,
+            title: dialog.querySelector<HTMLElement>('[data-widget-family-dialog-title]')!.parentElement!,
+            area: dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!,
         };
     };
 

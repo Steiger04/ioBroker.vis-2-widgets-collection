@@ -12,7 +12,7 @@
 
 import { heatingTestDevices, valuesOf } from '../lib/testing/heatingTestDevices';
 
-import type { StartArrangement } from '../lib/heating/startArrangement';
+import type { StartArrangement } from '../lib/widgetFamily/startArrangement';
 
 /** Where the test devices live in the scenes. */
 export const PREVIEW_PREFIX = 'demo.0.heating.';

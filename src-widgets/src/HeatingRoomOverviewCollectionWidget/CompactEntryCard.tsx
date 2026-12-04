@@ -21,11 +21,11 @@ import type { ReactElement } from 'react';
 
 import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
-import { useWerttext } from '../lib/heating/neutralSurface';
-import { neutralColors } from '../lib/heating/tones';
+import { useWerttext } from '../lib/widgetFamily/neutralSurface';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '../lib/heating/zoneStatus';

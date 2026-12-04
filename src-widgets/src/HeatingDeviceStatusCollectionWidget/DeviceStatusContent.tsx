@@ -28,7 +28,7 @@
  * - **Abblendung:** while the device reads unreachable its rows and values are drawn dimmed
  *   (`dimmedSx`); the Kartenkopf, the Meldungsbox and the line say why, at full strength.
  *
- * The size-stage module (`lib/heating/SizeStages`) measures the box and keeps the Inhaltsabstand and
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand and
  * the Eckeneinzug; the type's rule (`deviceStatusStage`) chooses the stage, the plan
  * (`deviceStatusPlan`) its Maßstab and the sizes of every part from what the content shows.
  */
@@ -44,10 +44,11 @@ import type { DialogDescription } from '../lib/heating/EntryDialog';
 import HintLine from '../lib/heating/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { headerKeys } from '../lib/heating/meaningCatalog';
-import { useReducedMotion } from '../lib/heating/motion';
+import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatSince } from '../lib/heating/readingFormat';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
-import type { DrawnStage, MeasuredBox } from '../lib/heating/stageRule';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/widgetFamily/SizeStages';
+import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readZone, type ZoneReading } from '../lib/heating/zoneReading';
 import { dimmedSx, type ZoneHint } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
@@ -314,7 +315,7 @@ function DeviceStatusView({ entry, device, central }: DeviceStatusViewProps): Re
     };
 
     return (
-        <SizeStages
+        <HeatingSizeStages
             rule={deviceStatusStage}
             data={shape}
             ansicht={data.ansicht}

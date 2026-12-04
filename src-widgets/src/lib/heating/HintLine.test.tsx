@@ -17,8 +17,9 @@ import { ThemeProvider } from '@mui/material';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { createTestRoot } from '../testing/testRoots';
 import HintLine, { hintLineHeight, type HintLineProps, type HintLineSizes } from './HintLine';
-import { OnRaisedSurface } from './neutralSurface';
-import { neutralColors, toneColors } from './tones';
+import { OnRaisedSurface } from '../widgetFamily/neutralSurface';
+import { neutralColors } from '../widgetFamily/neutralColors';
+import { toneColors } from './tones';
 
 const theme = resolveCollectionTheme(Theme('light'), undefined, {});
 

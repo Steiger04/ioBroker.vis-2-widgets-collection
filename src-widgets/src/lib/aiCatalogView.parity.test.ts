@@ -35,8 +35,7 @@ import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
-import { THERMOSTAT_START } from '../HeatingThermostatCollectionWidget/thermostatStages';
-import { CONTENT_INSET } from './heating/contentInset';
+import { CONTENT_INSET } from './widgetFamily/contentInset';
 import { entryListDeclarationOf } from './heating/entryListShape';
 import {
     BOOST_HOLIDAY,
@@ -51,15 +50,10 @@ import {
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
 import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
 import { aiGuideExampleOf } from './testing/aiGuideExample';
-import { ROOM_OVERVIEW_START } from '../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
-import { FLOOR_HEATING_START } from '../HeatingFloorCollectionWidget/floorHeatingStages';
-import { BOOST_HOLIDAY_START } from '../HeatingBoostHolidayCollectionWidget/boostHolidayStages';
-import { HISTORY_START } from '../HeatingHistoryCollectionWidget/historyStages';
-import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
-import { SERVICE_MESSAGES_START } from '../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
-import type { MeasuredBox } from './heating/stageRule';
+import type { MeasuredBox } from './widgetFamily/stageRule';
+import type { StartArrangement } from './widgetFamily/startArrangement';
 import { ROLE_TABLE } from './heating/roleTable';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
 import { THEME_PRESETS } from './theme/presets';
@@ -78,7 +72,7 @@ import {
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from './testing/heatingTestDevices';
 import { fieldDefaultOf } from './testing/widgetReading';
 import { I18N_PREFIX } from './translate';
-import { heatingWidgets } from '../widgetsRegistry';
+import { familyWidgets, type heatingWidgets } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -284,10 +278,21 @@ const lengthOf = (text: string): number => Array.from(text).length;
 
 const infos = new Map<WidgetName, RxWidgetInfo>();
 
+/** The Start-Anordnung each widget family's type names (ADR-0122 Nachtrag 2026-11-30, K2). */
+const starts = new Map<WidgetName, StartArrangement>();
+
+/** Whether a type belongs to a widget family. */
+const isFamilyWidget = (name: string): boolean => (familyWidgets as readonly string[]).includes(name);
+
 beforeAll(async () => {
     for (const name of PLACEABLE_TYPES) {
-        const mod = (await import(`../${name}/${name}.tsx`)) as { default: { getWidgetInfo: () => RxWidgetInfo } };
-        infos.set(name, mod.default.getWidgetInfo());
+        const { default: widget } = (await import(`../${name}/${name}.tsx`)) as {
+            default: { getWidgetInfo: () => RxWidgetInfo; startArrangement?: StartArrangement };
+        };
+        infos.set(name, widget.getWidgetInfo());
+        if (isFamilyWidget(name) && widget.startArrangement) {
+            starts.set(name, widget.startArrangement);
+        }
     }
     // The first run pays the cold Vite transform of every field module.
 }, 60_000);
@@ -1110,17 +1115,6 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
     },
 );
 
-/** The start size of each heating type, as its Start-Anordnung gives it (ADR-0122 Nachtrag 2026-11-30, K2). */
-const START_SIZES: Readonly<Record<HeatingType, MeasuredBox>> = {
-    HeatingThermostatCollectionWidget: THERMOSTAT_START.size,
-    HeatingRoomOverviewCollectionWidget: ROOM_OVERVIEW_START.size,
-    HeatingFloorCollectionWidget: FLOOR_HEATING_START.size,
-    HeatingBoostHolidayCollectionWidget: BOOST_HOLIDAY_START.size,
-    HeatingHistoryCollectionWidget: HISTORY_START.size,
-    HeatingDeviceStatusCollectionWidget: DEVICE_STATUS_START.size,
-    HeatingServiceMessagesCollectionWidget: SERVICE_MESSAGES_START.size,
-};
-
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
 const START_SIZE_PHRASE = /start size of (\d+) × (\d+) px/g;
 
@@ -1128,20 +1122,21 @@ const START_SIZE_PHRASE = /start size of (\d+) × (\d+) px/g;
 const startSizesIn = (guide: string): MeasuredBox[] =>
     [...guide.matchAll(START_SIZE_PHRASE)].map(match => ({ width: Number(match[1]), height: Number(match[2]) }));
 
-describe('the start size in the KI-Leitfaden of every heating type (ADR-0122 Nachtrag 2026-11-29)', () => {
-    it('covers every heating type', () => {
-        expect(Object.keys(START_SIZES).sort()).toEqual([...heatingWidgets].sort());
+describe("the start size in the KI-Leitfaden of every widget family's type (ADR-0122 Nachtrag 2026-11-29)", () => {
+    it('covers every type of every family', () => {
+        expect([...starts.keys()].sort()).toEqual([...familyWidgets].sort());
     });
 
-    describe.each(Object.keys(START_SIZES) as HeatingType[])('%s', name => {
+    describe.each(familyWidgets)('%s', name => {
+        const startSize = (): MeasuredBox => starts.get(name)!.size;
         const guide = (): string => guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
 
         it('names its start size once, width × height in px as its Start-Anordnung gives it', () => {
-            expect(startSizesIn(guide())).toEqual([START_SIZES[name]]);
+            expect(startSizesIn(guide())).toEqual([startSize()]);
         });
 
         it('turns red when the text and the constant part: a drifted text, a drifted constant', () => {
-            const size = START_SIZES[name];
+            const size = startSize();
             const drifted = guide().replace(`${size.width} × ${size.height}`, `${size.width + 8} × ${size.height}`);
 
             expect(drifted).not.toBe(guide());
@@ -1150,7 +1145,7 @@ describe('the start size in the KI-Leitfaden of every heating type (ADR-0122 Nac
         });
 
         it('starts at that size where the assistant inserts it without a size of its own', () => {
-            const { width, height } = START_SIZES[name];
+            const { width, height } = startSize();
 
             expect(infos.get(name)!.visDefaultStyle).toMatchObject({ width: `${width}px`, height: `${height}px` });
         });
@@ -1193,9 +1188,9 @@ describe('Every language file: what the assistant and the palette read in each i
             expect(untranslated).toEqual([]);
         });
 
-        // Heating types bind through hidden base fields (ADR-0121: the assistant sees only the declared
+        // A family's types may bind through hidden base fields (ADR-0121: the assistant sees only the declared
         // base fields); a label without its key reaches the assistant raw (and the host logs a miss).
-        it.each(PLACEABLE_TYPES.filter(name => (heatingWidgets as readonly string[]).includes(name)))(
+        it.each(PLACEABLE_TYPES.filter(isFamilyWidget))(
             '%s: translates the label of every field that has one',
             name => {
                 const info = infos.get(name)!;
@@ -1282,7 +1277,7 @@ const frameHeightOf = (info: RxWidgetInfo): number =>
     2 * 8 * Number(frameSettingOf(info, 'basePadding'));
 
 /**
- * The least height the control of each widget needs in its standard configuration, in px, with
+ * The least height the control of each widget of no family needs in its standard configuration, in px, with
  * the reason (MUI minimum heights; controls that scale with the Content-Box get the size at
  * which MUI draws them).
  */
@@ -1309,38 +1304,18 @@ const CONTROL_MIN_HEIGHT: Partial<Record<WidgetName, { px: number; reason: strin
         px: 220,
         reason: 'ECharts grid default margins (60 px above and below the plot) + a 100 px plot',
     },
-    // A heating type's rule reads the box inside the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27): its
-    // Start-Anordnung's least height (ADR-0122 Nachtrag 2026-11-30, K2) and the standard Inhaltsabstand
-    // in spacing units at the standard 8 px, on both sides.
-    HeatingThermostatCollectionWidget: {
-        px: THERMOSTAT_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Start-Anordnung, Voll arrangement Groß (ADR-0122 Nr. 9): its least height inside the standard Inhaltsabstand',
-    },
-    HeatingRoomOverviewCollectionWidget: {
-        px: ROOM_OVERVIEW_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Start-Anordnung, six entries in three columns: their least height without scrolling inside the standard Inhaltsabstand',
-    },
-    HeatingFloorCollectionWidget: {
-        px: FLOOR_HEATING_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Start-Anordnung, Voll with twelve circuits and four zones: its least height inside the standard Inhaltsabstand',
-    },
-    HeatingBoostHolidayCollectionWidget: {
-        px: BOOST_HOLIDAY_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Start-Anordnung, Voll with both surfaces side by side: its least height inside the standard Inhaltsabstand',
-    },
-    HeatingHistoryCollectionWidget: {
-        px: HISTORY_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Start-Anordnung, Voll with its three legend entries: its least height inside the standard Inhaltsabstand',
-    },
-    HeatingDeviceStatusCollectionWidget: {
-        px: DEVICE_STATUS_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: 'starts in its Start-Anordnung, Voll with both groups in view: its least height inside the standard Inhaltsabstand',
-    },
-    HeatingServiceMessagesCollectionWidget: {
-        px: SERVICE_MESSAGES_START.least.height + 2 * CONTENT_INSET.standard * 8,
-        reason: "starts in its Start-Anordnung, Voll with the design's rows in view: its least height inside the standard Inhaltsabstand",
-    },
 };
+
+/**
+ * The least height a widget's content needs in its standard configuration, in px. The rule of a family's
+ * type reads the box inside the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27): its Start-Anordnung's least
+ * height (ADR-0122 Nachtrag 2026-11-30, K2) and the standard Inhaltsabstand in spacing units at the standard
+ * 8 px, on both sides.
+ */
+const contentMinHeight = (name: WidgetName): number =>
+    isFamilyWidget(name)
+        ? starts.get(name)!.least.height + 2 * CONTENT_INSET.standard * 8
+        : CONTROL_MIN_HEIGHT[name]!.px;
 
 /** The least rows that hold a height. */
 const rowsFor = (height: number): number => {
@@ -1352,12 +1327,12 @@ const rowsFor = (height: number): number => {
 };
 
 describe('Startspanne im Raster: each widget fits its rows in the standard configuration', () => {
-    it('names the control height of every placeable widget', () => {
-        expect(Object.keys(CONTROL_MIN_HEIGHT).sort()).toEqual([...PLACEABLE_WIDGETS].sort());
+    it('names the content height of every placeable widget', () => {
+        expect([...Object.keys(CONTROL_MIN_HEIGHT), ...starts.keys()].sort()).toEqual([...PLACEABLE_WIDGETS].sort());
     });
 
     describe.each(PLACEABLE_WIDGETS)('%s', name => {
-        const needed = (): number => rowsFor(frameHeightOf(infos.get(name)!) + CONTROL_MIN_HEIGHT[name]!.px);
+        const needed = (): number => rowsFor(frameHeightOf(infos.get(name)!) + contentMinHeight(name));
 
         it('gets enough rows from its default style where the assistant inserts it', () => {
             const rows = rowsOfStyle(infos.get(name)!.visDefaultStyle as Record<string, unknown>);

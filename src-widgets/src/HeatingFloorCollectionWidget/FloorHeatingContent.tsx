@@ -13,7 +13,7 @@
  *   name; the chip „k von b Kreisen geöffnet“ and the Meldungs-Chip (`lib/heating/deviceMessages`).
  *   In Voll as a row with the fixed type symbol and as second line the Unterzeile and „n Heizkreise
  *   · b belegt“; in Einfach a row of name and chips that stands above the scrolling zone rows.
- * - The size stages (`lib/heating/SizeStages`) measure the box and keep the Inhaltsabstand and the
+ * - The size stages (`lib/widgetFamily/SizeStages`) measure the box and keep the Inhaltsabstand and the
  *   Eckeneinzug; the type's rule and plan (`floorHeatingStages`) choose the stage and size every
  *   part. Voll: bars, zone buttons and the detail bar; Einfach: one row per zone (`ZoneRow`); Mini:
  *   the house types' count tile (`lib/heating/CountTileContent`) with „k von b“ and „Heizkreise
@@ -41,7 +41,8 @@ import { messageChip } from '../lib/heating/deviceMessages';
 import { entryMessages } from '../lib/heating/houseEntries';
 import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
-import SizeStages, { themeMeasures } from '../lib/heating/SizeStages';
+import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
+import { themeMeasures } from '../lib/widgetFamily/SizeStages';
 import { FLOOR_HEATING_ENTRIES } from '../lib/heating/floorHeatingFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
@@ -244,7 +245,7 @@ export default function FloorHeatingContent(): ReactElement {
 
     return (
         <>
-            <SizeStages
+            <HeatingSizeStages
                 rule={floorHeatingStage}
                 data={shape}
                 ansicht={data.ansicht}

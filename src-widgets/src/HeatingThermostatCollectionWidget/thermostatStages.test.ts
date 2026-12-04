@@ -5,7 +5,7 @@
  * @remarks
  * The design's thresholds (`layout()` of the design canvas) are outer sizes; the rule works on the
  * Content-Box. The start size and its Start-Anordnung follow from the start-size rule and are checked
- * for every type by the roster (`lib/heating/startArrangementRoster.test`), in the standard frame;
+ * for every type by the roster (`lib/widgetFamily/startArrangementRoster.test`), in the standard frame;
  * the cases here take off the standard Inhaltsabstand of 12 px on every side, which the size-stage
  * module takes off before the rule (ADR-0122 Nachtrag 2026-11-27). Every threshold is
  * pinned with a value just before and just behind it; Einfach's follow from its parts at the least
@@ -22,8 +22,8 @@ import {
     type ThermostatShapeInput,
     type ThermostatTilePlan,
 } from './thermostatStages';
-import { headScale } from '../lib/heating/scaleRule';
-import { tileArea } from '../lib/heating/SizeStages';
+import { headScale } from '../lib/widgetFamily/scaleRule';
+import { tileArea } from '../lib/heating/HeatingSizeStages';
 
 /**
  * The drawn sizes the fit counts with, measured in the browser (acceptance, vis-2 :3000): the

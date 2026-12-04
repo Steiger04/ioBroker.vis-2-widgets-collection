@@ -27,7 +27,8 @@ import { Box, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import MessageSign from './MessageSign';
-import { useAccentColors, useNeutralColors, useToneColors, useWerttext } from './neutralSurface';
+import { useNeutralColors, useWerttext } from '../widgetFamily/neutralSurface';
+import { useAccentColors, useToneColors } from './toneSurface';
 import type { HeatingTone } from './tones';
 import { textWidth, type KartenkopfSizes } from './partSizes';
 

@@ -28,7 +28,9 @@ import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentB
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/heating/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
-import { accentColors, neutralColors, stackedTint, toneColors, werttextOn } from '../lib/heating/tones';
+import { accentColors, stackedTint, toneColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { werttextOn } from '../lib/widgetFamily/werttext';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';
 import { assignStateRowPatch } from '../lib/stateRows';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
@@ -42,7 +44,7 @@ import {
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import { createTestRoot } from '../lib/testing/testRoots';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import type { MeasuredBox } from '../lib/heating/stageRule';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
@@ -949,11 +951,11 @@ describe('HeatingFloorCollectionWidget: the colour rule (ADR-0124 Nachtrag 2026-
     it('stands the zone buttons, the detail bar and the tracks the same way in the Mini-Dialog', async () => {
         dialogBox = { width: 1500, height: 600 };
         const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 150, height: 100 });
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
         const mini = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
         const [selected, ...others] = zoneButtons(mini);
 
-        expect(mini.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(mini.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe('voll');
         expect(lookOf(selected).slice(0, 2)).toEqual([css(selectedSurface), css(accent.line)]);
         expect(others.map(lookOf)).toEqual(
             Array(2).fill([css(quiet.raised.first.surface), css(quiet.hairline), '1px', 'solid']),
@@ -1152,7 +1154,7 @@ describe('HeatingFloorCollectionWidget: the assignment the circuit list maintain
 describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-11-28)', () => {
     /** The stage drawn. */
     const stageOf = (container: HTMLElement): string | null =>
-        container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null;
+        container.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage') ?? null;
 
     /** The Einfach rows: name, mean. */
     const rowsOf = (container: HTMLElement): [string, string][] =>
@@ -1245,7 +1247,7 @@ describe('HeatingFloorCollectionWidget: the size stages (ADR-0122 Nachtrag 2026-
             {},
             { width: 400, height: 100 },
         );
-        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+        const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
 
         expect(stageOf(container)).toBe('mini');
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(4|6)');
@@ -1360,11 +1362,11 @@ describe('HeatingFloorCollectionWidget: a zone opens in the entry dialog (ADR-01
     it("stacks the entry dialog over the type's own Mini-Dialog; Escape returns to the open symbol in it", async () => {
         dialogBox = DIALOG_BOX;
         const { container } = await mountWidget(fbzOg(), zoneValues(), {}, { width: 150, height: 100 });
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
 
         expect(dialogs()).toHaveLength(1);
         const [own] = dialogs();
-        expect(own.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(own.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe('voll');
         const open = openSymbolIn(own)!;
         await press(open);
 

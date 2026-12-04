@@ -19,8 +19,8 @@ import { collectionScene, testScopedMount, withContentBox } from '../testing/col
 import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
 import useContentBox from '../../hooks/useContentBox';
 import EntryDialog, { type DialogDescription } from './EntryDialog';
-import MiniDialog from './MiniDialog';
-import type { MeasuredBox } from './stageRule';
+import MiniDialog from '../widgetFamily/MiniDialog';
+import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 /** The box the ResizeObserver fake reports for every dialog's content area. */
 let dialogBox: MeasuredBox | undefined;
@@ -155,7 +155,9 @@ describe('EntryDialog: the content of one entry', () => {
         expect(probe.getAttribute('data-probe-entry')).toBe('2');
         expect(probe.getAttribute('data-probe-box')).toBe('276x344');
         expect(getComputedStyle(dialog).width).toBe('300px');
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe('400px');
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!).height).toBe(
+            '400px',
+        );
     });
 
     it("is titled with the content's translated type name and labelled with the entry's Bezeichnung", () => {
@@ -164,7 +166,7 @@ describe('EntryDialog: the content of one entry', () => {
         openEntry();
 
         const [dialog] = dialogs();
-        expect(dialog.querySelector('[data-heating-dialog-title]')!.textContent).toBe('heating_probe_type');
+        expect(dialog.querySelector('[data-widget-family-dialog-title]')!.textContent).toBe('heating_probe_type');
         expect(dialog.getAttribute('aria-label')).toBe('Bad');
     });
 
@@ -182,7 +184,7 @@ describe('EntryDialog: the content of one entry', () => {
         mountBody(houseType(), scene());
         openEntry();
 
-        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-widget-family-dialog-box]')!);
         expect([area.paddingTop, area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual([
             '0px',
             '16px',

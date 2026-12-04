@@ -21,7 +21,8 @@ import { contrastOrThrow } from '../lib/testing/contrastOracle';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, neutralColors, toneColors } from '../lib/heating/tones';
+import { accentColors, toneColors } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';
 import {
@@ -416,7 +417,7 @@ describe('HeatingThermostatCollectionWidget: where the readings stand per arrang
     /** Where the actual temperature stands: the arrangement's place, or the tile. */
     const actualPlace = (container: HTMLElement): string | null => {
         const actual = container.querySelector('[data-heating-actual]');
-        if (actual?.closest('[data-heating-tile]')) {
+        if (actual?.closest('[data-widget-family-tile]')) {
             return 'tile';
         }
         return actual?.closest('[data-heating-slot]')?.getAttribute('data-heating-slot') ?? null;
@@ -769,7 +770,7 @@ describe('HeatingThermostatCollectionWidget: hint line', () => {
         const box = { width: 156, height: 84 };
         const footer = (container: HTMLElement): Element | null =>
             container.querySelector(
-                '[data-heating-tile] [data-heating-hint], [data-heating-tile] [data-heating-actual]',
+                '[data-widget-family-tile] [data-heating-hint], [data-widget-family-tile] [data-heating-actual]',
             );
 
         expect(footer(await mount(statusData(), reporting({}), box))?.hasAttribute('data-heating-actual')).toBe(true);
@@ -787,11 +788,11 @@ describe('HeatingThermostatCollectionWidget: the tile status', () => {
     /** The tile's sign (kind and tone) and its button's accessible name. */
     const tileOf = async (reports: Record<string, unknown>): Promise<[string | null, string | null, string | null]> => {
         const container = await mount(statusData({ bezeichnung: 'Bad' }), reporting(reports), TILE_BOX);
-        const sign = container.querySelector('[data-heating-tile] [data-heating-status]');
+        const sign = container.querySelector('[data-widget-family-tile] [data-heating-status]');
         return [
             sign?.getAttribute('data-heating-status') ?? null,
             sign?.getAttribute('data-tone') ?? null,
-            container.querySelector('[data-heating-tile] button')?.getAttribute('aria-label') ?? null,
+            container.querySelector('[data-widget-family-tile] button')?.getAttribute('aria-label') ?? null,
         ];
     };
 
@@ -822,7 +823,7 @@ describe('HeatingThermostatCollectionWidget: not reachable', () => {
 
         const tile = await mount(statusData(), reporting({ erreichbarkeit: false }), { width: 156, height: 66 });
         expect(tile.querySelector('[data-heating-dimmed] [data-heating-setpoint]')).not.toBeNull();
-        const button = tile.querySelector<HTMLButtonElement>('[data-heating-tile] button')!;
+        const button = tile.querySelector<HTMLButtonElement>('[data-widget-family-tile] button')!;
         expect(button.disabled).toBe(false);
         act(() => button.click());
         expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -832,11 +833,11 @@ describe('HeatingThermostatCollectionWidget: not reachable', () => {
 describe('HeatingThermostatCollectionWidget: the Mini-Dialog keeps its size (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“)', () => {
     it('opens the tile in a dialog of its dialog size, whatever the plan', async () => {
         const tile = await mount(statusData(), reporting({ soll: 21 }), { width: 156, height: 66 });
-        act(() => tile.querySelector<HTMLButtonElement>('[data-heating-tile] button')!.click());
+        act(() => tile.querySelector<HTMLButtonElement>('[data-widget-family-tile] button')!.click());
         const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
 
         expect(getComputedStyle(dialog).width).toBe(`${THERMOSTAT_START.dialogSize.width}px`);
-        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-heating-dialog-box]')!).height).toBe(
+        expect(getComputedStyle(dialog.querySelector<HTMLElement>('[data-widget-family-dialog-box]')!).height).toBe(
             `${THERMOSTAT_START.dialogSize.height}px`,
         );
     });
@@ -1125,8 +1126,9 @@ describe('HeatingThermostatCollectionWidget: ± and the scale', () => {
         // head row 20 px, the footer line 28 px at the design, 4 px between the rows.
         const fontOf = (container: HTMLElement): number =>
             parseFloat(
-                getComputedStyle(container.querySelector<HTMLElement>('[data-heating-tile] [data-heating-setpoint]')!)
-                    .fontSize,
+                getComputedStyle(
+                    container.querySelector<HTMLElement>('[data-widget-family-tile] [data-heating-setpoint]')!,
+                ).fontSize,
             );
         const stepOf = (container: HTMLElement): number =>
             parseFloat(getComputedStyle(stepButton(container, 'up')!).width);
@@ -1137,7 +1139,7 @@ describe('HeatingThermostatCollectionWidget: ± and the scale', () => {
 
         const withFooter = await mount(statusData(), reporting({ soll: 21 }), { width: 214, height: 104 });
         const scale = stepOf(withFooter) / 44;
-        expect(withFooter.querySelector('[data-heating-tile] [data-heating-actual]')).not.toBeNull();
+        expect(withFooter.querySelector('[data-widget-family-tile] [data-heating-actual]')).not.toBeNull();
         expect(20 + 4 + Math.max(44 * scale, 1.2 * fontOf(withFooter)) + 4 + 28 * scale).toBeLessThanOrEqual(104);
     });
 
@@ -1171,7 +1173,7 @@ describe('HeatingThermostatCollectionWidget: ± and the scale', () => {
         await press(stepButton(tile, 'down'));
         await debounced();
         expect(writes()).toEqual([[neutral('soll'), 20.5]]);
-        expect(tile.querySelector('[data-heating-tile] button[aria-expanded="true"]')).toBeNull();
+        expect(tile.querySelector('[data-widget-family-tile] button[aria-expanded="true"]')).toBeNull();
     });
 
     it('draws the tile’s ± at the Abblendung, above the tile button and operable', async () => {
@@ -1184,14 +1186,14 @@ describe('HeatingThermostatCollectionWidget: ± and the scale', () => {
             return product;
         };
         const reachable = await mount(statusData(), reporting({ soll: 21 }), { width: 214, height: 84 });
-        const reachableTile = reachable.querySelector('[data-heating-tile]')!;
+        const reachableTile = reachable.querySelector('[data-widget-family-tile]')!;
         expect(opacityIn(stepButton(reachable, 'up')!, reachableTile)).toBe(1);
 
         const container = await mount(statusData(), reporting({ soll: 21, erreichbarkeit: false }), {
             width: 214,
             height: 84,
         });
-        const tile = container.querySelector('[data-heating-tile]')!;
+        const tile = container.querySelector('[data-widget-family-tile]')!;
         for (const direction of ['down', 'up'] as const) {
             expect(opacityIn(stepButton(container, direction)!, tile)).toBeCloseTo(0.4);
         }
@@ -1199,7 +1201,7 @@ describe('HeatingThermostatCollectionWidget: ± and the scale', () => {
         await press(stepButton(container, 'up'));
         await debounced();
         expect(writes()).toEqual([[neutral('soll'), 21.5]]);
-        expect(tile.querySelector('[data-heating-tile] > button')?.getAttribute('aria-expanded')).toBe('false');
+        expect(tile.querySelector('[data-widget-family-tile] > button')?.getAttribute('aria-expanded')).toBe('false');
     });
 });
 
@@ -2187,7 +2189,9 @@ describe('the Werttexte follow the widget text colour (ADR-0124 Nachtrag 2026-11
 
     it('reaches the tile and the Mini-Dialog portal, which lies outside the widget', async () => {
         const { container } = await mountWidget(neutralData(), allValues(), { width: 156, height: 66 }, 'en', RED);
-        expect(colorOf(container.querySelector('[data-heating-tile] [data-heating-setpoint]'))).toBe('rgb(213,21,21)');
+        expect(colorOf(container.querySelector('[data-widget-family-tile] [data-heating-setpoint]'))).toBe(
+            'rgb(213,21,21)',
+        );
 
         // The dialog measures its own area (ADR-0122 Nr. 6): report the start size for it while it opens.
         const inert = globalThis.ResizeObserver;
@@ -2199,7 +2203,7 @@ describe('the Werttexte follow the widget text colour (ADR-0124 Nachtrag 2026-11
             }
 
             observe(element: Element): void {
-                if (element.hasAttribute('data-heating-dialog-box')) {
+                if (element.hasAttribute('data-widget-family-dialog-box')) {
                     this.#callback([{ contentRect: START_BOX } as unknown as ResizeObserverEntry], this);
                 }
             }
@@ -2211,7 +2215,7 @@ describe('the Werttexte follow the widget text colour (ADR-0124 Nachtrag 2026-11
             disconnect(): void {}
         };
         try {
-            act(() => container.querySelector<HTMLButtonElement>('[data-heating-tile] button')!.click());
+            act(() => container.querySelector<HTMLButtonElement>('[data-widget-family-tile] button')!.click());
         } finally {
             globalThis.ResizeObserver = inert;
         }
@@ -2231,7 +2235,7 @@ describe('the Werttexte follow the widget text colour (ADR-0124 Nachtrag 2026-11
 describe('HeatingThermostatCollectionWidget: the Inhaltsabstand (ADR-0122 Nachtrag 2026-11-27)', () => {
     /** The padding inside the card around the content, if drawn. */
     const insetOf = (container: HTMLElement): string | null => {
-        const inset = container.querySelector<HTMLElement>('[data-heating-inset]');
+        const inset = container.querySelector<HTMLElement>('[data-widget-family-inset]');
         return inset ? getComputedStyle(inset).padding : null;
     };
 
@@ -2243,7 +2247,7 @@ describe('HeatingThermostatCollectionWidget: the Inhaltsabstand (ADR-0122 Nachtr
 
         expect(field).toMatchObject({
             type: 'slider',
-            label: 'heating_inhaltsabstand',
+            label: 'widget_family_inhaltsabstand',
             min: 0,
             max: 4,
             step: 0.5,

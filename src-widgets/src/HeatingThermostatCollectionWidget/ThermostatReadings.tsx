@@ -20,7 +20,8 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
-import { neutralColors, toneColors, type HeatingTone } from '../lib/heating/tones';
+import { toneColors, type HeatingTone } from '../lib/heating/tones';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import type { MeaningReading, ZoneReading } from '../lib/heating/zoneReading';
 import { ACTUAL_VALUE_EM, type ReadingSizes } from './thermostatStages';

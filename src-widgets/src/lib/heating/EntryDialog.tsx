@@ -25,9 +25,9 @@ import { useContext, useEffect, useRef, useState, type ComponentType, type React
 import { CollectionContext } from '../../components/CollectionProvider';
 import { translate } from '../translate';
 import { entryName } from './entryName';
-import MiniDialog from './MiniDialog';
-import { contentInsetPx } from './SizeStages';
-import type { MeasuredBox } from './stageRule';
+import MiniDialog from '../widgetFamily/MiniDialog';
+import { contentInsetPx } from '../widgetFamily/SizeStages';
+import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
@@ -35,7 +35,7 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 export interface DialogDescription {
     /**
      * The content's Mini-Dialog size: the dialog's size within the screen (ADR-0122 Nr. 7), from the
-     * type's Start-Anordnung (`lib/heating/startArrangement`).
+     * type's Start-Anordnung (`lib/widgetFamily/startArrangement`).
      */
     size: MeasuredBox;
     /** The translation key of the content's type name: the dialog's title. */
