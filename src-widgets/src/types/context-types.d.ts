@@ -820,6 +820,13 @@ export type HeatingServiceMessagesCollectionContextProps = CollectionContextProp
 >;
 
 /**
+ * React Context props for Uhr und Tagesblick (date-and-time family).
+ */
+export type DateTimeDayViewCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeDayViewCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -855,7 +862,8 @@ export type AllCollectionContextProps =
     | HeatingBoostHolidayCollectionContextProps
     | HeatingHistoryCollectionContextProps
     | HeatingDeviceStatusCollectionContextProps
-    | HeatingServiceMessagesCollectionContextProps;
+    | HeatingServiceMessagesCollectionContextProps
+    | DateTimeDayViewCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

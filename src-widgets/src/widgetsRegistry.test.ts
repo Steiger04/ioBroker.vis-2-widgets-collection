@@ -4,8 +4,17 @@ import { resolve } from 'node:path';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
+import { DATETIME_SET } from './lib/datetime/datetimeSet';
 import { HEATING_SET } from './lib/heating/heatingSet';
-import { buildExposes, collectionWidgets, familyWidgets, heatingWidgets, helpers, widgets } from './widgetsRegistry';
+import {
+    buildExposes,
+    collectionWidgets,
+    datetimeWidgets,
+    familyWidgets,
+    heatingWidgets,
+    helpers,
+    widgets,
+} from './widgetsRegistry';
 
 // vitest is launched with cwd = src-widgets (npm scripts and CI all cd here
 // first), so repo root is one level up and widget sources live under ./src.
@@ -29,7 +38,6 @@ const ioPackage = JSON.parse(readFileSync(resolve(repoRoot, 'io-package.json'), 
 const { visWidgets } = ioPackage.common;
 const collectionEntry = visWidgets.vis2CollectionWidget;
 const components = collectionEntry.components;
-const heatingEntry = visWidgets[HEATING_SET.visSet];
 
 describe('widgetsRegistry', () => {
     it('buildExposes follows the structural contract (keys + paths)', () => {
@@ -70,64 +78,91 @@ describe('widgetsRegistry', () => {
 
     it('helpers are not registered as io-package components', () => {
         for (const helper of helpers) {
-            expect(components).not.toContain(helper.name);
-            expect(heatingEntry?.components ?? []).not.toContain(helper.name);
+            expect(Object.values(visWidgets).flatMap(entry => entry.components)).not.toContain(helper.name);
         }
     });
 });
 
-// Set-Kopplung (ADR-0118 addendum): the runtime loads a set by adapter name, entry key or entry
-// `name` (vis-2 ≥ 2.20.5), so a heating type's `visSet` without an entry keyed by it would show as
-// unknown in a project with only heating widgets.
-describe('the heating set: one source, coupled to io-package.json and to every heating type', () => {
-    it('keys a second visWidgets entry by the set id, out of the same remote as the collection', () => {
-        expect(Object.keys(visWidgets)).toEqual(['vis2CollectionWidget', HEATING_SET.visSet]);
-        expect(heatingEntry).toEqual({
-            // Translations come out of the remote too: a project with only heating widgets loads this entry alone.
-            i18n: collectionEntry.i18n,
-            name: collectionEntry.name,
-            url: collectionEntry.url,
-            bundlerType: collectionEntry.bundlerType,
-            components: heatingEntry.components,
-        });
-    });
-
-    it('lists exactly the heating types of the registry in the heating entry', () => {
-        expect(new Set(heatingEntry.components)).toEqual(new Set(heatingWidgets));
-        expect(heatingEntry.components.filter(name => components.includes(name))).toEqual([]);
-    });
-
-    it('names the set id, label key and colour once', () => {
-        expect(HEATING_SET).toEqual({
+/** The palette set of each family: what its types take from one source, and the types themselves. */
+const FAMILY_SETS = [
+    {
+        set: HEATING_SET,
+        roster: heatingWidgets,
+        stored: {
             visSet: 'vis-2-widgets-collection-heating',
             visSetLabel: 'widgets_collection_heating',
             visSetColor: '#0C0A43',
-        });
-    });
-
-    // The dynamic import pays the widget module chain's cold Vite transform
-    // (MUI, TanStack, …) — above the 5 s default on a loaded CI runner.
-    it.each(heatingWidgets)(
-        '%s takes set id, label key and colour from it, and no set icon',
-        async name => {
-            const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
-                default: { getWidgetInfo: () => RxWidgetInfo };
-            };
-            const info = widget.getWidgetInfo();
-
-            expect(info).toMatchObject(HEATING_SET);
-            expect(info.visSetIcon).toBeUndefined();
         },
-        30_000,
-    );
+    },
+    {
+        set: DATETIME_SET,
+        roster: datetimeWidgets,
+        stored: {
+            visSet: 'vis-2-widgets-collection-datetime',
+            visSetLabel: 'widgets_collection_datetime',
+            visSetColor: '#0C0A43',
+        },
+    },
+];
 
-    it('requires the vis-2 version that loads a set by its entry key', () => {
-        const dependencies = (
-            JSON.parse(readFileSync(resolve(repoRoot, 'io-package.json'), 'utf8')) as {
-                common: { dependencies: Record<string, string>[] };
-            }
-        ).common.dependencies;
+it('keys one visWidgets entry after the collection by each family set id', () => {
+    expect(Object.keys(visWidgets)).toEqual(['vis2CollectionWidget', ...FAMILY_SETS.map(({ set }) => set.visSet)]);
+});
 
-        expect(dependencies).toContainEqual({ 'vis-2': '>=2.20.5' });
-    });
+// Set-Kopplung (ADR-0118 addendum): the runtime loads a set by adapter name, entry key or entry
+// `name` (vis-2 ≥ 2.20.5), so a family type's `visSet` without an entry keyed by it would show as
+// unknown in a project with only that family's widgets.
+describe.each(FAMILY_SETS)(
+    'the set $set.visSet: one source, coupled to io-package.json and to every type of its family',
+    ({ set, roster, stored }) => {
+        const entry = visWidgets[set.visSet];
+
+        it('has its entry out of the same remote as the collection', () => {
+            expect(entry).toEqual({
+                // Translations come out of the remote too: a project with only this family's widgets loads this entry alone.
+                i18n: collectionEntry.i18n,
+                name: collectionEntry.name,
+                url: collectionEntry.url,
+                bundlerType: collectionEntry.bundlerType,
+                components: entry.components,
+            });
+        });
+
+        it('lists exactly the types of its family in its entry', () => {
+            expect(new Set(entry.components)).toEqual(new Set(roster));
+            expect(entry.components.filter(name => components.includes(name))).toEqual([]);
+        });
+
+        it('names the set id, label key and colour once', () => {
+            expect(set).toEqual(stored);
+        });
+
+        // The dynamic import pays the widget module chain's cold Vite transform
+        // (MUI, TanStack, …) — above the 5 s default on a loaded CI runner.
+        it.each([...roster])(
+            '%s takes set id, label key and colour from it, and no set icon',
+            async name => {
+                const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
+                    default: { getWidgetInfo: () => RxWidgetInfo };
+                };
+                const info = widget.getWidgetInfo();
+
+                // The type id is stored with every placed widget.
+                expect(info.id).toBe(`tpl${name}`);
+                expect(info).toMatchObject(set);
+                expect(info.visSetIcon).toBeUndefined();
+            },
+            30_000,
+        );
+    },
+);
+
+it('requires the vis-2 version that loads a set by its entry key', () => {
+    const dependencies = (
+        JSON.parse(readFileSync(resolve(repoRoot, 'io-package.json'), 'utf8')) as {
+            common: { dependencies: Record<string, string>[] };
+        }
+    ).common.dependencies;
+
+    expect(dependencies).toContainEqual({ 'vis-2': '>=2.20.5' });
 });

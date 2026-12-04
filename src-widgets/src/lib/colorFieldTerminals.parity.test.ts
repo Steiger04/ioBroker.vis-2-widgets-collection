@@ -88,6 +88,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingHistoryCollectionWidget: 'HeatingHistoryCollection',
     HeatingDeviceStatusCollectionWidget: 'HeatingDeviceStatusCollection',
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
+    DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
 };
 for (const name of widgets) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));

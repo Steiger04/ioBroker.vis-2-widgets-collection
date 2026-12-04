@@ -1,0 +1,29 @@
+/**
+ * Uhr und Tagesblick field definitions (date-and-time family, ADR-0127, ADR-0129).
+ */
+export interface DateTimeDayViewFieldsRxData {
+    /**
+     * Whether the time of day shows its seconds.
+     *
+     * @default false
+     */
+    sekundenZeigen?: boolean;
+    /**
+     * The Stundenformat of every time in the widget: as its language writes it, 24 or 12 hours.
+     *
+     * @default 'sprache'
+     */
+    stundenformat?: 'sprache' | 'h24' | 'h12';
+    /**
+     * Upper bound of the size stages.
+     *
+     * @default 'voll'
+     */
+    ansicht?: 'voll' | 'einfach';
+    /**
+     * Inhaltsabstand inside the card, in the theme's spacing units (0–4).
+     *
+     * @default 1.5
+     */
+    inhaltsabstand?: number;
+}

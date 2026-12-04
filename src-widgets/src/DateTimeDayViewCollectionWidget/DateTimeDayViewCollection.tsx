@@ -1,0 +1,34 @@
+/**
+ * Uhr und Tagesblick renderer.
+ *
+ * @module DateTimeDayViewCollectionWidget/DateTimeDayViewCollection
+ * @remarks
+ * The body inside the Collection frame: the frame draws the card and its general lines `header` and
+ * `footer` without a main OID (`useData('')`), no corner icon; everything else is the content
+ * (`DayViewContent`). Without anything bound there is a time to show, so it never needs a notice.
+ */
+import type { ReactElement } from 'react';
+
+import CollectionBase from '../components/CollectionBase';
+import useData from '../hooks/useData';
+import DayViewContent from './DayViewContent';
+
+/**
+ * The Tagesblick in its frame.
+ *
+ * @returns The frame with the content.
+ */
+function DateTimeDayViewCollection(): ReactElement {
+    const { data } = useData('');
+
+    return (
+        <CollectionBase
+            data={data}
+            cornerIcon={false}
+        >
+            <DayViewContent />
+        </CollectionBase>
+    );
+}
+
+export default DateTimeDayViewCollection;

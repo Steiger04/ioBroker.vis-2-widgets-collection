@@ -1,0 +1,90 @@
+/**
+ * The Tagesblick at the widget seam: its class rendered from raw data as vis-2 renders it, in a given
+ * box — for every test of what it shows.
+ *
+ * @module lib/testing/dayViewScene
+ * @remarks
+ * Set the clock first (`lib/testing/deviceClock`): time is an input of everything here.
+ * The box is the frame's Content-Box, the widget's size less `STANDARD_FRAME`; the Inhaltsabstand is still in it.
+ */
+import './hostWidgetClass';
+
+import { act, type ReactElement } from 'react';
+
+import { Theme } from '@iobroker/gui-components';
+
+import DateTimeDayViewCollectionWidget from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
+import { InjectedContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
+import { installInertResizeObserver } from './collectionScene';
+import { createTestRoot } from './testRoots';
+
+installInertResizeObserver();
+
+/** What a Tagesblick is rendered from. */
+export interface DayViewScene {
+    /** The stored data; what is left out reads as the palette's default. */
+    data?: Record<string, unknown>;
+    /** The reported states as the host holds them (`<id>.val`, `<id>.ts` …). */
+    values?: Record<string, unknown>;
+    /** The vis-2 style of the widget (font, colours …). */
+    style?: Record<string, unknown>;
+    box?: ContentBox;
+    lang?: string;
+}
+
+/** A Tagesblick on the page. */
+export interface MountedDayView {
+    container: HTMLElement;
+    /** Renders it anew, with what has changed. */
+    update: (changed: DayViewScene) => Promise<void>;
+}
+
+/** The host's connection: no object, no state, and nothing a Tagesblick may write. */
+const socket = {
+    getState: (): Promise<null> => Promise.resolve(null),
+    subscribeState: (): Promise<void> => Promise.resolve(),
+    unsubscribeState: (): void => undefined,
+    getObject: (): Promise<null> => Promise.resolve(null),
+};
+
+/** The widget's class as the host uses it. */
+type WidgetClass = new (props: unknown) => { state: unknown; renderWidgetBody: (props: unknown) => ReactElement };
+
+/**
+ * Renders a Tagesblick.
+ *
+ * @param scene - What it is rendered from; the box holds everything by default.
+ * @returns The widget.
+ */
+export async function mountDayView(scene: DayViewScene = {}): Promise<MountedDayView> {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createTestRoot(container);
+    let current: DayViewScene = {};
+
+    const update = async (changed: DayViewScene): Promise<void> => {
+        current = { ...current, ...changed };
+        const { data = {}, values = {}, style = {}, box = { width: 480, height: 480 }, lang = 'de' } = current;
+        const widget = new (DateTimeDayViewCollectionWidget as unknown as WidgetClass)({
+            context: { socket, themeType: 'light', lang, theme: Theme('light') },
+        });
+        widget.state = { rxData: data, rxStyle: style, values, editMode: false };
+        // Async: what the frame reads over the socket has arrived then.
+        await act(async () => {
+            root.render(
+                <InjectedContentBoxContext.Provider value={box}>
+                    {widget.renderWidgetBody({
+                        id: 'w000001',
+                        widget: { data, style },
+                        style: {},
+                        refService: { current: null },
+                    })}
+                </InjectedContentBoxContext.Provider>,
+            );
+            await Promise.resolve();
+        });
+    };
+
+    await update(scene);
+    return { container, update };
+}
