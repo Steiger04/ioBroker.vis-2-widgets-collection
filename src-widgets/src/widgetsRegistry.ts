@@ -49,8 +49,13 @@ export const heatingWidgets = [
     'HeatingServiceMessagesCollectionWidget',
 ] as const;
 
-// Every module exposed as a vis-2 component: the collection set, then the heating set.
-export const widgets = [...collectionWidgets, ...heatingWidgets] as const;
+// Modules of every widget family (ADR-0122): each family is a palette set of its own beside the
+// collection set. The tests that hold for every family read their types here, so a new family's
+// roster joins this one.
+export const familyWidgets = [...heatingWidgets] as const;
+
+// Every module exposed as a vis-2 component: the collection set, then the families.
+export const widgets = [...collectionWidgets, ...familyWidgets] as const;
 
 // Modules exposed via MF but NOT registered as vis-2 components. These don't
 // follow the widget path convention, so each carries an explicit path.

@@ -17,6 +17,9 @@
  *   without Theme-Ecken or in the Mini-Dialog (there the widget draws at a larger Maßstab);
  * - **Mini-Dialog size** — the start size less the standard Inhaltsabstand on both sides.
  *
+ * A type that measures its texts names fixed widths for them here (`TextWidths`), the same for least
+ * box, `stage` and `shows`: nothing is measured when its stage module loads.
+ *
  * No size stands as a constant beside the rule. Pure; no component.
  */
 import { LARGEST_CORNER_INSET, ruleBoxOf, SPACING, STANDARD_INSET_SIDE, startSizeAround } from './standardFrame';
