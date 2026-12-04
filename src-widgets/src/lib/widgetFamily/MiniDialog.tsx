@@ -1,8 +1,8 @@
 /**
- * The Mini-Dialog of the heating family (ADR-0122 Nr. 6, 7; ADR-0123 Nr. 6): the full layout a Mini
+ * The Mini-Dialog (ADR-0122 Nr. 6, 7; ADR-0123 Nr. 6): the full layout a Mini
  * tile opens, in a hull of its own.
  *
- * @module lib/heating/MiniDialog
+ * @module lib/widgetFamily/MiniDialog
  * @remarks
  * No Collection frame: a title line (the translated type name, the close button) above the content
  * area. The area is measured here and published through the same `ContentBoxContext` the frame uses
@@ -16,8 +16,8 @@
  *
  * The dialog is a MUI `Dialog`: focus trap, Escape and backdrop close come with it, and its portal
  * keeps the collection theme and context, which travel through React context. Returning the focus
- * to the tile is the opener's part (the tile may be gone by then). The content is any node — in
- * stage 2 a house type opens one entry's Raumthermostat here.
+ * to the tile is the opener's part (the tile may be gone by then). The content is any node: a type may
+ * open one of its entries here.
  */
 import Close from '@mui/icons-material/Close';
 import { Box, Dialog, IconButton, Typography, useTheme } from '@mui/material';
@@ -34,9 +34,9 @@ import {
     type SurfaceShape,
 } from '../theme/cornerInset';
 import { translate } from '../translate';
-import { useReducedMotion } from '../widgetFamily/motion';
-import { measuredBoxOf, type MeasuredBox } from '../widgetFamily/stageRule';
-import { neutralColors } from '../widgetFamily/neutralColors';
+import { useReducedMotion } from './motion';
+import { measuredBoxOf, type MeasuredBox } from './stageRule';
+import { neutralColors } from './neutralColors';
 
 /** Whether the content draws inside the Mini-Dialog; provided by {@link MiniDialog} only. */
 export const InMiniDialogContext = createContext(false);
@@ -173,7 +173,7 @@ export default function MiniDialog({
                 }}
             >
                 <Typography
-                    data-heating-dialog-title=""
+                    data-widget-family-dialog-title=""
                     variant="subtitle2"
                     noWrap
                     sx={{ color: quiet.label, letterSpacing: '0.04em' }}
@@ -181,7 +181,7 @@ export default function MiniDialog({
                     {title}
                 </Typography>
                 <IconButton
-                    aria-label={translate('heating_dialog_close')}
+                    aria-label={translate('widget_family_dialog_close')}
                     onClick={onClose}
                     disableRipple={reducedMotion}
                     sx={{ width: 44, height: 44, color: 'text.primary' }}
@@ -191,7 +191,7 @@ export default function MiniDialog({
             </Box>
             <Box
                 ref={setArea}
-                data-heating-dialog-box=""
+                data-widget-family-dialog-box=""
                 sx={{
                     flex: '0 1 auto',
                     height: size.height - titleGrowth,

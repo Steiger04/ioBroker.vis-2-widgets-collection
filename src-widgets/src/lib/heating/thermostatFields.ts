@@ -7,15 +7,16 @@
  * The binding comes from the binding building block (`lib/heating/bindingFields`,
  * `lib/heating/valveListFields`), unnumbered: a Raumthermostat binds one room. The widget values are
  * stored in user projects from the first release on and are the family's
- * (`lib/heating/heatingValueFields`):
+ * (`lib/heating/heatingValueFields`) and those of the size stages (`lib/widgetFamily/stageFields`):
  * - `komfort` / `absenk` — the comfort and setback temperatures the pills write into `soll`;
  * - `ansicht` — the upper bound of the size stages (ADR-0122): `voll` allows every stage, `einfach`
  *   stops at Einfach;
  * - `inhaltsabstand` — the Inhaltsabstand inside the card in the theme's spacing units (ADR-0122
  *   Nachtrag 2026-11-27, `lib/widgetFamily/contentInset`).
  */
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { heatingBindingFields } from './bindingFields';
-import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
+import { heatingTemperatureFields } from './heatingValueFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { mainObjectMissing, singleTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveListFields } from './valveListFields';
@@ -49,5 +50,5 @@ export function thermostatBindingFields(): RxWidgetInfoAttributesField[] {
  * @returns `komfort` (21), `absenk` (17), `ansicht` (`voll`) and `inhaltsabstand` (1.5).
  */
 export function thermostatValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [...heatingTemperatureFields(), heatingViewField(), heatingContentInsetField()];
+    return [...heatingTemperatureFields(), viewField(), contentInsetField()];
 }

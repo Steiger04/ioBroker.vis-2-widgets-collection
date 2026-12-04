@@ -16,12 +16,13 @@
  *   `ventil` and `ventilZustand` make the host subscribe them. The counter is the circuit list (`lib/heating/CircuitList`): per circuit the valve pick, its label
  *   and its zone, moved and removed with both, appended by a multi-pick without prefill (ADR-0119).
  *   A zone's detail shows no valves of its own: the circuit list assigns them.
- * - The widget values are the family's (`lib/heating/heatingValueFields`) and hold for every zone
- *   and its dialog.
+ * - The widget values are the family's (`lib/heating/heatingValueFields`) and those of the size
+ *   stages (`lib/widgetFamily/stageFields`); they hold for every zone and its dialog.
  */
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
-import { heatingContentInsetField, heatingTemperatureFields, heatingViewField } from './heatingValueFields';
+import { heatingTemperatureFields } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
 import { numberedListCountOf } from './numberedList';
 import { houseTypeDeclarationOf } from './typeDeclaration';
@@ -92,5 +93,5 @@ export function heatingCircuitListFields(options: ValveListOptions = {}): RxWidg
  * @returns `komfort` (21), `absenk` (17), `ansicht` (`voll`) and `inhaltsabstand` (1.5).
  */
 export function floorHeatingValueFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [...heatingTemperatureFields(), heatingViewField(), heatingContentInsetField()];
+    return [...heatingTemperatureFields(), viewField(), contentInsetField()];
 }

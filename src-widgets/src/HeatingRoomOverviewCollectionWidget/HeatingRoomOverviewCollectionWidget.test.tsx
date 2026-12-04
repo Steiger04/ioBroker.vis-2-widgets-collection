@@ -789,7 +789,7 @@ describe('HeatingRoomOverviewCollectionWidget: the colour rule (ADR-0124 Nachtra
     it('stands the cards the same way in the Mini-Dialog', async () => {
         dialogBox = { width: 920, height: 460 };
         const container = await mount(threeEntries(), threeValues(), {}, { width: 200, height: 120 });
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
         const mini = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
 
         expect([1, 2, 3].map(n => lookOf(mini.querySelector<HTMLElement>(`[data-heating-entry="${n}"]`)!))).toEqual(
@@ -1066,7 +1066,7 @@ describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the ent
         dialogBox = GROSS_BOX;
         const container = await mount({ ...dialogEntries(), inhaltsabstand: 2 }, threeValues());
         await press(surfaceOf(container, 2));
-        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-heating-dialog-box]')!);
+        const area = getComputedStyle(dialogs()[0].querySelector<HTMLElement>('[data-widget-family-dialog-box]')!);
 
         expect([area.paddingRight, area.paddingBottom, area.paddingLeft]).toEqual(['16px', '16px', '16px']);
     });
@@ -1100,7 +1100,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
     const layoutOf = (
         container: HTMLElement,
     ): { stage: string | null; columns: string | null; entries: HTMLElement | null } => ({
-        stage: container.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage') ?? null,
+        stage: container.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage') ?? null,
         columns: container.querySelector('[data-heating-columns]')?.getAttribute('data-heating-columns') ?? null,
         entries: container.querySelector<HTMLElement>('[data-heating-region="entries"]'),
     });
@@ -1215,7 +1215,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
     it('shows the tile in a small box: „k of n“ heating, its footer, no sign without a Meldung', async () => {
         const data = threeEntries({ ventilAnzahl: 1, ventil1: P.ventil, ventil1Zone: 2 });
         const container = await mount(data, threeValues(), {}, TILE_BOX);
-        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+        const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
 
         expect(layoutOf(container).stage).toBe('mini');
         // Counted against the entries with a bound valve (Nachtrag 2026-11-29 „Zählkachel ohne Ventile“).
@@ -1231,7 +1231,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
             erreichbarkeit1Zuordnung: { erreichbar: [true], unerreichbar: [false] },
         });
         const container = await mount(data, threeValues({ [N.erreichbarkeit]: false }), {}, TILE_BOX);
-        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+        const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('3');
         expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_meldungen_eine');
@@ -1242,7 +1242,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
     it('says „n heating zones“ in the tile while no entry has a valve bound, „1 heating zone“ for one', async () => {
         const tileOf = async (data: Record<string, unknown>): Promise<[string | null, string | null]> => {
             const container = await mount(data, threeValues(), {}, TILE_BOX);
-            const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+            const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
             return [
                 tile.querySelector('[data-heating-tile-count]')?.textContent ?? null,
                 tile.querySelector('[data-heating-hint]')?.textContent ?? null,
@@ -1262,7 +1262,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
             ventil2Zone: 2,
         });
         const container = await mount(data, threeValues({ [N.ventil]: 35, [P.ventil]: 0 }), {}, TILE_BOX);
-        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+        const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(1|2)');
         expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
@@ -1278,7 +1278,7 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         delete values[`${P.ventil}.val`];
         delete values[`${P.ventil}.q`];
         const container = await mount(data, values, {}, TILE_BOX);
-        const tile = container.querySelector<HTMLElement>('[data-heating-tile]')!;
+        const tile = container.querySelector<HTMLElement>('[data-widget-family-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-count]')?.textContent).toBe('heating_k_von_n(–|1)');
         expect(tile.querySelector('[data-heating-hint]')?.textContent).toBe('heating_heizzonen_heizen');
@@ -1288,10 +1288,10 @@ describe('HeatingRoomOverviewCollectionWidget: Größenstufen and arrangements (
         dialogBox = { width: 920, height: 460 };
         const container = await mount(threeEntries(), threeValues(), {}, { width: 200, height: 120 });
 
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
         expect(dialogs()).toHaveLength(1);
         const [mini] = dialogs();
-        expect(mini.querySelector('[data-heating-stage]')?.getAttribute('data-heating-stage')).toBe('voll');
+        expect(mini.querySelector('[data-widget-family-stage]')?.getAttribute('data-widget-family-stage')).toBe('voll');
 
         const surface = mini.querySelector<HTMLButtonElement>('[data-heating-entry="2"] [data-heating-entry-open]')!;
         act(() => surface.focus());

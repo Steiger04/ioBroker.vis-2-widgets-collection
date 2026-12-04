@@ -66,7 +66,7 @@ describe('HeatingThermostatCollection: before the first measurement', () => {
     it('leaves the content area empty: no stage, no set-point, no control', () => {
         const { container } = mountBody(HeatingThermostatCollection, scene());
 
-        expect(attribute(container, 'data-heating-stage')).toBeNull();
+        expect(attribute(container, 'data-widget-family-stage')).toBeNull();
         expect(container.querySelector('[data-heating-setpoint]')).toBeNull();
         expect(container.querySelector('button')).toBeNull();
     });
@@ -76,7 +76,7 @@ describe('HeatingThermostatCollection: stage and arrangement', () => {
     it('starts in Voll, arrangement Groß, from the start size', () => {
         const { container } = mountBody(HeatingThermostatCollection, scene({}, START_BOX));
 
-        expect(attribute(container, 'data-heating-stage')).toBe('voll');
+        expect(attribute(container, 'data-widget-family-stage')).toBe('voll');
         expect(attribute(container, 'data-heating-arrangement')).toBe('gross');
     });
 
@@ -89,7 +89,7 @@ describe('HeatingThermostatCollection: stage and arrangement', () => {
         (_case, box, stage, arrangement) => {
             const { container } = mountBody(HeatingThermostatCollection, scene({}, box));
 
-            expect(attribute(container, 'data-heating-stage')).toBe(stage);
+            expect(attribute(container, 'data-widget-family-stage')).toBe(stage);
             expect(attribute(container, 'data-heating-arrangement')).toBe(arrangement);
             const regions = [...container.querySelectorAll('[data-heating-region]')].map(region =>
                 region.getAttribute('data-heating-region'),
@@ -130,7 +130,7 @@ describe('HeatingThermostatCollection: stage and arrangement', () => {
     it('caps a Voll box at Einfach with `ansicht: einfach`', () => {
         const { container } = mountBody(HeatingThermostatCollection, scene({ ansicht: 'einfach' }, START_BOX));
 
-        expect(attribute(container, 'data-heating-stage')).toBe('einfach');
+        expect(attribute(container, 'data-widget-family-stage')).toBe('einfach');
         expect(attribute(container, 'data-heating-arrangement')).toBe('kompakt');
     });
 
@@ -140,7 +140,7 @@ describe('HeatingThermostatCollection: stage and arrangement', () => {
             scene({ ansicht: 'einfach' }, { width: 156, height: 66 }),
         );
 
-        expect(attribute(container, 'data-heating-stage')).toBe('mini');
+        expect(attribute(container, 'data-widget-family-stage')).toBe('mini');
     });
 });
 
@@ -149,7 +149,7 @@ describe('HeatingThermostatCollection: the tile', () => {
 
     it('shows the Bezeichnung and the set-point, and names itself by the Bezeichnung', () => {
         const { container } = mountBody(HeatingThermostatCollection, scene({ bezeichnung: 'Wohnzimmer' }, TILE_BOX));
-        const tile = container.querySelector('[data-heating-tile]')!;
+        const tile = container.querySelector('[data-widget-family-tile]')!;
 
         expect(tile.querySelector('[data-heating-tile-name]')?.textContent).toBe('Wohnzimmer');
         expect(tile.querySelector('[data-heating-setpoint]')?.textContent).toBe('21.5 °C');
@@ -160,7 +160,7 @@ describe('HeatingThermostatCollection: the tile', () => {
         const { container } = mountBody(HeatingThermostatCollection, scene({}, TILE_BOX));
 
         expect(container.querySelector('[data-heating-tile-name]')).toBeNull();
-        expect(container.querySelector('[data-heating-tile] button')?.getAttribute('aria-label')).toBe(
+        expect(container.querySelector('[data-widget-family-tile] button')?.getAttribute('aria-label')).toBe(
             'heating_thermostat_collection_widget',
         );
     });
@@ -168,7 +168,7 @@ describe('HeatingThermostatCollection: the tile', () => {
     it('shows no status sign while no Meldung is known: no dots (ADR-0124 Nachtrag 2 2026-11-27)', () => {
         const { container } = mountBody(HeatingThermostatCollection, scene({}, TILE_BOX));
 
-        expect(container.querySelector('[data-heating-tile] [data-heating-status]')).toBeNull();
+        expect(container.querySelector('[data-widget-family-tile] [data-heating-status]')).toBeNull();
     });
 });
 

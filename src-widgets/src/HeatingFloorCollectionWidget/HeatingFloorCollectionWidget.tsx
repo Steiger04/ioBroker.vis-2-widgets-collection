@@ -13,7 +13,7 @@ import {
     floorHeatingBindingFields,
     floorHeatingValueFields,
 } from '../lib/heating/floorHeatingFields';
-import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
@@ -65,7 +65,7 @@ class HeatingFloorCollectionWidget extends Generic<WidgetRegistry['tplHeatingFlo
                 {
                     name: 'common',
                     // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
-                    fields: [createAiGuideField('heating_floor_collection_widget_ai_guide'), ...heatingCommonFields()],
+                    fields: [createAiGuideField('heating_floor_collection_widget_ai_guide'), ...familyCommonFields()],
                 },
                 {
                     name: 'binding',

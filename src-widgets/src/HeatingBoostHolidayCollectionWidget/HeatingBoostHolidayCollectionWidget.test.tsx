@@ -1279,7 +1279,7 @@ describe('HeatingBoostHolidayCollectionWidget: Einfach (plan)', () => {
 
         expect(rowOf(container, 'holiday').button).toBe('plan');
         await press(rowButton(container, 'holiday'));
-        expect(document.body.querySelector('[role="dialog"] [data-heating-dialog-title]')?.textContent).toBe(
+        expect(document.body.querySelector('[role="dialog"] [data-widget-family-dialog-title]')?.textContent).toBe(
             'heating_boost_holiday_collection_widget',
         );
         expect(writes()).toEqual([]);
@@ -1299,7 +1299,7 @@ describe('HeatingBoostHolidayCollectionWidget: the tile (plan)', () => {
     /** The tile's main value and footer line. */
     const tileOf = (container: HTMLElement): { main: string; line: string } => ({
         main: container.querySelector('[data-heating-tile-count]')?.textContent ?? '',
-        line: container.querySelector('[data-heating-tile] [data-heating-hint]')?.textContent ?? '',
+        line: container.querySelector('[data-widget-family-tile] [data-heating-hint]')?.textContent ?? '',
     });
 
     it('says there is no Übersteuerung, and opens the Mini-Dialog on a tap', async () => {
@@ -1307,8 +1307,8 @@ describe('HeatingBoostHolidayCollectionWidget: the tile (plan)', () => {
 
         expect(arrangementOf(container)).toBeNull();
         expect(tileOf(container).main).toBe('heating_boost_urlaub_keine');
-        await press(container.querySelector<HTMLElement>('[data-heating-tile] button'));
-        expect(document.body.querySelector('[role="dialog"] [data-heating-dialog-title]')).not.toBeNull();
+        await press(container.querySelector<HTMLElement>('[data-widget-family-tile] button'));
+        expect(document.body.querySelector('[role="dialog"] [data-widget-family-dialog-title]')).not.toBeNull();
         expect(writes()).toEqual([]);
     });
 

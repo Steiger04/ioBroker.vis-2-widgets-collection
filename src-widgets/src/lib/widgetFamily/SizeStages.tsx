@@ -2,7 +2,7 @@
  * The size-stage module (ADR-0122 Nr. 5): from the measured Content-Box and a type's rule to Voll,
  * Einfach or the Mini tile.
  *
- * @module lib/heating/SizeStages
+ * @module lib/widgetFamily/SizeStages
  * @remarks
  * Interface: a type hands over its pure rule `(box, own data) → stage`, draws Voll and Einfach itself
  * (`renderStage`; in the widget the call carries the widget's dialog, `StageDialog`, so a stage may
@@ -23,7 +23,7 @@
  *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off;
  * - the tile hull: the whole surface is one button (keyboard by the platform), named by the name, else
  *   the type name, and the status in words;
- * - the widget's one Mini-Dialog (`lib/heating/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
+ * - the widget's one Mini-Dialog (`lib/widgetFamily/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
  *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
  *   the dialog's own box, without the `ansicht` cap and never below Einfach, and offers no stage a
@@ -41,17 +41,10 @@ import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
-import { useReducedMotion } from '../widgetFamily/motion';
-import { contentInsetUnits } from '../widgetFamily/contentInset';
-import {
-    cappedStage,
-    dialogStage,
-    measuredBoxOf,
-    type DrawnStage,
-    type MeasuredBox,
-    type SizeRule,
-} from '../widgetFamily/stageRule';
-import { neutralColors } from '../widgetFamily/neutralColors';
+import { useReducedMotion } from './motion';
+import { contentInsetUnits } from './contentInset';
+import { cappedStage, dialogStage, measuredBoxOf, type DrawnStage, type MeasuredBox, type SizeRule } from './stageRule';
+import { neutralColors } from './neutralColors';
 
 /** The least gap between a tile's rows, in spacing units. */
 export const TILE_ROW_GAP = 0.5;
@@ -152,7 +145,7 @@ export interface SizeStagesProps<Data> {
     typeName: string;
     /** The type's status in words, which the tile's accessible name adds. */
     statusText?: string;
-    /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/heating/startArrangement`). */
+    /** The size of the type's Mini-Dialog: its start size less the standard Inhaltsabstand (`lib/widgetFamily/startArrangement`). */
     dialogSize: MeasuredBox;
     /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
     onDialogClose?: () => void;
@@ -189,7 +182,7 @@ function Tile({ children, label, inset, open, onOpen, buttonRef }: TileProps): R
 
     return (
         <Box
-            data-heating-tile=""
+            data-widget-family-tile=""
             sx={{
                 position: 'relative',
                 // A stacking context of its own: controls a type raises above the tile button never show through a widget above.
@@ -306,7 +299,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
 
     return (
         <Box
-            data-heating-stage={stage}
+            data-widget-family-stage={stage}
             // The collection theme's font for all of the content: chips, hint line and dial labels are
             // no Typography and would take the host page's font (the dialog renders this Box again).
             // Buttons (pills, segments, the tile — ButtonBase) do not inherit it by themselves: the
@@ -334,7 +327,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                 renderStage(stage, box)
             ) : (
                 <Box
-                    data-heating-inset=""
+                    data-widget-family-inset=""
                     sx={{
                         width: '100%',
                         height: '100%',

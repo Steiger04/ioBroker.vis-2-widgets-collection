@@ -12,7 +12,7 @@ import {
     boostHolidayBindingFields,
     boostHolidayValueFields,
 } from '../lib/heating/boostHolidayFields';
-import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
@@ -60,7 +60,7 @@ class HeatingBoostHolidayCollectionWidget extends Generic<WidgetRegistry['tplHea
                     // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
                     fields: [
                         createAiGuideField('heating_boost_holiday_collection_widget_ai_guide'),
-                        ...heatingCommonFields(),
+                        ...familyCommonFields(),
                     ],
                 },
                 {

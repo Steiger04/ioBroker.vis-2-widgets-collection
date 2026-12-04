@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import MiniDialog from '../lib/heating/MiniDialog';
+import MiniDialog from '../lib/widgetFamily/MiniDialog';
 import BoostHolidayContent from './BoostHolidayContent';
 import HeatingBoostHolidayCollection from './HeatingBoostHolidayCollection';
 
@@ -137,7 +137,7 @@ describe('HolidaySurface: Einfach plans the Urlaub in the Mini-Dialog', () => {
 
         act(() => {
             document.body
-                .querySelector<HTMLElement>('[role="dialog"] button[aria-label="heating_dialog_close"]')!
+                .querySelector<HTMLElement>('[role="dialog"] button[aria-label="widget_family_dialog_close"]')!
                 .click();
         });
         await act(async () => {
@@ -159,7 +159,7 @@ describe('HolidaySurface: Einfach plans the Urlaub in the Mini-Dialog', () => {
         expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
         expect(
             handle.container
-                .querySelector('[data-heating-tile] button[aria-haspopup="dialog"]')
+                .querySelector('[data-widget-family-tile] button[aria-haspopup="dialog"]')
                 ?.getAttribute('aria-expanded'),
         ).toBe('true');
     });
@@ -168,7 +168,7 @@ describe('HolidaySurface: Einfach plans the Urlaub in the Mini-Dialog', () => {
         dialogBox = EINFACH_BOX;
         const { container } = mountBody(HeatingBoostHolidayCollection, cardScene(TILE_BOX));
         act(() => {
-            container.querySelector<HTMLElement>('[data-heating-tile] button[aria-haspopup="dialog"]')!.click();
+            container.querySelector<HTMLElement>('[data-widget-family-tile] button[aria-haspopup="dialog"]')!.click();
         });
 
         const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;

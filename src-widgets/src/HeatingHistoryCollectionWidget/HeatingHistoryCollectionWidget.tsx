@@ -8,7 +8,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { HISTORY_TYPE, historyBindingFields, historyValueFields } from '../lib/heating/historyFields';
-import { heatingCommonFields } from '../lib/heating/heatingCommonFields';
+import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
@@ -53,10 +53,7 @@ class HeatingHistoryCollectionWidget extends Generic<WidgetRegistry['tplHeatingH
                 {
                     name: 'common',
                     // The KI-Leitfaden leads the field list the assistant reads; the panel never shows it.
-                    fields: [
-                        createAiGuideField('heating_history_collection_widget_ai_guide'),
-                        ...heatingCommonFields(),
-                    ],
+                    fields: [createAiGuideField('heating_history_collection_widget_ai_guide'), ...familyCommonFields()],
                 },
                 {
                     name: 'binding',

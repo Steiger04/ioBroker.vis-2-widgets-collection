@@ -53,7 +53,7 @@ import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } f
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/widgetFamily/SizeStages';
 import {
     arrangementLeastBox,
     boxStage,

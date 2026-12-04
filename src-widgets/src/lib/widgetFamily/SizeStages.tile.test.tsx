@@ -2,7 +2,7 @@
  * The Mini tile of the size-stage module takes its whole content from the type (ADR-0122 Nachtrag
  * 2026-12-04, shared parts).
  *
- * @module lib/heating/SizeStages.tile.test
+ * @module lib/widgetFamily/SizeStages.tile.test
  * @remarks
  * A stand-in type of no family fills the tile: the module adds the tap surface with its accessible
  * name, the keyboard, the dialog and the focus — no head row, no name, no sign of its own.
@@ -20,7 +20,7 @@ import {
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages from './SizeStages';
-import type { MeasuredBox } from '../widgetFamily/stageRule';
+import type { MeasuredBox } from './stageRule';
 
 installInertResizeObserver();
 
@@ -65,8 +65,8 @@ const mountTile = (statusText?: string): { tile: HTMLElement; button: HTMLElemen
         }),
     );
     return {
-        tile: container.querySelector<HTMLElement>('[data-heating-tile]')!,
-        button: container.querySelector<HTMLElement>('[data-heating-tile] button')!,
+        tile: container.querySelector<HTMLElement>('[data-widget-family-tile]')!,
+        button: container.querySelector<HTMLElement>('[data-widget-family-tile] button')!,
         box: boxes.at(-1),
     };
 };

@@ -27,7 +27,7 @@
  *   opens nothing (ADR-0122 Nr. 7). Every close of that dialog returns the range to Heute, so the
  *   widget fetches today again (Einfach and the tile show only today).
  *
- * The size-stage module (`lib/heating/SizeStages`) measures the box, keeps the Inhaltsabstand and the
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box, keeps the Inhaltsabstand and the
  * Eckeneinzug, and owns the Mini-Dialog with its focus return (ADR-0122 Nachtrag 2026-11-30 K6).
  * Nothing is written by reading, fetching or rendering.
  */
@@ -48,7 +48,7 @@ import { headerKeys } from '../lib/heating/meaningCatalog';
 import { formatReading, NO_VALUE, type ReadingKind } from '../lib/heating/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
-import { themeMeasures, type StageDialog } from '../lib/heating/SizeStages';
+import { themeMeasures, type StageDialog } from '../lib/widgetFamily/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { readZone } from '../lib/heating/zoneReading';
 import EChart from '../lib/history/EChart';

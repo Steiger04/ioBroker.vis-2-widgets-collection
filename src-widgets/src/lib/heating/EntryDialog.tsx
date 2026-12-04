@@ -25,8 +25,8 @@ import { useContext, useEffect, useRef, useState, type ComponentType, type React
 import { CollectionContext } from '../../components/CollectionProvider';
 import { translate } from '../translate';
 import { entryName } from './entryName';
-import MiniDialog from './MiniDialog';
-import { contentInsetPx } from './SizeStages';
+import MiniDialog from '../widgetFamily/MiniDialog';
+import { contentInsetPx } from '../widgetFamily/SizeStages';
 import type { MeasuredBox } from '../widgetFamily/stageRule';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

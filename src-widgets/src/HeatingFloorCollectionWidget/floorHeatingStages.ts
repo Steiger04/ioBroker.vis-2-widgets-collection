@@ -40,7 +40,7 @@ import {
 import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/heating/SizeStages';
+import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/widgetFamily/SizeStages';
 import { arrangementLeastBox, boxStage, chooseArrangement, type Arrangement } from '../lib/widgetFamily/stageChoice';
 import { showsVoll, startArrangementOf, type StartArrangement } from '../lib/widgetFamily/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';

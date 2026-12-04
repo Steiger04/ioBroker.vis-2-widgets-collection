@@ -7,7 +7,7 @@
  * Takes the entry number and renders nothing of the frame: the Raumthermostat widget shows it inside
  * its frame, a house type shows it for one of its entries in the entry dialog
  * (`lib/heating/EntryDialog`) by its dialog description ({@link thermostatDialog}: dialog
- * size and type name, also read by its own Mini-Dialog). The size-stage module (`lib/heating/SizeStages`, ADR-0122) decides by
+ * size and type name, also read by its own Mini-Dialog). The size-stage module (`lib/widgetFamily/SizeStages`, ADR-0122) decides by
  * the Content-Box it finds — the frame's, or the dialog's own box, where the module's dialog
  * context gives the dialog's stage (never below Einfach, no dialog in the dialog): the type's rule
  * (`thermostatStages`) gives Voll, Einfach or Mini, the plan of the box (`thermostatPlan`) the
@@ -53,7 +53,7 @@ import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Se
 import { setpointScale } from '../lib/heating/setpointScale';
 import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
-import { themeMeasures } from '../lib/heating/SizeStages';
+import { themeMeasures } from '../lib/widgetFamily/SizeStages';
 import { StepButton } from '../lib/heating/StepButton';
 import { readZone } from '../lib/heating/zoneReading';
 import { dimmedSx, zoneStatus } from '../lib/heating/zoneStatus';
