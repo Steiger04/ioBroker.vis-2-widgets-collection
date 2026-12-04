@@ -34,10 +34,12 @@ vi.hoisted(() => {
     };
 });
 
+import { Typography } from '@mui/material';
 import { act, createElement, useState, type ComponentProps, type FC } from 'react';
 
 import CollectionBase from './CollectionBase';
 import useCardGlass from '../hooks/useCardGlass';
+import useCardSurface, { type CardSurface } from '../hooks/useCardSurface';
 import useContentBox, { type ContentBox } from '../hooks/useContentBox';
 import useData from '../hooks/useData/useData';
 import type { StyleData } from '../hooks/useData/types';
@@ -1081,5 +1083,72 @@ describe('CollectionBase Flächenmaterial Glas on the Rahmenfläche (ADR-0126 no
 
         await mountWithProbe({ background: '#00aa00' });
         expect(contentGlass).toBeUndefined();
+    });
+});
+
+describe('CollectionBase surface of the widget’s own', () => {
+    const SURFACE: CardSurface = {
+        paint: 'linear-gradient(180deg, #00ff00 0%, #00ffff 100%)',
+        glassOpacity: 0.7,
+        text: 'rgb(1, 2, 3)',
+    };
+
+    /** The surface the contents last read. */
+    let contentSurface: CardSurface | undefined;
+
+    /** Mounts the frame with the surface, a text in its content, header and footer shown. */
+    const mountOn = (
+        data: Record<string, unknown> = {},
+        props: Partial<ComponentProps<typeof CollectionBase>> = { surface: SURFACE },
+        style: Record<string, unknown> = {},
+    ): HTMLElement => {
+        const Content: FC = () => {
+            contentSurface = useCardSurface();
+            return createElement(Typography, { className: 'content-text' }, 'Inhalt');
+        };
+        const Frame: FC = () => {
+            const { data: styleData } = useData('oid');
+            return createElement(CollectionBase, { data: styleData, oidValue: 42, ...props }, createElement(Content));
+        };
+        const scene = frameScene({ noFooter: false, ...data });
+        const widget = { ...scene.context.widget, style };
+        return mountBody(Frame, { ...scene, context: { ...scene.context, widget } }).container;
+    };
+
+    /** The colour the browser gives an element of the frame. */
+    const colorOf = (frame: HTMLElement, selector: string): string =>
+        getComputedStyle(frame.querySelector(selector)!).color;
+
+    it('paints it behind frame and content', () => {
+        const frame = mountOn();
+
+        expect(ruleValue(frame.querySelector('.BASE-PAPER-0')!, 'background')).toBe(SURFACE.paint);
+        expect(ruleValue(frame.querySelector('.BASE-PAPER-1')!, 'background')).toBe('transparent');
+        expect(contentSurface).toBe(SURFACE);
+    });
+
+    it.each([
+        ['as the theme colours it', {}, {}],
+        ['under a text colour of the widget', { textColor: '#ff0000' }, {}],
+        ['under a gradient as the text colour', { textColor: 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)' }, {}],
+        ['under the text colour of the vis-2 CSS', {}, { color: '#ff0000' }],
+    ])('gives every text on it its colour: header, content and footer (%s)', (_name, data, style) => {
+        const frame = mountOn(data, { surface: SURFACE }, style);
+
+        for (const text of ['.BASE-HEADER p', '.BASE-PAPER-1', '.content-text', '.BASE-FOOTER p']) {
+            expect([text, colorOf(frame, text)]).toEqual([text, SURFACE.text]);
+        }
+    });
+
+    it('gives the frame’s notice its colour', () => {
+        expect(colorOf(mountOn({}, { surface: SURFACE, notice: 'Pick a type' }), '.BASE-PAPER-0 p')).toBe(SURFACE.text);
+    });
+
+    it('an own background wins: the frame is the one without the surface', () => {
+        const own = { background: '#00aa00' };
+        const html = mountOn(own).innerHTML;
+
+        expect(contentSurface).toBeUndefined();
+        expect(html).toBe(mountOn(own, {}).innerHTML);
     });
 });

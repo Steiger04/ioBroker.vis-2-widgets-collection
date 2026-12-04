@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import { HEATING_SET } from './lib/heating/heatingSet';
-import { buildExposes, collectionWidgets, heatingWidgets, helpers, widgets } from './widgetsRegistry';
+import { buildExposes, collectionWidgets, familyWidgets, heatingWidgets, helpers, widgets } from './widgetsRegistry';
 
 // vitest is launched with cwd = src-widgets (npm scripts and CI all cd here
 // first), so repo root is one level up and widget sources live under ./src.
@@ -47,8 +47,15 @@ describe('widgetsRegistry', () => {
         expect(Object.keys(exposes)).toHaveLength(widgets.length + helpers.length);
     });
 
-    it('the module roster is the collection widgets, then the heating widgets', () => {
-        expect(widgets).toEqual([...collectionWidgets, ...heatingWidgets]);
+    it('the module roster is the collection widgets, then the families', () => {
+        expect(widgets).toEqual([...collectionWidgets, ...familyWidgets]);
+    });
+
+    // The tests that hold for every family read its types from the registry.
+    it('the palette sets beside the collection list exactly the types of the registry families', () => {
+        const { vis2CollectionWidget: _collection, ...familySets } = visWidgets;
+
+        expect(new Set(Object.values(familySets).flatMap(entry => entry.components))).toEqual(new Set(familyWidgets));
     });
 
     it('io-package components equal the registry collection widgets (order-independent)', () => {

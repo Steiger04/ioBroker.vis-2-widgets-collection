@@ -42,6 +42,7 @@
 import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
 import { useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 
+import useCardSurface, { type CardSurface } from '../../hooks/useCardSurface';
 import useContentBox from '../../hooks/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '../theme/cornerInset';
 import { cssLengthPx, rootFontPx, themeSpacingPx } from '../theme/themeSpacing';
@@ -191,6 +192,8 @@ export interface SizeStagesProps<Data> {
     dialogHeight?: (area: MeasuredBox) => number;
     /** The type's reaction to its Mini-Dialog closing, whichever way it closes. */
     onDialogClose?: () => void;
+    /** A surface of the type's own behind its Mini-Dialog; the card's it hands to the frame itself. */
+    surface?: CardSurface;
 }
 
 /** Props of {@link TapSurface}. */
@@ -218,6 +221,9 @@ function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps):
     const reducedMotion = useReducedMotion();
     const quiet = neutralColors(useTheme());
     const descriptionId = useId();
+    // On a surface of the type's own hover and focus are rings in its text colour: a tint over the tile
+    // would take contrast from the text, and the primary colour need not read there.
+    const onSurface = useCardSurface()?.text;
 
     return (
         <>
@@ -241,10 +247,15 @@ function TapSurface({ label, description, dialog, buttonRef }: TapSurfaceProps):
                     position: 'absolute',
                     inset: 0,
                     zIndex: 0,
-                    borderRadius: 'inherit',
+                    // The rings take the rounding of the content area they run along, which would clip them.
+                    borderRadius: onSurface ? 1 : 'inherit',
                     transition: reducedMotion ? 'none' : 'background-color 150ms',
-                    '&:hover': { bgcolor: quiet.hover },
-                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                    '&:hover': onSurface ? { boxShadow: `inset 0 0 0 1px ${onSurface}` } : { bgcolor: quiet.hover },
+                    '&.Mui-focusVisible': {
+                        outline: '2px solid',
+                        outlineColor: onSurface ?? 'primary.main',
+                        outlineOffset: -2,
+                    },
                 }}
             />
         </>
@@ -315,6 +326,7 @@ function Tile({ children, inset }: TileProps): ReactElement {
  * @param props.dialogSize - The size of the type's Mini-Dialog.
  * @param props.dialogHeight - The height everything needs in the dialog's area.
  * @param props.onDialogClose - The type's reaction to the dialog closing.
+ * @param props.surface - A surface of the type's own behind its Mini-Dialog.
  * @returns Nothing before the first measurement, else the type's stage or the tile (and the
  * Mini-Dialog, while open).
  */
@@ -333,6 +345,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
         dialogSize,
         dialogHeight,
         onDialogClose,
+        surface,
     } = props;
     const contentBox = useContentBox();
     const box = measuredBoxOf(contentBox);
@@ -453,6 +466,7 @@ export default function SizeStages<Data>(props: SizeStagesProps<Data>): ReactEle
                     label={name || typeName}
                     size={dialogSize}
                     inset={insetPx}
+                    surface={surface}
                 >
                     <SizeStages {...props} />
                 </MiniDialog>

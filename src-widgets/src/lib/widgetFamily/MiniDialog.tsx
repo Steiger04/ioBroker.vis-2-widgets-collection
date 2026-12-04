@@ -24,6 +24,7 @@ import { Box, Dialog, IconButton, Typography, useTheme } from '@mui/material';
 import { createContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
+import { CardSurfaceContext, surfaceTextSx, type CardSurface } from '../../hooks/useCardSurface';
 import useElementDimensions from '../../hooks/useElementDimensions';
 import {
     PAINTED_ROUNDED_SURFACE,
@@ -77,6 +78,11 @@ export interface MiniDialogProps {
      * towards the hull's Eckeneinzug per side — the larger of the two applies.
      */
     inset: number;
+    /**
+     * A surface of the type's own: it stands still behind title line and content area, opaque as the
+     * dialog is. Absent: the dialog's own.
+     */
+    surface?: CardSurface;
     /** The content, drawn once the area is measured. */
     children: ReactNode;
 }
@@ -91,6 +97,7 @@ export interface MiniDialogProps {
  * @param props.label - The accessible name.
  * @param props.size - The type's Mini-Dialog size of the content area.
  * @param props.inset - The content area's inner spacing in px.
+ * @param props.surface - A surface of the type's own behind all of it.
  * @param props.children - The content.
  * @returns The dialog.
  */
@@ -101,6 +108,7 @@ export default function MiniDialog({
     label,
     size,
     inset,
+    surface: ownSurface,
     children,
 }: MiniDialogProps): ReactElement {
     const reducedMotion = useReducedMotion();
@@ -155,6 +163,7 @@ export default function MiniDialog({
                         maxHeight: `calc(100% - ${2 * SCREEN_MARGIN}px)`,
                         m: `${SCREEN_MARGIN}px`,
                         overflow: 'hidden',
+                        ...(ownSurface && { background: ownSurface.paint, ...surfaceTextSx(ownSurface) }),
                     },
                 },
             }}
@@ -184,7 +193,7 @@ export default function MiniDialog({
                     aria-label={translate('widget_family_dialog_close')}
                     onClick={onClose}
                     disableRipple={reducedMotion}
-                    sx={{ width: 44, height: 44, color: 'text.primary' }}
+                    sx={{ width: 44, height: 44, color: ownSurface?.text ?? 'text.primary' }}
                 >
                     <Close sx={{ fontSize: 20 }} />
                 </IconButton>
@@ -203,7 +212,9 @@ export default function MiniDialog({
             >
                 {measuredBoxOf(box) ? (
                     <InMiniDialogContext.Provider value>
-                        <ContentBoxContext.Provider value={box}>{children}</ContentBoxContext.Provider>
+                        <CardSurfaceContext.Provider value={ownSurface}>
+                            <ContentBoxContext.Provider value={box}>{children}</ContentBoxContext.Provider>
+                        </CardSurfaceContext.Provider>
                     </InMiniDialogContext.Provider>
                 ) : null}
             </Box>

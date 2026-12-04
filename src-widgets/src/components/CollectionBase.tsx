@@ -24,7 +24,8 @@
  * keeps away is the Rahmen-Geometrie's ({@link module:components/frameGeometry}, fed by
  * {@link module:components/useFrameGeometry}), which takes that paint as given, and both surfaces draw
  * paint and squareness from its one output. Without Theme-Ecken nothing changes. The frame publishes
- * the glass the contents lie on ({@link module:hooks/useCardGlass}).
+ * the glass the contents lie on ({@link module:hooks/useCardGlass}) and the surface a widget gives its
+ * card, while it paints ({@link module:hooks/useCardSurface}): every text on it takes its colour.
  */
 
 import { Box, Paper, Typography } from '@mui/material';
@@ -46,6 +47,7 @@ import { insetPadding, type LinePlace } from '../lib/theme/cornerInset';
 import { surfaceGradientOf } from '../lib/theme/surfaceGradient';
 import { surfaceMaterialOf } from '../lib/theme/surfaceMaterial';
 import { CardGlassContext } from '../hooks/useCardGlass';
+import { CardSurfaceContext, surfaceTextSx, type CardSurface } from '../hooks/useCardSurface';
 import cardPaint from './cardPaint';
 import useFrameGeometry from './useFrameGeometry';
 
@@ -96,6 +98,12 @@ interface CollectionBaseProps {
      * Absent: the content colour is `data.background` under `bgActive`.
      */
     contentInherits?: { background?: string };
+    /**
+     * A surface of the widget's own behind its card, with the colour of every text on it; the same
+     * object while nothing of it changes. An own frame or content colour wins, and without the card there
+     * is none (the Kartenanstrich). Absent: the card paints the Widget-Fläche.
+     */
+    surface?: CardSurface;
     /**
      * The padding the widget keeps on the inner Paper itself, in spacing units (the Slider's): the
      * frame draws it and counts it towards the Eckeneinzug (ADR-0125 addendum "closing architecture
@@ -163,6 +171,7 @@ function CollectionBase({
     hideHeader = false,
     sx = {},
     contentInherits,
+    surface: ownSurface,
     ownPadding,
     cornerIcon,
 }: CollectionBaseProps): JSX.Element {
@@ -208,6 +217,7 @@ function CollectionBase({
         },
         content: { paint: contentPaint, borderColor: contentBorderColor },
         contentGlass,
+        surface,
     } = useMemo(
         () =>
             cardPaint({
@@ -228,6 +238,7 @@ function CollectionBase({
                 gradient: paperGradient,
                 glass: themeGlass,
                 borderColor: visBorderColor,
+                surface: ownSurface,
             }),
         [
             theme,
@@ -244,6 +255,7 @@ function CollectionBase({
             paperGradient,
             themeGlass,
             visBorderColor,
+            ownSurface,
         ],
     );
 
@@ -315,8 +327,10 @@ function CollectionBase({
 
             // Blur, rim, shadow and the opaque fallbacks of the glass (its tint is the paint above).
             ...frameGlass,
+
+            ...surfaceTextSx(surface),
         });
-    }, [backgroundStyles, frameSurface.paint.background, frameBackgroundColor, frameBorderColor, frameGlass]);
+    }, [backgroundStyles, frameSurface.paint.background, frameBackgroundColor, frameBorderColor, frameGlass, surface]);
 
     // Build memoized sx object for inner Paper
     const paper1Sx = useMemo((): SxProps<Theme> | undefined => {
@@ -334,6 +348,9 @@ function CollectionBase({
 
             borderRadius: roundForm ? '50%' : undefined,
 
+            // A Paper sets a text colour of its own: on the widget's surface that surface's.
+            color: surface?.text,
+
             ...(ownPadding !== undefined && { p: ownPadding }),
 
             // Layout only: what the Inhaltsfläche paints stays the Kartenanstrich's.
@@ -341,7 +358,20 @@ function CollectionBase({
 
             ...(contentPadding && { padding: contentPadding }),
         });
-    }, [width, height, content.paint.background, contentBorderColor, roundForm, ownPadding, sx, contentPadding]);
+    }, [
+        width,
+        height,
+        content.paint.background,
+        contentBorderColor,
+        roundForm,
+        surface?.text,
+        ownPadding,
+        sx,
+        contentPadding,
+    ]);
+
+    // Header and footer take the widget's text colour, on a surface of the widget's own that surface's.
+    const lineColor = surface?.text ?? data.textColorCm;
 
     // Header/footer are `html` fields, rendered declaratively: the lines mount only once the
     // type is valid — often after their text is known (the OID pick stores `oid` before
@@ -397,7 +427,7 @@ function CollectionBase({
                             variant="body2"
                             sx={{
                                 fontSize: data.headerSize,
-                                ...gradientTextSx(data.textColorCm),
+                                ...gradientTextSx(lineColor),
                             }}
                         />
                     </Box>
@@ -432,7 +462,11 @@ function CollectionBase({
                                 />
                             )}
                             <ContentBoxContext.Provider value={contentBox}>
-                                <CardGlassContext.Provider value={contentGlass}>{children}</CardGlassContext.Provider>
+                                <CardGlassContext.Provider value={contentGlass}>
+                                    <CardSurfaceContext.Provider value={surface}>
+                                        {children}
+                                    </CardSurfaceContext.Provider>
+                                </CardGlassContext.Provider>
                             </ContentBoxContext.Provider>
                         </Paper>
                     </Box>
@@ -454,7 +488,7 @@ function CollectionBase({
                             variant="body2"
                             sx={{
                                 fontSize: data.footerSize,
-                                ...gradientTextSx(data.textColorCm),
+                                ...gradientTextSx(lineColor),
                             }}
                         />
                     </Box>

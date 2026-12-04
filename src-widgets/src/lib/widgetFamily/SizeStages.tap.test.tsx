@@ -19,6 +19,7 @@ import {
     testScopedMount,
     withContentBox,
 } from '../testing/collectionScene';
+import { ruleValue } from '../testing/cssRules';
 import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
@@ -147,9 +148,9 @@ describe('SizeStages: a dialog that leaves nothing out', () => {
     const everything: Deviation = { dialogHeight: () => 500 };
 
     /** Opens the stand-in's dialog on an area and returns what it drew and the area it scrolls in. */
-    const openOn = (box: MeasuredBox): { drawn: HTMLElement; scroller: HTMLElement | null } => {
+    const openOn = (box: MeasuredBox, deviation?: Deviation): { drawn: HTMLElement; scroller: HTMLElement | null } => {
         dialogBox = box;
-        const { container } = mountBody(standIn(everything), scene(BOXES.mini));
+        const { container } = mountBody(standIn({ ...everything, ...deviation }), scene(BOXES.mini));
         act(() => container.querySelector<HTMLElement>('button')!.click());
         const drawn = dialog()!.querySelector<HTMLElement>('[data-stand-in]')!;
         return { drawn, scroller: drawn.closest<HTMLElement>('[tabindex="0"]') };
@@ -169,5 +170,19 @@ describe('SizeStages: a dialog that leaves nothing out', () => {
 
         expect(drawn.dataset).toMatchObject({ standIn: 'voll', height: '684' });
         expect(scroller).toBeNull();
+    });
+
+    it.each<[string, Deviation, string]>([
+        ["the theme's primary colour", {}, '#3399CC'],
+        [
+            "the text colour of the type's own surface, which reads on it",
+            { surface: { paint: '#102030', glassOpacity: 0.9, text: '#fafafa' } },
+            '#fafafa',
+        ],
+    ])('marks the keyboard focus in %s', (_case, deviation, color) => {
+        const { scroller } = openOn({ width: 264, height: 300 }, deviation);
+        act(() => scroller!.focus());
+
+        expect(ruleValue(scroller!, 'outline-color')).toBe(color);
     });
 });
