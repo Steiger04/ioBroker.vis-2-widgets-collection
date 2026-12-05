@@ -12,6 +12,7 @@ import { fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
 import { boxHolds, type MeasuredBox, type SizeRule, type SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
+import { LIST, appointmentsNeed, listForms } from './appointmentsNeed';
 import { clockNeed } from './clockNeed';
 import { DATE_LINE, dateForms, dateNeed } from './dateNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
@@ -19,7 +20,7 @@ import { dayViewTexts } from './dayViewTexts';
 import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, sunNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, sunNeed, appointmentsNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -37,7 +38,7 @@ function columnNeed(scale: number, input: DayViewInput, clockScale = scale): Mea
 }
 
 /** The least Maßstab of the column: no text is smaller than 11 px there. */
-const LEAST_SCALE = leastScale({ controls: [], texts: [DATE_LINE.date, DATE_LINE.week, SUN_FONT] });
+const LEAST_SCALE = leastScale({ controls: [], texts: [DATE_LINE.date, DATE_LINE.week, SUN_FONT, LIST.when] });
 
 /** Whether a box holds the column at its least Maßstab. */
 const holds =
@@ -52,17 +53,22 @@ const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput 
 });
 
 /**
- * What the column may show, the fullest first: the date is shortened before anything goes, then the week
- * goes, then the sun, the date last. A date too long for the width goes without taking the sun along.
+ * What the column may show, the fullest first: the date is shortened before anything goes, then the list
+ * loses its lines down to one, then the week goes, then the sun, the last appointment, the date last. A date
+ * too long for the width goes without taking the others along.
  */
 function columnForms(input: DayViewInput): DayViewInput[] {
-    const noWeek = changed(input, { kalenderwocheZeigen: false });
+    const lists = listForms(input);
+    const noWeek = changed(lists[lists.length - 1], { kalenderwocheZeigen: false });
+    const noSun = changed(noWeek, { sonnendarstellung: 'keine' });
     const noDate = changed(input, { datumZeigen: false });
     return [
-        ...dateForms(input),
+        ...lists.flatMap(dateForms),
         ...dateForms(noWeek),
-        ...dateForms(changed(noWeek, { sonnendarstellung: 'keine' })),
-        noDate,
+        ...dateForms(noSun),
+        ...dateForms({ ...noSun, hasAppointments: false }),
+        ...listForms(noDate),
+        { ...noDate, hasAppointments: false },
     ];
 }
 
@@ -85,16 +91,19 @@ export interface ColumnPlan {
  * @returns The plan.
  */
 export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
-    const timeAlone = changed(input, { datumZeigen: false, sonnendarstellung: 'keine' });
+    const timeAlone = {
+        ...changed(input, { datumZeigen: false, sonnendarstellung: 'keine' }),
+        hasAppointments: false,
+    };
     const shown = columnForms(input).find(holds(box)) ?? timeAlone;
     const scale = fittingScale(one => boxHolds(box)(columnNeed(one, shown)), Infinity);
     const clockScale = fittingScale(one => boxHolds(box)(columnNeed(scale, shown, one)), Infinity);
     return { scale, clockScale, input: shown };
 }
 
-/** The size stage of a box: Voll while it holds everything at its least Maßstab, else the tile. */
+/** The size stage of a box: Voll while it holds everything, of the list one line, at its least Maßstab. */
 export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
-    dateForms(input).some(holds(box)) ? 'voll' : 'mini';
+    listForms(input).flatMap(dateForms).some(holds(box)) ? 'voll' : 'mini';
 
 /** The box a placed widget starts with: room for the day beside the time. */
 const START_BOX: MeasuredBox = { width: 272, height: 304 };

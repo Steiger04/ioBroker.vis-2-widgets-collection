@@ -62,6 +62,18 @@ function formatterOf({ lang, hours, zone }: TimeOfDayFormat, seconds = false): I
  */
 export const formatTimeOfDay = (at: number, format: TimeOfDayFormat): string => formatterOf(format).format(at);
 
+/** A morning and an evening with two digits each. */
+const LONGEST = [Date.UTC(2026, 0, 1, 10), Date.UTC(2026, 0, 1, 22)];
+
+/**
+ * The longest times of day, for whoever measures their width in digits of one width.
+ *
+ * @param format - How they are written.
+ * @returns One before noon and one after it.
+ */
+export const longestTimes = (format: Omit<TimeOfDayFormat, 'zone'>): string[] =>
+    LONGEST.map(at => formatTimeOfDay(at, { ...format, zone: 'UTC' }));
+
 /**
  * Writes a time of day in parts, for a clock that draws each in its own size.
  *

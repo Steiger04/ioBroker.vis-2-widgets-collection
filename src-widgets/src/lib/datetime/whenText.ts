@@ -1,0 +1,81 @@
+/**
+ * The Zeitangabe of an appointment: when it is, in front of its title (ADR-0130).
+ *
+ * @module lib/datetime/whenText
+ * @remarks
+ * The nearer it is, the less date it carries. The Datumsformat of the widget does not apply to it, its
+ * Stundenformat does. After „bis“ never stands „morgen“: Polish would need another case.
+ */
+import { translate } from '../translate';
+import { daysOf, type Appointment } from './appointments';
+import { calendarDayOf } from './calendarDay';
+import { formatDate, longestDate } from './dateFormat';
+import type { Now } from './now';
+import { formatTimeOfDay, longestTimes, type TimeOfDayFormat } from './timeOfDay';
+
+const DAY = 86_400_000;
+
+/** From so many days on a weekday would be today's or lie behind it. */
+const WEEK = 7;
+
+/** How a Zeitangabe is written. */
+export type WhenFormat = Omit<TimeOfDayFormat, 'zone'>;
+
+/** „heute“ for 0, „morgen“ for 1, as the browser says it. */
+const wordOf = (days: number, lang: string): string =>
+    new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(days, 'day');
+
+const untilText = (end: string): string => translate('datetime_bis', end);
+
+const weekdayOf = (day: number, lang: string): string => formatDate(day, { lang, name: 'muster', pattern: 'ddd' });
+
+/**
+ * Writes the Zeitangabe of an appointment that is not over.
+ *
+ * @param appointment - The appointment.
+ * @param now - The time and the zone of the widget.
+ * @param format - How it is written.
+ * @returns The text, e.g. „14:30“, „bis Do“ or „morgen 09:05“.
+ */
+export function whenText(appointment: Appointment, { at, zone }: Now, format: WhenFormat): string {
+    const { lang } = format;
+    const today = calendarDayOf(at, zone);
+    const { firstDay, lastDay } = daysOf(appointment, zone);
+    const timed = 'start' in appointment;
+    const dayText = (day: number): string =>
+        day - today < WEEK ? weekdayOf(day, lang) : formatDate(day, { lang, name: 'kurz' });
+    const timeText = (time: number): string => formatTimeOfDay(time, { ...format, zone });
+
+    if (timed ? appointment.start <= at : firstDay <= today) {
+        if (timed && appointment.end - at < DAY) {
+            return untilText(timeText(appointment.end));
+        }
+        return !timed && lastDay === today ? wordOf(0, lang) : untilText(dayText(lastDay));
+    }
+
+    const days = firstDay - today;
+    const day = days > 1 ? dayText(firstDay) : wordOf(days, lang);
+    if (!timed || days >= WEEK) {
+        return day;
+    }
+    return days ? `${day} ${timeText(appointment.start)}` : timeText(appointment.start);
+}
+
+/**
+ * The longest Zeitangaben, for whoever measures their width.
+ *
+ * @param format - How they are written.
+ * @returns The parts of one that ends in a date and of one that ends in a time, each with everything it may
+ *   read.
+ */
+export function longestWhen(format: WhenFormat): { readonly whenDay: string[][]; readonly whenTime: string[][] } {
+    const { lang } = format;
+    const until = untilText('');
+    return {
+        whenDay: [[until], ...longestDate({ lang, name: 'kurz' })],
+        whenTime: [
+            [until, `${wordOf(1, lang)} `, ...Array.from({ length: WEEK }, (_day, day) => `${weekdayOf(day, lang)} `)],
+            longestTimes(format),
+        ],
+    };
+}
