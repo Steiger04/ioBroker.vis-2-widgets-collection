@@ -21,6 +21,7 @@ import ClockFace from './ClockFace';
 import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import SunCurve from './SunCurve';
 import SunTimes from './SunTimes';
 
 /** Props of {@link Column}. */
@@ -53,6 +54,7 @@ function Column({ box, input }: ColumnProps): ReactElement {
             }}
         >
             <ClockFace {...part} />
+            <SunCurve {...part} />
             <SunTimes {...part} />
         </Box>
     );

@@ -30,6 +30,8 @@ export type DayViewTextWidths = TextWidths<DayViewText>;
  */
 export interface DayViewInput extends DayViewSettings {
     readonly textWidths: DayViewTextWidths;
+    /** `false` where there is room for the times of the sun but not for its drawing. */
+    readonly sunDrawn?: boolean;
 }
 
 /** What a part needs at a Maßstab, in px; nothing while it is switched off. It grows with the Maßstab. */
