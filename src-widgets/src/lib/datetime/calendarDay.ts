@@ -29,6 +29,18 @@ export const dateOf = (day: number): Date => new Date(day * DAY);
 export const dayOfDate = (midnight: number): number => midnight / DAY;
 
 /**
+ * The calendar day a server meant by writing its midnight, as ical does for an all-day Termin or trashschedule for
+ * a collection day (ADR-0130). The day follows from the value alone: after 10:00 UTC it is the next UTC day, else
+ * the same. Right for servers from UTC−10 to UTC+13:45. Never turn this into a conversion to the zone of the
+ * device or the widget: the day would move as soon as the zones differ.
+ *
+ * @param midnight - The time the server wrote, in ms.
+ * @returns The day.
+ */
+export const dayMeantBy = (midnight: number): number =>
+    Math.floor(midnight / DAY) + (midnight % DAY > 10 * HOUR ? 1 : 0);
+
+/**
  * The calendar day of a time.
  *
  * @param at - The time in ms.

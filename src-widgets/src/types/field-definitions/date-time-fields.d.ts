@@ -5,7 +5,9 @@
  */
 
 /**
- * The group „Uhr und Datum“: every type of the family has it (ADR-0129).
+ * The family fields of the clock (`lib/datetime/clockFields`, `lib/datetime/dateFields`): every type of the family
+ * has a group of them (ADR-0129), made of those that act in it; `stundenformat`, `zeitzone` and `zeitquelle` are
+ * in each. A type that lacks a field reads it as unset.
  */
 export interface DateTimeClockFieldsRxData {
     /**
