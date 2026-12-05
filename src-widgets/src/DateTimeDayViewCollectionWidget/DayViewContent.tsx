@@ -23,6 +23,7 @@ import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPl
 import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import SunCurve from './SunCurve';
+import SkyBand from './SkyBand';
 import SunTimes from './SunTimes';
 
 /** Props of {@link Column}. */
@@ -60,6 +61,7 @@ function Column({ box, input }: ColumnProps): ReactElement {
             />
             <DateLine {...part} />
             <SunCurve {...part} />
+            <SkyBand {...part} />
             <SunTimes {...part} />
         </Box>
     );

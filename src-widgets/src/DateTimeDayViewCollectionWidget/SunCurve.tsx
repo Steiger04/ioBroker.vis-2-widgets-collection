@@ -10,7 +10,8 @@ import { useId, type ReactElement } from 'react';
 
 import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
 import { useLocation } from '../lib/datetime/location';
-import { useNow } from '../lib/datetime/now';
+import { useNow, type Now } from '../lib/datetime/now';
+import type { GeoPoint } from '../lib/datetime/sun';
 import { SUN_YELLOW, sunColors } from '../lib/datetime/sunColors';
 import { sunCurve, type CurvePoint, type SunCurve as Curve } from '../lib/datetime/sunCurve';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
@@ -26,6 +27,12 @@ const LIGHT = { lit: 1, ahead: 0.4 } as const;
 
 const pathOf = (points: readonly CurvePoint[]): string =>
     `M${points.map(({ x, y }) => `${(x * SQUARE).toFixed(1)} ${(y * SQUARE).toFixed(1)}`).join('L')}`;
+
+/** The curve of the day the widget shows. */
+function curveOf({ at, zone }: Now, point: GeoPoint): Curve {
+    const day = calendarDayOf(at, zone);
+    return sunCurve(startOfDay(day, zone), startOfDay(day + 1, zone), at, point);
+}
 
 /** Props of {@link Course} and {@link Sun}. */
 interface DrawingProps {
@@ -186,12 +193,7 @@ export default function SunCurve({ scale, input }: PartProps): ReactElement | nu
     if (!need) {
         return null;
     }
-    const day = now && calendarDayOf(now.at, now.zone);
-    const curve =
-        now && point && day
-            ? sunCurve(startOfDay(day, now.zone), startOfDay(day + 1, now.zone), now.at, point)
-            : undefined;
-    const drawing = curve && { curve, scale };
+    const drawing = now && point && { curve: curveOf(now, point), scale };
 
     return (
         <Box

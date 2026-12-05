@@ -1489,6 +1489,7 @@
     "datetime_group_sun": "Sun",
     "datetime_sonnendarstellung": "Shown as",
     "datetime_sonnendarstellung_tageskurve": "Curve of the day",
+    "datetime_sonnendarstellung_himmelsband": "Strip of sky",
     "datetime_sonnendarstellung_keine": "Not shown",
     "datetime_standort_breite": "Latitude",
     "datetime_standort_laenge": "Longitude",

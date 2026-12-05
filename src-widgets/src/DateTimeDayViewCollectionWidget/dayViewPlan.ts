@@ -17,10 +17,11 @@ import { curveNeed } from './curveNeed';
 import { DATE_LINE, dateForms, dateNeed } from './dateNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import { skyBandNeed } from './skyBandNeed';
 import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, curveNeed, sunNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, curveNeed, skyBandNeed, sunNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -54,17 +55,20 @@ const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput 
 
 /**
  * What the column may show, the fullest first: the date is shortened before anything goes, then the week
- * goes, then the drawing of the sun, then its times, the date last. A date too long for the width goes without taking the sun along.
+ * goes, then the drawing of the sun, then its times, the date last. A date too long for the width goes
+ * without taking the sun along.
  */
 function columnForms(input: DayViewInput): DayViewInput[] {
     const noWeek = changed(input, { kalenderwocheZeigen: false });
+    const noDrawing = { ...noWeek, sunDrawn: false };
     const noDate = changed(input, { datumZeigen: false });
     return [
         ...dateForms(input),
         ...dateForms(noWeek),
-        ...dateForms({ ...noWeek, sunDrawn: false }),
-        ...dateForms(changed(noWeek, { sonnendarstellung: 'keine' })),
+        ...dateForms(noDrawing),
+        ...dateForms(changed(noDrawing, { sonnendarstellung: 'keine' })),
         noDate,
+        { ...noDate, sunDrawn: false },
     ];
 }
 
