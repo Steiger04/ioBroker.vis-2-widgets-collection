@@ -1817,5 +1817,14 @@
     "datetime_vorlesen_sonnenzeiten_unbekannt": "[TODO] Times of sunrise and sunset unknown",
     "datetime_vorlesen_tageslaenge": "[TODO] length of the day %s",
     "datetime_vorlesen_termine": "[TODO] Appointments",
-    "datetime_vorlesen_bis_tag": "[TODO] until %s"
+    "datetime_vorlesen_bis_tag": "[TODO] until %s",
+    "datetime_platz_groesse": "[TODO] Not visible at this size: %s.",
+    "datetime_platz_ansicht": "[TODO] Not visible in the layout “%s”: %s.",
+    "datetime_platz_muster": "[TODO] The custom pattern is too long. Not visible because of it: %s.",
+    "datetime_platz_standort": "[TODO] Not visible without a location: %s.",
+    "datetime_platz_karte": "[TODO] Without the card the sky is not visible.",
+    "datetime_platz_hintergrund": "[TODO] The background colour of this widget covers the sky.",
+    "datetime_platz_termine": "[TODO] %s of %s appointments",
+    "datetime_sonnenzeiten": "[TODO] Sunrise and sunset",
+    "datetime_feiertag": "[TODO] Holiday"
 }

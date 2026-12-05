@@ -15,8 +15,17 @@ import type { RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-
 
 import type { WidgetPlace } from './location';
 
-/** What a note of the widget in its panel may be about. */
-export type NoteTopic = 'zeitzone' | 'zeitquelle' | 'standort' | 'termine' | 'feiertag' | 'schriftfarbe';
+/** What a note of the widget in its panel may be about: a value, or what a group has switched on and is not to be seen. */
+export type NoteTopic =
+    | 'zeitzone'
+    | 'zeitquelle'
+    | 'standort'
+    | 'termine'
+    | 'feiertag'
+    | 'schriftfarbe'
+    | 'platzUhr'
+    | 'platzSonne'
+    | 'platzTermine';
 
 /** What there is to tell: the notes as the text to show (`lib/datetime/PanelNote`), `false` for none. */
 export interface PanelReport extends Readonly<Record<NoteTopic, string | false>> {

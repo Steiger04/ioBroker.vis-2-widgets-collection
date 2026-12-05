@@ -25,7 +25,7 @@ import type { ExtendedField } from '../../types/field-definitions/extended-field
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
 /** The values of `sonnendarstellung` with their label keys. */
-const SUN_VIEWS = [
+export const SUN_VIEWS = [
     { value: 'tageskurve', label: 'datetime_sonnendarstellung_tageskurve' },
     { value: 'himmelsband', label: 'datetime_sonnendarstellung_himmelsband' },
     { value: 'himmel', label: 'datetime_sonnendarstellung_himmel' },

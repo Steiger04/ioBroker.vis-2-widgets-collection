@@ -3,46 +3,34 @@
  *
  * @module lib/datetime/outageNotes.test
  */
-import { act, type ReactElement } from 'react';
-import { createTheme } from '@mui/material';
+import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APPOINTMENTS_ID, HOLIDAY_IDS, holidayValues, icalTable } from '../testing/calendarSource';
 import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
-import { renderComponent } from '../testing/testHarness';
+import { panelNote } from '../testing/panelNote';
 import { setWebServer } from '../testing/webServer';
 
 import type { DayViewScene, mountDayView as mountDayViewOf } from '../testing/dayViewScene';
 
 const MINUTE = 60_000;
 
-/** A field as vis-2 reads it. */
-interface Field {
-    name: string;
-    component: (field: unknown, data: unknown, onDataChange: unknown, props: unknown) => ReactElement;
-}
-
 let mountDayView: typeof mountDayViewOf;
-let fields: Field[];
+let widgetType: Parameters<typeof panelNote>[0];
 
 beforeEach(async () => {
     // A page just opened: nothing is known of the server yet.
     vi.resetModules();
     ({ mountDayView } = await import('../testing/dayViewScene'));
-    const { default: widget } = await import('../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget');
-    fields = widget.getWidgetInfo().visAttrs.flatMap(group => group.fields) as unknown as Field[];
+    ({ default: widgetType } = await import('../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget'));
     setDeviceClock();
 });
 
 const pass = (ms: number): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
 /** What the panel says in its InfoBox beside a field; nothing without one. */
-function noteOn(about: string, selectedWidgets = ['w000001']): () => string | undefined {
-    const field = fields.find(({ name }) => name === `hinweis:${about}`) as Field;
-    const props = { context: { theme: createTheme() }, selectedWidgets };
-    const { container } = renderComponent(() => field.component(field, {}, vi.fn(), props), {});
-    return () => container.querySelector('[data-info-box]')?.textContent;
-}
+const noteOn = (about: string, selectedWidgets?: string[]): (() => string | undefined) =>
+    panelNote(widgetType, about, selectedWidgets);
 
 /** A Tagesblick on the canvas of the editor. */
 const mountEdited = (scene: DayViewScene): ReturnType<typeof mountDayViewOf> =>
