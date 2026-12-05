@@ -22,14 +22,14 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 const DEGREE = Math.PI / 180;
-const sin = (degrees: number): number => Math.sin(degrees * DEGREE);
+export const sin = (degrees: number): number => Math.sin(degrees * DEGREE);
 const cos = (degrees: number): number => Math.cos(degrees * DEGREE);
 
 /** The centuries since noon of 1 January 2000, which every term below counts in. */
-const centuriesOf = (at: number): number => (at - Date.UTC(2000, 0, 1, 12)) / (36525 * DAY);
+export const centuriesOf = (at: number): number => (at - Date.UTC(2000, 0, 1, 12)) / (36525 * DAY);
 
 /** The apparent longitude of the sun on the ecliptic, in degrees. */
-function sunLongitude(centuries: number): number {
+export function sunLongitude(centuries: number): number {
     const mean = 280.46646 + 36000.76983 * centuries;
     const anomaly = 357.52911 + 35999.05029 * centuries;
     const center =

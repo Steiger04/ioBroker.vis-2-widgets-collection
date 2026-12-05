@@ -13,7 +13,7 @@ import { boxHolds, type MeasuredBox, type SizeRule, type SizeStage } from '../li
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
 import { clockNeed } from './clockNeed';
-import { DATE_LINE, dateForms, dateNeed } from './dateNeed';
+import { DATE_LINE, dateForms, dateNeed, holdsMoon } from './dateNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import { SUN_FONT, sunNeed } from './sunNeed';
@@ -66,6 +66,10 @@ function columnForms(input: DayViewInput): DayViewInput[] {
     ];
 }
 
+/** The size stage of a box: Voll while it holds everything at its least Maßstab, else the tile. */
+export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
+    dateForms(input).some(holds(box)) ? 'voll' : 'mini';
+
 /** How the column is drawn in a box. */
 export interface ColumnPlan {
     /** The Maßstab of everything but the time. */
@@ -87,14 +91,17 @@ export interface ColumnPlan {
 export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
     const timeAlone = changed(input, { datumZeigen: false, sonnendarstellung: 'keine' });
     const shown = columnForms(input).find(holds(box)) ?? timeAlone;
-    const scale = fittingScale(one => boxHolds(box)(columnNeed(one, shown)), Infinity);
+    const full = dayViewStage(box, input) === 'voll';
+    const hasMoon = (one: number): boolean => full && holdsMoon(one, shown, box.width);
+    const scale = fittingScale(
+        // Above its least size the date keeps the room for the moon, even without one: so the moon never
+        // changes a size, and it goes before the date gets too small.
+        one => boxHolds(box)(columnNeed(one, shown)) && (!full || one <= LEAST_SCALE || hasMoon(one)),
+        Infinity,
+    );
     const clockScale = fittingScale(one => boxHolds(box)(columnNeed(scale, shown, one)), Infinity);
-    return { scale, clockScale, input: shown };
+    return { scale, clockScale, input: hasMoon(scale) ? shown : changed(shown, { mondZeigen: false }) };
 }
-
-/** The size stage of a box: Voll while it holds everything at its least Maßstab, else the tile. */
-export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
-    dateForms(input).some(holds(box)) ? 'voll' : 'mini';
 
 /** The box a placed widget starts with: room for the day beside the time. */
 const START_BOX: MeasuredBox = { width: 272, height: 304 };

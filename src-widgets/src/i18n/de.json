@@ -1454,6 +1454,7 @@
     "datetime_datumsmuster_hilfe": "Tag: D, DD. Wochentag: ddd, dddd. Monat: M, MM, MMM, MMMM. Jahr: YY, YYYY. Wörter in eckigen Klammern: D [de] MMMM. „DD-MMM“ ergibt „%s“.",
     "datetime_kalenderwoche": "Kalenderwoche",
     "datetime_kw": "KW %s",
+    "datetime_mondphase": "Mondphase",
     "datetime_zeitzone": "Zeitzone",
     "datetime_zeitzone_geraet": "Wie das Gerät (%s)",
     "datetime_zeitquelle": "Uhrzeit von",

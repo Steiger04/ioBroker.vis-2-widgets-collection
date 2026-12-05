@@ -1,5 +1,5 @@
 /**
- * The date in the Tagesblick, with its calendar week.
+ * The date in the Tagesblick, with its calendar week and the moon.
  *
  * @module DateTimeDayViewCollectionWidget/DateLine
  */
@@ -10,12 +10,12 @@ import { calendarDayOf, isoWeekOf } from '../lib/datetime/calendarDay';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { useNow } from '../lib/datetime/now';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, dateFormatOf, showsDate, showsWeek, weekText } from './dateNeed';
-
+import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, dateFormatOf, showsDate, showsMoon, showsWeek, weekText } from './dateNeed';
+import MoonSign from './MoonSign';
 import type { PartProps } from './dayViewPart';
 
 /**
- * The date in the form its plan gives it, and the calendar week.
+ * The date in the form its plan gives it, the calendar week and the moon.
  *
  * @param props - See {@link PartProps}.
  * @param props.scale - The Maßstab.
@@ -51,17 +51,16 @@ export default function DateLine({ scale, input }: PartProps): ReactElement | nu
             >
                 {formatDate(day, dateFormatOf(input, input.shortDate))}
             </Typography>
-            {showsWeek(input) && (
-                <>
-                    {' '}
-                    <Typography
-                        variant="inherit"
-                        component="span"
-                        sx={{ fontSize: DATE_LINE.week * scale, color: label }}
-                    >
-                        {weekText(isoWeekOf(day))}
-                    </Typography>
-                </>
+            {showsWeek(input) && ' '}
+            {(showsWeek(input) || showsMoon(input)) && (
+                <Typography
+                    variant="inherit"
+                    component="span"
+                    sx={{ fontSize: DATE_LINE.week * scale, color: label }}
+                >
+                    {showsWeek(input) && weekText(isoWeekOf(day))}
+                    {showsMoon(input) && <MoonSign at={now?.at ?? 0} />}
+                </Typography>
             )}
         </Box>
     );
