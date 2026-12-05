@@ -16,7 +16,7 @@ import { appointmentCount } from './appointmentsNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';
 import { leftOutReasons, type LeftOutCounts } from './leftOutReasons';
-import { sunViewOf } from './sunNeed';
+import { sunViewName } from './sunViews';
 
 /** Props of {@link PlaceNotes}. */
 interface PlaceNotesProps {
@@ -51,12 +51,10 @@ const noteOf = (...sentences: readonly (string | false | undefined)[]): string |
 export default function PlaceNotes({ stage, box, input, leftOut, sky }: PlaceNotesProps): null {
     const { wrappedContent } = useContext(CollectionContext);
     const surface = useCardSurface();
-    const { source, point } = useLocation();
+    const { source, isMissed } = useLocation();
 
-    const wantedSun = sunViewOf({ ...input, hasPlace: true });
+    const wantedSun = sunViewName({ ...input, hasPlace: true });
     const sunName = translateFieldLabel(SUN_VIEWS.find(({ value }) => value === wantedSun)?.label ?? '');
-    // As the Ausfallhinweis beside it: not while a place is typed.
-    const isPlaceMissing = source === 'none' && point === null && wantedSun !== 'keine';
 
     const times = translate('datetime_sonnenzeiten');
     const { ansicht, muster, groesse } = leftOutReasons(leftOut, stage, box, input);
@@ -84,7 +82,7 @@ export default function PlaceNotes({ stage, box, input, leftOut, sky }: PlaceNot
     useTellPanel(
         'platzSonne',
         noteOf(
-            isPlaceMissing && translate('datetime_platz_standort', listed(sunName, times)),
+            source === 'none' && isMissed && translate('datetime_platz_standort', listed(sunName, times)),
             ...reasonsOf(gone => listed(!!gone.drawing && sunName, !!gone.times && times)),
             sky && !surface && translate(wrappedContent ? 'datetime_platz_hintergrund' : 'datetime_platz_karte'),
         ),

@@ -9,7 +9,7 @@
 import { appointmentCount } from './appointmentsNeed';
 import { everythingOf } from './dayViewContents';
 import type { Content, DayViewSettings } from './dayViewPart';
-import { sunViewOf } from './sunNeed';
+import { sunViewOf } from './sunViews';
 
 /** What is left out; nothing that is switched off or cannot be shown for want of a Standort. */
 export interface LeftOut {
@@ -49,8 +49,7 @@ export function leftOutOf(shown: Content, settings: DayViewSettings): LeftOut {
         date: !!everything.date && !shown.date,
         week: everything.week && !shown.week,
         moon: everything.moon && !shown.moon,
-        drawing:
-            !!everything.sun && sunViewOf(settings) !== 'himmel' && shown.sun !== 'drawing' && shown.sun !== 'small',
+        drawing: !!everything.sun && !sunViewOf(settings).onCard && shown.sun !== 'drawing' && shown.sun !== 'small',
         times: !!everything.sun && !shown.sun,
         appointments: Math.max(0, appointments - shown.lines),
         // Its line is the last.

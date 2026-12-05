@@ -13,7 +13,7 @@ import { NOW_MARK, skyAt } from '../lib/datetime/sky';
 import { sunHeight } from '../lib/datetime/sun';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { SKY_BAND } from './skyBandNeed';
+import { SKY_BAND } from './sunViews';
 
 import type { SunDrawingProps } from './dayViewPart';
 

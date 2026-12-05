@@ -51,13 +51,12 @@ export default function WidgetLocation({
         [latitude, longitude],
     );
     const point = useReported(known);
-    const place = useMemo(() => ({ source, point }) as const, [source, point]);
+    const isMissed = point === null && sonnendarstellung !== 'keine';
+    const place = useMemo(() => ({ source, point, isMissed }) as const, [source, point, isMissed]);
     useTellPanel('place', place);
     useTellPanel(
         'standort',
-        point === null &&
-            sonnendarstellung !== 'keine' &&
-            translate(own ? 'datetime_ausfall_standort_ungueltig' : 'datetime_ausfall_standort_fehlt'),
+        isMissed && translate(own ? 'datetime_ausfall_standort_ungueltig' : 'datetime_ausfall_standort_fehlt'),
     );
 
     return <LocationContext.Provider value={place}>{children}</LocationContext.Provider>;

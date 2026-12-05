@@ -10,9 +10,8 @@ import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 
-import { CURVE } from './curveNeed';
-import type { DayViewSettings, PartNeed, PartProps, SunForm } from './dayViewPart';
-import { SKY_BAND } from './skyBandNeed';
+import type { DayViewSettings, PartNeed, PartProps } from './dayViewPart';
+import { sunViewOf } from './sunViews';
 
 /** The size of the line at Maßstab 1, in px. */
 export const SUN_FONT = 12;
@@ -58,45 +57,9 @@ export const sunTexts = ({ data, lang }: DayViewSettings): MeasuredTexts<SunText
 /** The gap between the drawing and its times, and the least width of a drawing, large and small, at Maßstab 1 in px. */
 export const SUN_DRAWING = { gap: 6, leastWidth: 128, leastSmall: 72 } as const;
 
-/** What the drawings are as high as, at Maßstab 1 in px; on the „Himmel im Hintergrund“ the sun has some free sky. */
-const DRAWINGS = {
-    tageskurve: { drawing: CURVE.height, small: CURVE.small },
-    himmelsband: { drawing: SKY_BAND.height, small: SKY_BAND.small },
-    himmel: { drawing: 64, small: 0 },
-    keine: { drawing: 0, small: 0 },
-} as const;
-
-/**
- * The Sonnendarstellung; without a place there is none.
- *
- * @param settings - The settings.
- * @param settings.data - The widget's data.
- * @param settings.hasPlace - Whether a Standort is set.
- * @returns The Sonnendarstellung.
- */
-export const sunViewOf = ({ data, hasPlace }: DayViewSettings): keyof typeof DRAWINGS =>
-    hasPlace ? (data.sonnendarstellung ?? 'tageskurve') : 'keine';
-
-/**
- * The forms the sun takes, the fullest first: in Voll everything stands but the free sky, in Einfach the
- * drawing goes before the times.
- *
- * @param settings - The settings.
- * @returns The forms of Voll and of Einfach; none without a sun.
- */
-export function sunForms(settings: DayViewSettings): { voll: SunForm[]; einfach: SunForm[] } {
-    const view = sunViewOf(settings);
-    if (view === 'keine') {
-        return { voll: [], einfach: [] };
-    }
-    return view === 'himmel'
-        ? { voll: ['drawing', 'line'], einfach: ['times'] }
-        : { voll: ['drawing'], einfach: ['small', 'times'] };
-}
-
 /** The height of the drawing in px; 0 without one. */
 export const drawingHeight = ({ scale, shown: { sun }, input }: PartProps): number =>
-    sun === 'drawing' || sun === 'small' ? DRAWINGS[sunViewOf(input)][sun] * scale : 0;
+    sun === 'drawing' || sun === 'small' ? sunViewOf(input)[sun] * scale : 0;
 
 /** The size of the times at a Maßstab, in px. */
 export const sunFont = (scale: number): number => SUN_FONT * scale;
@@ -117,7 +80,7 @@ export const sunNeed: PartNeed = part => {
     }
     const drawing = drawingHeight(part);
     const gap = SUN_DRAWING.gap * scale;
-    const grows = drawing > 0 && sunViewOf(input) !== 'himmel';
+    const grows = drawing > 0 && !sunViewOf(input).onCard;
     if (shown.sun === 'small') {
         return { width: SUN_DRAWING.leastSmall * scale + gap + stackedTimes(part), height: drawing, grows };
     }

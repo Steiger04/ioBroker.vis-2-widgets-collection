@@ -55,10 +55,12 @@ export interface WidgetPlace {
     readonly source: 'widget' | 'system' | 'none';
     /** The place; nothing while it is awaited, missing or not set. */
     readonly point: Reported<GeoPoint>;
+    /** Whether there is a sun to show and no place to show it for; not while one is awaited, or typed. */
+    readonly isMissed: boolean;
 }
 
 /** The Standort, as `lib/datetime/WidgetLocation` settles it. */
-export const LocationContext = createContext<WidgetPlace>({ source: 'none', point: null });
+export const LocationContext = createContext<WidgetPlace>({ source: 'none', point: null, isMissed: false });
 
 /** The Standort of the widget. */
 export const useLocation = (): WidgetPlace => useContext(LocationContext);

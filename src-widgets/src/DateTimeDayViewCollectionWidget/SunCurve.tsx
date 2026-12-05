@@ -15,7 +15,7 @@ import type { GeoPoint } from '../lib/datetime/sun';
 import { SUN_YELLOW, sunColors } from '../lib/datetime/sunColors';
 import { sunCurve, type CurvePoint, type SunCurve as Curve } from '../lib/datetime/sunCurve';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { CURVE } from './curveNeed';
+import { CURVE } from './sunViews';
 
 import type { SunDrawingProps } from './dayViewPart';
 

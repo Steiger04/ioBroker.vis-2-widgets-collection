@@ -29,11 +29,11 @@ export type DateText = 'date' | 'dateShort' | 'week';
 /** The width of a short date while nothing is measured, in em. */
 const SHORT_DATE = 9.6;
 
-/** The settings with a pattern no longer than a short date. */
-export const withShortPattern = (input: DayViewInput): DayViewInput => ({
-    ...input,
-    textWidths: { ...input.textWidths, date: Math.min(input.textWidths.date, SHORT_DATE) },
-});
+/** The settings with a pattern no longer than a short date; another format stays as it is. */
+export const withShortPattern = (input: DayViewInput): DayViewInput =>
+    input.data.datumsformat === 'muster'
+        ? { ...input, textWidths: { ...input.textWidths, date: Math.min(input.textWidths.date, SHORT_DATE) } }
+        : input;
 
 /** How the line writes its date. */
 export const dateFormatOf = ({ data, lang, systemDate }: DayViewSettings, short = false): DateFormat => ({

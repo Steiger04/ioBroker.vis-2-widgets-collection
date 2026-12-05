@@ -4,16 +4,20 @@
  * @module DateTimeDayViewCollectionWidget/DayViewSun
  */
 import { Box } from '@mui/material';
-import type { ReactElement } from 'react';
+import type { ComponentType, ReactElement } from 'react';
 
-import type { PartProps } from './dayViewPart';
+import type { PartProps, SunDrawingProps } from './dayViewPart';
 import SkyBand from './SkyBand';
 import SunCurve from './SunCurve';
-import { SUN_DRAWING, drawingHeight, sunViewOf } from './sunNeed';
+import { SUN_DRAWING, drawingHeight } from './sunNeed';
 import SunTimes from './SunTimes';
+import { sunViewName, type SunViewName } from './sunViews';
 
-/** On the „Himmel im Hintergrund“ there is nothing to draw here: its room is the sky's (`SkyObjects`). */
-const DRAWINGS = { tageskurve: SunCurve, himmelsband: SkyBand, himmel: undefined, keine: undefined } as const;
+/** What is drawn; on the „Himmel im Hintergrund“ nothing here: its room is the sky's (`SkyObjects`). */
+const DRAWINGS: Partial<Record<SunViewName, ComponentType<SunDrawingProps>>> = {
+    tageskurve: SunCurve,
+    himmelsband: SkyBand,
+};
 
 /**
  * The drawing over the line of its times, small beside them, or the times alone.
@@ -27,7 +31,7 @@ export default function DayViewSun(part: PartProps): ReactElement | null {
         return null;
     }
     const height = drawingHeight(part);
-    const Drawing = DRAWINGS[sunViewOf(input)];
+    const Drawing = DRAWINGS[sunViewName(input)];
 
     return (
         <Box

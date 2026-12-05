@@ -56,8 +56,7 @@ export function leftOutReasons(
     const without = (changed: DayViewInput): LeftOut =>
         dayViewPlan(stage === 'mini' ? stage : dayViewStage(box, changed), box, changed).leftOut;
     const despiteView = inBoth(leftOut, without(input));
-    const despitePattern =
-        input.data.datumsformat === 'muster' ? inBoth(despiteView, without(withShortPattern(input))) : despiteView;
+    const despitePattern = inBoth(despiteView, without(withShortPattern(input)));
     return {
         ansicht: beyond(leftOut, despiteView),
         muster: beyond(despiteView, despitePattern),

@@ -11,7 +11,7 @@ import { hasShortForm } from '../lib/datetime/dateFormat';
 import type { SizeStage } from '../lib/widgetFamily/stageRule';
 import { appointmentCount } from './appointmentsNeed';
 import type { Content, DayViewSettings } from './dayViewPart';
-import { sunForms } from './sunNeed';
+import { sunViewOf } from './sunViews';
 
 /** Hours and minutes alone, as the tile shows them. */
 export const TIME_ALONE: Content = { seconds: false, week: false, moon: false, lines: 0, tile: true };
@@ -30,7 +30,7 @@ export function everythingOf(settings: DayViewSettings): Content {
         date: hasDate ? 'long' : undefined,
         week: hasDate && data.kalenderwocheZeigen !== false,
         moon: hasDate && data.mondZeigen !== false,
-        sun: sunForms(settings).voll[0],
+        sun: sunViewOf(settings).voll[0],
         lines: appointmentCount(settings) + (hasHoliday ? 1 : 0),
     };
 }
@@ -43,7 +43,7 @@ export function everythingOf(settings: DayViewSettings): Content {
  * @returns The contents.
  */
 export const wholeOf = (everything: Content, settings: DayViewSettings): Content[] =>
-    everything.sun ? sunForms(settings).voll.map((sun): Content => ({ ...everything, sun })) : [everything];
+    everything.sun ? sunViewOf(settings).voll.map((sun): Content => ({ ...everything, sun })) : [everything];
 
 /**
  * What each stage may show, the fullest first. Where the holiday and the appointments share too few lines the
@@ -54,7 +54,7 @@ export const wholeOf = (everything: Content, settings: DayViewSettings): Content
  * @returns The contents of each stage.
  */
 export function contentsOf(everything: Content, settings: DayViewSettings): Record<SizeStage, Content[]> {
-    const forms = everything.sun ? sunForms(settings).einfach : [];
+    const forms = everything.sun ? sunViewOf(settings).einfach : [];
     const whole = wholeOf(everything, settings);
     const lists = Array.from(
         { length: Math.max(0, everything.lines - 1) },
