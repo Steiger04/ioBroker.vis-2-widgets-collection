@@ -235,6 +235,11 @@ describe('field texts', () => {
         expect(hintOf(path)).toContain(`In the heating widgets: ${meaning}.`);
     });
 
+    // ADR-0124 Nachtrag 2026-12-04: its sky is mixed into the one and may step the other.
+    it.each(['palette.background.paper', 'palette.text.primary'])('names the day view beside %s', path => {
+        expect(hintOf(path)).toContain(`In “${en.datetime_day_view_collection_widget}”: `);
+    });
+
     // ADR-0124 Nachtrag 2026-11-29 („the warm tone leaves the family“): the heating widgets read no warning colour.
     it('names no heating meaning for the warning colour', () => {
         expect(hintOf('palette.warning.main')).not.toMatch(/heating/i);

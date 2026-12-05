@@ -1,0 +1,64 @@
+/**
+ * The one “now” of a widget: its time and its zone, which everything in it reads — time of day,
+ * date, sun, moon and appointments (ADR-0129).
+ *
+ * @module lib/datetime/now
+ */
+import { createContext, useContext, useSyncExternalStore } from 'react';
+
+import { onBeat } from './beat';
+import { MINUTE, SECOND } from './durations';
+import type { Reported } from './missing';
+import { deviceZone } from './zones';
+
+/** How finely a part of the widget shows the time, in ms. */
+const STEPS = { second: SECOND, minute: MINUTE } as const;
+
+/** What a part of the widget draws at least as finely as. */
+export type ClockStep = keyof typeof STEPS;
+
+/** The time and the zone a widget shows. */
+export interface Now {
+    /** The time in ms, at the start of its second or minute. */
+    readonly at: number;
+    /** The IANA name of the zone. */
+    readonly zone: string;
+}
+
+/** Stands for the zone of the device, whichever it is at the time. */
+export const DEVICE_ZONE = '';
+
+/** How far the clock the widget goes by is ahead of the device's, in whole seconds (ms). */
+export const ClockDifferenceContext = createContext(0);
+
+/** The zone of the widget, as `lib/datetime/WidgetTime` settles it; there is none while there is no time. */
+export const ZoneContext = createContext<Reported<string>>(DEVICE_ZONE);
+
+/** The device's zone and the second it was read in: it may change while the page is open. */
+let device: { readonly zone: string; readonly second: number } | undefined;
+
+/** The zone of the device, read at most once a second: every part of every widget asks on each beat. */
+function currentDeviceZone(): string {
+    const second = Math.floor(Date.now() / SECOND);
+    if (device?.second !== second) {
+        device = { zone: deviceZone(), second };
+    }
+    return device.zone;
+}
+
+/**
+ * The widget's time and zone. A component draws again only when its step has passed or the zone
+ * changes, so whatever does not show seconds asks for minutes.
+ *
+ * @param step - How finely the component shows the time.
+ * @returns The time and the zone. Without a time whatever belongs to the day stays empty, in its room;
+ *   only the clock says so once it is missing (`null`).
+ */
+export function useNow(step: ClockStep): Reported<Now> {
+    const ms = STEPS[step];
+    const chosen = useContext(ZoneContext);
+    const difference = useContext(ClockDifferenceContext);
+    const at = useSyncExternalStore(onBeat, () => Math.floor((Date.now() + difference) / ms) * ms);
+    const zone = useSyncExternalStore(onBeat, () => (chosen === DEVICE_ZONE ? currentDeviceZone() : chosen));
+    return zone ? { at, zone } : (zone as undefined | null);
+}

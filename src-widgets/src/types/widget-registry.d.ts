@@ -216,6 +216,14 @@ export interface WidgetFieldMappings {
     tplHeatingServiceMessagesCollectionWidget: ['base', 'common', 'commonObject', 'heatingServiceMessages'];
 
     /**
+     * Uhr und Tagesblick - the time of day and what belongs to the day (ADR-0127)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: it shows the time without any OID.
+     */
+    tplDateTimeDayViewCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeDayView'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

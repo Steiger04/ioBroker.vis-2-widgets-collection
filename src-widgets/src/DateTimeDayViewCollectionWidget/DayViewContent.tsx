@@ -1,0 +1,198 @@
+/**
+ * The content of the Tagesblick: its parts in the sizes of its plan (`dayViewPlan`).
+ *
+ * @module DateTimeDayViewCollectionWidget/DayViewContent
+ * @remarks
+ * Every part reads the widget's one “now” itself (`lib/datetime/now`), so a new second draws the time
+ * alone. The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the
+ * Inhaltsabstand.
+ */
+import { Box } from '@mui/material';
+import { Fragment, useContext, type ComponentType, type ReactElement } from 'react';
+
+import { CollectionContext } from '../components/CollectionProvider';
+import type { CardSurface } from '../hooks/useCardSurface';
+import { useAppointments } from '../lib/datetime/appointmentSource';
+import { useLocation } from '../lib/datetime/location';
+import { ReportingWidgetContext } from '../lib/datetime/panelReport';
+import { useTextWidths } from '../lib/datetime/textWidths';
+import { useTellTextColor } from '../lib/datetime/useSkySurface';
+import { translate } from '../lib/translate';
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
+import SizeStages from '../lib/widgetFamily/SizeStages';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
+import type { DateTimeDayViewCollectionContextProps } from '../types';
+import AppointmentList from './AppointmentList';
+import ClockFace from './ClockFace';
+import DateLine from './DateLine';
+import { columnGap, type PartName } from './dayViewArrangements';
+import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
+import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
+import DayViewSun from './DayViewSun';
+import { dayViewTexts } from './dayViewTexts';
+import PlaceNotes from './PlaceNotes';
+import { useRuleColor } from './ruleColor';
+import SkyObjects from './SkyObjects';
+import TapDescription from './TapDescription';
+
+/** The components of the parts. */
+const PARTS: Readonly<Record<PartName, ComponentType<PartProps>>> = {
+    clock: ClockFace,
+    date: DateLine,
+    sun: DayViewSun,
+    list: AppointmentList,
+};
+
+/** Props of {@link Arranged}. */
+interface ArrangedProps {
+    readonly stage: SizeStage;
+    readonly box: MeasuredBox;
+    readonly input: DayViewInput;
+    /** The sky there is for the card. */
+    readonly sky: CardSurface | undefined;
+}
+
+/**
+ * The parts as `dayViewPlan` arranges them: columns side by side, a line between them.
+ *
+ * @param props - Component props.
+ * @param props.stage - The size stage.
+ * @param props.box - The measured box.
+ * @param props.input - The settings and the widths of the texts.
+ * @param props.sky - The sky there is for the card.
+ * @returns The columns.
+ */
+function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
+    const isInDialog = useContext(InMiniDialogContext);
+    const isTelling = useContext(ReportingWidgetContext) !== undefined && !isInDialog;
+    const plan = dayViewPlan(isInDialog ? 'dialog' : stage, box, input);
+    const { columns, scale, shown } = plan;
+    const line = useRuleColor();
+
+    return (
+        <Box
+            data-datetime-arrangement={plan.arrangement}
+            sx={{ position: 'relative', display: 'flex', height: '100%', minWidth: 0 }}
+        >
+            {isTelling && (
+                <PlaceNotes
+                    stage={stage}
+                    box={box}
+                    input={input}
+                    leftOut={plan.leftOut}
+                    sky={sky}
+                />
+            )}
+            <SkyObjects
+                box={box}
+                plan={plan}
+            />
+            {columns.map(({ width, parts }, index) => (
+                <Fragment key={parts[0].name}>
+                    {index > 0 && (
+                        <Box sx={{ flex: 'none', width: columnGap(scale) / 2, borderRight: `1px solid ${line}` }} />
+                    )}
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            flex: 'none',
+                            width,
+                            ml: index > 0 ? `${columnGap(scale) / 2}px` : undefined,
+                        }}
+                    >
+                        {parts.map(({ name, gap, ...part }) => {
+                            const Part = PARTS[name];
+                            return (
+                                <Box
+                                    key={name}
+                                    // The box of what is read in place of the part (`Spoken`).
+                                    sx={{ position: 'relative', mt: `${gap}px` }}
+                                >
+                                    <Part
+                                        {...part}
+                                        shown={shown}
+                                    />
+                                </Box>
+                            );
+                        })}
+                    </Box>
+                </Fragment>
+            ))}
+        </Box>
+    );
+}
+
+/** What the host knows and the widget's data does not. */
+export interface DayViewHost {
+    /** The date format of ioBroker. */
+    readonly systemDate?: string;
+}
+
+/** Props of {@link DayViewContent}. */
+interface DayViewContentProps extends DayViewHost {
+    /** The sky behind the widget, for its Mini-Dialog. */
+    readonly sky?: CardSurface;
+    /** The text colour of the widget. */
+    readonly textColor?: string;
+}
+
+/**
+ * The content of the Tagesblick.
+ *
+ * @param props - See {@link DayViewContentProps}.
+ * @param props.systemDate - The date format of ioBroker.
+ * @param props.sky - The sky behind the widget.
+ * @param props.textColor - The text colour of the widget.
+ * @returns The content (empty before the first measurement).
+ */
+export default function DayViewContent({ systemDate, sky, textColor }: DayViewContentProps): ReactElement {
+    const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
+    const { data } = widget;
+    const { chosen, holidayChosen } = useAppointments();
+    const settings: DayViewSettings = {
+        data,
+        lang,
+        systemDate,
+        hasPlace: useLocation().source !== 'none',
+        hasAppointments: chosen,
+        hasHoliday: holidayChosen,
+    };
+    const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
+    const input: DayViewInput = { ...settings, textWidths };
+    useTellTextColor(textColor);
+    const typeName = translate('datetime_day_view_collection_widget');
+    const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
+        <Arranged
+            stage={stage}
+            box={box}
+            input={input}
+            sky={sky}
+        />
+    );
+
+    return (
+        <>
+            {probes}
+            <SizeStages
+                rule={dayViewStage}
+                data={input}
+                ansicht={data.ansicht}
+                inset={data.inhaltsabstand}
+                renderStage={draw}
+                renderTile={box => draw('mini', box)}
+                tap={{
+                    opens: (stage, box) => dayViewPlan(stage, box, input).opens,
+                    label: translate('datetime_tagesblick_oeffnen'),
+                    description: <TapDescription settings={settings} />,
+                }}
+                name={undefined}
+                typeName={typeName}
+                dialogSize={DAY_VIEW_START.dialogSize}
+                dialogContentHeight={area => dayViewDialogHeight(area, input)}
+                surface={sky}
+            />
+        </>
+    );
+}

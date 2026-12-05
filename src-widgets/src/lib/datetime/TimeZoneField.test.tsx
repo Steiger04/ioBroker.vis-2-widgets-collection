@@ -1,0 +1,138 @@
+/**
+ * The field of the time zone in the attribute panel, over the field and its `onChange`.
+ *
+ * @module lib/datetime/TimeZoneField.test
+ */
+import '../testing/hostWidgetClass';
+
+import { act, type ReactElement } from 'react';
+import { createTheme } from '@mui/material';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { setDeviceClock } from '../testing/deviceClock';
+import { renderComponent } from '../testing/testHarness';
+import { clockFields } from './clockFields';
+
+beforeEach(() => setDeviceClock());
+afterEach(() => void vi.unstubAllGlobals());
+
+/** The field as the panel shows it, with the data of each selected widget. */
+function mountField(...selected: Record<string, unknown>[]): {
+    input: HTMLInputElement;
+    /** What it says below its input. */
+    hint: () => string | undefined;
+    stored: ReturnType<typeof vi.fn>;
+} {
+    const field = clockFields().find(({ name }) => name === 'zeitzone') as unknown as {
+        component: (field: unknown, data: unknown, onDataChange: unknown, props: unknown) => ReactElement;
+    };
+    const stored = vi.fn();
+    const ids = selected.map((_data, index) => `w${index}`);
+    const props = {
+        context: {
+            theme: createTheme(),
+            views: { view: { widgets: Object.fromEntries(ids.map((id, index) => [id, { data: selected[index] }])) } },
+        },
+        selectedView: 'view',
+        selectedWidgets: ids,
+    };
+    const { container } = renderComponent(() => field.component(field, selected[0], stored, props), {});
+    const input = container.querySelector('input') as HTMLInputElement;
+    const hint = (): string | undefined =>
+        document.getElementById(input.getAttribute('aria-describedby') ?? '')?.textContent;
+    return { input, hint, stored };
+}
+
+const typeInto = (input: HTMLInputElement, text: string): void =>
+    act(() => {
+        input.focus();
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+const press = (input: HTMLInputElement, key: string): void =>
+    act(() => void input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
+
+const leave = (input: HTMLInputElement): void => act(() => input.blur());
+
+const suggestions = (): string[] =>
+    Array.from(document.querySelectorAll('[role="option"]'), ({ textContent }) => textContent);
+
+describe('the field of the time zone', () => {
+    it.each([
+        ['new york', 'America/New_York'],
+        ['berl', 'Europe/Berlin'],
+        ['utc', 'UTC'],
+        // The browser lists them by their old names.
+        ['kyiv', 'Europe/Kiev'],
+        ['ho chi minh', 'Asia/Saigon'],
+    ])('finds and stores a zone by „%s“', (text, zone) => {
+        const { input, stored } = mountField({});
+        typeInto(input, text);
+        expect(suggestions()).toEqual([zone]);
+        expect(stored).not.toHaveBeenCalled();
+
+        press(input, 'Enter');
+        expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
+    });
+
+    it('never stores half a name, and shows again what is stored', () => {
+        const { input, stored } = mountField({ zeitzone: 'Europe/Berlin' });
+        typeInto(input, 'Europe/Lond');
+        leave(input);
+
+        expect(stored).not.toHaveBeenCalled();
+        expect(input.value).toBe('Europe/Berlin');
+    });
+
+    it.each([
+        ['europe/london', 'Europe/London'],
+        ['asia/kolkata', 'Asia/Calcutta'],
+    ])('takes the whole name %s when it is left', (text, zone) => {
+        const { input, stored } = mountField({ zeitzone: 'Europe/Berlin' });
+        typeInto(input, text);
+        leave(input);
+
+        expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
+    });
+
+    it('stays empty, and says which zone holds then', () => {
+        const { input, hint, stored } = mountField({});
+        expect(input.value).toBe('');
+        expect(hint()).toBe('datetime_zeitzone_geraet(Europe/Berlin)');
+
+        act(() => input.focus());
+        leave(input);
+        expect(stored).not.toHaveBeenCalled();
+    });
+
+    it('can be emptied, once it is left', () => {
+        const { input, stored } = mountField({ zeitzone: 'Europe/Berlin' });
+        typeInto(input, '');
+        expect(stored).not.toHaveBeenCalled();
+
+        leave(input);
+        expect(stored.mock.calls).toEqual([[{ zeitzone: null }]]);
+    });
+
+    it('takes every name a browser without a list of zones understands', () => {
+        vi.stubGlobal('Intl', Object.create(Intl, { supportedValuesOf: { value: undefined } }));
+        const { input, stored } = mountField({});
+        typeInto(input, 'Europe/Lond');
+        leave(input);
+        expect(stored).not.toHaveBeenCalled();
+
+        typeInto(input, 'Europe/London');
+        press(input, 'Enter');
+        expect(stored.mock.calls).toEqual([[{ zeitzone: 'Europe/London' }]]);
+    });
+
+    it('says that the selected widgets differ, and leaves them alone', () => {
+        const { input, hint, stored } = mountField({ zeitzone: 'Europe/Berlin' }, {});
+        expect([input.value, hint()]).toEqual(['', 'frame_field_mixed']);
+
+        act(() => input.focus());
+        leave(input);
+        expect(stored).not.toHaveBeenCalled();
+    });
+});

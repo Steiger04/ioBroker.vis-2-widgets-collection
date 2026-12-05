@@ -72,7 +72,7 @@ import {
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from './testing/heatingTestDevices';
 import { fieldDefaultOf } from './testing/widgetReading';
 import { I18N_PREFIX } from './translate';
-import { familyWidgets, type heatingWidgets } from '../widgetsRegistry';
+import { datetimeWidgets, familyWidgets, type heatingWidgets } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -112,6 +112,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingHistoryCollectionWidget: 'HeatingHistoryCollection',
     HeatingDeviceStatusCollectionWidget: 'HeatingDeviceStatusCollection',
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
+    DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -303,8 +304,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(21);
-        expect(PLACEABLE_WIDGETS).toHaveLength(20);
+        expect(PLACEABLE_TYPES).toHaveLength(22);
+        expect(PLACEABLE_WIDGETS).toHaveLength(21);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -890,6 +891,15 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
     });
 });
 
+/**
+ * The quoted words of a text, without the values of an example (a quoted word right after `": `): keys, and
+ * the few values a KI-Leitfaden names in prose.
+ */
+const quotedOf = (text: string): string[] =>
+    [...text.matchAll(/"([^"]*)"/g)]
+        .filter(match => !text.slice(0, match.index).endsWith('": '))
+        .map(match => match[1]);
+
 /** The heating types (the second `common.visWidgets` entry). */
 type HeatingType = Extract<WidgetName, (typeof heatingWidgets)[number]>;
 
@@ -989,14 +999,6 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
                     .map(field => field.label ?? ''),
             ];
         };
-        /**
-         * The quoted words of a text, without the values of an example (a quoted word right after
-         * `": `): keys, and the few values the guide names in prose.
-         */
-        const quotedOf = (text: string): string[] =>
-            [...text.matchAll(/"([^"]*)"/g)]
-                .filter(match => text.slice(Math.max(0, match.index - 2), match.index) !== ': ')
-                .map(match => match[1]);
         /**
          * Whether a quoted word is a key the type stores: declared, or numbered after a declared base
          * with the number before any suffix (`soll1`, `ventil1Zone`) as its lists store it.
@@ -1114,6 +1116,66 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
         });
     },
 );
+
+// The type description tells the assistant a field's name, its label and, of a choice, the stored values alone:
+// what they mean it learns from the KI-Leitfaden.
+describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name => {
+    const guide = (): string => guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+    /** The fields of the type's own groups that store something. */
+    const ownFields = (): DescribedField[] =>
+        describedFields(
+            { ...infos.get(name)!, visAttrs: infos.get(name)!.visAttrs.filter(group => group.name !== 'common') },
+            I18N_PREFIX,
+        ).filter(field => field.name && !isUiOnlyCustomField(field.name));
+
+    it('names every field that stores something', () => {
+        const words = new Set(quotedOf(guide()));
+
+        expect(ownFields().length).toBeGreaterThan(0);
+        expect(
+            ownFields()
+                .filter(field => !words.has(field.name!))
+                .map(field => field.name),
+        ).toEqual([]);
+    });
+
+    it('explains the stored values of every choice in the sentence that names its field', () => {
+        const sentences = sentencesOf(guide()).map(sentence => new Set(quotedOf(sentence)));
+        const unexplained = ownFields()
+            .filter(field => field.options)
+            .filter(
+                field =>
+                    !sentences.some(words => [field.name, ...field.options!].every(word => words.has(word as string))),
+            )
+            .map(field => field.name);
+
+        expect(unexplained).toEqual([]);
+    });
+
+    it('names only keys the type has and values they hold', () => {
+        const info = infos.get(name)!;
+        const described = describedFields(info, I18N_PREFIX);
+        const known = new Set<unknown>([
+            info.visSet,
+            ...described.flatMap(field => [field.name, ...(field.options ?? [])]),
+        ]);
+
+        expect(quotedOf(guide()).filter(word => !known.has(word))).toEqual([]);
+        expect(guide()).toContain(`the widget set "${info.visSet}"`);
+    });
+
+    // Termine are private (ADR-0130): the example is the assistant's model, so it binds none.
+    it('leaves the appointments empty unless the user names their source, and binds nothing in its example', () => {
+        const example = aiGuideExampleOf(`${infos.get(name)!.visWidgetLabel}_ai_guide`, key => key);
+        const ids = ownFields()
+            .filter(field => field.type === 'id')
+            .map(field => field.name!);
+
+        expect(guide()).toContain('"termine" stays empty unless the user names where they come from');
+        expect(ids).toContain('termine');
+        expect(Object.keys(example).filter(key => ids.includes(key))).toEqual([]);
+    });
+});
 
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
 const START_SIZE_PHRASE = /start size of (\d+) × (\d+) px/g;

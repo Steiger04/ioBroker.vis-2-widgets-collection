@@ -15,6 +15,7 @@ import type { FC } from 'react';
 import { encodeBlob } from '../encoding';
 import ButtonGroupCollection from '../../ButtonGroupCollectionWidget/ButtonGroupCollection';
 import CheckboxCollection from '../../CheckboxCollectionWidget/CheckboxCollection';
+import DateTimeDayViewCollection from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
 import DialogCollection from '../../DialogCollectionWidget/DialogCollection';
 import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
 import GaugeCollection from '../../GaugeCollectionWidget/GaugeCollection';
@@ -255,5 +256,12 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
         body: HeatingServiceMessagesCollection,
         data: { ...CHROME, eintragAnzahl: 1, erreichbarkeit1: REACH_OID },
         values: { [`${REACH_OID}.val`]: false },
+    },
+    DateTimeDayViewCollectionWidget: {
+        body: DateTimeDayViewCollection,
+        // Its texts follow the language, the widgets' here.
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
     },
 };

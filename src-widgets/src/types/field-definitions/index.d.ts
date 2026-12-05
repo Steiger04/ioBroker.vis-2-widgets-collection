@@ -24,6 +24,7 @@ import type { HeatingBoostHolidayFieldsRxData } from './heating-boost-holiday-fi
 import type { HeatingHistoryFieldsRxData } from './heating-history-fields';
 import type { HeatingDeviceStatusFieldsRxData } from './heating-device-status-fields';
 import type { HeatingServiceMessagesFieldsRxData } from './heating-service-messages-fields';
+import type { DateTimeDayViewFieldsRxData } from './date-time-day-view-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -162,6 +163,9 @@ export interface FieldDefinitions {
 
     /** Servicemeldungen field types (scaffold: Kartenkopf texts, widget values) */
     heatingServiceMessages: HeatingServiceMessagesFieldsRxData;
+
+    /** Uhr und Tagesblick field types (clock, date, sun, appointments, holiday) */
+    dateTimeDayView: DateTimeDayViewFieldsRxData;
 }
 
 /**
