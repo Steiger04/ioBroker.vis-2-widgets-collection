@@ -1,5 +1,5 @@
 /**
- * The room sunrise and sunset need in the Tagesblick.
+ * The room the sun needs in the Tagesblick: its drawing and the times it rises and sets.
  *
  * @module DateTimeDayViewCollectionWidget/sunNeed
  * @remarks
@@ -10,13 +10,18 @@ import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 
-import type { DayViewSettings, PartNeed } from './dayViewPart';
+import { CURVE } from './curveNeed';
+import type { DayViewSettings, PartNeed, PartProps, SunForm } from './dayViewPart';
+import { SKY_BAND } from './skyBandNeed';
 
 /** The size of the line at Maßstab 1, in px. */
 export const SUN_FONT = 12;
 
-/** The line: its height, the arrow before a time with the gap after it, and the gap between the times, in em. */
-export const SUN_LINE = { height: 1.5, arrow: 1.1, gap: 1 } as const;
+/**
+ * The times: the height of their line and of each where they stand one below the other, the arrow before a time
+ * with the gap after it, and the gap between them, in em.
+ */
+export const SUN_LINE = { height: 1.5, stacked: 1.25, arrow: 1.1, gap: 1 } as const;
 
 /** What every text of the line is drawn in. */
 export const SUN_TEXT = { fontVariantNumeric: 'tabular-nums' } as const;
@@ -46,18 +51,76 @@ export const sunTexts = ({ data, lang }: DayViewSettings): MeasuredTexts<SunText
         },
         font: SUN_FONT,
         sx: SUN_TEXT,
-        fixed: 9,
+        fixed: 10.8,
     },
 });
 
-/** The size of the line at a Maßstab, in px. */
+/** The gap between the drawing and its times, and the least width of a small drawing, at Maßstab 1 in px. */
+export const SUN_DRAWING = { gap: 6, leastWidth: 64 } as const;
+
+/** What the drawings are as high as, at Maßstab 1 in px; on the „Himmel im Hintergrund“ the sun has some free sky. */
+const DRAWINGS = {
+    tageskurve: { drawing: CURVE.height, small: CURVE.small },
+    himmelsband: { drawing: SKY_BAND.height, small: SKY_BAND.small },
+    himmel: { drawing: 64, small: 0 },
+    keine: { drawing: 0, small: 0 },
+} as const;
+
+/**
+ * The Sonnendarstellung; without a place there is none.
+ *
+ * @param settings - The settings.
+ * @param settings.data - The widget's data.
+ * @param settings.hasPlace - Whether a Standort is set.
+ * @returns The Sonnendarstellung.
+ */
+export const sunViewOf = ({ data, hasPlace }: DayViewSettings): keyof typeof DRAWINGS =>
+    hasPlace ? (data.sonnendarstellung ?? 'tageskurve') : 'keine';
+
+/**
+ * The forms the sun takes, the fullest first: in Voll everything stands but the free sky, in Einfach the
+ * drawing goes before the times.
+ *
+ * @param settings - The settings.
+ * @returns The forms of Voll and of Einfach; none without a sun.
+ */
+export function sunForms(settings: DayViewSettings): { voll: SunForm[]; einfach: SunForm[] } {
+    const view = sunViewOf(settings);
+    if (view === 'keine') {
+        return { voll: [], einfach: [] };
+    }
+    return view === 'himmel'
+        ? { voll: ['drawing', 'line'], einfach: ['times'] }
+        : { voll: ['drawing'], einfach: ['small', 'times'] };
+}
+
+/** The height of the drawing in px; 0 without one. */
+export const drawingHeight = ({ scale, shown: { sun }, input }: PartProps): number =>
+    sun === 'drawing' || sun === 'small' ? DRAWINGS[sunViewOf(input)][sun] * scale : 0;
+
+/** The size of the times at a Maßstab, in px. */
 export const sunFont = (scale: number): number => SUN_FONT * scale;
 
-/** The room the line needs: both times, or the name of a polar day. */
-export const sunNeed: PartNeed = (scale, { data, hasPlace, textWidths: { sunTime, polarDay } }) => {
-    if (!hasPlace || data.sonnendarstellung === 'keine') {
+/** The width of the times one below the other, in px: the same on every day. */
+export const stackedTimes = ({ scale, input }: PartProps): number =>
+    Math.max(SUN_LINE.arrow + input.textWidths.sunTime, input.textWidths.polarDay) * sunFont(scale);
+
+/** The room of the sun: the drawing over the line of its times, beside them, or the times alone. */
+export const sunNeed: PartNeed = part => {
+    const { scale, shown, input } = part;
+    if (!shown.sun) {
         return undefined;
     }
-    const times = 2 * (SUN_LINE.arrow + sunTime) + SUN_LINE.gap;
-    return { width: Math.max(times, polarDay) * sunFont(scale), height: SUN_LINE.height * sunFont(scale) };
+    const drawing = drawingHeight(part);
+    const gap = SUN_DRAWING.gap * scale;
+    if (shown.sun === 'small') {
+        return { width: SUN_DRAWING.leastWidth * scale + gap + stackedTimes(part), height: drawing };
+    }
+    const { sunTime, polarDay } = input.textWidths;
+    const free = drawing && drawing + gap;
+    return {
+        width: Math.max(2 * (SUN_LINE.arrow + sunTime) + SUN_LINE.gap, polarDay) * sunFont(scale),
+        height: free + SUN_LINE.height * sunFont(scale),
+        free: sunViewOf(input) === 'himmel' ? free : 0,
+    };
 };

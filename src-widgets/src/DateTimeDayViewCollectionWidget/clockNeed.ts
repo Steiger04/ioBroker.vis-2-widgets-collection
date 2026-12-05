@@ -10,7 +10,7 @@ import { timeOfDayParts, type TimeOfDayParts } from '../lib/datetime/timeOfDay';
 
 import type { DayViewSettings, PartNeed } from './dayViewPart';
 
-/** The size of hours and minutes at Maßstab 1, in px. */
+/** The size of hours and minutes they are measured in, in px. */
 const CLOCK_FONT = 64;
 
 /** Seconds, AM and PM beside the hours: the size, and the gap before each, in em of the hours. */
@@ -63,15 +63,12 @@ export function clockParts(
     return data.sekundenZeigen === true ? { ...parts, seconds } : parts;
 }
 
-/** The size of hours and minutes at a Maßstab, in px. */
-export const clockFont = (scale: number): number => CLOCK_FONT * scale;
-
 /** The room the time of day needs: one line, hours and minutes with what stands beside them. */
-export const clockNeed: PartNeed = (scale, input) => {
+export const clockNeed: PartNeed = ({ timeFont, input }) => {
     const { digit, digitLeft, digitRight, colon, period } = input.textWidths;
     const places = (count: number): number => digitLeft + count * digit + digitRight;
     const shown = clockParts(HALVES[0], 'UTC', input);
     const asides = [...(shown.seconds ? [places(2)] : []), ...(shown.period ? [period] : [])];
     const width = asides.reduce((sum, aside) => sum + CLOCK_ASIDE.gap + CLOCK_ASIDE.font * aside, places(4) + colon);
-    return { width: width * clockFont(scale), height: CLOCK_LINE * clockFont(scale) };
+    return { width: width * timeFont, height: CLOCK_LINE * timeFont };
 };

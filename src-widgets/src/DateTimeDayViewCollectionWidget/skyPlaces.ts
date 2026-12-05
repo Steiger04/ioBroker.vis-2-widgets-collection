@@ -3,11 +3,12 @@
  *
  * @module DateTimeDayViewCollectionWidget/skyPlaces
  * @remarks
- * An arrangement tells where its lines may write (`ColumnPlan.texts`), counted like its sizes with the longest
- * texts, so nothing here moves with what the day holds. What finds no room is left out. Pure.
+ * The plan tells where the lines may write and which room it keeps for the sun (`DayViewPlan`), counted like its
+ * sizes with the longest texts, so nothing here moves with what the day holds. What finds no room is left out. Pure.
  */
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { Area } from './dayViewPart';
+import type { DayViewPlan } from './dayViewPlan';
 
 /** The sun with its glow, the largest star and the least gap between a star and a text, at Maßstab 1 in px. */
 const SIZE = { sun: 52, star: 3, gap: 4 } as const;
@@ -58,21 +59,22 @@ export interface SunOnSky {
  * The room the sun takes with its glow.
  *
  * @param box - The box of the arrangement.
- * @param texts - Where its lines may write.
- * @param scale - The Maßstab.
+ * @param plan - The plan.
+ * @param plan.texts - Where its lines may write.
+ * @param plan.scale - The Maßstab.
+ * @param plan.sky - The room kept for the sun.
  * @param sun - Where the sun is.
  * @param sun.passed - The part of the day that has passed.
  * @param sun.height - Its height in degrees.
- * @returns A square in the largest free part of the sky; nothing where none holds it.
+ * @returns A square in the room kept for it, else in the largest free part of the sky; nothing where none holds it.
  */
 export function discOn(
     box: MeasuredBox,
-    texts: readonly Area[],
-    scale: number,
+    { texts, scale, sky: kept }: Pick<DayViewPlan, 'texts' | 'scale' | 'sky'>,
     { passed, height }: SunOnSky,
 ): Area | undefined {
     const size = SIZE.sun * scale;
-    const sky = largestFree(box, texts, size);
+    const sky = kept ?? largestFree(box, texts, size);
     const up = Math.min(1, Math.max(0, height / HIGHEST));
     return (
         sky && {

@@ -160,17 +160,16 @@ describe('the room of the holiday', () => {
             const { container } = await mountDayView({
                 data: { ...data, inhaltsabstand: 0 },
                 values: { ...appointments(), ...holiday() },
-                box: { width: 480, height },
+                box: { width: 360, height },
             });
             return linesOf(container)?.map(line => line.split(' ').at(-1) as string);
         };
         const both = { ...APPOINTMENTS, ...HOLIDAY };
 
-        // At 11/12 of the design, as high as the column with three appointments and 24 px more for the holiday.
-        expect(await lines(308, both)).toEqual(['Zahnarzt', 'abholen', 'Homeoffice', 'Einheit']);
-        expect(await lines(284, both)).toEqual(['Zahnarzt', 'abholen', 'Homeoffice']);
-        expect(await lines(239, both)).toEqual(['Zahnarzt']);
-        expect(await lines(239, HOLIDAY)).toEqual(['Einheit']);
-        expect(await lines(115, HOLIDAY)).toBeUndefined();
+        expect(await lines(300, both)).toEqual(['Zahnarzt', 'abholen', 'Homeoffice', 'Einheit']);
+        expect(await lines(280, both)).toEqual(['Zahnarzt', 'abholen', 'Homeoffice']);
+        expect(await lines(230, both)).toEqual(['Zahnarzt']);
+        expect(await lines(230, HOLIDAY)).toEqual(['Einheit']);
+        expect(await lines(100, HOLIDAY)).toBeUndefined();
     });
 });

@@ -9,10 +9,10 @@ import { APPOINTMENT_COUNT } from '../lib/datetime/appointmentFields';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { longestWhen } from '../lib/datetime/whenText';
 
-import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
+import type { DayViewSettings, PartNeed } from './dayViewPart';
 
 /**
- * The list at Maßstab 1, in px: the height of a line, the room above the first, the sizes of the Zeitangabe
+ * The list at Maßstab 1, in px: the height of a line, the room above the first below a rule, the sizes of the Zeitangabe
  * and the title with the gap between them, and how much of a title must be seen.
  */
 export const LIST = { line: 26, above: 6, when: 12, title: 13, gap: 10, leastTitle: 64 } as const;
@@ -63,32 +63,13 @@ export const appointmentCount = ({ data, hasAppointments }: DayViewSettings): nu
           )
         : 0;
 
-/** How many lines the list has: one for each appointment, the last for the holiday, as far as there is room. */
-export const listLines = (input: DayViewInput): number =>
-    input.listLines ?? appointmentCount(input) + (input.hasHoliday ? 1 : 0);
-
-/**
- * The list with fewer and fewer lines, down to one.
- *
- * @param input - The settings and the widths of the texts.
- * @returns The input of each form; the input alone without a list.
- */
-export const listForms = (input: DayViewInput): DayViewInput[] => {
-    const lines = listLines(input);
-    return lines > 1
-        ? Array.from({ length: lines }, (_line, gone) => ({ ...input, listLines: lines - gone }))
-        : [input];
-};
-
 /** The room the list needs. */
-export const appointmentsNeed: PartNeed = (scale, input) => {
-    const lines = listLines(input);
-    if (!lines) {
-        return undefined;
-    }
+export const appointmentsNeed: PartNeed = ({ scale, shown: { lines }, below, input }) => {
     const { whenDay, whenTime } = input.textWidths;
-    return {
-        width: scale * (Math.max(whenDay, whenTime) * LIST.when + LIST.gap + LIST.leastTitle),
-        height: scale * (LIST.above + lines * LIST.line),
-    };
+    return lines
+        ? {
+              width: scale * (Math.max(whenDay, whenTime) * LIST.when + LIST.gap + LIST.leastTitle),
+              height: scale * ((below ? LIST.above : 0) + lines * LIST.line),
+          }
+        : undefined;
 };

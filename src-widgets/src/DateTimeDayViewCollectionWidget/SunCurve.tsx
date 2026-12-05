@@ -15,9 +15,9 @@ import type { GeoPoint } from '../lib/datetime/sun';
 import { SUN_YELLOW, sunColors } from '../lib/datetime/sunColors';
 import { sunCurve, type CurvePoint, type SunCurve as Curve } from '../lib/datetime/sunCurve';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
-import { CURVE, curveNeed } from './curveNeed';
+import { CURVE } from './curveNeed';
 
-import type { PartProps } from './dayViewPart';
+import type { SunDrawingProps } from './dayViewPart';
 
 /** The curve is drawn in a square of this size and stretched over its room. */
 const SQUARE = 1000;
@@ -38,6 +38,8 @@ function curveOf({ at, zone }: Now, point: GeoPoint): Curve {
 interface DrawingProps {
     readonly curve: Curve;
     readonly scale: number;
+    /** The height in px from the highest to the lowest point of the line. */
+    readonly drawn: number;
 }
 
 /**
@@ -46,9 +48,10 @@ interface DrawingProps {
  * @param props - Component props.
  * @param props.curve - The curve.
  * @param props.scale - The Maßstab.
+ * @param props.drawn - The height of the line.
  * @returns The drawing.
  */
-function Course({ curve, scale }: DrawingProps): ReactElement {
+function Course({ curve, scale, drawn }: DrawingProps): ReactElement {
     const { stretches, horizon, sun } = curve;
     const theme = useTheme();
     const colors = sunColors(theme);
@@ -65,7 +68,7 @@ function Course({ curve, scale }: DrawingProps): ReactElement {
                 position: 'absolute',
                 top: CURVE.above * scale,
                 width: '100%',
-                height: (CURVE.height - CURVE.above - CURVE.below) * scale,
+                height: drawn,
                 overflow: 'visible',
             }}
         >
@@ -131,12 +134,12 @@ function Course({ curve, scale }: DrawingProps): ReactElement {
  * @param props - Component props.
  * @param props.curve - The curve.
  * @param props.scale - The Maßstab.
+ * @param props.drawn - The height of the line.
  * @returns The sun with its halo.
  */
-function Sun({ curve, scale }: DrawingProps): ReactElement {
+function Sun({ curve, scale, drawn }: DrawingProps): ReactElement {
     const { sun, horizon, glow } = curve;
     const { lit, night } = sunColors(useTheme());
-    const drawn = (CURVE.height - CURVE.above - CURVE.below) * scale;
     const halo = CURVE.halo * scale;
     const isUp = sun.y < horizon;
     const disc = (isUp ? CURVE.sun : CURVE.nightSun) * scale;
@@ -181,25 +184,22 @@ function Sun({ curve, scale }: DrawingProps): ReactElement {
 /**
  * The Tageskurve.
  *
- * @param props - See {@link PartProps}.
+ * @param props - See {@link SunDrawingProps}.
  * @param props.scale - The Maßstab.
- * @param props.input - The widget's settings.
+ * @param props.height - Its height in px.
  * @returns The curve; its room alone without a time or a place.
  */
-export default function SunCurve({ scale, input }: PartProps): ReactElement | null {
+export default function SunCurve({ scale, height }: SunDrawingProps): ReactElement {
     const now = useNow('minute');
     const { point } = useLocation();
-    const need = curveNeed(scale, input);
-    if (!need) {
-        return null;
-    }
-    const drawing = now && point && { curve: curveOf(now, point), scale };
+    const drawn = height - (CURVE.above + CURVE.below) * scale;
+    const drawing = now && point && { curve: curveOf(now, point), scale, drawn };
 
     return (
         <Box
             data-datetime-curve=""
             aria-hidden
-            style={{ height: need.height }}
+            style={{ height }}
             sx={{ position: 'relative', flexShrink: 0 }}
         >
             {drawing && (

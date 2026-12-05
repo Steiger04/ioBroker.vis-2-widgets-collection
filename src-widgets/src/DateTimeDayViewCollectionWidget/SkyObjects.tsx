@@ -13,7 +13,7 @@ import { useNow, type Now } from '../lib/datetime/now';
 import { HORIZON, sunHeight } from '../lib/datetime/sun';
 import { SUN_YELLOW } from '../lib/datetime/sunColors';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import type { Area } from './dayViewPart';
+import type { DayViewPlan } from './dayViewPlan';
 import { discOn, starsOn } from './skyPlaces';
 
 /** How strong the stars are once it is night, and the heights of the sun at which they come and are all there. */
@@ -33,10 +33,7 @@ function passedOf({ at, zone }: Now): number {
 interface SkyObjectsProps {
     /** The box of the arrangement; its element is their `position: relative`. */
     readonly box: MeasuredBox;
-    /** Where the lines of the arrangement may write. */
-    readonly texts: readonly Area[];
-    /** The Maßstab. */
-    readonly scale: number;
+    readonly plan: DayViewPlan;
 }
 
 /**
@@ -45,11 +42,10 @@ interface SkyObjectsProps {
  *
  * @param props - See {@link SkyObjectsProps}.
  * @param props.box - The box of the arrangement.
- * @param props.texts - Where its lines may write.
- * @param props.scale - The Maßstab.
+ * @param props.plan - The plan it is drawn by.
  * @returns The sun or the stars; nothing where the widget has no sky.
  */
-export default function SkyObjects({ box, texts, scale }: SkyObjectsProps): ReactElement | null {
+export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement | null {
     const onSky = !!useCardSurface();
     const now = useNow('minute');
     const { point } = useLocation();
@@ -57,7 +53,7 @@ export default function SkyObjects({ box, texts, scale }: SkyObjectsProps): Reac
         return null;
     }
     const height = sunHeight(now.at, point);
-    const sun = height > HORIZON ? discOn(box, texts, scale, { passed: passedOf(now), height }) : undefined;
+    const sun = height > HORIZON ? discOn(box, plan, { passed: passedOf(now), height }) : undefined;
     const night = Math.min(1, (STARS.from - height) / (STARS.from - STARS.full));
 
     return (
@@ -79,7 +75,7 @@ export default function SkyObjects({ box, texts, scale }: SkyObjectsProps): Reac
                 />
             )}
             {night > 0 &&
-                starsOn(box, texts, scale).map((star, index) => (
+                starsOn(box, plan.texts, plan.scale).map((star, index) => (
                     <div
                         key={index}
                         data-datetime-star=""

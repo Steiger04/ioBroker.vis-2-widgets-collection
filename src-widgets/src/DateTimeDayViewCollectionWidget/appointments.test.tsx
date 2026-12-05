@@ -169,19 +169,19 @@ describe('the room of the appointments', () => {
             const { container } = await mountDayView({
                 data: { ...CHOSEN, inhaltsabstand: 0 },
                 values: reported(TABLE),
-                box: { width: 480, height },
+                box: { width: 360, height },
             });
             const has = (part: string): string => (container.querySelector(`[data-datetime-${part}]`) ? part : '');
             return [linesOf(container)?.length, has('curve'), has('sun'), has('date')];
         };
 
-        // At 11/12 of the design: 63 px the time, 27 px the date, 79 px the curve, 26 px the sun, 15 px and 24 px a line.
-        expect(await lines(284)).toEqual([3, 'curve', 'sun', 'date']);
-        expect(await lines(264)).toEqual([2, 'curve', 'sun', 'date']);
-        expect(await lines(239)).toEqual([1, 'curve', 'sun', 'date']);
-        expect(await lines(205)).toEqual([1, '', 'sun', 'date']);
-        expect(await lines(145)).toEqual([1, '', '', 'date']);
-        expect(await lines(115)).toEqual([undefined, '', '', 'date']);
-        expect(await lines(80)).toEqual([undefined, '', '', '']);
+        expect(await lines(275)).toEqual([3, 'curve', 'sun', 'date']);
+        expect(await lines(255)).toEqual([2, 'curve', 'sun', 'date']);
+        expect(await lines(230)).toEqual([1, 'curve', 'sun', 'date']);
+        expect(await lines(200)).toEqual([1, 'curve', 'sun', 'date']);
+        expect(await lines(160)).toEqual([1, '', 'sun', 'date']);
+        expect(await lines(135)).toEqual([1, '', '', 'date']);
+        expect(await lines(100)).toEqual([undefined, '', '', 'date']);
+        expect(await lines(60)).toEqual([undefined, '', '', '']);
     });
 });

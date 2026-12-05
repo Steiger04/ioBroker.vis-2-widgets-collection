@@ -8,7 +8,7 @@
  * Inhaltsabstand.
  */
 import { Box } from '@mui/material';
-import { useContext, type ReactElement } from 'react';
+import { Fragment, useContext, type ComponentType, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
@@ -17,63 +17,89 @@ import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
-import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayViewCollectionContextProps } from '../types';
 import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
-import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPlan';
-import type { DayViewInput, DayViewSettings } from './dayViewPart';
+import { columnGap, type PartName } from './dayViewArrangements';
+import { DAY_VIEW_START, dayViewPlan, dayViewStage } from './dayViewPlan';
+import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
+import DayViewSun from './DayViewSun';
 import { dayViewTexts } from './dayViewTexts';
-import SunCurve from './SunCurve';
-import SkyBand from './SkyBand';
+import { useRuleColor } from './ruleColor';
 import SkyObjects from './SkyObjects';
-import SunTimes from './SunTimes';
 
-/** Props of {@link Column}. */
-interface ColumnProps {
+/** The components of the parts. */
+const PARTS: Readonly<Record<PartName, ComponentType<PartProps>>> = {
+    clock: ClockFace,
+    date: DateLine,
+    sun: DayViewSun,
+    list: AppointmentList,
+};
+
+/** Props of {@link Arranged}. */
+interface ArrangedProps {
+    readonly stage: SizeStage;
     readonly box: MeasuredBox;
     readonly input: DayViewInput;
 }
 
 /**
- * The parts one below the other, as `dayViewPlan` counts them.
+ * The parts as `dayViewPlan` arranges them: columns side by side, a line between them.
  *
  * @param props - Component props.
+ * @param props.stage - The size stage.
  * @param props.box - The measured box.
  * @param props.input - The settings and the widths of the texts.
- * @returns The column.
+ * @returns The columns.
  */
-function Column({ box, input }: ColumnProps): ReactElement {
-    const { scale, clockScale, input: shown, texts } = columnPlan(box, input);
-    const part = { scale, input: shown };
+function Arranged({ stage, box, input }: ArrangedProps): ReactElement {
+    const plan = dayViewPlan(stage, box, input);
+    const { columns, scale, timeFont, shown } = plan;
+    const line = useRuleColor();
 
     return (
-        <Box
-            sx={{
-                position: 'relative',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                gap: `${columnGap(scale)}px`,
-                height: '100%',
-                minWidth: 0,
-            }}
-        >
+        <Box sx={{ position: 'relative', display: 'flex', height: '100%', minWidth: 0 }}>
             <SkyObjects
                 box={box}
-                texts={texts}
-                scale={scale}
+                plan={plan}
             />
-            <ClockFace
-                {...part}
-                scale={clockScale}
-            />
-            <DateLine {...part} />
-            <SunCurve {...part} />
-            <SkyBand {...part} />
-            <SunTimes {...part} />
-            <AppointmentList {...part} />
+            {columns.map(({ width, parts }, index) => (
+                <Fragment key={parts[0].name}>
+                    {index > 0 && (
+                        <Box sx={{ flex: 'none', width: columnGap(scale) / 2, borderRight: `1px solid ${line}` }} />
+                    )}
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            flex: 'none',
+                            width,
+                            ml: index > 0 ? `${columnGap(scale) / 2}px` : undefined,
+                        }}
+                    >
+                        {parts.map(({ name, gap }, place) => {
+                            const Part = PARTS[name];
+                            return (
+                                <Box
+                                    key={name}
+                                    sx={{ mt: `${gap}px` }}
+                                >
+                                    <Part
+                                        scale={scale}
+                                        timeFont={timeFont}
+                                        shown={shown}
+                                        input={input}
+                                        below={place > 0}
+                                    />
+                                </Box>
+                            );
+                        })}
+                    </Box>
+                </Fragment>
+            ))}
         </Box>
     );
 }
@@ -113,8 +139,9 @@ export default function DayViewContent({ systemDate, sky }: DayViewContentProps)
     const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
     const input: DayViewInput = { ...settings, textWidths };
     const typeName = translate('datetime_day_view_collection_widget');
-    const draw = (box: MeasuredBox): ReactElement => (
-        <Column
+    const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
+        <Arranged
+            stage={stage}
             box={box}
             input={input}
         />
@@ -128,8 +155,8 @@ export default function DayViewContent({ systemDate, sky }: DayViewContentProps)
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(_stage, box) => draw(box)}
-                renderTile={draw}
+                renderStage={draw}
+                renderTile={box => draw('mini', box)}
                 // It shows everything there is to see.
                 tap={{ opens: () => false, label: typeName }}
                 name={undefined}

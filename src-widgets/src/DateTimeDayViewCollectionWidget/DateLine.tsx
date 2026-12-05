@@ -10,7 +10,7 @@ import { calendarDayOf, isoWeekOf } from '../lib/datetime/calendarDay';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { useNow } from '../lib/datetime/now';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, dateFormatOf, showsDate, showsMoon, showsWeek, weekText } from './dateNeed';
+import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, dateFormatOf, weekText } from './dateNeed';
 import MoonSign from './MoonSign';
 import type { PartProps } from './dayViewPart';
 
@@ -19,13 +19,15 @@ import type { PartProps } from './dayViewPart';
  *
  * @param props - See {@link PartProps}.
  * @param props.scale - The Maßstab.
+ * @param props.shown - What is shown.
  * @param props.input - The widget's settings and the widths of its texts.
  * @returns The line; nothing while the date is switched off or has no room.
  */
-export default function DateLine({ scale, input }: PartProps): ReactElement | null {
+export default function DateLine({ scale, shown, input }: PartProps): ReactElement | null {
+    const { date, week, moon } = shown;
     const now = useNow('minute');
     const { label } = useNeutralColors();
-    if (!showsDate(input)) {
+    if (!date) {
         return null;
     }
     const day = now ? calendarDayOf(now.at, now.zone) : 0;
@@ -49,17 +51,17 @@ export default function DateLine({ scale, input }: PartProps): ReactElement | nu
                 variant="inherit"
                 component="span"
             >
-                {formatDate(day, dateFormatOf(input, input.shortDate))}
+                {formatDate(day, dateFormatOf(input, date === 'short'))}
             </Typography>
-            {showsWeek(input) && ' '}
-            {(showsWeek(input) || showsMoon(input)) && (
+            {week && ' '}
+            {(week || moon) && (
                 <Typography
                     variant="inherit"
                     component="span"
                     sx={{ fontSize: DATE_LINE.week * scale, color: label }}
                 >
-                    {showsWeek(input) && weekText(isoWeekOf(day))}
-                    {showsMoon(input) && <MoonSign at={now?.at ?? 0} />}
+                    {week && weekText(isoWeekOf(day))}
+                    {moon && <MoonSign at={now?.at ?? 0} />}
                 </Typography>
             )}
         </Box>

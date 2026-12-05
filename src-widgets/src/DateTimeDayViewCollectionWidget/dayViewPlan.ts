@@ -1,154 +1,190 @@
 /**
- * The plan of the Tagesblick: its one size source (ADR-0122). From the box, the settings and the widths of its texts to the
- * size stage, the Maßstab and the start size; pure, it measures nothing.
+ * The plan of the Tagesblick: its one size source (ADR-0122). From the box, the settings and the widths of its texts to
+ * the size stage, what it shows, the arrangement and the sizes it is drawn in, and its start size; pure, it measures
+ * nothing.
  *
  * @module DateTimeDayViewCollectionWidget/dayViewPlan
  * @remarks
- * The parts stand in one column, drawn at the largest Maßstab their box holds — there is no upper end. The
- * time of day then takes whatever room is left.
+ * First the content, then the size: of what a stage may show (`dayViewContents`) the fullest that one of the
+ * arrangements (`dayViewArrangements`) holds at its least Maßstab; of those that hold it the one with the largest
+ * time of day. It is drawn at the largest Maßstab the box holds — there is no upper end —, and the time fills what
+ * is left.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import { fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
-import { boxHolds, type MeasuredBox, type SizeRule, type SizeStage } from '../lib/widgetFamily/stageRule';
+import {
+    arrangementHolds,
+    arrangementLeastBox,
+    boxStage,
+    chooseArrangement,
+    type Arrangement,
+} from '../lib/widgetFamily/stageChoice';
+import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
-import { LIST, appointmentsNeed, listForms } from './appointmentsNeed';
-import { clockNeed } from './clockNeed';
-import { curveNeed } from './curveNeed';
-import { DATE_LINE, dateForms, dateNeed, holdsMoon } from './dateNeed';
-import type { Area, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
+import {
+    ARRANGEMENTS,
+    arrangementNeed,
+    columnGap,
+    columnHeight,
+    columnWidth,
+    columnsOf,
+    fillingTime,
+    leastScaleOf,
+    type ArrangedContent,
+    type ArrangementName,
+    type PlacedPart,
+} from './dayViewArrangements';
+import { TIME_ALONE, contentsOf, everythingOf, formsOf } from './dayViewContents';
+import type { Area, Content, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
-import { skyBandNeed } from './skyBandNeed';
-import { SUN_FONT, sunNeed } from './sunNeed';
+import { dateNeed } from './dateNeed';
+import { appointmentsNeed } from './appointmentsNeed';
+import { sunNeed } from './sunNeed';
 
-/** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, curveNeed, skyBandNeed, sunNeed, appointmentsNeed];
+/** An arrangement with a content, as the shared choice takes it. */
+interface Candidate extends Arrangement, ArrangedContent {}
 
-/** The gap between two parts at Maßstab 1, in px. */
-const GAP = 10;
+const candidate = (name: ArrangementName, shown: Content, input: DayViewInput): Candidate => {
+    const arranged = { name, shown, input };
+    return { ...arranged, least: leastScaleOf(shown), need: (scale, box) => arrangementNeed(arranged, scale, box) };
+};
 
-/** The gap between two parts at a Maßstab, in px. */
-export const columnGap = (scale: number): number => GAP * scale;
-
-/** What the column needs at a Maßstab, in px; the time may have a Maßstab of its own. */
-function columnNeed(scale: number, input: DayViewInput, clockScale = scale): MeasuredBox {
-    const needs = COLUMN.flatMap(need => need(need === clockNeed ? clockScale : scale, input) ?? []);
+/** What is set up and not too wide for the box by itself: that goes alone, whatever room there is below. */
+function fittingIn({ width }: MeasuredBox, input: DayViewInput): Content {
+    const everything = everythingOf(input);
+    const holds = (need: PartNeed, content: Content): boolean => {
+        const part = { ...TIME_ALONE, ...content };
+        const room = need({ scale: leastScaleOf(part), timeFont: 0, shown: part, input, below: false });
+        return !room || room.width <= width;
+    };
+    const { date, lines, sun } = everything;
+    const hasDate = date && formsOf({ ...TIME_ALONE, date }, input).some(form => holds(dateNeed, form));
     return {
-        width: Math.max(...needs.map(need => need.width)),
-        height: needs.reduce((sum, need) => sum + need.height, columnGap(scale) * (needs.length - 1)),
+        ...everything,
+        ...(!hasDate && { date: undefined, week: false, moon: false }),
+        ...(!holds(appointmentsNeed, { ...TIME_ALONE, lines }) && { lines: 0 }),
+        ...(!holds(sunNeed, { ...TIME_ALONE, sun }) && { sun: undefined }),
     };
 }
 
-/** The least Maßstab of the column: no text is smaller than 11 px there. */
-const LEAST_SCALE = leastScale({ controls: [], texts: [DATE_LINE.date, DATE_LINE.week, SUN_FONT, LIST.when] });
-
-/** Whether a box holds the column at its least Maßstab. */
-const holds =
-    (box: MeasuredBox) =>
-    (input: DayViewInput): boolean =>
-        boxHolds(box)(columnNeed(LEAST_SCALE, input));
-
-/** The settings with some of them changed. */
-const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput => ({
-    ...input,
-    data: { ...input.data, ...data },
-});
-
-/**
- * What the column may show, the fullest first: the date is shortened before anything goes, then the list
- * loses its lines down to one, the holiday first, then the week goes, then the drawing of the sun, then its times, the last
- * line of the list, the date last. A date too long for the width goes without taking the others along.
- */
-function columnForms(input: DayViewInput): DayViewInput[] {
-    const lists = listForms(input);
-    const noWeek = changed(lists[lists.length - 1], { kalenderwocheZeigen: false });
-    const noDrawing = { ...noWeek, sunDrawn: false };
-    const noSun = changed(noDrawing, { sonnendarstellung: 'keine' });
-    const noDate = changed(input, { datumZeigen: false });
-    return [
-        ...lists.flatMap(dateForms),
-        ...dateForms(noWeek),
-        ...dateForms(noDrawing),
-        ...dateForms(noSun),
-        ...dateForms({ ...noSun, listLines: 0 }),
-        ...listForms(noDate),
-        changed(noDrawing, { datumZeigen: false }),
-        { ...noDate, listLines: 0 },
-        { ...noDate, listLines: 0, sunDrawn: false },
-    ];
+/** The arrangements with each content a stage may show: in ranks, the fullest content first. */
+function ranksOf(box: MeasuredBox, input: DayViewInput): Record<SizeStage, Candidate[][]> {
+    const names = Object.keys(ARRANGEMENTS) as ArrangementName[];
+    const contents = contentsOf(fittingIn(box, input), input);
+    /** Each arrangement in the first form of the content it holds. */
+    const rank = (content: Content): Candidate[] =>
+        names.flatMap(name => {
+            const forms = formsOf(content, input).map(form => candidate(name, form, input));
+            return forms.find(form => arrangementHolds(form, box)) ?? [];
+        });
+    return { voll: contents.voll.map(rank), einfach: contents.einfach.map(rank), mini: contents.mini.map(rank) };
 }
 
-/** The size stage of a box: Voll while it holds everything, of the list one line, at its least Maßstab. */
-export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
-    listForms(input).flatMap(dateForms).some(holds(box)) ? 'voll' : 'mini';
+/** The size stage of a box: Voll while it holds everything, of the list one line; Einfach while it holds the date. */
+export const dayViewStage: SizeRule<DayViewInput> = (box, input) => {
+    const { voll, einfach } = ranksOf(box, input);
+    return boxStage({ voll: voll.flat(), einfach: einfach.flat() }, box);
+};
 
-/** How the column is drawn in a box. */
+/** A column as it is drawn. */
 export interface ColumnPlan {
+    /** Its width in px. */
+    readonly width: number;
+    readonly parts: readonly PlacedPart[];
+}
+
+/** How the Tagesblick is drawn in a box. */
+export interface DayViewPlan {
+    readonly arrangement: ArrangementName;
+    readonly columns: readonly ColumnPlan[];
+    /** What stands beside the time of day. */
+    readonly shown: Content;
     /** The Maßstab of everything but the time. */
     readonly scale: number;
-    /** The Maßstab of the time, at least as large. */
-    readonly clockScale: number;
-    /** The settings without what has no room. */
-    readonly input: DayViewInput;
+    /** The size of the time of day in px. */
+    readonly timeFont: number;
     /** Where its lines may write: sun and stars keep off. */
     readonly texts: readonly Area[];
+    /** The room kept for the sun on the sky, if there is any. */
+    readonly sky?: Area;
 }
 
-/** Where the lines of the column may write: it stands in the middle, only the time has an end of its own. */
-function columnTexts(box: MeasuredBox, scale: number, input: DayViewInput, clockScale: number): Area[] {
-    let top = (box.height - columnNeed(scale, input, clockScale).height) / 2;
-    return COLUMN.flatMap(need => {
-        const room = need(need === clockNeed ? clockScale : scale, input);
-        const area = room && { left: 0, top, width: need === clockNeed ? room.width : box.width, height: room.height };
-        top += room ? room.height + columnGap(scale) : 0;
-        return area ?? [];
+/** The plan of an arrangement with a content at a Maßstab. */
+function planOf(arranged: ArrangedContent, scale: number, box: MeasuredBox): DayViewPlan {
+    const { name, shown } = arranged;
+    const timeFont = fillingTime(arranged, scale, box);
+    const columns = columnsOf(arranged, scale, timeFont);
+    const texts: Area[] = [];
+    let sky: Area | undefined;
+    let hasMoon = shown.moon;
+    let left = 0;
+    const drawn = columns.map(column => {
+        const width = columnWidth(column, columns, scale, box.width);
+        let top = (box.height - columnHeight(column)) / 2;
+        for (const { name: part, room, gap } of column.parts) {
+            const { free = 0, height } = room;
+            top += gap;
+            if (free) {
+                sky = { left, top, width, height: free };
+            }
+            // Only the time has an end of its own.
+            const written = part === 'clock' ? room.width : width;
+            texts.push({ left, top: top + free, width: written, height: height - free });
+            top += height;
+            hasMoon &&= part !== 'date' || room.width <= width;
+        }
+        left += width + columnGap(scale);
+        return { width, parts: column.parts };
     });
+    return { arrangement: name, columns: drawn, shown: { ...shown, moon: hasMoon }, scale, timeFont, texts, sky };
 }
 
 /**
- * How the column is drawn in a box: what would be too small to read goes, what stands is as large as the
- * box holds.
+ * How the Tagesblick is drawn in a box.
  *
+ * @param stage - The stage it is drawn in.
  * @param box - The measured box.
  * @param input - The settings and the widths of the texts.
- * @returns The plan.
+ * @returns The plan; in a box too small for the stage the time alone.
  */
-export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
-    const timeAlone = {
-        ...changed(input, { datumZeigen: false, sonnendarstellung: 'keine' }),
-        listLines: 0,
-    };
-    const shown = columnForms(input).find(holds(box)) ?? timeAlone;
-    const full = dayViewStage(box, input) === 'voll';
-    const hasMoon = (one: number): boolean => full && holdsMoon(one, shown, box.width);
-    const scale = fittingScale(
-        // Above its least size the date keeps the room for the moon, even without one: so the moon never
-        // changes a size, and it goes before the date gets too small.
-        one => boxHolds(box)(columnNeed(one, shown)) && (!full || one <= LEAST_SCALE || hasMoon(one)),
-        Infinity,
+export function dayViewPlan(stage: SizeStage, box: MeasuredBox, input: DayViewInput): DayViewPlan {
+    const { arrangement, scale } = chooseArrangement(
+        ranksOf(box, input)[stage],
+        box,
+        candidate('hoch', TIME_ALONE, input),
+        { maxScale: Infinity, compareBy: choice => fillingTime(choice.arrangement, choice.scale, box) },
     );
-    const clockScale = fittingScale(one => boxHolds(box)(columnNeed(scale, shown, one)), Infinity);
-    return {
-        scale,
-        clockScale,
-        input: hasMoon(scale) ? shown : changed(shown, { mondZeigen: false }),
-        texts: columnTexts(box, scale, shown, clockScale),
-    };
+    return planOf(arrangement, scale, box);
 }
 
-/** The box a placed widget starts with: room for the day beside the time. */
-const START_BOX: MeasuredBox = { width: 272, height: 304 };
-
-/** The default settings in the language whose time of day is the longest then. */
-const START_SETTINGS: DayViewSettings = { data: {}, lang: 'en', hasPlace: true };
+/**
+ * The settings of the Start-Anordnung: three appointments and the holiday, the time in the language where it is
+ * the longest.
+ */
+const START_SETTINGS: DayViewSettings = {
+    ...{ data: {}, lang: 'en' },
+    ...{ hasPlace: true, hasAppointments: true, hasHoliday: true },
+};
 
 /** With fixed widths: nothing can be measured while the widget types load. */
-const startStage = (box: MeasuredBox): SizeStage =>
-    dayViewStage(box, { ...START_SETTINGS, textWidths: fixedTextWidths(dayViewTexts(START_SETTINGS)) });
+const START: DayViewInput = { ...START_SETTINGS, textWidths: fixedTextWidths(dayViewTexts(START_SETTINGS)) };
 
-/** The Start-Anordnung with the start size and the Mini-Dialog's size. */
+/** A placed widget: no list is set up yet. */
+const PLACED: DayViewInput = { ...START, hasAppointments: false, hasHoliday: false };
+
+/** Whether a box shows everything of some settings in the one column, the date in its long form. */
+function showsInColumn(box: MeasuredBox, input: DayViewInput): boolean {
+    const { arrangement, shown } = dayViewPlan('voll', box, input);
+    const everything = everythingOf(input);
+    return (
+        arrangement === 'hoch' &&
+        (['date', 'week', 'sun', 'lines'] as const).every(part => shown[part] === everything[part])
+    );
+}
+
+/** The Start-Anordnung — Hoch in Voll — with the start size and the Mini-Dialog's size. */
 export const DAY_VIEW_START = startArrangementOf({
-    least: START_BOX,
-    stage: startStage,
-    shows: box => boxHolds(box)(START_BOX) && startStage(box) === 'voll',
+    least: arrangementLeastBox(candidate('hoch', everythingOf(START), START)),
+    stage: box => dayViewStage(box, START),
+    shows: box => [START, PLACED].every(input => showsInColumn(box, input)),
 });

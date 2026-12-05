@@ -98,8 +98,12 @@ describe('the Jetzt-Marke on the Himmelsband', () => {
 });
 
 describe('the place of the Himmelsband', () => {
-    const roomOf = (container: HTMLElement): number =>
-        container.querySelector('[data-datetime-clock]')?.parentElement?.childElementCount ?? 0;
+    const box = { width: 480, height: 260 };
+    /** The size of the time of day in px: it takes what the rest leaves it. */
+    const timeOf = (container: HTMLElement): number =>
+        parseFloat(
+            getComputedStyle(container.querySelector('[data-datetime-digit]')?.parentElement as HTMLElement).fontSize,
+        );
 
     it('carries no text', async () => {
         const { container } = await mountBand();
@@ -108,13 +112,13 @@ describe('the place of the Himmelsband', () => {
     });
 
     it('stays, empty, without a usable place', async () => {
-        const { container, update } = await mountBand();
-        const room = roomOf(container);
+        const { container, update } = await mountBand({ box });
+        const time = timeOf(container);
         await update({ data: { sonnendarstellung: 'himmelsband', standortBreite: '95', standortLaenge: '13' } });
 
         expect(bandOf(container)).toBeNull();
         expect(markOf(container)).toBeNull();
-        expect(roomOf(container)).toBe(room);
+        expect(timeOf(container)).toBe(time);
     });
 
     it('is given up before the times of the sun', async () => {
@@ -128,10 +132,10 @@ describe('the place of the Himmelsband', () => {
         ['without any place', { system: {} }],
         ['in another Darstellung', { data: { sonnendarstellung: 'keine' } }],
     ])('is free %s', async (_case, scene) => {
-        const { container } = await mountBand();
-        const other = await mountBand(scene);
+        const { container } = await mountBand({ box });
+        const other = await mountBand({ ...scene, box });
 
         expect(bandOf(other.container)).toBeNull();
-        expect(roomOf(other.container)).toBeLessThan(roomOf(container));
+        expect(timeOf(other.container)).toBeGreaterThan(timeOf(container));
     });
 });

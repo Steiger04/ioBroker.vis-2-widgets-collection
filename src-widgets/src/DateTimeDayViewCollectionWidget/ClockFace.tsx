@@ -11,7 +11,7 @@ import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
-import { CLOCK_ASIDE, CLOCK_LINE, CLOCK_TEXT, clockFont, clockParts } from './clockNeed';
+import { CLOCK_ASIDE, CLOCK_LINE, CLOCK_TEXT, clockParts } from './clockNeed';
 
 import type { DayViewTextWidths, PartProps } from './dayViewPart';
 
@@ -61,16 +61,15 @@ function Digits({ text, font, textWidths }: DigitsProps): ReactElement {
  * The time of day: hours and minutes, beside them smaller the seconds and AM or PM.
  *
  * @param props - See {@link PartProps}.
- * @param props.scale - The Maßstab.
+ * @param props.timeFont - The size of hours and minutes in px.
  * @param props.input - The widget's settings and the widths of its texts.
  * @returns The time.
  */
-export default function ClockFace({ scale, input }: PartProps): ReactElement {
+export default function ClockFace({ timeFont: font, input }: PartProps): ReactElement {
     const now = useNow(input.data.sekundenZeigen === true ? 'second' : 'minute');
     const { time, seconds, period, periodFirst } = clockParts(now?.at ?? 0, now?.zone ?? 'UTC', input);
     // Without a time every place stays where it is: „––:––“.
     const written = (digits: string): string => (now ? digits : digits.replace(/\d/g, '–'));
-    const font = clockFont(scale);
     const aside = font * CLOCK_ASIDE.font;
     const halfOfDay = period && (
         <Typography

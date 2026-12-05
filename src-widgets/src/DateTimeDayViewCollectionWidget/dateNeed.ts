@@ -5,11 +5,11 @@
  * @remarks
  * Counted with the longest date of the format, not with the day it is: form and size never follow the day.
  */
-import { hasShortForm, longestDate, type DateFormat } from '../lib/datetime/dateFormat';
+import { longestDate, type DateFormat } from '../lib/datetime/dateFormat';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 
-import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
+import type { DayViewSettings, PartNeed } from './dayViewPart';
 
 /** The line at Maßstab 1, in px: the sizes of the date and the week, the gap between them. */
 export const DATE_LINE = { date: 15, week: 12, gap: 12 } as const;
@@ -25,11 +25,6 @@ export const DATE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 
 
 /** The widths the line consists of. */
 export type DateText = 'date' | 'dateShort' | 'week';
-
-/** Whether the line shows the date at all, and the week and the moon beside it. */
-export const showsDate = ({ data }: DayViewSettings): boolean => data.datumZeigen !== false;
-export const showsWeek = ({ data }: DayViewSettings): boolean => data.kalenderwocheZeigen !== false;
-export const showsMoon = ({ data }: DayViewSettings): boolean => data.mondZeigen !== false;
 
 /** How the line writes its date. */
 export const dateFormatOf = ({ data, lang, systemDate }: DayViewSettings, short = false): DateFormat => ({
@@ -63,38 +58,15 @@ export const dateTexts = (settings: DayViewSettings): MeasuredTexts<DateText> =>
     },
 });
 
-/**
- * The forms the date may take, the one that says most first.
- *
- * @param input - The settings and the widths of the texts.
- * @returns The input of each form.
- */
-export const dateForms = (input: DayViewInput): DayViewInput[] =>
-    hasShortForm(input.data.datumsformat) ? [input, { ...input, shortDate: true }] : [input];
-
-/** The room the line needs; the moon does not count ({@link holdsMoon}). */
-export const dateNeed: PartNeed = (scale, input) => {
-    if (!showsDate(input)) {
+/** The room the line needs, with the week and the moon it shows. */
+export const dateNeed: PartNeed = ({ scale, shown: { date, week, moon }, input: { textWidths } }) => {
+    if (!date) {
         return undefined;
     }
-    const { date, dateShort, week } = input.textWidths;
-    const width = (input.shortDate ? dateShort : date) * DATE_LINE.date;
+    const aside = (week ? textWidths.week : 0) + (moon ? MOON.gap + MOON.size : 0);
+    const width = textWidths[date === 'long' ? 'date' : 'dateShort'] * DATE_LINE.date;
     return {
-        width: scale * (width + (showsWeek(input) ? DATE_LINE.gap + week * DATE_LINE.week : 0)),
+        width: scale * (width + (aside && DATE_LINE.gap + aside * DATE_LINE.week)),
         height: scale * DATE_HEIGHT * DATE_LINE.date,
     };
 };
-
-/**
- * Whether the line has room for the moon, be it switched on or off.
- *
- * @param scale - The Maßstab.
- * @param input - The settings and the widths of the texts.
- * @param width - The width of the line in px.
- * @returns Whether it has; also without a line.
- */
-export function holdsMoon(scale: number, input: DayViewInput, width: number): boolean {
-    const line = dateNeed(scale, input);
-    const gap = showsWeek(input) ? 0 : DATE_LINE.gap;
-    return !line || line.width + scale * (gap + (MOON.gap + MOON.size) * DATE_LINE.week) <= width;
-}

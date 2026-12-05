@@ -13,10 +13,9 @@ import { useNow, type Now } from '../lib/datetime/now';
 import { upcomingAppointments } from '../lib/datetime/upcoming';
 import { whenText } from '../lib/datetime/whenText';
 import { translate } from '../lib/translate';
-import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { LIST, LIST_TEXT, appointmentCount, listLines } from './appointmentsNeed';
-
+import { LIST, LIST_TEXT, appointmentCount, appointmentsNeed } from './appointmentsNeed';
 import type { DayViewSettings, PartProps } from './dayViewPart';
+import { useRuleColor } from './ruleColor';
 
 /** A list nobody has written for so long says nothing about today, in ms. */
 const STALE = 24 * 3_600_000;
@@ -51,20 +50,19 @@ function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings)
 /**
  * The appointments and the holiday, each with when it is; a title gives way, a Zeitangabe never does.
  *
- * @param props - See {@link PartProps}.
- * @param props.scale - The Maßstab.
- * @param props.input - The widget's settings and the widths of its texts.
+ * @param part - See {@link PartProps}.
  * @returns The list; nothing while neither is set up, or without room.
  */
-export default function AppointmentList({ scale, input }: PartProps): ReactElement | null {
+export default function AppointmentList(part: PartProps): ReactElement | null {
+    const { scale, shown, input, below } = part;
     const now = useNow('minute');
     const source = useAppointments();
-    const { line } = useNeutralColors();
-    const count = listLines(input);
-    if (!count) {
+    const line = useRuleColor();
+    const room = appointmentsNeed(part);
+    if (!room) {
         return null;
     }
-    const lines = now ? linesOf(source, now, input).slice(0, count) : [];
+    const lines = now ? linesOf(source, now, input).slice(0, shown.lines) : [];
 
     return (
         <Box
@@ -72,9 +70,8 @@ export default function AppointmentList({ scale, input }: PartProps): ReactEleme
             sx={{
                 ...LIST_TEXT,
                 boxSizing: 'border-box',
-                height: (LIST.above + count * LIST.line) * scale,
-                pt: `${LIST.above * scale - 1}px`,
-                borderTop: `1px solid ${line}`,
+                height: room.height,
+                ...(below && { pt: `${LIST.above * scale - 1}px`, borderTop: `1px solid ${line}` }),
                 display: 'grid',
                 gridTemplateColumns: 'max-content minmax(0, 1fr)',
                 gridAutoRows: LIST.line * scale,

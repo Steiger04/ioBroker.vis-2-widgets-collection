@@ -13,9 +13,9 @@ import { NOW_MARK, skyAt } from '../lib/datetime/sky';
 import { sunHeight } from '../lib/datetime/sun';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { SKY_BAND, skyBandNeed } from './skyBandNeed';
+import { SKY_BAND } from './skyBandNeed';
 
-import type { PartProps } from './dayViewPart';
+import type { SunDrawingProps } from './dayViewPart';
 
 /** How many stretches of the day the colours change evenly over: one for each quarter of an hour. */
 const STRETCHES = 96;
@@ -26,20 +26,19 @@ const STRENGTH = 0.9;
 /**
  * The day from midnight to midnight in the colours of its sky, with the Jetzt-Marke.
  *
- * @param props - See {@link PartProps}.
+ * @param props - See {@link SunDrawingProps}.
  * @param props.scale - The Maßstab.
- * @param props.input - The widget's settings and the widths of its texts.
- * @returns The band; nothing in another Darstellung.
+ * @param props.height - Its height in px.
+ * @returns The band; its room alone without a time or a place.
  */
-export default function SkyBand({ scale, input }: PartProps): ReactElement | null {
+export default function SkyBand({ scale, height }: SunDrawingProps): ReactElement {
     const now = useNow('minute');
     const { point } = useLocation();
     const { hairline } = useNeutralColors();
     const zone = now?.zone;
     const day = now ? calendarDayOf(now.at, now.zone) : undefined;
-    const shown = !!skyBandNeed(scale, input);
     const sky = useMemo(() => {
-        if (!shown || !point || zone === undefined || day === undefined) {
+        if (!point || zone === undefined || day === undefined) {
             return undefined;
         }
         const from = startOfDay(day, zone);
@@ -48,15 +47,11 @@ export default function SkyBand({ scale, input }: PartProps): ReactElement | nul
             alphaOf(skyAt(sunHeight(from + (i / STRETCHES) * length, point)).low, STRENGTH),
         );
         return { from, length, image: `linear-gradient(to right, ${colors.join(', ')})` };
-    }, [shown, point, zone, day]);
-    if (!shown) {
-        return null;
-    }
+    }, [point, zone, day]);
     const passed = now && sky ? `${((now.at - sky.from) / sky.length) * 100}%` : undefined;
 
-    // Without a time or a place its room stays.
     return (
-        <Box sx={{ position: 'relative', height: SKY_BAND.mark * scale, flex: 'none' }}>
+        <Box sx={{ position: 'relative', height, flex: 'none' }}>
             {sky && (
                 <>
                     <Box
@@ -64,9 +59,9 @@ export default function SkyBand({ scale, input }: PartProps): ReactElement | nul
                         style={{ backgroundImage: sky.image }}
                         sx={{
                             position: 'absolute',
-                            inset: `${((SKY_BAND.mark - SKY_BAND.band) / 2) * scale}px 0`,
+                            inset: `${SKY_BAND.reach * scale}px 0`,
                             border: `1px solid ${hairline}`,
-                            borderRadius: `${SKY_BAND.band * scale}px`,
+                            borderRadius: `${height}px`,
                             backgroundClip: 'padding-box',
                         }}
                     />
