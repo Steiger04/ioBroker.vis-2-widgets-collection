@@ -35,8 +35,8 @@ const Probe = (): ReactElement => <output>{JSON.stringify(useAppointments())}</o
  *
  * @returns What the widget reads of the appointments.
  */
-function mountSources<TData>(
-    named: NamedSources<TData>,
+function mountSources(
+    named: NamedSources,
     data: Record<string, unknown>,
     values: Record<string, unknown>,
 ): () => AppointmentSource {
@@ -80,11 +80,7 @@ describe('the Standort', () => {
 
     it('follows the data of the widget in whether it shows a sun', async () => {
         const note = noteOn('standort');
-        mountSources(
-            { location: { showsSun: (data: { sonne?: string }) => data.sonne === 'ja' } },
-            { sonne: 'ja' },
-            {},
-        );
+        mountSources({ location: { showsSun: data => 'sonne' in data && data.sonne === 'ja' } }, { sonne: 'ja' }, {});
         await pass(5000);
 
         expect(note()).toBe('datetime_ausfall_standort_fehlt');

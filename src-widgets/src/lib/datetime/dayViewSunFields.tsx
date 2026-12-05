@@ -34,8 +34,13 @@ export const SUN_VIEWS = [
 export const showsSun = ({ sonnendarstellung }: Pick<DateTimeDayViewFieldsRxData, 'sonnendarstellung'>): boolean =>
     sonnendarstellung !== 'keine';
 
-/** How the Tagesblick names its Standort (`lib/datetime/WidgetSources`): with a sun but for „keine“. */
-export const DAY_VIEW_LOCATION: LocationNaming<Pick<DateTimeDayViewFieldsRxData, 'sonnendarstellung'>> = { showsSun };
+/**
+ * How the Tagesblick names its Standort (`lib/datetime/WidgetSources`): with a sun but for „keine“. Data without a
+ * Sonnendarstellung read as with one, as an unset field does.
+ */
+export const DAY_VIEW_LOCATION: LocationNaming = {
+    showsSun: data => !('sonnendarstellung' in data) || showsSun(data),
+};
 
 /**
  * The fields of the group.

@@ -15,20 +15,16 @@ import WidgetAppointments from './WidgetAppointments';
 import WidgetLocation, { type LocationNaming } from './WidgetLocation';
 import WidgetTime from './WidgetTime';
 
-/**
- * The sources a type reads beside the time.
- *
- * @template TData - The data of the type.
- */
-export interface NamedSources<TData> {
+/** The sources a type reads beside the time. */
+export interface NamedSources {
     /** The Standort: only a type that shows a sun has one. */
-    readonly location?: LocationNaming<TData>;
+    readonly location?: LocationNaming;
     /** The Terminquelle and the Feiertag. */
     readonly appointments?: boolean;
 }
 
 /** Props of {@link WidgetSources}. */
-interface WidgetSourcesProps<TData> extends NamedSources<TData> {
+interface WidgetSourcesProps extends NamedSources {
     /** The widget's data as the project stores it, its bindings unresolved. */
     readonly stored: Readonly<Record<string, unknown>>;
     /** ioBroker's system settings; the host reads them once, when the page loads. */
@@ -40,7 +36,6 @@ interface WidgetSourcesProps<TData> extends NamedSources<TData> {
 /**
  * The time of a widget and the sources its type names, for its contents.
  *
- * @template TData - The data of the type.
  * @param props - Component props.
  * @param props.stored - The stored data.
  * @param props.system - The system settings.
@@ -50,14 +45,14 @@ interface WidgetSourcesProps<TData> extends NamedSources<TData> {
  * @param props.children - The widget.
  * @returns The widget.
  */
-export default function WidgetSources<TData>({
+export default function WidgetSources({
     stored,
     system,
     edited,
     location,
     appointments,
     children,
-}: PropsWithChildren<WidgetSourcesProps<TData>>): ReactElement {
+}: PropsWithChildren<WidgetSourcesProps>): ReactElement {
     let named: ReactNode = children;
     if (appointments) {
         named = <WidgetAppointments stored={stored}>{named}</WidgetAppointments>;
