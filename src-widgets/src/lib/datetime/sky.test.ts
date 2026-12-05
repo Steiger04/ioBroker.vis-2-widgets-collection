@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { channelsOf } from '../helper/colorDerivation';
-import { skyAt } from './sky';
+import { skyAt, skyColorAt } from './sky';
 
 const channels = (color: string): number[] => {
     const { r, g, b } = channelsOf(color) ?? { r: NaN, g: NaN, b: NaN };
@@ -39,5 +39,21 @@ describe('the sky', () => {
         const steps = colors.slice(1).flatMap((color, i) => color.map((one, c) => Math.abs(one - colors[i][c])));
 
         expect(Math.max(...steps)).toBeLessThan(6);
+    });
+});
+
+describe('the colour of the sky at a moment', () => {
+    const BERLIN = { latitude: 52.52, longitude: 13.405 };
+
+    it.each([
+        ['day at noon', '2026-09-04T12:05Z', 'rgba(98, 172, 240, 0.9)'],
+        ['night at 23:30', '2026-09-04T21:30Z', 'rgba(36, 56, 140, 0.9)'],
+    ])('is the low tone of the %s, nine tenths strong', (_case, at, color) => {
+        expect(skyColorAt(Date.parse(at), BERLIN)).toBe(color);
+    });
+
+    it('is red at the sunset', () => {
+        const [red, , blue] = channels(skyColorAt(Date.parse('2026-09-04T17:48Z'), BERLIN));
+        expect(red).toBeGreaterThan(2 * blue);
     });
 });
