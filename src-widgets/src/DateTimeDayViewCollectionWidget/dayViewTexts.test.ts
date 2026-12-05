@@ -13,12 +13,12 @@ import { dayViewTexts } from './dayViewTexts';
 
 const LANGUAGES = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
 
-/** The texts of a language; one that waits for its translation is the English one until then. */
+/** The texts of a language. */
 function speak(lang: string): void {
     const file = new URL(`../i18n/${lang}.json`, import.meta.url);
     const texts = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
     const t = (key: string, ...args: string[]): string =>
-        args.reduce((text, arg) => text.replace('%s', arg), texts[key].replace('[TODO] ', ''));
+        args.reduce((text, arg) => text.replace('%s', arg), texts[key]);
     vi.stubGlobal('window', { visRxWidget: { t } });
 }
 
