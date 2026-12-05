@@ -52,7 +52,7 @@ import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '../testi
 import { objectViewOver } from '../testing/objectView';
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
-import { resetEntrySelection } from './entrySelection';
+import { resetEntrySelection } from '../widgetFamily/entrySelection';
 import { floorHeatingBindingFields, heatingCircuitListFields } from './floorHeatingFields';
 
 /** What the circuit list hands the ID dialog, as far as the test reads it. */

@@ -17,21 +17,25 @@
  *   light paper the first already), the text wins and the capsule takes the tint below.
  *
  * - **Filled** (Störung): the slot colour as surface, black or white text, whichever contrasts more.
- * - **Tinted** (Hinweis, kühl, neutral): the slot colour at alpha 0.16 (dark) / 0.10
- *   (light) on the paper; the text is the slot colour, lightened on a dark surface and darkened
- *   on a light one in small steps until it reaches 4.5:1 — at the end of the steps it is white
- *   or black, so every theme colour stays readable.
+ * - **Tinted** (Hinweis, kühl, neutral): the shared tinted surface of the slot colour
+ *   (`lib/widgetFamily/tintedSurface`, ADR-0124 Nachtrag 2026-12-05 „the tint leaves, not the tone
+ *   module“): alpha 0.16 (dark) / 0.10 (light) on the paper, its text stepped until 4.5:1.
  *
  * The **Bedienakzent** (ADR-0124 Nachtrag 2026-11-27) is built the same way from the theme's
  * primary colour: what a user sets or chooses — the set-point ring, the lit pill, the ± keys, the
  * Kartenkopf symbol — takes it, never a tone, so it reads the same in every state. The arc takes
- * the primary itself, stepped until 3:1 on the paper (a graphical object); surfaces take its tint,
- * the hover a step stronger; a sign or text on them is stepped until 4.5:1 on both.
+ * the primary itself, stepped until 3:1 on the paper (a graphical object); surfaces take its tint
+ * (on the card the shared tinted surface; on a level the shared tint's start values and steps, rest
+ * and hover stepped together), the hover a step stronger; a sign or text on them is stepped until
+ * 4.5:1 on both.
  *
  * Both build on the **Neutralstufe** and its **Erhöhte Fläche** (`lib/widgetFamily/neutralColors`): a
  * Tönung or the Bedienakzent lying on a level is mixed over that level, not against the paper
  * (`toneColors` / `accentColors` with the level); where its tint leaves no text 4.5:1, the tint
  * colour steps back towards the level.
+ *
+ * The free-standing warning triangle (`lib/widgetFamily/WarningTriangle`) takes its colour per Meldung
+ * from here ({@link messageSignColor}).
  *
  * Every other returned colour is opaque, so the contrast holds whatever lies beneath the surface —
  * except the capsule and the tints of a tone or the accent on a level (checked against every card, or
@@ -41,13 +45,11 @@
  * unreadable theme colour.
  */
 
-import { darken, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
 import { channelsOf } from '../helper/colorDerivation';
 import { translucentMix } from '../theme/contrast';
 import {
-    CONTRAST_STEP,
     MIN_CONTRAST,
     MIN_GRAPHIC_CONTRAST,
     blackOrWhite,
@@ -57,7 +59,6 @@ import {
     drawnOver,
     groundOf,
     groundsOver,
-    luminanceOrZero,
     oncePerTheme,
     raisedTint,
     readableOnAll,
@@ -74,6 +75,7 @@ import {
     raisedTextBackdrops,
     type RaisedLevelName,
 } from '../widgetFamily/neutralColors';
+import { TINT_ALPHA, stepBackUntilReadable, tintedSurface, tintsOver } from '../widgetFamily/tintedSurface';
 
 /** The five tones of the heating family. */
 export type HeatingTone = 'neutral' | 'heizt' | 'kühl' | 'störung' | 'hinweis';
@@ -94,9 +96,6 @@ export interface ToneColors {
     /** The sign the tone carries: the warning triangle for a Meldung (Störung, Hinweis). */
     mark: 'triangle' | null;
 }
-
-/** Alpha of the tint on the paper, per mode (start values of the design). */
-const TINT_ALPHA = { dark: 0.16, light: 0.1 } as const;
 
 /**
  * The opaque surfaces a level of the Erhöhte Fläche shows at rest over every card a text stands on (`textCards`): beneath a part on
@@ -154,67 +153,6 @@ export function hoverOnSurface(surface: string, hover: string): string {
 }
 
 /**
- * Tints of `color` at `alphas` to lay over a level of the Erhöhte Fläche: the colour itself where every
- * tint, drawn over every surface the level shows, lies on the mode's side of it (lighter in dark mode,
- * darker in light mode), else lightened or darkened in small steps until it does — a tint never sinks
- * below the level it lies on. White or black at the end of the steps.
- *
- * @param color - The opaque colour to tint with.
- * @param alphas - One alpha per tint (rest, hover).
- * @param backdrops - Every opaque surface the level shows ({@link raisedBackdrops}).
- * @param lighter - Dark mode: the tints lie lighter; light mode: darker.
- * @returns The translucent tints, one per alpha.
- */
-function tintsOver(color: string, alphas: readonly number[], backdrops: readonly string[], lighter: boolean): string[] {
-    const tintsOf = (candidate: string): string[] => {
-        const [r, g, b] = rgbOf(candidate).map(channel => Math.round(channel));
-        return alphas.map(alpha => `rgba(${r}, ${g}, ${b}, ${Math.round(alpha * 1000) / 1000})`);
-    };
-    const onSide = (tints: readonly string[]): boolean =>
-        tints.every(tint =>
-            backdrops.every(backdrop => {
-                const difference = luminanceOrZero(drawnOver(backdrop, tint)) - luminanceOrZero(backdrop);
-                return lighter ? difference > 0 : difference < 0;
-            }),
-        );
-    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-        const coefficient = step * CONTRAST_STEP;
-        const tints = tintsOf(lighter ? lighten(color, coefficient) : darken(color, coefficient));
-        if (onSide(tints)) {
-            return tints;
-        }
-    }
-    return tintsOf(lighter ? '#fff' : '#000');
-}
-
-/**
- * Steps a tint colour back towards the level until the colours built from it read (ADR-0124
- * decision 3): darker in dark mode, lighter in light mode — the tints stay on the mode's side of the
- * level ({@link tintsOver}). Where no step reads, the colours of the unstepped colour.
- *
- * @param color - The opaque colour the tints start from.
- * @param lighter - Dark mode (the tints lie lighter than the level).
- * @param build - The colours a candidate builds, and whether they read.
- * @returns The colours of the first candidate that reads.
- */
-function stepBackUntilReadable<T extends { reads: boolean }>(
-    color: string,
-    lighter: boolean,
-    build: (candidate: string) => T,
-): Omit<T, 'reads'> {
-    let unstepped: Omit<T, 'reads'> | undefined;
-    for (let step = 0; step * CONTRAST_STEP < 1; step++) {
-        const coefficient = step * CONTRAST_STEP;
-        const { reads, ...built } = build(lighter ? darken(color, coefficient) : lighten(color, coefficient));
-        if (reads) {
-            return built;
-        }
-        unstepped ??= built;
-    }
-    return unstepped!;
-}
-
-/**
  * Two translucent tints laid one over the other, as one translucent colour: drawn over any surface it
  * gives what `upper` over `lower` over that surface gives — mixed by the Kontrastprüfung
  * (`translucentMix`, source-over). For a part that is
@@ -232,12 +170,11 @@ export function stackedTint(lower: string, upper: string): string {
 /**
  * The colours of a tone in the given theme.
  *
- * On the widget's card a tinted tone mixes its slot colour against the paper, opaque. On a level of
- * the Erhöhte Fläche (a chip in an entry card's Kartenkopf, its Hinweiszeile) it is mixed over that
- * level instead (ADR-0124 Nachtrag 2026-11-29 design review: a shade stepped on the paper is stepped
- * against the surface it lies on): a translucent tint at the same alpha that never sinks below the
- * level ({@link tintsOver}), its text stepped until 4.5:1 on the tint and on the bare level, at rest
- * and hovered over every card. A filled Störung stays opaque everywhere. The capsule of heizt is
+ * A tinted tone is the shared tinted surface of its slot colour ({@link tintedSurface}): on the
+ * widget's card mixed against the paper, opaque; on a level of the Erhöhte Fläche (a chip in an entry
+ * card's Kartenkopf, its Hinweiszeile) mixed over that level, translucent, its text stepped until 4.5:1
+ * on the tint and on the bare level, at rest and hovered over every card. A filled Störung stays
+ * opaque everywhere. The capsule of heizt is
  * stepped like the Erhöhte Fläche ({@link raisedTint}): translucent, 1.3:1 off every surface it may lie
  * on (every card, or the level at rest and hovered over every card), its text 4.5:1 on it.
  *
@@ -283,27 +220,9 @@ export const toneColors = oncePerTheme((theme: Theme, tone: HeatingTone, on?: Ra
             return { surface, text, mark };
         }
     }
-    if (on) {
-        const backdrops = raisedBackdrops(theme, on);
-        const textBackdrops = raisedTextBackdrops(theme, on);
-        const slotOnPaper = drawnOver(base, slot);
-        const lighter = mode === 'dark';
-        /** The tint of a colour over the level, and the text stepped until 4.5:1 on it and the bare level. */
-        const toneOf = (color: string): ToneColors & { reads: boolean } => {
-            const [surface] = tintsOver(color, [TINT_ALPHA[mode]], backdrops, lighter);
-            const shown = [...drawnGrounds(textBackdrops, surface), ...textBackdrops];
-            const text = readableOnGrounds(shown, slotOnPaper);
-            return { surface, text, mark, reads: readsOn(text, shown) };
-        };
-        // On a level that leaves its text little room (a light paper in dark mode), the tint can lie so far
-        // towards the text that not even white (black) reads on it: the tint colour steps back towards
-        // the level until the text reads — still on the mode's side of the level (tintsOver), ADR-0124
-        // decision 3.
-        return stepBackUntilReadable(slotOnPaper, lighter, toneOf);
-    }
-    const surface = drawnOver(base, slot, TINT_ALPHA[mode]);
-    const slotOnSurface = drawnOver(surface, slot);
-    return { surface, text: readableOn(surface, slotOnSurface), mark };
+    // Hinweis, kühl, neutral (and heizt on a level where its capsule does not hold): the shared
+    // tinted surface of the slot colour (ADR-0124 Nachtrag 2026-12-05 „the tint leaves, not the tone module“).
+    return { ...tintedSurface(theme, slot, on), mark };
 });
 
 /** The colours of the Bedienakzent. */
@@ -368,7 +287,10 @@ export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): A
         // until the sign reads — still on the mode's side of the level (tintsOver).
         return stepBackUntilReadable(primaryOnPaper, lighter, accentOf);
     }
-    const surface = drawnOver(base, primary, TINT_ALPHA[mode]);
+    // On the card the resting surface is the shared tinted surface; the hover a step stronger and the
+    // sign readable on both stay here. On a level the rest tint is stepped together with the hover
+    // tint (above), which the shared tint does not do.
+    const { surface } = tintedSurface(theme, primary);
     const hover = drawnOver(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
     // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
     const onHover = readableOn(hover, primaryOnPaper);
@@ -394,3 +316,23 @@ export const accentOnRaised = oncePerTheme((theme: Theme, level: RaisedLevelName
     const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
     return readableOnGrounds(raisedTextBackdrops(theme, level), primaryOnPaper);
 });
+
+/**
+ * The colour of a free-standing warning triangle (`lib/widgetFamily/WarningTriangle`): a Störung
+ * filled, a Hinweis tinted (ADR-0124 Nr. 4). Inside a chip the triangle takes the chip's text colour
+ * (`currentColor`) instead.
+ *
+ * @param theme - The resolved collection theme.
+ * @param message - The Meldung.
+ * @param on - The level of the Erhöhte Fläche the triangle lies on (a zone button, a compact entry
+ * card); none on the widget's card. A Hinweis's sign colour is then stepped against that level.
+ * @returns The opaque colour.
+ */
+export function messageSignColor(
+    theme: Theme,
+    message: Extract<HeatingTone, 'störung' | 'hinweis'>,
+    on?: RaisedLevelName,
+): string {
+    const colors = toneColors(theme, message, on);
+    return message === 'störung' ? colors.surface : colors.text;
+}

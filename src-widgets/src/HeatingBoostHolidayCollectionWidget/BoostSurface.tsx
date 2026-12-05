@@ -22,7 +22,8 @@ import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { useAccentColors } from '../lib/heating/toneSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import PillRow, { type Pill } from '../lib/heating/PillRow';
-import { formatDuration, NO_VALUE } from '../lib/heating/readingFormat';
+import { NO_VALUE } from '../lib/heating/readingFormat';
+import { durationClockText } from '../lib/widgetFamily/timeFormat';
 import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import type { PillSizes } from '../lib/heating/partSizes';
 import type { BoostSizes } from './boostHolidayStages';
@@ -63,12 +64,12 @@ export interface BoostSurfaceProps {
  */
 export function ringText(ring: BoostRing, running: string): string {
     if (ring.kind === 'counting') {
-        return formatDuration(ring.remaining);
+        return durationClockText(ring.remaining);
     }
     if (ring.kind === 'running') {
         return running;
     }
-    return ring.duration === undefined ? NO_VALUE : formatDuration(ring.duration);
+    return ring.duration === undefined ? NO_VALUE : durationClockText(ring.duration);
 }
 
 /** The ring's circle in a 100-unit box: its radius leaves room for the stroke. */

@@ -26,10 +26,10 @@ import type React from 'react';
 import type { WidgetData } from '@iobroker/types-vis-2';
 
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { EditButton } from './panelParts';
-import { useNumberedListOperation, type NumberedListOperation } from './useNumberedListOperation';
+import { EditButton } from '../widgetFamily/panelParts';
+import { useNumberedListOperation, type NumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 
-import type { NumberedList, NumberedListEdit } from './numberedList';
+import type { NumberedList, NumberedListEdit } from '../widgetFamily/numberedList';
 
 /** A list of up to four entries `a{n}`, counted by `n`; `z{n}` is no key of an entry. */
 const LIST: NumberedList = { counter: 'n', max: 4, keysOf: n => [`a${n}`] };

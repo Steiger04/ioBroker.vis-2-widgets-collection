@@ -1,8 +1,8 @@
 /**
- * The selected entry of a house type's list editor: which entry the list and the detail fields
- * show (ADR-0121 Nachtrag 2026-11-28, the Zustandseditor's selection pattern of ADR-0104).
+ * The selected entry of a list editor: which entry the list and the detail fields show (ADR-0121
+ * Nachtrag 2026-11-28, the Zustandseditor's selection pattern of ADR-0104).
  *
- * @module lib/heating/entrySelection
+ * @module lib/widgetFamily/entrySelection
  * @remarks
  * List and detail are separate vis-2 custom fields (own React subtrees), so they share the
  * selection through module state of the widget bundle (`keyedStore`), keyed by the list's counter,

@@ -25,7 +25,8 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { messageSignColor } from '../lib/heating/tones';
+import WarningTriangle from '../lib/widgetFamily/WarningTriangle';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { useWerttext } from '../lib/widgetFamily/neutralSurface';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
@@ -160,7 +161,7 @@ export default function CircuitBar({ circuit, dimmed, lang, sizes }: CircuitBarP
                             justifyContent: 'center',
                         }}
                     >
-                        <MessageSign
+                        <WarningTriangle
                             width={design.barSign}
                             height={design.barSignHeight}
                             color={messageSignColor(theme, message.level, 'first')}

@@ -28,7 +28,7 @@ import { CENTRAL_SWITCH } from './centralServiceMessagesFields';
 import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { DEVICE, headerKeys } from './meaningCatalog';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { houseTypeDeclarationOf } from './typeDeclaration';
 import { heatingValveBaseFields } from './valveListFields';
 import { readZone, type ZoneReading } from './zoneReading';
