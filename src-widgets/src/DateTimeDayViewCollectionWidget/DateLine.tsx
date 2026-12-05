@@ -21,9 +21,10 @@ import type { PartProps } from './dayViewPart';
  * @param props.scale - The Maßstab.
  * @param props.shown - What is shown.
  * @param props.input - The widget's settings and the widths of its texts.
+ * @param props.stacked - Whether the week stands below the date.
  * @returns The line; nothing while the date is switched off or has no room.
  */
-export default function DateLine({ scale, shown, input }: PartProps): ReactElement | null {
+export default function DateLine({ scale, shown, input, stacked }: PartProps): ReactElement | null {
     const { date, week, moon } = shown;
     const now = useNow('minute');
     const { label } = useNeutralColors();
@@ -40,7 +41,7 @@ export default function DateLine({ scale, shown, input }: PartProps): ReactEleme
             sx={{
                 ...DATE_TEXT,
                 display: 'flex',
-                alignItems: 'baseline',
+                ...(stacked && week ? { flexDirection: 'column' } : { alignItems: 'baseline' }),
                 justifyContent: 'space-between',
                 columnGap: `${DATE_LINE.gap * scale}px`,
                 lineHeight: DATE_HEIGHT,

@@ -55,8 +55,8 @@ export const sunTexts = ({ data, lang }: DayViewSettings): MeasuredTexts<SunText
     },
 });
 
-/** The gap between the drawing and its times, and the least width of a small drawing, at Maßstab 1 in px. */
-export const SUN_DRAWING = { gap: 6, leastWidth: 64 } as const;
+/** The gap between the drawing and its times, and the least width of a drawing, large and small, at Maßstab 1 in px. */
+export const SUN_DRAWING = { gap: 6, leastWidth: 128, leastSmall: 72 } as const;
 
 /** What the drawings are as high as, at Maßstab 1 in px; on the „Himmel im Hintergrund“ the sun has some free sky. */
 const DRAWINGS = {
@@ -101,6 +101,10 @@ export const drawingHeight = ({ scale, shown: { sun }, input }: PartProps): numb
 /** The size of the times at a Maßstab, in px. */
 export const sunFont = (scale: number): number => SUN_FONT * scale;
 
+/** Whether the times stand one below the other. */
+export const isTimesStacked = ({ shown: { sun }, stacked }: PartProps): boolean =>
+    sun === 'small' || (stacked && sun !== 'drawing');
+
 /** The width of the times one below the other, in px: the same on every day. */
 export const stackedTimes = ({ scale, input }: PartProps): number =>
     Math.max(SUN_LINE.arrow + input.textWidths.sunTime, input.textWidths.polarDay) * sunFont(scale);
@@ -113,14 +117,21 @@ export const sunNeed: PartNeed = part => {
     }
     const drawing = drawingHeight(part);
     const gap = SUN_DRAWING.gap * scale;
+    const grows = drawing > 0 && sunViewOf(input) !== 'himmel';
     if (shown.sun === 'small') {
-        return { width: SUN_DRAWING.leastWidth * scale + gap + stackedTimes(part), height: drawing };
+        return { width: SUN_DRAWING.leastSmall * scale + gap + stackedTimes(part), height: drawing, grows };
     }
     const { sunTime, polarDay } = input.textWidths;
     const free = drawing && drawing + gap;
     return {
-        width: Math.max(2 * (SUN_LINE.arrow + sunTime) + SUN_LINE.gap, polarDay) * sunFont(scale),
-        height: free + SUN_LINE.height * sunFont(scale),
-        free: sunViewOf(input) === 'himmel' ? free : 0,
+        width: Math.max(
+            grows ? SUN_DRAWING.leastWidth * scale : 0,
+            isTimesStacked(part)
+                ? stackedTimes(part)
+                : Math.max(2 * (SUN_LINE.arrow + sunTime) + SUN_LINE.gap, polarDay) * sunFont(scale),
+        ),
+        height: free + (isTimesStacked(part) ? 2 * SUN_LINE.stacked : SUN_LINE.height) * sunFont(scale),
+        free: grows ? 0 : free,
+        grows,
     };
 };

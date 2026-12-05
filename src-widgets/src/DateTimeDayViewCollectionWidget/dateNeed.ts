@@ -58,15 +58,16 @@ export const dateTexts = (settings: DayViewSettings): MeasuredTexts<DateText> =>
     },
 });
 
-/** The room the line needs, with the week and the moon it shows. */
-export const dateNeed: PartNeed = ({ scale, shown: { date, week, moon }, input: { textWidths } }) => {
+/** The room the line needs, with the week and the moon it shows; stacked the week stands below the date. */
+export const dateNeed: PartNeed = ({ scale, shown: { date, week, moon }, stacked, input: { textWidths } }) => {
     if (!date) {
         return undefined;
     }
-    const aside = (week ? textWidths.week : 0) + (moon ? MOON.gap + MOON.size : 0);
     const width = textWidths[date === 'long' ? 'date' : 'dateShort'] * DATE_LINE.date;
+    const aside = ((week ? textWidths.week : 0) + (moon ? MOON.gap + MOON.size : 0)) * DATE_LINE.week;
+    const isStacked = stacked && week;
     return {
-        width: scale * (width + (aside && DATE_LINE.gap + aside * DATE_LINE.week)),
-        height: scale * DATE_HEIGHT * DATE_LINE.date,
+        width: scale * (isStacked ? Math.max(width, aside) : width + (aside && DATE_LINE.gap + aside)),
+        height: scale * DATE_HEIGHT * (DATE_LINE.date + (isStacked ? DATE_LINE.week : 0)),
     };
 };

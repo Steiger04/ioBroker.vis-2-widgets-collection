@@ -26,13 +26,14 @@ import {
     arrangementNeed,
     columnGap,
     columnHeight,
-    columnWidth,
+    columnWidths,
     columnsOf,
     fillingTime,
     leastScaleOf,
+    worthOf,
     type ArrangedContent,
     type ArrangementName,
-    type PlacedPart,
+    type PlacedColumn,
 } from './dayViewArrangements';
 import { TIME_ALONE, contentsOf, everythingOf, formsOf } from './dayViewContents';
 import type { Area, Content, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
@@ -54,7 +55,10 @@ function fittingIn({ width }: MeasuredBox, input: DayViewInput): Content {
     const everything = everythingOf(input);
     const holds = (need: PartNeed, content: Content): boolean => {
         const part = { ...TIME_ALONE, ...content };
-        const room = need({ scale: leastScaleOf(part), timeFont: 0, shown: part, input, below: false });
+        const room = need({
+            ...{ scale: leastScaleOf(part), timeFont: 0, shown: part, input },
+            ...{ below: false, stacked: false },
+        });
         return !room || room.width <= width;
     };
     const { date, lines, sun } = everything;
@@ -90,7 +94,7 @@ export const dayViewStage: SizeRule<DayViewInput> = (box, input) => {
 export interface ColumnPlan {
     /** Its width in px. */
     readonly width: number;
-    readonly parts: readonly PlacedPart[];
+    readonly parts: PlacedColumn;
 }
 
 /** How the Tagesblick is drawn in a box. */
@@ -103,7 +107,7 @@ export interface DayViewPlan {
     readonly scale: number;
     /** The size of the time of day in px. */
     readonly timeFont: number;
-    /** Where its lines may write: sun and stars keep off. */
+    /** Where its lines may write, and the lines between the columns: sun and stars keep off. */
     readonly texts: readonly Area[];
     /** The room kept for the sun on the sky, if there is any. */
     readonly sky?: Area;
@@ -114,27 +118,31 @@ function planOf(arranged: ArrangedContent, scale: number, box: MeasuredBox): Day
     const { name, shown } = arranged;
     const timeFont = fillingTime(arranged, scale, box);
     const columns = columnsOf(arranged, scale, timeFont);
+    const widths = columnWidths(name, columns, scale, box.width);
     const texts: Area[] = [];
     let sky: Area | undefined;
     let hasMoon = shown.moon;
     let left = 0;
-    const drawn = columns.map(column => {
-        const width = columnWidth(column, columns, scale, box.width);
-        let top = (box.height - columnHeight(column)) / 2;
-        for (const { name: part, room, gap } of column.parts) {
-            const { free = 0, height } = room;
+    const drawn = columns.map((parts, index) => {
+        const width = widths[index];
+        let top = (box.height - columnHeight(parts)) / 2;
+        for (const { gap, ...part } of parts) {
+            const { free = 0, height } = part.room;
             top += gap;
             if (free) {
                 sky = { left, top, width, height: free };
             }
             // Only the time has an end of its own.
-            const written = part === 'clock' ? room.width : width;
+            const written = part.name === 'clock' ? part.room.width : width;
             texts.push({ left, top: top + free, width: written, height: height - free });
             top += height;
-            hasMoon &&= part !== 'date' || room.width <= width;
+            hasMoon &&= part.name !== 'date' || (dateNeed({ ...part, shown })?.width ?? 0) <= width;
         }
         left += width + columnGap(scale);
-        return { width, parts: column.parts };
+        if (index < columns.length - 1) {
+            texts.push({ left: left - columnGap(scale) / 2, top: 0, width: 1, height: box.height });
+        }
+        return { width, parts };
     });
     return { arrangement: name, columns: drawn, shown: { ...shown, moon: hasMoon }, scale, timeFont, texts, sky };
 }
@@ -152,7 +160,7 @@ export function dayViewPlan(stage: SizeStage, box: MeasuredBox, input: DayViewIn
         ranksOf(box, input)[stage],
         box,
         candidate('hoch', TIME_ALONE, input),
-        { maxScale: Infinity, compareBy: choice => fillingTime(choice.arrangement, choice.scale, box) },
+        { maxScale: Infinity, compareBy: choice => worthOf(choice.arrangement, choice.scale, box) },
     );
     return planOf(arrangement, scale, box);
 }

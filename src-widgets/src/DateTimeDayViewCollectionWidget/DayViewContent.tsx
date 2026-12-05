@@ -57,11 +57,14 @@ interface ArrangedProps {
  */
 function Arranged({ stage, box, input }: ArrangedProps): ReactElement {
     const plan = dayViewPlan(stage, box, input);
-    const { columns, scale, timeFont, shown } = plan;
+    const { columns, scale, shown } = plan;
     const line = useRuleColor();
 
     return (
-        <Box sx={{ position: 'relative', display: 'flex', height: '100%', minWidth: 0 }}>
+        <Box
+            data-datetime-arrangement={plan.arrangement}
+            sx={{ position: 'relative', display: 'flex', height: '100%', minWidth: 0 }}
+        >
             <SkyObjects
                 box={box}
                 plan={plan}
@@ -81,7 +84,7 @@ function Arranged({ stage, box, input }: ArrangedProps): ReactElement {
                             ml: index > 0 ? `${columnGap(scale) / 2}px` : undefined,
                         }}
                     >
-                        {parts.map(({ name, gap }, place) => {
+                        {parts.map(({ name, gap, ...part }) => {
                             const Part = PARTS[name];
                             return (
                                 <Box
@@ -89,11 +92,8 @@ function Arranged({ stage, box, input }: ArrangedProps): ReactElement {
                                     sx={{ mt: `${gap}px` }}
                                 >
                                     <Part
-                                        scale={scale}
-                                        timeFont={timeFont}
+                                        {...part}
                                         shown={shown}
-                                        input={input}
-                                        below={place > 0}
                                     />
                                 </Box>
                             );

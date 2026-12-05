@@ -46,6 +46,9 @@ export type SunForm = 'drawing' | 'line' | 'small' | 'times';
 
 /** What stands in the widget beside the time of day, which always does. */
 export interface Content {
+    readonly seconds: boolean;
+    /** Whether it is the tile: there seconds, AM and PM are larger beside a smaller time. */
+    readonly tile?: boolean;
     /** The date, in its long or its short form. */
     readonly date?: 'long' | 'short';
     /** The calendar week and the moon, in the line of the date. */
@@ -66,6 +69,8 @@ export interface PartProps {
     readonly input: DayViewInput;
     /** Whether another part stands above it. */
     readonly below: boolean;
+    /** Whether it is broken into short lines, one below the other. */
+    readonly stacked: boolean;
 }
 
 /** What a drawing of the sun gets; it is as wide as its room. */
@@ -79,6 +84,8 @@ export interface SunDrawingProps {
 export interface PartRoom extends MeasuredBox {
     /** How much of it, from the top, nothing is written on. */
     readonly free?: number;
+    /** Whether it has use for more width. */
+    readonly grows?: boolean;
 }
 
 /** What a part needs; nothing while it is not shown. It grows with the Maßstab and the size of the time. */

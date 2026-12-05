@@ -17,7 +17,7 @@ import { sunDay, type GeoPoint, type SunDay } from '../lib/datetime/sun';
 import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
-import { SUN_LINE, SUN_TEXT, stackedTimes, sunFont } from './sunNeed';
+import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
 
 import type { PartProps } from './dayViewPart';
 
@@ -65,8 +65,8 @@ export default function SunTimes(part: PartProps): ReactElement {
     const sky = useCardSurface();
 
     const fontSize = sunFont(scale);
-    const isStacked = shown.sun === 'small';
-    const hasLength = shown.sun === 'drawing' || shown.sun === 'line';
+    const isStacked = isTimesStacked(part);
+    const hasLength = !isStacked && shown.sun !== 'times';
     /** The next that is still to come, else the last: the sun may set twice a day. */
     const written = (times: readonly number[] = []): string => {
         const at = times.find(time => now && time > now.at) ?? times[times.length - 1];
@@ -104,7 +104,7 @@ export default function SunTimes(part: PartProps): ReactElement {
                     display: 'flex',
                     flexDirection: isStacked ? 'column' : 'row',
                     columnGap: `${SUN_LINE.gap}em`,
-                    ml: isStacked ? 'auto' : undefined,
+                    ml: shown.sun === 'small' ? 'auto' : undefined,
                     '& > span': { display: 'flex', alignItems: 'center' },
                 }}
             >

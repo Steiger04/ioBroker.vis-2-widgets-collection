@@ -62,8 +62,11 @@ describe('what is shown', () => {
             [147, 'einfach long 1 lines'],
             [122, 'einfach long 1 lines'],
             [121, 'einfach long'],
-            [67, 'einfach long'],
-            [66, 'mini'],
+            // Here the date stands beside the time.
+            [32, 'einfach long'],
+            [31, 'mini long'],
+            [30, 'mini long'],
+            [29, 'mini'],
         ];
 
         expect(steps.map(([height]) => [height, shownIn(272, height)])).toEqual(steps);
@@ -83,7 +86,7 @@ describe('what is shown', () => {
     it('counts as Voll where nothing else is set up', () => {
         const timeAlone = { ...TIME_AND_DATE, data: { datumZeigen: false } };
 
-        expect(shownIn(272, 73, TIME_AND_DATE)).toBe('einfach long');
+        expect(shownIn(272, 73, TIME_AND_DATE)).toBe('voll short week');
         expect(shownIn(272, 84, TIME_AND_DATE)).toBe('voll long week');
         expect(shownIn(272, 84, timeAlone)).toBe('voll');
     });
@@ -166,12 +169,18 @@ describe('the moon', () => {
 
 describe('the arrangement', () => {
     it.each<[number, number, string, string]>([
+        [152, 72, 'hoch', 'einfach long'],
+        [272, 152, 'hoch', 'einfach long sun:times 1 lines'],
         [272, 272, 'hoch', 'voll long week sun:drawing 3 lines'],
         [360, 440, 'hoch', 'voll long week sun:drawing 4 lines'],
         [572, 332, 'breit', 'voll long week sun:drawing 4 lines'],
         [1232, 752, 'breit', 'voll long week sun:drawing 4 lines'],
         [1872, 1032, 'breit', 'voll long week sun:drawing 4 lines'],
         [552, 852, 'hoch', 'voll long week sun:drawing 4 lines'],
+        [652, 62, 'quer', 'einfach long sun:small 1 lines'],
+        [1152, 112, 'quer', 'voll long week sun:drawing 4 lines'],
+        // The digits of this font are narrow, so in one line the time is large as well: schmal wins a little later.
+        [192, 562, 'schmal', 'voll short week sun:drawing 4 lines'],
     ])('of %d × %d is %s', (width, height, arrangement, shown) => {
         expect(planIn(width, height).arrangement).toBe(arrangement);
         expect(shownIn(width, height)).toBe(shown);
@@ -183,15 +192,71 @@ describe('the arrangement', () => {
         expect([arrangement, shown.lines]).toEqual(['breit', 4]);
     });
 
+    it('is schmal only where the time is at least twice as large', () => {
+        const turns: number[] = [];
+        for (let width = 100; width <= 340; width += 20) {
+            let last = planIn(width, 60);
+            for (let height = 61; height < 1000; height += 3) {
+                const plan = planIn(width, height);
+                if (last.arrangement !== 'schmal' && plan.arrangement === 'schmal') {
+                    turns.push(plan.timeFont / last.timeFont);
+                }
+                last = plan;
+            }
+        }
+
+        expect(turns.length).toBeGreaterThan(5);
+        expect(Math.min(...turns)).toBeGreaterThan(1.97);
+    });
+
     it('is one column where there is no list to stand beside it', () => {
         expect(planIn(1232, 752, TIME_AND_DATE).arrangement).toBe('hoch');
     });
 });
 
+describe('the tile', () => {
+    const tile = (width: number, height: number, data: DayViewInput['data'] = {}): DayViewPlan =>
+        dayViewPlan('mini', { width, height }, { ...ALL, data });
+
+    it('shows the date beside the time where there is room for it', () => {
+        expect(tile(140, 50).shown.date).toBe('long');
+        expect(tile(114, 50).shown.date).toBe('short');
+        // The time would be less than two and a half times as large: 30 and 15 px.
+        expect(tile(114, 44).shown.date).toBeUndefined();
+        expect(tile(84, 24).shown.date).toBeUndefined();
+    });
+
+    it('gives up the seconds before they get smaller than 11 px, then the time gets smaller', () => {
+        const seconds = (height: number): boolean => tile(90, height, { sekundenZeigen: true }).shown.seconds;
+
+        expect([60, 30, 24, 23, 10].map(seconds)).toEqual([true, true, true, false, false]);
+        expect(tile(90, 10, { sekundenZeigen: true }).timeFont).toBeCloseTo(9.26);
+    });
+
+    it('never cuts anything off, with whatever beside the time', () => {
+        for (const data of [{}, { sekundenZeigen: true }, { stundenformat: 'h12', sekundenZeigen: true } as const]) {
+            for (let width = 10; width < 200; width += 13) {
+                for (let height = 8; height < 120; height += 9) {
+                    const { columns, scale } = tile(width, height, data);
+                    const across =
+                        columns.reduce((sum, column) => sum + column.width, 0) + 36 * scale * (columns.length - 1);
+                    expect(across).toBeLessThanOrEqual(width + 0.001);
+                    for (const { width: own, parts } of columns) {
+                        expect(parts.reduce((sum, { gap, room }) => sum + gap + room.height, 0)).toBeLessThanOrEqual(
+                            height + 0.001,
+                        );
+                        expect(Math.max(...parts.map(({ room }) => room.width))).toBeLessThanOrEqual(own + 0.001);
+                    }
+                }
+            }
+        }
+    });
+});
+
 describe('the time of day', () => {
-    /** Its size in px in a box as wide as given and as high as need be. */
+    /** Its size in px in a box as wide as given and high enough for one line. */
     const timeFont = (width: number, changed: Partial<DayViewInput> = {}): number =>
-        planIn(width, 10_000, { ...TIME_AND_DATE, ...changed }).timeFont;
+        planIn(width, 0.8 * width, { ...TIME_AND_DATE, ...changed }).timeFont;
 
     it('fills the width of its box in the font it is drawn in', () => {
         expect(timeFont(440)).toBeCloseTo(200, 0);
@@ -219,9 +284,10 @@ describe('the time of day', () => {
         for (let width = 150; width < 1900; width += 70) {
             for (let height = 80; height < 1100; height += 70) {
                 for (const input of [ALL, TIME_AND_DATE]) {
-                    const { timeFont: time, scale, shown } = planIn(width, height, input);
-                    expect(time * 2.2).toBeLessThanOrEqual(width + 0.001);
-                    expect(time).toBeLessThanOrEqual(height);
+                    const { arrangement, timeFont: time, scale, shown } = planIn(width, height, input);
+                    const isStacked = arrangement === 'schmal';
+                    expect(time * (isStacked ? 1 : 2.2)).toBeLessThanOrEqual(width + 0.001);
+                    expect(time * (isStacked ? 1.7 : 1)).toBeLessThanOrEqual(height);
                     expect(time).toBeGreaterThanOrEqual(shown.date ? 2.5 * 15 * scale : 0);
                 }
             }

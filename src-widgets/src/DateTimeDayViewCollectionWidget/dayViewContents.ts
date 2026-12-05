@@ -5,7 +5,7 @@
  * @remarks
  * The order in which things go (ADR-0122) stands here alone: the moon, the holiday, the appointments down to one,
  * then the line of the sun's times and the week — there Voll ends —, the small drawing of the sun, its times, the
- * last line of the list, the date. Pure.
+ * last line of the list, the date. In the tile the date goes before the seconds. Pure.
  */
 import { hasShortForm } from '../lib/datetime/dateFormat';
 import type { SizeStage } from '../lib/widgetFamily/stageRule';
@@ -13,8 +13,8 @@ import { appointmentCount } from './appointmentsNeed';
 import type { Content, DayViewSettings } from './dayViewPart';
 import { sunForms } from './sunNeed';
 
-/** The time of day alone. */
-export const TIME_ALONE: Content = { week: false, moon: false, lines: 0 };
+/** Hours and minutes alone, as the tile shows them. */
+export const TIME_ALONE: Content = { seconds: false, week: false, moon: false, lines: 0, tile: true };
 
 /**
  * Everything that is set up.
@@ -26,6 +26,7 @@ export function everythingOf(settings: DayViewSettings): Content {
     const { data, hasHoliday } = settings;
     const hasDate = data.datumZeigen !== false;
     return {
+        seconds: data.sekundenZeigen === true,
         date: hasDate ? 'long' : undefined,
         week: hasDate && data.kalenderwocheZeigen !== false,
         moon: hasDate && data.mondZeigen !== false,
@@ -58,7 +59,9 @@ export function contentsOf(everything: Content, settings: DayViewSettings): Reco
             ...lists.map((lines): Content => ({ ...everything, sun: forms.voll.at(-1), lines })),
         ],
         einfach: [...forms.einfach.map((sun): Content => ({ ...einfach, sun })), einfach, { ...einfach, lines: 0 }],
-        mini: [TIME_ALONE],
+        mini: [everything, { ...everything, date: undefined }, { ...everything, seconds: false }, TIME_ALONE].map(
+            ({ seconds, date }): Content => ({ ...TIME_ALONE, seconds, date }),
+        ),
     };
 }
 

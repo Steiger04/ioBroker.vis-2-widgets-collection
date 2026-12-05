@@ -31,6 +31,9 @@ const BOXES: [number, number][] = [
     [620, 380],
     [1280, 800],
     [1920, 1080],
+    // With frame and Inhaltsabstand: in quer and schmal there is little sky left.
+    [652, 62],
+    [192, 552],
 ];
 
 /** Whether two areas share more than an edge. */

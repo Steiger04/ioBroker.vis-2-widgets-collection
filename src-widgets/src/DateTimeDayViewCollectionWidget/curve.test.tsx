@@ -54,7 +54,7 @@ describe('the Tageskurve', () => {
     });
 
     it('goes before the times where there is no room for both', async () => {
-        const { container } = await mountDayView({ box: { width: 480, height: 150 } });
+        const { container } = await mountDayView({ box: { width: 360, height: 150 } });
 
         expect(curveOf(container)).toBeNull();
         expect(timesOf(container)).not.toBeNull();

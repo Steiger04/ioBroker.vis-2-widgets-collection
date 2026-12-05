@@ -48,12 +48,13 @@ describe('the sun in the Tagesblick', () => {
     });
 
     it('goes where it would be too small to read, and leaves its room to the time', async () => {
-        const box = { width: 480, height: 80 };
-        const { container, update } = await mountDayView({ box });
+        const box = { width: 360, height: 80 };
+        const data = { kalenderwocheZeigen: false };
+        const { container, update } = await mountDayView({ data, box });
         const size = clockSize(container);
         expect(sunOf(container)).toBeUndefined();
 
-        await update({ data: { sonnendarstellung: 'keine' } });
+        await update({ data: { ...data, sonnendarstellung: 'keine' } });
         expect(clockSize(container)).toBe(size);
     });
 

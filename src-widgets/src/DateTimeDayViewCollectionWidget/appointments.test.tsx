@@ -182,6 +182,6 @@ describe('the room of the appointments', () => {
         expect(await lines(160)).toEqual([1, '', 'sun', 'date']);
         expect(await lines(135)).toEqual([1, '', '', 'date']);
         expect(await lines(100)).toEqual([undefined, '', '', 'date']);
-        expect(await lines(60)).toEqual([undefined, '', '', '']);
+        expect(await lines(28)).toEqual([undefined, '', '', '']);
     });
 });

@@ -21,6 +21,17 @@ export interface TimeOfDayFormat {
     readonly zone: string;
 }
 
+/**
+ * Whether a format writes 12 hours, with AM and PM.
+ *
+ * @param format - How the time is written.
+ * @param format.lang - The language.
+ * @param format.hours - The stored `stundenformat`.
+ * @returns Whether it does.
+ */
+export const has12Hours = ({ lang, hours }: Omit<TimeOfDayFormat, 'zone'>): boolean =>
+    hours === 'h12' || (hours !== 'h24' && LANGUAGES_WITH_12_HOURS.has(lang));
+
 /** A time of day in parts. */
 export interface TimeOfDayParts {
     /** Hours and minutes: „14:05“. */
@@ -36,8 +47,9 @@ export interface TimeOfDayParts {
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 /** The formatter of a format: making one costs far more than using it, and a clock uses it every second. */
-function formatterOf({ lang, hours, zone }: TimeOfDayFormat, seconds = false): Intl.DateTimeFormat {
-    const with12Hours = hours === 'h12' || (hours !== 'h24' && LANGUAGES_WITH_12_HOURS.has(lang));
+function formatterOf(format: TimeOfDayFormat, seconds = false): Intl.DateTimeFormat {
+    const { lang, zone } = format;
+    const with12Hours = has12Hours(format);
     const key = [lang, with12Hours, zone, seconds].join('|');
     let formatter = formatters.get(key);
     if (!formatter) {

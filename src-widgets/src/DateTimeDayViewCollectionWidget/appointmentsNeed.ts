@@ -70,6 +70,7 @@ export const appointmentsNeed: PartNeed = ({ scale, shown: { lines }, below, inp
         ? {
               width: scale * (Math.max(whenDay, whenTime) * LIST.when + LIST.gap + LIST.leastTitle),
               height: scale * ((below ? LIST.above : 0) + lines * LIST.line),
+              grows: true,
           }
         : undefined;
 };

@@ -49,6 +49,8 @@ function sizesOf(container: HTMLElement): string[] {
 const BOXES: [string, DayViewScene['box']][] = [
     ['Hoch', { width: 360, height: 480 }],
     ['Breit', { width: 620, height: 380 }],
+    ['Quer', { width: 676, height: 86 }],
+    ['Schmal', { width: 216, height: 576 }],
     ['Einfach', { width: 320, height: 200 }],
     ['Mini', { width: 120, height: 60 }],
 ];
