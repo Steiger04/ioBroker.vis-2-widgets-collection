@@ -22,6 +22,9 @@ import type { SunDrawingProps } from './dayViewPart';
 /** The curve is drawn in a square of this size and stretched over its room. */
 const SQUARE = 1000;
 
+/** How near an end of the line the sun begins to move aside, as a part of the line. */
+const NEAR_END = 0.1;
+
 /** How strong the light under the curve is: where the sun has shone, and where it will or has long gone down. */
 const LIGHT = { lit: 1, ahead: 0.4 } as const;
 
@@ -150,7 +153,9 @@ function Sun({ curve, scale, drawn }: DrawingProps): ReactElement {
     const cut = (color: string, size: number): string =>
         `linear-gradient(${isUp ? color : night} ${size / 2 + down}px, ${night} 0)`;
     const centred = { position: 'absolute', transform: 'translate(-50%, -50%)', borderRadius: '50%' } as const;
-    const place = { left: `${sun.x * 100}%`, top: CURVE.above * scale + sun.y * drawn };
+    /** Around midnight it moves aside, off the end of the line, to stay whole: beyond it the card may end. */
+    const aside = (disc / 2) * (Math.max(0, 1 - sun.x / NEAR_END) - Math.max(0, 1 - (1 - sun.x) / NEAR_END));
+    const place = { left: `${sun.x * 100}%`, top: CURVE.above * scale + sun.y * drawn, marginLeft: aside };
 
     return (
         <>

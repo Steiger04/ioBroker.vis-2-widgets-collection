@@ -27,6 +27,20 @@ describe('the Tageskurve', () => {
         expect(passedAtSun(container)).toBeCloseTo((100 * (15 * 60 + 5)) / (24 * 60), 3);
     });
 
+    it.each(['00:00', '00:40', '12:00', '23:20', '23:59'])('has the whole sun in its room at %s', async time => {
+        setDeviceClock(Date.parse(`2026-09-04T${time}+02:00`));
+        const { container } = await mountDayView();
+        const { left, marginLeft, width } = sunOf(container)?.style ?? {};
+        const size = parseFloat(width ?? '');
+        // Beside its times the drawing is that narrow.
+        const room = 8 * size;
+
+        // The sun stands centred on its place.
+        const from = (parseFloat(left ?? '') / 100) * room + (parseFloat(marginLeft ?? '') || 0) - size / 2;
+        expect(from).toBeGreaterThanOrEqual(0);
+        expect(from + size).toBeLessThanOrEqual(room);
+    });
+
     it('is gone with „keine“, and so are the times', async () => {
         const { container } = await mountDayView({ data: { sonnendarstellung: 'keine' } });
 
