@@ -112,9 +112,10 @@ describe('what is set up and not to be seen', () => {
     it('follows what gives way to the height', () => {
         const steps: [number, string][] = [
             [294, ''],
-            [293, 'holiday'],
-            [270, '1 appointments holiday'],
-            [246, '2 appointments holiday'],
+            // The open symbol takes the place of the moon.
+            [293, 'moon holiday'],
+            [270, 'moon 1 appointments holiday'],
+            [246, 'moon 2 appointments holiday'],
             // The small drawing of the sun shows it as well.
             [222, 'week moon 2 appointments holiday'],
             [174, 'week moon drawing 2 appointments holiday'],
@@ -211,6 +212,34 @@ describe('the moon', () => {
         expect(planIn(272, 400).shown.moon).toBe(true);
         expect(planIn(210, 900).shown.moon).toBe(false);
         expect(planIn(272, 200).shown.moon).toBe(false);
+    });
+});
+
+describe('the open symbol', () => {
+    it('changes no stage and no size', () => {
+        const appointments = (termineAnzahl: number): DayViewInput => ({
+            ...ALL,
+            ...{ hasHoliday: false, data: { termineAnzahl } },
+        });
+        let opened = 0;
+        for (let width = 160; width < 1300; width += 31) {
+            for (let height = 80; height < 900; height += 37) {
+                const { stage, scale, timeFont, shown, opens } = planIn(width, height, appointments(10));
+                if (stage === 'voll' && opens) {
+                    // As many as it shows, so there is nothing to open.
+                    const all = planIn(width, height, appointments(shown.lines));
+                    expect(all).toMatchObject({ stage, scale, timeFont, opens: false });
+                    opened++;
+                }
+            }
+        }
+        expect(opened).toBeGreaterThan(50);
+    });
+
+    it('stands in the line of the date where there is room, in the place of the moon', () => {
+        expect(planIn(272, 280).shown).toMatchObject({ open: true, moon: false });
+        expect(planIn(272, 400).shown).toMatchObject({ open: false, moon: true });
+        expect(planIn(160, 250).shown).toMatchObject({ open: false, moon: false });
     });
 });
 

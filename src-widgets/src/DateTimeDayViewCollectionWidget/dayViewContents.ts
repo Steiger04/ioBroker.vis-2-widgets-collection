@@ -36,6 +36,16 @@ export function everythingOf(settings: DayViewSettings): Content {
 }
 
 /**
+ * The contents that leave nothing out, the one with free sky for the sun first.
+ *
+ * @param everything - What is set up.
+ * @param settings - The settings.
+ * @returns The contents.
+ */
+export const wholeOf = (everything: Content, settings: DayViewSettings): Content[] =>
+    everything.sun ? sunForms(settings).voll.map((sun): Content => ({ ...everything, sun })) : [everything];
+
+/**
  * What each stage may show, the fullest first. Where the holiday and the appointments share too few lines the
  * list leaves out the last.
  *
@@ -44,8 +54,12 @@ export function everythingOf(settings: DayViewSettings): Content {
  * @returns The contents of each stage.
  */
 export function contentsOf(everything: Content, settings: DayViewSettings): Record<SizeStage, Content[]> {
-    const forms = everything.sun ? sunForms(settings) : { voll: [], einfach: [] };
-    const lists = Array.from({ length: Math.max(1, everything.lines) }, (_line, gone) => everything.lines - gone);
+    const forms = everything.sun ? sunForms(settings).einfach : [];
+    const whole = wholeOf(everything, settings);
+    const lists = Array.from(
+        { length: Math.max(0, everything.lines - 1) },
+        (_line, gone) => everything.lines - 1 - gone,
+    );
     const einfach: Content = {
         ...everything,
         week: false,
@@ -54,11 +68,8 @@ export function contentsOf(everything: Content, settings: DayViewSettings): Reco
         lines: Math.min(1, everything.lines),
     };
     return {
-        voll: [
-            ...forms.voll.slice(0, -1).map((sun): Content => ({ ...everything, sun })),
-            ...lists.map((lines): Content => ({ ...everything, sun: forms.voll.at(-1), lines })),
-        ],
-        einfach: [...forms.einfach.map((sun): Content => ({ ...einfach, sun })), einfach, { ...einfach, lines: 0 }],
+        voll: [...whole, ...lists.map((lines): Content => ({ ...everything, sun: whole.at(-1)?.sun, lines }))],
+        einfach: [...forms.map((sun): Content => ({ ...einfach, sun })), einfach, { ...einfach, lines: 0 }],
         mini: [everything, { ...everything, date: undefined }, { ...everything, seconds: false }, TIME_ALONE].map(
             ({ seconds, date }): Content => ({ ...TIME_ALONE, seconds, date }),
         ),
@@ -75,3 +86,15 @@ export function contentsOf(everything: Content, settings: DayViewSettings): Reco
  */
 export const formsOf = (content: Content, { data }: DayViewSettings): Content[] =>
     content.date && hasShortForm(data.datumsformat) ? [content, { ...content, date: 'short' }] : [content];
+
+/**
+ * The forms a content may take in the dialog, where nothing goes: a date too wide for it is broken into lines.
+ *
+ * @param content - The content.
+ * @param settings - The settings.
+ * @returns The content in each form, the best first.
+ */
+export const dialogFormsOf = (content: Content, settings: DayViewSettings): Content[] => [
+    ...formsOf(content, settings),
+    ...(content.date ? [1, 2, 3, 4, 5, 6].map(dateLines => ({ ...content, dateLines })) : []),
+];

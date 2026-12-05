@@ -1,8 +1,9 @@
 /**
- * The date in the Tagesblick, with its calendar week and the moon.
+ * The date in the Tagesblick, with its calendar week and the moon or the open symbol.
  *
  * @module DateTimeDayViewCollectionWidget/DateLine
  */
+import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
@@ -10,22 +11,19 @@ import { calendarDayOf, isoWeekOf } from '../lib/datetime/calendarDay';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { useNow } from '../lib/datetime/now';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, dateFormatOf, weekText } from './dateNeed';
+import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, MOON, dateFormatOf, isWeekBelow, weekText } from './dateNeed';
 import MoonSign from './MoonSign';
 import type { PartProps } from './dayViewPart';
 
 /**
- * The date in the form its plan gives it, the calendar week and the moon.
+ * The date in the form its plan gives it, the calendar week and the moon or the open symbol.
  *
- * @param props - See {@link PartProps}.
- * @param props.scale - The Maßstab.
- * @param props.shown - What is shown.
- * @param props.input - The widget's settings and the widths of its texts.
- * @param props.stacked - Whether the week stands below the date.
+ * @param part - See {@link PartProps}.
  * @returns The line; nothing while the date is switched off or has no room.
  */
-export default function DateLine({ scale, shown, input, stacked }: PartProps): ReactElement | null {
-    const { date, week, moon } = shown;
+export default function DateLine(part: PartProps): ReactElement | null {
+    const { scale, shown, input } = part;
+    const { date, dateLines = 1, week, moon, open } = shown;
     const now = useNow('minute');
     const { label } = useNeutralColors();
     if (!date) {
@@ -41,11 +39,11 @@ export default function DateLine({ scale, shown, input, stacked }: PartProps): R
             sx={{
                 ...DATE_TEXT,
                 display: 'flex',
-                ...(stacked && week ? { flexDirection: 'column' } : { alignItems: 'baseline' }),
+                ...(isWeekBelow(part) ? { flexDirection: 'column' } : { alignItems: 'baseline' }),
                 justifyContent: 'space-between',
                 columnGap: `${DATE_LINE.gap * scale}px`,
                 lineHeight: DATE_HEIGHT,
-                whiteSpace: 'pre',
+                whiteSpace: dateLines > 1 ? 'pre-wrap' : 'pre',
             }}
         >
             <Typography
@@ -55,7 +53,7 @@ export default function DateLine({ scale, shown, input, stacked }: PartProps): R
                 {formatDate(day, dateFormatOf(input, date === 'short'))}
             </Typography>
             {week && ' '}
-            {(week || moon) && (
+            {(week || moon || open) && (
                 <Typography
                     variant="inherit"
                     component="span"
@@ -63,6 +61,16 @@ export default function DateLine({ scale, shown, input, stacked }: PartProps): R
                 >
                     {week && weekText(isoWeekOf(day))}
                     {moon && <MoonSign at={now?.at ?? 0} />}
+                    {open && (
+                        <OpenInFull
+                            data-datetime-open=""
+                            sx={{
+                                fontSize: `${MOON.size}em`,
+                                ml: `${MOON.gap}em`,
+                                verticalAlign: '-0.2em',
+                            }}
+                        />
+                    )}
                 </Typography>
             )}
         </Box>
