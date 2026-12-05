@@ -106,6 +106,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'servicemeldungenZentrale:ohneGeraet',
         reason: 'Gerätestatus Zusatz notice: says the Zusatz needs the bound reachability, stores nothing (ADR-0118)',
     },
+    {
+        name: 'datumsmuster:bausteine',
+        reason: 'date pattern notice: names the parts a pattern may hold, stores nothing',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

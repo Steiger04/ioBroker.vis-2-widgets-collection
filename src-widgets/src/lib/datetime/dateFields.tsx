@@ -1,0 +1,102 @@
+/**
+ * The fields of the date in the panel group „Uhr und Datum“ (ADR-0128).
+ *
+ * @module lib/datetime/dateFields
+ * @remarks
+ * - `datumZeigen` — the date, with whatever stands in its line;
+ * - `datumsformat` — how it is written; the choices are written as the widget writes them;
+ * - `datumsmuster` — the pattern, for the choice `muster` alone;
+ * - `kalenderwocheZeigen` — the calendar week beside it.
+ */
+import { InfoBox } from '../../components/controls';
+import { guardWidgetData } from '../fieldFactories';
+import { translate } from '../translate';
+import { isBinding } from '../usableWidgetData';
+import { calendarDayOf } from './calendarDay';
+import { formatDate, type DateFormat } from './dateFormat';
+import { deviceZone } from './zones';
+
+import type { ExtendedField } from '../../types/field-definitions/extended-field';
+import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+/** Today, as a widget in the language of the editor writes it. */
+const today = (format: Omit<DateFormat, 'lang'>): string =>
+    formatDate(calendarDayOf(Date.now(), deviceZone()), {
+        lang: (window as { sysLang?: string }).sysLang ?? 'en',
+        ...format,
+    });
+
+/**
+ * A choice whose label is made when the panel reads it: the fields are made once, before the host knows
+ * its language, and a day may pass.
+ */
+const choice = (value: string, text: () => string): { value: string; label: string } => ({
+    value,
+    get label() {
+        return text();
+    },
+});
+
+const example = (name: string): { value: string; label: string } => choice(name, () => today({ name }));
+
+/** Whether the date is off; a bound switch may be on. */
+const isOff = (data: Record<string, unknown>): boolean => data.datumZeigen === false;
+
+/** Whether a pattern has no effect. */
+const hasNoPattern = (data: Record<string, unknown>): boolean =>
+    isOff(data) || (data.datumsformat !== 'muster' && !isBinding(data.datumsformat));
+
+/**
+ * The fields of the date.
+ *
+ * @returns `datumZeigen` (on), `datumsformat` (`lang`), `datumsmuster` (empty) and `kalenderwocheZeigen` (on).
+ */
+export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
+    return [
+        { name: 'datumZeigen', type: 'checkbox', label: 'datetime_datum', default: true },
+        {
+            name: 'datumsformat',
+            type: 'select',
+            label: 'datetime_datumsformat',
+            options: [
+                example('lang'),
+                example('langJahr'),
+                example('kurz'),
+                choice('system', () => translate('datetime_datumsformat_system')),
+                choice('muster', () => translate('datetime_datumsformat_muster')),
+            ],
+            noTranslation: true,
+            default: 'lang',
+            emptiedReadsUnset: true,
+            hidden: isOff,
+        },
+        {
+            name: 'datumsmuster',
+            type: 'text',
+            label: 'datetime_datumsmuster',
+            storedValue: 'string',
+            default: '',
+            hidden: hasNoPattern,
+        },
+        {
+            // Stores nothing: no data key carries a colon.
+            name: 'datumsmuster:bausteine',
+            type: 'custom',
+            label: '',
+            noBinding: true,
+            hidden: hasNoPattern,
+            component: guardWidgetData(() => (
+                <InfoBox
+                    text={translate('datetime_datumsmuster_hilfe', today({ name: 'muster', pattern: 'DD-MMM' }))}
+                />
+            )),
+        },
+        {
+            name: 'kalenderwocheZeigen',
+            type: 'checkbox',
+            label: 'datetime_kalenderwoche',
+            default: true,
+            hidden: isOff,
+        },
+    ];
+}

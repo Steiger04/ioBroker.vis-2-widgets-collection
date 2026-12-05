@@ -17,8 +17,9 @@ import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayViewCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
-import { DAY_VIEW_START, columnGap, columnScale, dayViewStage } from './dayViewPlan';
-import type { DayViewInput } from './dayViewPart';
+import DateLine from './DateLine';
+import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPlan';
+import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 
 /** Props of {@link Column}. */
@@ -36,8 +37,8 @@ interface ColumnProps {
  * @returns The column.
  */
 function Column({ box, input }: ColumnProps): ReactElement {
-    const scale = columnScale(box, input);
-    const part = { scale, input };
+    const { scale, clockScale, input: shown } = columnPlan(box, input);
+    const part = { scale, input: shown };
 
     return (
         <Box
@@ -50,21 +51,34 @@ function Column({ box, input }: ColumnProps): ReactElement {
                 minWidth: 0,
             }}
         >
-            <ClockFace {...part} />
+            <ClockFace
+                {...part}
+                scale={clockScale}
+            />
+            <DateLine {...part} />
         </Box>
     );
+}
+
+/** What the host knows and the widget's data does not. */
+export interface DayViewHost {
+    /** The date format of ioBroker. */
+    readonly systemDate?: string;
 }
 
 /**
  * The content of the Tagesblick.
  *
+ * @param props - See {@link DayViewHost}.
+ * @param props.systemDate - The date format of ioBroker.
  * @returns The content (empty before the first measurement).
  */
-export default function DayViewContent(): ReactElement {
+export default function DayViewContent({ systemDate }: DayViewHost): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
-    const { textWidths, probes } = useTextWidths(dayViewTexts({ data, lang }));
-    const input: DayViewInput = { data, lang, textWidths };
+    const settings: DayViewSettings = { data, lang, systemDate };
+    const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
+    const input: DayViewInput = { ...settings, textWidths };
     const typeName = translate('datetime_day_view_collection_widget');
     const draw = (box: MeasuredBox): ReactElement => (
         <Column

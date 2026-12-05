@@ -35,6 +35,8 @@ export interface DayViewScene {
     /** The widths of its texts in em as the browser measures them; what is left out is the fixed width. */
     textWidths?: Record<string, number>;
     lang?: string;
+    /** The date format of ioBroker; by default none is set. */
+    dateFormat?: string;
 }
 
 /** A Tagesblick on the page. */
@@ -69,10 +71,10 @@ export async function mountDayView(scene: DayViewScene = {}): Promise<MountedDay
 
     const update = async (changed: DayViewScene): Promise<void> => {
         current = { ...current, ...changed };
-        const { data = {}, stored = {}, values = {}, style = {}, lang = 'de' } = current;
+        const { data = {}, stored = {}, values = {}, style = {}, lang = 'de', dateFormat = '' } = current;
         const { box = { width: 480, height: 480 }, textWidths = {} } = current;
         const widget = new (DateTimeDayViewCollectionWidget as unknown as WidgetClass)({
-            context: { socket, themeType: 'light', lang, theme: Theme('light') },
+            context: { socket, themeType: 'light', lang, dateFormat, theme: Theme('light') },
         });
         widget.state = { rxData: data, rxStyle: style, values, editMode: false };
         // Async: what the frame reads over the socket has arrived then.

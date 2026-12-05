@@ -17,6 +17,8 @@ export interface DayViewSettings {
     /** The widget's data, read through the Lese-Naht: what is unset or unusable is the default. */
     readonly data: FieldDefinitions['dateTimeDayView'];
     readonly lang: string;
+    /** The date format of ioBroker; empty while none is set. */
+    readonly systemDate?: string;
 }
 
 /** The widths of its texts in em of the font each is drawn in, by their names. */
@@ -28,6 +30,8 @@ export type DayViewTextWidths = TextWidths<DayViewText>;
  */
 export interface DayViewInput extends DayViewSettings {
     readonly textWidths: DayViewTextWidths;
+    /** Whether the date stands in its short form: the plan says so where the long one has no room. */
+    readonly shortDate?: boolean;
 }
 
 /** What a part needs at a Maßstab, in px; nothing while it is switched off. It grows with the Maßstab. */

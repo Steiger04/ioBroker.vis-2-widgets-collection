@@ -1746,5 +1746,13 @@
     "heating_geraete_ohne_meldung_zeigen": "Mostrar dispositivos sem mensagem",
     "heating_geraete_ohne_meldung": "Dispositivos sem mensagem",
     "datetime_zeitzone": "[TODO] Time zone",
-    "datetime_zeitzone_geraet": "[TODO] Like the device (%s)"
+    "datetime_zeitzone_geraet": "[TODO] Like the device (%s)",
+    "datetime_datum": "[TODO] Date",
+    "datetime_datumsformat": "[TODO] Date format",
+    "datetime_datumsformat_system": "[TODO] As in the ioBroker system",
+    "datetime_datumsformat_muster": "[TODO] Custom pattern",
+    "datetime_datumsmuster": "[TODO] Custom pattern",
+    "datetime_datumsmuster_hilfe": "[TODO] Day: D, DD. Weekday: ddd, dddd. Month: M, MM, MMM, MMMM. Year: YY, YYYY. Words in square brackets: D [of] MMMM. “DD-MMM” gives “%s”.",
+    "datetime_kalenderwoche": "[TODO] Calendar week",
+    "datetime_kw": "[TODO] Week %s"
 }

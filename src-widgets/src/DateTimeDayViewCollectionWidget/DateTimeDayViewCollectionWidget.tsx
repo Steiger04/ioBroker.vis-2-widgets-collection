@@ -72,7 +72,7 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
 
         return this.renderWithProvider(
             <WidgetTime stored={props.widget.data}>
-                <DateTimeDayViewCollection />
+                <DateTimeDayViewCollection systemDate={this.props.context.dateFormat} />
             </WidgetTime>,
             props,
         );
