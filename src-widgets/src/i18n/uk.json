@@ -1754,5 +1754,9 @@
     "datetime_datumsmuster": "[TODO] Custom pattern",
     "datetime_datumsmuster_hilfe": "[TODO] Day: D, DD. Weekday: ddd, dddd. Month: M, MM, MMM, MMMM. Year: YY, YYYY. Words in square brackets: D [of] MMMM. “DD-MMM” gives “%s”.",
     "datetime_kalenderwoche": "[TODO] Calendar week",
-    "datetime_kw": "[TODO] Week %s"
+    "datetime_kw": "[TODO] Week %s",
+    "datetime_zeitquelle": "[TODO] Time from",
+    "datetime_zeitquelle_geraet": "[TODO] this device",
+    "datetime_zeitquelle_server": "[TODO] the ioBroker server",
+    "datetime_zeitquelle_tooltip": "[TODO] The ioBroker server is for tablets whose clock is wrong."
 }

@@ -29,7 +29,10 @@ export interface Now {
 /** Stands for the zone of the device, whichever it is at the time. */
 export const DEVICE_ZONE = '';
 
-/** The zone of the widget, as `lib/datetime/WidgetTime` settles it. */
+/** How far the clock the widget goes by is ahead of the device's, in whole seconds (ms). */
+export const ClockDifferenceContext = createContext(0);
+
+/** The zone of the widget, as `lib/datetime/WidgetTime` settles it; there is none while there is no time. */
 export const ZoneContext = createContext<Reported<string>>(DEVICE_ZONE);
 
 /** The device's zone and the second it was read in: it may change while the page is open. */
@@ -55,7 +58,8 @@ function currentDeviceZone(): string {
 export function useNow(step: ClockStep): Reported<Now> {
     const ms = STEPS[step];
     const chosen = useContext(ZoneContext);
-    const at = useSyncExternalStore(onBeat, () => Math.floor(Date.now() / ms) * ms);
+    const difference = useContext(ClockDifferenceContext);
+    const at = useSyncExternalStore(onBeat, () => Math.floor((Date.now() + difference) / ms) * ms);
     const zone = useSyncExternalStore(onBeat, () => (chosen === DEVICE_ZONE ? currentDeviceZone() : chosen));
     return zone ? { at, zone } : (zone as undefined | null);
 }

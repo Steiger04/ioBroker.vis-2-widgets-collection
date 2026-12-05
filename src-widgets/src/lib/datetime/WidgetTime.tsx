@@ -4,15 +4,16 @@
  * @module lib/datetime/WidgetTime
  * @remarks
  * Stands around the whole widget, so its frame, its parts and its Mini-Dialog share one „jetzt“
- * (`lib/datetime/now`). A zone the browser does not know, or a bound one without a value, gives no time,
- * never the device's: nobody could tell that it is wrong.
+ * (`lib/datetime/now`). A zone the browser does not know, a bound one without a value, or a server that has
+ * not answered yet gives no time, never the device's: nobody could tell that it is wrong.
  */
 import { useContext, type PropsWithChildren, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import type { DateTimeDayViewCollectionContextProps } from '../../types';
 import { isNotSet, useReported } from './missing';
-import { DEVICE_ZONE, ZoneContext } from './now';
+import { ClockDifferenceContext, DEVICE_ZONE, ZoneContext } from './now';
+import { useClockDifference } from './serverClock';
 import { isZone } from './zones';
 
 /** Props of {@link WidgetTime}. */
@@ -30,9 +31,16 @@ interface WidgetTimeProps {
  * @returns The widget.
  */
 export default function WidgetTime({ stored, children }: PropsWithChildren<WidgetTimeProps>): ReactElement {
-    const { zeitzone } = (useContext(CollectionContext) as DateTimeDayViewCollectionContextProps).widget.data;
+    const { zeitzone, zeitquelle } = (useContext(CollectionContext) as DateTimeDayViewCollectionContextProps).widget
+        .data;
+    const difference = useClockDifference(zeitquelle === 'server');
     const chosen = isZone(zeitzone) ? zeitzone : undefined;
-    const zone = useReported(isNotSet(zeitzone, stored.zeitzone) ? DEVICE_ZONE : chosen);
+    const settled = isNotSet(zeitzone, stored.zeitzone) ? DEVICE_ZONE : chosen;
+    const zone = useReported(difference === undefined ? undefined : settled);
 
-    return <ZoneContext.Provider value={zone}>{children}</ZoneContext.Provider>;
+    return (
+        <ClockDifferenceContext.Provider value={difference ?? 0}>
+            <ZoneContext.Provider value={zone}>{children}</ZoneContext.Provider>
+        </ClockDifferenceContext.Provider>
+    );
 }
