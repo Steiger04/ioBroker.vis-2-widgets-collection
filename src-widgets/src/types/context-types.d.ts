@@ -42,6 +42,7 @@ import type { Theme, ThemeType, Connection } from '@iobroker/gui-components';
 import type { VisRxData, VisRxWidgetStateValues } from '@iobroker/types-vis-2';
 import { type WidgetStyleState } from '@iobroker/types-vis-2/visBaseWidget';
 import type { CSSProperties } from 'react';
+import type { DateTimeFieldsRxData } from './field-definitions/date-time-fields';
 import type { WidgetRegistry } from './widget-registry';
 
 // Note: VisRxWidgetStateValues is exported from @iobroker/types-vis-2/index.d.ts
@@ -818,6 +819,11 @@ export type HeatingDeviceStatusCollectionContextProps = CollectionContextProps<
 export type HeatingServiceMessagesCollectionContextProps = CollectionContextProps<
     WidgetRegistry['tplHeatingServiceMessagesCollectionWidget']
 >;
+
+/**
+ * React Context props for what the widgets of the date-and-time family share.
+ */
+export type DateTimeCollectionContextProps = CollectionContextProps<DateTimeFieldsRxData>;
 
 /**
  * React Context props for Uhr und Tagesblick (date-and-time family).

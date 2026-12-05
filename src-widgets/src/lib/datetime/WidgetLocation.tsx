@@ -9,7 +9,7 @@
 import { useContext, useMemo, type PropsWithChildren, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import type { DateTimeDayViewCollectionContextProps } from '../../types';
+import type { DateTimeCollectionContextProps } from '../../types';
 import { translate } from '../translate';
 import { LocationContext, geoPointOf } from './location';
 import { isNotSet, useReported } from './missing';
@@ -38,7 +38,7 @@ export default function WidgetLocation({
     children,
 }: PropsWithChildren<WidgetLocationProps>): ReactElement {
     const { standortBreite, standortLaenge, sonnendarstellung } = (
-        useContext(CollectionContext) as DateTimeDayViewCollectionContextProps
+        useContext(CollectionContext) as DateTimeCollectionContextProps
     ).widget.data;
     const own = !isNotSet(standortBreite, stored.standortBreite) || !isNotSet(standortLaenge, stored.standortLaenge);
     const found = own ? geoPointOf(standortBreite, standortLaenge) : geoPointOf(system?.latitude, system?.longitude);

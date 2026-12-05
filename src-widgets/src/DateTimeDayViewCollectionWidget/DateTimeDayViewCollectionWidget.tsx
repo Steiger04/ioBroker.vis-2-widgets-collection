@@ -11,11 +11,8 @@ import { clockFields } from '../lib/datetime/clockFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { holidayFields } from '../lib/datetime/holidayFields';
 import { noteField } from '../lib/datetime/PanelNote';
-import { ReportingWidgetContext } from '../lib/datetime/panelReport';
 import { sunFields } from '../lib/datetime/sunFields';
-import WidgetAppointments from '../lib/datetime/WidgetAppointments';
-import WidgetLocation from '../lib/datetime/WidgetLocation';
-import WidgetTime from '../lib/datetime/WidgetTime';
+import WidgetSources from '../lib/datetime/WidgetSources';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { contentInsetField, viewField } from '../lib/widgetFamily/stageFields';
@@ -88,18 +85,13 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
         super.renderWidgetBody(props);
 
         return this.renderWithProvider(
-            <ReportingWidgetContext.Provider value={this.state.editMode ? props.id : undefined}>
-                <WidgetTime stored={props.widget.data}>
-                    <WidgetLocation
-                        stored={props.widget.data}
-                        system={this.props.context.systemConfig?.common}
-                    >
-                        <WidgetAppointments stored={props.widget.data}>
-                            <DateTimeDayViewCollection systemDate={this.props.context.dateFormat} />
-                        </WidgetAppointments>
-                    </WidgetLocation>
-                </WidgetTime>
-            </ReportingWidgetContext.Provider>,
+            <WidgetSources
+                stored={props.widget.data}
+                system={this.props.context.systemConfig?.common}
+                edited={this.state.editMode ? props.id : undefined}
+            >
+                <DateTimeDayViewCollection systemDate={this.props.context.dateFormat} />
+            </WidgetSources>,
             props,
         );
     }

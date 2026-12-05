@@ -9,7 +9,7 @@
 import { useContext, useMemo, type PropsWithChildren, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import type { DateTimeDayViewCollectionContextProps } from '../../types';
+import type { DateTimeCollectionContextProps } from '../../types';
 import { translate } from '../translate';
 import { readAppointments, unreadableEntries } from './appointments';
 import { AppointmentsContext, type AppointmentSource } from './appointmentSource';
@@ -38,7 +38,7 @@ interface WidgetAppointmentsProps {
  * @returns Whether one is set, and what its data points hold once all have reported or one counts as missing.
  */
 function useHoliday(stored: WidgetAppointmentsProps['stored']): Pick<AppointmentSource, 'holidayChosen' | 'holiday'> {
-    const { widget, values } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
+    const { widget, values } = useContext(CollectionContext) as DateTimeCollectionContextProps;
     const { data } = widget;
     const isSet = (field: HolidayField): boolean => !isNotSet(data[field], stored[field]);
     const valueOf = (field: HolidayField): unknown => values[`${data[field]}.val`];
@@ -109,7 +109,7 @@ export default function WidgetAppointments({
     stored,
     children,
 }: PropsWithChildren<WidgetAppointmentsProps>): ReactElement {
-    const { widget, values, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
+    const { widget, values, lang } = useContext(CollectionContext) as DateTimeCollectionContextProps;
     const { termine } = widget.data;
     const chosen = !isNotSet(termine, stored.termine);
     const list: unknown = chosen ? values[`${termine}.val`] : undefined;

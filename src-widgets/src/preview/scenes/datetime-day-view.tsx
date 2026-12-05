@@ -13,9 +13,7 @@ import type { ReactElement } from 'react';
 import DateTimeDayViewCollection from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
 import DateTimeDayViewCollectionWidget from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
 import { DAY_VIEW_START } from '../../DateTimeDayViewCollectionWidget/dayViewPlan';
-import WidgetAppointments from '../../lib/datetime/WidgetAppointments';
-import WidgetLocation from '../../lib/datetime/WidgetLocation';
-import WidgetTime from '../../lib/datetime/WidgetTime';
+import WidgetSources from '../../lib/datetime/WidgetSources';
 
 import type { PreviewScene } from '../types';
 
@@ -41,16 +39,12 @@ const DATA = { ...IDS, zeitzone: 'Europe/Berlin', basePadding: 1, baseElevation:
 
 /** The widget's body as its class puts it together, with Berlin as the location of the system. */
 const DayView = (): ReactElement => (
-    <WidgetTime stored={DATA}>
-        <WidgetLocation
-            stored={DATA}
-            system={{ latitude: 52.52, longitude: 13.405 }}
-        >
-            <WidgetAppointments stored={DATA}>
-                <DateTimeDayViewCollection />
-            </WidgetAppointments>
-        </WidgetLocation>
-    </WidgetTime>
+    <WidgetSources
+        stored={DATA}
+        system={{ latitude: 52.52, longitude: 13.405 }}
+    >
+        <DateTimeDayViewCollection />
+    </WidgetSources>
 );
 
 /** A state as the host holds it. */
