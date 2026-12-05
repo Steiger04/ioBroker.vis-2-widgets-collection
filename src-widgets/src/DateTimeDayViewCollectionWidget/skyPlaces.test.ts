@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import { readDayViewData } from './dayViewFields';
+import { readDayViewData } from '../lib/datetime/dayViewFields';
 import type { Area, DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewPlan, dayViewStage } from './dayViewPlan';
 import { dayViewTexts } from './dayViewTexts';

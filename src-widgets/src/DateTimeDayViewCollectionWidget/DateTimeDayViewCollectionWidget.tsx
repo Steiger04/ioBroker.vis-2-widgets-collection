@@ -11,9 +11,9 @@ import WidgetSources from '../lib/datetime/WidgetSources';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
 import DateTimeDayViewCollection from './DateTimeDayViewCollection';
-import { dayViewFieldGroups } from './dayViewFields';
+import { dayViewFieldGroups } from '../lib/datetime/dayViewFields';
 import { DAY_VIEW_START } from './dayViewPlan';
-import { DAY_VIEW_LOCATION } from './sunFields';
+import { DAY_VIEW_LOCATION } from '../lib/datetime/dayViewSunFields';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 

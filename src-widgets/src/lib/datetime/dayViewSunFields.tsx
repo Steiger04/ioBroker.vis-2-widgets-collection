@@ -1,17 +1,19 @@
 /**
  * The fields of the panel group „Sonne“ of the Tagesblick: its Sonnendarstellung and the Standort of the family.
  *
- * @module DateTimeDayViewCollectionWidget/sunFields
+ * @module lib/datetime/dayViewSunFields
  * @remarks
- * Stored in user projects from the first release on: `sonnendarstellung` — how the sun is shown (ADR-0127,
- * only the Tagesblick has Sonnendarstellungen). The Standort is `lib/datetime/locationFields`.
+ * Fields of one type, not of the family: no other module of the family imports it; the Tagesblick hands
+ * {@link showsSun} to its sources ({@link DAY_VIEW_LOCATION}). Stored in user projects from the first release on:
+ * `sonnendarstellung` — how the sun is shown (ADR-0127, only the Tagesblick has Sonnendarstellungen). The Standort
+ * is `lib/datetime/locationFields`.
  */
-import { locationFields } from '../lib/datetime/locationFields';
-import { noteField } from '../lib/datetime/PanelNote';
-import type { LocationNaming } from '../lib/datetime/WidgetLocation';
+import { locationFields } from './locationFields';
+import { noteField } from './PanelNote';
+import type { LocationNaming } from './WidgetLocation';
 
-import type { ExtendedField } from '../types/field-definitions/extended-field';
-import type { DateTimeDayViewFieldsRxData } from '../types/field-definitions/date-time-day-view-fields';
+import type { ExtendedField } from '../../types/field-definitions/extended-field';
+import type { DateTimeDayViewFieldsRxData } from '../../types/field-definitions/date-time-day-view-fields';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
 /** The values of `sonnendarstellung` with their label keys. */
@@ -41,7 +43,7 @@ export const DAY_VIEW_LOCATION: LocationNaming<Pick<DateTimeDayViewFieldsRxData,
  * @returns `sonnendarstellung` (`tageskurve`), the note on the colour of the text on the sky, and the Standort,
  *   hidden without a sun.
  */
-export function sunFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
+export function dayViewSunFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
         {
             name: 'sonnendarstellung',

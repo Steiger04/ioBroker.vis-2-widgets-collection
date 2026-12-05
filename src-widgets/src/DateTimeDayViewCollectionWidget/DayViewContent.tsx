@@ -26,7 +26,7 @@ import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
-import { readDayViewData } from './dayViewFields';
+import { readDayViewData } from '../lib/datetime/dayViewFields';
 import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';

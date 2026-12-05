@@ -13,7 +13,7 @@ import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
 import { cappedStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayViewFieldsRxData } from '../types/field-definitions/date-time-day-view-fields';
-import { readDayViewData } from './dayViewFields';
+import { readDayViewData } from '../lib/datetime/dayViewFields';
 import type { DayViewInput } from './dayViewPart';
 import { dayViewPlan, dayViewStage, type DayViewPlan } from './dayViewPlan';
 import { dayViewTexts } from './dayViewTexts';

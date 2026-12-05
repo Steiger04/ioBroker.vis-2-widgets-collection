@@ -13,7 +13,7 @@ import type { ReactElement } from 'react';
 import DateTimeDayViewCollection from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
 import DateTimeDayViewCollectionWidget from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
 import { DAY_VIEW_START } from '../../DateTimeDayViewCollectionWidget/dayViewPlan';
-import { DAY_VIEW_LOCATION } from '../../DateTimeDayViewCollectionWidget/sunFields';
+import { DAY_VIEW_LOCATION } from '../../lib/datetime/dayViewSunFields';
 import WidgetSources from '../../lib/datetime/WidgetSources';
 
 import type { PreviewScene } from '../types';

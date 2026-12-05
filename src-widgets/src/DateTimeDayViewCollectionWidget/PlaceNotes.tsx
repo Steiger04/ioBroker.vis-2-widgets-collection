@@ -15,7 +15,7 @@ import { appointmentCount } from './appointmentsNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';
 import { leftOutReasons, type LeftOutCounts } from './leftOutReasons';
-import { SUN_VIEWS } from './sunFields';
+import { SUN_VIEWS } from '../lib/datetime/dayViewSunFields';
 import { sunViewName } from './sunViews';
 
 /** Props of {@link PlaceNotes}. */

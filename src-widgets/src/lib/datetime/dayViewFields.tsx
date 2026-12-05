@@ -1,26 +1,27 @@
 /**
  * The fields of the Tagesblick and how it reads its data from them.
  *
- * @module DateTimeDayViewCollectionWidget/dayViewFields
+ * @module lib/datetime/dayViewFields
  * @remarks
- * The panel's groups carry a field with a default each: the host folds a group without one and drops its fields.
+ * Fields of one type, not of the family: no other module of the family imports it (as the field modules of a
+ * heating type sit in `lib/heating/`). The panel's groups carry a field with a default each: the host folds a group without one and drops its fields.
  * Their names are stored with every placed widget (`g_<name>`).
  *
  * The widget, its start size and its plan tests read the data through {@link readDayViewData}: what is unset is
  * the default of its field (`lib/datetime/readData`, ADR-0114), so no reading site has a fallback of its own.
  */
-import { appointmentFields } from '../lib/datetime/appointmentFields';
-import { clockFields } from '../lib/datetime/clockFields';
-import { holidayFields } from '../lib/datetime/holidayFields';
-import { noteField } from '../lib/datetime/PanelNote';
-import { dataReading, type ReadData } from '../lib/datetime/readData';
-import { createAiGuideField } from '../lib/fieldFactories';
-import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
-import { contentInsetField, viewField } from '../lib/widgetFamily/stageFields';
+import { appointmentFields } from './appointmentFields';
+import { clockFields } from './clockFields';
+import { holidayFields } from './holidayFields';
+import { noteField } from './PanelNote';
+import { dataReading, type ReadData } from './readData';
+import { createAiGuideField } from '../fieldFactories';
+import { familyCommonFields } from '../widgetFamily/familyCommonFields';
+import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 
-import { sunFields } from './sunFields';
+import { dayViewSunFields } from './dayViewSunFields';
 
-import type { DateTimeDayViewFieldsRxData } from '../types/field-definitions/date-time-day-view-fields';
+import type { DateTimeDayViewFieldsRxData } from '../../types/field-definitions/date-time-day-view-fields';
 import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
 
 /**
@@ -43,7 +44,7 @@ export function dayViewFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'sun',
             label: 'datetime_group_sun',
-            fields: [...sunFields(), noteField('platzSonne', 'info')],
+            fields: [...dayViewSunFields(), noteField('platzSonne', 'info')],
         },
         {
             name: 'events',

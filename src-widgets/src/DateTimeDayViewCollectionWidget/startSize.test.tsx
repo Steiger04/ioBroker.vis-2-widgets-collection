@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as AppointmentFieldsModule from '../lib/datetime/appointmentFields';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import type * as SunFieldsModule from './sunFields';
+import type * as DayViewSunFieldsModule from '../lib/datetime/dayViewSunFields';
 
 import type { ExtendedField } from '../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -28,7 +28,7 @@ const withDefault = (fields: Fields, name: string, value: unknown): Fields =>
     fields.map(field => (field.name === name ? ({ ...field, default: value } as typeof field) : field));
 
 afterEach(() => {
-    vi.doUnmock('./sunFields');
+    vi.doUnmock('../lib/datetime/dayViewSunFields');
     vi.doUnmock('../lib/datetime/appointmentFields');
     vi.resetModules();
 });
@@ -37,9 +37,12 @@ describe('the start size', () => {
     it('follows the default Sonnendarstellung', async () => {
         const standard = await startSize();
         vi.resetModules();
-        vi.doMock('./sunFields', async original => {
-            const module = await original<typeof SunFieldsModule>();
-            return { ...module, sunFields: () => withDefault(module.sunFields(), 'sonnendarstellung', 'keine') };
+        vi.doMock('../lib/datetime/dayViewSunFields', async original => {
+            const module = await original<typeof DayViewSunFieldsModule>();
+            return {
+                ...module,
+                dayViewSunFields: () => withDefault(module.dayViewSunFields(), 'sonnendarstellung', 'keine'),
+            };
         });
 
         const withoutSun = await startSize();
