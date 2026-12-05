@@ -3,6 +3,8 @@
  *
  * @module lib/datetime/dateFields.test
  */
+import { act } from 'react';
+import { createTheme } from '@mui/material';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mountDayView } from '../testing/dayViewScene';
@@ -45,6 +47,51 @@ describe('the choice of the date format', () => {
             system: 'datetime_datumsformat_system',
             muster: 'datetime_datumsformat_muster',
         });
+    });
+
+    /** The field as the panel shows it, with the data of each selected widget. */
+    const mountField = (
+        ...selected: Record<string, unknown>[]
+    ): { shown: HTMLElement; stored: ReturnType<typeof vi.fn> } => {
+        const field = fieldOf('datumsformat');
+        const stored = vi.fn();
+        const widgets = Object.fromEntries(selected.map((data, index) => [`w${index}`, { data }]));
+        const props = {
+            context: { theme: createTheme(), views: { view: { widgets } } },
+            selectedView: 'view',
+            selectedWidgets: Object.keys(widgets),
+        };
+        const { container } = renderComponent(
+            () => field.component?.(field, selected[0], stored, props) as React.ReactElement,
+            {},
+        );
+        return { shown: container.querySelector('[role="combobox"]') as HTMLElement, stored };
+    };
+
+    it.each([
+        [[{ datumsformat: 'langJahr' }], 'langJahr'],
+        // A missing and an unknown format read as the widget reads them.
+        [[{}], 'lang'],
+        [[{ datumsformat: 'x' }], 'lang'],
+        [[{ datumsformat: 'kurz' }, { datumsformat: 'kurz' }], 'kurz'],
+    ])('shows the format of %j', (selected, name) => {
+        vi.stubGlobal('sysLang', 'de');
+        expect(mountField(...selected).shown.textContent).toBe(choices()[name]);
+    });
+
+    it('names no format where the selected widgets differ', () => {
+        expect(mountField({ datumsformat: 'kurz' }, {}).shown.textContent).toBe('frame_field_mixed');
+    });
+
+    it('stores what is chosen', () => {
+        vi.stubGlobal('sysLang', 'de');
+        const { shown, stored } = mountField({});
+        act(() => void shown.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+        const options = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
+        expect(options.map(option => option.textContent)).toEqual(Object.values(choices()));
+
+        act(() => options[2].click());
+        expect(stored).toHaveBeenCalledExactlyOnceWith({ datumsformat: 'kurz' });
     });
 });
 

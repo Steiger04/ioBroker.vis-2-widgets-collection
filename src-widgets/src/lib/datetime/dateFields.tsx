@@ -13,6 +13,7 @@ import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { isBinding } from '../usableWidgetData';
 import { calendarDayOf } from './calendarDay';
+import DateFormatField from './DateFormatField';
 import { formatDate, type DateFormat } from './dateFormat';
 import { deviceZone } from './zones';
 
@@ -39,6 +40,15 @@ const choice = (value: string, text: () => string): { value: string; label: stri
 
 const example = (name: string): { value: string; label: string } => choice(name, () => today({ name }));
 
+/** The formats, the default first. */
+const FORMATS = [
+    example('lang'),
+    example('langJahr'),
+    example('kurz'),
+    choice('system', () => translate('datetime_datumsformat_system')),
+    choice('muster', () => translate('datetime_datumsformat_muster')),
+];
+
 /** Whether the date is off; a bound switch may be on. */
 const isOff = (data: Record<string, unknown>): boolean => data.datumZeigen === false;
 
@@ -56,20 +66,24 @@ export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
         { name: 'datumZeigen', type: 'checkbox', label: 'datetime_datum', default: true },
         {
             name: 'datumsformat',
-            type: 'select',
+            type: 'custom',
             label: 'datetime_datumsformat',
-            options: [
-                example('lang'),
-                example('langJahr'),
-                example('kurz'),
-                choice('system', () => translate('datetime_datumsformat_system')),
-                choice('muster', () => translate('datetime_datumsformat_muster')),
-            ],
+            storedValue: 'string',
+            // For the assistant, which reads the values a field may hold from here.
+            options: FORMATS,
             noTranslation: true,
             default: 'lang',
-            emptiedReadsUnset: true,
             hidden: isOff,
-        },
+            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+                <DateFormatField
+                    name="datumsformat"
+                    choices={FORMATS}
+                    data={data}
+                    onDataChange={onDataChange}
+                    props={props}
+                />
+            )),
+        } as ExtendedField,
         {
             name: 'datumsmuster',
             type: 'text',
