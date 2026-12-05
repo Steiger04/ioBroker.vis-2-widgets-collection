@@ -25,8 +25,9 @@
  * primary colour: what a user sets or chooses — the set-point ring, the lit pill, the ± keys, the
  * Kartenkopf symbol — takes it, never a tone, so it reads the same in every state. The arc takes
  * the primary itself, stepped until 3:1 on the paper (a graphical object); surfaces take its tint
- * (the shared tint's start values and steps), the hover a step stronger; a sign or text on them is
- * stepped until 4.5:1 on both.
+ * (on the card the shared tinted surface; on a level the shared tint's start values and steps, rest
+ * and hover stepped together), the hover a step stronger; a sign or text on them is stepped until
+ * 4.5:1 on both.
  *
  * Both build on the **Neutralstufe** and its **Erhöhte Fläche** (`lib/widgetFamily/neutralColors`): a
  * Tönung or the Bedienakzent lying on a level is mixed over that level, not against the paper
@@ -286,7 +287,10 @@ export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): A
         // until the sign reads — still on the mode's side of the level (tintsOver).
         return stepBackUntilReadable(primaryOnPaper, lighter, accentOf);
     }
-    const surface = drawnOver(base, primary, TINT_ALPHA[mode]);
+    // On the card the resting surface is the shared tinted surface; the hover a step stronger and the
+    // sign readable on both stay here. On a level the rest tint is stepped together with the hover
+    // tint (above), which the shared tint does not do.
+    const { surface } = tintedSurface(theme, primary);
     const hover = drawnOver(base, primary, TINT_ALPHA[mode] * HOVER_TINT_FACTOR);
     // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
     const onHover = readableOn(hover, primaryOnPaper);
