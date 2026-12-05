@@ -17,6 +17,8 @@ export interface DayViewSettings {
     /** The widget's data, read through the Lese-Naht: what is unset or unusable is the default. */
     readonly data: FieldDefinitions['dateTimeDayView'];
     readonly lang: string;
+    /** Whether a Standort is set, in ioBroker or at the widget; without one there is no sun. */
+    readonly hasPlace: boolean;
 }
 
 /** The widths of its texts in em of the font each is drawn in, by their names. */

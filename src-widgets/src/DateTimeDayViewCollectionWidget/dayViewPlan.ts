@@ -7,16 +7,17 @@
  * The parts stand in one column, drawn at the largest Maßstab their box holds — there is no upper end.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import { fittingScale } from '../lib/widgetFamily/scaleRule';
+import { fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
 import { boxHolds, type MeasuredBox, type SizeRule, type SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
 import { clockNeed } from './clockNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, sunNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -33,18 +34,30 @@ function columnNeed(scale: number, input: DayViewInput): MeasuredBox {
     };
 }
 
+/** The least Maßstab of the column: no text is smaller than 11 px there. */
+const LEAST_SCALE = leastScale({ controls: [], texts: [SUN_FONT] });
+
+/** How the column is drawn in a box. */
+export interface ColumnPlan {
+    /** The largest Maßstab the box holds it at. */
+    readonly scale: number;
+    /** The settings without what has no room. */
+    readonly input: DayViewInput;
+}
+
 /**
- * The Maßstab the column is drawn at: the largest its box holds.
+ * How the column is drawn in a box: the sun goes where it would be too small to read.
  *
  * @param box - The measured box.
  * @param input - The settings and the widths of the texts.
- * @returns The Maßstab.
+ * @returns The plan.
  */
-export const columnScale = (box: MeasuredBox, input: DayViewInput): number =>
-    fittingScale(scale => boxHolds(box)(columnNeed(scale, input)), Infinity);
-
-/** The least Maßstab of the column: the time is 45 px high there. */
-const LEAST_SCALE = 0.7;
+export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
+    const shown = boxHolds(box)(columnNeed(LEAST_SCALE, input))
+        ? input
+        : { ...input, data: { ...input.data, sonnendarstellung: 'keine' as const } };
+    return { scale: fittingScale(scale => boxHolds(box)(columnNeed(scale, shown)), Infinity), input: shown };
+}
 
 /** The size stage of a box: Voll while it holds the column at its least Maßstab, else the tile. */
 export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
@@ -54,7 +67,7 @@ export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
 const START_BOX: MeasuredBox = { width: 272, height: 304 };
 
 /** The default settings in the language whose time of day is the longest then. */
-const START_SETTINGS: DayViewSettings = { data: {}, lang: 'en' };
+const START_SETTINGS: DayViewSettings = { data: {}, lang: 'en', hasPlace: true };
 
 /** With fixed widths: nothing can be measured while the widget types load. */
 const startStage = (box: MeasuredBox): SizeStage =>

@@ -11,15 +11,17 @@ import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayViewCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
-import { DAY_VIEW_START, columnGap, columnScale, dayViewStage } from './dayViewPlan';
-import type { DayViewInput } from './dayViewPart';
+import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPlan';
+import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import SunTimes from './SunTimes';
 
 /** Props of {@link Column}. */
 interface ColumnProps {
@@ -36,8 +38,8 @@ interface ColumnProps {
  * @returns The column.
  */
 function Column({ box, input }: ColumnProps): ReactElement {
-    const scale = columnScale(box, input);
-    const part = { scale, input };
+    const part = columnPlan(box, input);
+    const { scale } = part;
 
     return (
         <Box
@@ -51,6 +53,7 @@ function Column({ box, input }: ColumnProps): ReactElement {
             }}
         >
             <ClockFace {...part} />
+            <SunTimes {...part} />
         </Box>
     );
 }
@@ -63,8 +66,9 @@ function Column({ box, input }: ColumnProps): ReactElement {
 export default function DayViewContent(): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
-    const { textWidths, probes } = useTextWidths(dayViewTexts({ data, lang }));
-    const input: DayViewInput = { data, lang, textWidths };
+    const settings: DayViewSettings = { data, lang, hasPlace: useLocation().source !== 'none' };
+    const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
+    const input: DayViewInput = { ...settings, textWidths };
     const typeName = translate('datetime_day_view_collection_widget');
     const draw = (box: MeasuredBox): ReactElement => (
         <Column

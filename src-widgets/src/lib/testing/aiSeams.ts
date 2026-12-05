@@ -106,6 +106,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'servicemeldungenZentrale:ohneGeraet',
         reason: 'Gerätestatus Zusatz notice: says the Zusatz needs the bound reachability, stores nothing (ADR-0118)',
     },
+    {
+        name: 'standort:',
+        reason: 'Tagesblick: the Standort that holds, as the widget reports it, and a note on its zone, store nothing (ADR-0127)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

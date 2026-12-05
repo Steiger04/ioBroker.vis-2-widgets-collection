@@ -5,16 +5,23 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { clockFont } from './clockNeed';
 import type { DayViewInput } from './dayViewPart';
-import { columnScale } from './dayViewPlan';
+import { columnPlan } from './dayViewPlan';
+import { dayViewTexts } from './dayViewTexts';
 
 /** A font whose „00:00“ is 2.2 em wide, its digits upright in their places. */
-const textWidths = { digit: 0.5, digitLeft: 0, digitRight: 0, colon: 0.2, period: 1.5 };
+const textWidths = {
+    ...fixedTextWidths(dayViewTexts({ data: {}, lang: 'de', hasPlace: false })),
+    ...{ digit: 0.5, digitLeft: 0, digitRight: 0, colon: 0.2, period: 1.5 },
+};
 
 /** The size of the time in px in a box as wide as given and as high as need be. */
 const timeSize = (width: number, changed: Partial<DayViewInput> = {}): number =>
-    clockFont(columnScale({ width, height: 10_000 }, { data: {}, lang: 'de', textWidths, ...changed }));
+    clockFont(
+        columnPlan({ width, height: 10_000 }, { data: {}, lang: 'de', hasPlace: false, textWidths, ...changed }).scale,
+    );
 
 describe('the time of day', () => {
     it('fills the width of its box in the font it is drawn in', () => {

@@ -23,6 +23,16 @@ export interface DateTimeDayViewFieldsRxData {
      */
     zeitquelle?: 'geraet' | 'server';
     /**
+     * How the sun is shown.
+     *
+     * @default 'tageskurve'
+     */
+    sonnendarstellung?: 'tageskurve' | 'keine';
+    /** The latitude of the widget's own Standort, as a number or a text; empty is that of ioBroker. */
+    standortBreite?: number | string;
+    /** The longitude of the widget's own Standort. */
+    standortLaenge?: number | string;
+    /**
      * Upper bound of the size stages.
      *
      * @default 'voll'
