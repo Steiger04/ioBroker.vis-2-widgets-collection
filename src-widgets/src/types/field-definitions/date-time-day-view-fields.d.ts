@@ -14,6 +14,8 @@ export interface DateTimeDayViewFieldsRxData {
      * @default 'sprache'
      */
     stundenformat?: 'sprache' | 'h24' | 'h12';
+    /** The IANA name of the zone everything in the widget is shown in; empty is the device's. */
+    zeitzone?: string;
     /**
      * Upper bound of the size stages.
      *

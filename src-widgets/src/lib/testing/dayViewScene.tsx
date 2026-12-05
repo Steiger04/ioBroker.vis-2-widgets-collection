@@ -25,6 +25,8 @@ installInertResizeObserver();
 export interface DayViewScene {
     /** The stored data; what is left out reads as the palette's default. */
     data?: Record<string, unknown>;
+    /** What the project stores where the host puts something else into `data`: a binding `{id}`. */
+    stored?: Record<string, unknown>;
     /** The reported states as the host holds them (`<id>.val`, `<id>.ts` …). */
     values?: Record<string, unknown>;
     /** The vis-2 style of the widget (font, colours …). */
@@ -67,7 +69,7 @@ export async function mountDayView(scene: DayViewScene = {}): Promise<MountedDay
 
     const update = async (changed: DayViewScene): Promise<void> => {
         current = { ...current, ...changed };
-        const { data = {}, values = {}, style = {}, lang = 'de' } = current;
+        const { data = {}, stored = {}, values = {}, style = {}, lang = 'de' } = current;
         const { box = { width: 480, height: 480 }, textWidths = {} } = current;
         const widget = new (DateTimeDayViewCollectionWidget as unknown as WidgetClass)({
             context: { socket, themeType: 'light', lang, theme: Theme('light') },
@@ -80,7 +82,7 @@ export async function mountDayView(scene: DayViewScene = {}): Promise<MountedDay
                     <InjectedContentBoxContext.Provider value={box}>
                         {widget.renderWidgetBody({
                             id: 'w000001',
-                            widget: { data, style },
+                            widget: { data: { ...data, ...stored }, style },
                             style: {},
                             refService: { current: null },
                         })}

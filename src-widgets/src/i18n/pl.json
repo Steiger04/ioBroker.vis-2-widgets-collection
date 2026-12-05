@@ -1744,5 +1744,7 @@
     "theme_studio_contrast_low": "%s: tylko %s:1 — tekst wymaga 4,5:1, aby pozostać czytelnym (WCAG AA). Nadal możesz zapisać.",
     "theme_studio_contrast_low_glass": "%s pod szkłem, na czarnym lub białym tle widoku: tylko %s:1 — tekst na szkle wymaga 3:1, aby pozostać czytelnym. Nadal możesz zapisać.",
     "heating_geraete_ohne_meldung_zeigen": "Pokaż urządzenia bez komunikatów",
-    "heating_geraete_ohne_meldung": "Urządzenia bez komunikatów"
+    "heating_geraete_ohne_meldung": "Urządzenia bez komunikatów",
+    "datetime_zeitzone": "[TODO] Time zone",
+    "datetime_zeitzone_geraet": "[TODO] Like the device (%s)"
 }

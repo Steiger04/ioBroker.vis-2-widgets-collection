@@ -8,6 +8,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { clockFields } from '../lib/datetime/clockFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
+import WidgetTime from '../lib/datetime/WidgetTime';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { contentInsetField, viewField } from '../lib/widgetFamily/stageFields';
@@ -69,7 +70,12 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
     renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
         super.renderWidgetBody(props);
 
-        return this.renderWithProvider(<DateTimeDayViewCollection />, props);
+        return this.renderWithProvider(
+            <WidgetTime stored={props.widget.data}>
+                <DateTimeDayViewCollection />
+            </WidgetTime>,
+            props,
+        );
     }
 }
 

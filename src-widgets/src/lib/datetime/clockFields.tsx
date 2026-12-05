@@ -6,8 +6,13 @@
  * Stored in user projects from the first release on: a value may join, none disappears or changes its
  * meaning, and every later type uses the same names. An unknown stored value reads as the default.
  * - `sekundenZeigen` — the seconds in the time of day;
- * - `stundenformat` — the Stundenformat of every time in the widget (`lib/datetime/timeOfDay`).
+ * - `stundenformat` — the Stundenformat of every time in the widget (`lib/datetime/timeOfDay`);
+ * - `zeitzone` — the IANA name of the zone everything in the widget is shown in; without one the device's
+ *   (`lib/datetime/WidgetTime`).
  */
+import { guardWidgetData } from '../fieldFactories';
+import TimeZoneField from './TimeZoneField';
+
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
@@ -21,7 +26,7 @@ const HOURS = [
 /**
  * The fields of the group.
  *
- * @returns `sekundenZeigen` (off) and `stundenformat` (`sprache`).
+ * @returns `sekundenZeigen` (off), `stundenformat` (`sprache`) and `zeitzone` (empty).
  */
 export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
@@ -33,6 +38,21 @@ export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             options: HOURS,
             default: 'sprache',
             emptiedReadsUnset: true,
+        },
+        {
+            name: 'zeitzone',
+            type: 'custom',
+            label: 'datetime_zeitzone',
+            storedValue: 'string',
+            default: '',
+            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+                <TimeZoneField
+                    name="zeitzone"
+                    data={data}
+                    onDataChange={onDataChange}
+                    props={props}
+                />
+            )),
         },
     ];
 }

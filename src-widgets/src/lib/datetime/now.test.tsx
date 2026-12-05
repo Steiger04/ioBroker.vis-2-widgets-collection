@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PRUEFMOMENT as MOMENT, setDeviceClock, setDeviceZone } from '../testing/deviceClock';
 import { renderHook } from '../testing/testHarness';
+import type { Reported } from './missing';
 import { useNow, type Now } from './now';
 
 /** Lets time pass as it does in an open page. */
@@ -23,10 +24,10 @@ describe('useNow', () => {
         const second = renderHook(() => useNow('second'));
 
         pass(249);
-        expect([first.result.current.at, second.result.current.at]).toEqual([MOMENT, MOMENT]);
+        expect([first.result.current?.at, second.result.current?.at]).toEqual([MOMENT, MOMENT]);
 
         pass(1);
-        expect([first.result.current.at, second.result.current.at]).toEqual([MOMENT + 1000, MOMENT + 1000]);
+        expect([first.result.current?.at, second.result.current?.at]).toEqual([MOMENT + 1000, MOMENT + 1000]);
     });
 
     it.each([
@@ -39,7 +40,7 @@ describe('useNow', () => {
         vi.setSystemTime(MOMENT + jump);
         pass(1000);
 
-        expect(result.current.at).toBe(MOMENT + jump);
+        expect(result.current?.at).toBe(MOMENT + jump);
     });
 
     it('is right at once when the page becomes visible', () => {
@@ -48,28 +49,28 @@ describe('useNow', () => {
         vi.setSystemTime(MOMENT + 3_600_000);
         act(() => void document.dispatchEvent(new Event('visibilitychange')));
 
-        expect(result.current.at).toBe(MOMENT + 3_600_000);
+        expect(result.current?.at).toBe(MOMENT + 3_600_000);
     });
 
     it('draws nothing between two minutes for what shows minutes', () => {
-        const drawn: Now[] = [];
+        const drawn: Reported<Now>[] = [];
         renderHook(() => drawn.push(useNow('minute')));
 
         pass(59_999);
         expect(drawn).toHaveLength(1);
 
         pass(1);
-        expect(drawn.map(now => now.at)).toEqual([MOMENT, MOMENT + 60_000]);
+        expect(drawn.map(now => now?.at)).toEqual([MOMENT, MOMENT + 60_000]);
     });
 
     it('follows the zone of the device while the page is open', () => {
         const { result } = renderHook(() => useNow('minute'));
-        expect(result.current.zone).toBe('Europe/Berlin');
+        expect(result.current?.zone).toBe('Europe/Berlin');
 
         setDeviceZone('America/New_York');
         pass(1000);
 
-        expect(result.current.zone).toBe('America/New_York');
+        expect(result.current?.zone).toBe('America/New_York');
     });
 
     it('runs no timer without a widget that reads it', () => {

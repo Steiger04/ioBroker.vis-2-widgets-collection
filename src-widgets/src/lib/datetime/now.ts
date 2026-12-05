@@ -4,9 +4,11 @@
  *
  * @module lib/datetime/now
  */
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 
 import { onBeat } from './beat';
+import type { Reported } from './missing';
+import { deviceZone } from './zones';
 
 const SECOND = 1000;
 
@@ -24,14 +26,20 @@ export interface Now {
     readonly zone: string;
 }
 
+/** Stands for the zone of the device, whichever it is at the time. */
+export const DEVICE_ZONE = '';
+
+/** The zone of the widget, as `lib/datetime/WidgetTime` settles it. */
+export const ZoneContext = createContext<Reported<string>>(DEVICE_ZONE);
+
 /** The device's zone and the second it was read in: it may change while the page is open. */
 let device: { readonly zone: string; readonly second: number } | undefined;
 
 /** The zone of the device, read at most once a second: every part of every widget asks on each beat. */
-function deviceZone(): string {
+function currentDeviceZone(): string {
     const second = Math.floor(Date.now() / SECOND);
     if (device?.second !== second) {
-        device = { zone: new Intl.DateTimeFormat().resolvedOptions().timeZone, second };
+        device = { zone: deviceZone(), second };
     }
     return device.zone;
 }
@@ -41,11 +49,13 @@ function deviceZone(): string {
  * changes, so whatever does not show seconds asks for minutes.
  *
  * @param step - How finely the component shows the time.
- * @returns The time and the zone.
+ * @returns The time and the zone. Without a time whatever belongs to the day stays empty, in its room;
+ *   only the clock says so once it is missing (`null`).
  */
-export function useNow(step: ClockStep): Now {
+export function useNow(step: ClockStep): Reported<Now> {
     const ms = STEPS[step];
+    const chosen = useContext(ZoneContext);
     const at = useSyncExternalStore(onBeat, () => Math.floor(Date.now() / ms) * ms);
-    const zone = useSyncExternalStore(onBeat, deviceZone);
-    return { at, zone };
+    const zone = useSyncExternalStore(onBeat, () => (chosen === DEVICE_ZONE ? currentDeviceZone() : chosen));
+    return zone ? { at, zone } : (zone as undefined | null);
 }

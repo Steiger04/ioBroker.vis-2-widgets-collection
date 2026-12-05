@@ -41,7 +41,7 @@ function Digits({ text, font, textWidths }: DigitsProps): ReactElement {
             sx={{ fontSize: font, lineHeight: CLOCK_LINE, pl: `${digitLeft}em`, pr: `${digitRight}em` }}
         >
             {[...text].map((character, index) =>
-                /\d/.test(character) ? (
+                /[\d–]/.test(character) ? (
                     <span
                         key={index}
                         data-datetime-digit=""
@@ -66,15 +66,17 @@ function Digits({ text, font, textWidths }: DigitsProps): ReactElement {
  * @returns The time.
  */
 export default function ClockFace({ scale, input }: PartProps): ReactElement {
-    const { at, zone } = useNow(input.data.sekundenZeigen === true ? 'second' : 'minute');
-    const { time, seconds, period, periodFirst } = clockParts(at, zone, input);
+    const now = useNow(input.data.sekundenZeigen === true ? 'second' : 'minute');
+    const { time, seconds, period, periodFirst } = clockParts(now?.at ?? 0, now?.zone ?? 'UTC', input);
+    // Without a time every place stays where it is: „––:––“.
+    const written = (digits: string): string => (now ? digits : digits.replace(/\d/g, '–'));
     const font = clockFont(scale);
     const aside = font * CLOCK_ASIDE.font;
     const halfOfDay = period && (
         <Typography
             variant="inherit"
             component="span"
-            sx={{ fontSize: aside, lineHeight: CLOCK_LINE }}
+            sx={{ fontSize: aside, lineHeight: CLOCK_LINE, visibility: now ? undefined : 'hidden' }}
         >
             {period}
         </Typography>
@@ -84,6 +86,8 @@ export default function ClockFace({ scale, input }: PartProps): ReactElement {
     return (
         <Box
             data-datetime-clock=""
+            // Still loading: its room stays, nothing flashes up.
+            style={{ visibility: now === undefined ? 'hidden' : undefined }}
             sx={{
                 ...CLOCK_TEXT,
                 display: 'flex',
@@ -94,7 +98,7 @@ export default function ClockFace({ scale, input }: PartProps): ReactElement {
         >
             {periodFirst && <>{halfOfDay} </>}
             <Digits
-                text={time}
+                text={written(time)}
                 font={font}
                 textWidths={input.textWidths}
             />
@@ -102,7 +106,7 @@ export default function ClockFace({ scale, input }: PartProps): ReactElement {
                 <>
                     {' '}
                     <Digits
-                        text={seconds}
+                        text={written(seconds)}
                         font={aside}
                         textWidths={input.textWidths}
                     />
