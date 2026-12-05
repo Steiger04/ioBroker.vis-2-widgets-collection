@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { moonInk, moonPhase } from './moon';
+import { moonInk, moonNameOf, moonPhase } from './moon';
 
 /** What the moon takes from one new moon to the next, in minutes. */
 const MONTH = 29.53 * 24 * 60;
@@ -26,6 +26,26 @@ it.each([
 ])('at %s the moon is %s', (at, _name, phase) => {
     const ahead = ((moonPhase(Date.parse(at)) - phase + 1.5) % 1) - 0.5;
     expect(Math.abs(ahead) * MONTH).toBeLessThan(30);
+});
+
+describe('the name of the phase', () => {
+    it.each([
+        ['2026-08-11', 'waningCrescent'],
+        ['2026-08-12', 'new'],
+        ['2026-08-13', 'waxingCrescent'],
+        ['2026-09-03', 'waningGibbous'],
+        ['2026-09-04', 'lastQuarter'],
+        ['2026-09-05', 'waningCrescent'],
+        ['2026-09-17', 'waxingCrescent'],
+        ['2026-09-18', 'firstQuarter'],
+        ['2026-09-19', 'waxingGibbous'],
+        ['2026-11-23', 'waxingGibbous'],
+        ['2026-11-24', 'full'],
+        ['2026-11-25', 'waningGibbous'],
+    ])('on %s is %s: a quarter has the day it falls on', (day, name) => {
+        const start = Date.parse(day);
+        expect(moonNameOf(start, start + 24 * 3_600_000)).toBe(name);
+    });
 });
 
 describe('the drawing', () => {

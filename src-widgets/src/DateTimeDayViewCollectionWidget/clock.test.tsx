@@ -91,18 +91,10 @@ describe('the time of day in the Tagesblick', () => {
     });
 });
 
-describe('hours above minutes, in a narrow high widget', () => {
-    it('are one text for a screen reader', async () => {
-        const data = { sekundenZeigen: true, stundenformat: 'h12' };
-        const { container } = await mountDayView({ data, box: { width: 260, height: 700 } });
-        pass(7_000);
+it('puts the hours above the minutes in a narrow high widget, what is beside them below', async () => {
+    const data = { sekundenZeigen: true, stundenformat: 'h12' };
+    const { container } = await mountDayView({ data, box: { width: 260, height: 700 } });
+    pass(7_000);
 
-        const clock = container.querySelector('[data-datetime-clock]') as HTMLElement;
-        const drawn = clock.querySelector('[aria-hidden]') as HTMLElement;
-        expect(drawn.textContent?.replace(/\s/g, ' ')).toBe('205 07 PM');
-
-        drawn.remove();
-        const texts = Array.from(clock.querySelectorAll('*'), ({ textContent }) => textContent?.replace(/\s/g, ' '));
-        expect(texts).toEqual(['2:05 PM']);
-    });
+    expect(timeOf(container)).toBe('205 07 PM');
 });

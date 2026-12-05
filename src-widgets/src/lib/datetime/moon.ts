@@ -38,6 +38,34 @@ export function moonPhase(at: number): number {
     return ahead - Math.floor(ahead);
 }
 
+/** The phases by name, from one new moon to the next. */
+const NAMES = [
+    'new',
+    'waxingCrescent',
+    'firstQuarter',
+    'waxingGibbous',
+    'full',
+    'waningGibbous',
+    'lastQuarter',
+    'waningCrescent',
+] as const;
+
+/** The name of a phase of the moon. */
+export type MoonName = (typeof NAMES)[number];
+
+/**
+ * The name of the phase on a day. The new moon, the full moon and the quarters are moments: as in any calendar they
+ * have the whole day they fall on, the rest has the days between.
+ *
+ * @param start - When the day starts, in ms.
+ * @param end - When the next one does.
+ * @returns The name.
+ */
+export function moonNameOf(start: number, end: number): MoonName {
+    const [before, after] = [start, end].map(at => Math.floor(moonPhase(at) * 4));
+    return NAMES[2 * after + (before === after ? 1 : 0)];
+}
+
 /** A disc of radius 1. */
 const DISC = 'M0-1A1 1 0 0 0 0 1A1 1 0 0 0 0-1';
 

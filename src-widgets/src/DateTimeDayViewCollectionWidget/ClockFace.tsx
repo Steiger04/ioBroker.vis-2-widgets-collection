@@ -11,10 +11,11 @@ import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
-import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import { CLOCK_GAP, CLOCK_LINE, CLOCK_STACKED, CLOCK_TEXT, asideFont, clockParts } from './clockNeed';
 
 import type { DayViewTextWidths, PartProps } from './dayViewPart';
+import Spoken from './Spoken';
+import { spokenTime } from './spokenTexts';
 
 /** Props of {@link Digits}. */
 interface DigitsProps {
@@ -61,15 +62,6 @@ function Digits({ text, font, line = CLOCK_LINE, textWidths }: DigitsProps): Rea
     );
 }
 
-/** Read, not seen. */
-const SPOKEN = {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-} as const;
-
 /**
  * The time of day: hours and minutes, beside them smaller the seconds and AM or PM; stacked the hours above the
  * minutes and the rest below.
@@ -82,7 +74,7 @@ const SPOKEN = {
  * @returns The time.
  */
 export default function ClockFace({ timeFont: font, shown, input, stacked }: PartProps): ReactElement {
-    const { data, lang, textWidths } = input;
+    const { textWidths } = input;
     const now = useNow(shown.seconds ? 'second' : 'minute');
     const { at, zone } = now ?? { at: 0, zone: 'UTC' };
     const { time, seconds, period, periodFirst } = clockParts(at, zone, input);
@@ -104,7 +96,7 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
         columnGap: `${CLOCK_GAP * font}px`,
         whiteSpace: 'nowrap',
     };
-    // The spaces keep the parts apart where the text is read; a flex row draws none of them.
+    // The spaces keep the parts apart in the text; a flex row draws none of them.
     const asides = (
         <>
             {shown.seconds && (
@@ -123,21 +115,17 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
     const first = periodFirst && <>{halfOfDay} </>;
 
     return (
-        <Box
-            data-datetime-clock=""
-            // Still loading: its room stays, nothing flashes up.
-            style={{ visibility: now === undefined ? 'hidden' : undefined }}
-            sx={{ ...CLOCK_TEXT, ...(stacked ? { position: 'relative' } : line) }}
-        >
-            {stacked ? (
-                <>
-                    <Box
-                        component="span"
-                        sx={SPOKEN}
-                    >
-                        {written(formatTimeOfDay(at, { lang, zone, hours: data.stundenformat }))}
-                    </Box>
-                    <Box aria-hidden>
+        <>
+            {now !== undefined && <Spoken>{spokenTime(now, input)}</Spoken>}
+            <Box
+                data-datetime-clock=""
+                aria-hidden
+                // Still loading: its room stays, nothing flashes up.
+                style={{ visibility: now === undefined ? 'hidden' : undefined }}
+                sx={{ ...CLOCK_TEXT, ...(stacked ? undefined : line) }}
+            >
+                {stacked ? (
+                    <>
                         <Box
                             sx={{
                                 display: 'flex',
@@ -162,19 +150,19 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
                                 {asides}
                             </Box>
                         )}
-                    </Box>
-                </>
-            ) : (
-                <>
-                    {first}
-                    <Digits
-                        text={written(time)}
-                        font={font}
-                        textWidths={textWidths}
-                    />
-                    {asides}
-                </>
-            )}
-        </Box>
+                    </>
+                ) : (
+                    <>
+                        {first}
+                        <Digits
+                            text={written(time)}
+                            font={font}
+                            textWidths={textWidths}
+                        />
+                        {asides}
+                    </>
+                )}
+            </Box>
+        </>
     );
 }

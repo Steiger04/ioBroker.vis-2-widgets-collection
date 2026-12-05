@@ -31,6 +31,7 @@ import DayViewSun from './DayViewSun';
 import { dayViewTexts } from './dayViewTexts';
 import { useRuleColor } from './ruleColor';
 import SkyObjects from './SkyObjects';
+import TapDescription from './TapDescription';
 
 /** The components of the parts. */
 const PARTS: Readonly<Record<PartName, ComponentType<PartProps>>> = {
@@ -90,7 +91,8 @@ function Arranged({ stage, box, input }: ArrangedProps): ReactElement {
                             return (
                                 <Box
                                     key={name}
-                                    sx={{ mt: `${gap}px` }}
+                                    // The box of what is read in place of the part (`Spoken`).
+                                    sx={{ position: 'relative', mt: `${gap}px` }}
                                 >
                                     <Part
                                         {...part}
@@ -166,6 +168,7 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
                 tap={{
                     opens: (stage, box) => dayViewPlan(stage, box, input).opens,
                     label: translate('datetime_tagesblick_oeffnen'),
+                    description: <TapDescription settings={settings} />,
                 }}
                 name={undefined}
                 typeName={typeName}

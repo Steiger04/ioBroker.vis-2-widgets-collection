@@ -16,18 +16,23 @@ import { translate } from '../lib/translate';
 import { LIST, LIST_TEXT, appointmentCount, appointmentsNeed } from './appointmentsNeed';
 import type { DayViewSettings, PartProps } from './dayViewPart';
 import { useRuleColor } from './ruleColor';
+import Spoken from './Spoken';
 
 /** A line: the Zeitangabe and the title, or a short text alone. */
 interface Line {
     readonly when?: string;
+    /** The Zeitangabe as it is read aloud. */
+    readonly spokenWhen?: string;
     readonly title: string;
 }
 
 /** The lines of the list; none for what is awaited. */
 function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings): readonly Line[] {
     const { chosen, appointments, written, holidayChosen, holiday } = source;
+    const format = { lang: settings.lang, hours: settings.data.stundenformat };
     const lineOf = (appointment: Appointment): Line => ({
-        when: whenText(appointment, now, { lang: settings.lang, hours: settings.data.stundenformat }),
+        when: whenText(appointment, now, format),
+        spokenWhen: whenText(appointment, now, { ...format, spoken: true }),
         title: appointment.title || translate('datetime_termin'),
     });
     const nextHoliday = holiday && holidayOf(holiday, now);
@@ -61,48 +66,73 @@ export default function AppointmentList(part: PartProps): ReactElement | null {
     const lines = now ? linesOf(source, now, input).slice(0, shown.lines) : [];
 
     return (
-        <Box
-            data-datetime-appointments=""
-            sx={{
-                ...LIST_TEXT,
-                boxSizing: 'border-box',
-                height: room.height,
-                ...(below && { pt: `${LIST.above * scale - 1}px`, borderTop: `1px solid ${line}` }),
-                display: 'grid',
-                gridTemplateColumns: 'max-content minmax(0, 1fr)',
-                gridAutoRows: LIST.line * scale,
-                alignItems: 'baseline',
-                columnGap: `${LIST.gap * scale}px`,
-                lineHeight: `${LIST.line * scale}px`,
-                whiteSpace: 'nowrap',
-            }}
-        >
-            {lines.map(({ when, title }, index) => (
-                <Box
-                    key={index}
-                    sx={{ display: 'contents' }}
-                >
-                    {when && (
-                        <>
-                            <Typography
-                                variant="inherit"
-                                component="span"
-                                sx={{ fontSize: LIST.when * scale }}
-                            >
-                                {when}
-                            </Typography>{' '}
-                        </>
-                    )}
-                    <Typography
-                        variant="inherit"
-                        component="span"
-                        noWrap
-                        sx={{ fontSize: LIST.title * scale, gridColumn: when ? undefined : '1 / -1' }}
+        <>
+            {lines.length > 0 && (
+                <Spoken>
+                    <div
+                        role="list"
+                        aria-label={translate('datetime_vorlesen_termine')}
+                        style={{
+                            lineHeight: `${LIST.line * scale}px`,
+                            whiteSpace: 'nowrap',
+                            paddingTop: below ? LIST.above * scale : 0,
+                        }}
                     >
-                        {title}
-                    </Typography>
-                </Box>
-            ))}
-        </Box>
+                        {lines.map(({ spokenWhen, title }, index) => (
+                            <div
+                                key={index}
+                                role="listitem"
+                            >
+                                {[spokenWhen, title].filter(Boolean).join(', ')}
+                            </div>
+                        ))}
+                    </div>
+                </Spoken>
+            )}
+            <Box
+                data-datetime-appointments=""
+                aria-hidden
+                sx={{
+                    ...LIST_TEXT,
+                    boxSizing: 'border-box',
+                    height: room.height,
+                    ...(below && { pt: `${LIST.above * scale - 1}px`, borderTop: `1px solid ${line}` }),
+                    display: 'grid',
+                    gridTemplateColumns: 'max-content minmax(0, 1fr)',
+                    gridAutoRows: LIST.line * scale,
+                    alignItems: 'baseline',
+                    columnGap: `${LIST.gap * scale}px`,
+                    lineHeight: `${LIST.line * scale}px`,
+                    whiteSpace: 'nowrap',
+                }}
+            >
+                {lines.map(({ when, title }, index) => (
+                    <Box
+                        key={index}
+                        sx={{ display: 'contents' }}
+                    >
+                        {when && (
+                            <>
+                                <Typography
+                                    variant="inherit"
+                                    component="span"
+                                    sx={{ fontSize: LIST.when * scale }}
+                                >
+                                    {when}
+                                </Typography>{' '}
+                            </>
+                        )}
+                        <Typography
+                            variant="inherit"
+                            component="span"
+                            noWrap
+                            sx={{ fontSize: LIST.title * scale, gridColumn: when ? undefined : '1 / -1' }}
+                        >
+                            {title}
+                        </Typography>
+                    </Box>
+                ))}
+            </Box>
+        </>
     );
 }

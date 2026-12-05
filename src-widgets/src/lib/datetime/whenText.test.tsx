@@ -7,25 +7,9 @@ import '../testing/hostWidgetClass';
 
 import { describe, expect, it } from 'vitest';
 
+import { LANGUAGES, speak } from '../testing/hostLanguage';
 import type { Appointment } from './appointments';
 import { longestWhen, whenText } from './whenText';
-
-const LANGUAGES = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
-
-const TEXTS = new Map<string, Record<string, string>>(
-    await Promise.all(
-        LANGUAGES.map(async (lang): Promise<[string, Record<string, string>]> => [
-            lang,
-            ((await import(`../../i18n/${lang}.json`)) as { default: Record<string, string> }).default,
-        ]),
-    ),
-);
-
-/** Lets the host translate into a language. */
-const speak = (lang: string): void =>
-    void Object.assign(window.visRxWidget, {
-        t: (key: string, value = '') => TEXTS.get(lang)?.[key].replace('%s', value),
-    });
 
 const HOUR = 3_600_000;
 const TODAY = Date.parse('2026-09-04') / 86_400_000;
@@ -45,10 +29,20 @@ const allDay = (first: number, last = first): Appointment => ({
 });
 
 /** What stands before the title, with the spaces one can break at. */
-function when(appointment: Appointment, lang = 'de', at = moment(0, '14:05'), hours?: string): string {
+function when(
+    appointment: Appointment,
+    lang = 'de',
+    at = moment(0, '14:05'),
+    hours?: string,
+    spoken?: boolean,
+): string {
     speak(lang);
-    return whenText(appointment, { at, zone: 'Europe/Berlin' }, { lang, hours }).replace(/\s/g, ' ');
+    return whenText(appointment, { at, zone: 'Europe/Berlin' }, { lang, hours, spoken }).replace(/\s/g, ' ');
 }
+
+/** What is read aloud of it. */
+const whenRead = (appointment: Appointment, lang: string): string =>
+    when(appointment, lang, undefined, undefined, true);
 
 describe('the Zeitangabe', () => {
     it.each<[string, Appointment, string, string, string]>([
@@ -105,6 +99,22 @@ describe('the Zeitangabe', () => {
     });
 });
 
+describe('the Zeitangabe read aloud', () => {
+    it.each<[string, Appointment, string, string]>([
+        ['begins today', timed([0, '14:30'], [0, '15:30']), '14:30', '2:30 PM'],
+        ['is running', timed([0, '08:00'], [0, '15:30']), 'bis 15:30', 'until 3:30 PM'],
+        ['ends in 6 days', timed([-1, '08:00'], [6, '09:00']), 'bis 10. September', 'until September 10'],
+        ['lasts for 97 more days', allDay(0, 97), 'bis 10. Dezember', 'until December 10'],
+        ['lasts all day', allDay(0), 'heute', 'today'],
+        ['begins tomorrow', timed([1, '09:05'], [1, '10:00']), 'morgen, 09:05', 'tomorrow, 9:05 AM'],
+        ['begins in 6 days', timed([6, '09:05'], [9, '10:00']), 'Donnerstag, 09:05', 'Thursday, 9:05 AM'],
+        ['is in 6 days', allDay(6, 9), 'Donnerstag', 'Thursday'],
+        ['is in 7 days', allDay(7), 'Freitag, 11. September', 'Friday, September 11'],
+    ])('of one that %s', (_case, appointment, german, english) => {
+        expect([whenRead(appointment, 'de'), whenRead(appointment, 'en')]).toEqual([german, english]);
+    });
+});
+
 /** Fonts of which each makes other letters and digits wide. */
 const FONTS = [1, 2, 3, 4, 5].map(
     font =>
@@ -131,6 +141,15 @@ describe.each(LANGUAGES)('in %s', lang => {
         for (const text of all) {
             expect(text).toMatch(/^[^[\]%]+$/);
             expect(text).not.toMatch(/\d[./-]\d/);
+        }
+    });
+
+    it('it is read aloud without abbreviations', () => {
+        for (let day = 0; day < 365; day++) {
+            for (const appointment of [timed([day, '22:38'], [day, '23:00']), allDay(day), allDay(-1, day)]) {
+                const text = when(appointment, lang, undefined, 'h24', true);
+                expect(text).not.toMatch(/\p{L}\.|%|\d[./-]\d|^$/u);
+            }
         }
     });
 

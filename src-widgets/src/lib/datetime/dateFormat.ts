@@ -32,6 +32,8 @@ export interface DateFormat {
     readonly system?: string;
     /** Whether names are shortened, where the format has a short form ({@link hasShortForm}). */
     readonly short?: boolean;
+    /** `false`: the formats the browser writes go without the weekday. */
+    readonly weekday?: false;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -97,14 +99,16 @@ function partsByPattern(day: number, lang: string, pattern: string): string[] {
 }
 
 /** A date in its parts; a format has the same parts on every day. */
-function partsOf(day: number, { lang, name, pattern, system, short }: DateFormat): string[] {
+function partsOf(day: number, { lang, name, pattern, system, short, weekday }: DateFormat): string[] {
     if (name === 'muster' || name === 'system') {
         return partsByPattern(day, lang, (name === 'muster' ? pattern : system)?.trim() || NO_PATTERN);
     }
-    const options = NAMED[name as keyof typeof NAMED] ?? NAMED.lang;
-    return partsBy(day, lang, short ? { ...options, weekday: 'short', month: 'short' } : options).map(
-        part => part.value,
-    );
+    const options: Intl.DateTimeFormatOptions = {
+        ...(NAMED[name as keyof typeof NAMED] ?? NAMED.lang),
+        ...(short && { weekday: 'short', month: 'short' }),
+        ...(weekday === false && { weekday: undefined }),
+    };
+    return partsBy(day, lang, options).map(part => part.value);
 }
 
 /**

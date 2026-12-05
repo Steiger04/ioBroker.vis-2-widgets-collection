@@ -19,7 +19,10 @@ const DAY = 86_400_000;
 const WEEK = 7;
 
 /** How a Zeitangabe is written. */
-export type WhenFormat = Omit<TimeOfDayFormat, 'zone'>;
+export interface WhenFormat extends Omit<TimeOfDayFormat, 'zone'> {
+    /** Whether it is read aloud: nothing is shortened then. */
+    readonly spoken?: boolean;
+}
 
 /** „heute“ for 0, „morgen“ for 1, as the browser says it. */
 const wordOf = (days: number, lang: string): string =>
@@ -27,7 +30,8 @@ const wordOf = (days: number, lang: string): string =>
 
 const untilText = (end: string): string => translate('datetime_bis', end);
 
-const weekdayOf = (day: number, lang: string): string => formatDate(day, { lang, name: 'muster', pattern: 'ddd' });
+const weekdayOf = (day: number, lang: string, pattern = 'ddd'): string =>
+    formatDate(day, { lang, name: 'muster', pattern });
 
 /**
  * Writes the Zeitangabe of an appointment that is not over.
@@ -40,19 +44,26 @@ const weekdayOf = (day: number, lang: string): string => formatDate(day, { lang,
  * @returns The text, e.g. „14:30“, „bis Do“ or „morgen 09:05“.
  */
 export function whenText(appointment: Appointment, { at, zone }: Now, format: WhenFormat): string {
-    const { lang } = format;
+    const { lang, spoken } = format;
     const today = calendarDayOf(at, zone);
     const { firstDay, lastDay } = daysOf(appointment, zone);
     const timed = 'start' in appointment;
     const dayText = (day: number): string =>
-        day - today < WEEK ? weekdayOf(day, lang) : formatDate(day, { lang, name: 'kurz' });
+        day - today < WEEK
+            ? weekdayOf(day, lang, spoken ? 'dddd' : 'ddd')
+            : formatDate(day, { lang, name: spoken ? 'lang' : 'kurz' });
+    // A whole weekday would need another case in Polish and in Russian, a date does not.
+    const untilDay = (day: number): string =>
+        spoken
+            ? translate('datetime_vorlesen_bis_tag', formatDate(day, { lang, name: 'lang', weekday: false }))
+            : untilText(dayText(day));
     const timeText = (time: number): string => formatTimeOfDay(time, { ...format, zone });
 
     if (timed ? appointment.start <= at : firstDay <= today) {
         if (timed && appointment.end - at < DAY) {
             return untilText(timeText(appointment.end));
         }
-        return !timed && lastDay === today ? wordOf(0, lang) : untilText(dayText(lastDay));
+        return !timed && lastDay === today ? wordOf(0, lang) : untilDay(lastDay);
     }
 
     const days = firstDay - today;
@@ -60,7 +71,7 @@ export function whenText(appointment: Appointment, { at, zone }: Now, format: Wh
     if (!timed || days >= WEEK) {
         return day;
     }
-    return days ? `${day} ${timeText(appointment.start)}` : timeText(appointment.start);
+    return days ? [day, timeText(appointment.start)].join(spoken ? ', ' : ' ') : timeText(appointment.start);
 }
 
 /**
