@@ -99,7 +99,6 @@ function Host({ widgets, group }: HostProps): React.JSX.Element {
                 fieldsOf={placeFields}
                 group={group}
                 data={data}
-                onDataChange={() => undefined}
                 props={props}
             />
         </>

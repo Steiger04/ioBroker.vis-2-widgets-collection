@@ -26,12 +26,8 @@ import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import { EditorSlot } from './panelParts';
 import { useEntryList } from './useEntryList';
 
-import type { NumberedList } from './numberedList';
-import type {
-    RxWidgetInfoAttributesField,
-    RxWidgetInfoCustomComponentProperties,
-    WidgetData,
-} from '@iobroker/types-vis-2';
+import type { EntryListSource } from './useEntryList';
+import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
 /**
  * The fields of entry n of a list, in panel order; called without a number for the unnumbered
@@ -82,20 +78,15 @@ const hiddenForAll = (field: RxWidgetInfoAttributesField, widgets: readonly Widg
     return typeof hidden === 'function' && widgets.every(data => !!(hidden as (data: WidgetData) => unknown)(data));
 };
 
-/** Props of {@link EntryDetailField}: the custom-field props plus the list, its fields and the hull's group. */
-export interface EntryDetailFieldProps {
-    /** The list whose selected entry the hull shows. */
-    readonly list: NumberedList;
+/**
+ * Props of {@link EntryDetailField}: the list source plus the fields of entry n and the hull's group.
+ * The hull writes nothing itself — vis-2's `Editor` writes the field.
+ */
+export interface EntryDetailFieldProps extends EntryListSource {
     /** The fields of entry n. */
     readonly fieldsOf: EntryFieldsOf;
     /** The hull's place among {@link entryDetailGroups}. */
     readonly group: number;
-    /** The data vis-2 hands the field (`commonValues` under a multi-selection). */
-    readonly data: WidgetData;
-    /** Writes one patch into every selected widget (`null` deletes a key). */
-    readonly onDataChange: (patch: WidgetData) => void;
-    /** The vis-2 editor context. */
-    readonly props: RxWidgetInfoCustomComponentProperties;
 }
 
 /**

@@ -123,13 +123,12 @@ export function heatingEntryListFields(
             label: (lead as { label?: string }).label ?? '',
             noBinding: true,
             hidden: noEntries,
-            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+            component: guardWidgetData((_field: unknown, data, _onDataChange, props) => (
                 <EntryDetailField
                     list={spec.list}
                     fieldsOf={fieldsOf}
                     group={group}
                     data={data}
-                    onDataChange={onDataChange}
                     props={props}
                 />
             )),
