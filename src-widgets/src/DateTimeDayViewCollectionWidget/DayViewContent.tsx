@@ -14,9 +14,11 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useLocation } from '../lib/datetime/location';
+import { ReportingWidgetContext } from '../lib/datetime/panelReport';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { useTellTextColor } from '../lib/datetime/useSkySurface';
 import { translate } from '../lib/translate';
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayViewCollectionContextProps } from '../types';
@@ -28,6 +30,7 @@ import { DAY_VIEW_START, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';
 import { dayViewTexts } from './dayViewTexts';
+import PlaceNotes from './PlaceNotes';
 import { useRuleColor } from './ruleColor';
 import SkyObjects from './SkyObjects';
 
@@ -44,6 +47,8 @@ interface ArrangedProps {
     readonly stage: SizeStage;
     readonly box: MeasuredBox;
     readonly input: DayViewInput;
+    /** The sky there is for the card. */
+    readonly sky: CardSurface | undefined;
 }
 
 /**
@@ -53,18 +58,30 @@ interface ArrangedProps {
  * @param props.stage - The size stage.
  * @param props.box - The measured box.
  * @param props.input - The settings and the widths of the texts.
+ * @param props.sky - The sky there is for the card.
  * @returns The columns.
  */
-function Arranged({ stage, box, input }: ArrangedProps): ReactElement {
+function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
     const plan = dayViewPlan(stage, box, input);
     const { columns, scale, shown } = plan;
     const line = useRuleColor();
+    const isInDialog = useContext(InMiniDialogContext);
+    const isTelling = useContext(ReportingWidgetContext) !== undefined && !isInDialog;
 
     return (
         <Box
             data-datetime-arrangement={plan.arrangement}
             sx={{ position: 'relative', display: 'flex', height: '100%', minWidth: 0 }}
         >
+            {isTelling && (
+                <PlaceNotes
+                    stage={stage}
+                    box={box}
+                    input={input}
+                    leftOut={plan.leftOut}
+                    sky={sky}
+                />
+            )}
             <SkyObjects
                 box={box}
                 plan={plan}
@@ -149,6 +166,7 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
             stage={stage}
             box={box}
             input={input}
+            sky={sky}
         />
     );
 

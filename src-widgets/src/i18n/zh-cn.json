@@ -1798,5 +1798,14 @@
     "datetime_ausfall_termine_keine_liste": "[TODO] The data point holds no appointment list.",
     "datetime_ausfall_termine_veraltet": "[TODO] The appointment list is out of date, last written: %s",
     "datetime_ausfall_termine_unlesbar": "[TODO] Unreadable entries in the appointment list: %s",
-    "datetime_ausfall_feiertag": "[TODO] The date of the holiday is missing or cannot be read."
+    "datetime_ausfall_feiertag": "[TODO] The date of the holiday is missing or cannot be read.",
+    "datetime_platz_groesse": "[TODO] Not visible at this size: %s.",
+    "datetime_platz_ansicht": "[TODO] Not visible in the layout “%s”: %s.",
+    "datetime_platz_muster": "[TODO] The custom pattern is too long. Not visible because of it: %s.",
+    "datetime_platz_standort": "[TODO] Not visible without a location: %s.",
+    "datetime_platz_karte": "[TODO] Without the card the sky is not visible.",
+    "datetime_platz_hintergrund": "[TODO] The background colour of this widget covers the sky.",
+    "datetime_platz_termine": "[TODO] %s of %s appointments",
+    "datetime_sonnenzeiten": "[TODO] Sunrise and sunset",
+    "datetime_feiertag": "[TODO] Holiday"
 }
