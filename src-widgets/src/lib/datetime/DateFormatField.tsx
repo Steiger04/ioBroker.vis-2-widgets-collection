@@ -61,7 +61,7 @@ export default function DateFormatField({
                 }
                 onChange={event => onDataChange({ [name]: event.target.value })}
                 // As wide as the panel leaves it: a width of 0 asks the table for no room.
-                sx={{ width: 0, minWidth: '100%', '& .MuiSelect-select': { p: 0, fontSize: '80%' } }}
+                sx={{ width: 0, minWidth: '100%', '& .MuiSelect-select': { p: 0 } }}
             >
                 {choices.map(({ value, label }) => (
                     <MenuItem
