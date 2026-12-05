@@ -336,9 +336,9 @@ function StageBox({ stage, focusRef, children }: StageBoxProps): ReactElement {
             tabIndex={focusRef ? -1 : undefined}
             data-widget-family-stage={stage}
             // The collection theme's font for all of the content: text outside a Typography would take
-            // the host page's font (the dialog renders this Box again). Buttons (ButtonBase, the tile's
-            // one included) do not inherit it by themselves: the browser's UA stylesheet gives <button>
-            // the system font, so they get it set as well.
+            // the host page's font (the dialog renders this Box again). Buttons do not inherit it by
+            // themselves: the browser's UA stylesheet gives every <button> (ButtonBase, the tile's one
+            // included) the system font, so they get it set as well.
             sx={{
                 width: '100%',
                 height: '100%',
