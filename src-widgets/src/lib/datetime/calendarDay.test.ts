@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { calendarDayOf, isoWeekOf, startOfDay } from './calendarDay';
+import { calendarDayOf, dayMeantBy, isoWeekOf, startOfDay } from './calendarDay';
 
 const HOUR = 3_600_000;
 
@@ -38,6 +38,26 @@ describe('a calendar day', () => {
 
         expect(startOfDay(day, zone)).toBe(Date.parse(start));
         expect(startOfDay(day + 1, zone) - startOfDay(day, zone)).toBe(hours * HOUR);
+    });
+});
+
+describe('the calendar day a server meant by its midnight (ADR-0130)', () => {
+    it.each([
+        // Server zone, its midnight in UTC: the day is the same wherever the widget runs.
+        ['UTC', '2026-09-04T00:00:00Z'],
+        ['Europe/Berlin', '2026-09-03T22:00:00Z'],
+        ['Pacific/Honolulu (UTC−10)', '2026-09-04T10:00:00Z'],
+        ['Pacific/Chatham in its summer (UTC+13:45)', '2026-09-03T10:15:00Z'],
+        ['America/New_York', '2026-09-04T04:00:00Z'],
+        ['Asia/Kolkata', '2026-09-03T18:30:00Z'],
+    ])('is the day of that midnight, with the server in %s', (_server, midnight) => {
+        expect(dateOf(dayMeantBy(Date.parse(midnight)))).toBe('2026-09-04');
+    });
+
+    it('is a day off only for servers beyond UTC−10 and UTC+13:45', () => {
+        // Kiritimati (UTC+14) writes 10:00 UTC of the day before, Pago Pago (UTC−11) 11:00 UTC of the day.
+        expect(dateOf(dayMeantBy(Date.parse('2026-09-03T10:00:00Z')))).toBe('2026-09-03');
+        expect(dateOf(dayMeantBy(Date.parse('2026-09-04T11:00:00Z')))).toBe('2026-09-05');
     });
 });
 

@@ -7,12 +7,12 @@
  * (`lib/datetime/upcoming`). `event` and `_date` are enough, `_end` and `_allDay` may be missing.
  *
  * An appointment that lasts all day lies on calendar days, not at moments. ical writes the midnight of its
- * server, and the day follows from that value alone ({@link dayMeantBy}). Never turn this into a conversion
- * to the zone of the device or the widget: the appointment would move by a day as soon as the zones differ.
- * Pure.
+ * server, and the day follows from that value alone (`dayMeantBy` in `lib/datetime/calendarDay`). Never turn
+ * this into a conversion to the zone of the device or the widget: the appointment would move by a day as soon as
+ * the zones differ. Pure.
  */
-import { calendarDayOf } from './calendarDay';
-import { DAY, HOUR, MINUTE } from './durations';
+import { calendarDayOf, dayMeantBy } from './calendarDay';
+import { MINUTE } from './durations';
 
 /** An appointment with a time. */
 export interface TimedAppointment {
@@ -43,9 +43,6 @@ function momentOf(value: unknown): number | undefined {
     const at = typeof value === 'string' && MOMENT.test(value) ? Date.parse(value) : NaN;
     return Number.isNaN(at) ? undefined : at;
 }
-
-/** The calendar day whose midnight a server wrote: right for servers from UTC−10 to UTC+13:45. */
-const dayMeantBy = (midnight: number): number => Math.floor(midnight / DAY) + (midnight % DAY > 10 * HOUR ? 1 : 0);
 
 /**
  * The calendar days an appointment lies on.
