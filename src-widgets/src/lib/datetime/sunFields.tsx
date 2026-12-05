@@ -11,14 +11,11 @@
  * The coordinates are text fields: a number field of the host takes no „52,52“ in some browsers, and the
  * Rückfall-Regel would drop one that is stored. What cannot be used is marked and stays as it is.
  */
-import { ThemeProvider } from '@mui/material';
-
-import { InfoBox } from '../../components/controls';
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { isBinding } from '../usableWidgetData';
 import { FURTHEST, coordinateOf } from './location';
-import { noteField } from './PanelNote';
+import { noteField, PanelText } from './PanelNote';
 import PlaceInForce from './PlaceInForce';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -83,9 +80,10 @@ export function sunFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             hidden: (data: WidgetData) =>
                 withoutSun(data) || !!data.zeitzone || !(data.standortBreite || data.standortLaenge),
             component: guardWidgetData((_field: unknown, _data, _onDataChange, props) => (
-                <ThemeProvider theme={props.context.theme}>
-                    <InfoBox text={translate('datetime_standort_zone')} />
-                </ThemeProvider>
+                <PanelText
+                    text={translate('datetime_standort_zone')}
+                    props={props}
+                />
             )),
         },
     ];

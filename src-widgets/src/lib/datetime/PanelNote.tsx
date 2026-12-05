@@ -17,6 +17,34 @@ import { useToldBy, type NoteTopic } from './panelReport';
 /** The row of the host that holds nothing but a silent note. */
 const SILENT_ROW = { 'tr:has([data-datetime-silent])': { display: 'none' } };
 
+/** Props of {@link PanelText}. */
+interface PanelTextProps {
+    readonly text: string;
+    readonly tone?: 'info' | 'warning';
+    /** What vis-2 hands a custom field. */
+    readonly props: RxWidgetInfoCustomComponentProperties;
+}
+
+/**
+ * A text in the attribute panel, under the theme of the editor.
+ *
+ * @param textProps - See {@link PanelTextProps}.
+ * @param textProps.text - The text.
+ * @param textProps.tone - `warning` where something is wrong.
+ * @param textProps.props - The vis-2 editor context.
+ * @returns The text in a box.
+ */
+export function PanelText({ text, tone, props }: PanelTextProps): ReactElement {
+    return (
+        <ThemeProvider theme={props.context.theme}>
+            <InfoBox
+                text={text}
+                tone={tone}
+            />
+        </ThemeProvider>
+    );
+}
+
 /** Props of {@link PanelNote}. */
 interface PanelNoteProps {
     /** What the note is about. */
@@ -31,12 +59,11 @@ function PanelNote({ about, tone, props }: PanelNoteProps): ReactElement {
     const text = useToldBy(props, about);
 
     return text ? (
-        <ThemeProvider theme={props.context.theme}>
-            <InfoBox
-                text={text}
-                tone={tone}
-            />
-        </ThemeProvider>
+        <PanelText
+            text={text}
+            tone={tone}
+            props={props}
+        />
     ) : (
         <>
             <GlobalStyles styles={SILENT_ROW} />

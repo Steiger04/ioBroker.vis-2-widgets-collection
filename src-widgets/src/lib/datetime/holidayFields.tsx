@@ -8,13 +8,10 @@
  * today's. None has a default. Picking the name fills in the other two, by the names of the data points
  * beside it; nothing else ever does.
  */
-import { ThemeProvider } from '@mui/material';
-
-import { InfoBox } from '../../components/controls';
 import { commitOidChange, loadObjectOrNoneAsync } from '../commonObjectFields';
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
-import { noteField } from './PanelNote';
+import { noteField, PanelText } from './PanelNote';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { Connection } from '@iobroker/gui-components';
@@ -76,16 +73,15 @@ export function holidayFields(): (RxWidgetInfoAttributesField | ExtendedField)[]
             noBinding: true,
             hidden: (data: WidgetData) => !!data.termine && hasHoliday(data),
             component: guardWidgetData((_field: unknown, data, _onDataChange, props) => (
-                <ThemeProvider theme={props.context.theme}>
-                    <InfoBox
-                        text={[
-                            !data.termine && translate('datetime_termine_adapter'),
-                            !hasHoliday(data) && translate('datetime_feiertag_adapter'),
-                        ]
-                            .filter(Boolean)
-                            .join(' ')}
-                    />
-                </ThemeProvider>
+                <PanelText
+                    text={[
+                        !data.termine && translate('datetime_termine_adapter'),
+                        !hasHoliday(data) && translate('datetime_feiertag_adapter'),
+                    ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    props={props}
+                />
             )),
         },
     ];
