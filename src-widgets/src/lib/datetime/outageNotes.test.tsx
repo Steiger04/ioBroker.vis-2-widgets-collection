@@ -12,17 +12,19 @@ import { panelNote } from '../testing/panelNote';
 import { reportedStates } from '../testing/reportedStates';
 import { setWebServer } from '../testing/webServer';
 
-import type { DayViewScene, mountDayView as mountDayViewOf } from '../testing/dayViewScene';
+import type DateTimeDayViewCollectionWidget from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
+import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '../testing/dateTimeScene';
 
 const MINUTE = 60_000;
 
-let mountDayView: typeof mountDayViewOf;
-let widgetType: Parameters<typeof panelNote>[0];
+let mountDateTimeWidget: typeof mountDateTimeWidgetOf;
+// The sources are the family's; the Tagesblick is the type that reads all of them.
+let widgetType: typeof DateTimeDayViewCollectionWidget;
 
 beforeEach(async () => {
     // A page just opened: nothing is known of the server yet.
     vi.resetModules();
-    ({ mountDayView } = await import('../testing/dayViewScene'));
+    ({ mountDateTimeWidget } = await import('../testing/dateTimeScene'));
     ({ default: widgetType } = await import('../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget'));
     setDeviceClock();
 });
@@ -33,9 +35,9 @@ const pass = (ms: number): Promise<void> => act(async () => void (await vi.advan
 const noteOn = (about: string, selectedWidgets?: string[]): (() => string | undefined) =>
     panelNote(widgetType, about, selectedWidgets);
 
-/** A Tagesblick on the canvas of the editor. */
-const mountEdited = (scene: DayViewScene): ReturnType<typeof mountDayViewOf> =>
-    mountDayView({ ...scene, editMode: true });
+/** A widget on the canvas of the editor. */
+const mountEdited = (scene: DateTimeScene): ReturnType<typeof mountDateTimeWidgetOf> =>
+    mountDateTimeWidget(widgetType, { ...scene, editMode: true });
 
 describe('the note on the time zone', () => {
     it.each([
@@ -126,7 +128,7 @@ describe('the note on the server’s clock', () => {
 describe('the note on the Standort', () => {
     const OWN = { standortBreite: '52.52', standortLaenge: '13.4' };
 
-    it.each<[string, DayViewScene, string]>([
+    it.each<[string, DateTimeScene, string]>([
         ['ioBroker has none', { system: {} }, 'datetime_ausfall_standort_fehlt'],
         ['ioBroker has 0/0', { system: { latitude: 0, longitude: 0 } }, 'datetime_ausfall_standort_fehlt'],
         ['a half is missing', { data: { ...OWN, standortLaenge: '' } }, 'datetime_ausfall_standort_ungueltig'],
@@ -165,12 +167,12 @@ describe('the note on the appointments', () => {
     const DAY = 24 * 60 * MINUTE;
     const OVER = { event: 'Zahnarzt', _date: '2026-09-01T12:00:00Z' };
     const listOf = (...entries: unknown[]): string => JSON.stringify(entries);
-    const reported = (val: unknown, ts?: number): DayViewScene['values'] =>
+    const reported = (val: unknown, ts?: number): DateTimeScene['values'] =>
         reportedStates({ [APPOINTMENTS_ID]: val }, ts);
     const data = { termine: APPOINTMENTS_ID };
     const TABLE = reported(icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' }));
 
-    it.each<[string, DayViewScene['values'], string]>([
+    it.each<[string, DateTimeScene['values'], string]>([
         ['there is no data point', {}, 'datetime_ausfall_termine_fehlt'],
         ['it has no value', reported(null), 'datetime_ausfall_termine_fehlt'],
         ['it is empty', reported(''), 'datetime_ausfall_termine_fehlt'],
@@ -230,12 +232,12 @@ describe('the note on the appointments', () => {
 describe('the note on the Feiertag', () => {
     const TODAY = '2026-09-04';
     const data = { feiertagName: HOLIDAY_IDS.name, feiertagDatum: HOLIDAY_IDS.date };
-    const reported = (date: unknown): DayViewScene['values'] => ({
+    const reported = (date: unknown): DateTimeScene['values'] => ({
         [`${HOLIDAY_IDS.name}.val`]: holidayValues(TODAY).name,
         [`${HOLIDAY_IDS.date}.val`]: date,
     });
 
-    it.each<[string, DayViewScene]>([
+    it.each<[string, DateTimeScene]>([
         ['cannot be read', { data, values: reported('Samstag') }],
         ['has not arrived', { data, values: reported(undefined) }],
         // Picking the name fills the date in a moment later.
@@ -269,7 +271,7 @@ describe('the note on the text colour', () => {
     const data = { sonnendarstellung: 'himmel' };
     const PALE = { color: '#c8c8c8' };
 
-    it.each<[string, DayViewScene, string | undefined]>([
+    it.each<[string, DateTimeScene, string | undefined]>([
         ['of its own that gives way to the sky', { data, style: PALE }, 'datetime_schriftfarbe_angepasst'],
         ['of its own that reads on it', { data, style: { color: '#000000' } }, undefined],
         ['of the theme', { data }, undefined],
