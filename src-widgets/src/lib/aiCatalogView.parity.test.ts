@@ -113,6 +113,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingDeviceStatusCollectionWidget: 'HeatingDeviceStatusCollection',
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
     DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
+    DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -304,8 +305,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(22);
-        expect(PLACEABLE_WIDGETS).toHaveLength(21);
+        expect(PLACEABLE_TYPES).toHaveLength(23);
+        expect(PLACEABLE_WIDGETS).toHaveLength(22);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 

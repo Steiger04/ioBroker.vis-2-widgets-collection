@@ -179,7 +179,8 @@
         "url": "vis-2-widgets-collection/customWidgets.js",
         "bundlerType": "module",
         "components": [
-          "DateTimeDayViewCollectionWidget"
+          "DateTimeDayViewCollectionWidget",
+          "DateTimeDayRingCollectionWidget"
         ]
       }
     },
