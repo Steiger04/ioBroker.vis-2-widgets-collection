@@ -34,6 +34,8 @@ const weekdayOf = (day: number, lang: string): string => formatDate(day, { lang,
  *
  * @param appointment - The appointment.
  * @param now - The time and the zone of the widget.
+ * @param now.at - The time.
+ * @param now.zone - The zone.
  * @param format - How it is written.
  * @returns The text, e.g. „14:30“, „bis Do“ or „morgen 09:05“.
  */

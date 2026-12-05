@@ -69,19 +69,23 @@ describe('the date', () => {
 
     it('goes after the week and the sun where the box is low, and leaves the sun where it is too long itself', () => {
         const shown = (width: number, height: number): string[] => {
-            const { data } = columnPlan({ width, height }, { ...INPUT, hasPlace: true }).input;
+            const { data, sunDrawn } = columnPlan({ width, height }, { ...INPUT, hasPlace: true }).input;
             return [
                 data.datumZeigen !== false && 'date',
                 data.datumZeigen !== false && data.kalenderwocheZeigen !== false && 'week',
+                data.sonnendarstellung !== 'keine' && sunDrawn !== false && 'curve',
                 data.sonnendarstellung !== 'keine' && 'sun',
             ].filter(part => part !== false);
         };
 
-        // At 11/12 of the design: 63 px the time, 27 px the date and 26 px the sun with their gaps.
-        expect(shown(480, 118)).toEqual(['date', 'week', 'sun']);
+        // At 11/12 of the design: 63 px the time, 27 px the date, 79 px the curve and 26 px the sun with their gaps.
+        expect(shown(480, 197)).toEqual(['date', 'week', 'curve', 'sun']);
+        expect(shown(480, 193)).toEqual(['date', 'sun']);
+        expect(shown(480, 118)).toEqual(['date', 'sun']);
         expect(shown(480, 114)).toEqual(['date']);
         expect(shown(480, 80)).toEqual([]);
-        expect(shown(164, 500)).toEqual(['sun']);
+        expect(shown(164, 500)).toEqual(['curve', 'sun']);
+        expect(shown(164, 120)).toEqual(['sun']);
     });
 
     it('is never shortened in a format without a short form', () => {
@@ -97,5 +101,45 @@ describe('the date', () => {
 
         expect(withDate.clockScale).toBe(alone.clockScale);
         expect(withDate.scale).toBeLessThan(withDate.clockScale);
+    });
+});
+
+describe('the moon', () => {
+    const planIn = (
+        width: number,
+        height: number,
+        data: DayViewInput['data'] = {},
+    ): ReturnType<typeof columnPlan> & { stage: string } => ({
+        ...columnPlan({ width, height }, { ...INPUT, data }),
+        stage: dayViewStage({ width, height }, { ...INPUT, data }),
+    });
+    const hasMoon = (width: number, height = 10_000, data: DayViewInput['data'] = {}): boolean =>
+        planIn(width, height, data).input.data.mondZeigen !== false;
+
+    it('changes no stage and no size', () => {
+        for (let width = 100; width < 700; width += 7) {
+            for (const height of [60, 120, 200, 1000]) {
+                const { stage, scale, clockScale } = planIn(width, height);
+                expect(planIn(width, height, { mondZeigen: false })).toMatchObject({ stage, scale, clockScale });
+            }
+        }
+    });
+
+    // At 11/12 of the design: 308 px the long date with its week, 198 px the short one, 19 px the moon.
+    it.each([
+        [328, true],
+        [326, false],
+        [308, false],
+        [307, true],
+        [218, true],
+        [216, false],
+        // The tile.
+        [197, false],
+    ])('stands beside the date where there is room for both (%i px: %s)', (width, shown) => {
+        expect(hasMoon(width)).toBe(shown);
+    });
+
+    it('takes nothing from the date as it comes', () => {
+        expect(planIn(328, 10_000).scale).toBeCloseTo(planIn(326, 10_000).scale, 2);
     });
 });

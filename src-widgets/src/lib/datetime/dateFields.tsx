@@ -6,7 +6,8 @@
  * - `datumZeigen` — the date, with whatever stands in its line;
  * - `datumsformat` — how it is written; the choices are written as the widget writes them;
  * - `datumsmuster` — the pattern, for the choice `muster` alone;
- * - `kalenderwocheZeigen` — the calendar week beside it.
+ * - `kalenderwocheZeigen` — the calendar week beside it;
+ * - `mondZeigen` — the phase of the moon beside it.
  */
 import { InfoBox } from '../../components/controls';
 import { guardWidgetData } from '../fieldFactories';
@@ -59,7 +60,8 @@ const hasNoPattern = (data: Record<string, unknown>): boolean =>
 /**
  * The fields of the date.
  *
- * @returns `datumZeigen` (on), `datumsformat` (`lang`), `datumsmuster` (empty) and `kalenderwocheZeigen` (on).
+ * @returns `datumZeigen` (on), `datumsformat` (`lang`), `datumsmuster` (empty), `kalenderwocheZeigen` (on) and
+ *   `mondZeigen` (on).
  */
 export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
@@ -112,5 +114,6 @@ export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             default: true,
             hidden: isOff,
         },
+        { name: 'mondZeigen', type: 'checkbox', label: 'datetime_mondphase', default: true, hidden: isOff },
     ];
 }

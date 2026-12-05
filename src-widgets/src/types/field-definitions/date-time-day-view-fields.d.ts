@@ -15,7 +15,7 @@ export interface DateTimeDayViewFieldsRxData {
      */
     stundenformat?: 'sprache' | 'h24' | 'h12';
     /**
-     * Whether the date is shown, with its calendar week.
+     * Whether the date is shown, with its calendar week and the phase of the moon.
      *
      * @default true
      */
@@ -35,6 +35,12 @@ export interface DateTimeDayViewFieldsRxData {
      * @default true
      */
     kalenderwocheZeigen?: boolean;
+    /**
+     * Whether the phase of the moon stands beside the date, as a sign.
+     *
+     * @default true
+     */
+    mondZeigen?: boolean;
     /** The IANA name of the zone everything in the widget is shown in; empty is the device's. */
     zeitzone?: string;
     /**
@@ -48,7 +54,7 @@ export interface DateTimeDayViewFieldsRxData {
      *
      * @default 'tageskurve'
      */
-    sonnendarstellung?: 'tageskurve' | 'keine';
+    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'keine';
     /** The latitude of the widget's own Standort, as a number or a text; empty is that of ioBroker. */
     standortBreite?: number | string;
     /** The longitude of the widget's own Standort. */

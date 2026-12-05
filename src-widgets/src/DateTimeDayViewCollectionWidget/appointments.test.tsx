@@ -70,7 +70,7 @@ describe('the appointments in the Tagesblick', () => {
         const { container } = await mountDayView({
             data: CHOSEN,
             values: reported(TABLE),
-            box: { width: 480, height: 240 },
+            box: { width: 480, height: 320 },
         });
         const size = clockSize(container);
 
@@ -116,7 +116,7 @@ describe('a list that shows nothing', () => {
         ['is none', reported('{"a":'), [], ['datetime_termine_unbekannt']],
         ['has no entry one can read', reported('[{"event":"a"}]'), [], ['datetime_termine_unbekannt']],
     ])('because it %s says so, and the time stays as large as it is', async (_case, values, first, later) => {
-        const box = { width: 480, height: 240 };
+        const box = { width: 480, height: 320 };
         const { container, update } = await mountDayView({ data: CHOSEN, values: reported(TABLE), box });
         const size = clockSize(container);
 
@@ -154,7 +154,7 @@ describe('a list that shows nothing', () => {
 
 describe('the room of the appointments', () => {
     it('is that of their number, whatever the day holds, and free while none are chosen', async () => {
-        const box = { width: 480, height: 240 };
+        const box = { width: 480, height: 320 };
         const sizeWith = async (data: Record<string, unknown>, values = reported('[]')): Promise<number> =>
             parseFloat(clockSize((await mountDayView({ data, values, box })).container));
 
@@ -172,15 +172,16 @@ describe('the room of the appointments', () => {
                 box: { width: 480, height },
             });
             const has = (part: string): string => (container.querySelector(`[data-datetime-${part}]`) ? part : '');
-            return [linesOf(container)?.length, has('sun'), has('date')];
+            return [linesOf(container)?.length, has('curve'), has('sun'), has('date')];
         };
 
-        // At 11/12 of the design: 63 px the time, 27 px the date, 26 px the sun, 15 px and 24 px a line.
-        expect(await lines(205)).toEqual([3, 'sun', 'date']);
-        expect(await lines(185)).toEqual([2, 'sun', 'date']);
-        expect(await lines(160)).toEqual([1, 'sun', 'date']);
-        expect(await lines(145)).toEqual([1, '', 'date']);
-        expect(await lines(115)).toEqual([undefined, '', 'date']);
-        expect(await lines(80)).toEqual([undefined, '', '']);
+        // At 11/12 of the design: 63 px the time, 27 px the date, 79 px the curve, 26 px the sun, 15 px and 24 px a line.
+        expect(await lines(284)).toEqual([3, 'curve', 'sun', 'date']);
+        expect(await lines(264)).toEqual([2, 'curve', 'sun', 'date']);
+        expect(await lines(239)).toEqual([1, 'curve', 'sun', 'date']);
+        expect(await lines(205)).toEqual([1, '', 'sun', 'date']);
+        expect(await lines(145)).toEqual([1, '', '', 'date']);
+        expect(await lines(115)).toEqual([undefined, '', '', 'date']);
+        expect(await lines(80)).toEqual([undefined, '', '', '']);
     });
 });

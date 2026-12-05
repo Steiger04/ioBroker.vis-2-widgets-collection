@@ -14,13 +14,15 @@ import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
 import { LIST, appointmentsNeed, listForms } from './appointmentsNeed';
 import { clockNeed } from './clockNeed';
-import { DATE_LINE, dateForms, dateNeed } from './dateNeed';
+import { curveNeed } from './curveNeed';
+import { DATE_LINE, dateForms, dateNeed, holdsMoon } from './dateNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import { skyBandNeed } from './skyBandNeed';
 import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, sunNeed, appointmentsNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, curveNeed, skyBandNeed, sunNeed, appointmentsNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -54,23 +56,31 @@ const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput 
 
 /**
  * What the column may show, the fullest first: the date is shortened before anything goes, then the list
- * loses its lines down to one, then the week goes, then the sun, the last appointment, the date last. A date
- * too long for the width goes without taking the others along.
+ * loses its lines down to one, then the week goes, then the drawing of the sun, then its times, the last
+ * appointment, the date last. A date too long for the width goes without taking the others along.
  */
 function columnForms(input: DayViewInput): DayViewInput[] {
     const lists = listForms(input);
     const noWeek = changed(lists[lists.length - 1], { kalenderwocheZeigen: false });
-    const noSun = changed(noWeek, { sonnendarstellung: 'keine' });
+    const noDrawing = { ...noWeek, sunDrawn: false };
+    const noSun = changed(noDrawing, { sonnendarstellung: 'keine' });
     const noDate = changed(input, { datumZeigen: false });
     return [
         ...lists.flatMap(dateForms),
         ...dateForms(noWeek),
+        ...dateForms(noDrawing),
         ...dateForms(noSun),
         ...dateForms({ ...noSun, hasAppointments: false }),
         ...listForms(noDate),
+        changed(noDrawing, { datumZeigen: false }),
         { ...noDate, hasAppointments: false },
+        { ...noDate, hasAppointments: false, sunDrawn: false },
     ];
 }
+
+/** The size stage of a box: Voll while it holds everything, of the list one line, at its least Maßstab. */
+export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
+    listForms(input).flatMap(dateForms).some(holds(box)) ? 'voll' : 'mini';
 
 /** How the column is drawn in a box. */
 export interface ColumnPlan {
@@ -96,14 +106,17 @@ export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
         hasAppointments: false,
     };
     const shown = columnForms(input).find(holds(box)) ?? timeAlone;
-    const scale = fittingScale(one => boxHolds(box)(columnNeed(one, shown)), Infinity);
+    const full = dayViewStage(box, input) === 'voll';
+    const hasMoon = (one: number): boolean => full && holdsMoon(one, shown, box.width);
+    const scale = fittingScale(
+        // Above its least size the date keeps the room for the moon, even without one: so the moon never
+        // changes a size, and it goes before the date gets too small.
+        one => boxHolds(box)(columnNeed(one, shown)) && (!full || one <= LEAST_SCALE || hasMoon(one)),
+        Infinity,
+    );
     const clockScale = fittingScale(one => boxHolds(box)(columnNeed(scale, shown, one)), Infinity);
-    return { scale, clockScale, input: shown };
+    return { scale, clockScale, input: hasMoon(scale) ? shown : changed(shown, { mondZeigen: false }) };
 }
-
-/** The size stage of a box: Voll while it holds everything, of the list one line, at its least Maßstab. */
-export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
-    listForms(input).flatMap(dateForms).some(holds(box)) ? 'voll' : 'mini';
 
 /** The box a placed widget starts with: room for the day beside the time. */
 const START_BOX: MeasuredBox = { width: 272, height: 304 };

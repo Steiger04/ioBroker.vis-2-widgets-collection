@@ -26,6 +26,7 @@ import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vi
 /** The values of `sonnendarstellung` with their label keys. */
 const SUN_VIEWS = [
     { value: 'tageskurve', label: 'datetime_sonnendarstellung_tageskurve' },
+    { value: 'himmelsband', label: 'datetime_sonnendarstellung_himmelsband' },
     { value: 'keine', label: 'datetime_sonnendarstellung_keine' },
 ];
 
