@@ -19,6 +19,8 @@ export interface DayViewSettings {
     readonly lang: string;
     /** The date format of ioBroker; empty while none is set. */
     readonly systemDate?: string;
+    /** Whether a Standort is set, in ioBroker or at the widget; without one there is no sun. */
+    readonly hasPlace: boolean;
 }
 
 /** The widths of its texts in em of the font each is drawn in, by their names. */

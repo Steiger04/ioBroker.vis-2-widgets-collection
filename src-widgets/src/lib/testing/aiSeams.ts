@@ -110,6 +110,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'datumsmuster:bausteine',
         reason: 'date pattern notice: names the parts a pattern may hold, stores nothing',
     },
+    {
+        name: 'standort:',
+        reason: 'Tagesblick: the Standort that holds, as the widget reports it, and a note on its zone, store nothing (ADR-0127)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

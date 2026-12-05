@@ -259,6 +259,8 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
     },
     DateTimeDayViewCollectionWidget: {
         body: DateTimeDayViewCollection,
+        // Its texts follow the language, the widgets' here.
+        extraContext: { lang: 'en' },
         data: CHROME,
         values: {},
     },

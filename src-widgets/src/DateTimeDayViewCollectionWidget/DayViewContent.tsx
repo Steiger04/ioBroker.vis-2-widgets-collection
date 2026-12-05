@@ -11,6 +11,7 @@ import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
@@ -21,6 +22,7 @@ import DateLine from './DateLine';
 import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import SunTimes from './SunTimes';
 
 /** Props of {@link Column}. */
 interface ColumnProps {
@@ -56,6 +58,7 @@ function Column({ box, input }: ColumnProps): ReactElement {
                 scale={clockScale}
             />
             <DateLine {...part} />
+            <SunTimes {...part} />
         </Box>
     );
 }
@@ -76,7 +79,7 @@ export interface DayViewHost {
 export default function DayViewContent({ systemDate }: DayViewHost): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
-    const settings: DayViewSettings = { data, lang, systemDate };
+    const settings: DayViewSettings = { data, lang, systemDate, hasPlace: useLocation().source !== 'none' };
     const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
     const input: DayViewInput = { ...settings, textWidths };
     const typeName = translate('datetime_day_view_collection_widget');

@@ -5,23 +5,20 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { clockFont } from './clockNeed';
 import type { DayViewInput } from './dayViewPart';
 import { columnPlan, dayViewStage } from './dayViewPlan';
+import { dayViewTexts } from './dayViewTexts';
 
 /** A font whose „00:00“ is 2.2 em wide, its digits upright in their places. */
 const textWidths = {
-    digit: 0.5,
-    digitLeft: 0,
-    digitRight: 0,
-    colon: 0.2,
-    period: 1.5,
-    date: 20,
-    dateShort: 12,
-    week: 2,
+    ...fixedTextWidths(dayViewTexts({ data: {}, lang: 'de', hasPlace: false })),
+    ...{ digit: 0.5, digitLeft: 0, digitRight: 0, colon: 0.2, period: 1.5 },
+    ...{ date: 20, dateShort: 12, week: 2 },
 };
 
-const INPUT: DayViewInput = { data: {}, lang: 'de', textWidths };
+const INPUT: DayViewInput = { data: {}, lang: 'de', hasPlace: false, textWidths };
 
 /** The size of the time in px in a box as wide as given and as high as need be. */
 const timeSize = (width: number, changed: Partial<DayViewInput> = {}): number =>
@@ -68,6 +65,23 @@ describe('the date', () => {
         expect(shownIn(199)).toBe('voll short week');
         expect(shownIn(197)).toBe('mini short');
         expect(shownIn(164)).toBe('mini');
+    });
+
+    it('goes after the week and the sun where the box is low, and leaves the sun where it is too long itself', () => {
+        const shown = (width: number, height: number): string[] => {
+            const { data } = columnPlan({ width, height }, { ...INPUT, hasPlace: true }).input;
+            return [
+                data.datumZeigen !== false && 'date',
+                data.datumZeigen !== false && data.kalenderwocheZeigen !== false && 'week',
+                data.sonnendarstellung !== 'keine' && 'sun',
+            ].filter(part => part !== false);
+        };
+
+        // At 11/12 of the design: 63 px the time, 27 px the date and 26 px the sun with their gaps.
+        expect(shown(480, 118)).toEqual(['date', 'week', 'sun']);
+        expect(shown(480, 114)).toEqual(['date']);
+        expect(shown(480, 80)).toEqual([]);
+        expect(shown(164, 500)).toEqual(['sun']);
     });
 
     it('is never shortened in a format without a short form', () => {

@@ -1,0 +1,54 @@
+/**
+ * The Standort of a widget: the place whose sun it shows.
+ *
+ * @module lib/datetime/location
+ */
+import { createContext, useContext } from 'react';
+
+import optionalNumber from '../helper/optionalNumber';
+import type { Reported } from './missing';
+import type { GeoPoint } from './sun';
+
+/** The furthest a place is from the equator and from Greenwich, in degrees. */
+export const FURTHEST = { latitude: 90, longitude: 180 } as const;
+
+/**
+ * Reads a coordinate.
+ *
+ * @param value - What is stored or bound: a number, or a text that names one, also with a comma.
+ * @param furthest - Its largest amount ({@link FURTHEST}).
+ * @returns The degrees, or nothing.
+ */
+export function coordinateOf(value: unknown, furthest: number): number | undefined {
+    const degrees = optionalNumber(typeof value === 'string' ? value.replace(',', '.') : value);
+    return degrees !== undefined && Math.abs(degrees) <= furthest ? degrees : undefined;
+}
+
+/**
+ * Reads a place. 0/0 is none: that is what empty fields are stored as.
+ *
+ * @param latitude - What is stored as its latitude.
+ * @param longitude - What is stored as its longitude.
+ * @returns The place, or nothing.
+ */
+export function geoPointOf(latitude: unknown, longitude: unknown): GeoPoint | undefined {
+    const north = coordinateOf(latitude, FURTHEST.latitude);
+    const east = coordinateOf(longitude, FURTHEST.longitude);
+    return north === undefined || east === undefined || (north === 0 && east === 0)
+        ? undefined
+        : { latitude: north, longitude: east };
+}
+
+/** The Standort a widget shows the sun of. */
+export interface WidgetPlace {
+    /** Where it is set: at the widget, in ioBroker's system settings or nowhere. */
+    readonly source: 'widget' | 'system' | 'none';
+    /** The place; nothing while it is awaited, missing or not set. */
+    readonly point: Reported<GeoPoint>;
+}
+
+/** The Standort, as `lib/datetime/WidgetLocation` settles it. */
+export const LocationContext = createContext<WidgetPlace>({ source: 'none', point: null });
+
+/** The Standort of the widget. */
+export const useLocation = (): WidgetPlace => useContext(LocationContext);

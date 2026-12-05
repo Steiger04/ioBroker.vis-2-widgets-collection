@@ -7,9 +7,10 @@ import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { clockTexts, type ClockText } from './clockNeed';
 import { dateTexts, type DateText } from './dateNeed';
 import type { DayViewSettings } from './dayViewPart';
+import { sunTexts, type SunText } from './sunNeed';
 
 /** The names of the texts. */
-export type DayViewText = ClockText | DateText;
+export type DayViewText = ClockText | DateText | SunText;
 
 /**
  * The texts of all parts.
@@ -20,4 +21,5 @@ export type DayViewText = ClockText | DateText;
 export const dayViewTexts = (settings: DayViewSettings): MeasuredTexts<DayViewText> => ({
     ...clockTexts(settings),
     ...dateTexts(settings),
+    ...sunTexts(settings),
 });

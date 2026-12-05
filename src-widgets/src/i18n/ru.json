@@ -1758,5 +1758,18 @@
     "datetime_zeitquelle": "[TODO] Time from",
     "datetime_zeitquelle_geraet": "[TODO] this device",
     "datetime_zeitquelle_server": "[TODO] the ioBroker server",
-    "datetime_zeitquelle_tooltip": "[TODO] The ioBroker server is for tablets whose clock is wrong."
+    "datetime_zeitquelle_tooltip": "[TODO] The ioBroker server is for tablets whose clock is wrong.",
+    "datetime_group_sun": "[TODO] Sun",
+    "datetime_sonnendarstellung": "[TODO] Shown as",
+    "datetime_sonnendarstellung_tageskurve": "[TODO] Curve of the day",
+    "datetime_sonnendarstellung_keine": "[TODO] Not shown",
+    "datetime_standort_breite": "[TODO] Latitude",
+    "datetime_standort_laenge": "[TODO] Longitude",
+    "datetime_standort_gilt": "[TODO] Location in use",
+    "datetime_standort_von_widget": "[TODO] from this widget",
+    "datetime_standort_von_system": "[TODO] from the ioBroker system",
+    "datetime_standort_keiner": "[TODO] None",
+    "datetime_standort_zone": "[TODO] The time stays in the time zone of the device.",
+    "datetime_polartag": "[TODO] Midnight sun",
+    "datetime_polarnacht": "[TODO] Polar night"
 }

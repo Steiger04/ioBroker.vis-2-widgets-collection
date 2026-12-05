@@ -1,0 +1,72 @@
+/**
+ * What a widget of the date-and-time family tells its attribute panel.
+ *
+ * @module lib/datetime/panelReport
+ * @remarks
+ * The panel works nothing out itself: only the widget on the canvas knows its bindings, its box and what it
+ * could not use. A part of the widget tells one thing ({@link useTellPanel}), a field of the panel reads it
+ * ({@link useToldBy}); one more thing is one more key of {@link PanelReport}. Without a word from the widget
+ * a field claims nothing.
+ *
+ * Holds state in the module: its tests belong into the vitest project `dom`.
+ */
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import type { RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
+
+import type { WidgetPlace } from './location';
+
+/** What there is to tell. */
+export interface PanelReport {
+    /** The Standort that holds. */
+    readonly place: WidgetPlace;
+}
+
+/** The id of the widget that tells its panel: only one that is being edited, none shown inside another view. */
+export const ReportingWidgetContext = createContext<string | undefined>(undefined);
+
+const reports = new Map<string, Partial<PanelReport>>();
+const listeners = new Set<() => void>();
+
+const subscribe = (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+};
+
+/** Changes one thing a widget has told. */
+function tell(id: string, changed: Partial<PanelReport>): void {
+    reports.set(id, { ...reports.get(id), ...changed });
+    listeners.forEach(listener => listener());
+}
+
+/**
+ * Tells the panel one thing, for as long as the widget is there.
+ *
+ * @param key - What it is about.
+ * @param value - What there is to tell; the same object as long as it says the same.
+ */
+export function useTellPanel<Key extends keyof PanelReport>(key: Key, value: PanelReport[Key]): void {
+    const id = useContext(ReportingWidgetContext);
+    useEffect(() => {
+        if (id === undefined) {
+            return undefined;
+        }
+        tell(id, { [key]: value });
+        return () => tell(id, { [key]: undefined });
+    }, [id, key, value]);
+}
+
+/**
+ * What the selected widget has told, for a field of its panel.
+ *
+ * @param props - What vis-2 hands the field.
+ * @param props.selectedWidgets - The selected widgets.
+ * @param key - What it is about.
+ * @returns It; nothing while the widget says nothing, or several are selected.
+ */
+export function useToldBy<Key extends keyof PanelReport>(
+    { selectedWidgets }: Pick<RxWidgetInfoCustomComponentProperties, 'selectedWidgets'>,
+    key: Key,
+): PanelReport[Key] | undefined {
+    const id = selectedWidgets.length === 1 ? selectedWidgets[0] : '';
+    return useSyncExternalStore(subscribe, () => reports.get(id)?.[key]);
+}
