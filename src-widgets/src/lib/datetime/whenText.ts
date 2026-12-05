@@ -30,6 +30,16 @@ const wordOf = (days: number, lang: string): string =>
 
 const untilText = (end: string): string => translate('datetime_bis', end);
 
+/**
+ * „bis 10. September“, as it is read aloud. A whole weekday would need another case in Polish and in Russian, a date
+ * does not; Italian elides its article before otto and undici.
+ */
+const spokenUntil = (day: number, lang: string): string =>
+    translate('datetime_vorlesen_bis_tag', formatDate(day, { lang, name: 'lang', weekday: false })).replace(
+        / al (?=(8|11) )/,
+        " all'",
+    );
+
 const weekdayOf = (day: number, lang: string, pattern = 'ddd'): string =>
     formatDate(day, { lang, name: 'muster', pattern });
 
@@ -52,11 +62,7 @@ export function whenText(appointment: Appointment, { at, zone }: Now, format: Wh
         day - today < WEEK
             ? weekdayOf(day, lang, spoken ? 'dddd' : 'ddd')
             : formatDate(day, { lang, name: spoken ? 'lang' : 'kurz' });
-    // A whole weekday would need another case in Polish and in Russian, a date does not.
-    const untilDay = (day: number): string =>
-        spoken
-            ? translate('datetime_vorlesen_bis_tag', formatDate(day, { lang, name: 'lang', weekday: false }))
-            : untilText(dayText(day));
+    const untilDay = (day: number): string => (spoken ? spokenUntil(day, lang) : untilText(dayText(day)));
     const timeText = (time: number): string => formatTimeOfDay(time, { ...format, zone });
 
     if (timed ? appointment.start <= at : firstDay <= today) {

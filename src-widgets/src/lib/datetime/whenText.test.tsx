@@ -115,6 +115,19 @@ describe('the Zeitangabe read aloud', () => {
     });
 });
 
+it('is read aloud in Italian with the article the number asks for', () => {
+    const until = (day: number): string => whenRead(allDay(0, day), 'it');
+
+    // 7, 8, 10, 11 and 12 September.
+    expect([3, 4, 6, 7, 8].map(until)).toEqual([
+        'fino al 7 settembre',
+        "fino all'8 settembre",
+        'fino al 10 settembre',
+        "fino all'11 settembre",
+        'fino al 12 settembre',
+    ]);
+});
+
 /** Fonts of which each makes other letters and digits wide. */
 const FONTS = [1, 2, 3, 4, 5].map(
     font =>
