@@ -7,10 +7,13 @@
  * `footer` without a main OID (`useData('')`), no corner icon; everything else is the content
  * (`DayViewContent`). Without anything bound there is a time to show, so it never needs a notice.
  */
-import type { ReactElement } from 'react';
+import { useContext, type ReactElement } from 'react';
 
 import CollectionBase from '../components/CollectionBase';
+import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
+import { useSkySurface } from '../lib/datetime/useSkySurface';
+import type { DateTimeDayViewCollectionContextProps } from '../types';
 import DayViewContent, { type DayViewHost } from './DayViewContent';
 
 /**
@@ -21,13 +24,19 @@ import DayViewContent, { type DayViewHost } from './DayViewContent';
  */
 function DateTimeDayViewCollection(host: DayViewHost): ReactElement {
     const { data } = useData('');
+    const { widget } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
+    const sky = useSkySurface(widget.data.sonnendarstellung === 'himmel', data.textColorCm);
 
     return (
         <CollectionBase
             data={data}
             cornerIcon={false}
+            surface={sky}
         >
-            <DayViewContent {...host} />
+            <DayViewContent
+                {...host}
+                sky={sky}
+            />
         </CollectionBase>
     );
 }

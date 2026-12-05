@@ -11,6 +11,7 @@ import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import type { CardSurface } from '../hooks/useCardSurface';
 import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
@@ -71,14 +72,21 @@ export interface DayViewHost {
     readonly systemDate?: string;
 }
 
+/** Props of {@link DayViewContent}. */
+interface DayViewContentProps extends DayViewHost {
+    /** The sky behind the widget, for its Mini-Dialog. */
+    readonly sky?: CardSurface;
+}
+
 /**
  * The content of the Tagesblick.
  *
- * @param props - See {@link DayViewHost}.
+ * @param props - See {@link DayViewContentProps}.
  * @param props.systemDate - The date format of ioBroker.
+ * @param props.sky - The sky behind the widget.
  * @returns The content (empty before the first measurement).
  */
-export default function DayViewContent({ systemDate }: DayViewHost): ReactElement {
+export default function DayViewContent({ systemDate, sky }: DayViewContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
     const settings: DayViewSettings = { data, lang, systemDate, hasPlace: useLocation().source !== 'none' };
@@ -107,6 +115,7 @@ export default function DayViewContent({ systemDate }: DayViewHost): ReactElemen
                 name={undefined}
                 typeName={typeName}
                 dialogSize={DAY_VIEW_START.dialogSize}
+                surface={sky}
             />
         </>
     );
