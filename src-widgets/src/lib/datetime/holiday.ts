@@ -7,6 +7,7 @@
  */
 import type { AllDayAppointment } from './appointments';
 import { calendarDayOf } from './calendarDay';
+import { isWithoutValue } from './missing';
 import type { Now } from './now';
 
 const DAY = 86_400_000;
@@ -43,7 +44,8 @@ export interface HolidayValues {
     readonly todayWritten: unknown;
 }
 
-const nameOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+/** The name in a data point; in some languages feiertage writes „undefined“ for one it does not have. */
+const nameOf = (value: unknown): string => (typeof value === 'string' && !isWithoutValue(value) ? value.trim() : '');
 
 /**
  * The holiday to show.

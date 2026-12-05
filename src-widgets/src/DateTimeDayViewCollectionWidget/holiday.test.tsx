@@ -146,6 +146,8 @@ describe('a holiday that is not to be shown', () => {
         ['has no readable date', holiday({ date: 'soon' })],
         ['is over', holiday({ date: '03.09.2026' })],
         ['has no name', holiday({ name: '' })],
+        // What feiertage writes in some languages.
+        ['has none in the language of the system', holiday({ name: 'undefined', today: 'undefined' })],
         ['does not exist', {}],
     ])('because it %s leaves its line empty, and the time stays as large as it is', async (_case, values) => {
         const { container, update } = await mountDayView({ data: HOLIDAY, values: holiday(), box });
