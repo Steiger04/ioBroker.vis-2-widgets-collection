@@ -80,6 +80,19 @@ describe('the holiday in the Tagesblick', () => {
         expect(linesOf(container)).toEqual(['datetime_termine_unbekannt', 'Sa., 3. Okt. Tag der Deutschen Einheit']);
     });
 
+    it('waits for the appointments instead of moving when they arrive', async () => {
+        const data = { ...APPOINTMENTS, ...HOLIDAY };
+        const { container, update } = await mountDayView({ data, values: holiday() });
+        expect(linesOf(container)).toEqual([]);
+
+        await update({ values: { ...appointments(), ...holiday() } });
+        expect(linesOf(container)?.at(-1)).toBe('Sa., 3. Okt. Tag der Deutschen Einheit');
+
+        await update({ values: holiday() });
+        pass(5000);
+        expect(linesOf(container)).toEqual(['datetime_termine_unbekannt', 'Sa., 3. Okt. Tag der Deutschen Einheit']);
+    });
+
     it('is today with the name of today, though the next one is known already', async () => {
         const { container } = await mountDayView({ data: HOLIDAY, values: holiday({ today: 'Oma-Tag' }) });
 

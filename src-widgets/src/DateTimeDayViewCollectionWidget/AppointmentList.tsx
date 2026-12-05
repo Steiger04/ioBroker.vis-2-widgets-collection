@@ -26,9 +26,12 @@ interface Line {
     readonly title: string;
 }
 
-/** The lines of the list; none for what is awaited. */
+/** The lines of the list; none while the appointments are awaited: the holiday would move when they arrive. */
 function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings): readonly Line[] {
     const { chosen, appointments, written, holidayChosen, holiday } = source;
+    if (chosen && appointments === undefined) {
+        return [];
+    }
     const format = { lang: settings.lang, hours: settings.data.stundenformat };
     const lineOf = (appointment: Appointment): Line => ({
         when: whenText(appointment, now, format),
@@ -38,7 +41,7 @@ function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings)
     const nextHoliday = holiday && holidayOf(holiday, now);
     const lastLine = nextHoliday ? [lineOf(nextHoliday)] : [];
     const upcoming = upcomingAppointments(appointments ?? [], now).slice(0, appointmentCount(settings));
-    if (upcoming.length || !chosen || appointments === undefined) {
+    if (upcoming.length || !chosen) {
         return [...upcoming.map(lineOf), ...lastLine];
     }
     if (!appointments || isStale(written, now)) {
