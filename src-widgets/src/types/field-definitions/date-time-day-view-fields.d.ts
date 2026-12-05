@@ -59,6 +59,14 @@ export interface DateTimeDayViewFieldsRxData {
     standortBreite?: number | string;
     /** The longitude of the widget's own Standort. */
     standortLaenge?: number | string;
+    /** The id of the data point with the list of appointments (ADR-0130); without one none are shown. */
+    termine?: string;
+    /**
+     * How many appointments are shown at most (1–10).
+     *
+     * @default 3
+     */
+    termineAnzahl?: number;
     /**
      * Upper bound of the size stages.
      *

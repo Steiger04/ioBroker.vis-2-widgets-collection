@@ -12,12 +12,14 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
+import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayViewCollectionContextProps } from '../types';
+import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { DAY_VIEW_START, columnGap, columnPlan, dayViewStage } from './dayViewPlan';
@@ -71,6 +73,7 @@ function Column({ box, input }: ColumnProps): ReactElement {
             <SunCurve {...part} />
             <SkyBand {...part} />
             <SunTimes {...part} />
+            <AppointmentList {...part} />
         </Box>
     );
 }
@@ -98,7 +101,13 @@ interface DayViewContentProps extends DayViewHost {
 export default function DayViewContent({ systemDate, sky }: DayViewContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
-    const settings: DayViewSettings = { data, lang, systemDate, hasPlace: useLocation().source !== 'none' };
+    const settings: DayViewSettings = {
+        data,
+        lang,
+        systemDate,
+        hasPlace: useLocation().source !== 'none',
+        hasAppointments: useAppointments().chosen,
+    };
     const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
     const input: DayViewInput = { ...settings, textWidths };
     const typeName = translate('datetime_day_view_collection_widget');

@@ -1,0 +1,126 @@
+/**
+ * The calendar adapters as plain states (Nachgebildete Terminquelle), for the tests of the date-and-time
+ * family and for the dev-server copy.
+ *
+ * @module lib/testing/calendarSource
+ * @remarks
+ * Derived from the source code of ical 1.21.2, not from a running installation. Appointments are counted
+ * from a given day: fixed ones would soon be over. The list is JSON text with every field the adapter
+ * writes; what lasts all day lies on midnight of the server.
+ *
+ * In it are the traps of the real one: `location` as an object, HTML in `date`, no `_section`, no end, and an
+ * appointment from midnight to midnight, which ical takes for an all-day one. Imports nothing, so that Node
+ * runs it as it is.
+ */
+
+/** Where the dev-server copy lives. */
+export const CALENDAR_SOURCE_PREFIX = '0_userdata.0.collection-test-states.zeit-datum.';
+
+/** The id of the list of appointments. */
+export const APPOINTMENTS_ID = `${CALENDAR_SOURCE_PREFIX}ical.data.table`;
+
+const MINUTE = 60_000;
+const DAY = 1440 * MINUTE;
+
+/** A state with its object and the value it has on a day. */
+export interface CalendarState {
+    readonly id: string;
+    readonly common: ioBroker.StateCommon;
+    readonly val: string;
+}
+
+/** When the adapter writes: which day it is, and where the server stands. */
+export interface CalendarDayInZone {
+    /** The day as `YYYY-MM-DD`. */
+    readonly today: string;
+    /** The IANA name of the server's zone. */
+    readonly zone: string;
+}
+
+/** An appointment: its days from today on, its times of day; without them it lasts all day. */
+interface Described {
+    readonly event: string;
+    readonly from: readonly [day: number, time?: string];
+    /** Of one that lasts all day the last day; none for one without an end. */
+    readonly to?: readonly [day: number, time?: string];
+    /** What else the adapter writes differently. */
+    readonly fields?: Readonly<Record<string, unknown>>;
+}
+
+const APPOINTMENTS: readonly Described[] = [
+    { event: 'Urlaub Anna', from: [-2], to: [3] },
+    { event: 'Frühstück mit Jan', from: [0, '07:30'], to: [0, '08:15'] },
+    { event: 'Homeoffice', from: [0, '08:00'], to: [0, '17:00'], fields: { date: '&#8594; 17:00' } },
+    { event: 'Zahnarzt', from: [0, '14:30'], to: [0, '15:30'], fields: { _section: 'Karte mitbringen' } },
+    { event: 'Paket abholen', from: [0, '18:00'] },
+    { event: 'Geburtstag Oma', from: [0], to: [0] },
+    {
+        event: 'Elternabend',
+        from: [1, '19:00'],
+        to: [1, '20:30'],
+        fields: { location: { params: { LANGUAGE: 'de' }, val: 'Aula' } },
+    },
+    { event: 'Flohmarkt', from: [2], to: [2] },
+    // Written as all day, though the calendar has times for it.
+    { event: 'Rufbereitschaft', from: [4], to: [4] },
+    { event: 'Auto in die Werkstatt bringen und den Leihwagen abholen', from: [6, '09:05'], to: [6, '09:30'] },
+    { event: 'Konzert', from: [9, '20:00'], to: [9, '22:30'] },
+];
+
+/** How far a zone is ahead of UTC at a time, in ms. */
+function offsetOf(at: number, zone: string): number {
+    const name = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).format(at);
+    const [, sign, hours, minutes] = /GMT([+-])(\d\d):(\d\d)/.exec(name) ?? ['', '+', '0', '0'];
+    return Number(`${sign}1`) * (Number(hours) * 60 + Number(minutes)) * MINUTE;
+}
+
+/** The moment a clock on the server shows a time of day, as the adapter writes it. */
+function written({ today, zone }: CalendarDayInZone, day: number, time = '00:00'): string {
+    const shown = Date.parse(`${today}T${time}Z`) + day * DAY;
+    const near = shown - offsetOf(shown, zone);
+    return new Date(shown - offsetOf(near, zone)).toISOString();
+}
+
+/**
+ * The list of appointments as ical writes it.
+ *
+ * @param when - The day and the zone of the server.
+ * @returns The JSON text.
+ */
+export function icalTable(when: CalendarDayInZone): string {
+    const entries = APPOINTMENTS.map(({ event, from, to, fields }, index) => {
+        const allDay = from[1] === undefined;
+        return {
+            date: allDay ? 'Heute  ' : `Heute ${from[1]}`,
+            event,
+            location: '',
+            _date: written(when, ...from),
+            // The end of an all-day appointment is the midnight after its last day.
+            ...(to && { _end: written(when, to[0] + (allDay ? 1 : 0), to[1]) }),
+            _IDID: `termin-${index}@nachgebildet`,
+            _allDay: allDay,
+            _private: false,
+            _rule: ' ',
+            _calName: 'privat',
+            _calColor: '#FF0000',
+            _class: `ical_privat ${allDay ? 'ical_allday' : ''}`,
+            _object: { type: 'VEVENT', summary: event },
+            ...fields,
+        };
+    });
+    return JSON.stringify(entries.sort((a, b) => Date.parse(a._date) - Date.parse(b._date)));
+}
+
+/**
+ * The states of the source.
+ *
+ * @param when - The day and the zone of the server.
+ * @returns The states.
+ */
+export const calendarStates = (when: CalendarDayInZone): CalendarState[] => [
+    {
+        id: APPOINTMENTS_ID,
+        common: { name: 'Termine (nachgebildet)', type: 'array', role: 'list', read: true, write: false },
+        val: icalTable(when),
+    },
+];

@@ -7,7 +7,7 @@
  * The length of the day counts for nothing: it stands where there is room to spare.
  */
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
-import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
+import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 
 import type { DayViewSettings, PartNeed } from './dayViewPart';
@@ -20,9 +20,6 @@ export const SUN_LINE = { height: 1.5, arrow: 1.1, gap: 1 } as const;
 
 /** What every text of the line is drawn in. */
 export const SUN_TEXT = { fontVariantNumeric: 'tabular-nums' } as const;
-
-/** A morning and an evening with two digits each. */
-const WIDEST_TIMES = [Date.UTC(2026, 0, 1, 10), Date.UTC(2026, 0, 1, 22)];
 
 /** The texts of the line: a time, the name of a polar day. */
 export type SunText = 'sunTime' | 'polarDay';
@@ -37,7 +34,7 @@ export type SunText = 'sunTime' | 'polarDay';
  */
 export const sunTexts = ({ data, lang }: DayViewSettings): MeasuredTexts<SunText> => ({
     sunTime: {
-        texts: WIDEST_TIMES.map(at => formatTimeOfDay(at, { lang, hours: data.stundenformat, zone: 'UTC' })),
+        texts: longestTimes({ lang, hours: data.stundenformat }),
         font: SUN_FONT,
         sx: SUN_TEXT,
         fixed: 5,

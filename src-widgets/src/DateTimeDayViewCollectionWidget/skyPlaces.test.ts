@@ -12,7 +12,12 @@ import { columnPlan } from './dayViewPlan';
 import { dayViewTexts } from './dayViewTexts';
 import { discOn, starsOn } from './skyPlaces';
 
-const SETTINGS: DayViewSettings = { data: { sonnendarstellung: 'himmel' }, lang: 'de', hasPlace: true };
+const SETTINGS: DayViewSettings = {
+    data: { sonnendarstellung: 'himmel' },
+    lang: 'de',
+    hasPlace: true,
+    hasAppointments: true,
+};
 const INPUT: DayViewInput = { ...SETTINGS, textWidths: fixedTextWidths(dayViewTexts(SETTINGS)) };
 
 const BOXES: [number, number][] = [

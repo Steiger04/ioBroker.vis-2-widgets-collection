@@ -1774,5 +1774,12 @@
     "datetime_standort_keiner": "[TODO] None",
     "datetime_standort_zone": "[TODO] The time stays in the time zone of the device.",
     "datetime_polartag": "[TODO] Midnight sun",
-    "datetime_polarnacht": "[TODO] Polar night"
+    "datetime_polarnacht": "[TODO] Polar night",
+    "datetime_group_events": "[TODO] Appointments and holiday",
+    "datetime_termine": "[TODO] List of appointments",
+    "datetime_termine_anzahl": "[TODO] At most this many appointments",
+    "datetime_bis": "tot %s",
+    "datetime_termin": "Afspraak",
+    "datetime_nichts_geplant": "Vandaag staat er niets gepland",
+    "datetime_termine_unbekannt": "Afspraken onbekend"
 }

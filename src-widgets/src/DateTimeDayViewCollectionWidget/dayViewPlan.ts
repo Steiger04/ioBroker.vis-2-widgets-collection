@@ -12,6 +12,7 @@ import { fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
 import { boxHolds, type MeasuredBox, type SizeRule, type SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
+import { LIST, appointmentsNeed, listForms } from './appointmentsNeed';
 import { clockNeed } from './clockNeed';
 import { curveNeed } from './curveNeed';
 import { DATE_LINE, dateForms, dateNeed, holdsMoon } from './dateNeed';
@@ -21,7 +22,7 @@ import { skyBandNeed } from './skyBandNeed';
 import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, curveNeed, skyBandNeed, sunNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, curveNeed, skyBandNeed, sunNeed, appointmentsNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -39,7 +40,7 @@ function columnNeed(scale: number, input: DayViewInput, clockScale = scale): Mea
 }
 
 /** The least Maßstab of the column: no text is smaller than 11 px there. */
-const LEAST_SCALE = leastScale({ controls: [], texts: [DATE_LINE.date, DATE_LINE.week, SUN_FONT] });
+const LEAST_SCALE = leastScale({ controls: [], texts: [DATE_LINE.date, DATE_LINE.week, SUN_FONT, LIST.when] });
 
 /** Whether a box holds the column at its least Maßstab. */
 const holds =
@@ -54,27 +55,32 @@ const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput 
 });
 
 /**
- * What the column may show, the fullest first: the date is shortened before anything goes, then the week
- * goes, then the drawing of the sun, then its times, the date last. A date too long for the width goes
- * without taking the sun along.
+ * What the column may show, the fullest first: the date is shortened before anything goes, then the list
+ * loses its lines down to one, then the week goes, then the drawing of the sun, then its times, the last
+ * appointment, the date last. A date too long for the width goes without taking the others along.
  */
 function columnForms(input: DayViewInput): DayViewInput[] {
-    const noWeek = changed(input, { kalenderwocheZeigen: false });
+    const lists = listForms(input);
+    const noWeek = changed(lists[lists.length - 1], { kalenderwocheZeigen: false });
     const noDrawing = { ...noWeek, sunDrawn: false };
+    const noSun = changed(noDrawing, { sonnendarstellung: 'keine' });
     const noDate = changed(input, { datumZeigen: false });
     return [
-        ...dateForms(input),
+        ...lists.flatMap(dateForms),
         ...dateForms(noWeek),
         ...dateForms(noDrawing),
-        ...dateForms(changed(noDrawing, { sonnendarstellung: 'keine' })),
-        noDate,
-        { ...noDate, sunDrawn: false },
+        ...dateForms(noSun),
+        ...dateForms({ ...noSun, hasAppointments: false }),
+        ...listForms(noDate),
+        changed(noDrawing, { datumZeigen: false }),
+        { ...noDate, hasAppointments: false },
+        { ...noDate, hasAppointments: false, sunDrawn: false },
     ];
 }
 
-/** The size stage of a box: Voll while it holds everything at its least Maßstab, else the tile. */
+/** The size stage of a box: Voll while it holds everything, of the list one line, at its least Maßstab. */
 export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
-    dateForms(input).some(holds(box)) ? 'voll' : 'mini';
+    listForms(input).flatMap(dateForms).some(holds(box)) ? 'voll' : 'mini';
 
 /** How the column is drawn in a box. */
 export interface ColumnPlan {
@@ -108,7 +114,10 @@ function columnTexts(box: MeasuredBox, scale: number, input: DayViewInput, clock
  * @returns The plan.
  */
 export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
-    const timeAlone = changed(input, { datumZeigen: false, sonnendarstellung: 'keine' });
+    const timeAlone = {
+        ...changed(input, { datumZeigen: false, sonnendarstellung: 'keine' }),
+        hasAppointments: false,
+    };
     const shown = columnForms(input).find(holds(box)) ?? timeAlone;
     const full = dayViewStage(box, input) === 'voll';
     const hasMoon = (one: number): boolean => full && holdsMoon(one, shown, box.width);

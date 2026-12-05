@@ -6,10 +6,12 @@
 
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
+import { appointmentFields } from '../lib/datetime/appointmentFields';
 import { clockFields } from '../lib/datetime/clockFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { ReportingWidgetContext } from '../lib/datetime/panelReport';
 import { sunFields } from '../lib/datetime/sunFields';
+import WidgetAppointments from '../lib/datetime/WidgetAppointments';
 import WidgetLocation from '../lib/datetime/WidgetLocation';
 import WidgetTime from '../lib/datetime/WidgetTime';
 import { createAiGuideField } from '../lib/fieldFactories';
@@ -62,6 +64,11 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
                     fields: sunFields(),
                 },
                 {
+                    name: 'events',
+                    label: 'datetime_group_events',
+                    fields: appointmentFields(),
+                },
+                {
                     name: 'display',
                     label: 'datetime_group_display',
                     fields: [viewField(), contentInsetField()],
@@ -85,7 +92,9 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
                         stored={props.widget.data}
                         system={this.props.context.systemConfig?.common}
                     >
-                        <DateTimeDayViewCollection systemDate={this.props.context.dateFormat} />
+                        <WidgetAppointments stored={props.widget.data}>
+                            <DateTimeDayViewCollection systemDate={this.props.context.dateFormat} />
+                        </WidgetAppointments>
                     </WidgetLocation>
                 </WidgetTime>
             </ReportingWidgetContext.Provider>,

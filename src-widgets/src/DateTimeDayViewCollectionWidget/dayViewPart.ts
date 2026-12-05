@@ -21,6 +21,8 @@ export interface DayViewSettings {
     readonly systemDate?: string;
     /** Whether a Standort is set, in ioBroker or at the widget; without one there is no sun. */
     readonly hasPlace: boolean;
+    /** Whether a Terminquelle is chosen; without one there is no list. */
+    readonly hasAppointments?: boolean;
 }
 
 /** The widths of its texts in em of the font each is drawn in, by their names. */
