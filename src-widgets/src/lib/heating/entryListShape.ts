@@ -19,14 +19,14 @@
  */
 import { ZONE_NAME } from './entryName';
 import { ENTRY_LIST, headerKeys, MEANINGS, meaningKeys, VALVE_LIST } from './meaningCatalog';
-import { countUnder } from './numberedList';
+import { countUnder } from '../widgetFamily/numberedList';
 import { valveKeys } from './valveListShape';
 import { readZone } from './zoneReading';
 
 import type { MeaningSubset } from './meaningCatalog';
-import type { NumberedList } from './numberedList';
+import type { NumberedList } from '../widgetFamily/numberedList';
 import type { StateValues, ZoneReading } from './zoneReading';
-import type { WidgetData } from '@iobroker/types-vis-2';
+import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
 /** The panel label of a list of Heizzonen. */
 const ZONES_LABEL = 'heating_eintraege';
@@ -67,6 +67,29 @@ export interface EntryListDeclaration<Reading = ZoneReading> {
     readonly listLabel: string;
     /** Reads entry n. */
     readonly readEntry: EntryReader<Reading>;
+}
+
+/**
+ * The parameters of one list editor: the type's list declaration (the detail shows the binding of
+ * its subset) and the editor's options.
+ */
+export interface EntryListSpec extends EntryListDeclaration<unknown> {
+    /** The entries own the valves (`ventil{m}Zone`): the list shows the valves without a zone. */
+    readonly valves: boolean;
+    /** Each listed valve carries its Ventilzustand (the type's declaration). */
+    readonly valveState: boolean;
+}
+
+/** The props vis-2 hands a list editor field (custom-field contract), plus the editor's spec. */
+export interface EntryListFieldProps {
+    /** The editor's parameters. */
+    readonly spec: EntryListSpec;
+    /** The data vis-2 hands the field (`commonValues` under a multi-selection). */
+    readonly data: WidgetData;
+    /** Writes one patch into every selected widget (`null` deletes a key). */
+    readonly onDataChange: (patch: WidgetData) => void;
+    /** The vis-2 editor context. */
+    readonly props: RxWidgetInfoCustomComponentProperties;
 }
 
 /** What makes a list's entries what they are: Heizzonen where left out. */

@@ -22,7 +22,8 @@ import type { ReactElement } from 'react';
 import EntrySurface from '../lib/heating/EntrySurface';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatReading, NO_VALUE } from '../lib/heating/readingFormat';
-import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { messageSignColor } from '../lib/heating/tones';
+import WarningTriangle from '../lib/widgetFamily/WarningTriangle';
 import { useWerttext } from '../lib/widgetFamily/neutralSurface';
 import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
@@ -105,7 +106,7 @@ export default function ZoneRow({ zone, lang, sizes, open, onOpen }: ZoneRowProp
                     {zone.name}
                 </Typography>
                 {message ? (
-                    <MessageSign
+                    <WarningTriangle
                         width={design.rowSign}
                         height={design.rowSignHeight}
                         color={messageSignColor(theme, message)}

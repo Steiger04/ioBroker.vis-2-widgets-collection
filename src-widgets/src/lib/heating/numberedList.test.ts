@@ -16,10 +16,10 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 
 import { entryListDeclarationOf } from './entryListShape';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
-import { numberedListPatch, numberedListSignature } from './numberedList';
+import { numberedListPatch, numberedListSignature } from '../widgetFamily/numberedList';
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST } from './valveListShape';
 
-import type { NumberedList, NumberedListEdit } from './numberedList';
+import type { NumberedList, NumberedListEdit } from '../widgetFamily/numberedList';
 
 /** Applies a vis-2 patch: `null` deletes, every other value is set. */
 const applied = (data: WidgetData, patch: WidgetData | null): WidgetData => {

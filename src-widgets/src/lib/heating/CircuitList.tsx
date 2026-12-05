@@ -13,7 +13,7 @@
  * because the order is the circuit number.
  *
  * Add, move and remove are edits of the circuit list (`CIRCUIT_LIST`) through the list operation
- * (`lib/heating/useNumberedListOperation`), so label and zone move with their circuit; every edit
+ * (`lib/widgetFamily/useNumberedListOperation`), so label and zone move with their circuit; every edit
  * hands the focus to the list. A multi-pick (`lib/heating/MultiIdDialog`) appends circuits in
  * natural id order, prefilling only each circuit's Ventilzustand (`lib/heating/pickedCircuits`), in
  * one patch. Every edit — the valve pick, label, zone choice and Ventilzustand included — is locked while the selected widgets hold
@@ -38,9 +38,9 @@ import { entryCountOf } from './entryListShape';
 import { entryName } from './entryName';
 import { VALVE_LIST } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
-import { EditButton, EditorSlot, ListButton } from './panelParts';
+import { EditButton, EditorSlot, ListButton } from '../widgetFamily/panelParts';
 import { pickedCircuitsAsync } from './pickedCircuits';
-import { useNumberedListOperation } from './useNumberedListOperation';
+import { useNumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 import { ValveState } from './ValveList';
 import {
     circuitAssignmentOf,

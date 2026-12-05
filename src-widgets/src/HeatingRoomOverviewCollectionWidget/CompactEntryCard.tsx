@@ -23,7 +23,8 @@ import EntrySurface from '../lib/heating/EntrySurface';
 import Kartenkopf from '../lib/heating/Kartenkopf';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
-import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import { messageSignColor } from '../lib/heating/tones';
+import WarningTriangle from '../lib/widgetFamily/WarningTriangle';
 import { useWerttext } from '../lib/widgetFamily/neutralSurface';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
@@ -160,7 +161,7 @@ export default function CompactEntryCard({
                     />
                 </Box>
                 {sign?.message ? (
-                    <MessageSign
+                    <WarningTriangle
                         width={compact.markWidth}
                         height={compact.markHeight}
                         color={messageSignColor(theme, sign.message, 'first')}

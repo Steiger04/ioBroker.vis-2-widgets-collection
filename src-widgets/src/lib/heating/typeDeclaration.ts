@@ -23,7 +23,7 @@
  */
 import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { numberedMeaningPickFields } from './meaningPick';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { valveStatePickFields } from './valveListShape';
 import { boundIdOf, readField } from './zoneReading';
 

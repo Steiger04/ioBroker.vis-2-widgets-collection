@@ -6,7 +6,7 @@
  * @remarks
  * The field is the valve counter `ventilAnzahl` itself, so vis-2 evaluates its `hidden` rule on
  * stored data alone (it knows no selected entry). It reads the selection like every field of the
- * list editor (`lib/heating/useEntryList`) and hands the entry number to the valve list
+ * list editor (`lib/widgetFamily/useEntryList`) and hands the entry number to the valve list
  * (`lib/heating/ValveList`) as its filter „Zone n“: the valves of zone n by the Kreiszuordnung, an
  * added valve gets zone n — each with its Ventilzustand where the type declares it.
  * While the selected widgets hold different entry lists — their zone references included — every
@@ -14,10 +14,10 @@
  */
 import type React from 'react';
 
-import { useEntryList } from './useEntryList';
+import { useEntryList } from '../widgetFamily/useEntryList';
 import ValveList from './ValveList';
 
-import type { EntryListFieldProps } from './useEntryList';
+import type { EntryListFieldProps } from './entryListShape';
 
 /**
  * Renders the valves of the selected entry.
@@ -26,7 +26,11 @@ import type { EntryListFieldProps } from './useEntryList';
  * @returns The filtered valve list; nothing without an entry.
  */
 function EntryValveField(fieldProps: EntryListFieldProps): React.JSX.Element | null {
-    const { selected, differs } = useEntryList(fieldProps);
+    const { selected, differs } = useEntryList({
+        list: fieldProps.spec.list,
+        data: fieldProps.data,
+        props: fieldProps.props,
+    });
     if (selected < 1) {
         return null;
     }

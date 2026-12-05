@@ -24,7 +24,7 @@ import { heatingEntryListFields } from './entryListFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { heatingTemperatureFields } from './heatingValueFields';
 import { headerKeys, ROOM_THERMOSTAT } from './meaningCatalog';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { houseTypeDeclarationOf } from './typeDeclaration';
 import { VALVE_NUMBERED_LIST } from './valveListShape';
 import { heatingValveBaseFields, valveCounterField, type ValveListOptions } from './valveListFields';

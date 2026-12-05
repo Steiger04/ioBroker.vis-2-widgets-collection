@@ -22,9 +22,9 @@ import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { readingText } from '../lib/heating/readingFormat';
-import MessageSign, { messageSignColor } from '../lib/heating/MessageSign';
+import WarningTriangle from '../lib/widgetFamily/WarningTriangle';
 import { useWerttext } from '../lib/widgetFamily/neutralSurface';
-import { accentColors, stackedTint } from '../lib/heating/tones';
+import { accentColors, messageSignColor, stackedTint } from '../lib/heating/tones';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { HouseEntry } from '../lib/heating/houseEntries';
 import { dimmedSx } from '../lib/heating/zoneStatus';
@@ -127,7 +127,7 @@ export default function ZoneButton({ zone, selected, onSelect, lang, sizes }: Zo
                 </Typography>
             ) : null}
             {message ? (
-                <MessageSign
+                <WarningTriangle
                     width={design.zoneSign}
                     height={design.zoneSignHeight}
                     color={messageSignColor(theme, message, 'first')}

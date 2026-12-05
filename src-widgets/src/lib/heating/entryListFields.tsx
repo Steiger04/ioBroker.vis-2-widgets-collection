@@ -14,7 +14,8 @@
  * 2. per data field of the binding building block a hull named `eintrag:<field>` — no data key, so
  *    under a multi-selection vis-2 keeps it (its name is counted once per widget, see
  *    `lib/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
- *    (`lib/heating/EntryDetailField`); hidden without entries;
+ *    (`lib/widgetFamily/EntryDetailField`, the fields of entry n being the binding building block
+ *    `heatingBindingFields(subset, n)`); hidden without entries;
  * 3. on option ({@link EntryListOptions.valves}) the valve counter `ventilAnzahl`: the valve list
  *    filtered to the selected entry's zone (`lib/heating/EntryValveField`), each valve with its
  *    Ventilzustand where the type declares it ({@link EntryListOptions.valveState}); hidden without
@@ -30,16 +31,17 @@
  * through these field declarations.
  */
 import { guardWidgetData } from '../fieldFactories';
-import { meaningIdField } from './bindingFields';
-import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
+import { heatingBindingFields, meaningIdField } from './bindingFields';
+import EntryDetailField, { entryDetailGroups } from '../widgetFamily/EntryDetailField';
 import EntryList from './EntryList';
 import EntryValveField from './EntryValveField';
 import { VALVE_LIST } from './meaningCatalog';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { valveCounterField, type ValveListOptions } from './valveListFields';
 
-import type { EntryListDeclaration } from './entryListShape';
-import type { EntryListSpec } from './useEntryList';
+import type { EntryFieldsOf } from '../widgetFamily/EntryDetailField';
+import type { EntryListDeclaration, EntryListSpec } from './entryListShape';
+import type { MeaningSubset } from './meaningCatalog';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
@@ -48,6 +50,24 @@ const BASE_LABEL = 'heating_basis_leer';
 
 /** The name prefix of the detail hulls: no data key starts with it. */
 export const ENTRY_DETAIL_PREFIX = 'eintrag:';
+
+/** The binding building block of entry n, one function per subset: the hulls remember their groups per function. */
+const fieldsOfSubset = new WeakMap<MeaningSubset, EntryFieldsOf>();
+
+/**
+ * The fields of entry n of a subset's list: its binding building block.
+ *
+ * @param subset - The Bedeutungen each entry offers.
+ * @returns The same function for the same subset.
+ */
+const entryFieldsOf = (subset: MeaningSubset): EntryFieldsOf => {
+    let fieldsOf = fieldsOfSubset.get(subset);
+    if (!fieldsOf) {
+        fieldsOf = (entry?: number) => heatingBindingFields(subset, entry);
+        fieldsOfSubset.set(subset, fieldsOf);
+    }
+    return fieldsOf;
+};
 
 /**
  * Options of {@link heatingEntryListFields}; the valves' Ventilzustand as the type declares it
@@ -77,6 +97,7 @@ export function heatingEntryListFields(
 ): RxWidgetInfoAttributesField[] {
     const { subset } = declaration;
     const spec: EntryListSpec = { ...declaration, valves, valveState };
+    const fieldsOf = entryFieldsOf(subset);
     const noEntries = (data: WidgetData): boolean => numberedListCountOf(spec.list, data) === 0;
     return [
         {
@@ -96,18 +117,18 @@ export function heatingEntryListFields(
                 />
             )),
         } as ExtendedField,
-        ...entryDetailGroups(subset).map(([lead], group) => ({
+        ...entryDetailGroups(fieldsOf).map(([lead], group) => ({
             name: `${ENTRY_DETAIL_PREFIX}${lead.name}`,
             type: 'custom' as const,
             label: (lead as { label?: string }).label ?? '',
             noBinding: true,
             hidden: noEntries,
-            component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
+            component: guardWidgetData((_field: unknown, data, _onDataChange, props) => (
                 <EntryDetailField
-                    spec={spec}
+                    list={spec.list}
+                    fieldsOf={fieldsOf}
                     group={group}
                     data={data}
-                    onDataChange={onDataChange}
                     props={props}
                 />
             )),

@@ -26,7 +26,7 @@
 import { Box, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import MessageSign from './MessageSign';
+import WarningTriangle from '../widgetFamily/WarningTriangle';
 import { useNeutralColors, useWerttext } from '../widgetFamily/neutralSurface';
 import { useAccentColors, useToneColors } from './toneSurface';
 import type { HeatingTone } from './tones';
@@ -193,7 +193,7 @@ function Chip({ chip, sizes }: { chip: KartenkopfChip; sizes: KartenkopfSizes })
             }}
         >
             {colors.mark === 'triangle' ? (
-                <MessageSign
+                <WarningTriangle
                     width={sizes.chipMarkWidth}
                     height={sizes.chipMarkHeight}
                     color="currentColor"

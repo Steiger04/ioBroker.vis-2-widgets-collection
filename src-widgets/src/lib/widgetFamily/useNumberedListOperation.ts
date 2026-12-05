@@ -1,17 +1,16 @@
 /**
  * The list operation of a Nummernliste in the attribute panel: lock, the patch per edit, the focus
- * target after an edit and the multi-pick guard — one place for the entry list, the circuit list
- * and the valve list with its filters (ADR-0121 Nachtrag 2026-11-29, K1).
+ * target after an edit and the multi-pick guard — one place for every list editor of the panel,
+ * filtered lists included (ADR-0121 Nachtrag 2026-11-29, K1).
  *
- * @module lib/heating/useNumberedListOperation
+ * @module lib/widgetFamily/useNumberedListOperation
  * @remarks
- * Each list draws its own rows (a detail selection, a zone choice, a label, a remove only) and
- * reaches the edits through this hook and the shared button (`EditButton` in
- * `lib/heating/panelParts`):
+ * Each list draws its own rows (a detail selection, a choice, a label, a remove only) and reaches
+ * the edits through this hook and the shared edit button (`EditButton`):
  * - **Lock:** one patch goes into every selected widget, so every edit is locked while their lists
  *   differ (`numberedListsDiffer`) or the caller locks (the entry lists differ).
  * - **Patch:** every edit is one patch of the numbered list, computed from the first selected
- *   widget; an added entry may get keys of its own in the same patch (a valve added in an entry's
+ *   widget; an added entry may get keys of its own in the same patch (a row added in an entry's
  *   detail belongs to that entry).
  * - **Focus:** after a remove the focus goes to the following shown row, else the previous one,
  *   else to the list; after every other edit to the list. A row offers its focus target by the
@@ -68,7 +67,7 @@ export interface NumberedListOperation {
     /** Writes a patch computed elsewhere (a multi-pick) and hands the focus to the list. */
     readonly write: (patch: WidgetData) => void;
     /**
-     * Writes a patch beside the numbered edits (a circuit's zone): nothing while a multi-pick runs,
+     * Writes a patch beside the numbered edits (a row's own setting): nothing while a multi-pick runs,
      * whose patch would not know it; the focus stays where it is.
      */
     readonly update: (patch: WidgetData) => void;

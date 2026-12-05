@@ -11,7 +11,7 @@
  * `ventil{m}Bezeichnung` ({@link circuitLabelKey}, ADR-0121 Nachtrag 2026-11-28; empty reads
  * „Kreis m“). Two declarations name what moves with a number: the valves ({@link VALVE_NUMBERED_LIST},
  * no label) and the circuits ({@link CIRCUIT_LIST}, with label); their edits and signature are the
- * generic ones of `lib/heating/numberedList`.
+ * generic ones of `lib/widgetFamily/numberedList`.
  *
  * The Kreiszuordnung is read here, by one rule ({@link circuitAssignmentOf}, ADR-0121 Nachtrag
  * 2026-11-29): the panel (zone choice, the valves of an entry, „Ventile ohne Zone“), the circuits
@@ -20,7 +20,7 @@
 import { applyOidChangeAsync, commitOidChange, createIdField } from '../commonObjectFields';
 import optionalNumber from '../helper/optionalNumber';
 import { VALVE_LIST, VALVE_STATE } from './meaningCatalog';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { prefillValveCompanionAsync } from './companionPrefill';
 import { recogniseValveState } from './recognition';
 
@@ -29,7 +29,7 @@ import type { ValveCompanion } from './companionPrefill';
 import type { Connection } from '@iobroker/gui-components';
 import type { DataPickFields, OidPickField } from '../pickedWidgetData';
 import type { MeaningKeys } from './meaningCatalog';
-import type { NumberedList } from './numberedList';
+import type { NumberedList } from '../widgetFamily/numberedList';
 import type { MappedField } from './ValueMappingField';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 

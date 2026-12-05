@@ -28,7 +28,8 @@ import { Raised } from './EntrySurface';
 import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '../widgetFamily/SizeStages';
 import type { MeasuredBox } from '../widgetFamily/stageRule';
 import { neutralColors } from '../widgetFamily/neutralColors';
-import { toneColors, type HeatingTone } from './tones';
+import WarningTriangle from '../widgetFamily/WarningTriangle';
+import { messageSignColor, type HeatingTone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {
@@ -169,21 +170,14 @@ function StatusSign({ status, factor }: { status: TileStatus; factor: number }):
     const theme = useTheme();
 
     if (status.message) {
-        const colors = toneColors(theme, status.message);
         return (
-            <Box
-                component="span"
-                aria-hidden
+            <WarningTriangle
+                width={STATUS_SIGN.width * factor}
+                height={STATUS_SIGN.height * factor}
+                // A Störung fills the triangle, a Hinweis tints it.
+                color={messageSignColor(theme, status.message)}
                 data-heating-status="triangle"
                 data-tone={status.message}
-                sx={{
-                    width: STATUS_SIGN.width * factor,
-                    height: STATUS_SIGN.height * factor,
-                    flex: 'none',
-                    // A Störung fills the triangle, a Hinweis tints it.
-                    bgcolor: status.message === 'störung' ? colors.surface : colors.text,
-                    clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                }}
             />
         );
     }
