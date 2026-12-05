@@ -379,5 +379,6 @@ The Widget Collection includes the following widgets:
 - [Device Status](En-Heating-Device-Status-Widget.md) - One device with messages and condition: radio, battery, configuration, valves; palette group "Widget collection · Heating"
 - [Boost and Holiday](En-Heating-Boost-Holiday-Widget.md) - Start a boost and plan a holiday for one heating zone; palette group "Widget collection · Heating"
 - [History](En-Heating-History-Widget.md) - Actual, set point and valve of a heating zone today and over 7 days from the recording; palette group "Widget collection · Heating"
+- [Clock and Day View](En-DateTime-Day-View-Widget.md) - Time, date and sun, if you like with appointments and the next holiday; palette group "Widget collection · Date & time"
 - [Theme Studio](En-Theme-Studio.md) - Collection-wide theme editor (colors, typography, shape) for all widgets of the collection
 - [AI Assistant](En-AI-Assistant.md) - Build collection widgets with the vis-2 AI assistant or an external MCP client: naming the set, example prompts, templates, limits

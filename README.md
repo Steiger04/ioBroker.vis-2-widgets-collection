@@ -93,6 +93,10 @@ reads them from there.
 
 ## Changelog
 
+### **WORK IN PROGRESS**
+
+- (steiger04) New widget "Clock and day view" with time, date, sun, appointments and the next holiday
+
 ### 3.4.0 (2026-12-02)
 
 - (steiger04) vis-2 2.20.5 or newer is required

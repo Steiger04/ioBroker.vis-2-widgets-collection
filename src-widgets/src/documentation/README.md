@@ -34,6 +34,7 @@ documentation/
 │   ├── De-Heating-Device-Status-Widget.md
 │   ├── De-Heating-Boost-Holiday-Widget.md
 │   ├── De-Heating-History-Widget.md
+│   ├── De-DateTime-Day-View-Widget.md
 │   └── De-Theme-Studio.md
 ├── en/              # English documentation
 │   ├── En-Home.md
@@ -59,6 +60,7 @@ documentation/
 │   ├── En-Heating-Device-Status-Widget.md
 │   ├── En-Heating-Boost-Holiday-Widget.md
 │   ├── En-Heating-History-Widget.md
+│   ├── En-DateTime-Day-View-Widget.md
 │   └── En-Theme-Studio.md
 └── img/             # Images shared by all languages
     ├── collection-state.png
