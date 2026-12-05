@@ -46,3 +46,9 @@ export interface PartProps {
     readonly scale: number;
     readonly input: DayViewInput;
 }
+
+/** A part of the box of an arrangement, in px from its top left corner. */
+export interface Area extends MeasuredBox {
+    readonly left: number;
+    readonly top: number;
+}

@@ -25,6 +25,7 @@ import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import SunCurve from './SunCurve';
 import SkyBand from './SkyBand';
+import SkyObjects from './SkyObjects';
 import SunTimes from './SunTimes';
 
 /** Props of {@link Column}. */
@@ -42,12 +43,13 @@ interface ColumnProps {
  * @returns The column.
  */
 function Column({ box, input }: ColumnProps): ReactElement {
-    const { scale, clockScale, input: shown } = columnPlan(box, input);
+    const { scale, clockScale, input: shown, texts } = columnPlan(box, input);
     const part = { scale, input: shown };
 
     return (
         <Box
             sx={{
+                position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
@@ -56,6 +58,11 @@ function Column({ box, input }: ColumnProps): ReactElement {
                 minWidth: 0,
             }}
         >
+            <SkyObjects
+                box={box}
+                texts={texts}
+                scale={scale}
+            />
             <ClockFace
                 {...part}
                 scale={clockScale}

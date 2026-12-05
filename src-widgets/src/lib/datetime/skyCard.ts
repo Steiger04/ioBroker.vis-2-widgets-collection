@@ -78,8 +78,7 @@ export function skyCard(
 
     const carried = fittingScale(strength => groundsAt(strength).every(reads), 1);
     const strength = Math.max(carried, WEAKEST);
-    const text =
-        carried >= WEAKEST ? wanted : adapt(drawnOver(base, wanted), mode === 'dark', groundsAt(strength));
+    const text = carried >= WEAKEST ? wanted : adapt(drawnOver(base, wanted), mode === 'dark', groundsAt(strength));
     if (text === undefined) {
         return undefined;
     }

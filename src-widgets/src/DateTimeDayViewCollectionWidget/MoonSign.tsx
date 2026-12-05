@@ -6,6 +6,7 @@
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import useCardSurface from '../hooks/useCardSurface';
 import { useLocation } from '../lib/datetime/location';
 import { moonInk, moonPhase } from '../lib/datetime/moon';
 import { blackOrWhite } from '../lib/widgetFamily/colorStepping';
@@ -28,7 +29,8 @@ interface MoonSignProps {
 export default function MoonSign({ at }: MoonSignProps): ReactElement {
     const { source, point } = useLocation();
     const { label } = useNeutralColors();
-    const view = { south: (point?.latitude ?? 0) < 0, dark: blackOrWhite(label) === '#fff' };
+    const ink = useCardSurface()?.text ?? label;
+    const view = { south: (point?.latitude ?? 0) < 0, dark: blackOrWhite(ink) === '#fff' };
     return (
         <Box
             component="svg"

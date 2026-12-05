@@ -64,14 +64,7 @@ function weakest(theme: Theme, surface: CardSurface): number {
     const seen = shownColors(surface).flatMap((color): Contrast[] => [
         contrastRatio(surface.text, color),
         ...(glass
-            ? [
-                  glassContrast(
-                      surface.text,
-                      color,
-                      Math.max(glass.opacity, surface.glassOpacity),
-                      glass.brightness,
-                  ),
-              ]
+            ? [glassContrast(surface.text, color, Math.max(glass.opacity, surface.glassOpacity), glass.brightness)]
             : []),
     ]);
     return Math.min(...seen.map(one => (one.kind === 'ratio' ? one.ratio : 0)));
@@ -83,7 +76,10 @@ describe('text on the sky', () => {
             const surfaceAt = skyCard(theme, color);
             const ratios = HEIGHTS.map(height => (surfaceAt ? weakest(theme, surfaceAt(height)) : 0));
 
-            expect([color, Math.min(...ratios)]).toEqual([color, expect.toSatisfy((ratio: number) => ratio >= AA_TEXT)]);
+            expect([color, Math.min(...ratios)]).toEqual([
+                color,
+                expect.toSatisfy((ratio: number) => ratio >= AA_TEXT),
+            ]);
         }
     });
 

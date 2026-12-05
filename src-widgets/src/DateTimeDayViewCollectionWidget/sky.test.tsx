@@ -5,7 +5,6 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { channelsOf } from '../lib/helper/colorDerivation';
 import { readGradient } from '../lib/helper/gradientReading';
 import { ruleValue } from '../lib/testing/cssRules';
 import { setDeviceClock } from '../lib/testing/deviceClock';
@@ -46,7 +45,9 @@ describe('what is written on the sky', () => {
         const texts = [...container.querySelectorAll<HTMLElement>('.MuiTypography-root, svg')];
         const colors = new Set(texts.map(text => getComputedStyle(text).color));
 
-        expect(texts.map(text => text.textContent)).toEqual(expect.arrayContaining(['Flur', '14:05', 'datetime_kw(36)']));
+        expect(texts.map(text => text.textContent)).toEqual(
+            expect.arrayContaining(['Flur', '14:05', 'datetime_kw(36)']),
+        );
         expect(colors.size).toBe(1);
         for (const { r, g, b } of skyOf(container)) {
             expect(solidRatio([...colors][0], `rgb(${r}, ${g}, ${b})`)).toBeGreaterThanOrEqual(4.5);
@@ -74,5 +75,35 @@ describe('the card of the Tagesblick is no sky', () => {
         const { container } = await mountSky(scene);
 
         expect(skyOf(container)).toEqual([]);
+    });
+});
+
+describe('sun and stars on the sky', () => {
+    const roomy = { box: { width: 320, height: 520 } };
+    const sunIn = (container: HTMLElement): HTMLElement | null => container.querySelector('[data-datetime-disc]');
+    const starsIn = (container: HTMLElement): NodeListOf<Element> => container.querySelectorAll('[data-datetime-star]');
+
+    it('are the sun by day and the stars by night', async () => {
+        const { container } = await mountSky(roomy);
+        expect(sunIn(container)).not.toBeNull();
+        expect(starsIn(container)).toHaveLength(0);
+
+        setDeviceClock(Date.parse(NIGHT));
+        const night = await mountSky(roomy);
+        expect(sunIn(night.container)).toBeNull();
+        expect(starsIn(night.container).length).toBeGreaterThan(0);
+    });
+
+    it('are gone where there is no sky', async () => {
+        const { container } = await mountSky({ ...roomy, data: { background: '#00aa00' } });
+
+        expect(sunIn(container)).toBeNull();
+    });
+
+    it('are gone in a dialog that scrolls', async () => {
+        const { container } = await mountSky(roomy);
+        container.setAttribute('data-widget-family-scroll', '');
+
+        expect(getComputedStyle(sunIn(container)?.parentElement as Element).display).toBe('none');
     });
 });
