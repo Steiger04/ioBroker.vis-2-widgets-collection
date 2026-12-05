@@ -25,20 +25,23 @@ import DayViewContent, { type DayViewHost } from './DayViewContent';
 function DateTimeDayViewCollection(host: DayViewHost): ReactElement {
     const { data } = useData('');
     const { widget } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
-    const sky = useSkySurface(widget.data.sonnendarstellung === 'himmel', data.textColorCm);
+    const { sky, reader } = useSkySurface(widget.data.sonnendarstellung === 'himmel', data.textColorCm);
 
     return (
-        <CollectionBase
-            data={data}
-            cornerIcon={false}
-            surface={sky}
-        >
-            <DayViewContent
-                {...host}
-                sky={sky}
-                textColor={data.textColorCm}
-            />
-        </CollectionBase>
+        <>
+            {reader}
+            <CollectionBase
+                data={data}
+                cornerIcon={false}
+                surface={sky}
+            >
+                <DayViewContent
+                    {...host}
+                    sky={sky}
+                    textColor={data.textColorCm}
+                />
+            </CollectionBase>
+        </>
     );
 }
 
