@@ -56,8 +56,8 @@ export function sunHeight(at: number, { latitude, longitude }: GeoPoint): number
     return Math.asin(sin(latitude) * sin(declination) + cos(latitude) * cos(declination) * cos(hourAngle)) / DEGREE;
 }
 
-/** The sun of a day. */
-export interface SunDay {
+/** The daylight of a day: when the sun rises and sets, and how long it is up. */
+export interface Daylight {
     /** When it rises, in ms, to the minute as almanacs give it: mostly once, but never or twice is possible. */
     readonly rises: readonly number[];
     /** When it sets. */
@@ -67,14 +67,14 @@ export interface SunDay {
 }
 
 /**
- * The sun of a day.
+ * The daylight of a day.
  *
  * @param from - When the day starts, in ms.
  * @param to - When it ends.
  * @param place - The place.
  * @returns Its sunrises, its sunsets and its light.
  */
-export function sunDay(from: number, to: number, place: GeoPoint): SunDay {
+export function daylightOf(from: number, to: number, place: GeoPoint): Daylight {
     const rises: number[] = [];
     const sets: number[] = [];
     let light = 0;

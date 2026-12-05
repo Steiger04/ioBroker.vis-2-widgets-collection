@@ -186,9 +186,9 @@ function Sun({ curve, scale, drawn }: DrawingProps): ReactElement {
  * @returns The curve; its room alone without a time or a place.
  */
 export default function SunCurve({ scale, height }: SunDrawingProps): ReactElement {
-    const sun = useDaySun();
+    const daySun = useDaySun();
     // The curve of the day the widget shows, with the sun where it stands now.
-    const curve = useMemo(() => sun && sunCurve(sun.day.from, sun.day.to, sun.now.at, sun.day.place), [sun]);
+    const curve = useMemo(() => daySun && sunCurve(daySun.day, daySun.now.at), [daySun]);
     const drawn = height - (CURVE.above + CURVE.below) * scale;
     const drawing = curve && { curve, scale, drawn };
 

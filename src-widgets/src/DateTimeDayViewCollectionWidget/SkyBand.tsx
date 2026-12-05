@@ -30,9 +30,9 @@ const STRENGTH = 0.9;
  * @returns The band; its room alone without a time or a place.
  */
 export default function SkyBand({ scale, height }: SunDrawingProps): ReactElement {
-    const sun = useDaySun();
+    const daySun = useDaySun();
     const { hairline } = useNeutralColors();
-    const day = sun?.day;
+    const day = daySun?.day;
     const sky = useMemo(() => {
         if (!day) {
             return undefined;
@@ -43,7 +43,7 @@ export default function SkyBand({ scale, height }: SunDrawingProps): ReactElemen
         );
         return `linear-gradient(to right, ${colors.join(', ')})`;
     }, [day]);
-    const place = `${(sun?.passed ?? 0) * 100}%`;
+    const place = `${(daySun?.passed ?? 0) * 100}%`;
 
     return (
         <Box sx={{ position: 'relative', height, flex: 'none' }}>

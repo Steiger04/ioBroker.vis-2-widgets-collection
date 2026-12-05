@@ -57,9 +57,9 @@ interface SkyReaderProps {
 function SkyReader({ color, onRead }: SkyReaderProps): null {
     const theme = useTheme();
     // The one reading of the sun, and with it of the time, above the parts.
-    const sun = useDaySun();
+    const daySun = useDaySun();
     const card = useMemo(() => skyCard(theme, color), [theme, color]);
-    const height = card && sun ? sun.height : undefined;
+    const height = card && daySun ? daySun.height : undefined;
     const sky = useMemo(() => (height === undefined ? undefined : card?.(height)), [card, height]);
     useLayoutEffect(() => onRead(sky), [onRead, sky]);
     // Shown again later, the card starts from no sky rather than from the sky of then.
@@ -72,7 +72,7 @@ function SkyReader({ color, onRead }: SkyReaderProps): null {
  *
  * @param shown - Whether the widget shows its sun this way.
  * @param color - The text colour of the widget.
- * @returns The surface and its reader.
+ * @returns The surface, and its reader: an element the caller renders beside its frame, else there is no sky.
  */
 export function useSkySurface(shown: boolean, color: string | undefined): SkySurface {
     const [read, setRead] = useState<CardSurface>();

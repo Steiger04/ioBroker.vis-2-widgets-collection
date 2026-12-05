@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { startOfDay } from './calendarDay';
-import { sunDay, type GeoPoint } from './sun';
+import { daylightOf, type GeoPoint } from './sun';
 import { sunCurve, type SunCurve } from './sunCurve';
 
 const MINUTE = 60_000;
@@ -25,7 +25,7 @@ const dayOf = (date: string): [number, number] => {
 
 const curveOf = (date: string, place: GeoPoint, hour = 12): SunCurve => {
     const [from, to] = dayOf(date);
-    return sunCurve(from, to, from + hour * HOUR, place);
+    return sunCurve({ from, to, place }, from + hour * HOUR);
 };
 
 /** Where the curve meets its horizon, in minutes since midnight. */
@@ -51,7 +51,7 @@ describe('the curve', () => {
     ])('meets the horizon at sunrise and sunset on %s', (_case, date, place, hours) => {
         const [from, to] = dayOf(date);
         expect((to - from) / HOUR).toBe(hours);
-        const { rises, sets } = sunDay(from, to, place);
+        const { rises, sets } = daylightOf(from, to, place);
         const named = [...rises, ...sets].sort((a, b) => a - b).map(at => (at - from) / MINUTE);
 
         const met = crossings(date, place);

@@ -12,21 +12,19 @@ import { daySpanOf } from './calendarDay';
 import { useLocation } from './location';
 import type { Reported } from './missing';
 import { useNow, type Now } from './now';
-import { sunDay, sunHeight, type GeoPoint, type SunDay } from './sun';
+import { daylightOf, sunHeight, type Daylight, type GeoPoint } from './sun';
 
-/** The sun of the calendar day the widget shows; the same object while the day and the place are. */
-export interface SunOfDay extends SunDay {
-    /** When the day starts, in ms: 23, 24 or 25 hours before {@link SunOfDay.to}. */
-    readonly from: number;
-    /** When it ends. */
-    readonly to: number;
-    /** The Standort it is the sun of. */
-    readonly place: GeoPoint;
-}
-
-/** The sun of a widget. */
+/** The sun of a widget: of the calendar day it shows, at its Standort, and now. */
 export interface DaySun {
-    readonly day: SunOfDay;
+    /** The daylight of the calendar day the widget shows; the same object while the day and the place are. */
+    readonly day: Daylight & {
+        /** When the day starts, in ms: 23, 24 or 25 hours before it ends. */
+        readonly from: number;
+        /** When it ends. */
+        readonly to: number;
+        /** The Standort it is the daylight of. */
+        readonly place: GeoPoint;
+    };
     /** The time it is. */
     readonly now: Now;
     /** How much of the day has passed, 0 to 1. */
@@ -47,7 +45,7 @@ export function useDaySun(): Reported<DaySun> {
     const day = useMemo(
         () =>
             point && from !== undefined && to !== undefined
-                ? { ...sunDay(from, to, point), from, to, place: point }
+                ? { ...daylightOf(from, to, point), from, to, place: point }
                 : undefined,
         [point, from, to],
     );

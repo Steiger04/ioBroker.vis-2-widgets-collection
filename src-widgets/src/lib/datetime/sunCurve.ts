@@ -47,13 +47,17 @@ const NIGHT_DEPTH = 0.3;
 /**
  * The curve of a day.
  *
- * @param from - When the day starts, in ms.
- * @param to - When it ends.
+ * @param day - The day at its place.
+ * @param day.from - When it starts, in ms.
+ * @param day.to - When it ends.
+ * @param day.place - The place.
  * @param now - The time it is, on that day.
- * @param place - The place.
  * @returns The curve.
  */
-export function sunCurve(from: number, to: number, now: number, place: GeoPoint): SunCurve {
+export function sunCurve(
+    { from, to, place }: { readonly from: number; readonly to: number; readonly place: GeoPoint },
+    now: number,
+): SunCurve {
     const times = [now, to];
     for (let at = from; at < to; at += STEP) {
         times.push(at);

@@ -42,7 +42,7 @@ export default function SunTimes(part: PartProps): ReactElement {
     const { lang } = input;
     // Without a time, or while the place is awaited, its room stays empty; without a place the sun is missing.
     const daySun = useDaySun();
-    const sun = daySun?.day;
+    const daylight = daySun?.day;
     const { label } = useNeutralColors();
     // On the sky there is one text colour, for the arrows too.
     const sky = useCardSurface();
@@ -55,9 +55,9 @@ export default function SunTimes(part: PartProps): ReactElement {
         const at = times.find(time => daySun && time > daySun.now.at) ?? times[times.length - 1];
         return at === undefined || !daySun ? undefined : timeText(at, daySun.now.zone, input);
     };
-    const rise = written(sun?.rises);
-    const set = written(sun?.sets);
-    const polar = sun && !rise && !set && translate(sun.light ? 'datetime_polartag' : 'datetime_polarnacht');
+    const rise = written(daylight?.rises);
+    const set = written(daylight?.sets);
+    const polar = daylight && !rise && !set && translate(daylight.light ? 'datetime_polartag' : 'datetime_polarnacht');
     const arrow = { fontSize: '1em', color: sky?.text ?? label, mr: `${SUN_LINE.arrow - 1}em` };
     const line = { fontSize, lineHeight: isStacked ? SUN_LINE.stacked : SUN_LINE.height };
 
@@ -107,7 +107,7 @@ export default function SunTimes(part: PartProps): ReactElement {
                     </>
                 )}
             </Typography>
-            {hasLength && sun && !polar && (
+            {hasLength && daylight && !polar && (
                 <>
                     {' '}
                     <Typography
@@ -115,7 +115,7 @@ export default function SunTimes(part: PartProps): ReactElement {
                         component="span"
                         sx={{ ...line, color: label }}
                     >
-                        {lengthOfDay(sun.light, lang, 'short')}
+                        {lengthOfDay(daylight.light, lang, 'short')}
                     </Typography>
                 </>
             )}

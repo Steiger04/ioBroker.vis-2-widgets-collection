@@ -43,7 +43,7 @@ export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement
         return null;
     }
     const { height, passed } = daySun;
-    const sun = height > HORIZON ? discOn(box, plan, { passed, height }) : undefined;
+    const disc = height > HORIZON ? discOn(box, plan, { passed, height }) : undefined;
     const night = Math.min(1, (STARS.from - height) / (STARS.from - STARS.full));
 
     return (
@@ -58,10 +58,10 @@ export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement
                 '[data-widget-family-scroll] &': { display: 'none' },
             }}
         >
-            {sun && (
+            {disc && (
                 <div
                     data-datetime-disc=""
-                    style={{ ...sun, background: SUN }}
+                    style={{ ...disc, background: SUN }}
                 />
             )}
             {night > 0 &&
