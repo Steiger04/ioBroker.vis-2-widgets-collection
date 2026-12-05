@@ -98,17 +98,19 @@ describe('the choice of the date format', () => {
 describe('the fields of the date', () => {
     /** The date's fields that show with some stored data. */
     const shown = (data: Record<string, unknown>): string[] =>
-        FIELDS.filter(({ name, hidden }) => /^(datum|kalender)/.test(name) && !hidden?.(data)).map(({ name }) => name);
+        FIELDS.filter(({ name, hidden }) => /^(datum|kalender|mond)/.test(name) && !hidden?.(data)).map(
+            ({ name }) => name,
+        );
     const PATTERN = ['datumsmuster', 'datumsmuster:bausteine'];
 
     it.each([
-        [{}, ['datumZeigen', 'datumsformat', 'kalenderwocheZeigen']],
+        [{}, ['datumZeigen', 'datumsformat', 'kalenderwocheZeigen', 'mondZeigen']],
         [{ datumZeigen: false }, ['datumZeigen']],
         [{ datumZeigen: false, datumsformat: 'muster' }, ['datumZeigen']],
-        [{ datumsformat: 'muster' }, ['datumZeigen', 'datumsformat', ...PATTERN, 'kalenderwocheZeigen']],
+        [{ datumsformat: 'muster' }, ['datumZeigen', 'datumsformat', ...PATTERN, 'kalenderwocheZeigen', 'mondZeigen']],
         // What is bound may have any value.
-        [{ datumZeigen: '{a.val}' }, ['datumZeigen', 'datumsformat', 'kalenderwocheZeigen']],
-        [{ datumsformat: '{a.val}' }, ['datumZeigen', 'datumsformat', ...PATTERN, 'kalenderwocheZeigen']],
+        [{ datumZeigen: '{a.val}' }, ['datumZeigen', 'datumsformat', 'kalenderwocheZeigen', 'mondZeigen']],
+        [{ datumsformat: '{a.val}' }, ['datumZeigen', 'datumsformat', ...PATTERN, 'kalenderwocheZeigen', 'mondZeigen']],
     ])('show with %o only where they have an effect', (data, names) => {
         expect(shown(data)).toEqual(names);
     });

@@ -14,6 +14,9 @@ import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 /** The line at Maßstab 1, in px: the sizes of the date and the week, the gap between them. */
 export const DATE_LINE = { date: 15, week: 12, gap: 12 } as const;
 
+/** The moon at the end of the line: its size and the gap before it, in em of the week. */
+export const MOON = { size: 1.2, gap: 0.5 } as const;
+
 /** The height of the line in em of the date. */
 export const DATE_HEIGHT = 1.3;
 
@@ -23,9 +26,10 @@ export const DATE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 
 /** The widths the line consists of. */
 export type DateText = 'date' | 'dateShort' | 'week';
 
-/** Whether the line shows the date at all, and the week beside it. */
+/** Whether the line shows the date at all, and the week and the moon beside it. */
 export const showsDate = ({ data }: DayViewSettings): boolean => data.datumZeigen !== false;
 export const showsWeek = ({ data }: DayViewSettings): boolean => data.kalenderwocheZeigen !== false;
+export const showsMoon = ({ data }: DayViewSettings): boolean => data.mondZeigen !== false;
 
 /** How the line writes its date. */
 export const dateFormatOf = ({ data, lang, systemDate }: DayViewSettings, short = false): DateFormat => ({
@@ -68,7 +72,7 @@ export const dateTexts = (settings: DayViewSettings): MeasuredTexts<DateText> =>
 export const dateForms = (input: DayViewInput): DayViewInput[] =>
     hasShortForm(input.data.datumsformat) ? [input, { ...input, shortDate: true }] : [input];
 
-/** The room the line needs. */
+/** The room the line needs; the moon does not count ({@link holdsMoon}). */
 export const dateNeed: PartNeed = (scale, input) => {
     if (!showsDate(input)) {
         return undefined;
@@ -80,3 +84,17 @@ export const dateNeed: PartNeed = (scale, input) => {
         height: scale * DATE_HEIGHT * DATE_LINE.date,
     };
 };
+
+/**
+ * Whether the line has room for the moon, be it switched on or off.
+ *
+ * @param scale - The Maßstab.
+ * @param input - The settings and the widths of the texts.
+ * @param width - The width of the line in px.
+ * @returns Whether it has; also without a line.
+ */
+export function holdsMoon(scale: number, input: DayViewInput, width: number): boolean {
+    const line = dateNeed(scale, input);
+    const gap = showsWeek(input) ? 0 : DATE_LINE.gap;
+    return !line || line.width + scale * (gap + (MOON.gap + MOON.size) * DATE_LINE.week) <= width;
+}
