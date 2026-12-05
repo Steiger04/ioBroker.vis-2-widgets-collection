@@ -6,9 +6,7 @@
 import { Box } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
-import { daySpanOf } from '../lib/datetime/calendarDay';
-import { useLocation } from '../lib/datetime/location';
-import { useNow } from '../lib/datetime/now';
+import { useDaySun } from '../lib/datetime/daySun';
 import { NOW_MARK, skyAt } from '../lib/datetime/sky';
 import { sunHeight } from '../lib/datetime/sun';
 import { alphaOf } from '../lib/helper/colorDerivation';
@@ -32,20 +30,20 @@ const STRENGTH = 0.9;
  * @returns The band; its room alone without a time or a place.
  */
 export default function SkyBand({ scale, height }: SunDrawingProps): ReactElement {
-    const now = useNow('minute');
-    const { point } = useLocation();
+    const daySun = useDaySun();
     const { hairline } = useNeutralColors();
-    const { from, to, passed } = now ? daySpanOf(now) : {};
+    const day = daySun?.day;
     const sky = useMemo(() => {
-        if (!point || from === undefined || to === undefined) {
+        if (!day) {
             return undefined;
         }
+        const { from, to, place } = day;
         const colors = Array.from({ length: STRETCHES + 1 }, (_, i) =>
-            alphaOf(skyAt(sunHeight(from + (i / STRETCHES) * (to - from), point)).low, STRENGTH),
+            alphaOf(skyAt(sunHeight(from + (i / STRETCHES) * (to - from), place)).low, STRENGTH),
         );
         return `linear-gradient(to right, ${colors.join(', ')})`;
-    }, [point, from, to]);
-    const place = `${(passed ?? 0) * 100}%`;
+    }, [day]);
+    const place = `${(daySun?.passed ?? 0) * 100}%`;
 
     return (
         <Box sx={{ position: 'relative', height, flex: 'none' }}>

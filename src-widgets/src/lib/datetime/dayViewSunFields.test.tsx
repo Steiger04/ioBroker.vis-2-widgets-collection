@@ -1,7 +1,7 @@
 /**
  * The panel group „Sonne“: its fields, and the Standort the widget on the canvas reports.
  *
- * @module lib/datetime/sunFields.test
+ * @module lib/datetime/dayViewSunFields.test
  */
 import '../testing/hostWidgetClass';
 
@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountDayView } from '../testing/dayViewScene';
 import { setDeviceClock } from '../testing/deviceClock';
 import { renderComponent } from '../testing/testHarness';
-import { sunFields } from './sunFields';
+import { dayViewSunFields } from './dayViewSunFields';
 
 beforeEach(() => setDeviceClock());
 
@@ -24,7 +24,7 @@ interface Field {
     component: (field: unknown, data: unknown, onDataChange: unknown, props: unknown) => ReactElement;
 }
 
-const FIELDS = sunFields() as unknown as Field[];
+const FIELDS = dayViewSunFields() as unknown as Field[];
 const fieldOf = (name: string): Field => FIELDS.find(field => field.name === name) as Field;
 
 describe('the fields of the Standort', () => {

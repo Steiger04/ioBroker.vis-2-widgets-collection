@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { calendarDayOf, startOfDay } from './calendarDay';
-import { HORIZON, sunDay, sunHeight, type SunDay } from './sun';
+import { HORIZON, daylightOf, sunHeight, type Daylight } from './sun';
 
 const MINUTE = 60_000;
 
@@ -18,10 +18,10 @@ const PLACES = {
 } as const;
 
 /** The sun of a calendar day, as clocks there show it. */
-function sunOf(place: keyof typeof PLACES, date: string): SunDay {
+function sunOf(place: keyof typeof PLACES, date: string): Daylight {
     const { zone } = PLACES[place];
     const day = calendarDayOf(Date.parse(`${date}T12:00Z`), zone);
-    return sunDay(startOfDay(day, zone), startOfDay(day + 1, zone), PLACES[place]);
+    return daylightOf(startOfDay(day, zone), startOfDay(day + 1, zone), PLACES[place]);
 }
 
 describe('sunrise and sunset', () => {

@@ -24,12 +24,12 @@ export const TIME_ALONE: Content = { seconds: false, week: false, moon: false, l
  */
 export function everythingOf(settings: DayViewSettings): Content {
     const { data, hasHoliday } = settings;
-    const hasDate = data.datumZeigen !== false;
+    const hasDate = data.datumZeigen;
     return {
-        seconds: data.sekundenZeigen === true,
+        seconds: data.sekundenZeigen,
         date: hasDate ? 'long' : undefined,
-        week: hasDate && data.kalenderwocheZeigen !== false,
-        moon: hasDate && data.mondZeigen !== false,
+        week: hasDate && data.kalenderwocheZeigen,
+        moon: hasDate && data.mondZeigen,
         sun: sunViewOf(settings).voll[0],
         lines: appointmentCount(settings) + (hasHoliday ? 1 : 0),
     };

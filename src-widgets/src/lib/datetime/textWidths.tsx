@@ -12,7 +12,7 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { SystemStyleObject } from '@mui/system';
 import type { Theme } from '@mui/material/styles';
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { TextWidths } from '../widgetFamily/stageChoice';
@@ -98,8 +98,9 @@ const readWidths = (entries: readonly ResizeObserverEntry[]): Record<string, num
 /**
  * Measures the texts of a widget.
  *
- * @param texts - The texts.
- * @returns Their widths in em, and what measures them: drawn once, inside the widget.
+ * @param texts - The texts; the same object while they are.
+ * @returns Their widths in em, the same object while texts and measurements are, and what measures them:
+ *   drawn once, inside the widget.
  */
 export function useTextWidths<Name extends string>(
     texts: MeasuredTexts<Name>,
@@ -126,9 +127,13 @@ export function useTextWidths<Name extends string>(
         probes.forEach(probe => observer.observe(probe));
         return () => observer.disconnect();
     }, [theme]);
+    const textWidths = useMemo(
+        () => ({ ...fixedTextWidths(texts), ...(injected ?? measured) }),
+        [texts, injected, measured],
+    );
 
     return {
-        textWidths: { ...fixedTextWidths(texts), ...(injected ?? measured) },
+        textWidths,
         probes: (
             <Box
                 ref={container}

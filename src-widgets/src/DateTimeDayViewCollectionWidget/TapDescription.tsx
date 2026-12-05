@@ -6,8 +6,8 @@
 import { useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
+import { spokenDate, spokenTime } from '../lib/datetime/timeAndDate';
 import type { DayViewSettings } from './dayViewPart';
-import { spokenDate, spokenTime } from './spokenTexts';
 
 /** Tells whenever the focus moves on the page. */
 function onFocusMove(listener: () => void): () => void {
@@ -34,7 +34,7 @@ export default function TapDescription({ settings }: { readonly settings: DayVie
         const description = place.current?.parentElement?.id;
         return !!description && document.activeElement?.getAttribute('aria-describedby') === description;
     });
-    const hasDate = settings.data.datumZeigen !== false;
+    const hasDate = settings.data.datumZeigen;
     const current =
         now === undefined
             ? ''

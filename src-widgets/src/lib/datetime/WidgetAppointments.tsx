@@ -9,7 +9,8 @@
 import { useContext, useMemo, type PropsWithChildren, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import type { DateTimeCollectionContextProps } from '../../types';
+import type { CollectionContextProps } from '../../types';
+import type { DateTimeEventsFieldsRxData } from '../../types/field-definitions/date-time-fields';
 import { translate } from '../translate';
 import { readAppointments, unreadableEntries } from './appointments';
 import { AppointmentsContext, type AppointmentSource } from './appointmentSource';
@@ -20,6 +21,9 @@ import { isNotSet, isWithoutValue, useReported } from './missing';
 import { useNow } from './now';
 import { useTellPanel } from './panelReport';
 import { isStale, upcomingAppointments } from './upcoming';
+
+/** What the source reads: its own group of fields. */
+type EventsContextProps = CollectionContextProps<DateTimeEventsFieldsRxData>;
 
 /** The fields with the data points of the holiday. */
 const HOLIDAY_FIELDS = ['feiertagName', 'feiertagDatum', 'feiertagHeute'] as const;
@@ -38,7 +42,7 @@ interface WidgetAppointmentsProps {
  * @returns Whether one is set, and what its data points hold once all have reported or one counts as missing.
  */
 function useHoliday(stored: WidgetAppointmentsProps['stored']): Pick<AppointmentSource, 'holidayChosen' | 'holiday'> {
-    const { widget, values } = useContext(CollectionContext) as DateTimeCollectionContextProps;
+    const { widget, values } = useContext(CollectionContext) as EventsContextProps;
     const { data } = widget;
     const isSet = (field: HolidayField): boolean => !isNotSet(data[field], stored[field]);
     const valueOf = (field: HolidayField): unknown => values[`${data[field]}.val`];
@@ -109,7 +113,7 @@ export default function WidgetAppointments({
     stored,
     children,
 }: PropsWithChildren<WidgetAppointmentsProps>): ReactElement {
-    const { widget, values, lang } = useContext(CollectionContext) as DateTimeCollectionContextProps;
+    const { widget, values, lang } = useContext(CollectionContext) as EventsContextProps;
     const { termine } = widget.data;
     const chosen = !isNotSet(termine, stored.termine);
     const list: unknown = chosen ? values[`${termine}.val`] : undefined;

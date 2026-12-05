@@ -9,13 +9,13 @@ import { CollectionContext } from '../components/CollectionProvider';
 import useCardSurface, { type CardSurface } from '../hooks/useCardSurface';
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { SUN_VIEWS } from '../lib/datetime/sunFields';
 import { translate, translateFieldLabel } from '../lib/translate';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { appointmentCount } from './appointmentsNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';
 import { leftOutReasons, type LeftOutCounts } from './leftOutReasons';
+import { SUN_VIEWS } from '../lib/datetime/dayViewSunFields';
 import { sunViewName } from './sunViews';
 
 /** Props of {@link PlaceNotes}. */

@@ -9,7 +9,7 @@
  */
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import type { FieldDefinitions } from '../types';
+import type { DayViewData } from '../lib/datetime/dayViewFields';
 import type { DayViewText } from './dayViewTexts';
 
 /** What the texts of the date and the list are drawn in. */
@@ -17,8 +17,8 @@ export const LINE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 
 
 /** The settings of a Tagesblick. */
 export interface DayViewSettings {
-    /** The widget's data, read through the Lese-Naht: what is unset or unusable is the default. */
-    readonly data: FieldDefinitions['dateTimeDayView'];
+    /** The widget's data as it reads them (`readDayViewData`): what is unset or unusable is the default. */
+    readonly data: DayViewData;
     readonly lang: string;
     /** The date format of ioBroker; empty while none is set. */
     readonly systemDate?: string;

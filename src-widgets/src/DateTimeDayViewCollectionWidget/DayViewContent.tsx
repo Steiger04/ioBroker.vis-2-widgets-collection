@@ -8,7 +8,7 @@
  * Inhaltsabstand.
  */
 import { Box } from '@mui/material';
-import { Fragment, useContext, type ComponentType, type ReactElement } from 'react';
+import { Fragment, useContext, useMemo, type ComponentType, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
@@ -26,6 +26,7 @@ import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
+import { readDayViewData } from '../lib/datetime/dayViewFields';
 import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';
@@ -107,7 +108,7 @@ function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
                             return (
                                 <Box
                                     key={name}
-                                    // The box of what is read in place of the part (`Spoken`).
+                                    // The box of the part: what is read in its place lies over it (`DrawnPart`).
                                     sx={{ position: 'relative', mt: `${gap}px` }}
                                 >
                                     <Part
@@ -151,16 +152,21 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
     const { chosen, holidayChosen } = useAppointments();
-    const settings: DayViewSettings = {
-        data,
-        lang,
-        systemDate,
-        hasPlace: useLocation().source !== 'none',
-        hasAppointments: chosen,
-        hasHoliday: holidayChosen,
-    };
-    const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
-    const input: DayViewInput = { ...settings, textWidths };
+    const hasPlace = useLocation().source !== 'none';
+    // The same over the beats while settings and widths are: the plan never follows the time (ADR-0122).
+    const settings = useMemo<DayViewSettings>(
+        () => ({
+            data: readDayViewData(data),
+            lang,
+            systemDate,
+            hasPlace,
+            hasAppointments: chosen,
+            hasHoliday: holidayChosen,
+        }),
+        [data, lang, systemDate, hasPlace, chosen, holidayChosen],
+    );
+    const { textWidths, probes } = useTextWidths(useMemo(() => dayViewTexts(settings), [settings]));
+    const input = useMemo<DayViewInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
     useTellTextColor(textColor);
     const typeName = translate('datetime_day_view_collection_widget');
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (

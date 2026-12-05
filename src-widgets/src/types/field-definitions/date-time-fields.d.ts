@@ -1,7 +1,13 @@
 /**
- * The field definitions the widgets of the date-and-time family share (ADR-0127, ADR-0129).
+ * The fields of the date-and-time family, typed by the source that reads them: a type is made of the groups it
+ * names (`lib/datetime/WidgetSources`), and a source reads its group alone. What only one type has is that
+ * type's own (ADR-0127).
  */
-export interface DateTimeFieldsRxData {
+
+/**
+ * The group „Uhr und Datum“: every type of the family has it (ADR-0129).
+ */
+export interface DateTimeClockFieldsRxData {
     /**
      * Whether the time of day shows its seconds.
      *
@@ -49,16 +55,22 @@ export interface DateTimeFieldsRxData {
      * @default 'geraet'
      */
     zeitquelle?: 'geraet' | 'server';
-    /**
-     * How the sun is shown.
-     *
-     * @default 'tageskurve'
-     */
-    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'himmel' | 'keine';
+}
+
+/**
+ * The Standort: only a type that shows a sun has it.
+ */
+export interface DateTimeLocationFieldsRxData {
     /** The latitude of the widget's own Standort, as a number or a text; empty is that of ioBroker. */
     standortBreite?: number | string;
     /** The longitude of the widget's own Standort. */
     standortLaenge?: number | string;
+}
+
+/**
+ * The group „Termine und Feiertag“ (ADR-0130).
+ */
+export interface DateTimeEventsFieldsRxData {
     /** The id of the data point with the list of appointments (ADR-0130); without one none are shown. */
     termine?: string;
     /**

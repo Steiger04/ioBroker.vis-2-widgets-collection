@@ -9,11 +9,24 @@
 import { useContext, useMemo, type PropsWithChildren, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import type { DateTimeCollectionContextProps } from '../../types';
+import type { AllCollectionContextProps, CollectionContextProps } from '../../types';
+import type { DateTimeLocationFieldsRxData } from '../../types/field-definitions/date-time-fields';
 import { translate } from '../translate';
 import { LocationContext, geoPointOf } from './location';
 import { isNotSet, useReported } from './missing';
 import { useTellPanel } from './panelReport';
+
+/** The data of a widget as the context carries them: those of any type, read through the Lese-Naht. */
+export type ContextData = AllCollectionContextProps['widget']['data'];
+
+/** How a type names its Standort. */
+export interface LocationNaming {
+    /**
+     * Whether it shows a sun, by the data the context carries: only then a missing Standort is told. The type
+     * finds its own fields among them (`in`), so the compiler checks what it reads.
+     */
+    readonly showsSun: (data: ContextData) => boolean;
+}
 
 /** Props of {@link WidgetLocation}. */
 interface WidgetLocationProps {
@@ -21,6 +34,7 @@ interface WidgetLocationProps {
     readonly stored: Readonly<Record<string, unknown>>;
     /** ioBroker's system settings; the host reads them once, when the page loads. */
     readonly system: { readonly latitude?: unknown; readonly longitude?: unknown } | undefined;
+    readonly naming: LocationNaming;
 }
 
 /**
@@ -29,17 +43,20 @@ interface WidgetLocationProps {
  * @param props - Component props.
  * @param props.stored - The stored data.
  * @param props.system - The system settings.
+ * @param props.naming - How the type names it.
  * @param props.children - The widget.
  * @returns The widget.
  */
 export default function WidgetLocation({
     stored,
     system,
+    naming,
     children,
 }: PropsWithChildren<WidgetLocationProps>): ReactElement {
-    const { standortBreite, standortLaenge, sonnendarstellung } = (
-        useContext(CollectionContext) as DateTimeCollectionContextProps
-    ).widget.data;
+    const context = useContext(CollectionContext);
+    // Its own fields: a type that names the Standort carries them.
+    const { standortBreite, standortLaenge } = (context as CollectionContextProps<DateTimeLocationFieldsRxData>).widget
+        .data;
     const own = !isNotSet(standortBreite, stored.standortBreite) || !isNotSet(standortLaenge, stored.standortLaenge);
     const found = own ? geoPointOf(standortBreite, standortLaenge) : geoPointOf(system?.latitude, system?.longitude);
     const source = own ? 'widget' : found ? 'system' : 'none';
@@ -51,7 +68,7 @@ export default function WidgetLocation({
         [latitude, longitude],
     );
     const point = useReported(known);
-    const isMissed = point === null && sonnendarstellung !== 'keine';
+    const isMissed = point === null && naming.showsSun(context.widget.data);
     const place = useMemo(() => ({ source, point, isMissed }) as const, [source, point, isMissed]);
     useTellPanel('place', place);
     useTellPanel(

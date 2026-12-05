@@ -68,6 +68,12 @@ describe('a Tagesblick from the data of the assistant', () => {
             {},
         ],
         ['switches as text', { datumZeigen: 'false', sekundenZeigen: 'true' }, {}],
+        ['emptied choices and numbers', { ...SOURCES, sonnendarstellung: '', termineAnzahl: '' }, SOURCES],
+        [
+            'nothing set beside the date, spelled out',
+            { datumZeigen: null, kalenderwocheZeigen: null, mondZeigen: null, sekundenZeigen: null },
+            {},
+        ],
     ] as [string, Record<string, unknown>, Record<string, unknown>][])(
         'looks like one set up in the panel: %s',
         async (_case, written, chosen) => {

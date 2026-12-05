@@ -3,64 +3,19 @@
  *
  * @module DateTimeDayViewCollectionWidget/ClockFace
  * @remarks
- * Every digit has a Ziffernplatz, as wide as the widest digit of the font: nothing moves when the time
- * does. Weight and font are inherited, so the font attributes of the widget, which the collection theme
- * lays on every `Typography`, hold here as well.
+ * Its digits stand in Ziffernplätze ({@link module:lib/datetime/Digits}); how they are arranged — seconds and AM
+ * or PM beside them, hours above minutes, the tile — is the Tagesblick's.
  */
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import Digits from '../lib/datetime/Digits';
+import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
-import { CLOCK_GAP, CLOCK_LINE, CLOCK_STACKED, CLOCK_TEXT, asideFont, clockParts } from './clockNeed';
+import { TIME_TEXT, spokenTime, timeParts } from '../lib/datetime/timeAndDate';
+import { CLOCK_GAP, CLOCK_LINE, CLOCK_STACKED, asideFont } from './clockNeed';
 
-import type { DayViewTextWidths, PartProps } from './dayViewPart';
-import Spoken from './Spoken';
-import { spokenTime } from './spokenTexts';
-
-/** Props of {@link Digits}. */
-interface DigitsProps {
-    readonly text: string;
-    /** The size in px. */
-    readonly font: number;
-    /** The height of the line in em. */
-    readonly line?: number;
-    readonly textWidths: DayViewTextWidths;
-}
-
-/**
- * Digits, each in its Ziffernplatz.
- *
- * @param props - Component props.
- * @param props.text - The digits and what stands between them.
- * @param props.font - The size in px.
- * @param props.line - The height of the line in em.
- * @param props.textWidths - The measured widths.
- * @returns The digits.
- */
-function Digits({ text, font, line = CLOCK_LINE, textWidths }: DigitsProps): ReactElement {
-    const { digit, digitLeft, digitRight } = textWidths;
-    return (
-        <Typography
-            variant="inherit"
-            component="span"
-            sx={{ fontSize: font, lineHeight: line, pl: `${digitLeft}em`, pr: `${digitRight}em` }}
-        >
-            {[...text].map((character, index) =>
-                /[\d–]/.test(character) ? (
-                    <span
-                        key={index}
-                        data-datetime-digit=""
-                        style={{ display: 'inline-block', width: `${digit}em`, textAlign: 'center' }}
-                    >
-                        {character}
-                    </span>
-                ) : (
-                    character
-                ),
-            )}
-        </Typography>
-    );
-}
+import type { PartProps } from './dayViewPart';
 
 /**
  * The time of day: hours and minutes, beside them smaller the seconds and AM or PM; stacked the hours above the
@@ -77,9 +32,9 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
     const { textWidths } = input;
     const now = useNow(shown.seconds ? 'second' : 'minute');
     const { at, zone } = now ?? { at: 0, zone: 'UTC' };
-    const { time, seconds, period, periodFirst } = clockParts(at, zone, input);
+    const { time, seconds, period, periodFirst } = timeParts(at, zone, input);
     // Without a time every place stays where it is: „––:––“.
-    const written = (digits: string): string => (now ? digits : digits.replace(/\d/g, '–'));
+    const blank = !now;
     const aside = font * asideFont(shown);
     const halfOfDay = period && (
         <Typography
@@ -103,9 +58,11 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
                 <>
                     {' '}
                     <Digits
-                        text={written(seconds)}
+                        text={seconds}
                         font={aside}
+                        line={CLOCK_LINE}
                         textWidths={textWidths}
+                        blank={blank}
                     />
                 </>
             )}
@@ -115,54 +72,54 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
     const first = periodFirst && <>{halfOfDay} </>;
 
     return (
-        <>
-            {now !== undefined && <Spoken>{spokenTime(now, input)}</Spoken>}
-            <Box
-                data-datetime-clock=""
-                aria-hidden
-                // Still loading: its room stays, nothing flashes up.
-                style={{ visibility: now === undefined ? 'hidden' : undefined }}
-                sx={{ ...CLOCK_TEXT, ...(stacked ? undefined : line) }}
-            >
-                {stacked ? (
-                    <>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'flex-start',
-                                pb: `${CLOCK_STACKED.below * font}px`,
-                            }}
-                        >
-                            {time.split(/\D+/).map((digits, index) => (
-                                <Digits
-                                    key={index}
-                                    text={written(digits)}
-                                    font={font}
-                                    line={CLOCK_STACKED.line}
-                                    textWidths={textWidths}
-                                />
-                            ))}
+        <DrawnPart
+            value={now}
+            spoken={time => spokenTime(time, input)}
+            missing={spokenTime(null, input)}
+            data-datetime-clock=""
+            sx={{ ...TIME_TEXT, ...(stacked ? undefined : line) }}
+        >
+            {stacked ? (
+                <>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-start',
+                            pb: `${CLOCK_STACKED.below * font}px`,
+                        }}
+                    >
+                        {time.split(/\D+/).map((digits, index) => (
+                            <Digits
+                                key={index}
+                                text={digits}
+                                font={font}
+                                line={CLOCK_STACKED.line}
+                                textWidths={textWidths}
+                                blank={blank}
+                            />
+                        ))}
+                    </Box>
+                    {(shown.seconds || period) && (
+                        <Box sx={line}>
+                            {first}
+                            {asides}
                         </Box>
-                        {(shown.seconds || period) && (
-                            <Box sx={line}>
-                                {first}
-                                {asides}
-                            </Box>
-                        )}
-                    </>
-                ) : (
-                    <>
-                        {first}
-                        <Digits
-                            text={written(time)}
-                            font={font}
-                            textWidths={textWidths}
-                        />
-                        {asides}
-                    </>
-                )}
-            </Box>
-        </>
+                    )}
+                </>
+            ) : (
+                <>
+                    {first}
+                    <Digits
+                        text={time}
+                        font={font}
+                        line={CLOCK_LINE}
+                        textWidths={textWidths}
+                        blank={blank}
+                    />
+                    {asides}
+                </>
+            )}
+        </DrawnPart>
     );
 }

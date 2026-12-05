@@ -7,10 +7,10 @@
  * The length of the day counts for nothing: it stands where there is room to spare.
  */
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 
-import { timeFormatOf } from './clockNeed';
 import type { DayViewSettings, PartNeed, PartProps } from './dayViewPart';
 import { sunViewOf } from './sunViews';
 

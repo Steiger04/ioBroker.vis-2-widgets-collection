@@ -39,6 +39,22 @@ describe('the card of the Tagesblick as sky', () => {
     });
 });
 
+describe('the sky as a setting', () => {
+    it('comes and goes with it', async () => {
+        const { container, update } = await mountDayView({ data: { sonnendarstellung: 'tageskurve' } });
+        const sky = skyOf((await mountSky()).container);
+
+        await update({ data: { sonnendarstellung: 'himmel' } });
+        expect(skyOf(container)).toEqual(sky);
+
+        await update({ data: { sonnendarstellung: 'tageskurve' } });
+        expect(skyOf(container)).toEqual([]);
+
+        await update({ data: { sonnendarstellung: 'himmel' } });
+        expect(skyOf(container)).toEqual(sky);
+    });
+});
+
 describe('what is written on the sky', () => {
     it('has one colour that reads everywhere on it, at the edges of the frame as well', async () => {
         const { container } = await mountSky({ data: { header: 'Flur', noHeader: false } });

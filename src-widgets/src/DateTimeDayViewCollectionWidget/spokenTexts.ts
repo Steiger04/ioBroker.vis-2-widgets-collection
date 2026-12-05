@@ -4,23 +4,11 @@
  * @module DateTimeDayViewCollectionWidget/spokenTexts
  */
 import { calendarDayOf, daySpanOf, isoWeekOf } from '../lib/datetime/calendarDay';
-import { formatDate } from '../lib/datetime/dateFormat';
 import { moonNameOf, type MoonName } from '../lib/datetime/moon';
 import type { Now } from '../lib/datetime/now';
-import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
+import { spokenDate } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
-import { timeFormatOf } from './clockNeed';
-import type { Content, DayViewSettings } from './dayViewPart';
-
-/** The time of day, without seconds; `null`: there is none. */
-export const spokenTime = (now: Now | null, settings: DayViewSettings): string =>
-    now
-        ? formatTimeOfDay(now.at, { ...timeFormatOf(settings), zone: now.zone })
-        : translate('datetime_vorlesen_keine_uhrzeit');
-
-/** The whole date, whatever the Datumsformat. */
-export const spokenDate = ({ at, zone }: Now, lang: string): string =>
-    formatDate(calendarDayOf(at, zone), { lang, name: 'langJahr' });
+import type { Content } from './dayViewPart';
 
 /** The phases of the moon in words. */
 const MOON: Readonly<Record<MoonName, () => string>> = {

@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
 import { cappedStage } from '../lib/widgetFamily/stageRule';
+import type { DateTimeDayViewFieldsRxData } from '../types/field-definitions/date-time-day-view-fields';
+import { readDayViewData } from '../lib/datetime/dayViewFields';
 import type { DayViewInput } from './dayViewPart';
 import { dayViewPlan, dayViewStage, type DayViewPlan } from './dayViewPlan';
 import { dayViewTexts } from './dayViewTexts';
@@ -19,7 +21,7 @@ import { dayViewTexts } from './dayViewTexts';
 const textWidths = NARROW_TEXT_WIDTHS;
 
 const TIME_AND_DATE: DayViewInput = {
-    data: {},
+    data: readDayViewData({}),
     lang: 'de',
     hasPlace: false,
     hasAppointments: false,
@@ -87,7 +89,7 @@ describe('what is shown', () => {
     });
 
     it('counts as Voll where nothing else is set up', () => {
-        const timeAlone = { ...TIME_AND_DATE, data: { datumZeigen: false } };
+        const timeAlone = { ...TIME_AND_DATE, data: readDayViewData({ datumZeigen: false }) };
 
         expect(shownIn(272, 73, TIME_AND_DATE)).toBe('voll short week');
         expect(shownIn(272, 84, TIME_AND_DATE)).toBe('voll long week');
@@ -97,7 +99,7 @@ describe('what is shown', () => {
     it('loses to a long pattern the week, then the date, but nothing below them', () => {
         const withPattern = (date: number): DayViewInput => ({
             ...ALL,
-            data: { datumsformat: 'muster' },
+            data: readDayViewData({ datumsformat: 'muster' }),
             textWidths: { ...textWidths, date },
         });
 
@@ -115,7 +117,7 @@ describe('what is shown', () => {
     });
 
     it('leaves the sun some free sky, before it costs a line', () => {
-        const input: DayViewInput = { ...ALL, data: { sonnendarstellung: 'himmel' } };
+        const input: DayViewInput = { ...ALL, data: readDayViewData({ sonnendarstellung: 'himmel' }) };
 
         expect(shownIn(272, 283, input)).toBe('voll long week sun:drawing 4 lines');
         expect(shownIn(272, 282, input)).toBe('voll long week sun:line 4 lines');
@@ -158,22 +160,30 @@ describe('what is set up and not to be seen', () => {
     });
 
     it('names the seconds where they have no room', () => {
-        const seconds: DayViewInput = { ...TIME_AND_DATE, data: { sekundenZeigen: true, datumZeigen: false } };
+        const seconds: DayViewInput = {
+            ...TIME_AND_DATE,
+            data: readDayViewData({ sekundenZeigen: true, datumZeigen: false }),
+        };
 
         expect(leftOutIn(90, 24, seconds)).toBe('');
         expect(leftOutIn(90, 23, seconds)).toBe('seconds');
     });
 
     it('names nothing that is switched off or has no place, and no drawing the sky stands for', () => {
-        expect(leftOutIn(272, 60, { ...TIME_AND_DATE, data: { mondZeigen: false, kalenderwocheZeigen: false } })).toBe(
-            '',
+        expect(
+            leftOutIn(272, 60, {
+                ...TIME_AND_DATE,
+                data: readDayViewData({ mondZeigen: false, kalenderwocheZeigen: false }),
+            }),
+        ).toBe('');
+        expect(leftOutIn(272, 174, { ...ALL, data: readDayViewData({ sonnendarstellung: 'himmel' }) })).not.toContain(
+            'drawing',
         );
-        expect(leftOutIn(272, 174, { ...ALL, data: { sonnendarstellung: 'himmel' } })).not.toContain('drawing');
     });
 });
 
 describe('the sun on the sky', () => {
-    const input: DayViewInput = { ...ALL, data: { sonnendarstellung: 'himmel' } };
+    const input: DayViewInput = { ...ALL, data: readDayViewData({ sonnendarstellung: 'himmel' }) };
 
     it.each([
         ['hoch', 360, 440],
@@ -204,7 +214,7 @@ describe('the date', () => {
     });
 
     it('is never shortened in a format without a short form', () => {
-        const input: DayViewInput = { ...ALL, data: { datumsformat: 'system' } };
+        const input: DayViewInput = { ...ALL, data: readDayViewData({ datumsformat: 'system' }) };
 
         expect(shownIn(208, 900, input)).toMatch(/^einfach long/);
     });
@@ -212,7 +222,7 @@ describe('the date', () => {
     it('goes alone where it is too long for the box, whatever its form', () => {
         const pattern: DayViewInput = {
             ...ALL,
-            data: { datumsformat: 'muster' },
+            data: readDayViewData({ datumsformat: 'muster' }),
             textWidths: { ...textWidths, date: 40 },
         };
 
@@ -222,7 +232,7 @@ describe('the date', () => {
 
 describe('the moon', () => {
     it('changes no stage and no size', () => {
-        const without = { ...ALL, data: { mondZeigen: false } };
+        const without = { ...ALL, data: readDayViewData({ mondZeigen: false }) };
         for (let width = 100; width < 900; width += 31) {
             for (const height of [60, 120, 250, 400, 1000]) {
                 const { stage, scale, timeFont } = planIn(width, height);
@@ -243,7 +253,7 @@ describe('the open symbol', () => {
         const appointments = (termineAnzahl: number): DayViewInput => ({
             ...ALL,
             hasHoliday: false,
-            data: { termineAnzahl },
+            data: readDayViewData({ termineAnzahl }),
         });
         let opened = 0;
         for (let width = 160; width < 1300; width += 31) {
@@ -315,8 +325,8 @@ describe('the arrangement', () => {
 });
 
 describe('the tile', () => {
-    const tile = (width: number, height: number, data: DayViewInput['data'] = {}): DayViewPlan =>
-        dayViewPlan('mini', { width, height }, { ...ALL, data });
+    const tile = (width: number, height: number, data: DateTimeDayViewFieldsRxData = {}): DayViewPlan =>
+        dayViewPlan('mini', { width, height }, { ...ALL, data: readDayViewData(data) });
 
     it('shows the date beside the time where there is room for it', () => {
         expect(tile(140, 50).shown.date).toBe('long');
@@ -369,9 +379,9 @@ describe('the time of day', () => {
 
     it('is smaller beside seconds, AM and PM, which are smaller still', () => {
         const alone = timeFont(440);
-        const withSeconds = timeFont(440, { data: { sekundenZeigen: true } });
-        const withPeriod = timeFont(440, { data: { stundenformat: 'h12' } });
-        const withBoth = timeFont(440, { data: { sekundenZeigen: true, stundenformat: 'h12' } });
+        const withSeconds = timeFont(440, { data: readDayViewData({ sekundenZeigen: true }) });
+        const withPeriod = timeFont(440, { data: readDayViewData({ stundenformat: 'h12' }) });
+        const withBoth = timeFont(440, { data: readDayViewData({ sekundenZeigen: true, stundenformat: 'h12' }) });
 
         expect(withSeconds).toBeLessThan(alone);
         expect(withPeriod).toBeLessThan(alone);

@@ -8,16 +8,16 @@ import type { ReactElement } from 'react';
 
 import type { Appointment } from '../lib/datetime/appointments';
 import { useAppointments, type AppointmentSource } from '../lib/datetime/appointmentSource';
+import DrawnPart from '../lib/datetime/DrawnPart';
 import { holidayOf } from '../lib/datetime/holiday';
 import { useNow, type Now } from '../lib/datetime/now';
+import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { isStale, upcomingAppointments } from '../lib/datetime/upcoming';
 import { whenText } from '../lib/datetime/whenText';
 import { translate } from '../lib/translate';
 import { LIST, appointmentCount, appointmentsNeed } from './appointmentsNeed';
-import { timeFormatOf } from './clockNeed';
 import { LINE_TEXT, type DayViewSettings, type PartProps } from './dayViewPart';
 import { useRuleColor } from './ruleColor';
-import Spoken from './Spoken';
 
 /** A line: the Zeitangabe and the title, or a short text alone. */
 interface Line {
@@ -70,9 +70,10 @@ export default function AppointmentList(part: PartProps): ReactElement | null {
     const lines = now ? linesOf(source, now, input).slice(0, shown.lines) : [];
 
     return (
-        <>
-            {lines.length > 0 && (
-                <Spoken>
+        <DrawnPart
+            value={lines}
+            spoken={shownLines =>
+                shownLines.length > 0 && (
                     <div
                         role="list"
                         aria-label={translate('datetime_vorlesen_termine')}
@@ -82,7 +83,7 @@ export default function AppointmentList(part: PartProps): ReactElement | null {
                             paddingTop: below ? LIST.above * scale : 0,
                         }}
                     >
-                        {lines.map(({ spokenWhen, title }, index) => (
+                        {shownLines.map(({ spokenWhen, title }, index) => (
                             <div
                                 key={index}
                                 role="listitem"
@@ -91,52 +92,49 @@ export default function AppointmentList(part: PartProps): ReactElement | null {
                             </div>
                         ))}
                     </div>
-                </Spoken>
-            )}
-            <Box
-                data-datetime-appointments=""
-                aria-hidden
-                sx={{
-                    ...LINE_TEXT,
-                    boxSizing: 'border-box',
-                    height: room.height,
-                    ...(below && { pt: `${LIST.above * scale - 1}px`, borderTop: `1px solid ${line}` }),
-                    display: 'grid',
-                    gridTemplateColumns: 'max-content minmax(0, 1fr)',
-                    gridAutoRows: LIST.line * scale,
-                    alignItems: 'baseline',
-                    columnGap: `${LIST.gap * scale}px`,
-                    lineHeight: `${LIST.line * scale}px`,
-                    whiteSpace: 'nowrap',
-                }}
-            >
-                {lines.map(({ when, title }, index) => (
-                    <Box
-                        key={index}
-                        sx={{ display: 'contents' }}
+                )
+            }
+            data-datetime-appointments=""
+            sx={{
+                ...LINE_TEXT,
+                boxSizing: 'border-box',
+                height: room.height,
+                ...(below && { pt: `${LIST.above * scale - 1}px`, borderTop: `1px solid ${line}` }),
+                display: 'grid',
+                gridTemplateColumns: 'max-content minmax(0, 1fr)',
+                gridAutoRows: LIST.line * scale,
+                alignItems: 'baseline',
+                columnGap: `${LIST.gap * scale}px`,
+                lineHeight: `${LIST.line * scale}px`,
+                whiteSpace: 'nowrap',
+            }}
+        >
+            {lines.map(({ when, title }, index) => (
+                <Box
+                    key={index}
+                    sx={{ display: 'contents' }}
+                >
+                    {when && (
+                        <>
+                            <Typography
+                                variant="inherit"
+                                component="span"
+                                sx={{ fontSize: LIST.when * scale }}
+                            >
+                                {when}
+                            </Typography>{' '}
+                        </>
+                    )}
+                    <Typography
+                        variant="inherit"
+                        component="span"
+                        noWrap
+                        sx={{ fontSize: LIST.title * scale, gridColumn: when ? undefined : '1 / -1' }}
                     >
-                        {when && (
-                            <>
-                                <Typography
-                                    variant="inherit"
-                                    component="span"
-                                    sx={{ fontSize: LIST.when * scale }}
-                                >
-                                    {when}
-                                </Typography>{' '}
-                            </>
-                        )}
-                        <Typography
-                            variant="inherit"
-                            component="span"
-                            noWrap
-                            sx={{ fontSize: LIST.title * scale, gridColumn: when ? undefined : '1 / -1' }}
-                        >
-                            {title}
-                        </Typography>
-                    </Box>
-                ))}
-            </Box>
-        </>
+                        {title}
+                    </Typography>
+                </Box>
+            ))}
+        </DrawnPart>
     );
 }
