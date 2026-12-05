@@ -136,7 +136,7 @@ describe('the Standort', () => {
         ['not on the earth', { latitude: 91, longitude: 13 }],
         ['incomplete', { latitude: 52.52 }],
     ])('leaves the sun out, and its room to the time, where ioBroker’s is %s', async (_case, system) => {
-        const { container, update } = await mountDayView({ system, box: { width: 480, height: 120 } });
+        const { container, update } = await mountDayView({ system, box: { width: 480, height: 160 } });
         expect(sunOf(container)).toBeUndefined();
         const alone = parseFloat(clockSize(container));
 
@@ -165,7 +165,7 @@ describe('the Standort', () => {
         ],
     ];
     it.each(without)('of the widget never becomes ioBroker’s when it is %s', async (_case, scene) => {
-        const box = { width: 480, height: 120 };
+        const box = { width: 480, height: 160 };
         const { container, update } = await mountDayView({ box });
         const size = clockSize(container);
 

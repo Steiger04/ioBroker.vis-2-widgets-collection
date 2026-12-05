@@ -17,6 +17,8 @@ export interface DayViewSettings {
     /** The widget's data, read through the Lese-Naht: what is unset or unusable is the default. */
     readonly data: FieldDefinitions['dateTimeDayView'];
     readonly lang: string;
+    /** The date format of ioBroker; empty while none is set. */
+    readonly systemDate?: string;
     /** Whether a Standort is set, in ioBroker or at the widget; without one there is no sun. */
     readonly hasPlace: boolean;
 }
@@ -32,6 +34,8 @@ export interface DayViewInput extends DayViewSettings {
     readonly textWidths: DayViewTextWidths;
     /** `false` where there is room for the times of the sun but not for its drawing. */
     readonly sunDrawn?: boolean;
+    /** Whether the date stands in its short form: the plan says so where the long one has no room. */
+    readonly shortDate?: boolean;
 }
 
 /** What a part needs at a Maßstab, in px; nothing while it is switched off. It grows with the Maßstab. */

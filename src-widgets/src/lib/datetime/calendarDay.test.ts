@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { calendarDayOf, startOfDay } from './calendarDay';
+import { calendarDayOf, isoWeekOf, startOfDay } from './calendarDay';
 
 const HOUR = 3_600_000;
 
@@ -38,5 +38,20 @@ describe('a calendar day', () => {
 
         expect(startOfDay(day, zone)).toBe(Date.parse(start));
         expect(startOfDay(day + 1, zone) - startOfDay(day, zone)).toBe(hours * HOUR);
+    });
+});
+
+describe('the week of a calendar day', () => {
+    it.each([
+        ['2026-09-04', 36],
+        ['2025-12-28', 52],
+        ['2025-12-29', 1],
+        ['2026-12-31', 53],
+        ['2027-01-01', 53],
+        ['2027-01-03', 53],
+        ['2027-01-04', 1],
+        ['2023-01-01', 52],
+    ])('of %s is %i, as ISO counts', (date, week) => {
+        expect(isoWeekOf(Date.parse(date) / 86_400_000)).toBe(week);
     });
 });

@@ -41,7 +41,8 @@ interface DrawingProps {
  * @param props.scale - The Maßstab.
  * @returns The drawing.
  */
-function Course({ curve: { stretches, horizon, sun }, scale }: DrawingProps): ReactElement {
+function Course({ curve, scale }: DrawingProps): ReactElement {
+    const { stretches, horizon, sun } = curve;
     const theme = useTheme();
     const colors = sunColors(theme);
     const light = useId();
@@ -125,7 +126,8 @@ function Course({ curve: { stretches, horizon, sun }, scale }: DrawingProps): Re
  * @param props.scale - The Maßstab.
  * @returns The sun with its halo.
  */
-function Sun({ curve: { sun, horizon, glow }, scale }: DrawingProps): ReactElement {
+function Sun({ curve, scale }: DrawingProps): ReactElement {
+    const { sun, horizon, glow } = curve;
     const { lit, night } = sunColors(useTheme());
     const drawn = (CURVE.height - CURVE.above - CURVE.below) * scale;
     const halo = CURVE.halo * scale;

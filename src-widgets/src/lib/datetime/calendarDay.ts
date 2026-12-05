@@ -53,3 +53,16 @@ export function startOfDay(day: number, zone: string): number {
     }
     return start * MINUTE;
 }
+
+/**
+ * The calendar week, as ISO counts: from Monday to Sunday, and of the year its Thursday lies in.
+ *
+ * @param day - The day.
+ * @returns The week, 1 to 53.
+ */
+export function isoWeekOf(day: number): number {
+    // 1 January 1970 was a Thursday.
+    const thursday = 7 * Math.round(day / 7);
+    const newYear = Date.UTC(new Date(thursday * MINUTES_OF_DAY * MINUTE).getUTCFullYear(), 0);
+    return Math.floor((thursday - newYear / (MINUTES_OF_DAY * MINUTE)) / 7) + 1;
+}

@@ -14,6 +14,27 @@ export interface DateTimeDayViewFieldsRxData {
      * @default 'sprache'
      */
     stundenformat?: 'sprache' | 'h24' | 'h12';
+    /**
+     * Whether the date is shown, with its calendar week.
+     *
+     * @default true
+     */
+    datumZeigen?: boolean;
+    /**
+     * The Datumsformat (ADR-0128): weekday, day and month, the same with the year or abbreviated, as ioBroker
+     * writes dates, or by `datumsmuster`.
+     *
+     * @default 'lang'
+     */
+    datumsformat?: 'lang' | 'langJahr' | 'kurz' | 'system' | 'muster';
+    /** The pattern of the date, e.g. `DD-MMM`; empty is `DD.MM.YYYY`. */
+    datumsmuster?: string;
+    /**
+     * Whether the calendar week stands beside the date.
+     *
+     * @default true
+     */
+    kalenderwocheZeigen?: boolean;
     /** The IANA name of the zone everything in the widget is shown in; empty is the device's. */
     zeitzone?: string;
     /**

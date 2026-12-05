@@ -69,8 +69,7 @@ describe('the line of the Tageskurve', () => {
     });
 
     it('is the yellow of the sun where the card carries it, else golden brown', () => {
-        const litOf = (id: string): string =>
-            sunColors(THEMES.find(([name]) => name.startsWith(id))?.[1] as Theme).lit;
+        const litOf = (id: string): string => sunColors(THEMES.find(([name]) => name.startsWith(id))?.[1] as Theme).lit;
 
         expect(contrastOrThrow(litOf('rauchglas'), '#fbbf24')).toBeCloseTo(1, 1);
         expect(contrastOrThrow(litOf('klarglas'), '#7d5f12')).toBeCloseTo(1, 1);

@@ -7,11 +7,13 @@
  * meaning, and every later type uses the same names. An unknown stored value reads as the default.
  * - `sekundenZeigen` — the seconds in the time of day;
  * - `stundenformat` — the Stundenformat of every time in the widget (`lib/datetime/timeOfDay`);
+ * - the fields of the date (`lib/datetime/dateFields`);
  * - `zeitzone` — the IANA name of the zone everything in the widget is shown in; without one the device's
  *   (`lib/datetime/WidgetTime`);
  * - `zeitquelle` — the clock everything in the widget goes by (`lib/datetime/serverClock`).
  */
 import { guardWidgetData } from '../fieldFactories';
+import { dateFields } from './dateFields';
 import TimeZoneField from './TimeZoneField';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -33,7 +35,8 @@ const CLOCKS = [
 /**
  * The fields of the group.
  *
- * @returns `sekundenZeigen` (off), `stundenformat` (`sprache`), `zeitzone` (empty) and `zeitquelle` (`geraet`).
+ * @returns `sekundenZeigen` (off), `stundenformat` (`sprache`), the date, `zeitzone` (empty) and `zeitquelle`
+ * (`geraet`).
  */
 export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
@@ -46,6 +49,7 @@ export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             default: 'sprache',
             emptiedReadsUnset: true,
         },
+        ...dateFields(),
         {
             name: 'zeitzone',
             type: 'custom',

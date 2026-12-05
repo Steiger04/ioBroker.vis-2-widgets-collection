@@ -107,6 +107,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         reason: 'Gerätestatus Zusatz notice: says the Zusatz needs the bound reachability, stores nothing (ADR-0118)',
     },
     {
+        name: 'datumsmuster:bausteine',
+        reason: 'date pattern notice: names the parts a pattern may hold, stores nothing',
+    },
+    {
         name: 'standort:',
         reason: 'Tagesblick: the Standort that holds, as the widget reports it, and a note on its zone, store nothing (ADR-0127)',
     },
