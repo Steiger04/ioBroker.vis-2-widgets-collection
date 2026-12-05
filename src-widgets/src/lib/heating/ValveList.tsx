@@ -42,7 +42,7 @@ import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import { translate } from '../translate';
 import { entryCountOf } from './entryListShape';
-import { EditButton, EditorSlot } from './panelParts';
+import { EditButton, EditorSlot } from '../widgetFamily/panelParts';
 import { NO_VALUE } from './readingFormat';
 import { useNumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 import ValueMappingField from './ValueMappingField';

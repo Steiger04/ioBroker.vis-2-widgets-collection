@@ -42,7 +42,7 @@ import { entryName } from './entryName';
 import { MEANINGS } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
 import { numberedListSelectionAfter } from '../widgetFamily/numberedList';
-import { EditButton, ListButton } from './panelParts';
+import { EditButton, ListButton } from '../widgetFamily/panelParts';
 import { pickedEntriesAsync } from './pickedEntries';
 import { recordOpenCandidates } from './prefillCandidates';
 import { useEntryList } from '../widgetFamily/useEntryList';

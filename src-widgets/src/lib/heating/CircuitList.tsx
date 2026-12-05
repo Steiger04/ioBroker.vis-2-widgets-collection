@@ -38,7 +38,7 @@ import { entryCountOf } from './entryListShape';
 import { entryName } from './entryName';
 import { VALVE_LIST } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
-import { EditButton, EditorSlot, ListButton } from './panelParts';
+import { EditButton, EditorSlot, ListButton } from '../widgetFamily/panelParts';
 import { pickedCircuitsAsync } from './pickedCircuits';
 import { useNumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 import { ValveState } from './ValveList';

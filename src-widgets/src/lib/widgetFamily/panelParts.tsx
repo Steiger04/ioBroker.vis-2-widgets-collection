@@ -1,8 +1,8 @@
 /**
- * Small parts the heating family's list fields in the attribute panel share: the call of vis-2's
+ * Small parts the list fields of a widget family share in the attribute panel: the call of vis-2's
  * `Editor`, the group-head button and the edit button of a Nummernliste.
  *
- * @module lib/heating/panelParts
+ * @module lib/widgetFamily/panelParts
  * @remarks
  * vis-2's `Editor` is a new function on every vis-2 render, so it is called, not mounted (see
  * `components/StateEditor/StateDetailField`); the caller keys the slot by the field's name. The
@@ -12,11 +12,11 @@
 import { Box, IconButton, Tooltip } from '@mui/material';
 import type React from 'react';
 
-import { ROW_FOCUS_ATTRIBUTE } from '../widgetFamily/useNumberedListOperation';
+import { ROW_FOCUS_ATTRIBUTE } from './useNumberedListOperation';
 
 import type { Vis2Editor, Vis2EditorProps } from '../../components/StateEditor/StateDetailField';
-import type { NumberedListEdit } from '../widgetFamily/numberedList';
-import type { NumberedListOperation } from '../widgetFamily/useNumberedListOperation';
+import type { NumberedListEdit } from './numberedList';
+import type { NumberedListOperation } from './useNumberedListOperation';
 
 /** vis-2's group-head button box (`styles.groupButton`). */
 const GROUP_BUTTON_SIZE = { width: 24, height: 24 } as const;

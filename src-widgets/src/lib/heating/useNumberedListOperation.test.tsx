@@ -26,7 +26,7 @@ import type React from 'react';
 import type { WidgetData } from '@iobroker/types-vis-2';
 
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { EditButton } from './panelParts';
+import { EditButton } from '../widgetFamily/panelParts';
 import { useNumberedListOperation, type NumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 
 import type { NumberedList, NumberedListEdit } from '../widgetFamily/numberedList';
