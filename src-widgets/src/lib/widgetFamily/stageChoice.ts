@@ -22,7 +22,7 @@ import { boxHolds, type MeasuredBox, type SizeStage } from './stageRule';
  */
 export type TextWidths<Name extends string = string> = Readonly<Record<Name, number>>;
 
-/** An arrangement as its type names it. A type may add what its plan reads (column count, segment). */
+/** An arrangement as its type names it. A type may add what its plan reads (a column count, say). */
 export interface Arrangement<Name extends string = string> {
     /** The least Maßstab it may draw at (`leastScale`). */
     readonly least: number;
