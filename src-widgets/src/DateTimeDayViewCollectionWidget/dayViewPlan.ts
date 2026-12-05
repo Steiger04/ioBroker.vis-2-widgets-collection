@@ -4,7 +4,8 @@
  *
  * @module DateTimeDayViewCollectionWidget/dayViewPlan
  * @remarks
- * The parts stand in one column, drawn at the largest Maßstab their box holds — there is no upper end.
+ * The parts stand in one column, drawn at the largest Maßstab their box holds — there is no upper end. The
+ * time of day then takes whatever room is left.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
@@ -12,13 +13,14 @@ import { boxHolds, type MeasuredBox, type SizeRule, type SizeStage } from '../li
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
 import { clockNeed } from './clockNeed';
+import { DATE_LINE, dateForms, dateNeed } from './dateNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import { skyBandNeed } from './skyBandNeed';
 import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, skyBandNeed, sunNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, dateNeed, skyBandNeed, sunNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -26,9 +28,9 @@ const GAP = 10;
 /** The gap between two parts at a Maßstab, in px. */
 export const columnGap = (scale: number): number => GAP * scale;
 
-/** What the column needs at a Maßstab, in px. */
-function columnNeed(scale: number, input: DayViewInput): MeasuredBox {
-    const needs = COLUMN.flatMap(need => need(scale, input) ?? []);
+/** What the column needs at a Maßstab, in px; the time may have a Maßstab of its own. */
+function columnNeed(scale: number, input: DayViewInput, clockScale = scale): MeasuredBox {
+    const needs = COLUMN.flatMap(need => need(need === clockNeed ? clockScale : scale, input) ?? []);
     return {
         width: Math.max(...needs.map(need => need.width)),
         height: needs.reduce((sum, need) => sum + need.height, columnGap(scale) * (needs.length - 1)),
@@ -36,34 +38,68 @@ function columnNeed(scale: number, input: DayViewInput): MeasuredBox {
 }
 
 /** The least Maßstab of the column: no text is smaller than 11 px there. */
-const LEAST_SCALE = leastScale({ controls: [], texts: [SUN_FONT] });
+const LEAST_SCALE = leastScale({ controls: [], texts: [DATE_LINE.date, DATE_LINE.week, SUN_FONT] });
+
+/** Whether a box holds the column at its least Maßstab. */
+const holds =
+    (box: MeasuredBox) =>
+    (input: DayViewInput): boolean =>
+        boxHolds(box)(columnNeed(LEAST_SCALE, input));
+
+/** The settings with some of them changed. */
+const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput => ({
+    ...input,
+    data: { ...input.data, ...data },
+});
+
+/**
+ * What the column may show, the fullest first: the date is shortened before anything goes, then the week
+ * goes, then the drawing of the sun, then its times, the date last. A date too long for the width goes
+ * without taking the sun along.
+ */
+function columnForms(input: DayViewInput): DayViewInput[] {
+    const noWeek = changed(input, { kalenderwocheZeigen: false });
+    const noDrawing = { ...noWeek, sunDrawn: false };
+    const noDate = changed(input, { datumZeigen: false });
+    return [
+        ...dateForms(input),
+        ...dateForms(noWeek),
+        ...dateForms(noDrawing),
+        ...dateForms(changed(noDrawing, { sonnendarstellung: 'keine' })),
+        noDate,
+        { ...noDate, sunDrawn: false },
+    ];
+}
 
 /** How the column is drawn in a box. */
 export interface ColumnPlan {
-    /** The largest Maßstab the box holds it at. */
+    /** The Maßstab of everything but the time. */
     readonly scale: number;
+    /** The Maßstab of the time, at least as large. */
+    readonly clockScale: number;
     /** The settings without what has no room. */
     readonly input: DayViewInput;
 }
 
 /**
- * How the column is drawn in a box: what would be too small to read goes, the drawing of the sun before its times.
+ * How the column is drawn in a box: what would be too small to read goes, what stands is as large as the
+ * box holds.
  *
  * @param box - The measured box.
  * @param input - The settings and the widths of the texts.
  * @returns The plan.
  */
 export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
-    const shown = [input, { ...input, sunDrawn: false }].find(form => boxHolds(box)(columnNeed(LEAST_SCALE, form))) ?? {
-        ...input,
-        data: { ...input.data, sonnendarstellung: 'keine' as const },
-    };
-    return { scale: fittingScale(scale => boxHolds(box)(columnNeed(scale, shown)), Infinity), input: shown };
+    const timeAlone = changed(input, { datumZeigen: false, sonnendarstellung: 'keine' });
+    const shown = columnForms(input).find(holds(box)) ?? timeAlone;
+    const scale = fittingScale(one => boxHolds(box)(columnNeed(one, shown)), Infinity);
+    const clockScale = fittingScale(one => boxHolds(box)(columnNeed(scale, shown, one)), Infinity);
+    return { scale, clockScale, input: shown };
 }
 
-/** The size stage of a box: Voll while it holds the column at its least Maßstab, else the tile. */
+/** The size stage of a box: Voll while it holds everything at its least Maßstab, else the tile. */
 export const dayViewStage: SizeRule<DayViewInput> = (box, input) =>
-    boxHolds(box)(columnNeed(LEAST_SCALE, input)) ? 'voll' : 'mini';
+    dateForms(input).some(holds(box)) ? 'voll' : 'mini';
 
 /** The box a placed widget starts with: room for the day beside the time. */
 const START_BOX: MeasuredBox = { width: 272, height: 304 };

@@ -11,14 +11,15 @@ import type { ReactElement } from 'react';
 
 import CollectionBase from '../components/CollectionBase';
 import useData from '../hooks/useData';
-import DayViewContent from './DayViewContent';
+import DayViewContent, { type DayViewHost } from './DayViewContent';
 
 /**
  * The Tagesblick in its frame.
  *
+ * @param host - See {@link DayViewHost}.
  * @returns The frame with the content.
  */
-function DateTimeDayViewCollection(): ReactElement {
+function DateTimeDayViewCollection(host: DayViewHost): ReactElement {
     const { data } = useData('');
 
     return (
@@ -26,7 +27,7 @@ function DateTimeDayViewCollection(): ReactElement {
             data={data}
             cornerIcon={false}
         >
-            <DayViewContent />
+            <DayViewContent {...host} />
         </CollectionBase>
     );
 }

@@ -118,7 +118,7 @@ describe('the place of the Himmelsband', () => {
     });
 
     it('is given up before the times of the sun', async () => {
-        const { container } = await mountBand({ box: { width: 480, height: 110 } });
+        const { container } = await mountBand({ box: { width: 480, height: 140 } });
 
         expect(bandOf(container)).toBeNull();
         expect(container.textContent).toContain('06:22');
