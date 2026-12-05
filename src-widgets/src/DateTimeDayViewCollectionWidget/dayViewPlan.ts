@@ -51,31 +51,54 @@ const candidate = (name: ArrangementName, shown: Content, input: DayViewInput): 
     return { ...arranged, least: leastScaleOf(shown), need: (scale, box) => arrangementNeed(arranged, scale, box) };
 };
 
+/** Whether a part with a content is not too wide for the box, at the least Maßstab of that content. */
+function holdsAcross({ width }: MeasuredBox, need: PartNeed, shown: Content, input: DayViewInput): boolean {
+    const room = need({
+        ...{ scale: leastScaleOf(shown), timeFont: 0, shown, input },
+        ...{ below: false, stacked: false },
+    });
+    return !room || room.width <= width;
+}
+
 /** What is set up and not too wide for the box by itself: that goes alone, whatever room there is below. */
-function fittingIn({ width }: MeasuredBox, input: DayViewInput): Content {
+function fittingIn(box: MeasuredBox, input: DayViewInput): Content {
     const everything = everythingOf(input);
-    const holds = (need: PartNeed, content: Content): boolean => {
-        const part = { ...TIME_ALONE, ...content };
-        const room = need({
-            ...{ scale: leastScaleOf(part), timeFont: 0, shown: part, input },
-            ...{ below: false, stacked: false },
-        });
-        return !room || room.width <= width;
-    };
+    const holds = (need: PartNeed, content: Partial<Content>): boolean =>
+        holdsAcross(box, need, { ...TIME_ALONE, ...content }, input);
     const { date, lines, sun } = everything;
     const hasDate = date && formsOf({ ...TIME_ALONE, date }, input).some(form => holds(dateNeed, form));
     return {
         ...everything,
         ...(!hasDate && { date: undefined, week: false, moon: false }),
-        ...(!holds(appointmentsNeed, { ...TIME_ALONE, lines }) && { lines: 0 }),
-        ...(!holds(sunNeed, { ...TIME_ALONE, sun }) && { sun: undefined }),
+        ...(!holds(appointmentsNeed, { lines }) && { lines: 0 }),
+        ...(!holds(sunNeed, { sun }) && { sun: undefined }),
     };
+}
+
+/**
+ * The same for Voll: a pattern too long for the line beside the week costs the week, then itself, but not the rest
+ * of Voll. The other formats are short enough, or have a short form.
+ */
+function fittingVoll(box: MeasuredBox, input: DayViewInput): Content {
+    const fitting = fittingIn(box, input);
+    if (input.data.datumsformat !== 'muster') {
+        return fitting;
+    }
+    const without = { ...fitting, date: undefined, week: false, moon: false };
+    return (
+        [fitting, { ...fitting, week: false }].find(content =>
+            holdsAcross(box, dateNeed, { ...content, moon: false }, input),
+        ) ?? without
+    );
 }
 
 /** The arrangements with each content a stage may show: in ranks, the fullest content first. */
 function ranksOf(box: MeasuredBox, input: DayViewInput): Record<SizeStage, Candidate[][]> {
     const names = Object.keys(ARRANGEMENTS) as ArrangementName[];
-    const contents = contentsOf(fittingIn(box, input), input);
+    const contents = {
+        ...contentsOf(fittingIn(box, input), input),
+        voll: contentsOf(fittingVoll(box, input), input).voll,
+    };
     /** Each arrangement in the first form of the content it holds. */
     const rank = (content: Content): Candidate[] =>
         names.flatMap(name => {

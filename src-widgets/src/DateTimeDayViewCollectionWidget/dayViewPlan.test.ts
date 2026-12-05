@@ -91,6 +91,20 @@ describe('what is shown', () => {
         expect(shownIn(272, 84, timeAlone)).toBe('voll');
     });
 
+    it('loses to a long pattern the week, then the date, but nothing below them', () => {
+        const withPattern = (date: number): DayViewInput => ({
+            ...ALL,
+            data: { datumsformat: 'muster' },
+            textWidths: { ...textWidths, date },
+        });
+
+        expect(shownIn(272, 600, withPattern(16))).toBe('voll long week sun:drawing 4 lines');
+        expect(shownIn(272, 600, withPattern(18))).toBe('voll long sun:drawing 4 lines');
+        expect(shownIn(272, 600, withPattern(22))).toBe('voll sun:drawing 4 lines');
+        // Alone it may be smaller.
+        expect(shownIn(272, 100, withPattern(22))).toBe('einfach long');
+    });
+
     it('leaves the sun some free sky, before it costs a line', () => {
         const input: DayViewInput = { ...ALL, data: { sonnendarstellung: 'himmel' } };
 
