@@ -105,6 +105,11 @@ export function StepButton({
                 color: accent.text,
                 transition: reducedMotion ? 'none' : undefined,
                 '&:hover': { bgcolor: accent.hover },
+                // The ripple is the button's only sign of the keyboard focus; without it, a ring in the
+                // sign's colour, which reads on the button.
+                ...(reducedMotion && {
+                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'currentColor', outlineOffset: -2 },
+                }),
                 ...(variant === 'sign' ? signSx(theme, radius) : undefined),
             }}
         >
