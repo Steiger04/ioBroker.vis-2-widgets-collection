@@ -16,7 +16,7 @@ import { LIST, appointmentsNeed, listForms } from './appointmentsNeed';
 import { clockNeed } from './clockNeed';
 import { curveNeed } from './curveNeed';
 import { DATE_LINE, dateForms, dateNeed, holdsMoon } from './dateNeed';
-import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
+import type { Area, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import { skyBandNeed } from './skyBandNeed';
 import { SUN_FONT, sunNeed } from './sunNeed';
@@ -90,6 +90,19 @@ export interface ColumnPlan {
     readonly clockScale: number;
     /** The settings without what has no room. */
     readonly input: DayViewInput;
+    /** Where its lines may write: sun and stars keep off. */
+    readonly texts: readonly Area[];
+}
+
+/** Where the lines of the column may write: it stands in the middle, only the time has an end of its own. */
+function columnTexts(box: MeasuredBox, scale: number, input: DayViewInput, clockScale: number): Area[] {
+    let top = (box.height - columnNeed(scale, input, clockScale).height) / 2;
+    return COLUMN.flatMap(need => {
+        const room = need(need === clockNeed ? clockScale : scale, input);
+        const area = room && { left: 0, top, width: need === clockNeed ? room.width : box.width, height: room.height };
+        top += room ? room.height + columnGap(scale) : 0;
+        return area ?? [];
+    });
 }
 
 /**
@@ -115,7 +128,12 @@ export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
         Infinity,
     );
     const clockScale = fittingScale(one => boxHolds(box)(columnNeed(scale, shown, one)), Infinity);
-    return { scale, clockScale, input: hasMoon(scale) ? shown : changed(shown, { mondZeigen: false }) };
+    return {
+        scale,
+        clockScale,
+        input: hasMoon(scale) ? shown : changed(shown, { mondZeigen: false }),
+        texts: columnTexts(box, scale, shown, clockScale),
+    };
 }
 
 /** The box a placed widget starts with: room for the day beside the time. */

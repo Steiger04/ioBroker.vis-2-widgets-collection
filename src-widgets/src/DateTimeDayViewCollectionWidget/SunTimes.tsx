@@ -8,6 +8,7 @@ import SunsetIcon from '@mui/icons-material/ArrowDownward';
 import { Box, Typography, useTheme } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
+import useCardSurface from '../hooks/useCardSurface';
 import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
 import { useLocation } from '../lib/datetime/location';
 import type { Reported } from '../lib/datetime/missing';
@@ -60,6 +61,8 @@ export default function SunTimes({ scale, input }: PartProps): ReactElement | nu
     const { point } = useLocation();
     const sun = useSunDay(now, point);
     const quiet = neutralColors(useTheme()).label;
+    // On the sky there is one text colour, for the arrows too.
+    const sky = useCardSurface();
     if (!sunNeed(scale, input)) {
         return null;
     }
@@ -73,7 +76,7 @@ export default function SunTimes({ scale, input }: PartProps): ReactElement | nu
             : formatTimeOfDay(at, { lang, hours: data.stundenformat, zone: now.zone });
     };
     const polar = sun && !sun.rises.length && !sun.sets.length;
-    const arrow = { fontSize: '1em', color: quiet, mr: `${SUN_LINE.arrow - 1}em` };
+    const arrow = { fontSize: '1em', color: sky?.text ?? quiet, mr: `${SUN_LINE.arrow - 1}em` };
 
     // The length of the day wraps into a line that is not there as soon as there is no room for it.
     return (

@@ -11,6 +11,7 @@ import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
@@ -26,6 +27,7 @@ import type { DayViewInput, DayViewSettings } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import SunCurve from './SunCurve';
 import SkyBand from './SkyBand';
+import SkyObjects from './SkyObjects';
 import SunTimes from './SunTimes';
 
 /** Props of {@link Column}. */
@@ -43,12 +45,13 @@ interface ColumnProps {
  * @returns The column.
  */
 function Column({ box, input }: ColumnProps): ReactElement {
-    const { scale, clockScale, input: shown } = columnPlan(box, input);
+    const { scale, clockScale, input: shown, texts } = columnPlan(box, input);
     const part = { scale, input: shown };
 
     return (
         <Box
             sx={{
+                position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
@@ -57,6 +60,11 @@ function Column({ box, input }: ColumnProps): ReactElement {
                 minWidth: 0,
             }}
         >
+            <SkyObjects
+                box={box}
+                texts={texts}
+                scale={scale}
+            />
             <ClockFace
                 {...part}
                 scale={clockScale}
@@ -76,14 +84,21 @@ export interface DayViewHost {
     readonly systemDate?: string;
 }
 
+/** Props of {@link DayViewContent}. */
+interface DayViewContentProps extends DayViewHost {
+    /** The sky behind the widget, for its Mini-Dialog. */
+    readonly sky?: CardSurface;
+}
+
 /**
  * The content of the Tagesblick.
  *
- * @param props - See {@link DayViewHost}.
+ * @param props - See {@link DayViewContentProps}.
  * @param props.systemDate - The date format of ioBroker.
+ * @param props.sky - The sky behind the widget.
  * @returns The content (empty before the first measurement).
  */
-export default function DayViewContent({ systemDate }: DayViewHost): ReactElement {
+export default function DayViewContent({ systemDate, sky }: DayViewContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
     const { chosen, holidayChosen } = useAppointments();
@@ -120,6 +135,7 @@ export default function DayViewContent({ systemDate }: DayViewHost): ReactElemen
                 name={undefined}
                 typeName={typeName}
                 dialogSize={DAY_VIEW_START.dialogSize}
+                surface={sky}
             />
         </>
     );

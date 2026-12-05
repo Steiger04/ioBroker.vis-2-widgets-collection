@@ -54,7 +54,7 @@ export interface DateTimeDayViewFieldsRxData {
      *
      * @default 'tageskurve'
      */
-    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'keine';
+    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'himmel' | 'keine';
     /** The latitude of the widget's own Standort, as a number or a text; empty is that of ioBroker. */
     standortBreite?: number | string;
     /** The longitude of the widget's own Standort. */
