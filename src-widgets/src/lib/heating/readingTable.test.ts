@@ -274,7 +274,7 @@ const TIME_ROWS = [...TIMESTAMPS, ...ISO, ...PATTERNS_WITH_DATE, ...PATTERNS_WIT
 /** Reads the rows given on stdin with the heating's reading and writes the results to stdout. */
 const READER = `
 import { readFileSync } from 'node:fs';
-import { durationMs } from './duration';
+import { durationMs } from '../widgetFamily/timeFormat';
 import { parseTimePoint } from './timePoint';
 
 const { times, durations } = JSON.parse(readFileSync(0, 'utf8'));

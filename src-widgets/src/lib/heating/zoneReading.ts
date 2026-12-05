@@ -52,7 +52,7 @@ import {
     type MeaningKeys,
     type NeutralKey,
 } from './meaningCatalog';
-import { durationMs } from './duration';
+import { durationMs } from '../widgetFamily/timeFormat';
 import { NO_VALUE } from './readingFormat';
 import { parseTimePoint } from './timePoint';
 import {

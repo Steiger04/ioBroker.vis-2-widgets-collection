@@ -48,8 +48,9 @@
  *   operating mode's text `urlaub`); `plannedHoliday` carries it for the Urlaub surface.
  */
 import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
-import { formatDuration, formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
+import { formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
 import { translate } from '../translate';
+import { durationClockText } from '../widgetFamily/timeFormat';
 import { zoneOff } from './zoneOff';
 import type { TileStatus } from './HeatingSizeStages';
 import type { NeutralKey } from './meaningCatalog';
@@ -238,7 +239,7 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
     // The operating mode's display text, once it has reported — not its Urlaub while that is geplant.
     const plannedMode = planned !== undefined && mode === 'urlaub';
     const modeText = modeReading.kind === 'reported' && !plannedMode ? modeReading.text : undefined;
-    const remaining = boost?.remaining === undefined ? undefined : formatDuration(boost.remaining);
+    const remaining = boost?.remaining === undefined ? undefined : durationClockText(boost.remaining);
 
     let chip: ZoneChip | undefined;
     if (unreachable) {
@@ -257,7 +258,7 @@ export function zoneStatus(zone: ZoneReading, context: ZoneStatusContext): ZoneS
                     ? undefined
                     : translate(
                           'heating_status_boost_rest',
-                          formatDuration(Math.max(boost.remaining, PLANNED_REMAINING)),
+                          durationClockText(Math.max(boost.remaining, PLANNED_REMAINING)),
                       ),
         };
     } else if (holiday) {
