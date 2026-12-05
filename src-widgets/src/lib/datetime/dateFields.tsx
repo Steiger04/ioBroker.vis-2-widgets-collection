@@ -9,13 +9,13 @@
  * - `kalenderwocheZeigen` — the calendar week beside it;
  * - `mondZeigen` — the phase of the moon beside it.
  */
-import { InfoBox } from '../../components/controls';
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { isBinding } from '../usableWidgetData';
 import { calendarDayOf } from './calendarDay';
 import DateFormatField from './DateFormatField';
 import { formatDate, type DateFormat } from './dateFormat';
+import { textField } from './PanelNote';
 import { deviceZone } from './zones';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -94,19 +94,11 @@ export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             default: '',
             hidden: hasNoPattern,
         },
-        {
-            // Stores nothing: no data key carries a colon.
-            name: 'datumsmuster:bausteine',
-            type: 'custom',
-            label: '',
-            noBinding: true,
-            hidden: hasNoPattern,
-            component: guardWidgetData(() => (
-                <InfoBox
-                    text={translate('datetime_datumsmuster_hilfe', today({ name: 'muster', pattern: 'DD-MMM' }))}
-                />
-            )),
-        },
+        textField(
+            'datumsmuster:bausteine',
+            () => translate('datetime_datumsmuster_hilfe', today({ name: 'muster', pattern: 'DD-MMM' })),
+            hasNoPattern,
+        ),
         {
             name: 'kalenderwocheZeigen',
             type: 'checkbox',

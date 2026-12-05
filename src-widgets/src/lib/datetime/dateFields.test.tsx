@@ -119,7 +119,7 @@ describe('the fields of the date', () => {
         vi.stubGlobal('sysLang', 'de');
         const field = fieldOf('datumsmuster:bausteine');
         const { container } = renderComponent(
-            () => field.component?.(field, {}, vi.fn(), {}) as React.ReactElement,
+            () => field.component?.(field, {}, vi.fn(), { context: { theme: createTheme() } }) as React.ReactElement,
             {},
         );
 

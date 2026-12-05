@@ -11,11 +11,10 @@
  * The coordinates are text fields: a number field of the host takes no „52,52“ in some browsers, and the
  * Rückfall-Regel would drop one that is stored. What cannot be used is marked and stays as it is.
  */
-import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { isBinding } from '../usableWidgetData';
 import { FURTHEST, coordinateOf, isNowhere } from './location';
-import { noteField, PanelText } from './PanelNote';
+import { displayField, noteField, textField } from './PanelNote';
 import PlaceInForce from './PlaceInForce';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -62,30 +61,15 @@ export function sunFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
         noteField('schriftfarbe', 'info'),
         coordinateField('standortBreite', 'datetime_standort_breite', FURTHEST.latitude),
         coordinateField('standortLaenge', 'datetime_standort_laenge', FURTHEST.longitude),
-        {
-            name: 'standort:gilt',
-            type: 'custom',
+        displayField('standort:gilt', (_data, props) => <PlaceInForce props={props} />, {
             label: 'datetime_standort_gilt',
-            noBinding: true,
             hidden: withoutSun,
-            component: guardWidgetData((_field: unknown, _data, _onDataChange, props) => (
-                <PlaceInForce props={props} />
-            )),
-        },
+        }),
         noteField('standort'),
-        {
-            name: 'standort:zone',
-            type: 'custom',
-            label: '',
-            noBinding: true,
-            hidden: (data: WidgetData) =>
-                withoutSun(data) || !!data.zeitzone || !(data.standortBreite || data.standortLaenge),
-            component: guardWidgetData((_field: unknown, _data, _onDataChange, props) => (
-                <PanelText
-                    text={translate('datetime_standort_zone')}
-                    props={props}
-                />
-            )),
-        },
+        textField(
+            'standort:zone',
+            () => translate('datetime_standort_zone'),
+            data => withoutSun(data) || !!data.zeitzone || !(data.standortBreite || data.standortLaenge),
+        ),
     ];
 }

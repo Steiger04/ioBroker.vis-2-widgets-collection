@@ -1,18 +1,50 @@
 /**
- * A note of the widget in its attribute panel: the widget on the canvas writes it, the panel shows it.
+ * The fields of the attribute panel that only show something: a text, or a note the widget on the canvas writes.
  *
  * @module lib/datetime/PanelNote
  * @remarks
  * The host decides whether a field is shown only when it draws the panel, the widget speaks at any time. So
- * the field is always there, and its row takes no room while the widget has nothing to say.
+ * the field of a note is always there, and its row takes no room while the widget has nothing to say.
  */
 import { GlobalStyles, ThemeProvider } from '@mui/material';
-import type { RxWidgetInfoAttributesField, RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
+import type {
+    RxWidgetInfoAttributesField,
+    RxWidgetInfoCustomComponentProperties,
+    WidgetData,
+} from '@iobroker/types-vis-2';
 import type { ReactElement } from 'react';
 
 import { InfoBox } from '../../components/controls';
 import { guardWidgetData } from '../fieldFactories';
 import { useToldBy, type NoteTopic } from './panelReport';
+
+/** What a field that only shows something may differ in. */
+interface DisplayFieldOptions {
+    readonly label?: string;
+    readonly hidden?: (data: WidgetData) => boolean;
+}
+
+/**
+ * A panel field that only shows something. It stores nothing: no data key carries a colon.
+ *
+ * @param name - Its name, with a colon.
+ * @param show - Draws it from the data of the widget and what vis-2 hands a custom field; the theme of the editor is
+ *   its own to provide.
+ * @param options - Its label and when it is hidden.
+ * @returns The field.
+ */
+export const displayField = (
+    name: `${string}:${string}`,
+    show: (data: WidgetData, props: RxWidgetInfoCustomComponentProperties) => ReactElement,
+    options: DisplayFieldOptions = {},
+): RxWidgetInfoAttributesField => ({
+    name,
+    type: 'custom',
+    label: '',
+    noBinding: true,
+    ...options,
+    component: guardWidgetData((_field: unknown, data, _onDataChange, props) => show(data, props)),
+});
 
 /** The row of the host that holds nothing but a silent note. */
 const SILENT_ROW = { 'tr:has([data-datetime-silent])': { display: 'none' } };
@@ -34,7 +66,7 @@ interface PanelTextProps {
  * @param textProps.props - The vis-2 editor context.
  * @returns The text in a box.
  */
-export function PanelText({ text, tone, props }: PanelTextProps): ReactElement {
+function PanelText({ text, tone, props }: PanelTextProps): ReactElement {
     return (
         <ThemeProvider theme={props.context.theme}>
             <InfoBox
@@ -44,6 +76,30 @@ export function PanelText({ text, tone, props }: PanelTextProps): ReactElement {
         </ThemeProvider>
     );
 }
+
+/**
+ * A panel field that only says something.
+ *
+ * @param name - Its name, with a colon.
+ * @param text - What it says; asked for when it is drawn, as there are no translations before.
+ * @param hidden - When it does not.
+ * @returns The field.
+ */
+export const textField = (
+    name: `${string}:${string}`,
+    text: (data: WidgetData) => string,
+    hidden: DisplayFieldOptions['hidden'],
+): RxWidgetInfoAttributesField =>
+    displayField(
+        name,
+        (data, props) => (
+            <PanelText
+                text={text(data)}
+                props={props}
+            />
+        ),
+        { hidden },
+    );
 
 /** Props of {@link PanelNote}. */
 interface PanelNoteProps {
@@ -73,22 +129,17 @@ function PanelNote({ about, tone, props }: PanelNoteProps): ReactElement {
 }
 
 /**
- * The panel field of a note. It stores nothing: no data key carries a colon.
+ * The panel field of a note.
  *
  * @param about - What the note is about.
  * @param tone - `warning` where something is wrong.
  * @returns The field; it stands below the one it is about.
  */
-export const noteField = (about: NoteTopic, tone: PanelNoteProps['tone'] = 'warning'): RxWidgetInfoAttributesField => ({
-    name: `hinweis:${about}`,
-    type: 'custom',
-    label: '',
-    noBinding: true,
-    component: guardWidgetData((_field: unknown, _data, _onDataChange, props) => (
+export const noteField = (about: NoteTopic, tone: PanelNoteProps['tone'] = 'warning'): RxWidgetInfoAttributesField =>
+    displayField(`hinweis:${about}`, (_data, props) => (
         <PanelNote
             about={about}
             tone={tone}
             props={props}
         />
-    )),
-});
+    ));

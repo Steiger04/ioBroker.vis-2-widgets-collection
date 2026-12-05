@@ -9,9 +9,8 @@
  * beside it; nothing else ever does.
  */
 import { commitOidChange, loadObjectOrNoneAsync } from '../commonObjectFields';
-import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
-import { noteField, PanelText } from './PanelNote';
+import { noteField, textField } from './PanelNote';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { Connection } from '@iobroker/gui-components';
@@ -66,23 +65,16 @@ export function holidayFields(): (RxWidgetInfoAttributesField | ExtendedField)[]
         { name: 'feiertagDatum', type: 'id', label: 'datetime_feiertag_datum', hidden: withoutHoliday },
         noteField('feiertag'),
         { name: 'feiertagHeute', type: 'id', label: 'datetime_feiertag_heute', hidden: withoutHoliday },
-        {
-            name: 'feiertag:adapter',
-            type: 'custom',
-            label: '',
-            noBinding: true,
-            hidden: (data: WidgetData) => !!data.termine && hasHoliday(data),
-            component: guardWidgetData((_field: unknown, data, _onDataChange, props) => (
-                <PanelText
-                    text={[
-                        !data.termine && translate('datetime_termine_adapter'),
-                        !hasHoliday(data) && translate('datetime_feiertag_adapter'),
-                    ]
-                        .filter(Boolean)
-                        .join(' ')}
-                    props={props}
-                />
-            )),
-        },
+        textField(
+            'feiertag:adapter',
+            data =>
+                [
+                    !data.termine && translate('datetime_termine_adapter'),
+                    !hasHoliday(data) && translate('datetime_feiertag_adapter'),
+                ]
+                    .filter(Boolean)
+                    .join(' '),
+            data => !!data.termine && hasHoliday(data),
+        ),
     ];
 }
