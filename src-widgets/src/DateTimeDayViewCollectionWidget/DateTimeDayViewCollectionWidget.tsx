@@ -11,7 +11,6 @@ import { clockFields } from '../lib/datetime/clockFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { holidayFields } from '../lib/datetime/holidayFields';
 import { noteField } from '../lib/datetime/PanelNote';
-import { sunFields } from '../lib/datetime/sunFields';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
@@ -20,6 +19,7 @@ import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
 import DateTimeDayViewCollection from './DateTimeDayViewCollection';
 import { DAY_VIEW_START } from './dayViewPlan';
+import { DAY_VIEW_LOCATION, sunFields } from './sunFields';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
@@ -89,6 +89,8 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
                 stored={props.widget.data}
                 system={this.props.context.systemConfig?.common}
                 edited={this.state.editMode ? props.id : undefined}
+                location={DAY_VIEW_LOCATION}
+                appointments
             >
                 <DateTimeDayViewCollection systemDate={this.props.context.dateFormat} />
             </WidgetSources>,

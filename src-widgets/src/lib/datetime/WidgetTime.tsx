@@ -10,7 +10,8 @@
 import { useContext, type PropsWithChildren, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import type { DateTimeCollectionContextProps } from '../../types';
+import type { CollectionContextProps } from '../../types';
+import type { DateTimeClockFieldsRxData } from '../../types/field-definitions/date-time-fields';
 import { translate } from '../translate';
 import { isNotSet, isWithoutValue, useReported } from './missing';
 import { ClockDifferenceContext, DEVICE_ZONE, ZoneContext } from './now';
@@ -39,7 +40,9 @@ const zoneNote = (zone: unknown): string =>
  * @returns The widget.
  */
 export default function WidgetTime({ stored, children }: PropsWithChildren<WidgetTimeProps>): ReactElement {
-    const { zeitzone, zeitquelle } = (useContext(CollectionContext) as DateTimeCollectionContextProps).widget.data;
+    const { zeitzone, zeitquelle } = (
+        useContext(CollectionContext) as CollectionContextProps<DateTimeClockFieldsRxData>
+    ).widget.data;
     const byServer = zeitquelle === 'server';
     const difference = useClockDifference(byServer);
     const isServerSilent = useServerSilence(byServer);

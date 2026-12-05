@@ -1,17 +1,17 @@
 /**
  * The panel group „Sonne“: its fields, and the Standort the widget on the canvas reports.
  *
- * @module lib/datetime/sunFields.test
+ * @module DateTimeDayViewCollectionWidget/sunFields.test
  */
-import '../testing/hostWidgetClass';
+import '../lib/testing/hostWidgetClass';
 
 import { act, type ReactElement } from 'react';
 import { createTheme } from '@mui/material';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountDayView } from '../testing/dayViewScene';
-import { setDeviceClock } from '../testing/deviceClock';
-import { renderComponent } from '../testing/testHarness';
+import { mountDayView } from '../lib/testing/dayViewScene';
+import { setDeviceClock } from '../lib/testing/deviceClock';
+import { renderComponent } from '../lib/testing/testHarness';
 import { sunFields } from './sunFields';
 
 beforeEach(() => setDeviceClock());

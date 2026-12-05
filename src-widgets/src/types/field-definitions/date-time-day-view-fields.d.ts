@@ -1,9 +1,20 @@
-import type { DateTimeFieldsRxData } from './date-time-fields';
+import type {
+    DateTimeClockFieldsRxData,
+    DateTimeEventsFieldsRxData,
+    DateTimeLocationFieldsRxData,
+} from './date-time-fields';
 
 /**
- * Uhr und Tagesblick field definitions (date-and-time family, ADR-0127).
+ * Uhr und Tagesblick field definitions (date-and-time family, ADR-0127): every group of the family, and its own.
  */
-export interface DateTimeDayViewFieldsRxData extends DateTimeFieldsRxData {
+export interface DateTimeDayViewFieldsRxData
+    extends DateTimeClockFieldsRxData, DateTimeLocationFieldsRxData, DateTimeEventsFieldsRxData {
+    /**
+     * How the sun is shown; only the Tagesblick has Sonnendarstellungen (ADR-0127).
+     *
+     * @default 'tageskurve'
+     */
+    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'himmel' | 'keine';
     /**
      * Upper bound of the size stages.
      *

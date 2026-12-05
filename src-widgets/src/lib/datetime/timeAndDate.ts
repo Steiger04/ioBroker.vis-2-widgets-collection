@@ -8,7 +8,7 @@
  * It knows the fields of the group „Uhr und Datum“ it reads, the language and the date format of ioBroker,
  * nothing of a type: how a type arranges its clock is its own. No React.
  */
-import type { DateTimeFieldsRxData } from '../../types/field-definitions/date-time-fields';
+import type { DateTimeClockFieldsRxData } from '../../types/field-definitions/date-time-fields';
 import { translate } from '../translate';
 import { calendarDayOf } from './calendarDay';
 import { formatDate, type DateFormat } from './dateFormat';
@@ -25,7 +25,7 @@ export const TIME_TEXT = {
 /** What a widget writes its times and its date by. */
 export interface TimeAndDateSettings {
     /** Its fields, read through the Lese-Naht. */
-    readonly data: Pick<DateTimeFieldsRxData, 'stundenformat' | 'datumsformat' | 'datumsmuster'>;
+    readonly data: DateTimeClockFieldsRxData;
     /** The language of the widget. */
     readonly lang: string;
     /** The date format of ioBroker; empty while none is set. */
