@@ -132,7 +132,8 @@ describe('a list that shows nothing', () => {
 
         pass(MINUTE);
         expect(linesOf(container)).toEqual(['datetime_termine_unbekannt']);
-    });
+        // A day of second beats takes about 2 s alone, more than 5 s under a loaded machine.
+    }, 20_000);
 
     it('may be old as long as something is still to come, and partly unreadable', async () => {
         const list = JSON.stringify([{ event: 'a' }, null, { event: 'b', _date: '2026-09-06' }]);
