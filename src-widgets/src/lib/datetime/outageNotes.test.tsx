@@ -210,6 +210,15 @@ describe('the note on the appointments', () => {
         expect(note()).toBeUndefined();
     });
 
+    it('says that nobody knows how old a list is in which nothing is to come', async () => {
+        const note = noteOn('termine');
+        const { update } = await mountEdited({ data, values: { [`${APPOINTMENTS_ID}.val`]: listOf(OVER) } });
+        expect(note()).toBe('datetime_ausfall_termine_alter');
+
+        await update({ values: { [`${APPOINTMENTS_ID}.val`]: TABLE?.[`${APPOINTMENTS_ID}.val`] } });
+        expect(note()).toBeUndefined();
+    });
+
     it('is not there without a list', async () => {
         const note = noteOn('termine');
         await mountEdited({});

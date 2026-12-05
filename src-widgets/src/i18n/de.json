@@ -1513,6 +1513,7 @@
     "datetime_ausfall_termine_fehlt": "Der Datenpunkt der Terminliste fehlt oder hat keinen Wert.",
     "datetime_ausfall_termine_keine_liste": "Der Datenpunkt enthält keine Terminliste.",
     "datetime_ausfall_termine_veraltet": "Die Terminliste ist veraltet, zuletzt geschrieben: %s",
+    "datetime_ausfall_termine_alter": "Der Datenpunkt der Terminliste verrät nicht, wann er zuletzt geschrieben wurde.",
     "datetime_ausfall_termine_unlesbar": "Nicht lesbare Einträge in der Terminliste: %s",
     "datetime_ausfall_feiertag": "Das Datum des Feiertags fehlt oder ist nicht lesbar.",
     "datetime_platz_groesse": "In dieser Größe nicht zu sehen: %s.",

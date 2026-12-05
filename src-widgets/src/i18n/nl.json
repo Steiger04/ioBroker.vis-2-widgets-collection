@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Het datapunt van de afsprakenlijst ontbreekt of heeft geen waarde.",
     "datetime_ausfall_termine_keine_liste": "Het datapunt bevat geen afsprakenlijst.",
     "datetime_ausfall_termine_veraltet": "De afsprakenlijst is verouderd, laatst geschreven: %s",
+    "datetime_ausfall_termine_alter": "Het datapunt van de afsprakenlijst geeft niet aan wanneer het voor het laatst is geschreven.",
     "datetime_ausfall_termine_unlesbar": "Onleesbare items in de afsprakenlijst: %s",
     "datetime_ausfall_feiertag": "De datum van de feestdag ontbreekt of kan niet worden gelezen.",
     "datetime_vorlesen_keine_uhrzeit": "Geen tijd",

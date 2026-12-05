@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "O ponto de dados da lista de compromissos está em falta ou não tem valor.",
     "datetime_ausfall_termine_keine_liste": "O ponto de dados não contém nenhuma lista de compromissos.",
     "datetime_ausfall_termine_veraltet": "A lista de compromissos está desatualizada, última gravação: %s",
+    "datetime_ausfall_termine_alter": "O ponto de dados da lista de compromissos não indica quando foi gravado pela última vez.",
     "datetime_ausfall_termine_unlesbar": "Entradas ilegíveis na lista de compromissos: %s",
     "datetime_ausfall_feiertag": "A data do feriado está em falta ou não pode ser lida.",
     "datetime_vorlesen_keine_uhrzeit": "Sem hora",

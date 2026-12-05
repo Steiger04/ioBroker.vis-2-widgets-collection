@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Точка данных списка событий отсутствует или не имеет значения.",
     "datetime_ausfall_termine_keine_liste": "Точка данных не содержит списка событий.",
     "datetime_ausfall_termine_veraltet": "Список событий устарел, последняя запись: %s",
+    "datetime_ausfall_termine_alter": "Точка данных списка событий не сообщает, когда она была записана в последний раз.",
     "datetime_ausfall_termine_unlesbar": "Нечитаемые записи в списке событий: %s",
     "datetime_ausfall_feiertag": "Дата праздника отсутствует или не может быть прочитана.",
     "datetime_vorlesen_keine_uhrzeit": "Нет времени",

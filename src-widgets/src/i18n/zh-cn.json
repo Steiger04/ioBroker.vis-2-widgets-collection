@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "日程列表的数据点缺失或没有值。",
     "datetime_ausfall_termine_keine_liste": "该数据点不包含日程列表。",
     "datetime_ausfall_termine_veraltet": "日程列表已过期，最后写入时间：%s",
+    "datetime_ausfall_termine_alter": "日程列表的数据点未说明最后写入时间。",
     "datetime_ausfall_termine_unlesbar": "日程列表中有无法读取的条目：%s",
     "datetime_ausfall_feiertag": "节假日的日期缺失或无法读取。",
     "datetime_vorlesen_keine_uhrzeit": "无时间",

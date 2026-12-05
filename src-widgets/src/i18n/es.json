@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Falta el punto de datos de la lista de citas o no tiene valor.",
     "datetime_ausfall_termine_keine_liste": "El punto de datos no contiene ninguna lista de citas.",
     "datetime_ausfall_termine_veraltet": "La lista de citas está desactualizada, última escritura: %s",
+    "datetime_ausfall_termine_alter": "El punto de datos de la lista de citas no indica cuándo se escribió por última vez.",
     "datetime_ausfall_termine_unlesbar": "Entradas ilegibles en la lista de citas: %s",
     "datetime_ausfall_feiertag": "Falta la fecha del festivo o no se puede leer.",
     "datetime_vorlesen_keine_uhrzeit": "Sin hora",

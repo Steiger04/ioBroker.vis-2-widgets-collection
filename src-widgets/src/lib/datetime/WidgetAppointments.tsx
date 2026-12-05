@@ -86,9 +86,13 @@ function useListNote(
     if (unreadable === undefined) {
         return translate('datetime_ausfall_termine_keine_liste');
     }
-    if (appointments && written && now && isStale(written, now) && !upcomingAppointments(appointments, now).length) {
-        const day = formatDate(calendarDayOf(written, now.zone), { lang, name: 'kurz' });
-        return translate('datetime_ausfall_termine_veraltet', day);
+    if (appointments && now && isStale(written, now) && !upcomingAppointments(appointments, now).length) {
+        return written === undefined
+            ? translate('datetime_ausfall_termine_alter')
+            : translate(
+                  'datetime_ausfall_termine_veraltet',
+                  formatDate(calendarDayOf(written, now.zone), { lang, name: 'kurz' }),
+              );
     }
     return unreadable > 0 && translate('datetime_ausfall_termine_unlesbar', String(unreadable));
 }

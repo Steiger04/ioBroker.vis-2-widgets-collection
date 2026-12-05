@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Точка даних списку подій відсутня або не має значення.",
     "datetime_ausfall_termine_keine_liste": "Точка даних не містить списку подій.",
     "datetime_ausfall_termine_veraltet": "Список подій застарів, останній запис: %s",
+    "datetime_ausfall_termine_alter": "Точка даних списку подій не повідомляє, коли її востаннє було записано.",
     "datetime_ausfall_termine_unlesbar": "Нечитабельні записи в списку подій: %s",
     "datetime_ausfall_feiertag": "Дата свята відсутня або її не вдається прочитати.",
     "datetime_vorlesen_keine_uhrzeit": "Немає часу",

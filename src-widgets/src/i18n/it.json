@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Il punto dati dell'elenco appuntamenti manca o non ha alcun valore.",
     "datetime_ausfall_termine_keine_liste": "Il punto dati non contiene alcun elenco di appuntamenti.",
     "datetime_ausfall_termine_veraltet": "L'elenco appuntamenti non è aggiornato, ultima scrittura: %s",
+    "datetime_ausfall_termine_alter": "Il punto dati dell'elenco appuntamenti non indica quando è stato scritto l'ultima volta.",
     "datetime_ausfall_termine_unlesbar": "Voci non leggibili nell'elenco appuntamenti: %s",
     "datetime_ausfall_feiertag": "La data della festività manca o non può essere letta.",
     "datetime_vorlesen_keine_uhrzeit": "Nessun orario",

@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Le point de données de la liste des rendez-vous est manquant ou n'a pas de valeur.",
     "datetime_ausfall_termine_keine_liste": "Le point de données ne contient pas de liste de rendez-vous.",
     "datetime_ausfall_termine_veraltet": "La liste des rendez-vous est obsolète, dernière écriture : %s",
+    "datetime_ausfall_termine_alter": "Le point de données de la liste des rendez-vous n'indique pas quand il a été écrit pour la dernière fois.",
     "datetime_ausfall_termine_unlesbar": "Entrées illisibles dans la liste des rendez-vous : %s",
     "datetime_ausfall_feiertag": "La date du jour férié est manquante ou illisible.",
     "datetime_vorlesen_keine_uhrzeit": "Aucune heure",

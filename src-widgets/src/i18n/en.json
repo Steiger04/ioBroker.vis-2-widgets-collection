@@ -1539,6 +1539,7 @@
     "datetime_ausfall_termine_fehlt": "The data point of the appointment list is missing or has no value.",
     "datetime_ausfall_termine_keine_liste": "The data point holds no appointment list.",
     "datetime_ausfall_termine_veraltet": "The appointment list is out of date, last written: %s",
+    "datetime_ausfall_termine_alter": "The data point of the appointment list does not tell when it was last written.",
     "datetime_ausfall_termine_unlesbar": "Unreadable entries in the appointment list: %s",
     "datetime_ausfall_feiertag": "The date of the holiday is missing or cannot be read.",
     "datetime_platz_groesse": "Not visible at this size: %s.",

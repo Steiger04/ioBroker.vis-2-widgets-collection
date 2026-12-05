@@ -1798,6 +1798,7 @@
     "datetime_ausfall_termine_fehlt": "Brakuje punktu danych listy terminów lub nie ma on wartości.",
     "datetime_ausfall_termine_keine_liste": "Punkt danych nie zawiera listy terminów.",
     "datetime_ausfall_termine_veraltet": "Lista terminów jest nieaktualna, ostatni zapis: %s",
+    "datetime_ausfall_termine_alter": "Punkt danych listy terminów nie podaje, kiedy był ostatnio zapisany.",
     "datetime_ausfall_termine_unlesbar": "Nieczytelne wpisy na liście terminów: %s",
     "datetime_ausfall_feiertag": "Brakuje daty święta lub nie można jej odczytać.",
     "datetime_vorlesen_keine_uhrzeit": "Brak godziny",
