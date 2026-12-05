@@ -81,4 +81,13 @@ describe('the data of a type as it reads them', () => {
         expect(() => dataReading<Data, 'id'>(GROUPS, ['id'])).toThrow(/id/);
         expect(() => dataReading<Data, 'added'>(GROUPS, ['added'])).toThrow(/added/);
     });
+
+    it('name every field as set that has a default, but those of the frame', () => {
+        expect(() => dataReading<Data, 'shown' | 'format'>(GROUPS, ['shown', 'format'])).toThrow(/count/);
+
+        const frame = { name: 'common', fields: [{ name: 'header', type: 'html', default: '' }] } as RxWidgetInfoGroup;
+        expect(() =>
+            dataReading<Data, 'shown' | 'format' | 'count'>([frame, ...GROUPS], ['shown', 'format', 'count']),
+        ).not.toThrow();
+    });
 });
