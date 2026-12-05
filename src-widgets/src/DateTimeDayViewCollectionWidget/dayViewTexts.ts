@@ -4,14 +4,15 @@
  * @module DateTimeDayViewCollectionWidget/dayViewTexts
  */
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import type { TimeText } from '../lib/datetime/timeAndDate';
 import { appointmentsTexts, type AppointmentsText } from './appointmentsNeed';
-import { clockTexts, type ClockText } from './clockNeed';
+import { clockTexts } from './clockNeed';
 import { dateTexts, type DateText } from './dateNeed';
 import type { DayViewSettings } from './dayViewPart';
 import { sunTexts, type SunText } from './sunNeed';
 
 /** The names of the texts. */
-export type DayViewText = AppointmentsText | ClockText | DateText | SunText;
+export type DayViewText = AppointmentsText | DateText | SunText | TimeText;
 
 /**
  * The texts of all parts.

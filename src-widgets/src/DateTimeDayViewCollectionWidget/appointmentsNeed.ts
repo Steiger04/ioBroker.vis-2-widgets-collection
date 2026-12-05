@@ -7,10 +7,10 @@
  */
 import { APPOINTMENT_COUNT } from '../lib/datetime/appointmentFields';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { longestWhen } from '../lib/datetime/whenText';
 import optionalNumber from '../lib/helper/optionalNumber';
 
-import { timeFormatOf } from './clockNeed';
 import { LINE_TEXT, type DayViewSettings, type PartNeed } from './dayViewPart';
 
 /**

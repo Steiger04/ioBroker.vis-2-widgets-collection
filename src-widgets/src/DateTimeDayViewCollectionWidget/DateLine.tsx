@@ -8,10 +8,10 @@ import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { calendarDayOf, isoWeekOf } from '../lib/datetime/calendarDay';
-import { formatDate } from '../lib/datetime/dateFormat';
 import { useNow } from '../lib/datetime/now';
+import { dateText } from '../lib/datetime/timeAndDate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { DATE_HEIGHT, DATE_LINE, SIGN_STYLE, dateFormatOf, isWeekBelow, weekText } from './dateNeed';
+import { DATE_HEIGHT, DATE_LINE, SIGN_STYLE, isWeekBelow, weekText } from './dateNeed';
 import MoonSign from './MoonSign';
 import { LINE_TEXT, type PartProps } from './dayViewPart';
 import Spoken from './Spoken';
@@ -55,7 +55,7 @@ export default function DateLine(part: PartProps): ReactElement | null {
                     variant="inherit"
                     component="span"
                 >
-                    {formatDate(day, dateFormatOf(input, date === 'short'))}
+                    {dateText(day, input, date === 'short')}
                 </Typography>
                 {week && ' '}
                 {(week || moon || open) && (

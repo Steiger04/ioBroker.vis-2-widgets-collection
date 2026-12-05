@@ -6,8 +6,8 @@
 import { useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
+import { spokenDate, spokenTime } from '../lib/datetime/timeAndDate';
 import type { DayViewSettings } from './dayViewPart';
-import { spokenDate, spokenTime } from './spokenTexts';
 
 /** Tells whenever the focus moves on the page. */
 function onFocusMove(listener: () => void): () => void {
