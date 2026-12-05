@@ -17,6 +17,12 @@ export interface DateTimeDayViewFieldsRxData {
     /** The IANA name of the zone everything in the widget is shown in; empty is the device's. */
     zeitzone?: string;
     /**
+     * The clock everything in the widget goes by: the device's or the ioBroker server's.
+     *
+     * @default 'geraet'
+     */
+    zeitquelle?: 'geraet' | 'server';
+    /**
      * Upper bound of the size stages.
      *
      * @default 'voll'

@@ -1746,5 +1746,9 @@
     "heating_geraete_ohne_meldung_zeigen": "显示无消息的设备",
     "heating_geraete_ohne_meldung": "无消息的设备",
     "datetime_zeitzone": "[TODO] Time zone",
-    "datetime_zeitzone_geraet": "[TODO] Like the device (%s)"
+    "datetime_zeitzone_geraet": "[TODO] Like the device (%s)",
+    "datetime_zeitquelle": "[TODO] Time from",
+    "datetime_zeitquelle_geraet": "[TODO] this device",
+    "datetime_zeitquelle_server": "[TODO] the ioBroker server",
+    "datetime_zeitquelle_tooltip": "[TODO] The ioBroker server is for tablets whose clock is wrong."
 }

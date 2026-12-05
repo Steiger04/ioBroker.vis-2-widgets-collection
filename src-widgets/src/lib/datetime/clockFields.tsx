@@ -8,7 +8,8 @@
  * - `sekundenZeigen` — the seconds in the time of day;
  * - `stundenformat` — the Stundenformat of every time in the widget (`lib/datetime/timeOfDay`);
  * - `zeitzone` — the IANA name of the zone everything in the widget is shown in; without one the device's
- *   (`lib/datetime/WidgetTime`).
+ *   (`lib/datetime/WidgetTime`);
+ * - `zeitquelle` — the clock everything in the widget goes by (`lib/datetime/serverClock`).
  */
 import { guardWidgetData } from '../fieldFactories';
 import TimeZoneField from './TimeZoneField';
@@ -23,10 +24,16 @@ const HOURS = [
     { value: 'h12', label: 'datetime_stundenformat_h12' },
 ];
 
+/** The values of `zeitquelle` with their label keys. */
+const CLOCKS = [
+    { value: 'geraet', label: 'datetime_zeitquelle_geraet' },
+    { value: 'server', label: 'datetime_zeitquelle_server' },
+];
+
 /**
  * The fields of the group.
  *
- * @returns `sekundenZeigen` (off), `stundenformat` (`sprache`) and `zeitzone` (empty).
+ * @returns `sekundenZeigen` (off), `stundenformat` (`sprache`), `zeitzone` (empty) and `zeitquelle` (`geraet`).
  */
 export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
@@ -53,6 +60,16 @@ export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
                     props={props}
                 />
             )),
+        },
+        {
+            name: 'zeitquelle',
+            type: 'select',
+            label: 'datetime_zeitquelle',
+            // Not in the option: the host widens the panel's table for a long one and cuts off every field.
+            tooltip: 'datetime_zeitquelle_tooltip',
+            options: CLOCKS,
+            default: 'geraet',
+            emptiedReadsUnset: true,
         },
     ];
 }
