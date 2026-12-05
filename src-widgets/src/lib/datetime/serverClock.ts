@@ -16,10 +16,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { onBeat } from './beat';
-
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
+import { HOUR, MINUTE, SECOND } from './durations';
 
 /** An answer that took longer, in ms, tells nothing: the device may have slept meanwhile. */
 const TOO_LATE = 10 * SECOND;

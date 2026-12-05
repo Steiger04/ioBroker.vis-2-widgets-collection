@@ -3,18 +3,30 @@
  *
  * @module lib/datetime/calendarDay
  * @remarks
- * A day is counted from 1 January 1970, so days compare, and differ, as numbers; `new Date(day * 86_400_000)`
- * has its date in the UTC fields. It lasts from its start to the next one's: on the days the clocks change
- * 23 or 25 hours. Pure.
+ * A day is counted from 1 January 1970, so days compare, and differ, as numbers. It lasts from its start to the next
+ * one's: on the days the clocks change 23 or 25 hours. Pure.
  */
+import { DAY, HOUR, MINUTE } from './durations';
+import { formatterOf } from './formatters';
 
-const MINUTE = 60_000;
-const MINUTES_OF_DAY = 24 * 60;
+/** No zone is further from UTC, in ms. */
+const FURTHEST = 15 * HOUR;
 
-/** No zone is further from UTC, in minutes. */
-const FURTHEST = 15 * 60;
+/**
+ * The date of a calendar day.
+ *
+ * @param day - The day.
+ * @returns Its date, in the UTC fields alone.
+ */
+export const dateOf = (day: number): Date => new Date(day * DAY);
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
+/**
+ * The calendar day of a date.
+ *
+ * @param midnight - The midnight it starts with in UTC, in ms.
+ * @returns The day.
+ */
+export const dayOfDate = (midnight: number): number => midnight / DAY;
 
 /**
  * The calendar day of a time.
@@ -23,15 +35,9 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
  * @param zone - The IANA name of the zone.
  * @returns The day.
  */
-export function calendarDayOf(at: number, zone: string): number {
-    let formatter = formatters.get(zone);
-    if (!formatter) {
-        // Swedish writes a date as ISO does.
-        formatter = new Intl.DateTimeFormat('sv', { dateStyle: 'short', timeZone: zone });
-        formatters.set(zone, formatter);
-    }
-    return Date.parse(formatter.format(at)) / (MINUTES_OF_DAY * MINUTE);
-}
+export const calendarDayOf = (at: number, zone: string): number =>
+    // Swedish writes a date as ISO does.
+    dayOfDate(Date.parse(formatterOf('sv', { dateStyle: 'short', timeZone: zone }).format(at)));
 
 /**
  * When a calendar day starts: at midnight, or right after it where the clocks skip it.
@@ -41,17 +47,42 @@ export function calendarDayOf(at: number, zone: string): number {
  * @returns The time in ms.
  */
 export function startOfDay(day: number, zone: string): number {
-    let before = day * MINUTES_OF_DAY - FURTHEST;
-    let start = day * MINUTES_OF_DAY + FURTHEST;
-    while (start - before > 1) {
-        const middle = Math.floor((before + start) / 2);
-        if (calendarDayOf(middle * MINUTE, zone) < day) {
+    let before = day * DAY - FURTHEST;
+    let start = day * DAY + FURTHEST;
+    while (start - before > MINUTE) {
+        const middle = before + Math.floor((start - before) / MINUTE / 2) * MINUTE;
+        if (calendarDayOf(middle, zone) < day) {
             before = middle;
         } else {
             start = middle;
         }
     }
-    return start * MINUTE;
+    return start;
+}
+
+/** The calendar day a time lies on. */
+export interface DaySpan {
+    /** When it starts, in ms. */
+    readonly from: number;
+    /** When it ends. */
+    readonly to: number;
+    /** The part of it that has passed by then, 0..1. */
+    readonly passed: number;
+}
+
+/**
+ * The calendar day a time lies on, from its start to its end.
+ *
+ * @param now - The time.
+ * @param now.at - The time in ms.
+ * @param now.zone - The IANA name of the zone.
+ * @returns The day.
+ */
+export function daySpanOf({ at, zone }: { readonly at: number; readonly zone: string }): DaySpan {
+    const day = calendarDayOf(at, zone);
+    const from = startOfDay(day, zone);
+    const to = startOfDay(day + 1, zone);
+    return { from, to, passed: (at - from) / (to - from) };
 }
 
 /**
@@ -63,6 +94,6 @@ export function startOfDay(day: number, zone: string): number {
 export function isoWeekOf(day: number): number {
     // 1 January 1970 was a Thursday.
     const thursday = 7 * Math.round(day / 7);
-    const newYear = Date.UTC(new Date(thursday * MINUTES_OF_DAY * MINUTE).getUTCFullYear(), 0);
-    return Math.floor((thursday - newYear / (MINUTES_OF_DAY * MINUTE)) / 7) + 1;
+    const newYear = dayOfDate(Date.UTC(dateOf(thursday).getUTCFullYear(), 0));
+    return Math.floor((thursday - newYear) / 7) + 1;
 }

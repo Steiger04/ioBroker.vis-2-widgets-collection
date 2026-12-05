@@ -7,8 +7,8 @@
  * Names and order are the browser's, in the language of vis-2; the region of the device does not count.
  * Pure.
  */
-
-const DAY = 86_400_000;
+import { dateOf, dayOfDate } from './calendarDay';
+import { formatterOf } from './formatters';
 
 /** The formats the browser writes, by their stored names. */
 const NAMED = {
@@ -36,18 +36,9 @@ export interface DateFormat {
     readonly weekday?: false;
 }
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
-
 /** What the browser writes for a day, in parts. */
-function partsBy(day: number, lang: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatPart[] {
-    const key = JSON.stringify([lang, options]);
-    let formatter = formatters.get(key);
-    if (!formatter) {
-        formatter = new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC' });
-        formatters.set(key, formatter);
-    }
-    return formatter.formatToParts(day * DAY);
-}
+const partsBy = (day: number, lang: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatPart[] =>
+    formatterOf(lang, { ...options, timeZone: 'UTC' }).formatToParts(dateOf(day));
 
 /** The month alone, as the browser writes it. */
 const MONTH_ALONE = {
@@ -68,7 +59,7 @@ const twoDigits = (value: number): string => String(value % 100).padStart(2, '0'
 
 /** What the tokens of a pattern stand for; `besideDay`: whether the pattern has the day of the month. */
 function tokensOf(day: number, lang: string, besideDay: boolean): Readonly<Record<string, () => string>> {
-    const date = new Date(day * DAY);
+    const date = dateOf(day);
     return {
         D: () => String(date.getUTCDate()),
         DD: () => twoDigits(date.getUTCDate()),
@@ -130,8 +121,8 @@ export const hasShortForm = (name: unknown): boolean => !['kurz', 'system', 'mus
 
 /** Days with every month and every weekday, all with two digits. */
 const SAMPLE = [
-    ...Array.from({ length: 12 }, (_day, month) => Date.UTC(2026, month, 28) / DAY),
-    ...Array.from({ length: 7 }, (_day, index) => Date.UTC(2026, 0, 20 + index) / DAY),
+    ...Array.from({ length: 12 }, (_day, month) => dayOfDate(Date.UTC(2026, month, 28))),
+    ...Array.from({ length: 7 }, (_day, index) => dayOfDate(Date.UTC(2026, 0, 20 + index))),
 ];
 
 /**

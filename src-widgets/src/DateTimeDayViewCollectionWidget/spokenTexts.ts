@@ -3,7 +3,7 @@
  *
  * @module DateTimeDayViewCollectionWidget/spokenTexts
  */
-import { calendarDayOf, isoWeekOf, startOfDay } from '../lib/datetime/calendarDay';
+import { calendarDayOf, daySpanOf, isoWeekOf } from '../lib/datetime/calendarDay';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { moonNameOf, type MoonName } from '../lib/datetime/moon';
 import type { Now } from '../lib/datetime/now';
@@ -35,11 +35,11 @@ const MOON: Readonly<Record<MoonName, () => string>> = {
 
 /** The date with what stands beside it. */
 export function spokenDateLine(now: Now, lang: string, { week, moon }: Content): string {
-    const day = calendarDayOf(now.at, now.zone);
+    const { from, to } = daySpanOf(now);
     return [
         spokenDate(now, lang),
-        week && translate('datetime_vorlesen_kalenderwoche', String(isoWeekOf(day))),
-        moon && MOON[moonNameOf(startOfDay(day, now.zone), startOfDay(day + 1, now.zone))](),
+        week && translate('datetime_vorlesen_kalenderwoche', String(isoWeekOf(calendarDayOf(now.at, now.zone)))),
+        moon && MOON[moonNameOf(from, to)](),
     ]
         .filter(Boolean)
         .join(', ');

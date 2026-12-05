@@ -6,11 +6,9 @@
  * Like an appointment that lasts all day it lies on a calendar day, so it is one for whoever draws it. Pure.
  */
 import type { AllDayAppointment } from './appointments';
-import { calendarDayOf } from './calendarDay';
+import { calendarDayOf, dayOfDate } from './calendarDay';
 import { isWithoutValue } from './missing';
 import type { Now } from './now';
-
-const DAY = 86_400_000;
 
 /** The three date formats of ioBroker, and ISO's: separators and digits tell them apart. */
 const DATES = [
@@ -29,7 +27,7 @@ export function readHolidayDate(value: unknown): number | undefined {
     const text = typeof value === 'string' ? value.trim() : '';
     const parts = DATES.map(date => date.exec(text)?.groups).find(Boolean);
     const at = parts ? Date.parse(`${parts.year}-${parts.month}-${parts.day}`) : NaN;
-    return Number.isNaN(at) ? undefined : at / DAY;
+    return Number.isNaN(at) ? undefined : dayOfDate(at);
 }
 
 /** What the data points of the holiday hold. */

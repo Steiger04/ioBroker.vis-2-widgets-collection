@@ -10,10 +10,9 @@ import { translate } from '../translate';
 import { daysOf, type Appointment } from './appointments';
 import { calendarDayOf } from './calendarDay';
 import { formatDate, longestDate } from './dateFormat';
+import { DAY } from './durations';
 import type { Now } from './now';
 import { formatTimeOfDay, longestTimes, type TimeOfDayFormat } from './timeOfDay';
-
-const DAY = 86_400_000;
 
 /** From so many days on a weekday would be today's or lie behind it. */
 const WEEK = 7;

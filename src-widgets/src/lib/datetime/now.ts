@@ -7,13 +7,12 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
 import { onBeat } from './beat';
+import { MINUTE, SECOND } from './durations';
 import type { Reported } from './missing';
 import { deviceZone } from './zones';
 
-const SECOND = 1000;
-
 /** How finely a part of the widget shows the time, in ms. */
-const STEPS = { second: SECOND, minute: 60 * SECOND } as const;
+const STEPS = { second: SECOND, minute: MINUTE } as const;
 
 /** What a part of the widget draws at least as finely as. */
 export type ClockStep = keyof typeof STEPS;

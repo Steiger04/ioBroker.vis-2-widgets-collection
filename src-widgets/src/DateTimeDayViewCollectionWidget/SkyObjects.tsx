@@ -7,9 +7,9 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
-import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
+import { daySpanOf } from '../lib/datetime/calendarDay';
 import { useLocation } from '../lib/datetime/location';
-import { useNow, type Now } from '../lib/datetime/now';
+import { useNow } from '../lib/datetime/now';
 import { HORIZON, sunHeight } from '../lib/datetime/sun';
 import { SUN_YELLOW } from '../lib/datetime/sunColors';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
@@ -21,13 +21,6 @@ const STARS = { opacity: 0.85, from: -4, full: -12 } as const;
 
 /** The disc with its glow, which reaches the edge of its square. */
 const SUN = `radial-gradient(closest-side, ${SUN_YELLOW} 54%, ${SUN_YELLOW}66 57%, ${SUN_YELLOW}00)`;
-
-/** The part of the calendar day that has passed. */
-function passedOf({ at, zone }: Now): number {
-    const day = calendarDayOf(at, zone);
-    const from = startOfDay(day, zone);
-    return (at - from) / (startOfDay(day + 1, zone) - from);
-}
 
 /** Props of {@link SkyObjects}. */
 interface SkyObjectsProps {
@@ -53,7 +46,7 @@ export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement
         return null;
     }
     const height = sunHeight(now.at, point);
-    const sun = height > HORIZON ? discOn(box, plan, { passed: passedOf(now), height }) : undefined;
+    const sun = height > HORIZON ? discOn(box, plan, { passed: daySpanOf(now).passed, height }) : undefined;
     const night = Math.min(1, (STARS.from - height) / (STARS.from - STARS.full));
 
     return (

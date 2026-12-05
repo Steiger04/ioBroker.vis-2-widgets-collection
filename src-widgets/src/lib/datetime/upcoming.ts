@@ -8,10 +8,11 @@
  */
 import { daysOf, type Appointment } from './appointments';
 import { calendarDayOf, startOfDay } from './calendarDay';
+import { DAY } from './durations';
 import type { Now } from './now';
 
 /** A list nobody has written for so long says nothing about today, in ms. */
-const STALE = 24 * 3_600_000;
+const STALE = DAY;
 
 /**
  * Whether a list in which nothing is to come no longer says so.

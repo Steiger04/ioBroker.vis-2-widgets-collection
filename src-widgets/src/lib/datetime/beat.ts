@@ -15,8 +15,7 @@
  *
  * Holds state in the module: its tests belong into the vitest project `dom`.
  */
-
-const SECOND = 1000;
+import { SECOND } from './durations';
 
 const listeners = new Set<() => void>();
 

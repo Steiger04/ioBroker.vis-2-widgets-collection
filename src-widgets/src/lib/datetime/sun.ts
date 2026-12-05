@@ -8,6 +8,7 @@
  * sunsets need no rule of their own. The formula is the low-accuracy one of Jean Meeus, „Astronomical
  * Algorithms“: good to a minute, to two where the sun only grazes the horizon. Pure.
  */
+import { DAY, MINUTE } from './durations';
 
 /** A place on the earth, in degrees north and east. */
 export interface GeoPoint {
@@ -17,9 +18,6 @@ export interface GeoPoint {
 
 /** The height of the sun's centre at sunrise and sunset, in degrees: its edge, lifted by the air. */
 export const HORIZON = -0.833;
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
 
 const DEGREE = Math.PI / 180;
 export const sin = (degrees: number): number => Math.sin(degrees * DEGREE);

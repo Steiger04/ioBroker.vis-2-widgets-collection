@@ -6,7 +6,7 @@
 import { Box } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
-import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
+import { daySpanOf } from '../lib/datetime/calendarDay';
 import { useLocation } from '../lib/datetime/location';
 import { useNow } from '../lib/datetime/now';
 import { NOW_MARK, skyAt } from '../lib/datetime/sky';
@@ -35,20 +35,17 @@ export default function SkyBand({ scale, height }: SunDrawingProps): ReactElemen
     const now = useNow('minute');
     const { point } = useLocation();
     const { hairline } = useNeutralColors();
-    const zone = now?.zone;
-    const day = now ? calendarDayOf(now.at, now.zone) : undefined;
+    const { from, to, passed } = now ? daySpanOf(now) : {};
     const sky = useMemo(() => {
-        if (!point || zone === undefined || day === undefined) {
+        if (!point || from === undefined || to === undefined) {
             return undefined;
         }
-        const from = startOfDay(day, zone);
-        const length = startOfDay(day + 1, zone) - from;
         const colors = Array.from({ length: STRETCHES + 1 }, (_, i) =>
-            alphaOf(skyAt(sunHeight(from + (i / STRETCHES) * length, point)).low, STRENGTH),
+            alphaOf(skyAt(sunHeight(from + (i / STRETCHES) * (to - from), point)).low, STRENGTH),
         );
-        return { from, length, image: `linear-gradient(to right, ${colors.join(', ')})` };
-    }, [point, zone, day]);
-    const passed = now && sky ? `${((now.at - sky.from) / sky.length) * 100}%` : undefined;
+        return `linear-gradient(to right, ${colors.join(', ')})`;
+    }, [point, from, to]);
+    const place = `${(passed ?? 0) * 100}%`;
 
     return (
         <Box sx={{ position: 'relative', height, flex: 'none' }}>
@@ -56,7 +53,7 @@ export default function SkyBand({ scale, height }: SunDrawingProps): ReactElemen
                 <>
                     <Box
                         data-datetime-sky=""
-                        style={{ backgroundImage: sky.image }}
+                        style={{ backgroundImage: sky }}
                         sx={{
                             position: 'absolute',
                             inset: `${SKY_BAND.reach * scale}px 0`,
@@ -68,7 +65,7 @@ export default function SkyBand({ scale, height }: SunDrawingProps): ReactElemen
                     <Box
                         data-datetime-now=""
                         // At midnight it stands inside the band's end.
-                        style={{ left: passed, transform: `translateX(-${passed})` }}
+                        style={{ left: place, transform: `translateX(-${place})` }}
                         sx={{
                             position: 'absolute',
                             height: '100%',

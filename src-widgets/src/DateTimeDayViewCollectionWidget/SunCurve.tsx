@@ -8,7 +8,7 @@
 import { Box, useTheme } from '@mui/material';
 import { useId, type ReactElement } from 'react';
 
-import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
+import { daySpanOf } from '../lib/datetime/calendarDay';
 import { useLocation } from '../lib/datetime/location';
 import { useNow, type Now } from '../lib/datetime/now';
 import type { GeoPoint } from '../lib/datetime/sun';
@@ -29,9 +29,9 @@ const pathOf = (points: readonly CurvePoint[]): string =>
     `M${points.map(({ x, y }) => `${(x * SQUARE).toFixed(1)} ${(y * SQUARE).toFixed(1)}`).join('L')}`;
 
 /** The curve of the day the widget shows. */
-function curveOf({ at, zone }: Now, point: GeoPoint): Curve {
-    const day = calendarDayOf(at, zone);
-    return sunCurve(startOfDay(day, zone), startOfDay(day + 1, zone), at, point);
+function curveOf(now: Now, point: GeoPoint): Curve {
+    const { from, to } = daySpanOf(now);
+    return sunCurve(from, to, now.at, point);
 }
 
 /** Props of {@link Course} and {@link Sun}. */

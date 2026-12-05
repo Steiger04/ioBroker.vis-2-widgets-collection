@@ -9,7 +9,8 @@ import { Box, Typography } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
-import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
+import { daySpanOf } from '../lib/datetime/calendarDay';
+import { HOUR, MINUTE } from '../lib/datetime/durations';
 import { useLocation } from '../lib/datetime/location';
 import type { Reported } from '../lib/datetime/missing';
 import { useNow, type Now } from '../lib/datetime/now';
@@ -23,18 +24,12 @@ import type { PartProps } from './dayViewPart';
 import Spoken from './Spoken';
 import { spokenSunTimes } from './spokenTexts';
 
-const MINUTE = 60_000;
-
 /** The sun of the day the widget shows; nothing without a time or a place. */
 function useSunDay(now: Reported<Now>, point: Reported<GeoPoint>): SunDay | undefined {
-    const zone = now?.zone;
-    const day = now ? calendarDayOf(now.at, now.zone) : undefined;
+    const { from, to } = now ? daySpanOf(now) : {};
     return useMemo(
-        () =>
-            point && zone !== undefined && day !== undefined
-                ? sunDay(startOfDay(day, zone), startOfDay(day + 1, zone), point)
-                : undefined,
-        [point, zone, day],
+        () => (point && from !== undefined && to !== undefined ? sunDay(from, to, point) : undefined),
+        [point, from, to],
     );
 }
 
@@ -42,7 +37,7 @@ function useSunDay(now: Reported<Now>, point: Reported<GeoPoint>): SunDay | unde
 const lengthOfDay = (light: number, lang: string, unitDisplay: 'short' | 'long'): string =>
     (
         [
-            ['hour', Math.floor(light / (60 * MINUTE))],
+            ['hour', Math.floor(light / HOUR)],
             ['minute', (light / MINUTE) % 60],
         ] as const
     )
