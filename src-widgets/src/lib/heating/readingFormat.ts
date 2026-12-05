@@ -47,21 +47,6 @@ export function formatReading(value: number, kind: ReadingKind, lang: string, un
     return shown ? `${number} ${shown}` : number;
 }
 
-/**
- * Writes a remaining time as the design does: `m:ss`, from one hour on `h:mm:ss`. A started second
- * counts as a whole one, so the time shows `0:00` only once it has run out.
- *
- * @param ms - The remaining time in milliseconds; below 0 counts as 0.
- * @returns The text, e.g. `9:59`.
- */
-export function formatDuration(ms: number): string {
-    const total = Math.max(0, Math.ceil(ms / 1000));
-    const seconds = String(total % 60).padStart(2, '0');
-    const minutes = Math.floor(total / 60) % 60;
-    const hours = Math.floor(total / 3600);
-    return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
-}
-
 /** Writes a point in time with the given parts in the host language. */
 function formatTime(time: number, lang: string, options: Intl.DateTimeFormatOptions): string {
     try {
