@@ -101,6 +101,16 @@ describe('the order', () => {
         ).toBe('noon1 evening1 day1 day2');
     });
 
+    it('keeps what lasts all of a day before the midnight after it', () => {
+        expect(
+            titlesOf(
+                // 00:00 in Berlin.
+                { title: 'midnight2', start: Date.parse('2026-09-05T22:00Z'), end: Date.parse('2026-09-05T23:00Z') },
+                { title: 'day1', firstDay: today + 1, lastDay: today + 1 },
+            ),
+        ).toBe('day1 midnight2');
+    });
+
     it('counts one with a time that runs for days as well, and one until midnight to today', () => {
         expect(
             titlesOf(

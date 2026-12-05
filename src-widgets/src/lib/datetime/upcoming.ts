@@ -35,8 +35,8 @@ function placeOf(appointment: Appointment, { at, zone }: Now, today: number): [n
         return undefined;
     }
     if (firstDay > today) {
-        // What lasts all day follows the times of its day.
-        return [3, timed ? appointment.start : startOfDay(firstDay + 1, zone)];
+        // What lasts all day follows the times of its day, and nothing of the next one comes before it.
+        return [3, timed ? appointment.start : startOfDay(firstDay + 1, zone) - 1];
     }
     if (timed && appointment.start > at) {
         return [1, appointment.start];
