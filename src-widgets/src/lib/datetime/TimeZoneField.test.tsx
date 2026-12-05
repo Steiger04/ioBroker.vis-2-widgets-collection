@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setDeviceClock } from '../testing/deviceClock';
 import { renderComponent } from '../testing/testHarness';
-import { clockFields } from './clockFields';
+import { zoneFields } from './clockFields';
 
 beforeEach(() => setDeviceClock());
 afterEach(() => void vi.unstubAllGlobals());
@@ -23,7 +23,7 @@ function mountField(...selected: Record<string, unknown>[]): {
     hint: () => string | undefined;
     stored: ReturnType<typeof vi.fn>;
 } {
-    const field = clockFields().find(({ name }) => name === 'zeitzone') as unknown as {
+    const field = zoneFields().find(({ name }) => name === 'zeitzone') as unknown as {
         component: (field: unknown, data: unknown, onDataChange: unknown, props: unknown) => ReactElement;
     };
     const stored = vi.fn();

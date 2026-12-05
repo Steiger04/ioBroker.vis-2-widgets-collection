@@ -6,8 +6,8 @@
  * - `datumZeigen` — the date, with whatever stands in its line;
  * - `datumsformat` — how it is written; the choices are written as the widget writes them;
  * - `datumsmuster` — the pattern, for the choice `muster` alone;
- * - `kalenderwocheZeigen` — the calendar week beside it;
- * - `mondZeigen` — the phase of the moon beside it.
+ * - `kalenderwocheZeigen` — the calendar week beside it, and `mondZeigen` — the phase of the moon beside it: only
+ *   where they act ({@link weekAndMoonFields}).
  */
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
@@ -60,8 +60,7 @@ const hasNoPattern = (data: Record<string, unknown>): boolean =>
 /**
  * The fields of the date.
  *
- * @returns `datumZeigen` (on), `datumsformat` (`lang`), `datumsmuster` (empty), `kalenderwocheZeigen` (on) and
- *   `mondZeigen` (on).
+ * @returns `datumZeigen` (on), `datumsformat` (`lang`), `datumsmuster` (empty) and the help with the pattern.
  */
 export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
@@ -99,6 +98,16 @@ export function dateFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             () => translate('datetime_datumsmuster_hilfe', today({ name: 'muster', pattern: 'DD-MMM' })),
             hasNoPattern,
         ),
+    ];
+}
+
+/**
+ * What stands beside the date; they follow {@link dateFields}.
+ *
+ * @returns `kalenderwocheZeigen` (on) and `mondZeigen` (on), hidden without the date.
+ */
+export function weekAndMoonFields(): RxWidgetInfoAttributesField[] {
+    return [
         {
             name: 'kalenderwocheZeigen',
             type: 'checkbox',

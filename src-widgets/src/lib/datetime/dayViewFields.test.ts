@@ -63,7 +63,7 @@ describe('the fields of the Tagesblick', () => {
     });
 
     it('read every field with a default as set: the list of defaults matches the definitions when it loads', () => {
-        const read = readDayViewData({}) as Record<string, unknown>;
+        const read: object = readDayViewData({});
         const preset = GROUPS.filter(({ name }) => name !== 'common')
             .flatMap(({ fields }) => fields as Field[])
             .filter(field => 'default' in field && !field.name.includes(':'));
