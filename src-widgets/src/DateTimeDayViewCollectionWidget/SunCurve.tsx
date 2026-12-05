@@ -6,12 +6,9 @@
  * Without words, so nothing is read out: the times of the sun say it all.
  */
 import { Box, useTheme } from '@mui/material';
-import { useId, type ReactElement } from 'react';
+import { useId, useMemo, type ReactElement } from 'react';
 
-import { daySpanOf } from '../lib/datetime/calendarDay';
-import { useLocation } from '../lib/datetime/location';
-import { useNow, type Now } from '../lib/datetime/now';
-import type { GeoPoint } from '../lib/datetime/sun';
+import { useDaySun } from '../lib/datetime/daySun';
 import { SUN_YELLOW, sunColors } from '../lib/datetime/sunColors';
 import { sunCurve, type CurvePoint, type SunCurve as Curve } from '../lib/datetime/sunCurve';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
@@ -30,12 +27,6 @@ const LIGHT = { lit: 1, ahead: 0.4 } as const;
 
 const pathOf = (points: readonly CurvePoint[]): string =>
     `M${points.map(({ x, y }) => `${(x * SQUARE).toFixed(1)} ${(y * SQUARE).toFixed(1)}`).join('L')}`;
-
-/** The curve of the day the widget shows. */
-function curveOf(now: Now, point: GeoPoint): Curve {
-    const { from, to } = daySpanOf(now);
-    return sunCurve(from, to, now.at, point);
-}
 
 /** Props of {@link Course} and {@link Sun}. */
 interface DrawingProps {
@@ -195,10 +186,11 @@ function Sun({ curve, scale, drawn }: DrawingProps): ReactElement {
  * @returns The curve; its room alone without a time or a place.
  */
 export default function SunCurve({ scale, height }: SunDrawingProps): ReactElement {
-    const now = useNow('minute');
-    const { point } = useLocation();
+    const sun = useDaySun();
+    // The curve of the day the widget shows, with the sun where it stands now.
+    const curve = useMemo(() => sun && sunCurve(sun.day.from, sun.day.to, sun.now.at, sun.day.place), [sun]);
     const drawn = height - (CURVE.above + CURVE.below) * scale;
-    const drawing = now && point && { curve: curveOf(now, point), scale, drawn };
+    const drawing = curve && { curve, scale, drawn };
 
     return (
         <Box

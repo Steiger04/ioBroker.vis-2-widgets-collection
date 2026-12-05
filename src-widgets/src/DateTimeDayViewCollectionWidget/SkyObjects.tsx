@@ -7,10 +7,8 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
-import { daySpanOf } from '../lib/datetime/calendarDay';
-import { useLocation } from '../lib/datetime/location';
-import { useNow } from '../lib/datetime/now';
-import { HORIZON, sunHeight } from '../lib/datetime/sun';
+import { useDaySun } from '../lib/datetime/daySun';
+import { HORIZON } from '../lib/datetime/sun';
 import { SUN_YELLOW } from '../lib/datetime/sunColors';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DayViewPlan } from './dayViewPlan';
@@ -40,13 +38,12 @@ interface SkyObjectsProps {
  */
 export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement | null {
     const onSky = !!useCardSurface();
-    const now = useNow('minute');
-    const { point } = useLocation();
-    if (!onSky || !now || !point) {
+    const daySun = useDaySun();
+    if (!onSky || !daySun) {
         return null;
     }
-    const height = sunHeight(now.at, point);
-    const sun = height > HORIZON ? discOn(box, plan, { passed: daySpanOf(now).passed, height }) : undefined;
+    const { height, passed } = daySun;
+    const sun = height > HORIZON ? discOn(box, plan, { passed, height }) : undefined;
     const night = Math.min(1, (STARS.from - height) / (STARS.from - STARS.full));
 
     return (

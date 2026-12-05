@@ -9,11 +9,9 @@ import { useMemo } from 'react';
 import useCardSurface, { type CardSurface } from '../../hooks/useCardSurface';
 import { translate } from '../translate';
 import { readColor } from '../widgetFamily/colorStepping';
-import { useLocation } from './location';
-import { useNow } from './now';
+import { useDaySun } from './daySun';
 import { useTellPanel } from './panelReport';
 import { skyCard } from './skyCard';
-import { sunHeight } from './sun';
 
 /**
  * Tells the panel that the text colour of the widget gives way to the sky; that of the theme may. Called
@@ -37,9 +35,9 @@ export function useTellTextColor(color: string | undefined): void {
  */
 export function useSkySurface(shown: boolean, color: string | undefined): CardSurface | undefined {
     const theme = useTheme();
-    const now = useNow('minute');
-    const { point } = useLocation();
+    // The one reading of the sun, and with it of the time, above the parts.
+    const sun = useDaySun();
     const card = useMemo(() => (shown ? skyCard(theme, color) : undefined), [shown, theme, color]);
-    const height = card && now && point ? sunHeight(now.at, point) : undefined;
+    const height = card && sun ? sun.height : undefined;
     return useMemo(() => (height === undefined ? undefined : card?.(height)), [card, height]);
 }

@@ -6,31 +6,18 @@
 import SunriseIcon from '@mui/icons-material/ArrowUpward';
 import SunsetIcon from '@mui/icons-material/ArrowDownward';
 import { Typography } from '@mui/material';
-import { useMemo, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
-import { daySpanOf } from '../lib/datetime/calendarDay';
+import { useDaySun } from '../lib/datetime/daySun';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import { HOUR, MINUTE } from '../lib/datetime/durations';
-import { useLocation } from '../lib/datetime/location';
-import type { Reported } from '../lib/datetime/missing';
-import { useNow, type Now } from '../lib/datetime/now';
-import { sunDay, type GeoPoint, type SunDay } from '../lib/datetime/sun';
 import { timeText } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { PartProps } from './dayViewPart';
 import { spokenSunTimes } from './spokenTexts';
 import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
-
-/** The sun of the day the widget shows; nothing without a time or a place. */
-function useSunDay(now: Reported<Now>, point: Reported<GeoPoint>): SunDay | undefined {
-    const { from, to } = now ? daySpanOf(now) : {};
-    return useMemo(
-        () => (point && from !== undefined && to !== undefined ? sunDay(from, to, point) : undefined),
-        [point, from, to],
-    );
-}
 
 /** „13 Std. 26 Min.“, `long`: „13 Stunden 26 Minuten“ */
 const lengthOfDay = (light: number, lang: string, unitDisplay: 'short' | 'long'): string =>
@@ -53,9 +40,9 @@ const lengthOfDay = (light: number, lang: string, unitDisplay: 'short' | 'long')
 export default function SunTimes(part: PartProps): ReactElement {
     const { scale, shown, input } = part;
     const { lang } = input;
-    const now = useNow('minute');
-    const { point } = useLocation();
-    const sun = useSunDay(now, point);
+    // Without a time, or while the place is awaited, its room stays empty; without a place the sun is missing.
+    const daySun = useDaySun();
+    const sun = daySun?.day;
     const { label } = useNeutralColors();
     // On the sky there is one text colour, for the arrows too.
     const sky = useCardSurface();
@@ -65,22 +52,22 @@ export default function SunTimes(part: PartProps): ReactElement {
     const hasLength = !isStacked && shown.sun !== 'times';
     /** The next that is still to come, else the last: the sun may set twice a day. */
     const written = (times: readonly number[] = []): string | undefined => {
-        const at = times.find(time => now && time > now.at) ?? times[times.length - 1];
-        return at === undefined || !now ? undefined : timeText(at, now.zone, input);
+        const at = times.find(time => daySun && time > daySun.now.at) ?? times[times.length - 1];
+        return at === undefined || !daySun ? undefined : timeText(at, daySun.now.zone, input);
     };
     const rise = written(sun?.rises);
     const set = written(sun?.sets);
     const polar = sun && !rise && !set && translate(sun.light ? 'datetime_polartag' : 'datetime_polarnacht');
-    // Without a time, or while the place is awaited, its room stays empty; without a place the sun is missing.
-    const day = !now || point === undefined ? undefined : (sun ?? null);
     const arrow = { fontSize: '1em', color: sky?.text ?? label, mr: `${SUN_LINE.arrow - 1}em` };
     const line = { fontSize, lineHeight: isStacked ? SUN_LINE.stacked : SUN_LINE.height };
 
     // The length of the day wraps into a line that is not there as soon as there is no room for it.
     return (
         <DrawnPart
-            value={day}
-            spoken={({ light }) => polar || spokenSunTimes(rise, set, hasLength && lengthOfDay(light, lang, 'long'))}
+            value={daySun}
+            spoken={({ day: { light } }) =>
+                polar || spokenSunTimes(rise, set, hasLength && lengthOfDay(light, lang, 'long'))
+            }
             missing={translate('datetime_vorlesen_sonnenzeiten_unbekannt')}
             data-datetime-sun=""
             sx={{
