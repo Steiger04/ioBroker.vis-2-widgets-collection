@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { LANGUAGES } from '../testing/hostLanguage';
 import { formatDate, hasShortForm, longestDate, type DateFormat } from './dateFormat';
 
 /** A calendar day. */
@@ -86,8 +87,6 @@ describe('the short form', () => {
         ]);
     });
 });
-
-const LANGUAGES = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
 
 const FORMATS: Partial<DateFormat>[] = [
     { name: 'lang' },

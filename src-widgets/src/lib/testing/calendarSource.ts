@@ -26,6 +26,13 @@ export const HOLIDAY_IDS = {
     today: `${CALENDAR_SOURCE_PREFIX}feiertage.today.name`,
 } as const;
 
+/** The holidays as a widget's data name them. */
+export const HOLIDAY_FIELDS = {
+    feiertagName: HOLIDAY_IDS.name,
+    feiertagDatum: HOLIDAY_IDS.date,
+    feiertagHeute: HOLIDAY_IDS.today,
+} as const;
+
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
 
@@ -146,6 +153,12 @@ export function holidayValues(today: string): Readonly<Record<keyof typeof HOLID
         date: day.split('-').reverse().join('.'),
         today: HOLIDAYS[today.slice(5)] ?? '',
     };
+}
+
+/** The same by the ids of their states. */
+export function holidayStates(today: string): Readonly<Record<string, string>> {
+    const { name, date, today: todays } = holidayValues(today);
+    return { [HOLIDAY_IDS.name]: name, [HOLIDAY_IDS.date]: date, [HOLIDAY_IDS.today]: todays };
 }
 
 /** What the adapter says its states are. */

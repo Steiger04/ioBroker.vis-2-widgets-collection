@@ -6,8 +6,9 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_IDS } from '../lib/testing/calendarSource';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, HOLIDAY_IDS } from '../lib/testing/calendarSource';
 import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
+import { reportedStates } from '../lib/testing/reportedStates';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
 import { readAloud } from '../lib/testing/readAloud';
@@ -113,15 +114,8 @@ describe('the sun', () => {
 
 describe('the appointments and the holiday', () => {
     const CHOSEN = { ...CLOCK, termine: APPOINTMENTS_ID };
-    const HOLIDAY = {
-        feiertagName: HOLIDAY_IDS.name,
-        feiertagDatum: HOLIDAY_IDS.date,
-        feiertagHeute: HOLIDAY_IDS.today,
-    };
-    const listed = (appointments: unknown[]): DayViewScene['values'] => ({
-        [`${APPOINTMENTS_ID}.val`]: JSON.stringify(appointments),
-        [`${APPOINTMENTS_ID}.ts`]: PRUEFMOMENT,
-    });
+    const listed = (appointments: unknown[]): DayViewScene['values'] =>
+        reportedStates({ [APPOINTMENTS_ID]: JSON.stringify(appointments) });
     const LONG = 'Elternabend der dritten Klasse in der Aula, bitte das Formular für die Klassenfahrt mitbringen';
 
     /** The list as it is read: its name and its entries. */
@@ -137,7 +131,7 @@ describe('the appointments and the holiday', () => {
 
     it('are one list with their whole titles', async () => {
         const scene = {
-            data: { ...CHOSEN, ...HOLIDAY },
+            data: { ...CHOSEN, ...HOLIDAY_FIELDS },
             box: { width: 320, height: 480 },
             values: {
                 ...listed([

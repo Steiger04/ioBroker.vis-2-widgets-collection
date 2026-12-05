@@ -10,19 +10,22 @@
 import { describe, expect, it } from 'vitest';
 
 import { fixedTextWidths } from '../lib/datetime/textWidths';
+import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
 import { cappedStage } from '../lib/widgetFamily/stageRule';
 import type { DayViewInput } from './dayViewPart';
 import { dayViewPlan, dayViewStage, type DayViewPlan } from './dayViewPlan';
 import { dayViewTexts } from './dayViewTexts';
 
-/** A font whose „00:00“ is 2.2 em wide, its digits upright in their places. */
-const textWidths = {
-    ...fixedTextWidths(dayViewTexts({ data: {}, lang: 'de', hasPlace: false })),
-    ...{ digit: 0.5, digitLeft: 0, digitRight: 0, colon: 0.2, period: 1.5 },
-    ...{ date: 12, dateShort: 8, week: 3, sunTime: 3, polarDay: 5, whenDay: 6, whenTime: 6 },
-};
+const textWidths = NARROW_TEXT_WIDTHS;
 
-const TIME_AND_DATE: DayViewInput = { data: {}, lang: 'de', hasPlace: false, textWidths };
+const TIME_AND_DATE: DayViewInput = {
+    data: {},
+    lang: 'de',
+    hasPlace: false,
+    hasAppointments: false,
+    hasHoliday: false,
+    textWidths,
+};
 /** All there is: the sun, three appointments and the holiday. */
 const ALL: DayViewInput = { ...TIME_AND_DATE, hasPlace: true, hasAppointments: true, hasHoliday: true };
 
@@ -239,7 +242,8 @@ describe('the open symbol', () => {
     it('changes no stage and no size', () => {
         const appointments = (termineAnzahl: number): DayViewInput => ({
             ...ALL,
-            ...{ hasHoliday: false, data: { termineAnzahl } },
+            hasHoliday: false,
+            data: { termineAnzahl },
         });
         let opened = 0;
         for (let width = 160; width < 1300; width += 31) {

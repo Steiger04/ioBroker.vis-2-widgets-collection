@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
 import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
+import { reportedStates } from '../lib/testing/reportedStates';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 
 beforeEach(() => setDeviceClock());
@@ -20,10 +21,7 @@ const CHOSEN = { termine: APPOINTMENTS_ID };
 const TABLE = icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' });
 
 /** What the host holds of the list. */
-const reported = (val: unknown, ts = PRUEFMOMENT): DayViewScene['values'] => ({
-    [`${APPOINTMENTS_ID}.val`]: val,
-    [`${APPOINTMENTS_ID}.ts`]: ts,
-});
+const reported = (val: unknown, ts?: number): DayViewScene['values'] => reportedStates({ [APPOINTMENTS_ID]: val }, ts);
 
 /** The lines one sees; nothing without a list. */
 function linesOf(container: HTMLElement): string[] | undefined {

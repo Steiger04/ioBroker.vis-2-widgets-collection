@@ -7,29 +7,22 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_IDS, holidayValues, icalTable } from '../lib/testing/calendarSource';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, holidayStates, icalTable } from '../lib/testing/calendarSource';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
+import { reportedStates } from '../lib/testing/reportedStates';
 
 beforeEach(() => setDeviceClock());
 
 const DATA = {
     termine: APPOINTMENTS_ID,
-    feiertagName: HOLIDAY_IDS.name,
-    feiertagDatum: HOLIDAY_IDS.date,
-    feiertagHeute: HOLIDAY_IDS.today,
+    ...HOLIDAY_FIELDS,
 };
 
-const reported = (id: string, val: unknown, ts = PRUEFMOMENT): Record<string, unknown> => ({
-    [`${id}.val`]: val,
-    [`${id}.ts`]: ts,
-});
-const calendar = (list: string, ts?: number): Record<string, unknown> => reported(APPOINTMENTS_ID, list, ts);
+const calendar = (list: string, ts?: number): Record<string, unknown> =>
+    reportedStates({ [APPOINTMENTS_ID]: list }, ts);
 const TABLE = icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' });
-const holidays = Object.entries(holidayValues('2026-09-04')).reduce(
-    (all, [key, val]) => ({ ...all, ...reported(HOLIDAY_IDS[key as keyof typeof HOLIDAY_IDS], val) }),
-    {},
-);
+const holidays = reportedStates(holidayStates('2026-09-04'));
 
 /** Every element that has a size of its own, with the size: the columns, the texts, the drawing, the list. */
 function sizesOf(container: HTMLElement): string[] {

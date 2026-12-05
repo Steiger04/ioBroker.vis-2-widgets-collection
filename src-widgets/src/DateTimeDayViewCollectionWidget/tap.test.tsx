@@ -7,11 +7,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_IDS, icalTable } from '../lib/testing/calendarSource';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, icalTable } from '../lib/testing/calendarSource';
 import { ruleValue } from '../lib/testing/cssRules';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
+import { setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
+import { reportedStates } from '../lib/testing/reportedStates';
+import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
 import { DAY_VIEW_START } from './dayViewPlan';
 
 /** The area of the Mini-Dialog. */
@@ -25,22 +27,16 @@ beforeEach(() => {
 
 const LISTS = {
     termine: APPOINTMENTS_ID,
-    feiertagName: HOLIDAY_IDS.name,
-    feiertagDatum: HOLIDAY_IDS.date,
-    feiertagHeute: HOLIDAY_IDS.today,
+    ...HOLIDAY_FIELDS,
 };
 const TEN = { ...LISTS, termineAnzahl: 10 };
-const calendar = (val: string): Record<string, unknown> => ({
-    [`${APPOINTMENTS_ID}.val`]: val,
-    [`${APPOINTMENTS_ID}.ts`]: PRUEFMOMENT,
-});
+const calendar = (val: string): Record<string, unknown> => reportedStates({ [APPOINTMENTS_ID]: val });
 const BUSY = calendar(icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' }));
 
 const tapOn = (container: HTMLElement): HTMLElement | null => container.querySelector('button');
 const dialog = (): HTMLElement | null => document.querySelector<HTMLElement>('[role="dialog"]');
 
-/** A font with narrow letters. */
-const textWidths = { digit: 0.5, date: 12, dateShort: 8, week: 3, sunTime: 3, polarDay: 5, whenDay: 6, whenTime: 6 };
+const textWidths = NARROW_TEXT_WIDTHS;
 
 /** All of it stands in Einfach. */
 const SIMPLE = { ansicht: 'einfach', kalenderwocheZeigen: false };

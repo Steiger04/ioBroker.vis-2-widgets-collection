@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APPOINTMENTS_ID, HOLIDAY_IDS, holidayValues, icalTable } from '../testing/calendarSource';
 import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
 import { panelNote } from '../testing/panelNote';
+import { reportedStates } from '../testing/reportedStates';
 import { setWebServer } from '../testing/webServer';
 
 import type { DayViewScene, mountDayView as mountDayViewOf } from '../testing/dayViewScene';
@@ -164,10 +165,8 @@ describe('the note on the appointments', () => {
     const DAY = 24 * 60 * MINUTE;
     const OVER = { event: 'Zahnarzt', _date: '2026-09-01T12:00:00Z' };
     const listOf = (...entries: unknown[]): string => JSON.stringify(entries);
-    const reported = (val: unknown, ts = PRUEFMOMENT): DayViewScene['values'] => ({
-        [`${APPOINTMENTS_ID}.val`]: val,
-        [`${APPOINTMENTS_ID}.ts`]: ts,
-    });
+    const reported = (val: unknown, ts?: number): DayViewScene['values'] =>
+        reportedStates({ [APPOINTMENTS_ID]: val }, ts);
     const data = { termine: APPOINTMENTS_ID };
     const TABLE = reported(icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' }));
 

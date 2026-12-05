@@ -3,6 +3,7 @@
  *
  * @module DateTimeDayViewCollectionWidget/placeNotes.test
  */
+import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
 import { act } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -80,11 +81,8 @@ describe('the note on the sun without a Standort', () => {
 });
 
 describe('the notes on what has no room', () => {
-    /** A font as in `dayViewPlan.test`, whose thresholds these boxes lie beside. */
-    const textWidths = {
-        ...{ digit: 0.5, digitLeft: 0, digitRight: 0, colon: 0.2, period: 1.5 },
-        ...{ date: 12, dateShort: 8, week: 3, sunTime: 3, polarDay: 5, whenDay: 6, whenTime: 6 },
-    };
+    /** As in `dayViewPlan.test`, whose thresholds these boxes lie beside. */
+    const textWidths = NARROW_TEXT_WIDTHS;
     /** The box that leaves the content so much room inside the Inhaltsabstand. */
     const around = (width: number, height: number): DayViewScene['box'] => ({ width: width + 24, height: height + 24 });
     const LISTS = { termine: APPOINTMENTS_ID, feiertagName: HOLIDAY_IDS.name, feiertagDatum: HOLIDAY_IDS.date };

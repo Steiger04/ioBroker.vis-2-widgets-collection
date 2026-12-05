@@ -17,6 +17,7 @@ const SETTINGS: DayViewSettings = {
     lang: 'de',
     hasPlace: true,
     hasAppointments: true,
+    hasHoliday: false,
 };
 const INPUT: DayViewInput = { ...SETTINGS, textWidths: fixedTextWidths(dayViewTexts(SETTINGS)) };
 

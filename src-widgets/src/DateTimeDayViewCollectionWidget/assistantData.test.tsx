@@ -8,28 +8,19 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paletteInsertData } from '../lib/testing/aiSeams';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { APPOINTMENTS_ID, HOLIDAY_IDS, holidayValues, icalTable } from '../lib/testing/calendarSource';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, holidayStates, icalTable } from '../lib/testing/calendarSource';
 import { mountDayView } from '../lib/testing/dayViewScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
+import { reportedStates } from '../lib/testing/reportedStates';
+import { setDeviceClock } from '../lib/testing/deviceClock';
 import DateTimeDayViewCollectionWidget from './DateTimeDayViewCollectionWidget';
 
 beforeEach(() => setDeviceClock());
 
 /** What the host holds of the appointments and the holidays. */
-const values = Object.fromEntries(
-    Object.entries({
-        [APPOINTMENTS_ID]: icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' }),
-        ...Object.fromEntries(
-            Object.entries(holidayValues('2026-09-04')).map(([key, value]) => [
-                HOLIDAY_IDS[key as keyof typeof HOLIDAY_IDS],
-                value,
-            ]),
-        ),
-    }).flatMap(([id, val]) => [
-        [`${id}.val`, val],
-        [`${id}.ts`, PRUEFMOMENT],
-    ]),
-);
+const values = reportedStates({
+    [APPOINTMENTS_ID]: icalTable({ today: '2026-09-04', zone: 'Europe/Berlin' }),
+    ...holidayStates('2026-09-04'),
+});
 
 /** What the widget draws; React numbers its ids anew for each one. */
 async function drawn(data: Record<string, unknown>): Promise<string> {
@@ -43,9 +34,7 @@ const fromPanel = (data: Record<string, unknown>): Record<string, unknown> =>
 
 const SOURCES = {
     termine: APPOINTMENTS_ID,
-    feiertagName: HOLIDAY_IDS.name,
-    feiertagDatum: HOLIDAY_IDS.date,
-    feiertagHeute: HOLIDAY_IDS.today,
+    ...HOLIDAY_FIELDS,
 };
 
 /** The example of the KI-Leitfaden, which the assistant goes by. */

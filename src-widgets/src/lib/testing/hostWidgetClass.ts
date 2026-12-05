@@ -4,18 +4,16 @@
  *
  * @module lib/testing/hostWidgetClass
  * @remarks
- * As the dom project's own stub (`lib/testing/visRxWidgetStub`), its `t` reads `this` like the host's
- * and returns the key; arguments follow it in brackets.
+ * The dom project's own stub (`lib/testing/visRxWidgetStub`), which can be made; arguments follow the key of a
+ * text in brackets.
  */
 /* eslint-disable class-methods-use-this -- stands in for the host's methods, nothing to use `this` for */
-(window as unknown as { visRxWidget: unknown }).visRxWidget = class {
-    static getI18nPrefix(): string {
-        return '';
-    }
+const host = window as unknown as { visRxWidget: { new (props?: unknown): object; t: (key: string) => string } };
 
+host.visRxWidget = class extends host.visRxWidget {
     static t(key: string, ...args: string[]): string {
-        void this.getI18nPrefix;
-        return args.length ? `${key}(${args.join('|')})` : key;
+        const text = super.t(key);
+        return args.length ? `${text}(${args.join('|')})` : text;
     }
 
     props: unknown;
@@ -23,6 +21,7 @@
     state: unknown = {};
 
     constructor(props: unknown) {
+        super();
         this.props = props;
     }
 
