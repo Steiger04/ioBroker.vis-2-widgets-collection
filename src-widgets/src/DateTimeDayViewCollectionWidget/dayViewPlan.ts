@@ -39,7 +39,7 @@ import { TIME_ALONE, contentsOf, dialogFormsOf, everythingOf, formsOf, wholeOf }
 import { isLess, leftOutOf, type LeftOut } from './dayViewLeftOut';
 import type { Area, Content, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
-import { dateNeed } from './dateNeed';
+import { dateNeed, withShortPattern } from './dateNeed';
 import { appointmentsNeed } from './appointmentsNeed';
 import { sunNeed } from './sunNeed';
 
@@ -76,19 +76,17 @@ function fittingIn(box: MeasuredBox, input: DayViewInput, forms = formsOf): Cont
 }
 
 /**
- * The same for Voll: a pattern too long for the line beside the week costs the week, then itself, but not the rest
- * of Voll. The other formats are short enough, or have a short form.
+ * A content with the date a box is wide enough for: a pattern too long for it costs the week, then itself, but nothing
+ * else. The other formats are short enough, or have a short form.
  */
-function fittingVoll(box: MeasuredBox, input: DayViewInput): Content {
-    const fitting = fittingIn(box, input);
+function withFittingDate(content: Content, box: MeasuredBox, input: DayViewInput): Content {
     if (input.data.datumsformat !== 'muster') {
-        return fitting;
+        return content;
     }
-    const without = { ...fitting, date: undefined, week: false, moon: false };
     return (
-        [fitting, { ...fitting, week: false }].find(content =>
-            holdsAcross(box, dateNeed, { ...content, moon: false }, input),
-        ) ?? without
+        [content, { ...content, week: false }].find(shown =>
+            holdsAcross(box, dateNeed, { ...shown, moon: false }, input),
+        ) ?? { ...content, date: undefined, week: false, moon: false }
     );
 }
 
@@ -101,13 +99,13 @@ function heldIn(name: ArrangementName, forms: readonly Content[], box: MeasuredB
 /** The arrangements with each content a stage may show: in ranks, the fullest content first. */
 function ranksOf(box: MeasuredBox, input: DayViewInput): Record<SizeStage, Candidate[][]> {
     const names = Object.keys(ARRANGEMENTS) as ArrangementName[];
-    const contents = {
-        ...contentsOf(fittingIn(box, input), input),
-        voll: contentsOf(fittingVoll(box, input), input).voll,
-    };
-    const rank = (content: Content): Candidate[] =>
-        names.flatMap(name => heldIn(name, formsOf(content, input), box, input));
-    return { voll: contents.voll.map(rank), einfach: contents.einfach.map(rank), mini: contents.mini.map(rank) };
+    const contents = contentsOf(fittingIn(box, input), input);
+    const held = (content: Content, of: DayViewInput): Candidate[] =>
+        names.flatMap(name => heldIn(name, formsOf(content, of), box, of));
+    const rank = (content: Content): Candidate[] => held(withFittingDate(content, box, input), input);
+    // A date that is too long leaves its room to nothing that goes before it.
+    const einfach = contents.einfach.filter(content => held(content, withShortPattern(input)).length);
+    return { voll: contents.voll.map(rank), einfach: einfach.map(rank), mini: contents.mini.map(rank) };
 }
 
 /** The size stage of a box: Voll while it holds everything, of the list one line; Einfach while it holds the date. */

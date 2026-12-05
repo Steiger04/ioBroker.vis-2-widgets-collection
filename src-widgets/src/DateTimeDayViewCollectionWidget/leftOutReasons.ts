@@ -5,12 +5,11 @@
  * @remarks
  * Found by asking its plan what it would leave out without the reason. Pure.
  */
-import { fixedTextWidths } from '../lib/datetime/textWidths';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
+import { withShortPattern } from './dateNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';
 import { dayViewPlan, dayViewStage } from './dayViewPlan';
-import { dayViewTexts } from './dayViewTexts';
 
 /** How much of each part is left out: 1, or 0 where it is not; of the appointments how many. */
 export type LeftOutCounts = Readonly<Record<keyof LeftOut, number>>;
@@ -37,13 +36,6 @@ const inBoth = (one: LeftOut | LeftOutCounts, other: LeftOut): LeftOutCounts => 
 /** What the first leaves out more than the second. */
 const beyond = (one: LeftOut | LeftOutCounts, other: LeftOutCounts): LeftOutCounts =>
     combined(one, other, (more, less) => more - less);
-
-/** The settings with a pattern no longer than a short date. */
-function withShortPattern(input: DayViewInput): DayViewInput {
-    const { date } = input.textWidths;
-    const short = fixedTextWidths(dayViewTexts(input)).dateShort;
-    return { ...input, textWidths: { ...input.textWidths, date: Math.min(date, short) } };
-}
 
 /**
  * What is left out, by its reasons.

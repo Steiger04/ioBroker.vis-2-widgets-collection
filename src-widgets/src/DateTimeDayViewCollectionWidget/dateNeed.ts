@@ -9,7 +9,7 @@ import { longestDate, type DateFormat } from '../lib/datetime/dateFormat';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 
-import type { DayViewSettings, PartNeed, PartProps } from './dayViewPart';
+import type { DayViewInput, DayViewSettings, PartNeed, PartProps } from './dayViewPart';
 
 /** The line at Maßstab 1, in px: the sizes of the date and the week, the gap between them. */
 export const DATE_LINE = { date: 15, week: 12, gap: 12 } as const;
@@ -25,6 +25,15 @@ export const DATE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 
 
 /** The widths the line consists of. */
 export type DateText = 'date' | 'dateShort' | 'week';
+
+/** The width of a short date while nothing is measured, in em. */
+const SHORT_DATE = 9.6;
+
+/** The settings with a pattern no longer than a short date. */
+export const withShortPattern = (input: DayViewInput): DayViewInput => ({
+    ...input,
+    textWidths: { ...input.textWidths, date: Math.min(input.textWidths.date, SHORT_DATE) },
+});
 
 /** How the line writes its date. */
 export const dateFormatOf = ({ data, lang, systemDate }: DayViewSettings, short = false): DateFormat => ({
@@ -46,7 +55,12 @@ export const weekText = (week: number | string): string => translate('datetime_k
  */
 export const dateTexts = (settings: DayViewSettings): MeasuredTexts<DateText> => ({
     date: { texts: longestDate(dateFormatOf(settings)), font: DATE_LINE.date, sx: DATE_TEXT, fixed: 18 },
-    dateShort: { texts: longestDate(dateFormatOf(settings, true)), font: DATE_LINE.date, sx: DATE_TEXT, fixed: 9.6 },
+    dateShort: {
+        texts: longestDate(dateFormatOf(settings, true)),
+        font: DATE_LINE.date,
+        sx: DATE_TEXT,
+        fixed: SHORT_DATE,
+    },
     week: {
         // Read when it is drawn: there are no translations yet while the widget types load.
         get texts() {

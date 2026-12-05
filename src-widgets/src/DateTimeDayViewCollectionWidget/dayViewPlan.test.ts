@@ -103,6 +103,12 @@ describe('what is shown', () => {
         expect(shownIn(272, 600, withPattern(22))).toBe('voll sun:drawing 4 lines');
         // Alone it may be smaller.
         expect(shownIn(272, 100, withPattern(22))).toBe('einfach long');
+        // Where others stand beside it in Einfach, they stay.
+        for (let height = 122; height < 203; height++) {
+            expect(shownIn(272, height, withPattern(22))).toBe(
+                shownIn(272, height, withPattern(8)).replace(' long', ''),
+            );
+        }
     });
 
     it('leaves the sun some free sky, before it costs a line', () => {
