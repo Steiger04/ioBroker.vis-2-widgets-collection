@@ -34,6 +34,8 @@ export interface DayViewInput extends DayViewSettings {
     readonly textWidths: DayViewTextWidths;
     /** Whether the date stands in its short form: the plan says so where the long one has no room. */
     readonly shortDate?: boolean;
+    /** `false` where there is room for the times of the sun but not for its drawing. */
+    readonly sunDrawn?: boolean;
 }
 
 /** What a part needs at a Maßstab, in px; nothing while it is switched off. It grows with the Maßstab. */

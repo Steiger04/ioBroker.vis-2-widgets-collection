@@ -69,19 +69,23 @@ describe('the date', () => {
 
     it('goes after the week and the sun where the box is low, and leaves the sun where it is too long itself', () => {
         const shown = (width: number, height: number): string[] => {
-            const { data } = columnPlan({ width, height }, { ...INPUT, hasPlace: true }).input;
+            const { data, sunDrawn } = columnPlan({ width, height }, { ...INPUT, hasPlace: true }).input;
             return [
                 data.datumZeigen !== false && 'date',
                 data.datumZeigen !== false && data.kalenderwocheZeigen !== false && 'week',
+                data.sonnendarstellung !== 'keine' && sunDrawn !== false && 'curve',
                 data.sonnendarstellung !== 'keine' && 'sun',
             ].filter(part => part !== false);
         };
 
-        // At 11/12 of the design: 63 px the time, 27 px the date and 26 px the sun with their gaps.
-        expect(shown(480, 118)).toEqual(['date', 'week', 'sun']);
+        // At 11/12 of the design: 63 px the time, 27 px the date, 79 px the curve and 26 px the sun with their gaps.
+        expect(shown(480, 197)).toEqual(['date', 'week', 'curve', 'sun']);
+        expect(shown(480, 193)).toEqual(['date', 'sun']);
+        expect(shown(480, 118)).toEqual(['date', 'sun']);
         expect(shown(480, 114)).toEqual(['date']);
         expect(shown(480, 80)).toEqual([]);
-        expect(shown(164, 500)).toEqual(['sun']);
+        expect(shown(164, 500)).toEqual(['curve', 'sun']);
+        expect(shown(164, 120)).toEqual(['sun']);
     });
 
     it('is never shortened in a format without a short form', () => {
