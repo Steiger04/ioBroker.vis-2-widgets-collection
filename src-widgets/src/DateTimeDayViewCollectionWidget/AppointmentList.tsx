@@ -10,15 +10,12 @@ import type { Appointment } from '../lib/datetime/appointments';
 import { useAppointments, type AppointmentSource } from '../lib/datetime/appointmentSource';
 import { holidayOf } from '../lib/datetime/holiday';
 import { useNow, type Now } from '../lib/datetime/now';
-import { upcomingAppointments } from '../lib/datetime/upcoming';
+import { isStale, upcomingAppointments } from '../lib/datetime/upcoming';
 import { whenText } from '../lib/datetime/whenText';
 import { translate } from '../lib/translate';
 import { LIST, LIST_TEXT, appointmentCount, appointmentsNeed } from './appointmentsNeed';
 import type { DayViewSettings, PartProps } from './dayViewPart';
 import { useRuleColor } from './ruleColor';
-
-/** A list nobody has written for so long says nothing about today, in ms. */
-const STALE = 24 * 3_600_000;
 
 /** A line: the Zeitangabe and the title, or a short text alone. */
 interface Line {
@@ -39,8 +36,7 @@ function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings)
     if (upcoming.length || !chosen || appointments === undefined) {
         return [...upcoming.map(lineOf), ...lastLine];
     }
-    const known = appointments && written !== undefined && now.at - written < STALE;
-    if (!known) {
+    if (!appointments || isStale(written, now)) {
         return [{ title: translate('datetime_termine_unbekannt') }, ...lastLine];
     }
     const isHolidayAwaited = holidayChosen && !holiday;

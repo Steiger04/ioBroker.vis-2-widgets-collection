@@ -83,6 +83,16 @@ function appointmentOf(entry: unknown): Appointment | undefined {
     return { title, start, end: Math.max(end, start + MINUTE) };
 }
 
+/** The entries of a list; nothing if it is none. */
+function entriesOf(value: unknown): unknown[] | undefined {
+    try {
+        const entries: unknown = JSON.parse(value as string);
+        return Array.isArray(entries) ? entries : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 /**
  * Reads a list.
  *
@@ -90,15 +100,16 @@ function appointmentOf(entry: unknown): Appointment | undefined {
  * @returns The appointments in the order of the list; nothing if it is none, or if not one entry can be read.
  */
 export function readAppointments(value: unknown): Appointment[] | undefined {
-    let entries: unknown;
-    try {
-        entries = JSON.parse(value as string);
-    } catch {
-        return undefined;
-    }
-    if (!Array.isArray(entries)) {
-        return undefined;
-    }
-    const appointments = entries.flatMap(entry => appointmentOf(entry) ?? []);
-    return entries.length && !appointments.length ? undefined : appointments;
+    const entries = entriesOf(value);
+    const appointments = entries?.flatMap(entry => appointmentOf(entry) ?? []);
+    return entries?.length && !appointments?.length ? undefined : appointments;
 }
+
+/**
+ * How many entries of a list {@link readAppointments} leaves out.
+ *
+ * @param value - The value of the data point.
+ * @returns The number; nothing if it is no list.
+ */
+export const unreadableEntries = (value: unknown): number | undefined =>
+    entriesOf(value)?.filter(entry => !appointmentOf(entry)).length;

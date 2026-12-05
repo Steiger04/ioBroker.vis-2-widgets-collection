@@ -18,6 +18,7 @@ import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { isBinding } from '../usableWidgetData';
 import { FURTHEST, coordinateOf } from './location';
+import { noteField } from './PanelNote';
 import PlaceInForce from './PlaceInForce';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -60,6 +61,7 @@ export function sunFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             default: 'tageskurve',
             emptiedReadsUnset: true,
         },
+        noteField('schriftfarbe', 'info'),
         coordinateField('standortBreite', 'datetime_standort_breite', FURTHEST.latitude),
         coordinateField('standortLaenge', 'datetime_standort_laenge', FURTHEST.longitude),
         {
@@ -72,6 +74,7 @@ export function sunFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
                 <PlaceInForce props={props} />
             )),
         },
+        noteField('standort'),
         {
             name: 'standort:zone',
             type: 'custom',

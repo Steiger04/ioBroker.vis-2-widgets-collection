@@ -10,6 +10,7 @@ import { useContext, useMemo, type PropsWithChildren, type ReactElement } from '
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import type { DateTimeDayViewCollectionContextProps } from '../../types';
+import { translate } from '../translate';
 import { LocationContext, geoPointOf } from './location';
 import { isNotSet, useReported } from './missing';
 import { useTellPanel } from './panelReport';
@@ -36,8 +37,9 @@ export default function WidgetLocation({
     system,
     children,
 }: PropsWithChildren<WidgetLocationProps>): ReactElement {
-    const { standortBreite, standortLaenge } = (useContext(CollectionContext) as DateTimeDayViewCollectionContextProps)
-        .widget.data;
+    const { standortBreite, standortLaenge, sonnendarstellung } = (
+        useContext(CollectionContext) as DateTimeDayViewCollectionContextProps
+    ).widget.data;
     const own = !isNotSet(standortBreite, stored.standortBreite) || !isNotSet(standortLaenge, stored.standortLaenge);
     const found = own ? geoPointOf(standortBreite, standortLaenge) : geoPointOf(system?.latitude, system?.longitude);
     const source = own ? 'widget' : found ? 'system' : 'none';
@@ -51,6 +53,12 @@ export default function WidgetLocation({
     const point = useReported(known);
     const place = useMemo(() => ({ source, point }) as const, [source, point]);
     useTellPanel('place', place);
+    useTellPanel(
+        'standort',
+        point === null &&
+            sonnendarstellung !== 'keine' &&
+            translate(own ? 'datetime_ausfall_standort_ungueltig' : 'datetime_ausfall_standort_fehlt'),
+    );
 
     return <LocationContext.Provider value={place}>{children}</LocationContext.Provider>;
 }

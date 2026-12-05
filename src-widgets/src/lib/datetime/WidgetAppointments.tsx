@@ -10,10 +10,16 @@ import { useContext, useMemo, type PropsWithChildren, type ReactElement } from '
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import type { DateTimeDayViewCollectionContextProps } from '../../types';
-import { readAppointments } from './appointments';
+import { translate } from '../translate';
+import { readAppointments, unreadableEntries } from './appointments';
 import { AppointmentsContext, type AppointmentSource } from './appointmentSource';
-import type { HolidayValues } from './holiday';
-import { isNotSet, useReported } from './missing';
+import { calendarDayOf } from './calendarDay';
+import { formatDate } from './dateFormat';
+import { readHolidayDate, type HolidayValues } from './holiday';
+import { isNotSet, isWithoutValue, useReported } from './missing';
+import { useNow } from './now';
+import { useTellPanel } from './panelReport';
+import { isStale, upcomingAppointments } from './upcoming';
 
 /** The fields with the data points of the holiday. */
 const HOLIDAY_FIELDS = ['feiertagName', 'feiertagDatum', 'feiertagHeute'] as const;
@@ -47,9 +53,44 @@ function useHoliday(stored: WidgetAppointmentsProps['stored']): Pick<Appointment
         [name, date, today, todayWritten],
     );
 
+    const isDateMissing = useReported(readHolidayDate(date)) === null;
+    useTellPanel('feiertag', isDateMissing && isSet('feiertagName') && translate('datetime_ausfall_feiertag'));
+
     const holidayChosen = isSet('feiertagName') || isSet('feiertagHeute');
 
     return { holidayChosen, holiday: holidayChosen && !awaited ? holiday : undefined };
+}
+
+/**
+ * What is wrong with the list of a widget.
+ *
+ * @param list - The value of its data point.
+ * @param source - What the widget has read from it.
+ * @param lang - The language of the widget.
+ * @returns The text for the panel, or `false`.
+ */
+function useListNote(
+    list: unknown,
+    source: Pick<AppointmentSource, 'chosen' | 'appointments' | 'written'>,
+    lang: string,
+): string | false {
+    const { chosen, appointments, written } = source;
+    const now = useNow('minute');
+    const unreadable = useMemo(() => unreadableEntries(list), [list]);
+    if (!chosen || appointments === undefined) {
+        return false;
+    }
+    if (!appointments && isWithoutValue(list)) {
+        return translate('datetime_ausfall_termine_fehlt');
+    }
+    if (unreadable === undefined) {
+        return translate('datetime_ausfall_termine_keine_liste');
+    }
+    if (appointments && written && now && isStale(written, now) && !upcomingAppointments(appointments, now).length) {
+        const day = formatDate(calendarDayOf(written, now.zone), { lang, name: 'kurz' });
+        return translate('datetime_ausfall_termine_veraltet', day);
+    }
+    return unreadable > 0 && translate('datetime_ausfall_termine_unlesbar', String(unreadable));
 }
 
 /**
@@ -64,12 +105,13 @@ export default function WidgetAppointments({
     stored,
     children,
 }: PropsWithChildren<WidgetAppointmentsProps>): ReactElement {
-    const { widget, values } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
+    const { widget, values, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { termine } = widget.data;
     const chosen = !isNotSet(termine, stored.termine);
     const list: unknown = chosen ? values[`${termine}.val`] : undefined;
     const written = values[`${termine}.ts`] as number | undefined;
     const appointments = useReported(useMemo(() => readAppointments(list), [list]));
+    useTellPanel('termine', useListNote(list, { chosen, appointments, written }, lang));
     const { holidayChosen, holiday } = useHoliday(stored);
     const source = useMemo(
         () => ({ chosen, appointments, written, holidayChosen, holiday }),

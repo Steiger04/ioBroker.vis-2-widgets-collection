@@ -14,6 +14,7 @@
  */
 import { guardWidgetData } from '../fieldFactories';
 import { dateFields } from './dateFields';
+import { noteField } from './PanelNote';
 import TimeZoneField from './TimeZoneField';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
@@ -65,6 +66,7 @@ export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
                 />
             )),
         },
+        noteField('zeitzone'),
         {
             name: 'zeitquelle',
             type: 'select',
@@ -75,5 +77,6 @@ export function clockFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
             default: 'geraet',
             emptiedReadsUnset: true,
         },
+        noteField('zeitquelle'),
     ];
 }

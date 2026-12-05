@@ -10,6 +10,19 @@ import { daysOf, type Appointment } from './appointments';
 import { calendarDayOf, startOfDay } from './calendarDay';
 import type { Now } from './now';
 
+/** A list nobody has written for so long says nothing about today, in ms. */
+const STALE = 24 * 3_600_000;
+
+/**
+ * Whether a list in which nothing is to come no longer says so.
+ *
+ * @param written - When it was last written, in ms.
+ * @param now - The time of the widget.
+ * @returns Whether it is too old.
+ */
+export const isStale = (written: number | undefined, now: Now): boolean =>
+    written === undefined || now.at - written >= STALE;
+
 /**
  * Where an appointment stands in the order: its group, and the moment that counts within it.
  *

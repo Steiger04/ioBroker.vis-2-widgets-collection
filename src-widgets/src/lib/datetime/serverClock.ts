@@ -32,6 +32,9 @@ const listeners = new Set<() => void>();
 /** How far the server's clock is ahead of the device's, in whole seconds (ms). */
 let difference: number | undefined;
 
+/** Whether the last question has brought no time. */
+let silent = false;
+
 /** When the server was asked last, by the device's clock, and how long that will do (ms). */
 let lastAsked = -Infinity;
 let pace = MINUTE;
@@ -39,8 +42,12 @@ let pace = MINUTE;
 /** When the open page last looked, by the device's clock. */
 let seen = -Infinity;
 
-/** Asks the server for its time. */
-async function ask(): Promise<void> {
+/**
+ * Asks the server for its time.
+ *
+ * @returns Whether it has told one that can be used.
+ */
+async function ask(): Promise<boolean> {
     const asked = Date.now();
     lastAsked = asked;
     pace = MINUTE;
@@ -49,18 +56,15 @@ async function ask(): Promise<void> {
     const took = Date.now() - asked;
     const date = Date.parse(headers.get('Date') ?? '');
     if (isNaN(date) || Number(headers.get('Age')) > 0 || took < 0 || took > TOO_LATE) {
-        return;
+        return false;
     }
     if (took < SECOND) {
         pace = HOUR;
     }
     const measured = date + SECOND / 2 - (asked + took / 2);
     const known = difference ?? 0;
-    const next = Math.abs(measured - known) > SECOND + took / 2 ? Math.round(measured / SECOND) * SECOND : known;
-    if (next !== difference) {
-        difference = next;
-        listeners.forEach(listener => listener());
-    }
+    difference = Math.abs(measured - known) > SECOND + took / 2 ? Math.round(measured / SECOND) * SECOND : known;
+    return true;
 }
 
 /** Asks the server if it is time to. */
@@ -72,19 +76,24 @@ function look(): void {
     }
     if (paused || Math.abs(now - lastAsked) >= pace) {
         // A silent server: what is known holds.
-        ask().catch(() => undefined);
+        void ask()
+            .catch(() => false)
+            .then(answered => {
+                silent = !answered;
+                listeners.forEach(listener => listener());
+            });
     }
 }
 
 let stop: (() => void) | undefined;
 
 /**
- * Calls back when the difference changes. The server is asked only while somebody listens.
+ * Calls back when the server has answered or has not. The server is asked only while somebody listens.
  *
- * @param listener - Called on every change.
+ * @param listener - Called each time.
  * @returns Ends it.
  */
-function onDifference(listener: () => void): () => void {
+function onAnswer(listener: () => void): () => void {
     listeners.add(listener);
     if (listeners.size === 1) {
         stop = onBeat(look);
@@ -107,5 +116,15 @@ const never = () => (): void => undefined;
  * @returns The difference in ms, whole seconds; `undefined` while the server has not answered yet.
  */
 export function useClockDifference(server: boolean): number | undefined {
-    return useSyncExternalStore(server ? onDifference : never, () => (server ? difference : 0));
+    return useSyncExternalStore(server ? onAnswer : never, () => (server ? difference : 0));
+}
+
+/**
+ * Whether the server a widget goes by has told no time when it was last asked.
+ *
+ * @param server - Whether it goes by the server's clock.
+ * @returns Whether it is silent.
+ */
+export function useServerSilence(server: boolean): boolean {
+    return useSyncExternalStore(server ? onAnswer : never, () => server && silent);
 }

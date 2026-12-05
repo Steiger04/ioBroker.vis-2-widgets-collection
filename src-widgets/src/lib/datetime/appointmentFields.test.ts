@@ -10,20 +10,24 @@ import { appointmentFields } from './appointmentFields';
 /** A field as vis-2 reads it. */
 interface Field {
     name: string;
+    type?: string;
     default?: unknown;
     hidden?: (data: object) => boolean;
 }
 
-const [list, count] = appointmentFields() as unknown as Field[];
+const FIELDS = appointmentFields() as unknown as Field[];
+const fieldOf = (name: string): Field => FIELDS.find(field => field.name === name) as Field;
+const list = fieldOf('termine');
+const count = fieldOf('termineAnzahl');
 
 describe('the list of appointments', () => {
     it('is chosen by the user, never by default', () => {
-        expect(list).toMatchObject({ name: 'termine', type: 'id' });
+        expect(list.type).toBe('id');
         expect(list.default).toBeUndefined();
     });
 
     it('comes with a number by default: without any the host folds the group and drops its fields', () => {
-        expect(count).toMatchObject({ name: 'termineAnzahl', default: 3 });
+        expect(count.default).toBe(3);
     });
 
     it.each([
