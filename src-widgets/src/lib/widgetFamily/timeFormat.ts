@@ -82,6 +82,12 @@ function patternOf(format: string): { regex: RegExp; fields: TimeField[] } {
     return { regex: new RegExp(`^\\s*${source}\\s*$`), fields };
 }
 
+/** A reported value as a finite number: a number, or text that reads as one; else `undefined`. */
+function finiteNumberOf(value: unknown): number | undefined {
+    const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    return typeof number === 'number' && Number.isFinite(number) ? number : undefined;
+}
+
 /**
  * Reads a reported value in a stored time format.
  *
@@ -92,8 +98,8 @@ function patternOf(format: string): { regex: RegExp; fields: TimeField[] } {
  */
 export function readTimeFormat(value: unknown, format: string): TimeFormatReading | undefined {
     if (format === 'timestamp') {
-        const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-        if (typeof number !== 'number' || !Number.isFinite(number)) {
+        const number = finiteNumberOf(value);
+        if (number === undefined) {
             return undefined;
         }
         return { moment: Math.abs(number) < SECONDS_BELOW ? number * 1000 : number };
@@ -155,8 +161,8 @@ export function readDuration(value: unknown, unit: DurationUnit): number | undef
         const [, hours, minutes, seconds = '0'] = match;
         return durationMs(Number(hours), 'h') + durationMs(Number(minutes), 'min') + durationMs(Number(seconds), 's');
     }
-    const amount = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-    return typeof amount === 'number' && Number.isFinite(amount) ? durationMs(amount, unit) : undefined;
+    const amount = finiteNumberOf(value);
+    return amount === undefined ? undefined : durationMs(amount, unit);
 }
 
 /**
