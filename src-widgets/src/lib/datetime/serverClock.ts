@@ -75,11 +75,16 @@ function look(): void {
         seen = now;
     }
     if (paused || Math.abs(now - lastAsked) >= pace) {
+        const answer = ask();
+        const asked = lastAsked;
         // A silent server: what is known holds.
-        void ask()
+        void answer
             .catch(() => false)
             .then(answered => {
-                silent = !answered;
+                // The answer to an older question says nothing about the last one, unless it brings a time.
+                if (answered || lastAsked === asked) {
+                    silent = !answered;
+                }
                 listeners.forEach(listener => listener());
             });
     }

@@ -96,6 +96,21 @@ describe('the note on the server’s clock', () => {
         expect(note()).toBeUndefined();
     });
 
+    it('does not count an answer that comes after a newer one', async () => {
+        const server = setWebServer({ takes: 30_000 });
+        const note = noteOn('zeitquelle');
+        await mountEdited({ data: { zeitquelle: 'server' } });
+        await pass(2000);
+
+        // The device has slept, so it asks again at once.
+        server.takes = 20;
+        vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+        await pass(MINUTE);
+
+        expect(server.asked).toBe(2);
+        expect(note()).toBeUndefined();
+    });
+
     it('is not there on a widget that goes by its device', async () => {
         setWebServer({ reachable: false });
         const note = noteOn('zeitquelle');
