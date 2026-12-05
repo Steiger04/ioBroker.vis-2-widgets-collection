@@ -224,6 +224,14 @@ export interface WidgetFieldMappings {
     tplDateTimeDayViewCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeDayView'];
 
     /**
+     * Tagesring - the day as a 24-hour ring or as an analogue clock face (ADR-0127)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: it shows the time without any OID.
+     */
+    tplDateTimeDayRingCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeDayRing'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

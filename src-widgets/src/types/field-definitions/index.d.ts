@@ -25,6 +25,7 @@ import type { HeatingHistoryFieldsRxData } from './heating-history-fields';
 import type { HeatingDeviceStatusFieldsRxData } from './heating-device-status-fields';
 import type { HeatingServiceMessagesFieldsRxData } from './heating-service-messages-fields';
 import type { DateTimeDayViewFieldsRxData } from './date-time-day-view-fields';
+import type { DateTimeDayRingFieldsRxData } from './date-time-day-ring-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -166,6 +167,9 @@ export interface FieldDefinitions {
 
     /** Uhr und Tagesblick field types (clock, date, sun, appointments, holiday) */
     dateTimeDayView: DateTimeDayViewFieldsRxData;
+
+    /** Tagesring field types (ring or clock face, clock and date, sun, appointments) */
+    dateTimeDayRing: DateTimeDayRingFieldsRxData;
 }
 
 /**

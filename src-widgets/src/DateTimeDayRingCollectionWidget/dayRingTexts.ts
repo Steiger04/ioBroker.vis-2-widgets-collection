@@ -1,0 +1,83 @@
+/**
+ * The texts of the Tagesring whose widths its plan counts with, and how it writes its hours.
+ *
+ * @module DateTimeDayRingCollectionWidget/dayRingTexts
+ * @remarks
+ * Counted with the widest of each, never with the time or the day it is: the size never follows the clock.
+ */
+import { longestDate } from '../lib/datetime/dateFormat';
+import { formatterOf } from '../lib/datetime/formatters';
+import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import {
+    dateFormatOf,
+    hasPeriod,
+    timeTexts,
+    type TimeAndDateSettings,
+    type TimeText,
+} from '../lib/datetime/timeAndDate';
+import { RING_HOURS } from './ringAxis';
+
+/** The sizes at Maßstab 1 the texts are measured in, in px. */
+export const RING_FONTS = { time: 64, date: 15, hours: 13 } as const;
+
+/** Seconds, AM and PM beside hours and minutes: their size and the gap before each, in em of the time. */
+export const TIME_ASIDE = { font: 0.36, gap: 0.08 } as const;
+
+/** The line of the time in em: some fonts (Georgia) set digits a little below a line as high as the font. */
+export const TIME_LINE = 1.08;
+
+/** The line of the date and of the hours in em. */
+export const TEXT_LINE = 1.3;
+
+/** What date and hours are drawn in: the theme's regular weight, digits of one width. */
+export const LABEL_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 'lining-nums tabular-nums' } as const;
+
+/** The widths the Tagesring consists of. */
+export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours';
+
+/**
+ * Writes an hour the ring names: two digits with 24 hours („06“), with 12 hours the number and the browser's word for
+ * AM or PM where the language puts it („6 AM“).
+ *
+ * @param hour - The hour, 0 to 23.
+ * @param settings - What the widget writes by.
+ * @returns The text.
+ */
+export function hourText(hour: number, settings: TimeAndDateSettings): string {
+    if (!hasPeriod(settings)) {
+        return String(hour).padStart(2, '0');
+    }
+    const parts = formatterOf(settings.lang, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(
+        Date.UTC(2026, 0, 1, hour),
+    );
+    const kept = parts.map(({ type }) => type === 'hour' || type === 'dayPeriod');
+    // From the first to the last of number and word, with what the language puts between them, nothing around.
+    return parts
+        .slice(kept.indexOf(true), kept.lastIndexOf(true) + 1)
+        .map(({ value }) => value)
+        .join('');
+}
+
+/**
+ * The texts of the Tagesring.
+ *
+ * @param settings - What the widget writes by.
+ * @returns The texts by name.
+ */
+export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRingText> => ({
+    ...timeTexts(settings, { digits: RING_FONTS.time, period: RING_FONTS.time * TIME_ASIDE.font }),
+    date: { texts: () => longestDate(dateFormatOf(settings)), font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 18 },
+    dateShort: {
+        texts: () => longestDate(dateFormatOf(settings, true)),
+        font: RING_FONTS.date,
+        sx: LABEL_TEXT,
+        fixed: 9.6,
+    },
+    hours: {
+        texts: () => RING_HOURS.map(hour => hourText(hour, settings)),
+        font: RING_FONTS.hours,
+        sx: LABEL_TEXT,
+        // Two digits, or the number with AM or PM.
+        fixed: hasPeriod(settings) ? 3 : 1.3,
+    },
+});
