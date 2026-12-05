@@ -20,7 +20,8 @@
  *   level ({@link stepBackUntilReadable}).
  *
  * The start values of the tint ({@link TINT_ALPHA}), the tints over a level and the step back are also
- * what a family builds its own shades from (the heating's Bedienakzent). Contrast, stepping and text
+ * what a family builds shades of its own from, where the surface alone is not enough (a hover a step
+ * stronger, a line beside the surface). Contrast, stepping and text
  * under the Flächenmaterial Glas are those of `lib/widgetFamily/colorStepping`.
  * Pure and component-free, derived once per theme object; never throws on an unreadable theme colour.
  */
