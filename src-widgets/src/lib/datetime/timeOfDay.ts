@@ -19,14 +19,24 @@ export interface TimeOfDayFormat {
     readonly hours: unknown;
     /** The IANA name of the zone. */
     readonly zone: string;
-    /** Whether the seconds are written as well. */
-    readonly seconds?: boolean;
+}
+
+/** A time of day in parts. */
+export interface TimeOfDayParts {
+    /** Hours and minutes: „14:05“. */
+    readonly time: string;
+    /** The seconds in two digits. */
+    readonly seconds: string;
+    /** AM or PM as the language writes it; none with 24 hours. */
+    readonly period?: string;
+    /** Whether the language puts it before the time. */
+    readonly periodFirst?: true;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 /** The formatter of a format: making one costs far more than using it, and a clock uses it every second. */
-function formatterOf({ lang, hours, zone, seconds }: TimeOfDayFormat): Intl.DateTimeFormat {
+function formatterOf({ lang, hours, zone }: TimeOfDayFormat, seconds = false): Intl.DateTimeFormat {
     const with12Hours = hours === 'h12' || (hours !== 'h24' && LANGUAGES_WITH_12_HOURS.has(lang));
     const key = [lang, with12Hours, zone, seconds].join('|');
     let formatter = formatters.get(key);
@@ -51,3 +61,28 @@ function formatterOf({ lang, hours, zone, seconds }: TimeOfDayFormat): Intl.Date
  * @returns The text, e.g. „14:05“ or „2:05 PM“.
  */
 export const formatTimeOfDay = (at: number, format: TimeOfDayFormat): string => formatterOf(format).format(at);
+
+/**
+ * Writes a time of day in parts, for a clock that draws each in its own size.
+ *
+ * @param at - The time in ms.
+ * @param format - How it is written.
+ * @returns The parts.
+ */
+export function timeOfDayParts(at: number, format: TimeOfDayFormat): TimeOfDayParts {
+    const parts = formatterOf(format, true).formatToParts(at);
+    const indexOf = (type: Intl.DateTimeFormatPartTypes): number => parts.findIndex(part => part.type === type);
+    const textOf = (from: number, to = from): string =>
+        parts
+            .slice(from, to + 1)
+            .map(part => part.value)
+            .join('');
+    const hour = indexOf('hour');
+    const period = indexOf('dayPeriod');
+    return {
+        time: textOf(hour, indexOf('minute')),
+        seconds: textOf(indexOf('second')),
+        ...(period >= 0 && { period: textOf(period) }),
+        ...(period >= 0 && period < hour && { periodFirst: true }),
+    };
+}

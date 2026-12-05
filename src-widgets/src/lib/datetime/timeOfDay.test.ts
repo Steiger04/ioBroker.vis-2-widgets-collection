@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { formatTimeOfDay, type TimeOfDayFormat } from './timeOfDay';
+import { formatTimeOfDay, timeOfDayParts, type TimeOfDayFormat } from './timeOfDay';
 
 /** Times of 4 September 2026 in Berlin. */
 const MIDNIGHT = Date.parse('2026-09-03T22:00:00Z');
@@ -54,12 +54,23 @@ describe.each(Object.entries(WITH_12_HOURS))('a time of day in %s', (lang, with1
 });
 
 describe('a time of day', () => {
-    it('shows the seconds when asked', () => {
-        expect(written({ seconds: true })).toEqual(['00:00:00', '00:05:00', '12:00:00', '21:05:09']);
-        expect(written({ lang: 'en', seconds: true })[3]).toBe('9:05:09 PM');
-    });
-
     it('is the one of its zone', () => {
         expect(written({ zone: 'America/New_York' })).toEqual(['18:00', '18:05', '06:00', '15:05']);
+    });
+});
+
+describe('the parts of a time of day, for a clock that draws each in its own size', () => {
+    const partsIn = (lang: string, hours?: string): unknown =>
+        timeOfDayParts(EVENING, { lang, hours, zone: 'Europe/Berlin' });
+
+    it('are the time, its seconds and, with 12 hours, AM or PM where the language has it', () => {
+        expect(partsIn('de')).toEqual({ time: '21:05', seconds: '09' });
+        expect(partsIn('en')).toEqual({ time: '9:05', seconds: '09', period: 'PM' });
+        expect(partsIn('es', 'h12')).toEqual({
+            time: '9:05',
+            seconds: '09',
+            period: expect.stringMatching(/^p\.\sm\.$/),
+        });
+        expect(partsIn('zh-cn', 'h12')).toEqual({ time: '9:05', seconds: '09', period: '下午', periodFirst: true });
     });
 });

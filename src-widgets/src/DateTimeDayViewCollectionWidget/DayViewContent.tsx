@@ -11,6 +11,7 @@ import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
@@ -18,6 +19,7 @@ import type { DateTimeDayViewCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
 import { DAY_VIEW_START, columnGap, columnScale, dayViewStage } from './dayViewPlan';
 import type { DayViewInput } from './dayViewPart';
+import { dayViewTexts } from './dayViewTexts';
 
 /** Props of {@link Column}. */
 interface ColumnProps {
@@ -30,7 +32,7 @@ interface ColumnProps {
  *
  * @param props - Component props.
  * @param props.box - The measured box.
- * @param props.input - The settings.
+ * @param props.input - The settings and the widths of the texts.
  * @returns The column.
  */
 function Column({ box, input }: ColumnProps): ReactElement {
@@ -61,7 +63,8 @@ function Column({ box, input }: ColumnProps): ReactElement {
 export default function DayViewContent(): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
-    const input: DayViewInput = { data, lang };
+    const { textWidths, probes } = useTextWidths(dayViewTexts({ data, lang }));
+    const input: DayViewInput = { data, lang, textWidths };
     const typeName = translate('datetime_day_view_collection_widget');
     const draw = (box: MeasuredBox): ReactElement => (
         <Column
@@ -71,18 +74,21 @@ export default function DayViewContent(): ReactElement {
     );
 
     return (
-        <SizeStages
-            rule={dayViewStage}
-            data={input}
-            ansicht={data.ansicht}
-            inset={data.inhaltsabstand}
-            renderStage={(_stage, box) => draw(box)}
-            renderTile={draw}
-            // It shows everything there is to see.
-            tap={{ opens: () => false, label: typeName }}
-            name={undefined}
-            typeName={typeName}
-            dialogSize={DAY_VIEW_START.dialogSize}
-        />
+        <>
+            {probes}
+            <SizeStages
+                rule={dayViewStage}
+                data={input}
+                ansicht={data.ansicht}
+                inset={data.inhaltsabstand}
+                renderStage={(_stage, box) => draw(box)}
+                renderTile={draw}
+                // It shows everything there is to see.
+                tap={{ opens: () => false, label: typeName }}
+                name={undefined}
+                typeName={typeName}
+                dialogSize={DAY_VIEW_START.dialogSize}
+            />
+        </>
     );
 }

@@ -30,16 +30,38 @@ describe('the time of day in the Tagesblick', () => {
     it('shows seconds, 12 or 24 hours as set', async () => {
         const { container, update } = await mountDayView({ data: { sekundenZeigen: true } });
         pass(7_000);
-        expect(timeOf(container)).toBe('14:05:07');
+        expect(timeOf(container)).toBe('14:05 07');
 
         await update({ data: { sekundenZeigen: true, stundenformat: 'h12' } });
-        expect(timeOf(container)).toBe('2:05:07 PM');
+        expect(timeOf(container)).toBe('2:05 07 PM');
 
         await update({ data: { stundenformat: 'h24' }, lang: 'en' });
         expect(timeOf(container)).toBe('14:05');
 
         await update({ data: {} });
         expect(timeOf(container)).toBe('2:05 PM');
+    });
+
+    it('gives every digit a place as wide as the widest of its font, measured anew when the font changes', async () => {
+        const font = { digit: 0.5, digitLeft: 0, digitRight: 0, colon: 0.2, period: 1.5 };
+        const { container, update } = await mountDayView({ data: { sekundenZeigen: true }, textWidths: font });
+        const places = (): string[] =>
+            Array.from(
+                container.querySelectorAll<HTMLElement>('[data-datetime-digit]'),
+                ({ textContent, style }) => `${textContent} ${style.width}`,
+            );
+        const size = (): number =>
+            parseFloat(
+                getComputedStyle(container.querySelector('[data-datetime-digit]')?.parentElement as HTMLElement)
+                    .fontSize,
+            );
+        expect(places()).toEqual(['1 0.5em', '4 0.5em', '0 0.5em', '5 0.5em', '0 0.5em', '0 0.5em']);
+        const before = size();
+
+        await update({ textWidths: { ...font, digit: 0.8 } });
+
+        expect(new Set(places())).toEqual(new Set(['1 0.8em', '4 0.8em', '0 0.8em', '5 0.8em']));
+        expect(size()).toBeLessThan(before);
     });
 
     it('changes nothing on the page between two minutes', async () => {

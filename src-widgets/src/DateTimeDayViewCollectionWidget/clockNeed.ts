@@ -3,36 +3,75 @@
  *
  * @module DateTimeDayViewCollectionWidget/clockNeed
  * @remarks
- * Counted with the widest time its settings allow, not with the one it is: the size never follows the
- * clock. Its width is an estimate on the wide side of the usual fonts.
+ * Counted with two digits in each place, not with the time it is: the size never follows the clock.
  */
-import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
+import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import { timeOfDayParts, type TimeOfDayParts } from '../lib/datetime/timeOfDay';
 
-import type { DayViewInput, PartNeed } from './dayViewPart';
+import type { DayViewSettings, PartNeed } from './dayViewPart';
 
-/** The size of the time at Maßstab 1, in px. */
+/** The size of hours and minutes at Maßstab 1, in px. */
 const CLOCK_FONT = 64;
 
-/** The widths of its characters in em. „00:00“ takes 3.06. */
-const DIGIT = 0.66;
-const SIGN = 0.42;
-const LETTER = 1;
+/** Seconds, AM and PM beside the hours: the size, and the gap before each, in em of the hours. */
+export const CLOCK_ASIDE = { font: 0.32, gap: 0.08 } as const;
 
-/** An evening with two digits in each place in both Stundenformate. */
-const WIDEST_TIME = Date.UTC(2026, 0, 1, 22, 0, 0);
+/** The line of the time in em: some fonts (Georgia) set digits a little below a line as high as the font. */
+export const CLOCK_LINE = 1.08;
 
-const widthOf = (character: string): number =>
-    /\d/.test(character) ? DIGIT : /[\s:.]/.test(character) ? SIGN : LETTER;
+/** What every text of the time is drawn in: the theme's regular weight, digits on one line (ADR-0129). */
+export const CLOCK_TEXT = {
+    fontWeight: 'fontWeightRegular',
+    fontVariantNumeric: 'lining-nums tabular-nums',
+} as const;
 
-/** The time of day of a Tagesblick as text. */
-export const clockText = (at: number, zone: string, { data, lang }: DayViewInput): string =>
-    formatTimeOfDay(at, { lang, zone, hours: data.stundenformat, seconds: data.sekundenZeigen === true });
+const DIGITS = [...'0123456789'];
 
-/** The size of the time at a Maßstab, in px. */
+/** A morning and an evening. */
+const HALVES = [Date.UTC(2026, 0, 1, 9), Date.UTC(2026, 0, 1, 21)];
+
+/** The widths the time consists of: a Ziffernplatz, how far digits reach out of theirs, the colon, AM or PM. */
+export type ClockText = 'digit' | 'digitLeft' | 'digitRight' | 'colon' | 'period';
+
+/**
+ * The texts the width of the time consists of.
+ *
+ * @param settings - The settings.
+ * @param settings.lang - The language.
+ * @returns The texts.
+ */
+export const clockTexts = ({ lang }: DayViewSettings): MeasuredTexts<ClockText> => ({
+    digit: { texts: DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, fixed: 0.7 },
+    digitLeft: { texts: DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, reach: 'left', fixed: 0 },
+    digitRight: { texts: DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, reach: 'right', fixed: 0 },
+    colon: { texts: [':'], font: CLOCK_FONT, sx: CLOCK_TEXT, fixed: 0.26 },
+    period: {
+        texts: HALVES.map(at => timeOfDayParts(at, { lang, zone: 'UTC', hours: 'h12' }).period ?? ''),
+        font: CLOCK_FONT * CLOCK_ASIDE.font,
+        sx: CLOCK_TEXT,
+        fixed: 1.7,
+    },
+});
+
+/** What the time shows beside hours and minutes; `seconds` only while they are switched on. */
+export function clockParts(
+    at: number,
+    zone: string,
+    { data, lang }: DayViewSettings,
+): Omit<TimeOfDayParts, 'seconds'> & { readonly seconds?: string } {
+    const { seconds, ...parts } = timeOfDayParts(at, { lang, zone, hours: data.stundenformat });
+    return data.sekundenZeigen === true ? { ...parts, seconds } : parts;
+}
+
+/** The size of hours and minutes at a Maßstab, in px. */
 export const clockFont = (scale: number): number => CLOCK_FONT * scale;
 
-/** The room the time of day needs: its widest text in one line as high as its font. */
+/** The room the time of day needs: one line, hours and minutes with what stands beside them. */
 export const clockNeed: PartNeed = (scale, input) => {
-    const em = [...clockText(WIDEST_TIME, 'UTC', input)].reduce((sum, character) => sum + widthOf(character), 0);
-    return { width: em * clockFont(scale), height: clockFont(scale) };
+    const { digit, digitLeft, digitRight, colon, period } = input.textWidths;
+    const places = (count: number): number => digitLeft + count * digit + digitRight;
+    const shown = clockParts(HALVES[0], 'UTC', input);
+    const asides = [...(shown.seconds ? [places(2)] : []), ...(shown.period ? [period] : [])];
+    const width = asides.reduce((sum, aside) => sum + CLOCK_ASIDE.gap + CLOCK_ASIDE.font * aside, places(4) + colon);
+    return { width: width * clockFont(scale), height: CLOCK_LINE * clockFont(scale) };
 };

@@ -1,0 +1,19 @@
+/**
+ * The texts of the Tagesblick whose widths its plan counts with.
+ *
+ * @module DateTimeDayViewCollectionWidget/dayViewTexts
+ */
+import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import { clockTexts, type ClockText } from './clockNeed';
+import type { DayViewSettings } from './dayViewPart';
+
+/** The names of the texts. */
+export type DayViewText = ClockText;
+
+/**
+ * The texts of all parts.
+ *
+ * @param settings - The settings.
+ * @returns The texts by name.
+ */
+export const dayViewTexts = (settings: DayViewSettings): MeasuredTexts<DayViewText> => ({ ...clockTexts(settings) });

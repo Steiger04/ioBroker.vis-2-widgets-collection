@@ -3,37 +3,112 @@
  *
  * @module DateTimeDayViewCollectionWidget/ClockFace
  * @remarks
- * In the theme's regular weight at every size (ADR-0129). Weight and font are inherited, so the font
- * attributes of the widget, which the collection theme lays on every `Typography`, hold here as well.
+ * Every digit has a Ziffernplatz, as wide as the widest digit of the font: nothing moves when the time
+ * does. Weight and font are inherited, so the font attributes of the widget, which the collection theme
+ * lays on every `Typography`, hold here as well.
  */
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
-import { clockFont, clockText } from './clockNeed';
+import { CLOCK_ASIDE, CLOCK_LINE, CLOCK_TEXT, clockFont, clockParts } from './clockNeed';
 
-import type { PartProps } from './dayViewPart';
+import type { DayViewTextWidths, PartProps } from './dayViewPart';
+
+/** Props of {@link Digits}. */
+interface DigitsProps {
+    readonly text: string;
+    /** The size in px. */
+    readonly font: number;
+    readonly textWidths: DayViewTextWidths;
+}
 
 /**
- * The time of day.
+ * Digits, each in its Ziffernplatz.
+ *
+ * @param props - Component props.
+ * @param props.text - The digits and what stands between them.
+ * @param props.font - The size in px.
+ * @param props.textWidths - The measured widths.
+ * @returns The digits.
+ */
+function Digits({ text, font, textWidths }: DigitsProps): ReactElement {
+    const { digit, digitLeft, digitRight } = textWidths;
+    return (
+        <Typography
+            variant="inherit"
+            component="span"
+            sx={{ fontSize: font, lineHeight: CLOCK_LINE, pl: `${digitLeft}em`, pr: `${digitRight}em` }}
+        >
+            {[...text].map((character, index) =>
+                /\d/.test(character) ? (
+                    <span
+                        key={index}
+                        data-datetime-digit=""
+                        style={{ display: 'inline-block', width: `${digit}em`, textAlign: 'center' }}
+                    >
+                        {character}
+                    </span>
+                ) : (
+                    character
+                ),
+            )}
+        </Typography>
+    );
+}
+
+/**
+ * The time of day: hours and minutes, beside them smaller the seconds and AM or PM.
  *
  * @param props - See {@link PartProps}.
  * @param props.scale - The Maßstab.
- * @param props.input - The widget's settings.
+ * @param props.input - The widget's settings and the widths of its texts.
  * @returns The time.
  */
 export default function ClockFace({ scale, input }: PartProps): ReactElement {
     const { at, zone } = useNow(input.data.sekundenZeigen === true ? 'second' : 'minute');
+    const { time, seconds, period, periodFirst } = clockParts(at, zone, input);
+    const font = clockFont(scale);
+    const aside = font * CLOCK_ASIDE.font;
+    const halfOfDay = period && (
+        <Typography
+            variant="inherit"
+            component="span"
+            sx={{ fontSize: aside, lineHeight: CLOCK_LINE }}
+        >
+            {period}
+        </Typography>
+    );
 
+    // The spaces keep the parts apart where the text is read; a flex row draws none of them.
     return (
-        <Box sx={{ fontWeight: 'fontWeightRegular' }}>
-            <Typography
-                data-datetime-clock=""
-                variant="inherit"
-                sx={{ fontSize: clockFont(scale), lineHeight: 1, whiteSpace: 'nowrap' }}
-            >
-                {clockText(at, zone, input)}
-            </Typography>
+        <Box
+            data-datetime-clock=""
+            sx={{
+                ...CLOCK_TEXT,
+                display: 'flex',
+                alignItems: 'baseline',
+                columnGap: `${CLOCK_ASIDE.gap * font}px`,
+                whiteSpace: 'nowrap',
+            }}
+        >
+            {periodFirst && <>{halfOfDay} </>}
+            <Digits
+                text={time}
+                font={font}
+                textWidths={input.textWidths}
+            />
+            {seconds && (
+                <>
+                    {' '}
+                    <Digits
+                        text={seconds}
+                        font={aside}
+                        textWidths={input.textWidths}
+                    />
+                </>
+            )}
+            {!periodFirst && period && <> {halfOfDay}</>}
         </Box>
     );
 }
