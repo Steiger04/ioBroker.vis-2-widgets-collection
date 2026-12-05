@@ -63,6 +63,9 @@ describe('the field of the time zone', () => {
         ['new york', 'America/New_York'],
         ['berl', 'Europe/Berlin'],
         ['utc', 'UTC'],
+        // The browser lists them by their old names.
+        ['kyiv', 'Europe/Kiev'],
+        ['ho chi minh', 'Asia/Saigon'],
     ])('finds and stores a zone by „%s“', (text, zone) => {
         const { input, stored } = mountField({});
         typeInto(input, text);
@@ -82,12 +85,15 @@ describe('the field of the time zone', () => {
         expect(input.value).toBe('Europe/Berlin');
     });
 
-    it('takes a whole name when it is left', () => {
+    it.each([
+        ['europe/london', 'Europe/London'],
+        ['asia/kolkata', 'Asia/Calcutta'],
+    ])('takes the whole name %s when it is left', (text, zone) => {
         const { input, stored } = mountField({ zeitzone: 'Europe/Berlin' });
-        typeInto(input, 'europe/london');
+        typeInto(input, text);
         leave(input);
 
-        expect(stored.mock.calls).toEqual([[{ zeitzone: 'Europe/London' }]]);
+        expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
     });
 
     it('stays empty, and says which zone holds then', () => {

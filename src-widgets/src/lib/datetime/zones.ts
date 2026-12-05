@@ -34,3 +34,39 @@ export function isZone(name: unknown): name is string {
 export const zoneNames = (): string[] | undefined =>
     // Not every browser lists UTC.
     Intl.supportedValuesOf && [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])];
+
+/** Zones that have another name by now: browsers list them by the old one. */
+const RENAMED = [
+    'Africa/Asmara',
+    'America/Atikokan',
+    'America/Nuuk',
+    'Asia/Ho_Chi_Minh',
+    'Asia/Kathmandu',
+    'Asia/Kolkata',
+    'Asia/Yangon',
+    'Atlantic/Faroe',
+    'Europe/Kyiv',
+    'Pacific/Chuuk',
+    'Pacific/Kanton',
+    'Pacific/Pohnpei',
+];
+
+/** The new names by the ones this browser uses. */
+let newNames: ReadonlyMap<string, string> | undefined;
+
+/**
+ * The names one may know a zone by.
+ *
+ * @param zone - The name the browser lists.
+ * @returns It, and the new name of a zone that was renamed.
+ */
+export function namesOfZone(zone: string): string[] {
+    newNames ??= new Map(
+        RENAMED.filter(isZone).map(name => [
+            new Intl.DateTimeFormat('en', { timeZone: name }).resolvedOptions().timeZone,
+            name,
+        ]),
+    );
+    const newName = newNames.get(zone);
+    return newName ? [zone, newName] : [zone];
+}

@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { translate } from '../translate';
-import { deviceZone, isZone, zoneNames } from './zones';
+import { deviceZone, isZone, namesOfZone, zoneNames } from './zones';
 
 /** Props of {@link TimeZoneField}: the stored key and what vis-2 hands a custom field. */
 interface TimeZoneFieldProps {
@@ -23,8 +23,13 @@ interface TimeZoneFieldProps {
     readonly props: RxWidgetInfoCustomComponentProperties;
 }
 
-/** Finds „New York“ in „America/New_York“. */
-const filterOptions = createFilterOptions<string>({ stringify: zone => `${zone} ${zone.replaceAll('_', ' ')}` });
+/** Finds „New York“ in „America/New_York“, and „Kyiv“ in „Europe/Kiev“. */
+const filterOptions = createFilterOptions<string>({
+    stringify: zone =>
+        namesOfZone(zone)
+            .flatMap(name => [name, name.replaceAll('_', ' ')])
+            .join(' '),
+});
 
 /**
  * Renders the field.
@@ -45,7 +50,8 @@ export default function TimeZoneField({ name, data, onDataChange, props }: TimeZ
 
     /** Stores what was chosen or typed, if it is a whole name or none. */
     const store = (text: string): void => {
-        const zone = zones ? zones.find(one => one.toLowerCase() === text.toLowerCase()) : isZone(text) && text;
+        const isTyped = (name: string): boolean => name.toLowerCase() === text.toLowerCase();
+        const zone = zones ? zones.find(one => namesOfZone(one).some(isTyped)) : isZone(text) && text;
         if (text !== shown && (zone || !text)) {
             onDataChange({ [name]: zone || null });
         }
