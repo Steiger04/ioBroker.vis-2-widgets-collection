@@ -27,6 +27,14 @@ export interface LeftOut {
 }
 
 /**
+ * Whether something is left out that is worth a dialog: the moon only decorates the date.
+ *
+ * @param leftOut - What is left out.
+ * @returns Whether there is more to see.
+ */
+export const isLess = (leftOut: LeftOut): boolean => Object.values({ ...leftOut, moon: false }).some(Boolean);
+
+/**
  * What a content leaves out.
  *
  * @param shown - What is shown.

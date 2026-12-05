@@ -9,7 +9,7 @@ import { longestDate, type DateFormat } from '../lib/datetime/dateFormat';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 
-import type { DayViewSettings, PartNeed } from './dayViewPart';
+import type { DayViewSettings, PartNeed, PartProps } from './dayViewPart';
 
 /** The line at Maßstab 1, in px: the sizes of the date and the week, the gap between them. */
 export const DATE_LINE = { date: 15, week: 12, gap: 12 } as const;
@@ -58,16 +58,24 @@ export const dateTexts = (settings: DayViewSettings): MeasuredTexts<DateText> =>
     },
 });
 
-/** The room the line needs, with the week and the moon it shows; stacked the week stands below the date. */
-export const dateNeed: PartNeed = ({ scale, shown: { date, week, moon }, stacked, input: { textWidths } }) => {
+/** Whether the week stands below the date. */
+export const isWeekBelow = ({ shown: { week, dateLines }, stacked }: PartProps): boolean =>
+    week && (stacked || !!dateLines);
+
+/** The room the date needs, with the week and the moon or the open symbol it shows. */
+export const dateNeed: PartNeed = part => {
+    const { scale, shown, input } = part;
+    const { date, dateLines = 1, week, moon, open } = shown;
+    const { textWidths } = input;
     if (!date) {
         return undefined;
     }
-    const width = textWidths[date === 'long' ? 'date' : 'dateShort'] * DATE_LINE.date;
-    const aside = ((week ? textWidths.week : 0) + (moon ? MOON.gap + MOON.size : 0)) * DATE_LINE.week;
-    const isStacked = stacked && week;
+    // A line ends with a word: while none is longer than half of it, they all hold at least this much.
+    const width = (textWidths[date === 'long' ? 'date' : 'dateShort'] * DATE_LINE.date * 2) / (dateLines + 1);
+    const aside = ((week ? textWidths.week : 0) + (moon || open ? MOON.gap + MOON.size : 0)) * DATE_LINE.week;
+    const isStacked = isWeekBelow(part);
     return {
         width: scale * (isStacked ? Math.max(width, aside) : width + (aside && DATE_LINE.gap + aside)),
-        height: scale * DATE_HEIGHT * (DATE_LINE.date + (isStacked ? DATE_LINE.week : 0)),
+        height: scale * DATE_HEIGHT * (dateLines * DATE_LINE.date + (isStacked ? DATE_LINE.week : 0)),
     };
 };

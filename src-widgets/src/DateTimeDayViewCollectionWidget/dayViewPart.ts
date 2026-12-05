@@ -51,9 +51,13 @@ export interface Content {
     readonly tile?: boolean;
     /** The date, in its long or its short form. */
     readonly date?: 'long' | 'short';
+    /** The lines the date is broken into, the week below them; without it date and week share one. */
+    readonly dateLines?: number;
     /** The calendar week and the moon, in the line of the date. */
     readonly week: boolean;
     readonly moon: boolean;
+    /** The open symbol: it takes the place of the moon. */
+    readonly open?: boolean;
     readonly sun?: SunForm;
     /** The lines of the list: the appointments, the last for the holiday. */
     readonly lines: number;

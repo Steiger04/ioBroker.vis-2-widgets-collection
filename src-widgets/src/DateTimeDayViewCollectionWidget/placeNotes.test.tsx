@@ -8,10 +8,13 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { APPOINTMENTS_ID, HOLIDAY_IDS } from '../lib/testing/calendarSource';
 import { setDeviceClock } from '../lib/testing/deviceClock';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { mountDayView, type DayViewScene, type MountedDayView } from '../lib/testing/dayViewScene';
 import { panelNote } from '../lib/testing/panelNote';
 import { I18N_PREFIX } from '../lib/translate';
 import DateTimeDayViewCollectionWidget from './DateTimeDayViewCollectionWidget';
+
+installDialogBoxObserver({ box: () => ({ width: 352, height: 380 }) });
 
 beforeEach(() => setDeviceClock());
 
@@ -96,9 +99,10 @@ describe('the notes on what has no room', () => {
         const { update } = await mountEdited({ data: LISTS, textWidths, box: around(272, 294) });
         expect(said()).toEqual([undefined, undefined, undefined]);
 
+        // The open symbol takes the place of the moon.
         await update({ box: around(272, 270) });
         expect(said()).toEqual([
-            undefined,
+            'datetime_platz_groesse(datetime_mondphase)',
             undefined,
             'datetime_platz_groesse(datetime_platz_termine(1|3), datetime_feiertag)',
         ]);
@@ -146,4 +150,15 @@ describe('the notes on what has no room', () => {
         await update({ box: around(60, 20) });
         expect(note()).toBe('datetime_platz_groesse(datetime_datum, datetime_kalenderwoche, datetime_mondphase)');
     });
+});
+
+it('the Mini-Dialog, which shows everything, leaves the notes as they are', async () => {
+    const note = noteOn('platzUhr');
+    const { container } = await mountEdited({ box: { width: 100, height: 40 } });
+    const said = note();
+    expect(said).toContain('datetime_platz_groesse');
+
+    act(() => container.querySelector('button')?.click());
+    expect(document.querySelector('[role="dialog"] [data-datetime-date]')).not.toBeNull();
+    expect(note()).toBe(said);
 });

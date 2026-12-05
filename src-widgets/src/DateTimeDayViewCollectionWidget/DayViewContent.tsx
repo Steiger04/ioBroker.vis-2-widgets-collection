@@ -26,7 +26,7 @@ import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
-import { DAY_VIEW_START, dayViewPlan, dayViewStage } from './dayViewPlan';
+import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';
 import { dayViewTexts } from './dayViewTexts';
@@ -62,11 +62,11 @@ interface ArrangedProps {
  * @returns The columns.
  */
 function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
-    const plan = dayViewPlan(stage, box, input);
-    const { columns, scale, shown } = plan;
-    const line = useRuleColor();
     const isInDialog = useContext(InMiniDialogContext);
     const isTelling = useContext(ReportingWidgetContext) !== undefined && !isInDialog;
+    const plan = dayViewPlan(isInDialog ? 'dialog' : stage, box, input);
+    const { columns, scale, shown } = plan;
+    const line = useRuleColor();
 
     return (
         <Box
@@ -180,11 +180,14 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
                 inset={data.inhaltsabstand}
                 renderStage={draw}
                 renderTile={box => draw('mini', box)}
-                // It shows everything there is to see.
-                tap={{ opens: () => false, label: typeName }}
+                tap={{
+                    opens: (stage, box) => dayViewPlan(stage, box, input).opens,
+                    label: translate('datetime_tagesblick_oeffnen'),
+                }}
                 name={undefined}
                 typeName={typeName}
                 dialogSize={DAY_VIEW_START.dialogSize}
+                dialogContentHeight={area => dayViewDialogHeight(area, input)}
                 surface={sky}
             />
         </>
