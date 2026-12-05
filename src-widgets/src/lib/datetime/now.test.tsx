@@ -1,5 +1,5 @@
 /**
- * The one „jetzt“ of a widget and the shared Takt behind it (ADR-0129).
+ * The one “now” of a widget and the shared Takt behind it (ADR-0129).
  *
  * @module lib/datetime/now.test
  */

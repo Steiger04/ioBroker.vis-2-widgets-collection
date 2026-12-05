@@ -1,5 +1,5 @@
 /**
- * The one „jetzt“ of a widget: its time and its zone, which everything in it reads — time of day,
+ * The one “now” of a widget: its time and its zone, which everything in it reads — time of day,
  * date, sun, moon and appointments (ADR-0129).
  *
  * @module lib/datetime/now

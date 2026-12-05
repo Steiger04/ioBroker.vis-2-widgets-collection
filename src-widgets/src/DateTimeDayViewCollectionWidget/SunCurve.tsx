@@ -14,7 +14,7 @@ import { useNow, type Now } from '../lib/datetime/now';
 import type { GeoPoint } from '../lib/datetime/sun';
 import { SUN_YELLOW, sunColors } from '../lib/datetime/sunColors';
 import { sunCurve, type CurvePoint, type SunCurve as Curve } from '../lib/datetime/sunCurve';
-import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { CURVE } from './curveNeed';
 
 import type { SunDrawingProps } from './dayViewPart';
@@ -53,8 +53,8 @@ interface DrawingProps {
  */
 function Course({ curve, scale, drawn }: DrawingProps): ReactElement {
     const { stretches, horizon, sun } = curve;
-    const theme = useTheme();
-    const colors = sunColors(theme);
+    const colors = sunColors(useTheme());
+    const { line } = useNeutralColors();
     const light = useId();
     const ground = horizon * SQUARE;
     const isUp = sun.y < horizon;
@@ -91,7 +91,7 @@ function Course({ curve, scale, drawn }: DrawingProps): ReactElement {
             <path
                 {...stroke}
                 d={`M0 ${ground}H${SQUARE}`}
-                stroke={neutralColors(theme).line}
+                stroke={line}
                 strokeWidth={Math.max(1, 0.75 * scale)}
             />
             {stretches.map(({ light: day, past, points }, index) => {

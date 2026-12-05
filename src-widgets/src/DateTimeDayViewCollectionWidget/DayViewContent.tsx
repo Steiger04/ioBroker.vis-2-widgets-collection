@@ -3,7 +3,7 @@
  *
  * @module DateTimeDayViewCollectionWidget/DayViewContent
  * @remarks
- * Every part reads the widget's one „jetzt“ itself (`lib/datetime/now`), so a new second draws the time
+ * Every part reads the widget's one “now” itself (`lib/datetime/now`), so a new second draws the time
  * alone. The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the
  * Inhaltsabstand.
  */

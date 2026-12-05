@@ -5,7 +5,7 @@
  */
 import SunriseIcon from '@mui/icons-material/ArrowUpward';
 import SunsetIcon from '@mui/icons-material/ArrowDownward';
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
@@ -16,7 +16,7 @@ import { useNow, type Now } from '../lib/datetime/now';
 import { sunDay, type GeoPoint, type SunDay } from '../lib/datetime/sun';
 import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
-import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
 
 import type { PartProps } from './dayViewPart';
@@ -62,7 +62,7 @@ export default function SunTimes(part: PartProps): ReactElement {
     const now = useNow('minute');
     const { point } = useLocation();
     const sun = useSunDay(now, point);
-    const quiet = neutralColors(useTheme()).label;
+    const { label } = useNeutralColors();
     // On the sky there is one text colour, for the arrows too.
     const sky = useCardSurface();
 
@@ -84,7 +84,7 @@ export default function SunTimes(part: PartProps): ReactElement {
             ? polar || spokenSunTimes(rise, set, hasLength && lengthOfDay(sun.light, lang, 'long'))
             : translate('datetime_vorlesen_sonnenzeiten_unbekannt');
     const isAwaited = !now || point === undefined;
-    const arrow = { fontSize: '1em', color: sky?.text ?? quiet, mr: `${SUN_LINE.arrow - 1}em` };
+    const arrow = { fontSize: '1em', color: sky?.text ?? label, mr: `${SUN_LINE.arrow - 1}em` };
     const line = { fontSize, lineHeight: isStacked ? SUN_LINE.stacked : SUN_LINE.height };
 
     // The length of the day wraps into a line that is not there as soon as there is no room for it.
@@ -139,7 +139,7 @@ export default function SunTimes(part: PartProps): ReactElement {
                         <Typography
                             variant="inherit"
                             component="span"
-                            sx={{ ...line, color: quiet }}
+                            sx={{ ...line, color: label }}
                         >
                             {lengthOfDay(sun.light, lang, 'short')}
                         </Typography>

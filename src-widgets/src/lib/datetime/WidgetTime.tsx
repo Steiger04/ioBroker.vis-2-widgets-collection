@@ -3,7 +3,7 @@
  *
  * @module lib/datetime/WidgetTime
  * @remarks
- * Stands around the whole widget, so its frame, its parts and its Mini-Dialog share one „jetzt“
+ * Stands around the whole widget, so its frame, its parts and its Mini-Dialog share one “now”
  * (`lib/datetime/now`). A zone the browser does not know, a bound one without a value, or a server that has
  * not answered yet gives no time, never the device's: nobody could tell that it is wrong.
  */
