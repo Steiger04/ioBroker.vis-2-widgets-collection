@@ -15,7 +15,7 @@
  */
 import { applyOidChangeAsync } from '../commonObjectFields';
 import { VALVE_LIST } from './meaningCatalog';
-import { numberedListAppend } from './numberedList';
+import { numberedListAppend } from '../widgetFamily/numberedList';
 import { CIRCUIT_LIST, prefillValveStateAsync, VALVE_PICK_OPTIONS, valveKeys, valveStateKeys } from './valveListShape';
 
 import type { Connection } from '@iobroker/gui-components';

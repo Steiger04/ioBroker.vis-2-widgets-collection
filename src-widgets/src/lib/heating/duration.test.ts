@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { deviceDuration, durationMs } from './duration';
+import { durationMs } from '../widgetFamily/timeFormat';
+import { deviceDuration } from './duration';
 
 describe('writing a duration', () => {
     it('round-trips whole minutes in `min`', () => {
