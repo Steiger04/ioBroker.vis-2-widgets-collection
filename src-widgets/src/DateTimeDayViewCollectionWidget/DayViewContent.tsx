@@ -15,6 +15,7 @@ import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
+import { useTellTextColor } from '../lib/datetime/useSkySurface';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
@@ -88,6 +89,8 @@ export interface DayViewHost {
 interface DayViewContentProps extends DayViewHost {
     /** The sky behind the widget, for its Mini-Dialog. */
     readonly sky?: CardSurface;
+    /** The text colour of the widget. */
+    readonly textColor?: string;
 }
 
 /**
@@ -96,9 +99,10 @@ interface DayViewContentProps extends DayViewHost {
  * @param props - See {@link DayViewContentProps}.
  * @param props.systemDate - The date format of ioBroker.
  * @param props.sky - The sky behind the widget.
+ * @param props.textColor - The text colour of the widget.
  * @returns The content (empty before the first measurement).
  */
-export default function DayViewContent({ systemDate, sky }: DayViewContentProps): ReactElement {
+export default function DayViewContent({ systemDate, sky, textColor }: DayViewContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
     const { chosen, holidayChosen } = useAppointments();
@@ -112,6 +116,7 @@ export default function DayViewContent({ systemDate, sky }: DayViewContentProps)
     };
     const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
     const input: DayViewInput = { ...settings, textWidths };
+    useTellTextColor(textColor);
     const typeName = translate('datetime_day_view_collection_widget');
     const draw = (box: MeasuredBox): ReactElement => (
         <Column

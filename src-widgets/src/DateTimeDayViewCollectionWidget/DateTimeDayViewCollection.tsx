@@ -36,6 +36,7 @@ function DateTimeDayViewCollection(host: DayViewHost): ReactElement {
             <DayViewContent
                 {...host}
                 sky={sky}
+                textColor={data.textColorCm}
             />
         </CollectionBase>
     );

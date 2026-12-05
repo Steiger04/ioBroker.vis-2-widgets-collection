@@ -11,6 +11,7 @@
 import type { WidgetData, RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
+import { noteField } from './PanelNote';
 
 /** How many appointments a widget may show. */
 export const APPOINTMENT_COUNT = { min: 1, max: 10, standard: 3 } as const;
@@ -23,6 +24,7 @@ export const APPOINTMENT_COUNT = { min: 1, max: 10, standard: 3 } as const;
 export function appointmentFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
     return [
         { name: 'termine', type: 'id', label: 'datetime_termine' },
+        noteField('termine'),
         {
             name: 'termineAnzahl',
             type: 'number',

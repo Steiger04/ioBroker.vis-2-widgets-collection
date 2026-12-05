@@ -118,6 +118,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'feiertag:adapter',
         reason: 'Tagesblick: the note on the adapters that deliver appointments and holidays, stores nothing (ADR-0130)',
     },
+    {
+        name: 'hinweis:',
+        reason: 'Tagesblick: the notes of the widget on the canvas, store nothing (ADR-0127)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

@@ -14,6 +14,7 @@ import { InfoBox } from '../../components/controls';
 import { commitOidChange, loadObjectOrNoneAsync } from '../commonObjectFields';
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
+import { noteField } from './PanelNote';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { Connection } from '@iobroker/gui-components';
@@ -66,6 +67,7 @@ export function holidayFields(): (RxWidgetInfoAttributesField | ExtendedField)[]
     return [
         { name: 'feiertagName', type: 'id', label: 'datetime_feiertag_name', onChange: fillInNeighboursAsync },
         { name: 'feiertagDatum', type: 'id', label: 'datetime_feiertag_datum', hidden: withoutHoliday },
+        noteField('feiertag'),
         { name: 'feiertagHeute', type: 'id', label: 'datetime_feiertag_heute', hidden: withoutHoliday },
         {
             name: 'feiertag:adapter',

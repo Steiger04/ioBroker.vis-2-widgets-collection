@@ -30,6 +30,15 @@ export const isNotSet = (value: unknown, stored: unknown): boolean =>
     (value ?? '') === '' && (typeof stored !== 'string' || stored === '');
 
 /**
+ * Whether a binding delivers nothing: the host writes the missing value as a text.
+ *
+ * @param value - The setting as the widget reads it.
+ * @returns Whether there is no value in it.
+ */
+export const isWithoutValue = (value: unknown): boolean =>
+    [undefined, null, '', 'undefined', 'null'].some(one => one === value);
+
+/**
  * Waits for the value of something that is set.
  *
  * @param value - The value; `undefined` while there is none one can use.

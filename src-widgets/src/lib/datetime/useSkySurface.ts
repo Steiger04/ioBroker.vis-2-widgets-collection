@@ -6,11 +6,27 @@
 import { useTheme } from '@mui/material';
 import { useMemo } from 'react';
 
-import type { CardSurface } from '../../hooks/useCardSurface';
+import useCardSurface, { type CardSurface } from '../../hooks/useCardSurface';
+import { translate } from '../translate';
+import { readColor } from '../widgetFamily/colorStepping';
 import { useLocation } from './location';
 import { useNow } from './now';
+import { useTellPanel } from './panelReport';
 import { skyCard } from './skyCard';
 import { sunHeight } from './sun';
+
+/**
+ * Tells the panel that the text colour of the widget gives way to the sky; that of the theme may. Called
+ * inside the frame: not every card is sky.
+ *
+ * @param color - The text colour of the widget.
+ */
+export function useTellTextColor(color: string | undefined): void {
+    const { palette } = useTheme();
+    const surface = useCardSurface();
+    const gaveWay = surface && color !== palette.text.primary && surface.text !== readColor(color);
+    useTellPanel('schriftfarbe', !!gaveWay && translate('datetime_schriftfarbe_angepasst'));
+}
 
 /**
  * The sky there is right now, for the widget's card and its Mini-Dialog.
