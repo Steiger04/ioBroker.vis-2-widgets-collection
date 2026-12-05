@@ -84,8 +84,8 @@ function tokensOf(day: number, lang: string, besideDay: boolean): Readonly<Recor
     };
 }
 
-/** A pattern in pieces: text in brackets, equal letters, and what stands between them. */
-const PIECES = /\[[^\]]*\]|([a-z])\1*|[^a-z[]+|\[/gi;
+/** A pattern in pieces: text in brackets, equal letters in one case, and what stands between them. */
+const PIECES = /\[[^\]]*\]|([A-Za-z])\1*|[^A-Za-z[]+|\[/g;
 
 /** A date by a pattern, in parts. */
 function partsByPattern(day: number, lang: string, pattern: string): string[] {

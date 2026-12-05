@@ -39,6 +39,8 @@ describe('a pattern', () => {
         ['D. MMMM YY', '8. September 26'],
         ['ddd D.M.', 'Di 8.9.'],
         ['dddd, DD.MM.YYYY', 'Dienstag, 08.09.2026'],
+        ['dddD', 'Di8'],
+        ['ddddDDMMMM', 'Dienstag08September'],
         // Text in brackets; what else is no token shows as typed.
         ['D [de] MMMM', '8 de September'],
         ['yyyy/Q DDD [offen', 'yyyy/Q DDD [offen'],
