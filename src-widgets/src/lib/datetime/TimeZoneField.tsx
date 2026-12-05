@@ -4,7 +4,8 @@
  * @module lib/datetime/TimeZoneField
  * @remarks
  * It stores whole names alone, and nothing while one types: half a name is no zone, and the widget would
- * lose its time. A bound zone has the host's own binding input instead of this field.
+ * lose its time. A bound zone has the host's own binding input instead of this field. What holds while it is
+ * empty it is told (`lib/datetime/zoneFields`): the device's zone for the widget, the widget's for an Ort.
  */
 import { Autocomplete, TextField, ThemeProvider, createFilterOptions } from '@mui/material';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
@@ -12,7 +13,7 @@ import type { ReactElement } from 'react';
 
 import { readSelectedWidgetDatas } from '../../components/selectedWidgets';
 import { translate } from '../translate';
-import { deviceZone, isZone, namesOfZone, zoneNames } from './zones';
+import { isZone, namesOfZone, zoneNames } from './zones';
 
 /** Props of {@link TimeZoneField}: the stored key and what vis-2 hands a custom field. */
 interface TimeZoneFieldProps {
@@ -21,6 +22,8 @@ interface TimeZoneFieldProps {
     /** Writes a patch into every selected widget (`null` deletes a key). */
     readonly onDataChange: (patch: WidgetData) => void;
     readonly props: RxWidgetInfoCustomComponentProperties;
+    /** What it says while it is empty, by the stored data of the selected widgets. */
+    readonly empty: (selected: readonly WidgetData[]) => string;
 }
 
 /** Finds „New York“ in „America/New_York“, and „Kyiv“ in „Europe/Kiev“. */
@@ -39,14 +42,16 @@ const filterOptions = createFilterOptions<string>({
  * @param fieldProps.data - The data vis-2 hands the field.
  * @param fieldProps.onDataChange - Writes a patch into every selected widget.
  * @param fieldProps.props - The vis-2 editor context.
+ * @param fieldProps.empty - What it says while it is empty.
  * @returns The field under the theme of the editor.
  */
-export default function TimeZoneField({ name, data, onDataChange, props }: TimeZoneFieldProps): ReactElement {
+export default function TimeZoneField({ name, data, onDataChange, props, empty }: TimeZoneFieldProps): ReactElement {
     const zones = zoneNames();
-    const stored = readSelectedWidgetDatas(data, props).map(one => String(one[name] ?? ''));
+    const selected = readSelectedWidgetDatas(data, props);
+    const stored = selected.map(one => String(one[name] ?? ''));
     const differ = stored.some(zone => zone !== stored[0]);
     const shown = differ ? '' : stored[0];
-    const holds = differ ? translate('frame_field_mixed') : translate('datetime_zeitzone_geraet', deviceZone());
+    const holds = differ ? translate('frame_field_mixed') : empty(selected);
 
     /** Stores what was chosen or typed, if it is a whole name or none. */
     const store = (text: string): void => {
