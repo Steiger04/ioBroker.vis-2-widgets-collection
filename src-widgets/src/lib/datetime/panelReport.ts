@@ -10,9 +10,10 @@
  *
  * Holds state in the module: its tests belong into the vitest project `dom`.
  */
-import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import type { RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
 
+import { createKeyedStore } from '../../components/StateEditor/keyedStore';
 import type { WidgetPlace } from './location';
 
 /** What a note of the widget in its panel may be about: a value, or what a group has switched on and is not to be seen. */
@@ -36,19 +37,10 @@ export interface PanelReport extends Readonly<Record<NoteTopic, string | false>>
 /** The id of the widget that tells its panel: only one that is being edited, none shown inside another view. */
 export const ReportingWidgetContext = createContext<string | undefined>(undefined);
 
-const reports = new Map<string, Partial<PanelReport>>();
-const listeners = new Set<() => void>();
+/** What the widgets have told, each thing by itself. */
+const told = createKeyedStore<PanelReport[keyof PanelReport]>();
 
-const subscribe = (listener: () => void): (() => void) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-};
-
-/** Changes one thing a widget has told. */
-function tell(id: string, changed: Partial<PanelReport>): void {
-    reports.set(id, { ...reports.get(id), ...changed });
-    listeners.forEach(listener => listener());
-}
+const keyOf = (id: string, key: keyof PanelReport): string => `${id}.${key}`;
 
 /**
  * Tells the panel one thing, for as long as the widget is there.
@@ -62,8 +54,8 @@ export function useTellPanel<Key extends keyof PanelReport>(key: Key, value: Pan
         if (id === undefined) {
             return undefined;
         }
-        tell(id, { [key]: value });
-        return () => tell(id, { [key]: undefined });
+        told.set(keyOf(id, key), value);
+        return () => told.set(keyOf(id, key), undefined);
     }, [id, key, value]);
 }
 
@@ -80,5 +72,5 @@ export function useToldBy<Key extends keyof PanelReport>(
     key: Key,
 ): PanelReport[Key] | undefined {
     const id = selectedWidgets.length === 1 ? selectedWidgets[0] : '';
-    return useSyncExternalStore(subscribe, () => reports.get(id)?.[key]);
+    return told.use(keyOf(id, key)) as PanelReport[Key] | undefined;
 }
