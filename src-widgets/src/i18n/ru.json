@@ -1780,5 +1780,10 @@
     "datetime_bis": "до %s",
     "datetime_termin": "Встреча",
     "datetime_nichts_geplant": "На сегодня ничего не запланировано",
-    "datetime_termine_unbekannt": "Встречи неизвестны"
+    "datetime_termine_unbekannt": "Встречи неизвестны",
+    "datetime_feiertag_name": "[TODO] Next holiday: name",
+    "datetime_feiertag_datum": "[TODO] Next holiday: date",
+    "datetime_feiertag_heute": "[TODO] Today's holiday",
+    "datetime_termine_adapter": "[TODO] The ical adapter provides appointments (ical.0.data.table).",
+    "datetime_feiertag_adapter": "[TODO] The feiertage adapter provides holidays (feiertage.0.next.name); a holiday calendar in ical does as well."
 }

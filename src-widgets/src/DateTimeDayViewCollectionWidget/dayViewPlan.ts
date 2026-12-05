@@ -56,8 +56,8 @@ const changed = (input: DayViewInput, data: DayViewInput['data']): DayViewInput 
 
 /**
  * What the column may show, the fullest first: the date is shortened before anything goes, then the list
- * loses its lines down to one, then the week goes, then the drawing of the sun, then its times, the last
- * appointment, the date last. A date too long for the width goes without taking the others along.
+ * loses its lines down to one, the holiday first, then the week goes, then the drawing of the sun, then its times, the last
+ * line of the list, the date last. A date too long for the width goes without taking the others along.
  */
 function columnForms(input: DayViewInput): DayViewInput[] {
     const lists = listForms(input);
@@ -70,11 +70,11 @@ function columnForms(input: DayViewInput): DayViewInput[] {
         ...dateForms(noWeek),
         ...dateForms(noDrawing),
         ...dateForms(noSun),
-        ...dateForms({ ...noSun, hasAppointments: false }),
+        ...dateForms({ ...noSun, listLines: 0 }),
         ...listForms(noDate),
         changed(noDrawing, { datumZeigen: false }),
-        { ...noDate, hasAppointments: false },
-        { ...noDate, hasAppointments: false, sunDrawn: false },
+        { ...noDate, listLines: 0 },
+        { ...noDate, listLines: 0, sunDrawn: false },
     ];
 }
 
@@ -103,7 +103,7 @@ export interface ColumnPlan {
 export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
     const timeAlone = {
         ...changed(input, { datumZeigen: false, sonnendarstellung: 'keine' }),
-        hasAppointments: false,
+        listLines: 0,
     };
     const shown = columnForms(input).find(holds(box)) ?? timeAlone;
     const full = dayViewStage(box, input) === 'voll';

@@ -9,6 +9,7 @@ import Generic from '../Generic';
 import { appointmentFields } from '../lib/datetime/appointmentFields';
 import { clockFields } from '../lib/datetime/clockFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
+import { holidayFields } from '../lib/datetime/holidayFields';
 import { ReportingWidgetContext } from '../lib/datetime/panelReport';
 import { sunFields } from '../lib/datetime/sunFields';
 import WidgetAppointments from '../lib/datetime/WidgetAppointments';
@@ -66,7 +67,7 @@ class DateTimeDayViewCollectionWidget extends Generic<WidgetRegistry['tplDateTim
                 {
                     name: 'events',
                     label: 'datetime_group_events',
-                    fields: appointmentFields(),
+                    fields: [...appointmentFields(), ...holidayFields()],
                 },
                 {
                     name: 'display',

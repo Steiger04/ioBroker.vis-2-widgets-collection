@@ -67,6 +67,12 @@ export interface DateTimeDayViewFieldsRxData {
      * @default 3
      */
     termineAnzahl?: number;
+    /** The id of the data point with the name of the next holiday. */
+    feiertagName?: string;
+    /** The id of the data point with the date of the next holiday. */
+    feiertagDatum?: string;
+    /** The id of the data point with the name of today's holiday; it counts on the day it was written. */
+    feiertagHeute?: string;
     /**
      * Upper bound of the size stages.
      *

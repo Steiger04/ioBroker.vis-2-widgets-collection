@@ -1,18 +1,20 @@
 /**
- * The next appointments in the Tagesblick.
+ * The next appointments in the Tagesblick, and below them the holiday.
  *
  * @module DateTimeDayViewCollectionWidget/AppointmentList
  */
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import type { Appointment } from '../lib/datetime/appointments';
 import { useAppointments, type AppointmentSource } from '../lib/datetime/appointmentSource';
+import { holidayOf } from '../lib/datetime/holiday';
 import { useNow, type Now } from '../lib/datetime/now';
 import { upcomingAppointments } from '../lib/datetime/upcoming';
 import { whenText } from '../lib/datetime/whenText';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { LIST, LIST_TEXT, appointmentLines } from './appointmentsNeed';
+import { LIST, LIST_TEXT, appointmentCount, listLines } from './appointmentsNeed';
 
 import type { DayViewSettings, PartProps } from './dayViewPart';
 
@@ -25,39 +27,40 @@ interface Line {
     readonly title: string;
 }
 
-/** The lines of the list; none while it is awaited. */
-function linesOf(
-    { appointments, written }: AppointmentSource,
-    now: Now,
-    { data, lang }: DayViewSettings,
-): readonly Line[] {
-    if (appointments === undefined) {
-        return [];
-    }
-    const upcoming = upcomingAppointments(appointments ?? [], now);
-    if (upcoming.length) {
-        return upcoming.map(appointment => ({
-            when: whenText(appointment, now, { lang, hours: data.stundenformat }),
-            title: appointment.title || translate('datetime_termin'),
-        }));
+/** The lines of the list; none for what is awaited. */
+function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings): readonly Line[] {
+    const { chosen, appointments, written, holidayChosen, holiday } = source;
+    const lineOf = (appointment: Appointment): Line => ({
+        when: whenText(appointment, now, { lang: settings.lang, hours: settings.data.stundenformat }),
+        title: appointment.title || translate('datetime_termin'),
+    });
+    const nextHoliday = holiday && holidayOf(holiday, now);
+    const lastLine = nextHoliday ? [lineOf(nextHoliday)] : [];
+    const upcoming = upcomingAppointments(appointments ?? [], now).slice(0, appointmentCount(settings));
+    if (upcoming.length || !chosen || appointments === undefined) {
+        return [...upcoming.map(lineOf), ...lastLine];
     }
     const known = appointments && written !== undefined && now.at - written < STALE;
-    return [{ title: translate(known ? 'datetime_nichts_geplant' : 'datetime_termine_unbekannt') }];
+    if (!known) {
+        return [{ title: translate('datetime_termine_unbekannt') }, ...lastLine];
+    }
+    const isHolidayAwaited = holidayChosen && !holiday;
+    return nextHoliday || isHolidayAwaited ? lastLine : [{ title: translate('datetime_nichts_geplant') }];
 }
 
 /**
- * The appointments, each with when it is; a title gives way, a Zeitangabe never does.
+ * The appointments and the holiday, each with when it is; a title gives way, a Zeitangabe never does.
  *
  * @param props - See {@link PartProps}.
  * @param props.scale - The Maßstab.
  * @param props.input - The widget's settings and the widths of its texts.
- * @returns The list; nothing without a Terminquelle or without room.
+ * @returns The list; nothing while neither is set up, or without room.
  */
 export default function AppointmentList({ scale, input }: PartProps): ReactElement | null {
     const now = useNow('minute');
     const source = useAppointments();
     const { line } = useNeutralColors();
-    const count = appointmentLines(input);
+    const count = listLines(input);
     if (!count) {
         return null;
     }

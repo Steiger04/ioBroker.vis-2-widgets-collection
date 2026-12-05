@@ -1,5 +1,6 @@
 /**
- * Reads the Terminquelle of a widget of the date-and-time family, for everything in it (ADR-0130).
+ * Reads the Terminquelle and the Feiertag of a widget of the date-and-time family, for everything in it
+ * (ADR-0130).
  *
  * @module lib/datetime/WidgetAppointments
  * @remarks
@@ -10,8 +11,13 @@ import { useContext, useMemo, type PropsWithChildren, type ReactElement } from '
 import { CollectionContext } from '../../components/CollectionProvider';
 import type { DateTimeDayViewCollectionContextProps } from '../../types';
 import { readAppointments } from './appointments';
-import { AppointmentsContext } from './appointmentSource';
+import { AppointmentsContext, type AppointmentSource } from './appointmentSource';
+import type { HolidayValues } from './holiday';
 import { isNotSet, useReported } from './missing';
+
+/** The fields with the data points of the holiday. */
+const HOLIDAY_FIELDS = ['feiertagName', 'feiertagDatum', 'feiertagHeute'] as const;
+type HolidayField = (typeof HOLIDAY_FIELDS)[number];
 
 /** Props of {@link WidgetAppointments}. */
 interface WidgetAppointmentsProps {
@@ -20,7 +26,34 @@ interface WidgetAppointmentsProps {
 }
 
 /**
- * The appointments of a widget, for its contents.
+ * The holiday of a widget.
+ *
+ * @param stored - The stored data.
+ * @returns Whether one is set, and what its data points hold once all have reported or one counts as missing.
+ */
+function useHoliday(stored: WidgetAppointmentsProps['stored']): Pick<AppointmentSource, 'holidayChosen' | 'holiday'> {
+    const { widget, values } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
+    const { data } = widget;
+    const isSet = (field: HolidayField): boolean => !isNotSet(data[field], stored[field]);
+    const valueOf = (field: HolidayField): unknown => values[`${data[field]}.val`];
+    const name = valueOf('feiertagName');
+    const date = valueOf('feiertagDatum');
+    const today = valueOf('feiertagHeute');
+    const todayWritten: unknown = values[`${data.feiertagHeute}.ts`];
+    const arrived = HOLIDAY_FIELDS.every(field => !isSet(field) || valueOf(field) !== undefined);
+    const awaited = useReported(arrived || undefined) === undefined;
+    const holiday = useMemo<HolidayValues>(
+        () => ({ name, date, today, todayWritten }),
+        [name, date, today, todayWritten],
+    );
+
+    const holidayChosen = isSet('feiertagName') || isSet('feiertagHeute');
+
+    return { holidayChosen, holiday: holidayChosen && !awaited ? holiday : undefined };
+}
+
+/**
+ * The appointments and the holiday of a widget, for its contents.
  *
  * @param props - Component props.
  * @param props.stored - The stored data.
@@ -37,7 +70,11 @@ export default function WidgetAppointments({
     const list: unknown = chosen ? values[`${termine}.val`] : undefined;
     const written = values[`${termine}.ts`] as number | undefined;
     const appointments = useReported(useMemo(() => readAppointments(list), [list]));
-    const source = useMemo(() => ({ chosen, appointments, written }), [chosen, appointments, written]);
+    const { holidayChosen, holiday } = useHoliday(stored);
+    const source = useMemo(
+        () => ({ chosen, appointments, written, holidayChosen, holiday }),
+        [chosen, appointments, written, holidayChosen, holiday],
+    );
 
     return <AppointmentsContext.Provider value={source}>{children}</AppointmentsContext.Provider>;
 }

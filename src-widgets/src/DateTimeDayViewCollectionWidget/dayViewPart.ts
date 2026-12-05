@@ -21,8 +21,10 @@ export interface DayViewSettings {
     readonly systemDate?: string;
     /** Whether a Standort is set, in ioBroker or at the widget; without one there is no sun. */
     readonly hasPlace: boolean;
-    /** Whether a Terminquelle is chosen; without one there is no list. */
+    /** Whether a Terminquelle is chosen. */
     readonly hasAppointments?: boolean;
+    /** Whether a holiday is set; without it and a Terminquelle there is no list. */
+    readonly hasHoliday?: boolean;
 }
 
 /** The widths of its texts in em of the font each is drawn in, by their names. */
@@ -36,6 +38,8 @@ export interface DayViewInput extends DayViewSettings {
     readonly textWidths: DayViewTextWidths;
     /** Whether the date stands in its short form: the plan says so where the long one has no room. */
     readonly shortDate?: boolean;
+    /** How many lines the list has room for, where not for all: the plan says so. */
+    readonly listLines?: number;
     /** `false` where there is room for the times of the sun but not for its drawing. */
     readonly sunDrawn?: boolean;
 }

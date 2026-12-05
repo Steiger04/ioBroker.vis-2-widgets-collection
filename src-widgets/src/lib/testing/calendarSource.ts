@@ -4,7 +4,7 @@
  *
  * @module lib/testing/calendarSource
  * @remarks
- * Derived from the source code of ical 1.21.2, not from a running installation. Appointments are counted
+ * Derived from the source code of ical 1.21.2 and feiertage 1.4.0, not from a running installation. Appointments are counted
  * from a given day: fixed ones would soon be over. The list is JSON text with every field the adapter
  * writes; what lasts all day lies on midnight of the server.
  *
@@ -18,6 +18,13 @@ export const CALENDAR_SOURCE_PREFIX = '0_userdata.0.collection-test-states.zeit-
 
 /** The id of the list of appointments. */
 export const APPOINTMENTS_ID = `${CALENDAR_SOURCE_PREFIX}ical.data.table`;
+
+/** The ids of the holidays: the next one's name and date, and the name of today's. */
+export const HOLIDAY_IDS = {
+    name: `${CALENDAR_SOURCE_PREFIX}feiertage.next.name`,
+    date: `${CALENDAR_SOURCE_PREFIX}feiertage.next.date`,
+    today: `${CALENDAR_SOURCE_PREFIX}feiertage.today.name`,
+} as const;
 
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
@@ -111,6 +118,43 @@ export function icalTable(when: CalendarDayInZone): string {
     return JSON.stringify(entries.sort((a, b) => Date.parse(a._date) - Date.parse(b._date)));
 }
 
+/** Holidays as feiertage names them, by their month and day. */
+const HOLIDAYS: Readonly<Record<string, string>> = {
+    '01-01': 'Neujahr',
+    '05-01': 'Tag der Arbeit',
+    '10-03': 'Tag der Deutschen Einheit',
+    '12-25': '1. Weihnachtstag',
+    '12-26': '2. Weihnachtstag',
+};
+
+/**
+ * What feiertage writes on a day, which it does once, at midnight: the next holiday is never today's.
+ *
+ * @param today - The day as `YYYY-MM-DD`.
+ * @returns The name and the date of the next holiday, in the first date format of ioBroker, and the name of
+ *   today's, empty on any other day.
+ */
+export function holidayValues(today: string): Readonly<Record<keyof typeof HOLIDAY_IDS, string>> {
+    let at = Date.parse(today);
+    let day: string;
+    do {
+        at += DAY;
+        day = new Date(at).toISOString().slice(0, 10);
+    } while (!(day.slice(5) in HOLIDAYS));
+    return {
+        name: HOLIDAYS[day.slice(5)],
+        date: day.split('-').reverse().join('.'),
+        today: HOLIDAYS[today.slice(5)] ?? '',
+    };
+}
+
+/** What the adapter says its states are. */
+const HOLIDAY_COMMON = {
+    name: { name: 'Nächster Feiertag: Name (nachgebildet)', role: 'state' },
+    date: { name: 'Nächster Feiertag: Datum (nachgebildet)', role: 'value.date' },
+    today: { name: 'Heutiger Feiertag (nachgebildet)', role: 'state' },
+} as const;
+
 /**
  * The states of the source.
  *
@@ -123,4 +167,9 @@ export const calendarStates = (when: CalendarDayInZone): CalendarState[] => [
         common: { name: 'Termine (nachgebildet)', type: 'array', role: 'list', read: true, write: false },
         val: icalTable(when),
     },
+    ...(['name', 'date', 'today'] as const).map(key => ({
+        id: HOLIDAY_IDS[key],
+        common: { ...HOLIDAY_COMMON[key], type: 'string' as const, read: true, write: false },
+        val: holidayValues(when.today)[key],
+    })),
 ];

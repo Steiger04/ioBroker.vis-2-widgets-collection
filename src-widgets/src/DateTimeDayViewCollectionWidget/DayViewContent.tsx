@@ -86,12 +86,14 @@ export interface DayViewHost {
 export default function DayViewContent({ systemDate }: DayViewHost): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
+    const { chosen, holidayChosen } = useAppointments();
     const settings: DayViewSettings = {
         data,
         lang,
         systemDate,
         hasPlace: useLocation().source !== 'none',
-        hasAppointments: useAppointments().chosen,
+        hasAppointments: chosen,
+        hasHoliday: holidayChosen,
     };
     const { textWidths, probes } = useTextWidths(dayViewTexts(settings));
     const input: DayViewInput = { ...settings, textWidths };

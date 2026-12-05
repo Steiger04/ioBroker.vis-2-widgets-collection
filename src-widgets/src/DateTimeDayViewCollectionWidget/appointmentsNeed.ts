@@ -3,7 +3,7 @@
  *
  * @module DateTimeDayViewCollectionWidget/appointmentsNeed
  * @remarks
- * Counted with the lines the user has chosen, not with what there is today: the size never follows the list.
+ * Counted with the lines the user has set up, not with what there is today: the size never follows the list.
  */
 import { APPOINTMENT_COUNT } from '../lib/datetime/appointmentFields';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
@@ -54,8 +54,8 @@ export const appointmentsTexts = ({ data, lang }: DayViewSettings): MeasuredText
     };
 };
 
-/** How many appointments the list has room for; none without a Terminquelle. */
-export const appointmentLines = ({ data, hasAppointments }: DayViewSettings): number =>
+/** How many appointments the user has chosen; none without a Terminquelle. */
+export const appointmentCount = ({ data, hasAppointments }: DayViewSettings): number =>
     hasAppointments
         ? Math.min(
               Math.max(Math.round(Number(data.termineAnzahl ?? APPOINTMENT_COUNT.standard)), APPOINTMENT_COUNT.min),
@@ -63,20 +63,26 @@ export const appointmentLines = ({ data, hasAppointments }: DayViewSettings): nu
           )
         : 0;
 
+/** How many lines the list has: one for each appointment, the last for the holiday, as far as there is room. */
+export const listLines = (input: DayViewInput): number =>
+    input.listLines ?? appointmentCount(input) + (input.hasHoliday ? 1 : 0);
+
 /**
  * The list with fewer and fewer lines, down to one.
  *
  * @param input - The settings and the widths of the texts.
  * @returns The input of each form; the input alone without a list.
  */
-export const listForms = (input: DayViewInput): DayViewInput[] =>
-    Array.from({ length: Math.max(appointmentLines(input), 1) }, (_line, gone) =>
-        gone ? { ...input, data: { ...input.data, termineAnzahl: appointmentLines(input) - gone } } : input,
-    );
+export const listForms = (input: DayViewInput): DayViewInput[] => {
+    const lines = listLines(input);
+    return lines > 1
+        ? Array.from({ length: lines }, (_line, gone) => ({ ...input, listLines: lines - gone }))
+        : [input];
+};
 
 /** The room the list needs. */
 export const appointmentsNeed: PartNeed = (scale, input) => {
-    const lines = appointmentLines(input);
+    const lines = listLines(input);
     if (!lines) {
         return undefined;
     }
