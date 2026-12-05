@@ -9,8 +9,12 @@
  * site never answers „unset“ itself. Its type says so: the fields the type names as preset are set
  * ({@link ReadData}); a field without a default, or one that keeps its unset reading (`keepUnset`), stays
  * optional.
+ *
+ * A preset checkbox reads as a boolean: the Lese-Naht keeps a stored `''` (it means something in most fields;
+ * a bound one it hands as `false`), and it reads as the default here, as its reading sites read it before.
  */
 import { fieldDefaultsOf, withFieldDefaults } from '../fieldDefaults';
+import { fieldRulesOf } from '../usableWidgetData';
 
 import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
 
@@ -22,8 +26,8 @@ export type ReadData<TData, TPreset extends keyof TData> = TData & { readonly [K
  *
  * @param groups - The type's field definitions, as its `getWidgetInfo().visAttrs`.
  * @param preset - The fields its type reads as set; each has a default in `groups`.
- * @returns The data with every unset field that has a default read as it: the same object when there is none,
- *   as after the Lese-Naht, else a copy.
+ * @returns The data with every unset field that has a default, and every preset checkbox that holds no boolean,
+ *   read as its default: the same object when there is none, as after the Lese-Naht, else a copy.
  * @throws {Error} When a preset field has no default: its type would promise a value that is never read.
  */
 export function dataReading<TData extends object, TPreset extends keyof TData & string>(
@@ -35,8 +39,15 @@ export function dataReading<TData extends object, TPreset extends keyof TData & 
     if (without.length > 0) {
         throw new Error(`Preset fields without a default: ${without.join(', ')}`);
     }
+    const { named } = fieldRulesOf(groups);
+    const flags = preset.filter(name => named.get(name) === 'boolean');
     return data => {
-        const read: object = withFieldDefaults(data, defaults);
+        const filled = withFieldDefaults(data, defaults) as Record<string, unknown>;
+        const notFlags = flags.filter(name => typeof filled[name] !== 'boolean');
+        const read: object =
+            notFlags.length === 0
+                ? filled
+                : { ...filled, ...Object.fromEntries(notFlags.map(name => [name, defaults.get(name)])) };
         // The fill sets every preset field, which is what its type says.
         return read as ReadData<TData, TPreset>;
     };

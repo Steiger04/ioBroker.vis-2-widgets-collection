@@ -44,6 +44,8 @@ describe('the date in the Tagesblick', () => {
         [{ data: { datumsformat: 'muster', datumsmuster: 7 } }, '04.09.2026 datetime_kw(36)'],
         [{ data: { kalenderwocheZeigen: false } }, 'Freitag, 4. September'],
         [{ data: { datumZeigen: false } }, undefined],
+        // A checkbox that holds no boolean reads as its default.
+        [{ data: { datumZeigen: '', kalenderwocheZeigen: '' } }, 'Freitag, 4. September datetime_kw(36)'],
         [{ data: { zeitzone: 'Pacific/Kiritimati' } }, 'Samstag, 5. September datetime_kw(36)'],
     ])('with %o reads „%s“', async (scene, text) => {
         expect(dateOf((await mountDayView(scene)).container)).toBe(text);

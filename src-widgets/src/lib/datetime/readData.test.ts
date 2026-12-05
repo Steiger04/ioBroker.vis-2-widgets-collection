@@ -52,6 +52,18 @@ describe('the data of a type as it reads them', () => {
         });
     });
 
+    it('read a checkbox that holds no boolean as its default, as its reading sites did', () => {
+        // The Lese-Naht keeps a stored '' (it means something in most fields) and hands a bound one as `false`.
+        const off = dataReading<Data, 'shown'>(
+            [{ name: 'g', fields: [{ name: 'shown', type: 'checkbox', default: false }] }],
+            ['shown'],
+        );
+
+        expect(read({ shown: '' } as unknown as Data).shown).toBe(true);
+        expect(off({ shown: '' } as unknown as Data).shown).toBe(false);
+        expect(read({ shown: false }).shown).toBe(false);
+    });
+
     it('leave a field without a default or one that keeps its unset reading unset', () => {
         const data = read({});
 
