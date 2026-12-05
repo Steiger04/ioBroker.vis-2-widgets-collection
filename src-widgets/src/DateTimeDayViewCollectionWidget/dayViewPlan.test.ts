@@ -101,6 +101,53 @@ describe('what is shown', () => {
     });
 });
 
+describe('what is set up and not to be seen', () => {
+    /** It as one reads it; a number counts the appointments. */
+    const leftOutIn = (...box: Parameters<typeof planIn>): string =>
+        Object.entries(planIn(...box).leftOut)
+            .filter(([, gone]) => gone)
+            .map(([part, gone]) => (gone === true ? part : `${gone} ${part}`))
+            .join(' ');
+
+    it('follows what gives way to the height', () => {
+        const steps: [number, string][] = [
+            [294, ''],
+            [293, 'holiday'],
+            [270, '1 appointments holiday'],
+            [246, '2 appointments holiday'],
+            // The small drawing of the sun shows it as well.
+            [222, 'week moon 2 appointments holiday'],
+            [174, 'week moon drawing 2 appointments holiday'],
+            [147, 'week moon drawing times 2 appointments holiday'],
+            [121, 'week moon drawing times 3 appointments holiday'],
+            [29, 'date week moon drawing times 3 appointments holiday'],
+        ];
+
+        expect(steps.map(([height]) => [height, leftOutIn(272, height)])).toEqual(steps);
+    });
+
+    it('counts the holiday as the one line where no appointments are set up', () => {
+        const holidayAlone = { ...ALL, hasAppointments: false };
+
+        expect(leftOutIn(272, 147, holidayAlone)).toBe('week moon drawing times');
+        expect(leftOutIn(272, 121, holidayAlone)).toBe('week moon drawing times holiday');
+    });
+
+    it('names the seconds where they have no room', () => {
+        const seconds: DayViewInput = { ...TIME_AND_DATE, data: { sekundenZeigen: true, datumZeigen: false } };
+
+        expect(leftOutIn(90, 24, seconds)).toBe('');
+        expect(leftOutIn(90, 23, seconds)).toBe('seconds');
+    });
+
+    it('names nothing that is switched off or has no place, and no drawing the sky stands for', () => {
+        expect(leftOutIn(272, 60, { ...TIME_AND_DATE, data: { mondZeigen: false, kalenderwocheZeigen: false } })).toBe(
+            '',
+        );
+        expect(leftOutIn(272, 174, { ...ALL, data: { sonnendarstellung: 'himmel' } })).not.toContain('drawing');
+    });
+});
+
 describe('the sun on the sky', () => {
     const input: DayViewInput = { ...ALL, data: { sonnendarstellung: 'himmel' } };
 

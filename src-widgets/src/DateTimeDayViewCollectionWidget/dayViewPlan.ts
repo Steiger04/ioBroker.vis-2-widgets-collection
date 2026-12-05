@@ -36,6 +36,7 @@ import {
     type PlacedColumn,
 } from './dayViewArrangements';
 import { TIME_ALONE, contentsOf, everythingOf, formsOf } from './dayViewContents';
+import { leftOutOf, type LeftOut } from './dayViewLeftOut';
 import type { Area, Content, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import { dateNeed } from './dateNeed';
@@ -103,6 +104,8 @@ export interface DayViewPlan {
     readonly columns: readonly ColumnPlan[];
     /** What stands beside the time of day. */
     readonly shown: Content;
+    /** What is set up and has no room. */
+    readonly leftOut: LeftOut;
     /** The Maßstab of everything but the time. */
     readonly scale: number;
     /** The size of the time of day in px. */
@@ -144,7 +147,9 @@ function planOf(arranged: ArrangedContent, scale: number, box: MeasuredBox): Day
         }
         return { width, parts };
     });
-    return { arrangement: name, columns: drawn, shown: { ...shown, moon: hasMoon }, scale, timeFont, texts, sky };
+    const seen = { ...shown, moon: hasMoon };
+    const leftOut = leftOutOf(seen, arranged.input);
+    return { arrangement: name, columns: drawn, shown: seen, leftOut, scale, timeFont, texts, sky };
 }
 
 /**
