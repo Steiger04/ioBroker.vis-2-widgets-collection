@@ -35,11 +35,10 @@ import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
 import EntryList from './EntryList';
 import EntryValveField from './EntryValveField';
 import { VALVE_LIST } from './meaningCatalog';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { valveCounterField, type ValveListOptions } from './valveListFields';
 
-import type { EntryListDeclaration } from './entryListShape';
-import type { EntryListSpec } from './useEntryList';
+import type { EntryListDeclaration, EntryListSpec } from './entryListShape';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 

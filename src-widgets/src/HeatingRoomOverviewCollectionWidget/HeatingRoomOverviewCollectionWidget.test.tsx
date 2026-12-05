@@ -24,7 +24,7 @@ import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentB
 import { accentColors, accentOnRaised, toneColors } from '../lib/heating/tones';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';
-import { numberedListPatch } from '../lib/heating/numberedList';
+import { numberedListPatch } from '../lib/widgetFamily/numberedList';
 import { frameContentBoxOf } from '../lib/widgetFamily/standardFrame';
 import { VALVE_NUMBERED_LIST } from '../lib/heating/valveListShape';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';

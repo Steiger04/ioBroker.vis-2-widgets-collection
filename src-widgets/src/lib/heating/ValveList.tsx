@@ -17,7 +17,7 @@
  * the valve's, the mapping also while the selected widgets hold different valves.
  *
  * Add and remove are edits of the valves' Nummernliste (`VALVE_NUMBERED_LIST`) through the list
- * operation (`lib/heating/useNumberedListOperation`): locked while the selected widgets hold
+ * operation (`lib/widgetFamily/useNumberedListOperation`): locked while the selected widgets hold
  * different valve lists — every key of every valve, its object and zone reference included — or
  * the caller locks; an InfoBox says why. After a remove the focus goes to the following valve's
  * remove, else the previous one's, else to the add.
@@ -44,7 +44,7 @@ import { translate } from '../translate';
 import { entryCountOf } from './entryListShape';
 import { EditButton, EditorSlot } from './panelParts';
 import { NO_VALUE } from './readingFormat';
-import { useNumberedListOperation } from './useNumberedListOperation';
+import { useNumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 import ValueMappingField from './ValueMappingField';
 import {
     circuitAssignmentOf,

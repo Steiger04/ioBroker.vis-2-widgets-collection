@@ -13,10 +13,10 @@
  * them per picked device once it writes the patch.
  */
 import { mainPickPatchAsync } from './mainPickPrefill';
-import { numberedListAppend, numberedListCountOf } from './numberedList';
+import { numberedListAppend, numberedListCountOf } from '../widgetFamily/numberedList';
 
 import type { MeaningField, MeaningSubset } from './meaningCatalog';
-import type { NumberedList } from './numberedList';
+import type { NumberedList } from '../widgetFamily/numberedList';
 import type { OpenCandidates } from './prefillCandidates';
 import type { Connection } from '@iobroker/gui-components';
 import type { WidgetData } from '@iobroker/types-vis-2';

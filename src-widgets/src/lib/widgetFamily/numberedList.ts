@@ -3,26 +3,26 @@
  * patches and its signature (ADR-0121 with its Nachträge 2026-11-28: renumbering, cloning, and
  * 2026-11-29: one declaration per list, one signature).
  *
- * @module lib/heating/numberedList
+ * @module lib/widgetFamily/numberedList
  * @remarks
- * Entry n stores its keys with its number (`soll3`, `soll3Object`, `bezeichnung3`), counted by one
- * counter. The list knows nothing of a type: it is parameterised by the counter, the limit, the
- * keys of entry n and, optionally, the keys elsewhere that hold an entry number and must follow it
- * (the zone reference `ventil{m}Zone` of the valves).
+ * Entry n stores its keys with its number (`name3`, `name3Object`), counted by one counter. The
+ * list knows nothing of a type or a family: it is parameterised by the counter, the limit, the keys
+ * of entry n and, optionally, the keys elsewhere that hold an entry number and must follow it (a
+ * second list whose rows refer to an entry).
  *
  * Every edit is exactly one patch (`null` deletes a key, a missing key keeps its value — the vis-2
  * custom-field contract): the positions whose entry changes get every key of their new entry, a
  * key the new entry lacks as a deletion; positions behind the new end lose every key; references
  * follow their entry, and a reference to a removed entry is deleted. Optional keys of an entry (a
- * companion added later, such as a valve's Ventilzustand) move the same way but enter the patch only
- * where the data holds them, at the old or the new place — a list without them writes as before.
+ * companion added later) move the same way but enter the patch only where the data holds them, at
+ * the old or the new place — a list without them writes as before.
  */
 import optionalNumber from '../helper/optionalNumber';
 import { assignStateRowPatch } from '../stateRows';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 
-/** Keys elsewhere in the data that hold an entry number (a valve's zone). */
+/** Keys elsewhere in the data that hold an entry number (a row of another list that refers to an entry). */
 export interface NumberedReferences {
     /** The counter of the referring list. */
     readonly counter: string;
@@ -55,8 +55,8 @@ export type NumberedListEdit =
     | { readonly kind: 'clone'; readonly entry: number };
 
 /**
- * A count stored under a counter, as a whole number within 0…max — every counted list of the
- * heating family reads its counter so (`eintragAnzahl`, `ventilAnzahl`).
+ * A count stored under a counter, as a whole number within 0…max — every counted list reads its
+ * counter so.
  *
  * @param data - The widget data.
  * @param counter - The counter's key.

@@ -60,7 +60,7 @@ import { renderComponent, type RenderComponentHandle } from '../testing/testHarn
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
 import { heatingEntryListFields, type EntryListOptions } from './entryListFields';
 import { entryListDeclarationOf, type EntryListDeclaration } from './entryListShape';
-import { resetEntrySelection } from './entrySelection';
+import { resetEntrySelection } from '../widgetFamily/entrySelection';
 import { floorHeatingBindingFields } from './floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { resetOpenCandidates } from './prefillCandidates';
