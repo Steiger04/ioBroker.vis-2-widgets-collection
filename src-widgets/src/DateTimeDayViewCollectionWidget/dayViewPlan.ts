@@ -14,10 +14,11 @@ import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 import { clockNeed } from './clockNeed';
 import type { DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
+import { skyBandNeed } from './skyBandNeed';
 import { SUN_FONT, sunNeed } from './sunNeed';
 
 /** The needs of the parts, from top to bottom as the column draws them (`DayViewContent`). */
-const COLUMN: readonly PartNeed[] = [clockNeed, sunNeed];
+const COLUMN: readonly PartNeed[] = [clockNeed, skyBandNeed, sunNeed];
 
 /** The gap between two parts at Maßstab 1, in px. */
 const GAP = 10;
@@ -46,16 +47,17 @@ export interface ColumnPlan {
 }
 
 /**
- * How the column is drawn in a box: the sun goes where it would be too small to read.
+ * How the column is drawn in a box: what would be too small to read goes, the drawing of the sun before its times.
  *
  * @param box - The measured box.
  * @param input - The settings and the widths of the texts.
  * @returns The plan.
  */
 export function columnPlan(box: MeasuredBox, input: DayViewInput): ColumnPlan {
-    const shown = boxHolds(box)(columnNeed(LEAST_SCALE, input))
-        ? input
-        : { ...input, data: { ...input.data, sonnendarstellung: 'keine' as const } };
+    const shown = [input, { ...input, sunDrawn: false }].find(form => boxHolds(box)(columnNeed(LEAST_SCALE, form))) ?? {
+        ...input,
+        data: { ...input.data, sonnendarstellung: 'keine' as const },
+    };
     return { scale: fittingScale(scale => boxHolds(box)(columnNeed(scale, shown)), Infinity), input: shown };
 }
 
