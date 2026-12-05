@@ -14,7 +14,7 @@
 import { guardWidgetData } from '../fieldFactories';
 import { translate } from '../translate';
 import { isBinding } from '../usableWidgetData';
-import { FURTHEST, coordinateOf } from './location';
+import { FURTHEST, coordinateOf, isNowhere } from './location';
 import { noteField, PanelText } from './PanelNote';
 import PlaceInForce from './PlaceInForce';
 
@@ -39,7 +39,8 @@ const coordinateField = (name: string, label: string, furthest: number): RxWidge
     label,
     hidden: withoutSun,
     error: (data: WidgetData) =>
-        (data[name] ?? '') !== '' && !isBinding(data[name]) && coordinateOf(data[name], furthest) === undefined,
+        isNowhere(data.standortBreite, data.standortLaenge) ||
+        ((data[name] ?? '') !== '' && !isBinding(data[name]) && coordinateOf(data[name], furthest) === undefined),
 });
 
 /**

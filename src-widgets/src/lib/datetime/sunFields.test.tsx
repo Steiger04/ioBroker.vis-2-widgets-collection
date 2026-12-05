@@ -53,6 +53,15 @@ describe('the fields of the Standort', () => {
         expect(fieldOf('standortBreite').error?.({ standortBreite })).toBe(marked);
     });
 
+    it('are both marked at 0/0, which is no place', () => {
+        const marked = (data: object): unknown[] =>
+            ['standortBreite', 'standortLaenge'].map(name => fieldOf(name).error?.(data));
+
+        expect(marked({ standortBreite: '0', standortLaenge: 0 })).toEqual([true, true]);
+        expect(marked({ standortBreite: '0', standortLaenge: '9.5' })).toEqual([false, false]);
+        expect(marked({ standortBreite: '0', standortLaenge: '{gps.lon}' })).toEqual([false, false]);
+    });
+
     it('know how far a longitude goes', () => {
         const { error } = fieldOf('standortLaenge');
 

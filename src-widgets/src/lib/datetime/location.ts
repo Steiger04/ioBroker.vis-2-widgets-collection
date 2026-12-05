@@ -25,7 +25,17 @@ export function coordinateOf(value: unknown, furthest: number): number | undefin
 }
 
 /**
- * Reads a place. 0/0 is none: that is what empty fields are stored as.
+ * Whether two coordinates are 0/0: that is no place, but what empty fields are stored as.
+ *
+ * @param latitude - What is stored as the latitude.
+ * @param longitude - What is stored as the longitude.
+ * @returns Whether both are 0.
+ */
+export const isNowhere = (latitude: unknown, longitude: unknown): boolean =>
+    coordinateOf(latitude, 0) === 0 && coordinateOf(longitude, 0) === 0;
+
+/**
+ * Reads a place.
  *
  * @param latitude - What is stored as its latitude.
  * @param longitude - What is stored as its longitude.
@@ -34,7 +44,7 @@ export function coordinateOf(value: unknown, furthest: number): number | undefin
 export function geoPointOf(latitude: unknown, longitude: unknown): GeoPoint | undefined {
     const north = coordinateOf(latitude, FURTHEST.latitude);
     const east = coordinateOf(longitude, FURTHEST.longitude);
-    return north === undefined || east === undefined || (north === 0 && east === 0)
+    return north === undefined || east === undefined || isNowhere(latitude, longitude)
         ? undefined
         : { latitude: north, longitude: east };
 }
