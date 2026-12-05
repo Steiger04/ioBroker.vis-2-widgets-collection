@@ -107,7 +107,7 @@ function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
                             return (
                                 <Box
                                     key={name}
-                                    // The box of what is read in place of the part (`Spoken`).
+                                    // The box of the part: what is read in its place lies over it (`DrawnPart`).
                                     sx={{ position: 'relative', mt: `${gap}px` }}
                                 >
                                     <Part

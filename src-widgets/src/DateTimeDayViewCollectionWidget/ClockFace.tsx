@@ -10,12 +10,12 @@ import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import Digits from '../lib/datetime/Digits';
+import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
 import { TIME_TEXT, spokenTime, timeParts } from '../lib/datetime/timeAndDate';
 import { CLOCK_GAP, CLOCK_LINE, CLOCK_STACKED, asideFont } from './clockNeed';
 
 import type { PartProps } from './dayViewPart';
-import Spoken from './Spoken';
 
 /**
  * The time of day: hours and minutes, beside them smaller the seconds and AM or PM; stacked the hours above the
@@ -72,57 +72,54 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
     const first = periodFirst && <>{halfOfDay} </>;
 
     return (
-        <>
-            {now !== undefined && <Spoken>{spokenTime(now, input)}</Spoken>}
-            <Box
-                data-datetime-clock=""
-                aria-hidden
-                // Still loading: its room stays, nothing flashes up.
-                style={{ visibility: now === undefined ? 'hidden' : undefined }}
-                sx={{ ...TIME_TEXT, ...(stacked ? undefined : line) }}
-            >
-                {stacked ? (
-                    <>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'flex-start',
-                                pb: `${CLOCK_STACKED.below * font}px`,
-                            }}
-                        >
-                            {time.split(/\D+/).map((digits, index) => (
-                                <Digits
-                                    key={index}
-                                    text={digits}
-                                    font={font}
-                                    line={CLOCK_STACKED.line}
-                                    textWidths={textWidths}
-                                    blank={blank}
-                                />
-                            ))}
+        <DrawnPart
+            value={now}
+            spoken={time => spokenTime(time, input)}
+            missing={spokenTime(null, input)}
+            data-datetime-clock=""
+            sx={{ ...TIME_TEXT, ...(stacked ? undefined : line) }}
+        >
+            {stacked ? (
+                <>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-start',
+                            pb: `${CLOCK_STACKED.below * font}px`,
+                        }}
+                    >
+                        {time.split(/\D+/).map((digits, index) => (
+                            <Digits
+                                key={index}
+                                text={digits}
+                                font={font}
+                                line={CLOCK_STACKED.line}
+                                textWidths={textWidths}
+                                blank={blank}
+                            />
+                        ))}
+                    </Box>
+                    {(shown.seconds || period) && (
+                        <Box sx={line}>
+                            {first}
+                            {asides}
                         </Box>
-                        {(shown.seconds || period) && (
-                            <Box sx={line}>
-                                {first}
-                                {asides}
-                            </Box>
-                        )}
-                    </>
-                ) : (
-                    <>
-                        {first}
-                        <Digits
-                            text={time}
-                            font={font}
-                            line={CLOCK_LINE}
-                            textWidths={textWidths}
-                            blank={blank}
-                        />
-                        {asides}
-                    </>
-                )}
-            </Box>
-        </>
+                    )}
+                </>
+            ) : (
+                <>
+                    {first}
+                    <Digits
+                        text={time}
+                        font={font}
+                        line={CLOCK_LINE}
+                        textWidths={textWidths}
+                        blank={blank}
+                    />
+                    {asides}
+                </>
+            )}
+        </DrawnPart>
     );
 }
