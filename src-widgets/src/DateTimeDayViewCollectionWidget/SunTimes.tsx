@@ -5,11 +5,12 @@
  */
 import SunriseIcon from '@mui/icons-material/ArrowUpward';
 import SunsetIcon from '@mui/icons-material/ArrowDownward';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
 import { daySpanOf } from '../lib/datetime/calendarDay';
+import DrawnPart from '../lib/datetime/DrawnPart';
 import { HOUR, MINUTE } from '../lib/datetime/durations';
 import { useLocation } from '../lib/datetime/location';
 import type { Reported } from '../lib/datetime/missing';
@@ -19,7 +20,6 @@ import { timeText } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { PartProps } from './dayViewPart';
-import Spoken from './Spoken';
 import { spokenSunTimes } from './spokenTexts';
 import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
 
@@ -71,73 +71,67 @@ export default function SunTimes(part: PartProps): ReactElement {
     const rise = written(sun?.rises);
     const set = written(sun?.sets);
     const polar = sun && !rise && !set && translate(sun.light ? 'datetime_polartag' : 'datetime_polarnacht');
-    const spoken = (): string =>
-        sun
-            ? polar || spokenSunTimes(rise, set, hasLength && lengthOfDay(sun.light, lang, 'long'))
-            : translate('datetime_vorlesen_sonnenzeiten_unbekannt');
-    const isAwaited = !now || point === undefined;
+    // Without a time, or while the place is awaited, its room stays empty; without a place the sun is missing.
+    const day = !now || point === undefined ? undefined : (sun ?? null);
     const arrow = { fontSize: '1em', color: sky?.text ?? label, mr: `${SUN_LINE.arrow - 1}em` };
     const line = { fontSize, lineHeight: isStacked ? SUN_LINE.stacked : SUN_LINE.height };
 
     // The length of the day wraps into a line that is not there as soon as there is no room for it.
     return (
-        <>
-            {!isAwaited && <Spoken>{spoken()}</Spoken>}
-            <Box
-                data-datetime-sun=""
-                aria-hidden
-                // Without a time, or while the place is awaited: its room stays, nothing flashes up.
-                style={{ visibility: isAwaited ? 'hidden' : undefined }}
+        <DrawnPart
+            value={day}
+            spoken={({ light }) => polar || spokenSunTimes(rise, set, hasLength && lengthOfDay(light, lang, 'long'))}
+            missing={translate('datetime_vorlesen_sonnenzeiten_unbekannt')}
+            data-datetime-sun=""
+            sx={{
+                ...SUN_TEXT,
+                display: 'flex',
+                flexWrap: 'wrap',
+                flexShrink: 0,
+                justifyContent: 'space-between',
+                columnGap: `${SUN_LINE.gap * fontSize}px`,
+                overflow: 'hidden',
+                whiteSpace: 'nowrap',
+                ...(isStacked ? { width: stackedTimes(part) } : { height: SUN_LINE.height * fontSize }),
+            }}
+        >
+            <Typography
+                variant="inherit"
+                component="span"
                 sx={{
-                    ...SUN_TEXT,
+                    ...line,
                     display: 'flex',
-                    flexWrap: 'wrap',
-                    flexShrink: 0,
-                    justifyContent: 'space-between',
-                    columnGap: `${SUN_LINE.gap * fontSize}px`,
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap',
-                    ...(isStacked ? { width: stackedTimes(part) } : { height: SUN_LINE.height * fontSize }),
+                    flexDirection: isStacked ? 'column' : 'row',
+                    columnGap: `${SUN_LINE.gap}em`,
+                    ml: shown.sun === 'small' ? 'auto' : undefined,
+                    '& > span': { display: 'flex', alignItems: 'center' },
                 }}
             >
-                <Typography
-                    variant="inherit"
-                    component="span"
-                    sx={{
-                        ...line,
-                        display: 'flex',
-                        flexDirection: isStacked ? 'column' : 'row',
-                        columnGap: `${SUN_LINE.gap}em`,
-                        ml: shown.sun === 'small' ? 'auto' : undefined,
-                        '& > span': { display: 'flex', alignItems: 'center' },
-                    }}
-                >
-                    {polar || (
-                        <>
-                            <span>
-                                <SunriseIcon sx={arrow} />
-                                {rise ?? '–'}
-                            </span>{' '}
-                            <span>
-                                <SunsetIcon sx={arrow} />
-                                {set ?? '–'}
-                            </span>
-                        </>
-                    )}
-                </Typography>
-                {hasLength && sun && !polar && (
+                {polar || (
                     <>
-                        {' '}
-                        <Typography
-                            variant="inherit"
-                            component="span"
-                            sx={{ ...line, color: label }}
-                        >
-                            {lengthOfDay(sun.light, lang, 'short')}
-                        </Typography>
+                        <span>
+                            <SunriseIcon sx={arrow} />
+                            {rise ?? '–'}
+                        </span>{' '}
+                        <span>
+                            <SunsetIcon sx={arrow} />
+                            {set ?? '–'}
+                        </span>
                     </>
                 )}
-            </Box>
-        </>
+            </Typography>
+            {hasLength && sun && !polar && (
+                <>
+                    {' '}
+                    <Typography
+                        variant="inherit"
+                        component="span"
+                        sx={{ ...line, color: label }}
+                    >
+                        {lengthOfDay(sun.light, lang, 'short')}
+                    </Typography>
+                </>
+            )}
+        </DrawnPart>
     );
 }

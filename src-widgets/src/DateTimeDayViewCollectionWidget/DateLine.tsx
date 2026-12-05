@@ -4,17 +4,17 @@
  * @module DateTimeDayViewCollectionWidget/DateLine
  */
 import OpenInFull from '@mui/icons-material/OpenInFull';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { calendarDayOf, isoWeekOf } from '../lib/datetime/calendarDay';
+import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
 import { dateText } from '../lib/datetime/timeAndDate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { DATE_HEIGHT, DATE_LINE, SIGN_STYLE, isWeekBelow, weekText } from './dateNeed';
 import MoonSign from './MoonSign';
 import { LINE_TEXT, type PartProps } from './dayViewPart';
-import Spoken from './Spoken';
 import { spokenDateLine } from './spokenTexts';
 
 /**
@@ -34,48 +34,46 @@ export default function DateLine(part: PartProps): ReactElement | null {
     const day = now ? calendarDayOf(now.at, now.zone) : 0;
 
     return (
-        <>
-            {now && <Spoken>{spokenDateLine(now, input.lang, shown)}</Spoken>}
-            <Box
-                data-datetime-date=""
-                aria-hidden
-                // Without a time there is no day: its room stays.
-                style={{ visibility: now ? undefined : 'hidden', fontSize: DATE_LINE.date * scale }}
-                sx={{
-                    ...LINE_TEXT,
-                    display: 'flex',
-                    ...(isWeekBelow(part) ? { flexDirection: 'column' } : { alignItems: 'baseline' }),
-                    justifyContent: 'space-between',
-                    columnGap: `${DATE_LINE.gap * scale}px`,
-                    lineHeight: DATE_HEIGHT,
-                    whiteSpace: dateLines > 1 ? 'pre-wrap' : 'pre',
-                }}
+        // Without a time there is no day: its room stays, empty and silent.
+        <DrawnPart
+            value={now}
+            spoken={today => spokenDateLine(today, input.lang, shown)}
+            data-datetime-date=""
+            style={{ fontSize: DATE_LINE.date * scale }}
+            sx={{
+                ...LINE_TEXT,
+                display: 'flex',
+                ...(isWeekBelow(part) ? { flexDirection: 'column' } : { alignItems: 'baseline' }),
+                justifyContent: 'space-between',
+                columnGap: `${DATE_LINE.gap * scale}px`,
+                lineHeight: DATE_HEIGHT,
+                whiteSpace: dateLines > 1 ? 'pre-wrap' : 'pre',
+            }}
+        >
+            <Typography
+                variant="inherit"
+                component="span"
             >
+                {dateText(day, input, date === 'short')}
+            </Typography>
+            {week && ' '}
+            {(week || moon || open) && (
                 <Typography
                     variant="inherit"
                     component="span"
+                    sx={{ fontSize: DATE_LINE.week * scale, color: label }}
                 >
-                    {dateText(day, input, date === 'short')}
+                    {week && weekText(isoWeekOf(day))}
+                    {moon && <MoonSign at={now?.at ?? 0} />}
+                    {open && (
+                        <OpenInFull
+                            data-datetime-open=""
+                            fontSize="inherit"
+                            sx={SIGN_STYLE}
+                        />
+                    )}
                 </Typography>
-                {week && ' '}
-                {(week || moon || open) && (
-                    <Typography
-                        variant="inherit"
-                        component="span"
-                        sx={{ fontSize: DATE_LINE.week * scale, color: label }}
-                    >
-                        {week && weekText(isoWeekOf(day))}
-                        {moon && <MoonSign at={now?.at ?? 0} />}
-                        {open && (
-                            <OpenInFull
-                                data-datetime-open=""
-                                fontSize="inherit"
-                                sx={SIGN_STYLE}
-                            />
-                        )}
-                    </Typography>
-                )}
-            </Box>
-        </>
+            )}
+        </DrawnPart>
     );
 }
