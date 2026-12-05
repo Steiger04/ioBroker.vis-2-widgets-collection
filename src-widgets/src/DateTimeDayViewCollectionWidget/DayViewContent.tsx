@@ -26,6 +26,7 @@ import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
+import { readDayViewData } from './dayViewFields';
 import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';
@@ -152,7 +153,7 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
     const { data } = widget;
     const { chosen, holidayChosen } = useAppointments();
     const settings: DayViewSettings = {
-        data,
+        data: readDayViewData(data),
         lang,
         systemDate,
         hasPlace: useLocation().source !== 'none',

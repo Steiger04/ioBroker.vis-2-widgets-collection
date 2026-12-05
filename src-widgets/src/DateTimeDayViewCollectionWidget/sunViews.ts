@@ -61,7 +61,7 @@ const SUN_VIEWS: Readonly<Record<SunViewName, SunView>> = {
  * @returns The name.
  */
 export const sunViewName = ({ data, hasPlace }: DayViewSettings): SunViewName =>
-    hasPlace ? (data.sonnendarstellung ?? 'tageskurve') : 'keine';
+    hasPlace ? data.sonnendarstellung : 'keine';
 
 /** The Sonnendarstellung. */
 export const sunViewOf = (settings: DayViewSettings): SunView => SUN_VIEWS[sunViewName(settings)];

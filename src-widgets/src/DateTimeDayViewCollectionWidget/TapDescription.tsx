@@ -34,7 +34,7 @@ export default function TapDescription({ settings }: { readonly settings: DayVie
         const description = place.current?.parentElement?.id;
         return !!description && document.activeElement?.getAttribute('aria-describedby') === description;
     });
-    const hasDate = settings.data.datumZeigen !== false;
+    const hasDate = settings.data.datumZeigen;
     const current =
         now === undefined
             ? ''

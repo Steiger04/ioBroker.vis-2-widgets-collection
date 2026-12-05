@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
+import { readDayViewData } from './dayViewFields';
 import { dayViewTexts } from './dayViewTexts';
 
 const widthOf = (text: string): number =>
@@ -26,7 +27,13 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the fixed widths', () => {
     it.each(LANGUAGES)('are enough for the longest texts in %s', lang => {
         speak(lang);
-        const texts = dayViewTexts({ data: {}, lang, hasPlace: true, hasAppointments: true, hasHoliday: true });
+        const texts = dayViewTexts({
+            data: readDayViewData({}),
+            lang,
+            hasPlace: true,
+            hasAppointments: true,
+            hasHoliday: true,
+        });
 
         for (const name of ['date', 'dateShort', 'week', 'sunTime', 'polarDay', 'whenDay', 'whenTime'] as const) {
             expect([name, widest(texts[name].texts())]).toEqual([

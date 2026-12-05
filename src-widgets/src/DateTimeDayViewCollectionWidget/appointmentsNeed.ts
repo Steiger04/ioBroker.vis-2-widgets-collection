@@ -9,7 +9,6 @@ import { APPOINTMENT_COUNT } from '../lib/datetime/appointmentFields';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { longestWhen } from '../lib/datetime/whenText';
-import optionalNumber from '../lib/helper/optionalNumber';
 
 import { LINE_TEXT, type DayViewSettings, type PartNeed } from './dayViewPart';
 
@@ -46,13 +45,7 @@ export const appointmentsTexts = (settings: DayViewSettings): MeasuredTexts<Appo
 /** How many appointments the user has chosen; none without a Terminquelle. */
 export const appointmentCount = ({ data, hasAppointments }: DayViewSettings): number =>
     hasAppointments
-        ? Math.min(
-              Math.max(
-                  Math.round(optionalNumber(data.termineAnzahl) ?? APPOINTMENT_COUNT.standard),
-                  APPOINTMENT_COUNT.min,
-              ),
-              APPOINTMENT_COUNT.max,
-          )
+        ? Math.min(Math.max(Math.round(Number(data.termineAnzahl)), APPOINTMENT_COUNT.min), APPOINTMENT_COUNT.max)
         : 0;
 
 /** The room the list needs. */
