@@ -36,7 +36,7 @@ import {
     type PlacedColumn,
 } from './dayViewArrangements';
 import { TIME_ALONE, contentsOf, dialogFormsOf, everythingOf, formsOf, wholeOf } from './dayViewContents';
-import { isLess, leftOutOf, type LeftOut } from './dayViewLeftOut';
+import { isWorthDialog, leftOutOf, type LeftOut } from './dayViewLeftOut';
 import type { Area, Content, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import { dateNeed, withShortPattern } from './dateNeed';
@@ -54,8 +54,12 @@ const candidate = (name: ArrangementName, shown: Content, input: DayViewInput): 
 /** Whether a part with a content is not too wide for the box, at the least Maßstab of that content. */
 function holdsAcross({ width }: MeasuredBox, need: PartNeed, shown: Content, input: DayViewInput): boolean {
     const room = need({
-        ...{ scale: leastScaleOf(shown), timeFont: 0, shown, input },
-        ...{ below: false, stacked: false },
+        scale: leastScaleOf(shown),
+        timeFont: 0,
+        shown,
+        input,
+        below: false,
+        stacked: false,
     });
     return !room || room.width <= width;
 }
@@ -169,7 +173,7 @@ function planOf(arranged: ArrangedContent, scale: number, box: MeasuredBox): Day
     const widths = columnWidths(name, columns, scale, box.width);
     const texts: Area[] = [];
     let sky: Area | undefined;
-    const opens = isLess(leftOutOf(shown, arranged.input));
+    const opens = isWorthDialog(leftOutOf(shown, arranged.input));
     const signed = { ...shown, moon: shown.moon && !opens, open: opens };
     let hasSign = true;
     let left = 0;
@@ -222,8 +226,11 @@ export function dayViewPlan(stage: SizeStage | 'dialog', box: MeasuredBox, input
  * the longest.
  */
 const START_SETTINGS: DayViewSettings = {
-    ...{ data: {}, lang: 'en' },
-    ...{ hasPlace: true, hasAppointments: true, hasHoliday: true },
+    data: {},
+    lang: 'en',
+    hasPlace: true,
+    hasAppointments: true,
+    hasHoliday: true,
 };
 
 /** With fixed widths: nothing can be measured while the widget types load. */

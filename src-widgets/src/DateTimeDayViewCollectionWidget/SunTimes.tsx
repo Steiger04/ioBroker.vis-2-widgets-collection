@@ -18,11 +18,11 @@ import { sunDay, type GeoPoint, type SunDay } from '../lib/datetime/sun';
 import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
-
+import { timeFormatOf } from './clockNeed';
 import type { PartProps } from './dayViewPart';
 import Spoken from './Spoken';
 import { spokenSunTimes } from './spokenTexts';
+import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
 
 /** The sun of the day the widget shows; nothing without a time or a place. */
 function useSunDay(now: Reported<Now>, point: Reported<GeoPoint>): SunDay | undefined {
@@ -53,7 +53,7 @@ const lengthOfDay = (light: number, lang: string, unitDisplay: 'short' | 'long')
  */
 export default function SunTimes(part: PartProps): ReactElement {
     const { scale, shown, input } = part;
-    const { lang, data } = input;
+    const { lang } = input;
     const now = useNow('minute');
     const { point } = useLocation();
     const sun = useSunDay(now, point);
@@ -67,9 +67,7 @@ export default function SunTimes(part: PartProps): ReactElement {
     /** The next that is still to come, else the last: the sun may set twice a day. */
     const written = (times: readonly number[] = []): string | undefined => {
         const at = times.find(time => now && time > now.at) ?? times[times.length - 1];
-        return at === undefined || !now
-            ? undefined
-            : formatTimeOfDay(at, { lang, hours: data.stundenformat, zone: now.zone });
+        return at === undefined || !now ? undefined : formatTimeOfDay(at, { ...timeFormatOf(input), zone: now.zone });
     };
     const rise = written(sun?.rises);
     const set = written(sun?.sets);

@@ -11,7 +11,7 @@ import { useLocation } from '../lib/datetime/location';
 import { moonInk, moonPhase } from '../lib/datetime/moon';
 import { blackOrWhite } from '../lib/widgetFamily/colorStepping';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { MOON } from './dateNeed';
+import { SIGN_STYLE } from './dateNeed';
 
 /** Props of {@link MoonSign}. */
 interface MoonSignProps {
@@ -39,12 +39,7 @@ export default function MoonSign({ at }: MoonSignProps): ReactElement {
             // While its place is awaited: it would turn round.
             style={{ visibility: source !== 'none' && point === undefined ? 'hidden' : undefined }}
             viewBox="-1.1 -1.1 2.2 2.2"
-            sx={{
-                height: `${MOON.size}em`,
-                width: `${MOON.size}em`,
-                ml: `${MOON.gap}em`,
-                verticalAlign: '-0.2em',
-            }}
+            sx={SIGN_STYLE}
         >
             <circle
                 r="1"

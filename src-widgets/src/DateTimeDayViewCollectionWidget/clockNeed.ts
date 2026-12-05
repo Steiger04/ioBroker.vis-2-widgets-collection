@@ -6,7 +6,7 @@
  * Counted with two digits in each place, not with the time it is: the size never follows the clock.
  */
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
-import { has12Hours, timeOfDayParts, type TimeOfDayParts } from '../lib/datetime/timeOfDay';
+import { has12Hours, timeOfDayParts, type TimeOfDayFormat, type TimeOfDayParts } from '../lib/datetime/timeOfDay';
 
 import type { Content, DayViewSettings, PartNeed } from './dayViewPart';
 
@@ -37,6 +37,12 @@ export const CLOCK_TEXT = {
     fontVariantNumeric: 'lining-nums tabular-nums',
 } as const;
 
+/** How every time in the widget is written. */
+export const timeFormatOf = ({ data, lang }: DayViewSettings): Omit<TimeOfDayFormat, 'zone'> => ({
+    lang,
+    hours: data.stundenformat,
+});
+
 const DIGITS = [...'0123456789'];
 
 /** A morning and an evening. */
@@ -53,12 +59,12 @@ export type ClockText = 'digit' | 'digitLeft' | 'digitRight' | 'colon' | 'period
  * @returns The texts.
  */
 export const clockTexts = ({ lang }: DayViewSettings): MeasuredTexts<ClockText> => ({
-    digit: { texts: DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, fixed: 0.7 },
-    digitLeft: { texts: DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, reach: 'left', fixed: 0 },
-    digitRight: { texts: DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, reach: 'right', fixed: 0 },
-    colon: { texts: [':'], font: CLOCK_FONT, sx: CLOCK_TEXT, fixed: 0.26 },
+    digit: { texts: () => DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, fixed: 0.7 },
+    digitLeft: { texts: () => DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, reach: 'left', fixed: 0 },
+    digitRight: { texts: () => DIGITS, font: CLOCK_FONT, sx: CLOCK_TEXT, reach: 'right', fixed: 0 },
+    colon: { texts: () => [':'], font: CLOCK_FONT, sx: CLOCK_TEXT, fixed: 0.26 },
     period: {
-        texts: HALVES.map(at => timeOfDayParts(at, { lang, zone: 'UTC', hours: 'h12' }).period ?? ''),
+        texts: () => HALVES.map(at => timeOfDayParts(at, { lang, zone: 'UTC', hours: 'h12' }).period ?? ''),
         font: CLOCK_FONT * CLOCK_ASIDE.font,
         sx: CLOCK_TEXT,
         fixed: 1.7,
@@ -66,11 +72,11 @@ export const clockTexts = ({ lang }: DayViewSettings): MeasuredTexts<ClockText> 
 });
 
 /** The time of day in its parts, as the settings have it. */
-export const clockParts = (at: number, zone: string, { data, lang }: DayViewSettings): TimeOfDayParts =>
-    timeOfDayParts(at, { lang, zone, hours: data.stundenformat });
+export const clockParts = (at: number, zone: string, settings: DayViewSettings): TimeOfDayParts =>
+    timeOfDayParts(at, { ...timeFormatOf(settings), zone });
 
 /** Whether AM or PM stands beside hours and minutes. */
-const hasPeriod = ({ data, lang }: DayViewSettings): boolean => has12Hours({ lang, hours: data.stundenformat });
+const hasPeriod = (settings: DayViewSettings): boolean => has12Hours(timeFormatOf(settings));
 
 /** Whether anything stands beside hours and minutes. */
 export const hasAside = (shown: Content, settings: DayViewSettings): boolean => shown.seconds || hasPeriod(settings);

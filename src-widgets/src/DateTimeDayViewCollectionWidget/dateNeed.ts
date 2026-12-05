@@ -9,19 +9,24 @@ import { longestDate, type DateFormat } from '../lib/datetime/dateFormat';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 
-import type { DayViewInput, DayViewSettings, PartNeed, PartProps } from './dayViewPart';
+import { LINE_TEXT, type DayViewInput, type DayViewSettings, type PartNeed, type PartProps } from './dayViewPart';
 
 /** The line at Maßstab 1, in px: the sizes of the date and the week, the gap between them. */
 export const DATE_LINE = { date: 15, week: 12, gap: 12 } as const;
 
-/** The moon at the end of the line: its size and the gap before it, in em of the week. */
-export const MOON = { size: 1.2, gap: 0.5 } as const;
+/** The sign at the end of the line, the moon or the open symbol: its size and the gap before it, in em of the week. */
+const SIGN = { size: 1.2, gap: 0.5 } as const;
+
+/** How the sign stands in the line. */
+export const SIGN_STYLE = {
+    width: `${SIGN.size}em`,
+    height: `${SIGN.size}em`,
+    ml: `${SIGN.gap}em`,
+    verticalAlign: '-0.2em',
+} as const;
 
 /** The height of the line in em of the date. */
 export const DATE_HEIGHT = 1.3;
-
-/** What the texts of the line are drawn in. */
-export const DATE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 'tabular-nums' } as const;
 
 /** The widths the line consists of. */
 export type DateText = 'date' | 'dateShort' | 'week';
@@ -54,20 +59,17 @@ export const weekText = (week: number | string): string => translate('datetime_k
  * @returns The texts.
  */
 export const dateTexts = (settings: DayViewSettings): MeasuredTexts<DateText> => ({
-    date: { texts: longestDate(dateFormatOf(settings)), font: DATE_LINE.date, sx: DATE_TEXT, fixed: 18 },
+    date: { texts: () => longestDate(dateFormatOf(settings)), font: DATE_LINE.date, sx: LINE_TEXT, fixed: 18 },
     dateShort: {
-        texts: longestDate(dateFormatOf(settings, true)),
+        texts: () => longestDate(dateFormatOf(settings, true)),
         font: DATE_LINE.date,
-        sx: DATE_TEXT,
+        sx: LINE_TEXT,
         fixed: SHORT_DATE,
     },
     week: {
-        // Read when it is drawn: there are no translations yet while the widget types load.
-        get texts() {
-            return [...'0123456789'].map(digit => weekText(digit + digit));
-        },
+        texts: () => [...'0123456789'].map(digit => weekText(digit + digit)),
         font: DATE_LINE.week,
-        sx: DATE_TEXT,
+        sx: LINE_TEXT,
         fixed: 5,
     },
 });
@@ -86,7 +88,7 @@ export const dateNeed: PartNeed = part => {
     }
     // A line ends with a word: while none is longer than half of it, they all hold at least this much.
     const width = (textWidths[date === 'long' ? 'date' : 'dateShort'] * DATE_LINE.date * 2) / (dateLines + 1);
-    const aside = ((week ? textWidths.week : 0) + (moon || open ? MOON.gap + MOON.size : 0)) * DATE_LINE.week;
+    const aside = ((week ? textWidths.week : 0) + (moon || open ? SIGN.gap + SIGN.size : 0)) * DATE_LINE.week;
     const isStacked = isWeekBelow(part);
     return {
         width: scale * (isStacked ? Math.max(width, aside) : width + (aside && DATE_LINE.gap + aside)),

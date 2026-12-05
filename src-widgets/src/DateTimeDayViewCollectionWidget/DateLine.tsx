@@ -11,9 +11,9 @@ import { calendarDayOf, isoWeekOf } from '../lib/datetime/calendarDay';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { useNow } from '../lib/datetime/now';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { DATE_HEIGHT, DATE_LINE, DATE_TEXT, MOON, dateFormatOf, isWeekBelow, weekText } from './dateNeed';
+import { DATE_HEIGHT, DATE_LINE, SIGN_STYLE, dateFormatOf, isWeekBelow, weekText } from './dateNeed';
 import MoonSign from './MoonSign';
-import type { PartProps } from './dayViewPart';
+import { LINE_TEXT, type PartProps } from './dayViewPart';
 import Spoken from './Spoken';
 import { spokenDateLine } from './spokenTexts';
 
@@ -42,7 +42,7 @@ export default function DateLine(part: PartProps): ReactElement | null {
                 // Without a time there is no day: its room stays.
                 style={{ visibility: now ? undefined : 'hidden', fontSize: DATE_LINE.date * scale }}
                 sx={{
-                    ...DATE_TEXT,
+                    ...LINE_TEXT,
                     display: 'flex',
                     ...(isWeekBelow(part) ? { flexDirection: 'column' } : { alignItems: 'baseline' }),
                     justifyContent: 'space-between',
@@ -69,11 +69,8 @@ export default function DateLine(part: PartProps): ReactElement | null {
                         {open && (
                             <OpenInFull
                                 data-datetime-open=""
-                                sx={{
-                                    fontSize: `${MOON.size}em`,
-                                    ml: `${MOON.gap}em`,
-                                    verticalAlign: '-0.2em',
-                                }}
+                                fontSize="inherit"
+                                sx={SIGN_STYLE}
                             />
                         )}
                     </Typography>

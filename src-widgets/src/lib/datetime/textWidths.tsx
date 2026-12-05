@@ -19,8 +19,11 @@ import type { TextWidths } from '../widgetFamily/stageChoice';
 
 /** A text as it is drawn. */
 export interface MeasuredText {
-    /** What it may read; the widest counts. Of a text in parts what each part may read. */
-    readonly texts: readonly string[] | readonly (readonly string[])[];
+    /**
+     * What it may read; the widest counts. Of a text in parts what each part may read. Asked for when it is drawn:
+     * there are no translations yet while the widget types load.
+     */
+    readonly texts: () => readonly string[] | readonly (readonly string[])[];
     /** Its size at Maßstab 1 in px: some fonts are drawn wider when small. */
     readonly font: number;
     /** What it inherits beside the theme's font (weight, digits), as the element around the drawn text has it. */
@@ -153,7 +156,7 @@ export function useTextWidths<Name extends string>(
                             sx={{ width: 'max-content', whiteSpace: 'pre' }}
                             style={{ fontSize: font }}
                         >
-                            {readings.map((reading, index) =>
+                            {readings().map((reading, index) =>
                                 typeof reading === 'string' ? (
                                     <div key={reading}>{reading}</div>
                                 ) : (

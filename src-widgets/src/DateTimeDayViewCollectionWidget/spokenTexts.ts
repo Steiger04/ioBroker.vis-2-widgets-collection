@@ -9,12 +9,13 @@ import { moonNameOf, type MoonName } from '../lib/datetime/moon';
 import type { Now } from '../lib/datetime/now';
 import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
+import { timeFormatOf } from './clockNeed';
 import type { Content, DayViewSettings } from './dayViewPart';
 
 /** The time of day, without seconds; `null`: there is none. */
-export const spokenTime = (now: Now | null, { lang, data }: DayViewSettings): string =>
+export const spokenTime = (now: Now | null, settings: DayViewSettings): string =>
     now
-        ? formatTimeOfDay(now.at, { lang, hours: data.stundenformat, zone: now.zone })
+        ? formatTimeOfDay(now.at, { ...timeFormatOf(settings), zone: now.zone })
         : translate('datetime_vorlesen_keine_uhrzeit');
 
 /** The whole date, whatever the Datumsformat. */

@@ -13,8 +13,9 @@ import { useNow, type Now } from '../lib/datetime/now';
 import { isStale, upcomingAppointments } from '../lib/datetime/upcoming';
 import { whenText } from '../lib/datetime/whenText';
 import { translate } from '../lib/translate';
-import { LIST, LIST_TEXT, appointmentCount, appointmentsNeed } from './appointmentsNeed';
-import type { DayViewSettings, PartProps } from './dayViewPart';
+import { LIST, appointmentCount, appointmentsNeed } from './appointmentsNeed';
+import { timeFormatOf } from './clockNeed';
+import { LINE_TEXT, type DayViewSettings, type PartProps } from './dayViewPart';
 import { useRuleColor } from './ruleColor';
 import Spoken from './Spoken';
 
@@ -32,7 +33,7 @@ function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings)
     if (chosen && appointments === undefined) {
         return [];
     }
-    const format = { lang: settings.lang, hours: settings.data.stundenformat };
+    const format = timeFormatOf(settings);
     const lineOf = (appointment: Appointment): Line => ({
         when: whenText(appointment, now, format),
         spokenWhen: whenText(appointment, now, { ...format, spoken: true }),
@@ -96,7 +97,7 @@ export default function AppointmentList(part: PartProps): ReactElement | null {
                 data-datetime-appointments=""
                 aria-hidden
                 sx={{
-                    ...LIST_TEXT,
+                    ...LINE_TEXT,
                     boxSizing: 'border-box',
                     height: room.height,
                     ...(below && { pt: `${LIST.above * scale - 1}px`, borderTop: `1px solid ${line}` }),

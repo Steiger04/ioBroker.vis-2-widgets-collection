@@ -12,6 +12,9 @@ import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { FieldDefinitions } from '../types';
 import type { DayViewText } from './dayViewTexts';
 
+/** What the texts of the date and the list are drawn in. */
+export const LINE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 'tabular-nums' } as const;
+
 /** The settings of a Tagesblick. */
 export interface DayViewSettings {
     /** The widget's data, read through the Lese-Naht: what is unset or unusable is the default. */
@@ -22,9 +25,9 @@ export interface DayViewSettings {
     /** Whether a Standort is set, in ioBroker or at the widget; without one there is no sun. */
     readonly hasPlace: boolean;
     /** Whether a Terminquelle is chosen. */
-    readonly hasAppointments?: boolean;
+    readonly hasAppointments: boolean;
     /** Whether a holiday is set; without it and a Terminquelle there is no list. */
-    readonly hasHoliday?: boolean;
+    readonly hasHoliday: boolean;
 }
 
 /** The widths of its texts in em of the font each is drawn in, by their names. */

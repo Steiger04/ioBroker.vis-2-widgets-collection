@@ -10,6 +10,7 @@ import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 
+import { timeFormatOf } from './clockNeed';
 import type { DayViewSettings, PartNeed, PartProps } from './dayViewPart';
 import { sunViewOf } from './sunViews';
 
@@ -32,22 +33,17 @@ export type SunText = 'sunTime' | 'polarDay';
  * The texts the width of the line consists of.
  *
  * @param settings - The settings.
- * @param settings.data - The widget's data.
- * @param settings.lang - The language.
  * @returns The texts.
  */
-export const sunTexts = ({ data, lang }: DayViewSettings): MeasuredTexts<SunText> => ({
+export const sunTexts = (settings: DayViewSettings): MeasuredTexts<SunText> => ({
     sunTime: {
-        texts: longestTimes({ lang, hours: data.stundenformat }),
+        texts: () => longestTimes(timeFormatOf(settings)),
         font: SUN_FONT,
         sx: SUN_TEXT,
         fixed: 5,
     },
     polarDay: {
-        // Asked for when it is measured: the start size is worked out before there are translations.
-        get texts() {
-            return [translate('datetime_polartag'), translate('datetime_polarnacht')];
-        },
+        texts: () => [translate('datetime_polartag'), translate('datetime_polarnacht')],
         font: SUN_FONT,
         sx: SUN_TEXT,
         fixed: 10.8,

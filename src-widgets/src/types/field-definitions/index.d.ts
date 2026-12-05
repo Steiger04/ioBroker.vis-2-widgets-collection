@@ -164,7 +164,7 @@ export interface FieldDefinitions {
     /** Servicemeldungen field types (scaffold: Kartenkopf texts, widget values) */
     heatingServiceMessages: HeatingServiceMessagesFieldsRxData;
 
-    /** Uhr und Tagesblick field types (clock, widget values) */
+    /** Uhr und Tagesblick field types (clock, date, sun, appointments, holiday) */
     dateTimeDayView: DateTimeDayViewFieldsRxData;
 }
 
