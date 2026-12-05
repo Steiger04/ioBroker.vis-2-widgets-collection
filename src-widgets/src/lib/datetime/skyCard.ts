@@ -7,12 +7,12 @@
  * point of the sky and at every height of the sun, under Glas over black and over white as well (ADR-0124,
  * ADR-0126, Nachträge 2026-12-04). So strength and text are settled once for all day. Pure.
  */
-import { darken, lighten, type Theme } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 
 import type { CardSurface } from '../../hooks/useCardSurface';
 import { AA_TEXT, contrastRatio, glassMixes, solidMix } from '../theme/contrast';
 import { surfaceMaterialOf } from '../theme/surfaceMaterial';
-import { CONTRAST_STEP, drawnOver, groundOf, readColor, readsOn } from '../widgetFamily/colorStepping';
+import { drawnOver, groundOf, readColor, readableOnGrounds, readsOn } from '../widgetFamily/colorStepping';
 import { fittingScale } from '../widgetFamily/scaleRule';
 import { skyAt } from './sky';
 
@@ -31,20 +31,19 @@ const SKY = Array.from({ length: 21 }, (_, i) => skyAt(i - 12)).flatMap(({ top, 
 );
 
 /**
- * The text in its own hue, darker in light themes and lighter in dark ones, until it reads on the sky.
+ * The text in its own hue, darker or lighter, until it reads on the sky.
  *
  * The one place where the text gives way to the sky. Without it (`undefined` here) only the sky does: there is
  * none where the text does not carry it.
  *
  * @param text - The text colour, opaque.
- * @param dark - Whether the theme is dark.
  * @param sky - Every colour the text stands on.
  * @returns The colour; nothing where not even black or white reads.
  */
-function steppedText(text: string, dark: boolean, sky: readonly string[]): string | undefined {
+function steppedText(text: string, sky: readonly string[]): string | undefined {
     const grounds = sky.map(surface => ({ surface, minimum: CONTRAST }));
-    const steps = Array.from({ length: Math.round(1 / CONTRAST_STEP) + 1 }, (_, i) => i * CONTRAST_STEP);
-    return steps.map(step => (dark ? lighten : darken)(text, step)).find(color => readsOn(color, grounds));
+    const color = readableOnGrounds(grounds, text);
+    return readsOn(color, grounds) ? color : undefined;
 }
 
 /**
@@ -60,7 +59,7 @@ export function skyCard(
     color: string | undefined,
     adapt: typeof steppedText = steppedText,
 ): ((height: number) => CardSurface) | undefined {
-    const { mode, base, fallback } = groundOf(theme);
+    const { base, fallback } = groundOf(theme);
     const glass = surfaceMaterialOf(theme);
     const wanted = readColor(color) ?? readColor(theme.palette.text?.primary) ?? fallback.text;
 
@@ -78,7 +77,7 @@ export function skyCard(
 
     const carried = fittingScale(strength => groundsAt(strength).every(reads), 1);
     const strength = Math.max(carried, WEAKEST);
-    const text = carried >= WEAKEST ? wanted : adapt(drawnOver(base, wanted), mode === 'dark', groundsAt(strength));
+    const text = carried >= WEAKEST ? wanted : adapt(drawnOver(base, wanted), groundsAt(strength));
     if (text === undefined) {
         return undefined;
     }
