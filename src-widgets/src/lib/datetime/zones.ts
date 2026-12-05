@@ -38,7 +38,14 @@ export const zoneNames = (): string[] | undefined =>
 /** Zones that have another name by now: browsers list them by the old one. */
 const RENAMED = [
     'Africa/Asmara',
+    'America/Argentina/Buenos_Aires',
+    'America/Argentina/Catamarca',
+    'America/Argentina/Cordoba',
+    'America/Argentina/Jujuy',
+    'America/Argentina/Mendoza',
     'America/Atikokan',
+    'America/Indiana/Indianapolis',
+    'America/Kentucky/Louisville',
     'America/Nuuk',
     'Asia/Ho_Chi_Minh',
     'Asia/Kathmandu',

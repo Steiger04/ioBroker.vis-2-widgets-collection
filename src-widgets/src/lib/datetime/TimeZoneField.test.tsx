@@ -96,6 +96,38 @@ describe('the field of the time zone', () => {
         expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
     });
 
+    it('finds the zones of Argentina the browser lists by their old names', () => {
+        const { input } = mountField({});
+        typeInto(input, 'argentina');
+
+        expect(suggestions()).toEqual(
+            expect.arrayContaining([
+                'America/Argentina/Salta',
+                'America/Buenos_Aires',
+                'America/Catamarca',
+                'America/Cordoba',
+                'America/Jujuy',
+                'America/Mendoza',
+            ]),
+        );
+    });
+
+    it.each([
+        ['America/Argentina/Buenos_Aires', 'America/Buenos_Aires'],
+        ['America/Argentina/Catamarca', 'America/Catamarca'],
+        ['America/Argentina/Cordoba', 'America/Cordoba'],
+        ['America/Argentina/Jujuy', 'America/Jujuy'],
+        ['America/Argentina/Mendoza', 'America/Mendoza'],
+        ['America/Kentucky/Louisville', 'America/Louisville'],
+        ['America/Indiana/Indianapolis', 'America/Indianapolis'],
+    ])('stores the renamed zone %s as the browser lists it', (text, zone) => {
+        const { input, stored } = mountField({});
+        typeInto(input, text);
+        leave(input);
+
+        expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
+    });
+
     it('stays empty, and says which zone holds then', () => {
         const { input, hint, stored } = mountField({});
         expect(input.value).toBe('');
