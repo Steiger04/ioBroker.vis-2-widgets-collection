@@ -11,7 +11,7 @@
  * declaration names them (Nachtrag 2026-11-29).
  */
 import { MEANINGS, meaningKeys } from './meaningCatalog';
-import { numberedListCountOf } from './numberedList';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { mappingPickDerivation } from './recognition';
 
 import type { PickDerivation } from '../commonObjectFields';

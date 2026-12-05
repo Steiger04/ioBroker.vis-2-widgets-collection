@@ -14,9 +14,9 @@ import type { WidgetData } from '@iobroker/types-vis-2';
 
 import { entryListDeclarationOf } from './entryListShape';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
-import { numberedListPatch } from './numberedList';
+import { numberedListPatch } from '../widgetFamily/numberedList';
 
-import type { NumberedListEdit } from './numberedList';
+import type { NumberedListEdit } from '../widgetFamily/numberedList';
 
 const ENTRIES = entryListDeclarationOf(ROOM_THERMOSTAT).list;
 

@@ -12,11 +12,11 @@
 import { Box, IconButton, Tooltip } from '@mui/material';
 import type React from 'react';
 
-import { ROW_FOCUS_ATTRIBUTE } from './useNumberedListOperation';
+import { ROW_FOCUS_ATTRIBUTE } from '../widgetFamily/useNumberedListOperation';
 
 import type { Vis2Editor, Vis2EditorProps } from '../../components/StateEditor/StateDetailField';
-import type { NumberedListEdit } from './numberedList';
-import type { NumberedListOperation } from './useNumberedListOperation';
+import type { NumberedListEdit } from '../widgetFamily/numberedList';
+import type { NumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 
 /** vis-2's group-head button box (`styles.groupButton`). */
 const GROUP_BUTTON_SIZE = { width: 24, height: 24 } as const;

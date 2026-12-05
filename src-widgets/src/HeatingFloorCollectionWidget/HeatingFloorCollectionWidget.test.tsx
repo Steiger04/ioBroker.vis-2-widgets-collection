@@ -28,7 +28,7 @@ import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
-import { numberedListPatch } from '../lib/heating/numberedList';
+import { numberedListPatch } from '../lib/widgetFamily/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
 import { accentColors, stackedTint, toneColors } from '../lib/heating/tones';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';

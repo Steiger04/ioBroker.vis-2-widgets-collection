@@ -6,7 +6,7 @@
  * @module lib/heating/EntryList
  * @remarks
  * - **Edits:** add, multi-pick, clone, remove, up, down — each exactly one patch of the numbered
- *   list, through the list operation (`lib/heating/useNumberedListOperation`: lock, patch, focus,
+ *   list, through the list operation (`lib/widgetFamily/useNumberedListOperation`: lock, patch, focus,
  *   multi-pick guard); the selection follows the edit. vis-2 turns the patch into one history step.
  * - **Multi-pick:** an own ID dialog with multi-select (`lib/heating/MultiIdDialog`, states of the
  *   main Bedeutung's value types); every picked id becomes a prefilled entry at the end, in natural
@@ -14,7 +14,7 @@
  *   recorded per picked device, so the detail of every entry holding it names them. Cancel writes
  *   nothing.
  * - **Selection:** a click or ↑/↓ on the focused list changes only the shared selection
- *   (`lib/heating/entrySelection`) — no `onDataChange`, so vis-2 does not recalculate; the detail
+ *   (`lib/widgetFamily/entrySelection`) — no `onDataChange`, so vis-2 does not recalculate; the detail
  *   fields below follow. Every edit hands the focus back to the list: vis-2 deletes the selected
  *   widget on Delete while the focus is on `<body>`, where a button the edit disables drops it.
  * - **Multi-selection:** one patch goes into every selected widget, so every edit is locked while
@@ -41,16 +41,16 @@ import { translate } from '../translate';
 import { entryName } from './entryName';
 import { MEANINGS } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';
-import { numberedListSelectionAfter } from './numberedList';
+import { numberedListSelectionAfter } from '../widgetFamily/numberedList';
 import { EditButton, ListButton } from './panelParts';
 import { pickedEntriesAsync } from './pickedEntries';
 import { recordOpenCandidates } from './prefillCandidates';
-import { useEntryList } from './useEntryList';
-import { useNumberedListOperation } from './useNumberedListOperation';
+import { useEntryList } from '../widgetFamily/useEntryList';
+import { useNumberedListOperation } from '../widgetFamily/useNumberedListOperation';
 import ValveList from './ValveList';
 
-import type { NumberedListEdit } from './numberedList';
-import type { EntryListFieldProps } from './useEntryList';
+import type { NumberedListEdit } from '../widgetFamily/numberedList';
+import type { EntryListFieldProps } from './entryListShape';
 
 /** The list shows this many rows and scrolls beyond. */
 const VISIBLE_ROWS = 8;
@@ -63,7 +63,7 @@ const VISIBLE_ROWS = 8;
  */
 function EntryList(fieldProps: EntryListFieldProps): React.JSX.Element {
     const { spec, data, onDataChange, props } = fieldProps;
-    const { widgets, first, count, selected, select } = useEntryList(fieldProps);
+    const { widgets, first, count, selected, select } = useEntryList({ list: spec.list, data, props });
     const listRef = useRef<HTMLDivElement>(null);
     const operation = useNumberedListOperation({
         list: spec.list,

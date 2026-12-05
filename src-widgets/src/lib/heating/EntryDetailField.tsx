@@ -18,7 +18,7 @@
  * evaluates the rule on every selected widget's stored data, hidden only when it holds for all
  * (vis-2 `checkFunction`).
  *
- * A selection change only re-renders the hulls (`lib/heating/entrySelection`); the `Editor` call is
+ * A selection change only re-renders the hulls (`lib/widgetFamily/entrySelection`); the `Editor` call is
  * keyed by the numbered name, so a new entry starts every field fresh. While the selected widgets
  * hold different lists, the hull locks its field and leaves the companions out.
  */
@@ -28,10 +28,10 @@ import type React from 'react';
 import { vis2EditorOf } from '../../components/StateEditor/StateDetailField';
 import { heatingBindingFields } from './bindingFields';
 import { EditorSlot } from './panelParts';
-import { useEntryList } from './useEntryList';
+import { useEntryList } from '../widgetFamily/useEntryList';
 
 import type { MeaningSubset } from './meaningCatalog';
-import type { EntryListFieldProps } from './useEntryList';
+import type { EntryListFieldProps } from './entryListShape';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
 /** One hull's fields: a data field, then the custom fields that stand below it. */
@@ -90,7 +90,11 @@ export type EntryDetailFieldProps = EntryListFieldProps & {
  * @returns The field of the selected entry and its visible companions; nothing without an entry.
  */
 function EntryDetailField({ group, ...fieldProps }: EntryDetailFieldProps): React.JSX.Element | null {
-    const { widgets, selected, differs } = useEntryList(fieldProps);
+    const { widgets, selected, differs } = useEntryList({
+        list: fieldProps.spec.list,
+        data: fieldProps.data,
+        props: fieldProps.props,
+    });
     const Editor = vis2EditorOf(fieldProps.props);
     if (!Editor || selected < 1) {
         return null;
