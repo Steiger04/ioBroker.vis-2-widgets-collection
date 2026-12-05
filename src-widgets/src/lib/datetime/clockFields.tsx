@@ -13,9 +13,8 @@
  *   (`lib/datetime/WidgetTime`, {@link zoneFields});
  * - `zeitquelle` — the clock everything in the widget goes by (`lib/datetime/serverClock`, {@link clockSourceFields}).
  */
-import { guardWidgetData } from '../fieldFactories';
 import { noteField } from './PanelNote';
-import TimeZoneField from './TimeZoneField';
+import { widgetZoneField } from './zoneFields';
 
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
@@ -74,22 +73,7 @@ export const hoursField = (inType: FieldInType = {}): ExtendedField => ({
  * @returns `zeitzone`, empty, and the note.
  */
 export const zoneFields = (inType: FieldInType = {}): (RxWidgetInfoAttributesField | ExtendedField)[] => [
-    {
-        name: 'zeitzone',
-        type: 'custom',
-        label: 'datetime_zeitzone',
-        storedValue: 'string',
-        default: '',
-        component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
-            <TimeZoneField
-                name="zeitzone"
-                data={data}
-                onDataChange={onDataChange}
-                props={props}
-            />
-        )),
-        ...inType,
-    },
+    { ...widgetZoneField(), ...inType },
     noteField('zeitzone'),
 ];
 

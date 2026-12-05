@@ -6,6 +6,10 @@
  * Stands around the whole widget, so its frame, its parts and its Mini-Dialog share one “now”
  * (`lib/datetime/now`). A zone the browser does not know, a bound one without a value, or a server that has
  * not answered yet gives no time, never the device's: nobody could tell that it is wrong.
+ *
+ * Time and zone are told apart: the clock difference goes for every zone in the widget, so a line that shows
+ * the zone of its Ort (`lib/datetime/zoneSetting`) has a time exactly when the widget has one, and goes by the
+ * same beat. The widget's zone is settled by the same rule as an Ort's.
  */
 import { useContext, type PropsWithChildren, type ReactElement } from 'react';
 
@@ -13,11 +17,11 @@ import { CollectionContext } from '../../components/CollectionProvider';
 import type { CollectionContextProps } from '../../types';
 import type { DateTimeClockFieldsRxData } from '../../types/field-definitions/date-time-fields';
 import { translate } from '../translate';
-import { isNotSet, isWithoutValue, useReported } from './missing';
+import { isWithoutValue, useReported } from './missing';
 import { ClockDifferenceContext, DEVICE_ZONE, ZoneContext } from './now';
 import { useTellPanel } from './panelReport';
 import { useClockDifference, useServerSilence } from './serverClock';
-import { isZone } from './zones';
+import { settleZone } from './zoneSetting';
 
 /** Props of {@link WidgetTime}. */
 interface WidgetTimeProps {
@@ -44,23 +48,20 @@ export default function WidgetTime({ stored, children }: PropsWithChildren<Widge
         useContext(CollectionContext) as CollectionContextProps<DateTimeClockFieldsRxData>
     ).widget.data;
     const byServer = zeitquelle === 'server';
-    const difference = useClockDifference(byServer);
+    const difference = useReported(useClockDifference(byServer));
     const isServerSilent = useServerSilence(byServer);
-    const chosen = isZone(zeitzone) ? zeitzone : undefined;
-    const settled = isNotSet(zeitzone, stored.zeitzone) ? DEVICE_ZONE : chosen;
-    const zone = useReported(difference === undefined ? undefined : settled);
-    const isZoneMissing = useReported(settled) === null;
-    const isServerMissing = useReported(difference) === null;
-    useTellPanel('zeitzone', isZoneMissing && zoneNote(zeitzone));
+    // Only the widget's zone can be bound, so only it waits for its value.
+    const zone = useReported(settleZone(zeitzone, stored.zeitzone, DEVICE_ZONE) ?? undefined);
+    useTellPanel('zeitzone', zone === null && zoneNote(zeitzone));
     useTellPanel(
         'zeitquelle',
-        isServerMissing
+        difference === null
             ? translate('datetime_ausfall_server_ohne_zeit')
             : isServerSilent && difference !== undefined && translate('datetime_ausfall_server'),
     );
 
     return (
-        <ClockDifferenceContext.Provider value={difference ?? 0}>
+        <ClockDifferenceContext.Provider value={difference}>
             <ZoneContext.Provider value={zone}>{children}</ZoneContext.Provider>
         </ClockDifferenceContext.Provider>
     );

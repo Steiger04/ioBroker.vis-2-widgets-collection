@@ -28,10 +28,13 @@ export interface Now {
 /** Stands for the zone of the device, whichever it is at the time. */
 export const DEVICE_ZONE = '';
 
-/** How far the clock the widget goes by is ahead of the device's, in whole seconds (ms). */
-export const ClockDifferenceContext = createContext(0);
+/**
+ * How far the clock the widget goes by is ahead of the device's, in whole seconds (ms): one for all zones of the
+ * widget. There is none while the server has not answered, so no time at all.
+ */
+export const ClockDifferenceContext = createContext<Reported<number>>(0);
 
-/** The zone of the widget, as `lib/datetime/WidgetTime` settles it; there is none while there is no time. */
+/** The zone of the widget, as `lib/datetime/WidgetTime` settles it, or of the Ort a line of the widget shows. */
 export const ZoneContext = createContext<Reported<string>>(DEVICE_ZONE);
 
 /** The device's zone and the second it was read in: it may change while the page is open. */
@@ -58,7 +61,10 @@ export function useNow(step: ClockStep): Reported<Now> {
     const ms = STEPS[step];
     const chosen = useContext(ZoneContext);
     const difference = useContext(ClockDifferenceContext);
-    const at = useSyncExternalStore(onBeat, () => Math.floor((Date.now() + difference) / ms) * ms);
+    const at = useSyncExternalStore(onBeat, () => Math.floor((Date.now() + (difference ?? 0)) / ms) * ms);
     const zone = useSyncExternalStore(onBeat, () => (chosen === DEVICE_ZONE ? currentDeviceZone() : chosen));
-    return zone ? { at, zone } : (zone as undefined | null);
+    if (difference === null || zone === null) {
+        return null;
+    }
+    return difference === undefined || !zone ? undefined : { at, zone };
 }
