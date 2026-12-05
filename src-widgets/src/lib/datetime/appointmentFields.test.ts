@@ -22,6 +22,10 @@ describe('the list of appointments', () => {
         expect(list.default).toBeUndefined();
     });
 
+    it('comes with a number by default: without any the host folds the group and drops its fields', () => {
+        expect(count).toMatchObject({ name: 'termineAnzahl', default: 3 });
+    });
+
     it.each([
         [undefined, false],
         ['', false],
