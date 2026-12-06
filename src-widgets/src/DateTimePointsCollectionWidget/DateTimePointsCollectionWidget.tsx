@@ -1,0 +1,63 @@
+/**
+ * Zeitpunkte — a list of entries, each showing how long a point in time is still ahead or how long ago it was
+ * (ADR-0127, ADR-0131).
+ *
+ * @module DateTimePointsCollectionWidget/DateTimePointsCollectionWidget
+ */
+
+import type { WidgetRegistry } from '../types';
+import Generic from '../Generic';
+import { DATETIME_SET } from '../lib/datetime/datetimeSet';
+import { pointsFieldGroups } from '../lib/datetime/pointsFields';
+import WidgetSources from '../lib/datetime/WidgetSources';
+import { startStyleOf } from '../lib/widgetFamily/startArrangement';
+
+import DateTimePointsCollection from './DateTimePointsCollection';
+import { POINTS_START } from './pointsPlan';
+
+import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * Widget entry (vis-2 runtime). Its panel groups: `pointsFields`. It names only the time to the family's sources:
+ * the data points of its entries are its own numbered id fields.
+ */
+class DateTimePointsCollectionWidget extends Generic<WidgetRegistry['tplDateTimePointsCollectionWidget']> {
+    /** The Start-Anordnung ({@link POINTS_START}): start size and Mini-Dialog size follow from it. */
+    static startArrangement = POINTS_START;
+
+    static getWidgetInfo(): RxWidgetInfo {
+        return {
+            id: 'tplDateTimePointsCollectionWidget',
+            ...DATETIME_SET,
+            visName: 'DateTimePointsCollectionWidget',
+            visWidgetLabel: 'datetime_points_collection_widget',
+            // Palette tooltip and the vis-2 assistant's set listing; the host prefixes it like the label.
+            visHelp: 'datetime_points_collection_widget_help',
+            visOrder: 3,
+            visAttrs: pointsFieldGroups(),
+            visDefaultStyle: {
+                ...startStyleOf(POINTS_START),
+                position: 'relative',
+            },
+            // Made from its preview scene (`src/preview/scenes`).
+            visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-datetime-points.png',
+        };
+    }
+
+    renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
+        super.renderWidgetBody(props);
+
+        return this.renderWithProvider(
+            <WidgetSources
+                stored={props.widget.data}
+                system={this.props.context.systemConfig?.common}
+                edited={this.state.editMode ? props.id : undefined}
+            >
+                <DateTimePointsCollection />
+            </WidgetSources>,
+            props,
+        );
+    }
+}
+
+export default DateTimePointsCollectionWidget;
