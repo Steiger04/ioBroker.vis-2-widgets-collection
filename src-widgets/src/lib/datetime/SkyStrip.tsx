@@ -8,14 +8,15 @@
  * Himmelstöne (ADR-0124 Nachtrag 2026-12-04) over the Widget-Fläche, the track the Erhöhte Fläche with its Haarlinie.
  */
 import { Box } from '@mui/material';
-import { useMemo, type ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
-import { NOW_MARK, skyColorAt } from './sky';
+import { NOW_MARK } from './sky';
+import StripSky, { stripBody } from './StripSky';
 import type { GeoPoint } from './sun';
 
-/** How many stretches of the day the colours change evenly over: one for each quarter of an hour. */
-const STRETCHES = 96;
+/** The sky, drawn again only with a new day, place, theme or size: not with each step of the Jetzt-Marke. */
+const Sky = memo(StripSky);
 
 /** The measures of a Himmelsstreifen at Maßstab 1, in px. */
 export interface SkyStripMeasures {
@@ -56,49 +57,32 @@ export interface SkyStripProps {
  */
 export default function SkyStrip({ day, passed, withoutPlace, height, scale, measures }: SkyStripProps): ReactElement {
     const { hairline, raised } = useNeutralColors();
-    const from = day?.from;
-    const to = day?.to;
-    const point = day?.place;
-    const sky = useMemo(() => {
-        if (from === undefined || to === undefined || !point) {
-            return undefined;
-        }
-        const colors = Array.from({ length: STRETCHES + 1 }, (_, i) =>
-            skyColorAt(from + (i / STRETCHES) * (to - from), point),
-        );
-        return `linear-gradient(to right, ${colors.join(', ')})`;
-    }, [from, to, point]);
-    const isTrack = !sky && day !== undefined && withoutPlace === 'track';
-    const place = `${passed * 100}%`;
+    const share = `${passed * 100}%`;
     const { reach, core, edge } = measures;
-    const body = {
-        position: 'absolute',
-        inset: `${reach * scale}px 0`,
-        border: `1px solid ${hairline}`,
-        borderRadius: `${height}px`,
-        backgroundClip: 'padding-box',
-    } as const;
+    const body = { hairline, height, inset: reach * scale };
+    const isTrack = !day?.place && day !== undefined && withoutPlace === 'track';
 
     return (
         <Box sx={{ position: 'relative', height, flex: 'none' }}>
-            {(sky || isTrack) && (
+            {(day?.place || isTrack) && (
                 <>
-                    {sky ? (
-                        <Box
-                            data-datetime-sky=""
-                            style={{ backgroundImage: sky }}
-                            sx={body}
+                    {day?.place ? (
+                        <Sky
+                            from={day.from}
+                            to={day.to}
+                            place={day.place}
+                            {...body}
                         />
                     ) : (
                         <Box
                             data-datetime-track=""
-                            sx={{ ...body, backgroundColor: raised.first.surface }}
+                            sx={{ ...stripBody(body), backgroundColor: raised.first.surface }}
                         />
                     )}
                     <Box
                         data-datetime-now=""
                         // At midnight it stands inside the strip's end.
-                        style={{ left: place, transform: `translateX(-${place})` }}
+                        style={{ left: share, transform: `translateX(-${share})` }}
                         sx={{
                             position: 'absolute',
                             height: '100%',
