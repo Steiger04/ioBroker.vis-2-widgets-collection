@@ -17,6 +17,15 @@ import { noteField } from './PanelNote';
 export const APPOINTMENT_COUNT = { min: 1, max: 10, standard: 3 } as const;
 
 /**
+ * How many appointments a widget shows at most, by its `termineAnzahl` as it reads it.
+ *
+ * @param termineAnzahl - The field's value, its default where it is unset.
+ * @returns The number, rounded and within {@link APPOINTMENT_COUNT}.
+ */
+export const appointmentCountOf = (termineAnzahl: unknown): number =>
+    Math.min(Math.max(Math.round(Number(termineAnzahl)), APPOINTMENT_COUNT.min), APPOINTMENT_COUNT.max);
+
+/**
  * The fields of the group.
  *
  * @returns `termine` (empty) and, once it is set, `termineAnzahl` (3).

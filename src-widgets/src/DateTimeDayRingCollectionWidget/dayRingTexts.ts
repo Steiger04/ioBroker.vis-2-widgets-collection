@@ -7,14 +7,17 @@
  */
 import { longestDate } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
+import { polarNames } from '../lib/datetime/sunTimes';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import {
     dateFormatOf,
     hasPeriod,
+    timeFormatOf,
     timeTexts,
     type TimeAndDateSettings,
     type TimeText,
 } from '../lib/datetime/timeAndDate';
+import { longestTimes } from '../lib/datetime/timeOfDay';
 import { RING_HOURS } from './ringAxis';
 
 /** The sizes at Maßstab 1 the texts are measured in, in px. */
@@ -32,8 +35,11 @@ export const TEXT_LINE = 1.3;
 /** What date and hours are drawn in: the theme's regular weight, digits of one width. */
 export const LABEL_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 'lining-nums tabular-nums' } as const;
 
+/** The sun line: the arrow before a time with the gap after it, and the gap between the two times, in em. */
+export const SUN_LINE = { arrow: 1.1, gap: 1 } as const;
+
 /** The widths the Tagesring consists of. */
-export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours';
+export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay';
 
 /**
  * Writes an hour the ring names: two digits with 24 hours („06“), with 12 hours the number and the browser's word for
@@ -80,4 +86,7 @@ export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRi
         // Two digits, or the number with AM or PM.
         fixed: hasPeriod(settings) ? 3 : 1.3,
     },
+    // Sunrise and sunset in the size of the date, or the name of a polar day.
+    sunTime: { texts: () => longestTimes(timeFormatOf(settings)), font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 5 },
+    polarDay: { texts: polarNames, font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 10.8 },
 });

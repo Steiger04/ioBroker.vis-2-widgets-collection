@@ -35,6 +35,17 @@ export interface AllDayAppointment {
 /** A Termin. */
 export type Appointment = TimedAppointment | AllDayAppointment;
 
+/**
+ * Whether an appointment with a time has no end: read without one, it lasts a minute (see `readAppointments`), so
+ * one that does last a minute is taken for one without an end.
+ *
+ * @param appointment - The appointment.
+ * @param appointment.start - When it begins.
+ * @param appointment.end - When it is over.
+ * @returns Whether it only begins.
+ */
+export const lacksEnd = ({ start, end }: TimedAppointment): boolean => end - start <= MINUTE;
+
 /** A date, alone or with a time and its zone: without one each device would take it for another moment. */
 const MOMENT = /^\d{4}-\d\d-\d\d(T.+(Z|[+-]\d\d:?\d\d))?$/;
 

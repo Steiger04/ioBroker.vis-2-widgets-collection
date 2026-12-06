@@ -1,0 +1,112 @@
+/**
+ * The still part of the clock face: its 60 ticks and its numerals.
+ *
+ * @module DateTimeDayRingCollectionWidget/DialFace
+ * @remarks
+ * Drawn again only with a new size, theme or setting, never with the time: nothing here reads „now“. No circle at
+ * the edge. The twelve hour ticks are longer and stronger than the minute ticks, all in the Neutralstufe's scale
+ * tick; the numerals 1 to 12 in the theme's font and its regular weight, in the Neutralstufe's label, without
+ * Ziffernplätze. A 12-hour face in every language, without AM and PM.
+ */
+import { Box, Typography } from '@mui/material';
+import { memo, type ReactElement } from 'react';
+
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
+import { layerOf } from './DialHands';
+import { DIAL_NUMERALS, type DialLine, type DialNumerals } from './dialPlan';
+import { LABEL_TEXT, TEXT_LINE } from './dayRingTexts';
+
+/** Props of {@link DialFace}. */
+export interface DialFaceProps {
+    readonly diameter: number;
+    /** The room between the edge of the face and the outer end of the ticks. */
+    readonly inset: number;
+    readonly hourTick: DialLine;
+    readonly minuteTick: DialLine;
+    readonly numerals: DialNumerals;
+    /** The size of the numerals. */
+    readonly numeralFont: number;
+    /** The radius the middles of the numerals stand on. */
+    readonly numeralRadius: number;
+}
+
+/** The 60 ticks, the minute at the top first. */
+const TICKS = Array.from({ length: 60 }, (_, minute) => minute);
+
+/**
+ * The ticks and the numerals.
+ *
+ * @param props - See {@link DialFaceProps}.
+ * @param props.diameter - The face's diameter.
+ * @param props.inset - The room between the edge and the ticks.
+ * @param props.hourTick - An hour tick.
+ * @param props.minuteTick - A minute tick.
+ * @param props.numerals - Which numerals it shows.
+ * @param props.numeralFont - Their size.
+ * @param props.numeralRadius - The radius their middles stand on.
+ * @returns The face, as large as the clock.
+ */
+function DialFace({
+    diameter,
+    inset,
+    hourTick,
+    minuteTick,
+    numerals,
+    numeralFont,
+    numeralRadius,
+}: DialFaceProps): ReactElement {
+    const { tick, label } = useNeutralColors();
+    const middle = diameter / 2;
+
+    return (
+        <Box sx={{ position: 'absolute', inset: 0 }}>
+            <svg {...layerOf(diameter)}>
+                {TICKS.map(minute => {
+                    const { length, width } = minute % 5 === 0 ? hourTick : minuteTick;
+                    return (
+                        <line
+                            key={minute}
+                            data-datetime-tick={minute % 5 === 0 ? 'hour' : 'minute'}
+                            x1={middle}
+                            y1={inset}
+                            x2={middle}
+                            y2={inset + length}
+                            stroke={tick}
+                            strokeWidth={width}
+                            transform={`rotate(${minute * 6} ${middle} ${middle})`}
+                        />
+                    );
+                })}
+            </svg>
+            {DIAL_NUMERALS[numerals].map(numeral => {
+                const angle = (numeral * 30 * Math.PI) / 180;
+                return (
+                    <Typography
+                        key={numeral}
+                        variant="inherit"
+                        component="span"
+                        aria-hidden
+                        data-datetime-numeral={numeral}
+                        style={{
+                            left: middle + numeralRadius * Math.sin(angle),
+                            top: middle - numeralRadius * Math.cos(angle),
+                            fontSize: numeralFont,
+                        }}
+                        sx={{
+                            ...LABEL_TEXT,
+                            position: 'absolute',
+                            transform: 'translate(-50%, -50%)',
+                            lineHeight: TEXT_LINE,
+                            whiteSpace: 'nowrap',
+                            color: label,
+                        }}
+                    >
+                        {numeral}
+                    </Typography>
+                );
+            })}
+        </Box>
+    );
+}
+
+export default memo(DialFace);
