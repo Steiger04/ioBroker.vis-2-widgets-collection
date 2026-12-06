@@ -841,6 +841,13 @@ export type DateTimePointsCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Weltzeit (date-and-time family).
+ */
+export type DateTimeWorldClockCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeWorldClockCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -879,7 +886,8 @@ export type AllCollectionContextProps =
     | HeatingServiceMessagesCollectionContextProps
     | DateTimeDayViewCollectionContextProps
     | DateTimeDayRingCollectionContextProps
-    | DateTimePointsCollectionContextProps;
+    | DateTimePointsCollectionContextProps
+    | DateTimeWorldClockCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

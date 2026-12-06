@@ -1,0 +1,39 @@
+/**
+ * The line of one Ort: its name and the time in its zone.
+ *
+ * @module DateTimeWorldClockCollectionWidget/PlaceLine
+ * @remarks
+ * The line stands its Ort's zone around itself (the zone provider per line, ADR-0129 Nachtrag „a zone per Ort“):
+ * time source, clock difference and beat stay the widget's, for all lines. What it shows is its row (`PlaceRow`).
+ */
+import type { ReactElement } from 'react';
+
+import { ZoneContext } from '../lib/datetime/now';
+import { usePlaceZone } from '../lib/datetime/zoneSetting';
+import PlaceRow, { type PlaceRowProps } from './PlaceRow';
+
+/** Props of {@link PlaceLine}: those of its row, with its zone as the project stores it. */
+export interface PlaceLineProps extends Omit<PlaceRowProps, 'zone'> {
+    /** Its zone as the project stores it. */
+    readonly storedZone: unknown;
+}
+
+/**
+ * The line of an Ort in its zone.
+ *
+ * @param props - See {@link PlaceLineProps}.
+ * @returns The line.
+ */
+export default function PlaceLine(props: PlaceLineProps): ReactElement {
+    const { storedZone, ...row } = props;
+    const zone = usePlaceZone(row.place.zeitzone, storedZone);
+
+    return (
+        <ZoneContext.Provider value={zone}>
+            <PlaceRow
+                {...row}
+                zone={zone}
+            />
+        </ZoneContext.Provider>
+    );
+}
