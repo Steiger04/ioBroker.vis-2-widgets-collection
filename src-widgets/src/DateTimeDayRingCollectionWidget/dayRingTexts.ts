@@ -18,10 +18,14 @@ import {
     type TimeText,
 } from '../lib/datetime/timeAndDate';
 import { longestTimes } from '../lib/datetime/timeOfDay';
+import { translate } from '../lib/translate';
 import { RING_HOURS } from './ringAxis';
 
 /** The sizes at Maßstab 1 the texts are measured in, in px. */
 export const RING_FONTS = { time: 64, date: 15, hours: 13 } as const;
+
+/** The size of the legend's Zeitangabe at Maßstab 1, in px. */
+export const LEGEND_WHEN = 12;
 
 /** Seconds, AM and PM beside hours and minutes: their size and the gap before each, in em of the time. */
 export const TIME_ASIDE = { font: 0.36, gap: 0.08 } as const;
@@ -39,7 +43,7 @@ export const LABEL_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric:
 export const SUN_LINE = { arrow: 1.1, gap: 1 } as const;
 
 /** The widths the Tagesring consists of. */
-export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay';
+export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay' | 'legendWhen';
 
 /**
  * Writes an hour the ring names: two digits with 24 hours („06“), with 12 hours the number and the browser's word for
@@ -89,4 +93,11 @@ export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRi
     // Sunrise and sunset in the size of the date, or the name of a polar day.
     sunTime: { texts: () => longestTimes(timeFormatOf(settings)), font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 5 },
     polarDay: { texts: polarNames, font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 10.8 },
+    // The widest Zeitangabe of the legend: a time of today, or until when one lasts („bis 15:30“).
+    legendWhen: {
+        texts: () => [[translate('datetime_bis', '')], longestTimes(timeFormatOf(settings))],
+        font: LEGEND_WHEN,
+        sx: LABEL_TEXT,
+        fixed: 6.5,
+    },
 });
