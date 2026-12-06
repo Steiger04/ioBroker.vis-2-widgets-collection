@@ -3,16 +3,20 @@
  *
  * @module DateTimePointsCollectionWidget/pointReading
  * @remarks
- * The Deutung `zeitpunkt` reads `val` in the stored form: `timestamp` (below 10¹¹ seconds, else ms) or `iso`, through
- * the shared time-format grammar (`lib/widgetFamily/timeFormat`). A `restdauer` reads `val` in its unit through the
- * same grammar's duration and ends at `ts` + duration, which the widget counts down itself; zero or less has run out
- * at `lc`. `aenderung` is the moment of `lc`, `aktualisierung` that of `ts`, whatever the value. Whatever does not
- * read by its settings is unreadable („–“), and so is an entry whose Deutung, form or unit this reading does not
- * know: nothing is guessed. Waiting for the state and its absence are the family's rule (`lib/datetime/missing`),
- * above this reading. Pure.
+ * Each Deutung has its reader. The Deutung `zeitpunkt` reads its value in the stored form ({@link
+ * module:DateTimePointsCollectionWidget/momentForms}). A `restdauer` reads `val` in its unit through the shared
+ * grammar's duration (`lib/widgetFamily/timeFormat`) and ends at `ts` + duration, which the widget counts down
+ * itself; zero or less has run out at `lc`. `aenderung` is the moment of `lc`, `aktualisierung` that of `ts`, whatever
+ * the value. A Zeitpunkt or a Restdauer whose source reports nothing is empty. Whatever does not read by its settings
+ * is unreadable („–“), and so is an entry whose Deutung, form or unit this reading does not know: nothing is guessed.
+ * Waiting for the state and its absence are the family's rule (`lib/datetime/missing`), above this reading. A
+ * Bezugspunkt that needs the widget's zone or „now“ stays as read, and becomes a moment only where it is shown ({@link
+ * module:DateTimePointsCollectionWidget/pointReference}). Pure.
  */
-import { readDuration, readTimeFormat, type DurationUnit } from '../lib/widgetFamily/timeFormat';
 import type { PointEntry } from '../lib/datetime/pointsFields';
+import { readDuration, type DurationUnit } from '../lib/widgetFamily/timeFormat';
+import { reportsNothing } from './emptyValue';
+import { readMoment } from './momentForms';
 import type { Behind } from './pointDistance';
 
 /** The fields of a state an entry may read, as the host holds them. */
@@ -41,15 +45,23 @@ export type PointReading =
      * Restdauer whose Gesamtdauer reads.
      */
     | { readonly kind: 'moment'; readonly at: number; readonly behind?: Behind; readonly progress?: PointProgress }
+    /** A calendar day, counted from 1 January 1970: it counts days, and is over only once it has ended. */
+    | { readonly kind: 'day'; readonly day: number }
+    /**
+     * A time on the clock of the widget's zone: a calendar day and the time after its midnight in ms, on the clock
+     * (a moment once the zone is known).
+     */
+    | { readonly kind: 'clock'; readonly day: number; readonly time: number }
+    /** A time of day in ms after midnight on the clock: its next occurrence in the widget's zone, without weekdays. */
+    | { readonly kind: 'timeOfDay'; readonly time: number }
+    /** The source reports nothing: the quiet word, no failure. */
+    | { readonly kind: 'leer' }
     /** A Restdauer that has run out without a moment: its state carries no `lc`. */
     | { readonly kind: 'fertig'; readonly progress?: PointProgress }
     /** Its value does not read by its settings. */
     | { readonly kind: 'unlesbar' }
     /** It has no data point: set up without a source. */
     | { readonly kind: 'ohneQuelle' };
-
-/** The forms of a moment this reading knows. */
-const MOMENT_FORMS: readonly string[] = ['timestamp', 'iso'];
 
 /** The units of a Restdauer this reading knows. */
 const UNITS: readonly string[] = ['s', 'min', 'h', 'h:mm'] satisfies DurationUnit[];
@@ -74,26 +86,30 @@ export const behindOf = (deutung: string | undefined): Behind | undefined =>
 /** An entry whose value does not read. */
 const UNREADABLE: PointReading = { kind: 'unlesbar' };
 
+/** The source reports nothing. */
+const EMPTY: PointReading = { kind: 'leer' };
+
+/** How an entry of a Deutung reads its state, and the value of its Gesamtdauer. */
+type Reader = (entry: PointEntry, state: PointState, total: unknown) => PointReading;
+
+/** The reader of each Deutung this version knows. */
+const READERS: Readonly<Record<string, Reader>> = {
+    zeitpunkt: readMoment,
+    restdauer: readRemaining,
+    aenderung: (_entry, state) => readSince('aenderung', state),
+    aktualisierung: (_entry, state) => readSince('aktualisierung', state),
+};
+
 /**
  * The Bezugspunkt of an entry.
  *
  * @param entry - The entry as the type reads it.
  * @param state - Its state as the host reported it.
  * @param total - The value of its Gesamtdauer as the host reported it, if any.
- * @returns The moment, or that the entry is unreadable.
+ * @returns The Bezugspunkt, that the source reports nothing, or that the entry is unreadable.
  */
 export function readPoint(entry: PointEntry, state: PointState, total?: unknown): PointReading {
-    if (entry.deutung === 'restdauer') {
-        return readRemaining(entry, state, total);
-    }
-    if (entry.deutung === 'aenderung' || entry.deutung === 'aktualisierung') {
-        return readSince(entry.deutung, state);
-    }
-    if (entry.deutung !== 'zeitpunkt' || !MOMENT_FORMS.includes(entry.form ?? '')) {
-        return UNREADABLE;
-    }
-    const read = readTimeFormat(state.val, entry.form ?? '');
-    return read && 'moment' in read ? { kind: 'moment', at: read.moment } : UNREADABLE;
+    return Object.hasOwn(READERS, entry.deutung) ? READERS[entry.deutung](entry, state, total) : UNREADABLE;
 }
 
 /** A field of a state as a moment: a finite number of ms, else none. */
@@ -118,7 +134,8 @@ function readSince(deutung: 'aenderung' | 'aktualisierung', state: PointState): 
 
 /**
  * The Bezugspunkt of a Restdauer: its end, counted from its report (`ts`); once it reads zero or less, the moment
- * it became so (`lc`), and without one none. With a Gesamtdauer in its unit above zero, its Fortschritt.
+ * it became so (`lc`), and without one none; a value that reports nothing is empty. With a Gesamtdauer in its unit
+ * above zero, its Fortschritt.
  *
  * @param entry - The entry.
  * @param state - Its state.
@@ -129,6 +146,9 @@ function readRemaining(entry: PointEntry, state: PointState, total: unknown): Po
     const reported = momentOf(state.ts);
     if (!UNITS.includes(entry.einheit ?? '') || reported === undefined) {
         return UNREADABLE;
+    }
+    if (reportsNothing(state.val)) {
+        return EMPTY;
     }
     const unit = entry.einheit as DurationUnit;
     const left = readDuration(state.val, unit);

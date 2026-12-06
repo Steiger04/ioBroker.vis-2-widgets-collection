@@ -1611,6 +1611,7 @@
     "datetime_abstand_seit": "for %s",
     "datetime_fertig": "done",
     "datetime_fertig_seit": "done %s ago",
+    "datetime_leer": "none",
     "datetime_keine_eintraege": "No entries",
     "datetime_termine": "List of appointments",
     "datetime_termine_anzahl": "At most this many appointments",

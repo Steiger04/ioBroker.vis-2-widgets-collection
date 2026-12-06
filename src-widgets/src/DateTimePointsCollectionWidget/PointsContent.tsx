@@ -51,7 +51,10 @@ export default function PointsContent(): ReactElement {
             () => ({
                 ...timeTexts({ data: {}, lang }, { digits: POINT_FONTS.name, period: POINT_FONTS.name }),
                 value: {
-                    texts: () => distanceSamples(lang, behinds ? (behinds.split(' ') as Behind[]) : undefined),
+                    texts: () => [
+                        ...distanceSamples(lang, behinds ? (behinds.split(' ') as Behind[]) : undefined),
+                        translate('datetime_leer'),
+                    ],
                     font: POINT_FONTS.name * VALUE_OVER_NAME.least,
                     sx: TIME_TEXT,
                     fixed: VALUE_WIDTH,
