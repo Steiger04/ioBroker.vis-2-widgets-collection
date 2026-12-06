@@ -15,6 +15,7 @@ import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { DateTimeDayRingCollectionContextProps } from '../types';
+import ClockFace from './ClockFace';
 import DayRing from './DayRing';
 import { DAY_RING_START, dayRingStage, type DayRingInput, type DayRingSettings } from './dayRingPlan';
 import { dayRingTexts, hourText } from './dayRingTexts';
@@ -48,19 +49,28 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
         () => Object.fromEntries(RING_HOURS.map(hour => [hour, hourText(hour, settings)])) as Record<RingHour, string>,
         [settings],
     );
-    const draw = (box: { width: number; height: number }): ReactElement => (
-        <DayRing
-            box={box}
-            input={input}
-            hourTexts={hourTexts}
-        />
-    );
+    // No box changes the Darstellung (ADR-0127); an unknown stored one reads as the ring.
+    const showsDial = settings.data.darstellung === 'zifferblatt';
+    const draw = (box: { width: number; height: number }): ReactElement =>
+        showsDial ? (
+            <ClockFace
+                box={box}
+                input={input}
+            />
+        ) : (
+            <DayRing
+                box={box}
+                input={input}
+                hourTexts={hourTexts}
+            />
+        );
 
     return (
         <>
             {probes}
             <SizeStages
-                rule={dayRingStage}
+                // The face has one arrangement and draws itself in every box.
+                rule={showsDial ? () => 'voll' : dayRingStage}
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
