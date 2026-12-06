@@ -12,11 +12,10 @@ import useCardSurface from '../hooks/useCardSurface';
 import { useDaySun } from '../lib/datetime/daySun';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import { HOUR, MINUTE } from '../lib/datetime/durations';
-import { timeText } from '../lib/datetime/timeAndDate';
+import { spokenSunTimes, sunTimesOf } from '../lib/datetime/sunTimes';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { PartProps } from './dayViewPart';
-import { spokenSunTimes } from './spokenTexts';
 import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';
 
 /** „13 Std. 26 Min.“, `long`: „13 Stunden 26 Minuten“ */
@@ -50,14 +49,7 @@ export default function SunTimes(part: PartProps): ReactElement {
     const fontSize = sunFont(scale);
     const isStacked = isTimesStacked(part);
     const hasLength = !isStacked && shown.sun !== 'times';
-    /** The next that is still to come, else the last: the sun may set twice a day. */
-    const written = (times: readonly number[] = []): string | undefined => {
-        const at = times.find(time => daySun && time > daySun.now.at) ?? times[times.length - 1];
-        return at === undefined || !daySun ? undefined : timeText(at, daySun.now.zone, input);
-    };
-    const rise = written(daylight?.rises);
-    const set = written(daylight?.sets);
-    const polar = daylight && !rise && !set && translate(daylight.light ? 'datetime_polartag' : 'datetime_polarnacht');
+    const { rise, set, polar } = sunTimesOf(daySun, input);
     const arrow = { fontSize: '1em', color: sky?.text ?? label, mr: `${SUN_LINE.arrow - 1}em` };
     const line = { fontSize, lineHeight: isStacked ? SUN_LINE.stacked : SUN_LINE.height };
 

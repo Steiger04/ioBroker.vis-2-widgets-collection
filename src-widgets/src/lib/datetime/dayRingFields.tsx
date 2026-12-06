@@ -25,6 +25,7 @@ import { dateFields } from './dateFields';
 import { locationFields } from './locationFields';
 import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
+import type { LocationNaming } from './WidgetLocation';
 import { createAiGuideField } from '../fieldFactories';
 import { isBinding } from '../usableWidgetData';
 import { familyCommonFields } from '../widgetFamily/familyCommonFields';
@@ -63,6 +64,14 @@ const showsDial = (data: WidgetData): boolean => data.darstellung === 'zifferbla
  * @returns Whether it does.
  */
 const showsRing = (data: WidgetData): boolean => !showsDial(data) && !isBinding(data.darstellung);
+
+/**
+ * How the Tagesring names its Standort (`lib/datetime/WidgetSources`): the ring shows day and night by it, with or
+ * without sunrise and sunset; the clock face shows no sun. An unknown `darstellung` reads as the ring.
+ */
+export const DAY_RING_LOCATION: LocationNaming = {
+    showsSun: data => !('darstellung' in data) || data.darstellung !== 'zifferblatt',
+};
 
 /**
  * The fields of the group „Ring oder Zifferblatt“.
