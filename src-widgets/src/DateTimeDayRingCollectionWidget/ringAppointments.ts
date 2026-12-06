@@ -8,10 +8,9 @@
  * do. Bögen and legend show the same, in the order of the Tagesblick (`lib/datetime/upcoming`): what begins today
  * first, then what runs. A Terminquelle nobody wrote for a day says nothing about today (ADR-0130 Nachtrag). Pure.
  */
-import { daysOf, type TimedAppointment } from '../lib/datetime/appointments';
+import { daysOf, lacksEnd, type TimedAppointment } from '../lib/datetime/appointments';
 import type { AppointmentSource } from '../lib/datetime/appointmentSource';
 import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
-import { MINUTE } from '../lib/datetime/durations';
 import type { Now } from '../lib/datetime/now';
 import { isStale, upcomingAppointments } from '../lib/datetime/upcoming';
 import { clockMinutesOf } from './ringAxis';
@@ -69,17 +68,16 @@ export interface ArcSpan {
  * Where an appointment lies on the ring today: cut off at both midnights, by the clock in the widget's zone.
  *
  * @param appointment - The appointment, one of today's.
- * @param appointment.start - When it begins.
- * @param appointment.end - When it is over.
  * @param now - The time and the zone of the widget.
  * @param now.at - The time.
  * @param now.zone - The zone.
- * @returns The span; one without an end (it lasts a minute, `lib/datetime/appointments`) is a dot.
+ * @returns The span; one without an end (`lacksEnd` in `lib/datetime/appointments`) is a dot.
  */
-export function arcSpanOf({ start, end }: TimedAppointment, { at, zone }: Now): ArcSpan {
+export function arcSpanOf(appointment: TimedAppointment, { at, zone }: Now): ArcSpan {
+    const { start, end } = appointment;
     const today = calendarDayOf(at, zone);
     const from = start <= startOfDay(today, zone) ? 0 : clockMinutesOf(start, zone);
-    if (end - start <= MINUTE) {
+    if (lacksEnd(appointment)) {
         return { from, to: from };
     }
     const to = end >= startOfDay(today + 1, zone) ? MINUTES_OF_DAY : clockMinutesOf(end, zone);
