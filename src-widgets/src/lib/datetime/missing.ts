@@ -9,9 +9,10 @@
  *    a value that has not arrived from one that does not exist, so after {@link PATIENCE} it is missing.
  *
  * A widget waits once ({@link useReported}, above its size stages), not each part for itself: a part that
- * is drawn later, as in the Mini-Dialog, must not start to wait again.
+ * is drawn later, as in the Mini-Dialog, must not start to wait again. The rows of a list wait each for
+ * themselves, still above the stages ({@link useReportedEach}).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** How long a value may take, in ms. */
 export const PATIENCE = 5000;
@@ -60,4 +61,42 @@ export function useReported<T>(value: T | undefined): Reported<T> {
     }, [waiting]);
 
     return value ?? (missing ? null : undefined);
+}
+
+/** Nothing has waited past the patience yet. */
+const NONE_MISSING: ReadonlySet<string> = new Set();
+
+/**
+ * Waits for the values of several things that are set, each for itself: the rows of a list. A row waits from when it
+ * starts to wait, so one that comes later never makes another wait again.
+ *
+ * @param awaited - Each thing as a key (what is set: a new key waits anew) and its value, `undefined` while there
+ *   is none one can use.
+ * @returns The values, or whether each is still awaited, in the order given.
+ */
+export function useReportedEach<T>(awaited: readonly (readonly [key: string, value: T | undefined])[]): Reported<T>[] {
+    const waiting = awaited.filter(([, value]) => value === undefined).map(([key]) => key);
+    const signature = waiting.join('\n');
+    const since = useRef(new Map<string, number>());
+    const [missing, setMissing] = useState(NONE_MISSING);
+
+    useEffect(() => {
+        const keys = signature ? signature.split('\n') : [];
+        const started = since.current;
+        const now = Date.now();
+        [...started.keys()].filter(key => !keys.includes(key)).forEach(key => started.delete(key));
+        keys.filter(key => !started.has(key)).forEach(key => started.set(key, now));
+        const settle = (): void => {
+            const at = Date.now();
+            const over = keys.filter(key => at - (started.get(key) ?? at) >= PATIENCE);
+            setMissing(previous =>
+                over.length === previous.size && over.every(key => previous.has(key)) ? previous : new Set(over),
+            );
+        };
+        settle();
+        const timers = keys.map(key => setTimeout(settle, Math.max(0, (started.get(key) ?? now) + PATIENCE - now)));
+        return () => timers.forEach(clearTimeout);
+    }, [signature]);
+
+    return awaited.map(([key, value]) => value ?? (missing.has(key) ? null : undefined));
 }

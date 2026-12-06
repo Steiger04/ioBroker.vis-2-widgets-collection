@@ -88,7 +88,7 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
     },
     {
         name: 'eintrag:',
-        reason: 'heating list editor detail: renders a binding field of the selected entry, stored as <field>{n} (ADR-0121)',
+        reason: 'list editor detail of a widget family: renders a field of the selected entry, stored as <field>{n} (ADR-0121)',
     },
     {
         name: 'vorfuellen:',

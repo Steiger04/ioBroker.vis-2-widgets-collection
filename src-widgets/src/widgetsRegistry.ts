@@ -50,7 +50,11 @@ export const heatingWidgets = [
 ] as const;
 
 // Modules exposed as vis-2 components of the date-and-time set, same path convention.
-export const datetimeWidgets = ['DateTimeDayViewCollectionWidget', 'DateTimeDayRingCollectionWidget'] as const;
+export const datetimeWidgets = [
+    'DateTimeDayViewCollectionWidget',
+    'DateTimeDayRingCollectionWidget',
+    'DateTimePointsCollectionWidget',
+] as const;
 
 // Modules of every widget family (ADR-0122): each family is a palette set of its own beside the
 // collection set. The tests that hold for every family read their types here, so a new family's
