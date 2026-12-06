@@ -14,6 +14,7 @@
 import { dayMeantBy } from '../lib/datetime/calendarDay';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { readTimeFormat, type TimeFields } from '../lib/widgetFamily/timeFormat';
+import { reportsNothing } from './emptyValue';
 import type { PointReading, PointState } from './pointReading';
 
 /** An entry whose value does not read. */
@@ -102,20 +103,8 @@ function readIso(value: unknown): PointReading {
     return UNREADABLE;
 }
 
-/** The texts a binding without a value reports. */
-const EMPTY_TEXTS: readonly string[] = ['', 'null', 'undefined'];
-
 /** The source reports nothing. */
 const EMPTY: PointReading = { kind: 'leer' };
-
-/**
- * Whether a value reports nothing: `null`, or the text of a binding without a value.
- *
- * @param value - The reported value.
- * @returns Whether it is empty.
- */
-const isEmpty = (value: unknown): boolean =>
-    value === null || (typeof value === 'string' && EMPTY_TEXTS.includes(value.trim()));
 
 /**
  * Reads a number: `timestamp` a moment, `tag` the server's midnight of a calendar day (ADR-0130). A number of zero or
@@ -151,7 +140,7 @@ export function readMoment(entry: PointEntry, state: PointState): PointReading {
     if (!form) {
         return UNREADABLE;
     }
-    if (isEmpty(state.val)) {
+    if (reportsNothing(state.val)) {
         return EMPTY;
     }
     if (form === 'timestamp' || form === 'tag') {

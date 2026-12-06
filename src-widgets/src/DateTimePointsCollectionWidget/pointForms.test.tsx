@@ -321,6 +321,15 @@ describe('a source that reports nothing', () => {
         expect(valuesOf(container)).toEqual(['datetime_leer']);
         expect(getComputedStyle(value!).color).toBe(getComputedStyle(rest!).color);
     });
+
+    it.each([null, '', 'null', 'undefined'])('shows the quiet word for a Restdauer whose value is %j', async val => {
+        const { container } = await mountPoints({
+            data: { ...entries(''), deutung1: 'restdauer', einheit1: 'min' },
+            values: states(val),
+        });
+
+        expect(valuesOf(container)).toEqual(['datetime_leer']);
+    });
 });
 
 describe('a value or a form that does not read', () => {

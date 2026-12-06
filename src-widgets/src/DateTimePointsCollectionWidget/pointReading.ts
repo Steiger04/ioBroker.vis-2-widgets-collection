@@ -7,7 +7,7 @@
  * module:DateTimePointsCollectionWidget/momentForms}). A `restdauer` reads `val` in its unit through the shared
  * grammar's duration (`lib/widgetFamily/timeFormat`) and ends at `ts` + duration, which the widget counts down
  * itself; zero or less has run out at `lc`. `aenderung` is the moment of `lc`, `aktualisierung` that of `ts`, whatever
- * the value. A Zeitpunkt whose source reports nothing is empty. Whatever does not read by its settings
+ * the value. A Zeitpunkt or a Restdauer whose source reports nothing is empty. Whatever does not read by its settings
  * is unreadable („–“), and so is an entry whose Deutung, form or unit this reading does not know: nothing is guessed.
  * Waiting for the state and its absence are the family's rule (`lib/datetime/missing`), above this reading. A
  * Bezugspunkt that needs the widget's zone or „now“ stays as read, and becomes a moment only where it is shown ({@link
@@ -15,6 +15,7 @@
  */
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { readDuration, type DurationUnit } from '../lib/widgetFamily/timeFormat';
+import { reportsNothing } from './emptyValue';
 import { readMoment } from './momentForms';
 import type { Behind } from './pointDistance';
 
@@ -85,6 +86,9 @@ export const behindOf = (deutung: string | undefined): Behind | undefined =>
 /** An entry whose value does not read. */
 const UNREADABLE: PointReading = { kind: 'unlesbar' };
 
+/** The source reports nothing. */
+const EMPTY: PointReading = { kind: 'leer' };
+
 /** How an entry of a Deutung reads its state, and the value of its Gesamtdauer. */
 type Reader = (entry: PointEntry, state: PointState, total: unknown) => PointReading;
 
@@ -130,7 +134,8 @@ function readSince(deutung: 'aenderung' | 'aktualisierung', state: PointState): 
 
 /**
  * The Bezugspunkt of a Restdauer: its end, counted from its report (`ts`); once it reads zero or less, the moment
- * it became so (`lc`), and without one none. With a Gesamtdauer in its unit above zero, its Fortschritt.
+ * it became so (`lc`), and without one none; a value that reports nothing is empty. With a Gesamtdauer in its unit
+ * above zero, its Fortschritt.
  *
  * @param entry - The entry.
  * @param state - Its state.
@@ -141,6 +146,9 @@ function readRemaining(entry: PointEntry, state: PointState, total: unknown): Po
     const reported = momentOf(state.ts);
     if (!UNITS.includes(entry.einheit ?? '') || reported === undefined) {
         return UNREADABLE;
+    }
+    if (reportsNothing(state.val)) {
+        return EMPTY;
     }
     const unit = entry.einheit as DurationUnit;
     const left = readDuration(state.val, unit);
