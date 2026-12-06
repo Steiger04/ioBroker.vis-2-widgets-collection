@@ -14,7 +14,9 @@ import type {
 
 import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
 import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
+import { readWidgetData } from '../testing/widgetReading';
 import { resetEntrySelection } from '../widgetFamily/entrySelection';
+import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { familyListFields, type FamilyList } from './listFields';
 
 /** Entries: a name and a data point per entry; the data point is a numbered id field. */
@@ -376,5 +378,21 @@ describe('list field — declaration', () => {
             'ortAnzahl',
             'orte:hinweis',
         ]);
+    });
+
+    it.each([
+        ['a whole number', 3],
+        ['a number as text', '3'],
+        ['a fraction', 2.7],
+        ['beyond the limit', 150],
+        ['below zero', -2],
+        ['no number', 'viele'],
+    ])('lets the widget count the entries as the panel does, for %s', (_case, counter) => {
+        const fields = familyListFields(ENTRIES);
+        const read = readWidgetData(fields, { eintragAnzahl: counter }) as WidgetData;
+
+        expect(numberedListCountOf(ENTRIES.list, read)).toBe(
+            numberedListCountOf(ENTRIES.list, { eintragAnzahl: counter }),
+        );
     });
 });
