@@ -143,11 +143,20 @@ describe('the Unterzeile of a Weltzeit', () => {
 
     it('is the first to go where the box is short', async () => {
         const data = placesOf('Asia/Tokyo', 'Asia/Kolkata', 'America/New_York', 'Australia/Sydney');
-        const tall = await mountWorldClock({ data, box: { width: 240, height: 200 } });
-        const short = await mountWorldClock({ data, box: { width: 240, height: 120 } });
+        const tall = await mountWorldClock({ data, box: { width: 320, height: 200 } });
+        const short = await mountWorldClock({ data, box: { width: 320, height: 120 } });
 
         expect(sublinesOf(tall.container)).toEqual(['+7 Std.', '+3 Std. 30 Min.', '−6 Std.', '+8 Std.']);
         expect(sublinesOf(short.container)).toEqual([undefined, undefined, undefined, undefined]);
+    });
+
+    it('goes where the box is too narrow for its widest text, never cut short', async () => {
+        const data = placesOf('Asia/Tokyo', 'Asia/Kolkata');
+        const wide = await mountWorldClock({ data, box: { width: 320, height: 600 } });
+        const narrow = await mountWorldClock({ data, box: { width: 120, height: 600 } });
+
+        expect(sublinesOf(wide.container)).toEqual(['+7 Std.', '+3 Std. 30 Min.']);
+        expect(sublinesOf(narrow.container)).toEqual([undefined, undefined]);
     });
 });
 

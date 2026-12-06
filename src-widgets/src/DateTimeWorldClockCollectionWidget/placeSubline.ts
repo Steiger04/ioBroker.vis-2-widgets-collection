@@ -9,7 +9,7 @@
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
-import { MINUTE } from '../lib/datetime/durations';
+import { HOUR, MINUTE } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 
 /** Between the difference and the word of the day. */
@@ -69,4 +69,18 @@ export function placeSubline(at: number, zone: string, reference: string, lang: 
     });
     const days = calendarDayOf(at, zone) - calendarDayOf(at, reference);
     return [difference, days ? dayWordOf(days, lang) : ''].filter(Boolean).join(BETWEEN);
+}
+
+/** A difference as wide as one is written: two digits of hours and of minutes, behind the minus. */
+const FARTHEST = -(12 * HOUR + 45 * MINUTE);
+
+/**
+ * The widest Unterzeilen of a language, for the plan to count: the farthest difference with every word of a day.
+ *
+ * @param lang - The language.
+ * @returns The texts, e.g. „−12 Std. 45 Min. · übermorgen“.
+ */
+export function widestSublines(lang: string): string[] {
+    const difference = durationText(FARTHEST, { lang, smallest: 'minute', rounding: 'down', signed: true });
+    return [-2, -1, 1, 2].map(days => `${difference}${BETWEEN}${dayWordOf(days, lang)}`);
 }

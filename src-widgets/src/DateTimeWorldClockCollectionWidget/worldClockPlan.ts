@@ -26,6 +26,7 @@ import { leastScale } from '../lib/widgetFamily/scaleRule';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { DrawnStage, MeasuredBox, SizeRule } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
+import { widestSublines } from './placeSubline';
 
 /** The size of a name at Maßstab 1, in px. */
 export const NAME_FONT = 15;
@@ -51,8 +52,8 @@ export const NAME_GAP = 12;
 /** The size of the Unterzeile at Maßstab 1, in px; its line is a name's. */
 export const SUBLINE_FONT = 12;
 
-/** The widths the Weltzeit consists of. */
-export type WorldClockText = TimeText;
+/** The widths the Weltzeit consists of: those of the time, and the widest Unterzeile. */
+export type WorldClockText = TimeText | 'subline';
 
 /** What a Weltzeit writes and shows by. */
 export interface WorldClockSettings extends TimeAndDateSettings {
@@ -76,8 +77,10 @@ export interface LineParts {
  * @param settings - What the widget writes by.
  * @returns The texts by name.
  */
-export const worldClockTexts = (settings: TimeAndDateSettings): MeasuredTexts<WorldClockText> =>
-    timeTexts(settings, { digits: TIME_DESIGN, period: TIME_DESIGN * TIME_ASIDE.font });
+export const worldClockTexts = (settings: TimeAndDateSettings): MeasuredTexts<WorldClockText> => ({
+    ...timeTexts(settings, { digits: TIME_DESIGN, period: TIME_DESIGN * TIME_ASIDE.font }),
+    subline: { texts: () => widestSublines(settings.lang), font: SUBLINE_FONT, fixed: 14 },
+});
 
 /**
  * The width of the widest time, hours and minutes in four Ziffernplätze, AM or PM beside them.
@@ -119,8 +122,12 @@ function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
         nameFont: NAME_FONT,
         coreOnly: input.data.ansicht === 'einfach',
         rowNeed: (form: ListForm, parts, scale, valueFont) => {
-            const subline = parts.subline ? SUBLINE_FONT * scale * NAME_LINE : 0;
-            const name = { width: NAME_LEAST * scale, height: NAME_FONT * scale * NAME_LINE + subline };
+            // The Unterzeile is never cut short: the name's column holds its widest text.
+            const subline = parts.subline ? SUBLINE_FONT * scale : 0;
+            const name = {
+                width: Math.max(NAME_LEAST * scale, input.textWidths.subline * subline),
+                height: NAME_FONT * scale * NAME_LINE + subline * NAME_LINE,
+            };
             const time = { width: timeWidthOf(input, valueFont), height: valueFont * TIME_LINE };
             return form === 'liste'
                 ? { width: name.width + NAME_GAP * scale + time.width, height: Math.max(name.height, time.height) }
