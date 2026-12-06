@@ -9,7 +9,8 @@
  * up to 24 hours hours and minutes (the family's duration, `lib/datetime/durationText`), from 24 hours on the word
  * of the day: calendar days in the widget's zone. Ahead rounds up, behind rounds down. Number and unit come from
  * `Intl.NumberFormat` (`unit`), „heute“, „morgen“, „gestern“ from `Intl.RelativeTimeFormat`; the framing words are
- * keys. Its digits are Latin, so each can stand in a Ziffernplatz. Pure.
+ * keys. From 1000 days on the number stands as „999+“, either way. A calendar day always counts days. Its digits are
+ * Latin, so each can stand in a Ziffernplatz. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
@@ -41,23 +42,52 @@ function dayFormattersOf(lang: string): DayFormatters {
     return known;
 }
 
+/** From this many days on a distance stands as „999+“. */
+const FAR = 1000;
+
 /**
- * The word of the day for a Bezugspunkt at least 24 hours away: „heute“, „morgen“, „gestern“ within a calendar day,
- * else the days — ahead in the long form alone („23 Tage“), behind in the short form after „vor“ („vor 3 Tg.“).
+ * A number of days in a unit format; from {@link FAR} on as „999+“, the „+“ right after the digits.
  *
- * @param at - The Bezugspunkt in ms.
- * @param now - The widget's „now“; its zone counts the calendar days.
+ * @param format - The unit format.
+ * @param days - The days, more than 1.
+ * @returns The text.
+ */
+function countOf(format: Intl.NumberFormat, days: number): string {
+    if (days < FAR) {
+        return format.format(days);
+    }
+    const parts = format.formatToParts(FAR - 1);
+    const last = parts.findLastIndex(({ type }) => type === 'integer');
+    return parts.map(({ value }, index) => (index === last ? `${value}+` : value)).join('');
+}
+
+/**
+ * The word of a distance in calendar days: „heute“, „morgen“, „gestern“ within a day, else the days — ahead in the
+ * long form alone („23 Tage“), behind in the short form after „vor“ („vor 3 Tg.“); from 1000 days on „999+“ either
+ * way.
+ *
+ * @param days - The calendar days from today to the Bezugspunkt's day.
  * @param lang - The language.
  * @returns The text.
  */
-function dayWord(at: number, now: Now, lang: string): string {
-    const days = calendarDayOf(at, now.zone) - calendarDayOf(now.at, now.zone);
+function daysText(days: number, lang: string): string {
     const { relative, long, short } = dayFormattersOf(lang);
     if (Math.abs(days) <= 1) {
         return relative.format(days, 'day');
     }
-    return days > 0 ? long.format(days) : translate('datetime_abstand_vor', short.format(-days));
+    return days > 0 ? countOf(long, days) : translate('datetime_abstand_vor', countOf(short, -days));
 }
+
+/**
+ * The Abstand from today to a calendar day: always in days, „heute“ all day long.
+ *
+ * @param day - The calendar day.
+ * @param now - The widget's „now“; its zone says which day today is.
+ * @param lang - The language.
+ * @returns The text.
+ */
+export const dayDistanceText = (day: number, now: Now, lang: string): string =>
+    daysText(day - calendarDayOf(now.at, now.zone), lang);
 
 /**
  * The Abstand from now to a Bezugspunkt, in the resolution `auto`.
@@ -70,7 +100,7 @@ function dayWord(at: number, now: Now, lang: string): string {
 export function distanceText(at: number, now: Now, lang: string): string {
     const ahead = at - now.at;
     if (Math.abs(ahead) >= DAY) {
-        return dayWord(at, now, lang);
+        return daysText(calendarDayOf(at, now.zone) - calendarDayOf(now.at, now.zone), lang);
     }
     if (ahead > 0) {
         return durationText(ahead, { lang, smallest: 'minute', rounding: 'up' });
@@ -83,8 +113,11 @@ export function distanceText(at: number, now: Now, lang: string): string {
 /** A „now“ the samples count from: any will do, they ask only for the longest words. */
 const SAMPLE_NOW: Now = { at: Date.UTC(2026, 0, 15, 12), zone: 'UTC' };
 
-/** The distances of the samples in ms: the longest duration both ways, under a minute behind, a day and two-digit days both ways. */
-const SAMPLE_DISTANCES = [DAY - MINUTE, MINUTE - DAY, -SECOND, DAY, -DAY, 88 * DAY, -88 * DAY];
+/**
+ * The distances of the samples in ms: the longest duration both ways, under a minute behind, a day, two-digit days and
+ * „999+“ both ways.
+ */
+const SAMPLE_DISTANCES = [DAY - MINUTE, MINUTE - DAY, -SECOND, DAY, -DAY, 88 * DAY, -88 * DAY, 1000 * DAY, -1000 * DAY];
 
 /**
  * The widest Abstände a language writes in the resolution `auto`, for the width a value needs: the plan counts with
