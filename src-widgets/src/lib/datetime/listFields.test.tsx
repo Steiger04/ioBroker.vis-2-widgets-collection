@@ -308,6 +308,37 @@ describe('list field — edits', () => {
     });
 });
 
+describe('list field — the counter as the widget reads it', () => {
+    it('counts a counter the widget data leaves unset as its default, as the widget does', () => {
+        const container = mount({ w1: { zeitzone: 'Europe/Berlin' } }, PLACES);
+
+        expect(rows(container)).toEqual([['Place 1', 'as the widget: Europe/Berlin']]);
+        expect(detailFields(container)).toEqual(['bezeichnung1', 'zeitzone1']);
+
+        click(button(container, 'datetime_liste_hinzufuegen'));
+
+        expect(patches).toEqual([{ ortAnzahl: 2, bezeichnung2: null, zeitzone2: null }]);
+    });
+
+    it.each([
+        ['a text', 'two'],
+        ['a fraction', 1.5],
+        ['beyond the limit', 150],
+        ['below zero', -2],
+    ])('counts a counter the widget cannot use (%s) as its default, as the widget does', (_case, counter) => {
+        const container = mount({ w1: { ortAnzahl: counter } }, PLACES);
+
+        expect(rows(container).map(([top]) => top)).toEqual(['Place 1']);
+    });
+
+    it('counts a usable counter as it is, also as a text', () => {
+        const container = mount({ w1: { ortAnzahl: '0' } }, PLACES);
+
+        expect(rows(container)).toEqual([]);
+        expect(detailFields(container)).toEqual([]);
+    });
+});
+
 describe('list field — multi-selection', () => {
     it('edits every selected widget with one patch while their lists agree', () => {
         const container = mount({ w1: TWO_PLACES, w2: TWO_PLACES }, PLACES);

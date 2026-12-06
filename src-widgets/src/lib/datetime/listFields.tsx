@@ -16,10 +16,16 @@
  *    stores a value (it declares `storedValue`, as the zone of an Ort) is a data field with a hull
  *    of its own; a custom field that stores nothing (a note) stands in the hull before it.
  *
+ * The panel counts the entries as the widget reads its counter (the Lese-Naht, ADR-0114): a counter
+ * the data leave unset, or one that is no whole number within 0…max, is its default — a Weltzeit the
+ * assistant inserted without `ortAnzahl` shows one Ort, and so does its list.
+ *
  * What a type shows between the list and the detail (notes on the entries) goes in as `below`.
  * The base fields a host needs to subscribe numbered ids stay with the type.
  */
 import { guardWidgetData } from '../fieldFactories';
+import { isUnset } from '../fieldDefaults';
+import { isUsableValue, type WholeNumberRange } from '../usableWidgetData';
 import EntryDetailField from '../widgetFamily/EntryDetailField';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
 import ListField from './ListField';
@@ -27,7 +33,11 @@ import ListField from './ListField';
 import type { EntryFieldsOf } from '../widgetFamily/EntryDetailField';
 import type { NumberedList } from '../widgetFamily/numberedList';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
-import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
+import type {
+    RxWidgetInfoAttributesField,
+    RxWidgetInfoCustomComponentProperties,
+    WidgetData,
+} from '@iobroker/types-vis-2';
 
 /** The name prefix of the detail hulls: no data key starts with it. */
 export const LIST_DETAIL_PREFIX = 'eintrag:';
@@ -99,6 +109,65 @@ export interface FamilyList {
     readonly fieldsOf: EntryFieldsOf;
 }
 
+/** The project map of the custom-field context, as far as the list reads it (`components/selectedWidgets`). */
+type StoredViews = Record<string, { widgets?: Record<string, { data?: WidgetData } | undefined> } | undefined>;
+
+/** What a list field reads: the data vis-2 hands it and the editor context with the stored widgets. */
+interface ListSource {
+    readonly data: WidgetData;
+    readonly props: RxWidgetInfoCustomComponentProperties;
+}
+
+/**
+ * The data with its counter as the widget reads it: kept where it is a whole number within its range, else the
+ * counter's default.
+ *
+ * @param data - The stored data of a widget.
+ * @param name - The counter's key.
+ * @param rule - The counter's range.
+ * @param fallback - The counter's default.
+ * @returns The data itself, or a copy with the default.
+ */
+const countedAsWidget = (data: WidgetData, name: string, rule: WholeNumberRange, fallback: number): WidgetData =>
+    !isUnset(data[name]) && isUsableValue(rule, data[name]) ? data : { ...data, [name]: fallback };
+
+/**
+ * What a list field reads, its counter as the widget reads it in each selected widget.
+ *
+ * @param source - The data vis-2 hands the field and its editor context.
+ * @param name - The counter's key.
+ * @param rule - The counter's range.
+ * @param fallback - The counter's default.
+ * @returns The same source where every counter is usable, else one with the defaults.
+ */
+function listSourceAsWidget(source: ListSource, name: string, rule: WholeNumberRange, fallback: number): ListSource {
+    const { data, props } = source;
+    const read = (one: WidgetData): WidgetData => countedAsWidget(one, name, rule, fallback);
+    const views = props.context?.views as unknown as StoredViews | undefined;
+    const view = views?.[props.selectedView];
+    const widgets = view?.widgets;
+    const ids = (props.selectedWidgets?.length ? props.selectedWidgets : [props.selectedWidget]) as unknown[];
+    const readWidgets = Object.fromEntries(
+        ids.flatMap(id => {
+            const one = typeof id === 'string' ? widgets?.[id] : undefined;
+            return one?.data && read(one.data) !== one.data ? [[id as string, { ...one, data: read(one.data) }]] : [];
+        }),
+    );
+    if (read(data) === data && Object.keys(readWidgets).length === 0) {
+        return source;
+    }
+    return {
+        data: read(data),
+        props: {
+            ...props,
+            context: {
+                ...props.context,
+                views: { ...views, [props.selectedView]: { ...view, widgets: { ...widgets, ...readWidgets } } },
+            },
+        } as unknown as RxWidgetInfoCustomComponentProperties,
+    };
+}
+
 /**
  * Builds the list field of a date-and-time type.
  *
@@ -111,7 +180,11 @@ export function familyListFields(
     below: readonly RxWidgetInfoAttributesField[] = [],
 ): RxWidgetInfoAttributesField[] {
     const { list, counter, fieldsOf } = family;
-    const noEntries = (data: WidgetData): boolean => numberedListCountOf(list, data) === 0;
+    const range: WholeNumberRange = { whole: { min: 0, max: list.max } };
+    const asWidget = (data: WidgetData, props: RxWidgetInfoCustomComponentProperties): ListSource =>
+        listSourceAsWidget({ data, props }, list.counter, range, counter.default);
+    const noEntries = (data: WidgetData): boolean =>
+        numberedListCountOf(list, countedAsWidget(data, list.counter, range, counter.default)) === 0;
     return [
         {
             name: list.counter,
@@ -119,14 +192,13 @@ export function familyListFields(
             label: counter.label,
             noBinding: true,
             default: counter.default,
-            // A whole number within the host's digit rule; anything else reads as unset, i.e. no entry.
-            storedValue: { whole: { min: 0, max: list.max } },
+            // A whole number within the host's digit rule; anything else reads as the default, as in the widget.
+            storedValue: range,
             component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
                 <ListField
                     family={family}
-                    data={data}
+                    {...asWidget(data, props)}
                     onDataChange={onDataChange}
-                    props={props}
                 />
             )),
         } as ExtendedField,
@@ -143,8 +215,7 @@ export function familyListFields(
                     // The hull's own fields alone: the detail groups them as one.
                     fieldsOf={hull}
                     group={0}
-                    data={data}
-                    props={props}
+                    {...asWidget(data, props)}
                 />
             )),
         })),
