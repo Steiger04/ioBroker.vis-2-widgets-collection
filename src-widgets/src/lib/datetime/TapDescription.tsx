@@ -1,13 +1,12 @@
 /**
- * What describes the button over the Tagesblick: the time and the date.
+ * What describes the button over a widget of the family that opens its Mini-Dialog: the time and the date.
  *
- * @module DateTimeDayViewCollectionWidget/TapDescription
+ * @module lib/datetime/TapDescription
  */
 import { useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 
-import { useNow } from '../lib/datetime/now';
-import { spokenDate, spokenTime } from '../lib/datetime/timeAndDate';
-import type { DayViewSettings } from './dayViewPart';
+import { useNow } from './now';
+import { spokenDate, spokenTime, type TimeAndDateSettings } from './timeAndDate';
 
 /** Tells whenever the focus moves on the page. */
 function onFocusMove(listener: () => void): () => void {
@@ -24,10 +23,10 @@ function onFocusMove(listener: () => void): () => void {
  * speaks of itself when the description of what is focused changes.
  *
  * @param props - Component props.
- * @param props.settings - The settings.
+ * @param props.settings - The settings, read through the Lese-Naht: the date only while it is set up.
  * @returns The text.
  */
-export default function TapDescription({ settings }: { readonly settings: DayViewSettings }): ReactElement {
+export default function TapDescription({ settings }: { readonly settings: TimeAndDateSettings }): ReactElement {
     const place = useRef<HTMLSpanElement>(null);
     const now = useNow('minute');
     const isFocused = useSyncExternalStore(onFocusMove, () => {
