@@ -5,7 +5,7 @@
  * @remarks
  * Counted with the lines the user has set up, not with what there is today: the size never follows the list.
  */
-import { APPOINTMENT_COUNT } from '../lib/datetime/appointmentFields';
+import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { longestWhen } from '../lib/datetime/whenText';
@@ -44,9 +44,7 @@ export const appointmentsTexts = (settings: DayViewSettings): MeasuredTexts<Appo
 
 /** How many appointments the user has chosen; none without a Terminquelle. */
 export const appointmentCount = ({ data, hasAppointments }: DayViewSettings): number =>
-    hasAppointments
-        ? Math.min(Math.max(Math.round(Number(data.termineAnzahl)), APPOINTMENT_COUNT.min), APPOINTMENT_COUNT.max)
-        : 0;
+    hasAppointments ? appointmentCountOf(data.termineAnzahl) : 0;
 
 /** The room the list needs. */
 export const appointmentsNeed: PartNeed = ({ scale, shown: { lines }, below, input }) => {
