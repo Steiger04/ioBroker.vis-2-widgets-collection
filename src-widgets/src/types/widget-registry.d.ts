@@ -232,6 +232,14 @@ export interface WidgetFieldMappings {
     tplDateTimeDayRingCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeDayRing'];
 
     /**
+     * Zeitpunkte - a list of entries, each showing how long a point in time is ahead or ago (ADR-0131)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its entries' data points are numbered id fields of its own.
+     */
+    tplDateTimePointsCollectionWidget: ['base', 'common', 'commonObject', 'dateTimePoints'];
+
+    /**
      * Weltzeit - the time of day at several Orte of the world (ADR-0127)
      *
      * @remarks

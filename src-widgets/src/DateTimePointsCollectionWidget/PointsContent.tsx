@@ -1,0 +1,83 @@
+/**
+ * The content of the Zeitpunkte: their rows in the sizes of their plan, through the size stages of the family.
+ *
+ * @module DateTimePointsCollectionWidget/PointsContent
+ * @remarks
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand. The rows are
+ * read here, above it ({@link module:DateTimePointsCollectionWidget/pointRows}); the plan counts the entries set up,
+ * never what they show. Settings, list and widths stay the same objects over the beats.
+ */
+import { useContext, useMemo, type ReactElement } from 'react';
+
+import { CollectionContext } from '../components/CollectionProvider';
+import { listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
+import { pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
+import { useTextWidths } from '../lib/datetime/textWidths';
+import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
+import { translate } from '../lib/translate';
+import SizeStages from '../lib/widgetFamily/SizeStages';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
+import type { DateTimePointsCollectionContextProps } from '../types';
+import { distanceSamples } from './pointDistance';
+import { usePointRows } from './pointRows';
+import PointsList from './PointsList';
+import { POINT_FONTS, POINTS_START, pointsList, VALUE_WIDTH } from './pointsPlan';
+
+/**
+ * The content of the Zeitpunkte.
+ *
+ * @returns The content (empty before the first measurement).
+ */
+export default function PointsContent(): ReactElement {
+    const { widget, lang, values } = useContext(CollectionContext) as DateTimePointsCollectionContextProps;
+    const data = useMemo(() => readPointsData(widget.data), [widget.data]);
+    const rows = usePointRows(data, values);
+    const count = pointsCountOf(data);
+    // The digits of a value and its widest text: measured once per language and font, never with the time.
+    const { textWidths, probes } = useTextWidths(
+        useMemo(
+            () => ({
+                ...timeTexts({ data: {}, lang }, { digits: POINT_FONTS.name, period: POINT_FONTS.name }),
+                value: {
+                    texts: () => distanceSamples(lang),
+                    font: POINT_FONTS.name * VALUE_OVER_NAME.least,
+                    sx: TIME_TEXT,
+                    fixed: VALUE_WIDTH,
+                },
+            }),
+            [lang],
+        ),
+    );
+    const list = useMemo(
+        () => pointsList(count, data.ansicht === 'einfach', textWidths.value),
+        [count, data.ansicht, textWidths.value],
+    );
+    const draw = (box: MeasuredBox, plan = listPlan('voll', box, list)): ReactElement => (
+        <PointsList
+            plan={plan}
+            rows={rows}
+            lang={lang}
+            textWidths={textWidths}
+        />
+    );
+
+    return (
+        <>
+            {probes}
+            <SizeStages
+                rule={listStage}
+                data={list}
+                ansicht={data.ansicht}
+                inset={data.inhaltsabstand}
+                renderStage={(stage, box) => draw(box, listPlan(stage, box, list))}
+                // The tile shows the first row.
+                renderTile={box => draw(box, { ...listPlan('einfach', box, list), places: 1 })}
+                // There is no Mini-Dialog yet: it leaves out nothing it could open.
+                tap={{ opens: () => false, label: translate('datetime_zeitpunkte_oeffnen') }}
+                name={undefined}
+                typeName={translate('datetime_points_collection_widget')}
+                dialogSize={POINTS_START.dialogSize}
+            />
+        </>
+    );
+}

@@ -90,6 +90,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
     DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
     DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
+    DateTimePointsCollectionWidget: 'DateTimePointsCollection',
     DateTimeWorldClockCollectionWidget: 'DateTimeWorldClockCollection',
 };
 for (const name of widgets) {

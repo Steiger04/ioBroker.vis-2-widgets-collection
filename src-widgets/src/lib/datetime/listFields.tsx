@@ -9,8 +9,7 @@
  * counter field's label and default, the two lines of a row and the fields of entry n. Two kinds of
  * fields come out:
  * 1. the counter, a data-bearing custom field (a number, counted within 0…max alike in widget and panel): the
- *    list with its edits
- *    (`lib/datetime/ListField`). The group must own a data key, so vis-2 renders its body;
+ *    list with its edits (`lib/datetime/ListField`). The group must own a data key, so vis-2 renders its body;
  * 2. per data field of entry n a hull named `eintrag:<field>` — no data key, so under a
  *    multi-selection vis-2 keeps it — rendering that field of the selected entry through vis-2's
  *    `Editor` (`lib/widgetFamily/EntryDetailField`); hidden without entries. A custom field that

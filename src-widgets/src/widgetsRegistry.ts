@@ -53,6 +53,7 @@ export const heatingWidgets = [
 export const datetimeWidgets = [
     'DateTimeDayViewCollectionWidget',
     'DateTimeDayRingCollectionWidget',
+    'DateTimePointsCollectionWidget',
     'DateTimeWorldClockCollectionWidget',
 ] as const;
 

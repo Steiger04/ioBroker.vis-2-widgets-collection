@@ -834,6 +834,13 @@ export type DateTimeDayRingCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Zeitpunkte (date-and-time family).
+ */
+export type DateTimePointsCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimePointsCollectionWidget']
+>;
+
+/**
  * React Context props for Weltzeit (date-and-time family).
  */
 export type DateTimeWorldClockCollectionContextProps = CollectionContextProps<
@@ -879,6 +886,7 @@ export type AllCollectionContextProps =
     | HeatingServiceMessagesCollectionContextProps
     | DateTimeDayViewCollectionContextProps
     | DateTimeDayRingCollectionContextProps
+    | DateTimePointsCollectionContextProps
     | DateTimeWorldClockCollectionContextProps;
 
 /**

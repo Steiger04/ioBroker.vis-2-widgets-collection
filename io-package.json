@@ -1,226 +1,221 @@
 {
-  "common": {
-    "name": "vis-2-widgets-collection",
-    "version": "3.4.0",
-    "news": {
-      "3.4.0": {
-        "en": "vis-2 2.20.5 or newer is required\nSeven new heating widgets: room thermostat, room overview, floor heating, boost and holiday, history, device status and service messages; picking a set point fills in the other data points of the device\nThe vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents\nMany fixes across all widgets",
-        "de": "vis-2 2.20.5 oder neuer ist erforderlich\nSieben neue Heizungs-Widgets: Raumthermostat, Raumübersicht, Fußbodenheizung, Boost und Urlaub, Verlauf, Gerätestatus und Servicemeldungen; die Wahl eines Sollwerts füllt die übrigen Datenpunkte des Geräts aus\nDer KI-Assistent von vis-2 baut die Heizungs-Widgets, wenn man das Set `vis-2-widgets-collection-heating` nennt\nTheme Studio: 20 Vorlagen, Glas-Optik und Farbverläufe; große abgerundete Ecken schneiden den Inhalt nicht mehr ab\nViele Fehlerbehebungen in allen Widgets",
-        "ru": "Требуется vis-2 2.20.5 или новее\nСемь новых виджетов отопления: комнатный термостат, обзор помещения, подогрев пола, наддув и отпуск, история, состояние устройства и служебные сообщения; выбор заданного значения заполняет остальные точки данных устройства\nПомощник vis-2 AI может создавать виджеты отопления, если вы назовете набор «vis-2-widgets-collection-heating»\nТематическая студия: 20 пресетов, внешний вид стекла и цветовые градиенты; большие закругленные углы больше не обрезают содержимое\nМножество исправлений во всех виджетах",
-        "pt": "requer vis-2 2.20.5 ou maior\nSete novos widgets de aquecimento: termostato, visão geral da sala, aquecimento do piso, reforço e férias, histórico, status e mensagens de serviço; escolher um ponto de ajuste preenche outros dados\nO assistente de IA vis-2 pode criar os widgets de aquecimento se você nomear o conjunto `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, aparência de vidro e gradientes de cor; cantos grandes não cortam mais\nVárias correções em widgets",
-        "nl": "vis-2 2.20.5 of nieuwer is vereist\nZeven nieuwe verwarmingswidgets: kamerthermostaat, kameroverzicht, vloerverwarming, boost en vakantie, geschiedenis, apparaatstatus en serviceberichten; als u een instelpunt kiest, worden de andere gegevenspunten van het apparaat ingevuld\nDe vis-2 AI-assistent kan de verwarmingswidgets samenstellen als u de set `vis-2-widgets-collection-heating` noemt\nThemastudio: 20 voorinstellingen, een glaslook en kleurovergangen; grote afgeronde hoeken zorgen ervoor dat de inhoud niet langer wordt afgeschermd\nVeel oplossingen voor alle widgets",
-        "fr": "vis-2 2.20.5 ou plus est requis\nSept nouveaux widgets de chauffage : thermostat d'ambiance, aperçu de la pièce, chauffage au sol, Boost et Holiday, historique, état de l'appareil et messages de service ; le choix d'un point de consigne permet de remplir les autres données de l'appareil\nL'assistant IA vis-2 peut créer les widgets de chauffage si vous le nommez « vis-2-widgets-collection-heating »\nTheme Studio : 20 préréglages, aspect vitré et dégradés de couleurs ; les grands coins arrondis ne coupent plus le contenu\nDe nombreux correctifs sur tous les widgets",
-        "it": "Richiede vis-2 2.20.5 o più\nSette nuovi widget di riscaldamento: termostato ambiente, panoramica delle stanze, riscaldamento a pavimento, boost e holiday, cronologia, stato e messaggi di servizio; scegliendo un set point compila gli altri dati\nL'assistente vis-2 AI può creare i widget di riscaldamento chiamando il set `vis-2-widgets-collection-heating`\nTheme Studio: 20 preset, effetto vetro e sfumature di colore; ampi angoli arrotondati non tagliano più\nMolte correzioni su tutti i widget",
-        "es": "Se necesita vis-2 2.20.5 o más\nSiete nuevos widgets de calefacción: termostato de habitación, descripción general de la habitación, calefacción por suelo radiante, impulso y vacaciones, historial, mensajes de estado y servicio; al elegir un punto fijo, se rellenan los demás puntos de datos del dispositivo\nEl asistente de IA del vis-2 puede crear los widgets de calefacción si llama al conjunto «vis-2-widgets-collection-heating»\nTheme Studio: 20 presets, aspecto cristal y degradados de color; las esquinas grandes y redondeadas ya no cortan el contenido\nMuchos arreglos en todos los widgets",
-        "pl": "vis-2 2.20.5 lub nowszy jest wymagany\nSiedem nowych widżetów ogrzewania: termostat pokojowy, przegląd pomieszczeń, ogrzewanie podłogowe, doładowania i wakacje, historia, stan urządzenia i komunikaty serwisowe; wybranie punktu zadanego wypełnia inne punkty danych urządzenia\nAsystent vis-2 AI może zbudować widżety grzewcze, jeśli nazwiesz zestaw „vis-2-widgets-collection-heating”\nStudio tematyczne: 20 ustawień wstępnych, szklany wygląd i gradienty kolorów; duże zaokrąglone rogi nie odcinają już zawartości\nWiele poprawek we wszystkich widżetach",
-        "uk": "вимагається vis-2 2.20.5 або новіша версія\nСім нових віджетів опалення: кімнатний термостат, огляд приміщення, підігрів підлоги, підвищення та відпустка, історія, стан пристрою та сервісні повідомлення; вибір заданої точки заповнює інші точки даних пристрою\nАсистент vis-2 AI може створювати віджети опалення, якщо ви назвете набір `vis-2-widgets-collection-heating`\nТематична студія: 20 пресетів, скляний вигляд та кольорові градієнти; великі закруглені кути більше не відрізають вміст\nБагато виправлень у всіх віджетах",
-        "zh-cn": "需要 vis-2 2.20.5 或更高版本\n七个新的供暖小部件：房间恒温器、房间概览、地板采暖、升压和休假、历史记录、设备状态和服务消息；选择设定点填充设备的其他数据点\n如果你将该集合命名为 “vis-2-widgets-collection-heating”，vis-2 AI 助手可以构建加热小部件\n主题工作室：20 个预设、玻璃外观和颜色渐变；大圆角不再截断内容\n修复了所有小部件的许多问题"
-      },
-      "3.3.1": {
-        "en": "Theme Studio: the new \"Widget frame\" section sets the frame of all widgets at once\nAttribute panel: frame settings show the value they inherit from the theme\nExisting widgets keep their frame settings and look unchanged\nThe vis-2 AI assistant can set the widget frame of all widgets with the theme\nA widget without card no longer shows a shadow",
-        "de": "Theme Studio: Der neue Bereich „Widget-Rahmen“ legt den Rahmen aller Widgets auf einmal fest\nAttributpanel: Rahmen-Einstellungen zeigen den Wert, den sie vom Theme erben\nBestehende Widgets behalten ihre Rahmen-Einstellungen und sehen unverändert aus\nDer KI-Assistent von vis-2 kann den Widget-Rahmen aller Widgets über das Theme setzen\nEin Widget ohne Karte zeigt keinen Schatten mehr",
-        "ru": "Theme Studio: новый раздел «Рамка виджета» задает рамку всех виджетов одновременно\nПанель атрибутов: в настройках фрейма отображается значение, которое они унаследовали от темы\nСуществующие виджеты сохраняют настройки фрейма и выглядят без изменений\nПомощник vis-2 AI может устанавливать рамку виджетов всех виджетов с темой\nВиджет без карты больше не показывает тень",
-        "pt": "Theme Studio: a nova seção “Widget frame” define todos os widgets de uma vez\nPainel de atributos: os ajustes do frame mostram o valor herdado do tema\nOs widgets atuais mantêm a moldura e o aspeto inalterados\nO assistente vis-2 AI pode definir o quadro de todos os widgets com o tema\nUm widget sem cartão não mostra mais sombra",
-        "nl": "Theme Studio: in de nieuwe sectie „Widgetframe” wordt het frame van alle widgets tegelijk ingesteld\nAttributenpaneel: de frame-instellingen tonen de waarde die ze van het thema hebben geërfd\nBestaande widgets behouden hun frame-instellingen en zien er ongewijzigd uit\nDe vis-2 AI-assistent kan het widgetframe instellen van alle widgets met het thema\nEen widget zonder kaart toont niet langer een schaduw",
-        "fr": "Theme Studio : la nouvelle section « Cadre des widgets » définit le cadre de tous les widgets\nPanneau d'attributs : les paramètres du cadre indiquent la valeur héritée du thème\nLes widgets existants conservent leur cadre et leur apparence\nL'assistant IA Vis-2 peut définir le cadre de tous les widgets ayant ce thème\nUn widget sans carte n'affiche plus d'ombre",
-        "it": "Theme Studio: la nuova sezione «Widget frame» include tutti i widget\nPannello attributi: i frame mostrano il valore ereditato dal tema\nI widget esistenti mantengono i frame e l'aspetto invariati\nL'assistente vis-2 AI può impostare la cornice di tutti i widget a tema\nUn widget senza carta non mostra più ombre",
-        "es": "Theme Studio: la nueva sección «Marco de widgets» marca todos los widgets a la vez\nPanel de atributos: los ajustes del marco muestran el valor que heredan del tema\nLos widgets existentes mantienen sus ajustes de marco y su aspecto\nEl asistente de IA del vis-2 puede configurar el marco de todos los widgets con el tema\nUn widget sin tarjeta ya no muestra sombras",
-        "pl": "Theme Studio: nowa sekcja „Ramka widżetu” ustawia ramkę wszystkich widżetów jednocześnie\nPanel atrybutów: ustawienia ramki pokazują wartość, którą dziedziczą z motywu\nIstniejące widżety zachowują ustawienia ramek i wyglądają na niezmienione\nAsystent vis-2 AI może ustawić ramkę widżetu wszystkich widżetów z motywem\nWidżet bez karty nie pokazuje już cienia",
-        "uk": "Тематична студія: новий розділ «Рамка віджетів» встановлює кадр всіх віджетів відразу\nПанель атрибутів: налаштування кадру показують значення, яке вони успадковують від теми\nІснуючі віджети зберігають налаштування кадру і виглядають незмінними\nАсистент vis-2 AI може встановити кадр віджетів всіх віджетів з темою\nВіджет без картки більше не показує тінь",
-        "zh-cn": "主题工作室：新的 “控件框架” 部分同时设置了所有小部件的框架\n属性面板：帧设置显示它们从主题继承的值\n现有小部件保持其框架设置且外观不变\nvis-2 AI 助手可以设置所有带有主题的小部件的控件框架\n没有卡片的小部件不再显示阴影"
-      },
-      "3.2.0": {
-        "en": "Node.js 22 or newer is required\nLight: new light type `dimmer` for lamps that only dim (#22)",
-        "de": "Node.js 22 oder neuer ist nötig\nLicht: neuer Dimmer für Lampen, die nur dimmen (#22)",
-        "ru": "Требуется файл Node.js 22 или более поздней версии\nСвет: новый тип освещения «диммер» для ламп, которые только тускнеют (#22)",
-        "pt": "Requer Node.js 22 ou superior\nLuz: novo tipo `dimmer` para lâmpadas que só escurecem (#22)",
-        "nl": "Node.js 22 of nieuwer is vereist\nLicht: nieuw lichttype `dimmer` voor lampen die alleen dimmen (#22)",
-        "fr": "Node.js 22 ou plus récent est requis\nLumière : nouveau type de « variateur » pour les lampes à faible intensité (#22)",
-        "it": "È richiesto Node.js 22 o più\nLuce: nuovo tipo `dimmer` per lampade solo fioche (#22)",
-        "es": "Se necesita Node.js 22 o más\nLuz: nuevo tipo «atenuador» para lámparas que solo se atenúan (#22)",
-        "pl": "Wymagany jest Node.js 22 lub nowszy\nŚwiatło: nowy typ światła „ściemniacz” dla lamp tylko przyciemniających (#22)",
-        "uk": "Потрібен Node.js 22 або новіший\nСвітло: новий тип світла `диммер` для ламп, які тільки тьмяніють (#22)",
-        "zh-cn": "需要 Node.js 2.2 或更高版本\n灯光：新的灯光类型 “调光器”，适用于只能变暗的灯 (#22)"
-      },
-      "3.1.0": {
-        "en": "The vis-2 AI assistant can now build pages with these widgets\nThe vis-2 AI assistant can now also change the theme if you name the set `vis-2-widgets-collection`\nEvery widget shows a short tooltip in the palette\nGrid layout: widgets keep the height of their grid rows\nThe theme now accepts only hex, `rgb()` and `hsl()` colors\nAn open theme studio without unsaved changes now follows theme changes made elsewhere\nMany fixes across all widgets",
-        "de": "Der Vis-2 AI-Assistent kann nun Seiten mit diesen Widgets bauen\nDer Vis-2 AI-Assistent kann jetzt auch das Design ändern, wenn Sie es `vis-2-widgets-collection` nennen\nJedes Widget hat einen Tooltip in der Palette\nRasterlayout: Widgets behalten die Zeilenhöhe\nDas Theme akzeptiert jetzt nur Hex, RGB () und HSL ()\nEin offenes Theme-Studio ohne ungespeicherte Änderungen folgt nun woanders\nViele Fixes für alle Widgets",
-        "ru": "Помощник vis-2 AI теперь может создавать страницы с помощью этих виджетов\nПомощник vis-2 AI теперь также может изменить тему, если вы назовете набор `vis-2-widgets-collection`\nКаждый виджет показывает короткую подсказку в палитре\nМакет сетки: виджеты сохраняют высоту строк сетки\nТеперь тема поддерживает только шестнадцатеричные цвета, цвета `rgb () `и `hsl ()`\nОткрытая студия тем без несохраненных изменений теперь следит за изменениями темы, внесенными в другом месте\nМножество исправлений во всех виджетах",
-        "pt": "O assistente vis-2 AI agora cria páginas com esses widgets\nO assistente vis-2 AI agora também pode mudar o tema se você nomear o set `vis-2-widgets-collection`\nCada widget mostra uma pequena dica na paleta\nLayout de grade: os widgets mantêm a altura das linhas\nO tema agora só aceita cores hex, `rgb () `e `hsl ()`\nUm estúdio temático aberto sem alterações não salvas agora segue outros temas\nVárias correções em widgets",
-        "nl": "De vis-2 AI-assistent kan nu pagina's bouwen met deze widgets\nDe vis-2 AI-assistent kan nu ook het thema wijzigen als u de set `vis-2-widgets-collection` noemt\nElke widget toont een korte tooltip in het palet\nRasterindeling: widgets behouden de hoogte van hun rasterrijen\nHet thema accepteert nu alleen hexadecimale kleuren, `rgb () `en `hsl ()`\nEen open themastudio zonder niet-opgeslagen wijzigingen volgt nu op thema-wijzigingen die elders zijn aangebracht\nVeel oplossingen voor alle widgets",
-        "fr": "L'assistant IA Vis-2 peut désormais créer des pages avec ces widgets\nL'assistant IA vis-2 peut désormais changer de thème si vous nommez le set « vis-2-widgets-collection »\nChaque widget affiche une info-bulle dans la palette\nMise en page : les widgets conservent la hauteur de leurs rangs\nLe thème n'accepte désormais que les couleurs hex, rgb () et hsl ()\nUn studio à thème ouvert sans modifications non enregistrées suit désormais les modifications\nDe nombreux correctifs sur tous les widgets",
-        "it": "L'assistente vis-2 AI ora può creare pagine con questi widget\nL'assistente vis-2 AI ora può anche cambiare tema se chiama il set `vis-2-widgets-collection`\nOgni widget mostra un breve tooltip\nLayout a griglia: i widget mantengono le righe\nIl tema ora accetta solo colori hex, rgb () e hsl ()\nUno studio a tema aperto senza modifiche non salvate ora segue i temi fatti altrove\nMolte correzioni su tutti i widget",
-        "es": "El asistente de IA del vis-2 ahora puede crear páginas con estos widgets\nEl asistente de IA del vis-2 ahora también puede cambiar el tema si llama a la serie `colección vis-2-widgets'\nCada widget muestra un breve resumen en la paleta\nDiseño de cuadrícula: los widgets mantienen la altura de sus filas\nEl tema ahora solo acepta colores hex, `rgb () `y `sl ()`\nUn estudio temático abierto sin cambios sin guardar ahora sigue los cambios de tema hechos en otros\nMuchos arreglos en todos los widgets",
-        "pl": "Asystent vis-2 AI może teraz tworzyć strony za pomocą tych widżetów\nAsystent vis-2 AI może teraz również zmienić motyw, jeśli nazwiesz zestaw `vis-2-widgets-collection`\nKażdy widżet wyświetla krótką podpowiedź na palecie\nUkład siatki: widżety zachowują wysokość swoich wierszy siatki\nTemat akceptuje teraz tylko kolory hex, `rgb () `i `hsl ()`\nOtwarte studio motywów bez niezapisanych zmian śledzi teraz zmiany motywu wprowadzone gdzie indziej\nWiele poprawek we wszystkich widżetach",
-        "uk": "Асистент vis-2 AI тепер може створювати сторінки за допомогою цих віджетів\nАсистент AI vis-2 тепер також може змінити тему, якщо ви назвете набір `vis-2-widgets-collection`\nКожен віджет показує коротку підказку на палітрі\nМакет сітки: віджети зберігають висоту своїх рядків сітки\nТепер тема приймає тільки шестигранні, `rgb () `і `HSL ()` кольори\nВідкрита тематична студія без незбережених змін тепер слідує за змінами теми, зробленими в іншому місці\nБагато виправлень у всіх віджетах",
-        "zh-cn": "vis-2 AI 助手现在可以使用这些小部件构建页面\n如果你将集合命名为 “vis-2-widgets-collection”，vis-2 AI 助手现在也可以更改主题\n每个控件在调色板中都显示一个简短的工具提示\n网格布局：控件保持其网格行的高度\n主题现在只接受十六进制、`rgb () `和`hsl () `颜色\n没有未保存更改的开放式主题工作室现在会关注其他地方所做的主题更改\n修复了所有小部件的许多问题"
-      },
-      "3.0.2": {
-        "en": "**BREAKING** vis-2 2.20.0 or newer is required: the widgets now use the MUI 9 shared by the vis-2 host; older hosts are rejected at installation\n**BREAKING** the collection theme's CSS variables are named `--vis2c-*` instead of `--mui-*`; custom CSS must switch to `--vis2c-palette-*`\n**BREAKING** Dialog: without an own background color the dialog area is now transparent; set the color to keep an opaque surface\nNew ECharts widget: line, bar, scatter and pie/donut charts from history or JSON data, set up in its own configurator\nNew color picker for all color fields (any CSS color, theme presets, inherited colors visible) and a new state editor for the value rows (search, drag-and-drop, several widgets at once)\nTheme studio reworked: resizable panel, hex input next to each swatch, rounded corners set per corner in a 2×2 layout, presets in their own section\nMany fixes across all widgets",
-        "de": "**BREAKING** vis-2 2.20.0 oder neuer ist erforderlich: Die Widgets nutzen nun MUI 9 des Vis-2-Hosts; ältere Hosts werden bei der Installation abgelehnt\n**BREAKING** Die CSS-Variablen des Themes heißen `--vis2c-*` statt `--mui-*`; eigenes CSS muss auf `--vis2c-palette-*` wechseln\n**BREAKING** Dialog: Ohne eigene Hintergrundfarbe ist der Dialogbereich jetzt transparent. Stellen Sie die Farbe opak ein\nNeues eCharts-Widget: Linien-, Balken-, Punkt- und Kreisdiagramme aus Historie oder JSON-Daten, eigener Konfigurator\nNeuer Farbwähler für alle Farbfelder (jede CSS-Farbe, Theme-Presets, vererbte Farben sichtbar) und neuer Status-Editor für Wertezeilen (Suchen, Drag-and-Drop, mehrere Widgets auf einmal)\nTheme Studio überarbeitet: anpassbares Panel, Hex-Eingabe neben jedem Feld, abgerundete Ecken im 2×2-Layout, Presets in eigenem Bereich\nViele Fixes für alle Widgets",
-        "ru": "Требуется версия **BREAKING** vis-2 2.20.0 или новее: теперь виджеты используют MUI 9, совместно используемый хостом vis-2; старые хосты отклоняются при установке\n**BREAKING** переменные CSS темы коллекции называются `--vis2c-*` вместо `--mui-*`; пользовательский CSS должен переключиться на `--vis2c-palette-*`\n**BREAKING** Диалоговое окно: без собственного цвета фона область диалогового окна теперь прозрачна; задайте цвет так, чтобы поверхность оставалась непрозрачной\nНовый виджет eCharts: линейные, столбчатые, точечные и круглые диаграммы на основе истории или данных JSON, настроенных в собственном конфигураторе\nНовая палитра цветов для всех цветовых полей (любой цвет CSS, предустановки тем, видимые унаследованные цвета) и новый редактор состояний для строк значений (поиск, перетаскивание, несколько виджетов одновременно)\nТематическая студия переработала: панель с изменяемым размером, шестнадцатеричный ввод рядом с каждым образцом, закругленные углы в каждом углу в макете 2×2, пресеты в отдельном разделе\nМножество исправлений во всех виджетах",
-        "pt": "**BREAKING** vis-2 2.20.0 ou superior: os widgets agora usam o MUI 9 do host vis-2; hosts antigos são rejeitados na instalação\n**BREAKING** as variáveis CSS do tema da coleção têm o nome `--vis2c-*` em vez de `--mui-*`; CSS customizado deve mudar para `--vis2c-palette-*`\n**BREAKING** Diálogo: sem uma cor de fundo própria, a área agora é transparente; defina a cor para manter a superfície opaca\nNovo widget eCharts: gráficos de linhas, barras, dispersão e dados históricos ou JSON, configurados em seu próprio configurador\nNovo seletor de cores para todos os campos (cores CSS, temas predefinidos, cores herdadas visíveis) e um novo editor de estado para as linhas de valor (busca, arraste e solte, vários widgets)\nEstúdio temático reformulado: painel redimensionável, entrada hexadecimal ao lado de cada amostra, cantos arredondados em 2×2, predefinições\nVárias correções em widgets",
-        "nl": "**BREEK** ten opzichte van 2 2.20.0 of nieuwer is vereist: de widgets gebruiken nu de MUI 9 die wordt gedeeld door de vis-2 host; oudere hosts worden bij de installatie geweigerd\n**BREEK** De CSS-variabelen van het collectiethema hebben de naam `--vis2c-*` in plaats van `--mui-*`; aangepaste CSS moet overschakelen naar `--vis2c-palette-*`\n**BREEK** Dialoogvenster: zonder een eigen achtergrondkleur is het dialoogvenster nu transparant; stel de kleur zo in dat een ondoorzichtig oppervlak behouden blijft\nNieuwe eCharts widget: lijn-, staaf-, spreidings- en taart/donut-diagrammen uit de geschiedenis of JSON-gegevens, ingesteld in de eigen configurator\nNieuwe kleurkiezer voor alle kleurvelden (elke CSS-kleur, themavoorinstellingen, overgeërfde kleuren zichtbaar) en een nieuwe staatseditor voor de waarderijen (zoeken, slepen en neerzetten, meerdere widgets tegelijk)\nThemastudio herwerkt: paneel in grootte verstelbaar, hexadecimale invoer naast elk staal, afgeronde hoeken ingesteld per hoek in een 2×2-indeling, voorinstellingen in hun eigen sectie\nVeel oplossingen voor alle widgets",
-        "fr": "**BREAKING** vis-2 2.20.0 ou plus récent est requis : les widgets utilisent désormais le MUI 9 partagé par l'hôte vis-2 ; les anciens hôtes sont refusés\n**BREAKING** les variables CSS du thème de la collection sont nommées --vis2c-*` au lieu de --mui-*` ; le CSS personnalisé doit passer à --vis2c-palette-*`\n**BREAKING** : sans couleur de fond, la zone de dialogue est désormais transparente ; choisissez la couleur pour rester opaque\nNouveau widget eCharts : graphiques en courbes, à barres, à nuages et à barres à partir de données historiques ou JSON, créé dans son propre configurateur\nNouveau sélecteur de couleurs pour tous les champs de couleur (couleurs CSS, thèmes prédéfinis, couleurs héritées visibles) et nouvel éditeur d'état pour les lignes de valeurs (recherche, glisser-déposer, widgets à la fois)\nTheme Studio retravaillé : panneau redimensionnable, saisie hexadécimale à côté de chaque échantillon, coins arrondis en 2 x 2, préréglages dans leur section\nDe nombreux correctifs sur tous les widgets",
-        "it": "**BREAKING** vis-2 2.20.0 o successivo: i widget ora usano l'MUI 9 condiviso dall'host vis-2; i vecchi host sono rifiutati\n**BREAKING** le variabili CSS del tema della raccolta si chiamano --vis2c-*` anziché --mui-*`; il CSS personalizzato deve passare a --vis2c-palette-*`\n**BREAKING** Dialogo: senza un colore di sfondo l'area di dialogo è ora trasparente; imposta il colore opaco\nNuovo widget eCharts: grafici a linee, a barre e a torta tratti da dati storici o JSON, configurati\nNuovo selettore di colori per tutti i campi di colore (CSS, temi predefiniti, colori ereditati visibili) e nuovo editor di stato per le righe dei valori\nTheme Studio rielaborato: pannello ridimensionabile, input esadecimale accanto a ogni campione, angoli arrotondati 2×2, preset a parte\nMolte correzioni su tutti i widget",
-        "es": "**Se requiere BREAKING** vis-2 2.20.0 o posterior: los widgets ahora usan la MUI 9 que comparte el host vis-2; los más antiguos se rechazan en la instalación\n**BREAKING** las variables CSS del tema de la colección se llaman `--vis2c-*` en lugar de `--mui-*`; el CSS personalizado debe cambiar a `--vis2c-palette-*`\n**ROMPER** Diálogo: sin un color de fondo propio, el área de diálogo ahora es transparente; ajuste el color para mantener la superficie opaca\nNuevo widget de eCharts: gráficos de líneas, barras, dispersión y rosquillas a partir de datos históricos o JSON, configurados en su propio configurador\nNuevo selector de colores para todos los campos de color (cualquier color de CSS, temas o colores heredados visibles) y un nuevo editor de estados para las filas de valores (buscar, arrastrar y soltar, varios widgets a la vez)\nEstudio temático rediseñado: panel ajustable, entrada hexadecimal al lado de cada muestra, esquinas redondeadas en un diseño de 2 × 2, preajustes en su propia sección\nMuchos arreglos en todos los widgets",
-        "pl": "**Wymagane jest przerywanie** vis-2 2.20.0 lub nowszy: widżety używają teraz MUI 9 udostępnionego przez hosta vis-2; starsze hosty są odrzucane podczas instalacji\n**BREAKING** zmienne CSS motywu kolekcji są nazywane `--vis2c-*` zamiast `--mui-*`; niestandardowy CSS musi przełączyć się na `--vis2c-palette-*`\n**PRZERWANIE** Okno dialogowe: bez własnego koloru tła obszar dialogowy jest teraz przezroczysty; ustaw kolor tak, aby zachował nieprzezroczystą powierzchnię\nNowy widget eCharts: wykresy liniowe, słupkowe, scatter i pie/donut z historii lub danych JSON, skonfigurowane we własnym konfiguratorze\nNowy selektor kolorów dla wszystkich pól kolorów (dowolny kolor CSS, ustawienia wstępne motywu, widoczne kolory odziedziczone) i nowy edytor stanu wierszy wartości (wyszukiwanie, przeciąganie i upuszczanie, kilka widżetów jednocześnie)\nPrzerobiono studio tematyczne: panel z możliwością zmiany rozmiaru, wejście sześciokątne obok każdej próbki, zaokrąglone narożniki ustawione na narożnik w układzie 2×2, ustawienia wstępne we własnej sekcji\nWiele poprawek we wszystkich widżetach",
-        "uk": "**ПОРУШЕННЯ** вимагається vis-2 2.20.0 або новіша версія: віджети тепер використовують MUI 9, спільний з хостом vis-2; старі хости відхиляються під час встановлення\n**ПОРУШЕННЯ** змінні CSS теми колекції називаються `--vis2c-*` замість `--mui-*`; користувацький CSS повинен переключитися на `--vis2c-palette-*`\n**РОЗБИВАННЯ** Діалогове вікно: без власного кольору фону область діалогу тепер прозора; встановіть колір, щоб зберегти непрозору поверхню\nНовий віджет eCharts: діаграми ліній, смуги, розсіювання та пічки/пончики з історії або даних JSON, налаштовані у власному конфігураторі\nНовий вибір кольорів для всіх полів кольорів (будь-який колір CSS, пресети тем, видимі спадкові кольори) та новий редактор стану для рядків значень (пошук, перетягування, кілька віджетів одночасно)\nТематична студія перероблена: панель з можливістю зміни розміру, шестигранний вхід поруч із кожним зразком, закруглені кути, встановлені на кут у макеті 2 × 2, пресети у власному розділі\nБагато виправлень у всіх віджетах",
-        "zh-cn": "**BREAKING** 需要 vis-2 2.20.0 或更高版本：插件现在使用 vis-2 主机共享的 MUI 9；较旧的主机在安装时会被拒绝\n**BREAKING** 集合主题的 CSS 变量命名为 `--vis2c-*` 而不是 `--mui-*`；自定义 CSS 必须切换到 `--vis2c-palette-*`\n**BREAKING** 对话框：如果没有自己的背景颜色，对话框区域现在是透明的；设置颜色以保持不透明表面\n新的 eCharts 控件：在自己的配置器中设置的历史或 JSON 数据中的折线图、条形图、散点图和饼状图/甜甜圈图\n适用于所有颜色域（任何 CSS 颜色、主题预设、可见的继承颜色）的新颜色选择器，以及值行的新状态编辑器（搜索、拖放、同时使用多个小部件）\n主题工作室重做了：可调整大小的面板、每个样本旁边的十六进制输入、2×2 布局中每个角设置圆角、在自己的分区中设置预设\n修复了所有小部件的许多问题"
-      },
-      "2.6.0": {
-        "en": "Input widget added (text/number input with inline editing)\nnoIcon option now correctly hides the widget icon",
-        "de": "Input-Widget hinzugefügt (Text / Zahleneingabe mit Inline-Bearbeitung)\nnoIcon Option verbirgt jetzt korrekt das Widget-Symbol",
-        "ru": "Добавлен виджет ввода (текст/число ввода с встроенным редактированием)\nnoIcon теперь правильно скрывает значок виджета",
-        "pt": "Item de entrada adicionado (texto/número de entrada com edição em linha)\na opção noIcon agora oculta corretamente o ícone do widget",
-        "nl": "Invoer widget toegevoegd (tekst/nummer invoer met inline bewerken)\nnoIcon optie verbergt nu correct het widget pictogram",
-        "fr": "Widget d'entrée ajouté (entrée texte/numéro avec édition en ligne)\nl'option noIcon cache maintenant correctement l'icône du widget",
-        "it": "Widget di input aggiunto (input testo / numero con modifica in linea)\nopzione noIcon ora correttamente nasconde l'icona del widget",
-        "es": "Input widget añadido (text/number input with inline editing)\nnoIcon opción ahora correctamente esconde el icono widget",
-        "pl": "Dodany widżet wejścia (tekst / numer z edycją inline)\nopcja noIcon teraz poprawnie ukrywa ikonę widget",
-        "uk": "Вхідний віджет додано (текст/номер з вбудованим редагуванням)\nnoIcon тепер правильно приховує значок віджету",
-        "zh-cn": "添加输入部件( 文本/ 数字输入, 内含编辑)\nnoIcon 选项现在正确隐藏部件图标"
-      }
-    },
-    "titleLang": {
-      "en": "Vis 2 Widget collection",
-      "de": "Vis 2 Widgetsammlung",
-      "ru": "Коллекция Vis-Widget",
-      "pt": "Coleção Vis-Widget",
-      "nl": "Vis-Widget-collectie",
-      "fr": "Collection Vis-Widget",
-      "it": "Raccolta Vis-Widget",
-      "es": "Colección Vis-Widget",
-      "pl": "Kolekcja Vis-Widget",
-      "uk": "Колекція Vis-Widget",
-      "zh-cn": "Vis-Widget集合"
-    },
-    "desc": {
-      "en": "Vis 2 Widget collection for ioBroker",
-      "de": "Vis 2 Widgetsammlung für ioBroker",
-      "ru": "Коллекция Vis-Widget",
-      "pt": "Coleção Vis-Widget",
-      "nl": "Vis-Widget-collectie",
-      "fr": "Collection Vis-Widget",
-      "it": "Raccolta Vis-Widget",
-      "es": "Colección Vis-Widget",
-      "pl": "Kolekcja Vis-Widget",
-      "uk": "Колекція Vis-Widget",
-      "zh-cn": "Vis-Widget集合"
-    },
-    "authors": [
-      "Steiger04 <steiger04@posteo.de>"
-    ],
-    "keywords": [
-      "vis-2-widgets-collection"
-    ],
-    "platform": "Javascript/Node.js",
-    "icon": "vis-2-widgets-collection.png",
-    "extIcon": "https://raw.githubusercontent.com/Steiger04/ioBroker.vis-2-widgets-collection/main/admin/vis-2-widgets-collection.png",
-    "enabled": true,
-    "readme": "https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/blob/main/README.md",
-    "loglevel": "info",
-    "mode": "none",
-    "singleton": true,
-    "adminUI": {
-      "config": "none"
-    },
-    "nogit": true,
-    "onlyWWW": true,
-    "licenseInformation": {
-      "type": "free",
-      "license": "MIT"
-    },
-    "tier": 3,
-    "type": "visualization-widgets",
-    "connectionType": "cloud",
-    "dataSource": "poll",
-    "visWidgets": {
-      "vis2CollectionWidget": {
-        "i18n": "component",
-        "name": "vis2CollectionWidget",
-        "url": "vis-2-widgets-collection/customWidgets.js",
-        "bundlerType": "module",
-        "components": [
-          "StateCollectionWidget",
-          "SliderCollectionWidget",
-          "InputCollectionWidget",
-          "ButtonGroupCollectionWidget",
-          "SwitchCollectionWidget",
-          "CheckboxCollectionWidget",
-          "DialogCollectionWidget",
-          "SelectCollectionWidget",
-          "RadioGroupCollectionWidget",
-          "GaugeCollectionWidget",
-          "Light2CollectionWidget",
-          "JsonTableCollectionWidget",
-          "EchartsCollectionWidget",
-          "ThemeConfigWizard"
-        ]
-      },
-      "vis-2-widgets-collection-heating": {
-        "i18n": "component",
-        "name": "vis2CollectionWidget",
-        "url": "vis-2-widgets-collection/customWidgets.js",
-        "bundlerType": "module",
-        "components": [
-          "HeatingThermostatCollectionWidget",
-          "HeatingRoomOverviewCollectionWidget",
-          "HeatingFloorCollectionWidget",
-          "HeatingBoostHolidayCollectionWidget",
-          "HeatingHistoryCollectionWidget",
-          "HeatingDeviceStatusCollectionWidget",
-          "HeatingServiceMessagesCollectionWidget"
-        ]
-      },
-      "vis-2-widgets-collection-datetime": {
-        "i18n": "component",
-        "name": "vis2CollectionWidget",
-        "url": "vis-2-widgets-collection/customWidgets.js",
-        "bundlerType": "module",
-        "components": [
-          "DateTimeDayViewCollectionWidget",
-          "DateTimeDayRingCollectionWidget",
-          "DateTimeWorldClockCollectionWidget"
-        ]
-      }
-    },
-    "dependencies": [
-      {
-        "vis-2": ">=2.20.5"
-      }
-    ],
-    "restartAdapters": [
-      "vis-2"
-    ]
-  },
-  "native": {},
-  "objects": [],
-  "instanceObjects": [
-    {
-      "_id": "theme",
-      "type": "state",
-      "common": {
-        "name": {
-          "en": "MUI theme JSON",
-          "de": "MUI-Theme-JSON",
-          "ru": "JSON темы MUI",
-          "pt": "JSON do tema MUI",
-          "nl": "MUI-thema JSON",
-          "fr": "JSON du thème MUI",
-          "it": "JSON del tema MUI",
-          "es": "JSON del tema MUI",
-          "pl": "JSON motywu MUI",
-          "uk": "JSON теми MUI",
-          "zh-cn": "MUI 主题 JSON"
+    "common": {
+        "name": "vis-2-widgets-collection",
+        "version": "3.4.0",
+        "news": {
+            "3.4.0": {
+                "en": "vis-2 2.20.5 or newer is required\nSeven new heating widgets: room thermostat, room overview, floor heating, boost and holiday, history, device status and service messages; picking a set point fills in the other data points of the device\nThe vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents\nMany fixes across all widgets",
+                "de": "vis-2 2.20.5 oder neuer ist erforderlich\nSieben neue Heizungs-Widgets: Raumthermostat, Raumübersicht, Fußbodenheizung, Boost und Urlaub, Verlauf, Gerätestatus und Servicemeldungen; die Wahl eines Sollwerts füllt die übrigen Datenpunkte des Geräts aus\nDer KI-Assistent von vis-2 baut die Heizungs-Widgets, wenn man das Set `vis-2-widgets-collection-heating` nennt\nTheme Studio: 20 Vorlagen, Glas-Optik und Farbverläufe; große abgerundete Ecken schneiden den Inhalt nicht mehr ab\nViele Fehlerbehebungen in allen Widgets",
+                "ru": "Требуется vis-2 2.20.5 или новее\nСемь новых виджетов отопления: комнатный термостат, обзор помещения, подогрев пола, наддув и отпуск, история, состояние устройства и служебные сообщения; выбор заданного значения заполняет остальные точки данных устройства\nПомощник vis-2 AI может создавать виджеты отопления, если вы назовете набор «vis-2-widgets-collection-heating»\nТематическая студия: 20 пресетов, внешний вид стекла и цветовые градиенты; большие закругленные углы больше не обрезают содержимое\nМножество исправлений во всех виджетах",
+                "pt": "requer vis-2 2.20.5 ou maior\nSete novos widgets de aquecimento: termostato, visão geral da sala, aquecimento do piso, reforço e férias, histórico, status e mensagens de serviço; escolher um ponto de ajuste preenche outros dados\nO assistente de IA vis-2 pode criar os widgets de aquecimento se você nomear o conjunto `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, aparência de vidro e gradientes de cor; cantos grandes não cortam mais\nVárias correções em widgets",
+                "nl": "vis-2 2.20.5 of nieuwer is vereist\nZeven nieuwe verwarmingswidgets: kamerthermostaat, kameroverzicht, vloerverwarming, boost en vakantie, geschiedenis, apparaatstatus en serviceberichten; als u een instelpunt kiest, worden de andere gegevenspunten van het apparaat ingevuld\nDe vis-2 AI-assistent kan de verwarmingswidgets samenstellen als u de set `vis-2-widgets-collection-heating` noemt\nThemastudio: 20 voorinstellingen, een glaslook en kleurovergangen; grote afgeronde hoeken zorgen ervoor dat de inhoud niet langer wordt afgeschermd\nVeel oplossingen voor alle widgets",
+                "fr": "vis-2 2.20.5 ou plus est requis\nSept nouveaux widgets de chauffage : thermostat d'ambiance, aperçu de la pièce, chauffage au sol, Boost et Holiday, historique, état de l'appareil et messages de service ; le choix d'un point de consigne permet de remplir les autres données de l'appareil\nL'assistant IA vis-2 peut créer les widgets de chauffage si vous le nommez « vis-2-widgets-collection-heating »\nTheme Studio : 20 préréglages, aspect vitré et dégradés de couleurs ; les grands coins arrondis ne coupent plus le contenu\nDe nombreux correctifs sur tous les widgets",
+                "it": "Richiede vis-2 2.20.5 o più\nSette nuovi widget di riscaldamento: termostato ambiente, panoramica delle stanze, riscaldamento a pavimento, boost e holiday, cronologia, stato e messaggi di servizio; scegliendo un set point compila gli altri dati\nL'assistente vis-2 AI può creare i widget di riscaldamento chiamando il set `vis-2-widgets-collection-heating`\nTheme Studio: 20 preset, effetto vetro e sfumature di colore; ampi angoli arrotondati non tagliano più\nMolte correzioni su tutti i widget",
+                "es": "Se necesita vis-2 2.20.5 o más\nSiete nuevos widgets de calefacción: termostato de habitación, descripción general de la habitación, calefacción por suelo radiante, impulso y vacaciones, historial, mensajes de estado y servicio; al elegir un punto fijo, se rellenan los demás puntos de datos del dispositivo\nEl asistente de IA del vis-2 puede crear los widgets de calefacción si llama al conjunto «vis-2-widgets-collection-heating»\nTheme Studio: 20 presets, aspecto cristal y degradados de color; las esquinas grandes y redondeadas ya no cortan el contenido\nMuchos arreglos en todos los widgets",
+                "pl": "vis-2 2.20.5 lub nowszy jest wymagany\nSiedem nowych widżetów ogrzewania: termostat pokojowy, przegląd pomieszczeń, ogrzewanie podłogowe, doładowania i wakacje, historia, stan urządzenia i komunikaty serwisowe; wybranie punktu zadanego wypełnia inne punkty danych urządzenia\nAsystent vis-2 AI może zbudować widżety grzewcze, jeśli nazwiesz zestaw „vis-2-widgets-collection-heating”\nStudio tematyczne: 20 ustawień wstępnych, szklany wygląd i gradienty kolorów; duże zaokrąglone rogi nie odcinają już zawartości\nWiele poprawek we wszystkich widżetach",
+                "uk": "вимагається vis-2 2.20.5 або новіша версія\nСім нових віджетів опалення: кімнатний термостат, огляд приміщення, підігрів підлоги, підвищення та відпустка, історія, стан пристрою та сервісні повідомлення; вибір заданої точки заповнює інші точки даних пристрою\nАсистент vis-2 AI може створювати віджети опалення, якщо ви назвете набір `vis-2-widgets-collection-heating`\nТематична студія: 20 пресетів, скляний вигляд та кольорові градієнти; великі закруглені кути більше не відрізають вміст\nБагато виправлень у всіх віджетах",
+                "zh-cn": "需要 vis-2 2.20.5 或更高版本\n七个新的供暖小部件：房间恒温器、房间概览、地板采暖、升压和休假、历史记录、设备状态和服务消息；选择设定点填充设备的其他数据点\n如果你将该集合命名为 “vis-2-widgets-collection-heating”，vis-2 AI 助手可以构建加热小部件\n主题工作室：20 个预设、玻璃外观和颜色渐变；大圆角不再截断内容\n修复了所有小部件的许多问题"
+            },
+            "3.3.1": {
+                "en": "Theme Studio: the new \"Widget frame\" section sets the frame of all widgets at once\nAttribute panel: frame settings show the value they inherit from the theme\nExisting widgets keep their frame settings and look unchanged\nThe vis-2 AI assistant can set the widget frame of all widgets with the theme\nA widget without card no longer shows a shadow",
+                "de": "Theme Studio: Der neue Bereich „Widget-Rahmen“ legt den Rahmen aller Widgets auf einmal fest\nAttributpanel: Rahmen-Einstellungen zeigen den Wert, den sie vom Theme erben\nBestehende Widgets behalten ihre Rahmen-Einstellungen und sehen unverändert aus\nDer KI-Assistent von vis-2 kann den Widget-Rahmen aller Widgets über das Theme setzen\nEin Widget ohne Karte zeigt keinen Schatten mehr",
+                "ru": "Theme Studio: новый раздел «Рамка виджета» задает рамку всех виджетов одновременно\nПанель атрибутов: в настройках фрейма отображается значение, которое они унаследовали от темы\nСуществующие виджеты сохраняют настройки фрейма и выглядят без изменений\nПомощник vis-2 AI может устанавливать рамку виджетов всех виджетов с темой\nВиджет без карты больше не показывает тень",
+                "pt": "Theme Studio: a nova seção “Widget frame” define todos os widgets de uma vez\nPainel de atributos: os ajustes do frame mostram o valor herdado do tema\nOs widgets atuais mantêm a moldura e o aspeto inalterados\nO assistente vis-2 AI pode definir o quadro de todos os widgets com o tema\nUm widget sem cartão não mostra mais sombra",
+                "nl": "Theme Studio: in de nieuwe sectie „Widgetframe” wordt het frame van alle widgets tegelijk ingesteld\nAttributenpaneel: de frame-instellingen tonen de waarde die ze van het thema hebben geërfd\nBestaande widgets behouden hun frame-instellingen en zien er ongewijzigd uit\nDe vis-2 AI-assistent kan het widgetframe instellen van alle widgets met het thema\nEen widget zonder kaart toont niet langer een schaduw",
+                "fr": "Theme Studio : la nouvelle section « Cadre des widgets » définit le cadre de tous les widgets\nPanneau d'attributs : les paramètres du cadre indiquent la valeur héritée du thème\nLes widgets existants conservent leur cadre et leur apparence\nL'assistant IA Vis-2 peut définir le cadre de tous les widgets ayant ce thème\nUn widget sans carte n'affiche plus d'ombre",
+                "it": "Theme Studio: la nuova sezione «Widget frame» include tutti i widget\nPannello attributi: i frame mostrano il valore ereditato dal tema\nI widget esistenti mantengono i frame e l'aspetto invariati\nL'assistente vis-2 AI può impostare la cornice di tutti i widget a tema\nUn widget senza carta non mostra più ombre",
+                "es": "Theme Studio: la nueva sección «Marco de widgets» marca todos los widgets a la vez\nPanel de atributos: los ajustes del marco muestran el valor que heredan del tema\nLos widgets existentes mantienen sus ajustes de marco y su aspecto\nEl asistente de IA del vis-2 puede configurar el marco de todos los widgets con el tema\nUn widget sin tarjeta ya no muestra sombras",
+                "pl": "Theme Studio: nowa sekcja „Ramka widżetu” ustawia ramkę wszystkich widżetów jednocześnie\nPanel atrybutów: ustawienia ramki pokazują wartość, którą dziedziczą z motywu\nIstniejące widżety zachowują ustawienia ramek i wyglądają na niezmienione\nAsystent vis-2 AI może ustawić ramkę widżetu wszystkich widżetów z motywem\nWidżet bez karty nie pokazuje już cienia",
+                "uk": "Тематична студія: новий розділ «Рамка віджетів» встановлює кадр всіх віджетів відразу\nПанель атрибутів: налаштування кадру показують значення, яке вони успадковують від теми\nІснуючі віджети зберігають налаштування кадру і виглядають незмінними\nАсистент vis-2 AI може встановити кадр віджетів всіх віджетів з темою\nВіджет без картки більше не показує тінь",
+                "zh-cn": "主题工作室：新的 “控件框架” 部分同时设置了所有小部件的框架\n属性面板：帧设置显示它们从主题继承的值\n现有小部件保持其框架设置且外观不变\nvis-2 AI 助手可以设置所有带有主题的小部件的控件框架\n没有卡片的小部件不再显示阴影"
+            },
+            "3.2.0": {
+                "en": "Node.js 22 or newer is required\nLight: new light type `dimmer` for lamps that only dim (#22)",
+                "de": "Node.js 22 oder neuer ist nötig\nLicht: neuer Dimmer für Lampen, die nur dimmen (#22)",
+                "ru": "Требуется файл Node.js 22 или более поздней версии\nСвет: новый тип освещения «диммер» для ламп, которые только тускнеют (#22)",
+                "pt": "Requer Node.js 22 ou superior\nLuz: novo tipo `dimmer` para lâmpadas que só escurecem (#22)",
+                "nl": "Node.js 22 of nieuwer is vereist\nLicht: nieuw lichttype `dimmer` voor lampen die alleen dimmen (#22)",
+                "fr": "Node.js 22 ou plus récent est requis\nLumière : nouveau type de « variateur » pour les lampes à faible intensité (#22)",
+                "it": "È richiesto Node.js 22 o più\nLuce: nuovo tipo `dimmer` per lampade solo fioche (#22)",
+                "es": "Se necesita Node.js 22 o más\nLuz: nuevo tipo «atenuador» para lámparas que solo se atenúan (#22)",
+                "pl": "Wymagany jest Node.js 22 lub nowszy\nŚwiatło: nowy typ światła „ściemniacz” dla lamp tylko przyciemniających (#22)",
+                "uk": "Потрібен Node.js 22 або новіший\nСвітло: новий тип світла `диммер` для ламп, які тільки тьмяніють (#22)",
+                "zh-cn": "需要 Node.js 2.2 或更高版本\n灯光：新的灯光类型 “调光器”，适用于只能变暗的灯 (#22)"
+            },
+            "3.1.0": {
+                "en": "The vis-2 AI assistant can now build pages with these widgets\nThe vis-2 AI assistant can now also change the theme if you name the set `vis-2-widgets-collection`\nEvery widget shows a short tooltip in the palette\nGrid layout: widgets keep the height of their grid rows\nThe theme now accepts only hex, `rgb()` and `hsl()` colors\nAn open theme studio without unsaved changes now follows theme changes made elsewhere\nMany fixes across all widgets",
+                "de": "Der Vis-2 AI-Assistent kann nun Seiten mit diesen Widgets bauen\nDer Vis-2 AI-Assistent kann jetzt auch das Design ändern, wenn Sie es `vis-2-widgets-collection` nennen\nJedes Widget hat einen Tooltip in der Palette\nRasterlayout: Widgets behalten die Zeilenhöhe\nDas Theme akzeptiert jetzt nur Hex, RGB () und HSL ()\nEin offenes Theme-Studio ohne ungespeicherte Änderungen folgt nun woanders\nViele Fixes für alle Widgets",
+                "ru": "Помощник vis-2 AI теперь может создавать страницы с помощью этих виджетов\nПомощник vis-2 AI теперь также может изменить тему, если вы назовете набор `vis-2-widgets-collection`\nКаждый виджет показывает короткую подсказку в палитре\nМакет сетки: виджеты сохраняют высоту строк сетки\nТеперь тема поддерживает только шестнадцатеричные цвета, цвета `rgb () `и `hsl ()`\nОткрытая студия тем без несохраненных изменений теперь следит за изменениями темы, внесенными в другом месте\nМножество исправлений во всех виджетах",
+                "pt": "O assistente vis-2 AI agora cria páginas com esses widgets\nO assistente vis-2 AI agora também pode mudar o tema se você nomear o set `vis-2-widgets-collection`\nCada widget mostra uma pequena dica na paleta\nLayout de grade: os widgets mantêm a altura das linhas\nO tema agora só aceita cores hex, `rgb () `e `hsl ()`\nUm estúdio temático aberto sem alterações não salvas agora segue outros temas\nVárias correções em widgets",
+                "nl": "De vis-2 AI-assistent kan nu pagina's bouwen met deze widgets\nDe vis-2 AI-assistent kan nu ook het thema wijzigen als u de set `vis-2-widgets-collection` noemt\nElke widget toont een korte tooltip in het palet\nRasterindeling: widgets behouden de hoogte van hun rasterrijen\nHet thema accepteert nu alleen hexadecimale kleuren, `rgb () `en `hsl ()`\nEen open themastudio zonder niet-opgeslagen wijzigingen volgt nu op thema-wijzigingen die elders zijn aangebracht\nVeel oplossingen voor alle widgets",
+                "fr": "L'assistant IA Vis-2 peut désormais créer des pages avec ces widgets\nL'assistant IA vis-2 peut désormais changer de thème si vous nommez le set « vis-2-widgets-collection »\nChaque widget affiche une info-bulle dans la palette\nMise en page : les widgets conservent la hauteur de leurs rangs\nLe thème n'accepte désormais que les couleurs hex, rgb () et hsl ()\nUn studio à thème ouvert sans modifications non enregistrées suit désormais les modifications\nDe nombreux correctifs sur tous les widgets",
+                "it": "L'assistente vis-2 AI ora può creare pagine con questi widget\nL'assistente vis-2 AI ora può anche cambiare tema se chiama il set `vis-2-widgets-collection`\nOgni widget mostra un breve tooltip\nLayout a griglia: i widget mantengono le righe\nIl tema ora accetta solo colori hex, rgb () e hsl ()\nUno studio a tema aperto senza modifiche non salvate ora segue i temi fatti altrove\nMolte correzioni su tutti i widget",
+                "es": "El asistente de IA del vis-2 ahora puede crear páginas con estos widgets\nEl asistente de IA del vis-2 ahora también puede cambiar el tema si llama a la serie `colección vis-2-widgets'\nCada widget muestra un breve resumen en la paleta\nDiseño de cuadrícula: los widgets mantienen la altura de sus filas\nEl tema ahora solo acepta colores hex, `rgb () `y `sl ()`\nUn estudio temático abierto sin cambios sin guardar ahora sigue los cambios de tema hechos en otros\nMuchos arreglos en todos los widgets",
+                "pl": "Asystent vis-2 AI może teraz tworzyć strony za pomocą tych widżetów\nAsystent vis-2 AI może teraz również zmienić motyw, jeśli nazwiesz zestaw `vis-2-widgets-collection`\nKażdy widżet wyświetla krótką podpowiedź na palecie\nUkład siatki: widżety zachowują wysokość swoich wierszy siatki\nTemat akceptuje teraz tylko kolory hex, `rgb () `i `hsl ()`\nOtwarte studio motywów bez niezapisanych zmian śledzi teraz zmiany motywu wprowadzone gdzie indziej\nWiele poprawek we wszystkich widżetach",
+                "uk": "Асистент vis-2 AI тепер може створювати сторінки за допомогою цих віджетів\nАсистент AI vis-2 тепер також може змінити тему, якщо ви назвете набір `vis-2-widgets-collection`\nКожен віджет показує коротку підказку на палітрі\nМакет сітки: віджети зберігають висоту своїх рядків сітки\nТепер тема приймає тільки шестигранні, `rgb () `і `HSL ()` кольори\nВідкрита тематична студія без незбережених змін тепер слідує за змінами теми, зробленими в іншому місці\nБагато виправлень у всіх віджетах",
+                "zh-cn": "vis-2 AI 助手现在可以使用这些小部件构建页面\n如果你将集合命名为 “vis-2-widgets-collection”，vis-2 AI 助手现在也可以更改主题\n每个控件在调色板中都显示一个简短的工具提示\n网格布局：控件保持其网格行的高度\n主题现在只接受十六进制、`rgb () `和`hsl () `颜色\n没有未保存更改的开放式主题工作室现在会关注其他地方所做的主题更改\n修复了所有小部件的许多问题"
+            },
+            "3.0.2": {
+                "en": "**BREAKING** vis-2 2.20.0 or newer is required: the widgets now use the MUI 9 shared by the vis-2 host; older hosts are rejected at installation\n**BREAKING** the collection theme's CSS variables are named `--vis2c-*` instead of `--mui-*`; custom CSS must switch to `--vis2c-palette-*`\n**BREAKING** Dialog: without an own background color the dialog area is now transparent; set the color to keep an opaque surface\nNew ECharts widget: line, bar, scatter and pie/donut charts from history or JSON data, set up in its own configurator\nNew color picker for all color fields (any CSS color, theme presets, inherited colors visible) and a new state editor for the value rows (search, drag-and-drop, several widgets at once)\nTheme studio reworked: resizable panel, hex input next to each swatch, rounded corners set per corner in a 2×2 layout, presets in their own section\nMany fixes across all widgets",
+                "de": "**BREAKING** vis-2 2.20.0 oder neuer ist erforderlich: Die Widgets nutzen nun MUI 9 des Vis-2-Hosts; ältere Hosts werden bei der Installation abgelehnt\n**BREAKING** Die CSS-Variablen des Themes heißen `--vis2c-*` statt `--mui-*`; eigenes CSS muss auf `--vis2c-palette-*` wechseln\n**BREAKING** Dialog: Ohne eigene Hintergrundfarbe ist der Dialogbereich jetzt transparent. Stellen Sie die Farbe opak ein\nNeues eCharts-Widget: Linien-, Balken-, Punkt- und Kreisdiagramme aus Historie oder JSON-Daten, eigener Konfigurator\nNeuer Farbwähler für alle Farbfelder (jede CSS-Farbe, Theme-Presets, vererbte Farben sichtbar) und neuer Status-Editor für Wertezeilen (Suchen, Drag-and-Drop, mehrere Widgets auf einmal)\nTheme Studio überarbeitet: anpassbares Panel, Hex-Eingabe neben jedem Feld, abgerundete Ecken im 2×2-Layout, Presets in eigenem Bereich\nViele Fixes für alle Widgets",
+                "ru": "Требуется версия **BREAKING** vis-2 2.20.0 или новее: теперь виджеты используют MUI 9, совместно используемый хостом vis-2; старые хосты отклоняются при установке\n**BREAKING** переменные CSS темы коллекции называются `--vis2c-*` вместо `--mui-*`; пользовательский CSS должен переключиться на `--vis2c-palette-*`\n**BREAKING** Диалоговое окно: без собственного цвета фона область диалогового окна теперь прозрачна; задайте цвет так, чтобы поверхность оставалась непрозрачной\nНовый виджет eCharts: линейные, столбчатые, точечные и круглые диаграммы на основе истории или данных JSON, настроенных в собственном конфигураторе\nНовая палитра цветов для всех цветовых полей (любой цвет CSS, предустановки тем, видимые унаследованные цвета) и новый редактор состояний для строк значений (поиск, перетаскивание, несколько виджетов одновременно)\nТематическая студия переработала: панель с изменяемым размером, шестнадцатеричный ввод рядом с каждым образцом, закругленные углы в каждом углу в макете 2×2, пресеты в отдельном разделе\nМножество исправлений во всех виджетах",
+                "pt": "**BREAKING** vis-2 2.20.0 ou superior: os widgets agora usam o MUI 9 do host vis-2; hosts antigos são rejeitados na instalação\n**BREAKING** as variáveis CSS do tema da coleção têm o nome `--vis2c-*` em vez de `--mui-*`; CSS customizado deve mudar para `--vis2c-palette-*`\n**BREAKING** Diálogo: sem uma cor de fundo própria, a área agora é transparente; defina a cor para manter a superfície opaca\nNovo widget eCharts: gráficos de linhas, barras, dispersão e dados históricos ou JSON, configurados em seu próprio configurador\nNovo seletor de cores para todos os campos (cores CSS, temas predefinidos, cores herdadas visíveis) e um novo editor de estado para as linhas de valor (busca, arraste e solte, vários widgets)\nEstúdio temático reformulado: painel redimensionável, entrada hexadecimal ao lado de cada amostra, cantos arredondados em 2×2, predefinições\nVárias correções em widgets",
+                "nl": "**BREEK** ten opzichte van 2 2.20.0 of nieuwer is vereist: de widgets gebruiken nu de MUI 9 die wordt gedeeld door de vis-2 host; oudere hosts worden bij de installatie geweigerd\n**BREEK** De CSS-variabelen van het collectiethema hebben de naam `--vis2c-*` in plaats van `--mui-*`; aangepaste CSS moet overschakelen naar `--vis2c-palette-*`\n**BREEK** Dialoogvenster: zonder een eigen achtergrondkleur is het dialoogvenster nu transparant; stel de kleur zo in dat een ondoorzichtig oppervlak behouden blijft\nNieuwe eCharts widget: lijn-, staaf-, spreidings- en taart/donut-diagrammen uit de geschiedenis of JSON-gegevens, ingesteld in de eigen configurator\nNieuwe kleurkiezer voor alle kleurvelden (elke CSS-kleur, themavoorinstellingen, overgeërfde kleuren zichtbaar) en een nieuwe staatseditor voor de waarderijen (zoeken, slepen en neerzetten, meerdere widgets tegelijk)\nThemastudio herwerkt: paneel in grootte verstelbaar, hexadecimale invoer naast elk staal, afgeronde hoeken ingesteld per hoek in een 2×2-indeling, voorinstellingen in hun eigen sectie\nVeel oplossingen voor alle widgets",
+                "fr": "**BREAKING** vis-2 2.20.0 ou plus récent est requis : les widgets utilisent désormais le MUI 9 partagé par l'hôte vis-2 ; les anciens hôtes sont refusés\n**BREAKING** les variables CSS du thème de la collection sont nommées --vis2c-*` au lieu de --mui-*` ; le CSS personnalisé doit passer à --vis2c-palette-*`\n**BREAKING** : sans couleur de fond, la zone de dialogue est désormais transparente ; choisissez la couleur pour rester opaque\nNouveau widget eCharts : graphiques en courbes, à barres, à nuages et à barres à partir de données historiques ou JSON, créé dans son propre configurateur\nNouveau sélecteur de couleurs pour tous les champs de couleur (couleurs CSS, thèmes prédéfinis, couleurs héritées visibles) et nouvel éditeur d'état pour les lignes de valeurs (recherche, glisser-déposer, widgets à la fois)\nTheme Studio retravaillé : panneau redimensionnable, saisie hexadécimale à côté de chaque échantillon, coins arrondis en 2 x 2, préréglages dans leur section\nDe nombreux correctifs sur tous les widgets",
+                "it": "**BREAKING** vis-2 2.20.0 o successivo: i widget ora usano l'MUI 9 condiviso dall'host vis-2; i vecchi host sono rifiutati\n**BREAKING** le variabili CSS del tema della raccolta si chiamano --vis2c-*` anziché --mui-*`; il CSS personalizzato deve passare a --vis2c-palette-*`\n**BREAKING** Dialogo: senza un colore di sfondo l'area di dialogo è ora trasparente; imposta il colore opaco\nNuovo widget eCharts: grafici a linee, a barre e a torta tratti da dati storici o JSON, configurati\nNuovo selettore di colori per tutti i campi di colore (CSS, temi predefiniti, colori ereditati visibili) e nuovo editor di stato per le righe dei valori\nTheme Studio rielaborato: pannello ridimensionabile, input esadecimale accanto a ogni campione, angoli arrotondati 2×2, preset a parte\nMolte correzioni su tutti i widget",
+                "es": "**Se requiere BREAKING** vis-2 2.20.0 o posterior: los widgets ahora usan la MUI 9 que comparte el host vis-2; los más antiguos se rechazan en la instalación\n**BREAKING** las variables CSS del tema de la colección se llaman `--vis2c-*` en lugar de `--mui-*`; el CSS personalizado debe cambiar a `--vis2c-palette-*`\n**ROMPER** Diálogo: sin un color de fondo propio, el área de diálogo ahora es transparente; ajuste el color para mantener la superficie opaca\nNuevo widget de eCharts: gráficos de líneas, barras, dispersión y rosquillas a partir de datos históricos o JSON, configurados en su propio configurador\nNuevo selector de colores para todos los campos de color (cualquier color de CSS, temas o colores heredados visibles) y un nuevo editor de estados para las filas de valores (buscar, arrastrar y soltar, varios widgets a la vez)\nEstudio temático rediseñado: panel ajustable, entrada hexadecimal al lado de cada muestra, esquinas redondeadas en un diseño de 2 × 2, preajustes en su propia sección\nMuchos arreglos en todos los widgets",
+                "pl": "**Wymagane jest przerywanie** vis-2 2.20.0 lub nowszy: widżety używają teraz MUI 9 udostępnionego przez hosta vis-2; starsze hosty są odrzucane podczas instalacji\n**BREAKING** zmienne CSS motywu kolekcji są nazywane `--vis2c-*` zamiast `--mui-*`; niestandardowy CSS musi przełączyć się na `--vis2c-palette-*`\n**PRZERWANIE** Okno dialogowe: bez własnego koloru tła obszar dialogowy jest teraz przezroczysty; ustaw kolor tak, aby zachował nieprzezroczystą powierzchnię\nNowy widget eCharts: wykresy liniowe, słupkowe, scatter i pie/donut z historii lub danych JSON, skonfigurowane we własnym konfiguratorze\nNowy selektor kolorów dla wszystkich pól kolorów (dowolny kolor CSS, ustawienia wstępne motywu, widoczne kolory odziedziczone) i nowy edytor stanu wierszy wartości (wyszukiwanie, przeciąganie i upuszczanie, kilka widżetów jednocześnie)\nPrzerobiono studio tematyczne: panel z możliwością zmiany rozmiaru, wejście sześciokątne obok każdej próbki, zaokrąglone narożniki ustawione na narożnik w układzie 2×2, ustawienia wstępne we własnej sekcji\nWiele poprawek we wszystkich widżetach",
+                "uk": "**ПОРУШЕННЯ** вимагається vis-2 2.20.0 або новіша версія: віджети тепер використовують MUI 9, спільний з хостом vis-2; старі хости відхиляються під час встановлення\n**ПОРУШЕННЯ** змінні CSS теми колекції називаються `--vis2c-*` замість `--mui-*`; користувацький CSS повинен переключитися на `--vis2c-palette-*`\n**РОЗБИВАННЯ** Діалогове вікно: без власного кольору фону область діалогу тепер прозора; встановіть колір, щоб зберегти непрозору поверхню\nНовий віджет eCharts: діаграми ліній, смуги, розсіювання та пічки/пончики з історії або даних JSON, налаштовані у власному конфігураторі\nНовий вибір кольорів для всіх полів кольорів (будь-який колір CSS, пресети тем, видимі спадкові кольори) та новий редактор стану для рядків значень (пошук, перетягування, кілька віджетів одночасно)\nТематична студія перероблена: панель з можливістю зміни розміру, шестигранний вхід поруч із кожним зразком, закруглені кути, встановлені на кут у макеті 2 × 2, пресети у власному розділі\nБагато виправлень у всіх віджетах",
+                "zh-cn": "**BREAKING** 需要 vis-2 2.20.0 或更高版本：插件现在使用 vis-2 主机共享的 MUI 9；较旧的主机在安装时会被拒绝\n**BREAKING** 集合主题的 CSS 变量命名为 `--vis2c-*` 而不是 `--mui-*`；自定义 CSS 必须切换到 `--vis2c-palette-*`\n**BREAKING** 对话框：如果没有自己的背景颜色，对话框区域现在是透明的；设置颜色以保持不透明表面\n新的 eCharts 控件：在自己的配置器中设置的历史或 JSON 数据中的折线图、条形图、散点图和饼状图/甜甜圈图\n适用于所有颜色域（任何 CSS 颜色、主题预设、可见的继承颜色）的新颜色选择器，以及值行的新状态编辑器（搜索、拖放、同时使用多个小部件）\n主题工作室重做了：可调整大小的面板、每个样本旁边的十六进制输入、2×2 布局中每个角设置圆角、在自己的分区中设置预设\n修复了所有小部件的许多问题"
+            },
+            "2.6.0": {
+                "en": "Input widget added (text/number input with inline editing)\nnoIcon option now correctly hides the widget icon",
+                "de": "Input-Widget hinzugefügt (Text / Zahleneingabe mit Inline-Bearbeitung)\nnoIcon Option verbirgt jetzt korrekt das Widget-Symbol",
+                "ru": "Добавлен виджет ввода (текст/число ввода с встроенным редактированием)\nnoIcon теперь правильно скрывает значок виджета",
+                "pt": "Item de entrada adicionado (texto/número de entrada com edição em linha)\na opção noIcon agora oculta corretamente o ícone do widget",
+                "nl": "Invoer widget toegevoegd (tekst/nummer invoer met inline bewerken)\nnoIcon optie verbergt nu correct het widget pictogram",
+                "fr": "Widget d'entrée ajouté (entrée texte/numéro avec édition en ligne)\nl'option noIcon cache maintenant correctement l'icône du widget",
+                "it": "Widget di input aggiunto (input testo / numero con modifica in linea)\nopzione noIcon ora correttamente nasconde l'icona del widget",
+                "es": "Input widget añadido (text/number input with inline editing)\nnoIcon opción ahora correctamente esconde el icono widget",
+                "pl": "Dodany widżet wejścia (tekst / numer z edycją inline)\nopcja noIcon teraz poprawnie ukrywa ikonę widget",
+                "uk": "Вхідний віджет додано (текст/номер з вбудованим редагуванням)\nnoIcon тепер правильно приховує значок віджету",
+                "zh-cn": "添加输入部件( 文本/ 数字输入, 内含编辑)\nnoIcon 选项现在正确隐藏部件图标"
+            }
         },
-        "desc": "Theme of the Collection widgets, one for the whole installation. The value is JSON text: one object, a partial MUI theme. Every key is optional; missing colors, font and radius follow the vis-2 theme. To change the theme, read this state, change only what is asked for and write the whole theme back: whatever you leave out is lost, so keep every other key as it is (also googleFonts, components and cssVariables). A single invalid value is ignored, the rest still applies. An empty object {} restores the default look. palette.mode: \"light\" or \"dark\"; leave it out to follow vis-2. Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients in the palette. If palette.primary.main is set and palette.secondary.main is not, the secondary color is derived from the primary. Without palette.text.primary the text takes the primary color. The heating widgets take palette.error for faults and notices and palette.info for cool, such as an open window; palette.warning does not colour them. typography.fontFamily: a CSS font stack. Bundled fonts work on every device, use the value exactly as written: \"'Inter', system-ui, sans-serif\", \"'Open Sans', system-ui, sans-serif\", \"'Montserrat', system-ui, sans-serif\", \"'Merriweather', Georgia, serif\", \"'Playfair Display', Georgia, serif\", \"'Roboto Slab', Georgia, serif\", \"'JetBrains Mono', ui-monospace, monospace\", \"'Oswald', system-ui, sans-serif\", \"'Nunito', system-ui, sans-serif\", \"'Roboto', system-ui, sans-serif\". Any other stack needs the font on the device. typography.fontSize: number from 8 to 24 (px). corners.topLeft, corners.topRight, corners.bottomRight and corners.bottomLeft: each a number from 0 to 96 (px); set all four. spacing: number from 0 to 16 (px). surfaceGradient.default and surfaceGradient.paper: a gradient for the base surface and for the widget cards, a linear-gradient() or radial-gradient() whose stops are such colors, like \"linear-gradient(135deg, #fdf1f7 0%, #ecf4fe 100%)\"; a surface with a gradient takes its palette color from the gradient, so set either the gradient or palette.background.default / palette.background.paper, not both. surfaceMaterial.kind: \"glass\" makes the widget cards, the Dialog widget and the menus of the widgets glass; without surfaceMaterial the widget cards are opaque. surfaceMaterial.opacity: number from 0.3 to 1 (share of the widget surface color); surfaceMaterial.blur: number from 0 to 40 (px); without them glass takes the lowest opacity at which the text stays readable and blur 20. widgetFrame: the frame of all widgets that have no value of their own for a setting; a widget's own value wins. widgetFrame.noHeader, widgetFrame.noHeaderIcon, widgetFrame.noFooter, widgetFrame.noCard, widgetFrame.outlined and widgetFrame.outlinedFrame: true or false, meaning what the name says (noCard true: no card). widgetFrame.basePadding: number from 0 to 10 (spacing units). widgetFrame.baseElevation: whole number from 0 to 24 (shadow). Without a value the frame uses padding 1, elevation 4 and false for the rest. Example: {\"palette\":{\"mode\":\"dark\",\"primary\":{\"main\":\"#38bdf8\"},\"secondary\":{\"main\":\"#818cf8\"},\"error\":{\"main\":\"#f44336\"},\"warning\":{\"main\":\"#ffa726\"},\"info\":{\"main\":\"#29b6f6\"},\"success\":{\"main\":\"#66bb6a\"},\"text\":{\"primary\":\"#e6edf3\",\"secondary\":\"#9aa7b4\"},\"background\":{\"default\":\"#0f1216\",\"paper\":\"#181c23\"},\"divider\":\"#2a313c\"},\"typography\":{\"fontFamily\":\"'Inter', system-ui, sans-serif\",\"fontSize\":14},\"corners\":{\"topLeft\":8,\"topRight\":8,\"bottomRight\":8,\"bottomLeft\":8},\"spacing\":8}",
-        "type": "string",
-        "role": "json",
-        "read": true,
-        "write": true
-      },
-      "native": {}
-    }
-  ]
+        "titleLang": {
+            "en": "Vis 2 Widget collection",
+            "de": "Vis 2 Widgetsammlung",
+            "ru": "Коллекция Vis-Widget",
+            "pt": "Coleção Vis-Widget",
+            "nl": "Vis-Widget-collectie",
+            "fr": "Collection Vis-Widget",
+            "it": "Raccolta Vis-Widget",
+            "es": "Colección Vis-Widget",
+            "pl": "Kolekcja Vis-Widget",
+            "uk": "Колекція Vis-Widget",
+            "zh-cn": "Vis-Widget集合"
+        },
+        "desc": {
+            "en": "Vis 2 Widget collection for ioBroker",
+            "de": "Vis 2 Widgetsammlung für ioBroker",
+            "ru": "Коллекция Vis-Widget",
+            "pt": "Coleção Vis-Widget",
+            "nl": "Vis-Widget-collectie",
+            "fr": "Collection Vis-Widget",
+            "it": "Raccolta Vis-Widget",
+            "es": "Colección Vis-Widget",
+            "pl": "Kolekcja Vis-Widget",
+            "uk": "Колекція Vis-Widget",
+            "zh-cn": "Vis-Widget集合"
+        },
+        "authors": ["Steiger04 <steiger04@posteo.de>"],
+        "keywords": ["vis-2-widgets-collection"],
+        "platform": "Javascript/Node.js",
+        "icon": "vis-2-widgets-collection.png",
+        "extIcon": "https://raw.githubusercontent.com/Steiger04/ioBroker.vis-2-widgets-collection/main/admin/vis-2-widgets-collection.png",
+        "enabled": true,
+        "readme": "https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/blob/main/README.md",
+        "loglevel": "info",
+        "mode": "none",
+        "singleton": true,
+        "adminUI": {
+            "config": "none"
+        },
+        "nogit": true,
+        "onlyWWW": true,
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "tier": 3,
+        "type": "visualization-widgets",
+        "connectionType": "cloud",
+        "dataSource": "poll",
+        "visWidgets": {
+            "vis2CollectionWidget": {
+                "i18n": "component",
+                "name": "vis2CollectionWidget",
+                "url": "vis-2-widgets-collection/customWidgets.js",
+                "bundlerType": "module",
+                "components": [
+                    "StateCollectionWidget",
+                    "SliderCollectionWidget",
+                    "InputCollectionWidget",
+                    "ButtonGroupCollectionWidget",
+                    "SwitchCollectionWidget",
+                    "CheckboxCollectionWidget",
+                    "DialogCollectionWidget",
+                    "SelectCollectionWidget",
+                    "RadioGroupCollectionWidget",
+                    "GaugeCollectionWidget",
+                    "Light2CollectionWidget",
+                    "JsonTableCollectionWidget",
+                    "EchartsCollectionWidget",
+                    "ThemeConfigWizard"
+                ]
+            },
+            "vis-2-widgets-collection-heating": {
+                "i18n": "component",
+                "name": "vis2CollectionWidget",
+                "url": "vis-2-widgets-collection/customWidgets.js",
+                "bundlerType": "module",
+                "components": [
+                    "HeatingThermostatCollectionWidget",
+                    "HeatingRoomOverviewCollectionWidget",
+                    "HeatingFloorCollectionWidget",
+                    "HeatingBoostHolidayCollectionWidget",
+                    "HeatingHistoryCollectionWidget",
+                    "HeatingDeviceStatusCollectionWidget",
+                    "HeatingServiceMessagesCollectionWidget"
+                ]
+            },
+            "vis-2-widgets-collection-datetime": {
+                "i18n": "component",
+                "name": "vis2CollectionWidget",
+                "url": "vis-2-widgets-collection/customWidgets.js",
+                "bundlerType": "module",
+                "components": [
+                    "DateTimeDayViewCollectionWidget",
+                    "DateTimeDayRingCollectionWidget",
+                    "DateTimePointsCollectionWidget",
+                    "DateTimeWorldClockCollectionWidget"
+                ]
+            }
+        },
+        "dependencies": [
+            {
+                "vis-2": ">=2.20.5"
+            }
+        ],
+        "restartAdapters": ["vis-2"]
+    },
+    "native": {},
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "theme",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "MUI theme JSON",
+                    "de": "MUI-Theme-JSON",
+                    "ru": "JSON темы MUI",
+                    "pt": "JSON do tema MUI",
+                    "nl": "MUI-thema JSON",
+                    "fr": "JSON du thème MUI",
+                    "it": "JSON del tema MUI",
+                    "es": "JSON del tema MUI",
+                    "pl": "JSON motywu MUI",
+                    "uk": "JSON теми MUI",
+                    "zh-cn": "MUI 主题 JSON"
+                },
+                "desc": "Theme of the Collection widgets, one for the whole installation. The value is JSON text: one object, a partial MUI theme. Every key is optional; missing colors, font and radius follow the vis-2 theme. To change the theme, read this state, change only what is asked for and write the whole theme back: whatever you leave out is lost, so keep every other key as it is (also googleFonts, components and cssVariables). A single invalid value is ignored, the rest still applies. An empty object {} restores the default look. palette.mode: \"light\" or \"dark\"; leave it out to follow vis-2. Colors: hex like #1976d2, rgb() or hsl(); no color names, no gradients in the palette. If palette.primary.main is set and palette.secondary.main is not, the secondary color is derived from the primary. Without palette.text.primary the text takes the primary color. The heating widgets take palette.error for faults and notices and palette.info for cool, such as an open window; palette.warning does not colour them. typography.fontFamily: a CSS font stack. Bundled fonts work on every device, use the value exactly as written: \"'Inter', system-ui, sans-serif\", \"'Open Sans', system-ui, sans-serif\", \"'Montserrat', system-ui, sans-serif\", \"'Merriweather', Georgia, serif\", \"'Playfair Display', Georgia, serif\", \"'Roboto Slab', Georgia, serif\", \"'JetBrains Mono', ui-monospace, monospace\", \"'Oswald', system-ui, sans-serif\", \"'Nunito', system-ui, sans-serif\", \"'Roboto', system-ui, sans-serif\". Any other stack needs the font on the device. typography.fontSize: number from 8 to 24 (px). corners.topLeft, corners.topRight, corners.bottomRight and corners.bottomLeft: each a number from 0 to 96 (px); set all four. spacing: number from 0 to 16 (px). surfaceGradient.default and surfaceGradient.paper: a gradient for the base surface and for the widget cards, a linear-gradient() or radial-gradient() whose stops are such colors, like \"linear-gradient(135deg, #fdf1f7 0%, #ecf4fe 100%)\"; a surface with a gradient takes its palette color from the gradient, so set either the gradient or palette.background.default / palette.background.paper, not both. surfaceMaterial.kind: \"glass\" makes the widget cards, the Dialog widget and the menus of the widgets glass; without surfaceMaterial the widget cards are opaque. surfaceMaterial.opacity: number from 0.3 to 1 (share of the widget surface color); surfaceMaterial.blur: number from 0 to 40 (px); without them glass takes the lowest opacity at which the text stays readable and blur 20. widgetFrame: the frame of all widgets that have no value of their own for a setting; a widget's own value wins. widgetFrame.noHeader, widgetFrame.noHeaderIcon, widgetFrame.noFooter, widgetFrame.noCard, widgetFrame.outlined and widgetFrame.outlinedFrame: true or false, meaning what the name says (noCard true: no card). widgetFrame.basePadding: number from 0 to 10 (spacing units). widgetFrame.baseElevation: whole number from 0 to 24 (shadow). Without a value the frame uses padding 1, elevation 4 and false for the rest. Example: {\"palette\":{\"mode\":\"dark\",\"primary\":{\"main\":\"#38bdf8\"},\"secondary\":{\"main\":\"#818cf8\"},\"error\":{\"main\":\"#f44336\"},\"warning\":{\"main\":\"#ffa726\"},\"info\":{\"main\":\"#29b6f6\"},\"success\":{\"main\":\"#66bb6a\"},\"text\":{\"primary\":\"#e6edf3\",\"secondary\":\"#9aa7b4\"},\"background\":{\"default\":\"#0f1216\",\"paper\":\"#181c23\"},\"divider\":\"#2a313c\"},\"typography\":{\"fontFamily\":\"'Inter', system-ui, sans-serif\",\"fontSize\":14},\"corners\":{\"topLeft\":8,\"topRight\":8,\"bottomRight\":8,\"bottomLeft\":8},\"spacing\":8}",
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": true
+            },
+            "native": {}
+        }
+    ]
 }

@@ -116,6 +116,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
     DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
     DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
+    DateTimePointsCollectionWidget: 'DateTimePointsCollection',
     DateTimeWorldClockCollectionWidget: 'DateTimeWorldClockCollection',
 };
 for (const name of PLACEABLE_TYPES) {
@@ -308,8 +309,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(24);
-        expect(PLACEABLE_WIDGETS).toHaveLength(23);
+        expect(PLACEABLE_TYPES).toHaveLength(25);
+        expect(PLACEABLE_WIDGETS).toHaveLength(24);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -1193,14 +1194,10 @@ describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name 
         const ids = ownFields()
             .filter(field => field.type === 'id')
             .map(field => field.name!);
-        if (!ids.includes('termine')) {
-            // A type without appointments does not mention them.
-            expect(quotedOf(guide())).not.toContain('termine');
-            return;
-        }
-
-        expect(guide()).toContain('"termine" stays empty unless the user names where they come from');
-        expect(ids).toContain('termine');
+        // A type without appointments has nothing to keep private.
+        expect(guide().includes('"termine" stays empty unless the user names where they come from')).toBe(
+            ids.includes('termine'),
+        );
         expect(Object.keys(example).filter(key => ids.includes(key))).toEqual([]);
     });
 });

@@ -26,6 +26,7 @@ import type { HeatingDeviceStatusFieldsRxData } from './heating-device-status-fi
 import type { HeatingServiceMessagesFieldsRxData } from './heating-service-messages-fields';
 import type { DateTimeDayViewFieldsRxData } from './date-time-day-view-fields';
 import type { DateTimeDayRingFieldsRxData } from './date-time-day-ring-fields';
+import type { DateTimePointsFieldsRxData } from './date-time-points-fields';
 import type { DateTimeWorldClockFieldsRxData } from './date-time-world-clock-fields';
 
 /**
@@ -172,6 +173,8 @@ export interface FieldDefinitions {
     /** Tagesring field types (ring or clock face, clock and date, sun, appointments) */
     dateTimeDayRing: DateTimeDayRingFieldsRxData;
 
+    /** Zeitpunkte field types (the widget's own, its numbered entries, the time) */
+    dateTimePoints: DateTimePointsFieldsRxData;
     /** Weltzeit field types (places, clock) */
     dateTimeWorldClock: DateTimeWorldClockFieldsRxData;
 }
