@@ -6,7 +6,8 @@
  * @remarks
  * A row shows its name and its value, the value at least 1.5 times as large as the name (ADR-0122 Nachtrag „the
  * lists at little room“). Every entry set up counts, hidden and empty ones too, so the size never follows the day.
- * The widest value is counted with a fixed width until the widths of the Zeitpunkte are measured. Pure.
+ * The widest value counts as the browser measures it in the language; a fixed width holds until then and for the
+ * start size. Pure.
  */
 import { listLeastBox, listPlan, listStage, type ListForm, type PlannedList } from '../lib/datetime/listPlan';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
@@ -22,8 +23,8 @@ export const NAME_LEAST = 64;
 /** The gap between name and value in a lying row, at Maßstab 1 in px. */
 export const NAME_GAP = 12;
 
-/** The width of the widest value, in em of its size („3 Std. 12 Min.“, „vor 23 Std. 59 Min.“). */
-const VALUE_WIDTH = 7;
+/** The width of the widest value in em of its size while it is not measured („vor 23 Std. 59 Min.“). */
+export const VALUE_WIDTH = 9;
 
 /** What a row shows: its name and its value, nothing that may give way. */
 export type PointParts = Readonly<Record<string, never>>;
@@ -36,34 +37,34 @@ const RUNG = {
 } as const;
 
 /**
- * What one row needs in a form.
+ * What one row needs in a form, with its widest value.
  *
- * @param form - Lying (name beside value) or standing (name above value).
- * @param _parts - What it shows.
- * @param scale - The Maßstab of the name.
- * @param valueFont - The size of the value in px.
- * @returns The box in px.
+ * @param valueWidth - The width of the widest value in em of its size.
+ * @returns What a row needs in a form at a Maßstab with the value at a size in px.
  */
-function rowNeed(form: ListForm, _parts: PointParts, scale: number, valueFont: number): MeasuredBox {
-    const name = { width: NAME_LEAST * scale, height: POINT_FONTS.name * POINT_FONTS.nameLine * scale };
-    const value = { width: VALUE_WIDTH * valueFont, height: valueFont * POINT_FONTS.valueLine };
-    return form === 'liste'
-        ? { width: name.width + NAME_GAP * scale + value.width, height: Math.max(name.height, value.height) }
-        : { width: Math.max(name.width, value.width), height: name.height + value.height };
-}
+const rowNeedOf =
+    (valueWidth: number) =>
+    (form: ListForm, _parts: PointParts, scale: number, valueFont: number): MeasuredBox => {
+        const name = { width: NAME_LEAST * scale, height: POINT_FONTS.name * POINT_FONTS.nameLine * scale };
+        const value = { width: valueWidth * valueFont, height: valueFont * POINT_FONTS.valueLine };
+        return form === 'liste'
+            ? { width: name.width + NAME_GAP * scale + value.width, height: Math.max(name.height, value.height) }
+            : { width: Math.max(name.width, value.width), height: name.height + value.height };
+    };
 
 /**
  * The list of a Zeitpunkte widget for the plan rule.
  *
  * @param count - The entries set up.
  * @param coreOnly - Whether it keeps to its simple layouts (`ansicht: einfach`).
+ * @param valueWidth - The width of the widest value in em of its size, as measured.
  * @returns The list.
  */
-export const pointsList = (count: number, coreOnly = false): PlannedList<PointParts> => ({
+export const pointsList = (count: number, coreOnly = false, valueWidth = VALUE_WIDTH): PlannedList<PointParts> => ({
     ladder: [RUNG],
     count,
     nameFont: POINT_FONTS.name,
-    rowNeed,
+    rowNeed: rowNeedOf(valueWidth),
     coreOnly,
 });
 

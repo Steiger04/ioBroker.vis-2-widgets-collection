@@ -13,7 +13,7 @@
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
-import { DAY, MINUTE } from '../lib/datetime/durations';
+import { DAY, MINUTE, SECOND } from '../lib/datetime/durations';
 import type { Now } from '../lib/datetime/now';
 import { translate } from '../lib/translate';
 
@@ -79,3 +79,19 @@ export function distanceText(at: number, now: Now, lang: string): string {
         ? translate('datetime_gerade_eben')
         : translate('datetime_abstand_vor', durationText(-ahead, { lang, smallest: 'minute', rounding: 'down' }));
 }
+
+/** A „now“ the samples count from: any will do, they ask only for the longest words. */
+const SAMPLE_NOW: Now = { at: Date.UTC(2026, 0, 15, 12), zone: 'UTC' };
+
+/** The distances of the samples in ms: the longest duration both ways, under a minute behind, a day and two-digit days both ways. */
+const SAMPLE_DISTANCES = [DAY - MINUTE, MINUTE - DAY, -SECOND, DAY, -DAY, 88 * DAY, -88 * DAY];
+
+/**
+ * The widest Abstände a language writes in the resolution `auto`, for the width a value needs: the plan counts with
+ * the widest of them as the browser measures it.
+ *
+ * @param lang - The language.
+ * @returns The texts.
+ */
+export const distanceSamples = (lang: string): string[] =>
+    SAMPLE_DISTANCES.map(distance => distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang));

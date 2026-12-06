@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { LANGUAGES } from '../lib/testing/hostLanguage';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { distanceText } from './pointDistance';
+import { distanceSamples, distanceText } from './pointDistance';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -86,6 +86,22 @@ describe('the Abstand in English', () => {
         expect(ahead(23 * DAY, 'en')).toBe('23 days');
         expect(behind(DAY + HOUR, 'en')).toBe('yesterday');
         expect(behind(3 * DAY, 'en')).toBe('datetime_abstand_vor(3 days)');
+    });
+});
+
+describe('the widest Abstände a language writes', () => {
+    it('holds the longest duration ahead and behind, and the day words both ways', () => {
+        expect(distanceSamples('de')).toEqual(
+            expect.arrayContaining([
+                '23 Std. 59 Min.',
+                'datetime_abstand_vor(23 Std. 59 Min.)',
+                'datetime_gerade_eben',
+                'morgen',
+                'gestern',
+                '88 Tage',
+                'datetime_abstand_vor(88 Tg.)',
+            ]),
+        );
     });
 });
 

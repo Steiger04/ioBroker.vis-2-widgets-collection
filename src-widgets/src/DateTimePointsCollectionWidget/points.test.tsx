@@ -203,6 +203,23 @@ describe('the number of entries', () => {
     });
 });
 
+describe('the width of the values', () => {
+    const five = { eintragAnzahl: 5 };
+
+    it('counts as measured: values too wide to stand beside the names stand below them', async () => {
+        const box = { width: 232, height: 248 };
+        const narrow = await mountPoints({ data: five, box, textWidths: { value: 6 } });
+        const wide = await mountPoints({ data: five, box, textWidths: { value: 12 } });
+
+        expect(narrow.container.querySelector('[data-datetime-form]')?.getAttribute('data-datetime-form')).toBe(
+            'liste',
+        );
+        expect(wide.container.querySelector('[data-datetime-form]')?.getAttribute('data-datetime-form')).not.toBe(
+            'liste',
+        );
+    });
+});
+
 describe.each(LANGUAGES)('the Abstand in %s', lang => {
     it('is never empty and stands with every digit in a Ziffernplatz, ahead and behind', async () => {
         const { container } = await mountPoints({
