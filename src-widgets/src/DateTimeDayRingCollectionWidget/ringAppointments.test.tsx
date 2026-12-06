@@ -115,9 +115,10 @@ describe('a Terminbogen', () => {
         expect(dots()).toEqual([90, 300]);
         expect(legendOf(container)?.join()).not.toContain('Zahnarzt');
 
-        // 18:00: the Paket, which has no end, for one minute.
+        // 18:00: the Paket, which has no end, for one minute, still at its time.
         pass(150 * MINUTE);
         expect(dots()).toEqual([90]);
+        expect(legendOf(container)).toEqual(['18:00 Paket abholen']);
         pass(MINUTE);
         expect(dots()).toEqual([]);
         // More than a minute of fake time drawn by the second.

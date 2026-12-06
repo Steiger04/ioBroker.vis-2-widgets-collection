@@ -4,7 +4,8 @@
  *
  * @module DateTimeDayRingCollectionWidget/RingLegend
  * @remarks
- * A title gives way, a Zeitangabe never does. Its first line says when the Terminquelle is unknown or has nothing on
+ * A title gives way, a Zeitangabe never does; one without an end keeps its time („18:00“) in the minute it lasts,
+ * where the Tagesblick says until when. Its first line says when the Terminquelle is unknown or has nothing on
  * today; while it is awaited, the lines stay empty. Its room is that of its lines, whatever the day holds. It reads
  * „now“ by the minute.
  */
@@ -14,9 +15,12 @@ import type { ReactElement } from 'react';
 import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import DrawnPart from '../lib/datetime/DrawnPart';
-import { useNow } from '../lib/datetime/now';
+import type { TimedAppointment } from '../lib/datetime/appointments';
+import { MINUTE } from '../lib/datetime/durations';
+import { useNow, type Now } from '../lib/datetime/now';
 import { timeFormatOf } from '../lib/datetime/timeAndDate';
-import { whenText } from '../lib/datetime/whenText';
+import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
+import { whenText, type WhenFormat } from '../lib/datetime/whenText';
 import { translate } from '../lib/translate';
 import { LEGEND, type DayRingInput } from './dayRingPlan';
 import { LABEL_TEXT } from './dayRingTexts';
@@ -29,6 +33,20 @@ interface Line {
     readonly spokenWhen?: string;
     readonly title: string;
 }
+
+/**
+ * The Zeitangabe of one of today's appointments.
+ *
+ * @param appointment - The appointment.
+ * @param now - The time and the zone of the widget.
+ * @param format - How it is written.
+ * @returns The text: one without an end (it lasts a minute, `lib/datetime/appointments`) has begun only in that minute
+ *   and keeps its time, any other as in the Tagesblick.
+ */
+const whenOf = (appointment: TimedAppointment, now: Now, format: WhenFormat): string =>
+    appointment.end - appointment.start <= MINUTE && appointment.start <= now.at
+        ? formatTimeOfDay(appointment.start, { ...format, zone: now.zone })
+        : whenText(appointment, now, format);
 
 /** Props of {@link RingLegend}. */
 export interface RingLegendProps {
@@ -58,8 +76,8 @@ export default function RingLegend({ lines: room, scale, input }: RingLegendProp
             ? []
             : 'appointments' in shown
               ? shown.appointments.slice(0, room).map(appointment => ({
-                    when: whenText(appointment, now, format),
-                    spokenWhen: whenText(appointment, now, { ...format, spoken: true }),
+                    when: whenOf(appointment, now, format),
+                    spokenWhen: whenOf(appointment, now, { ...format, spoken: true }),
                     title: appointment.title || translate('datetime_termin'),
                 }))
               : [{ title: translate('unknown' in shown ? 'datetime_termine_unbekannt' : 'datetime_nichts_geplant') }];
