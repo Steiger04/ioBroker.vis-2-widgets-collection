@@ -90,7 +90,7 @@ describe('how many Terminbögen the ring shows', () => {
         const { container } = await mountDayRing({
             data: { ...CHOSEN, inhaltsabstand: 0 },
             values: reported(TABLE),
-            box: { width: 480, height: 400 },
+            box: { width: 300, height: 340 },
         });
 
         const legend = legendOf(container) ?? [];
