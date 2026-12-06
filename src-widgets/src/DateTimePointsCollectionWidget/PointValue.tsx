@@ -13,13 +13,23 @@ import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
 import { useNow } from '../lib/datetime/now';
 import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
+import { translate } from '../lib/translate';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
-import { distanceText } from './pointDistance';
+import { distanceText, type Behind } from './pointDistance';
 import type { PointReading } from './pointReading';
 import { POINT_FONTS } from './pointsPlan';
 
 /** What a row shows where it has no value. */
 const DASH = '–';
+
+/**
+ * The text of a reading that needs no „now“.
+ *
+ * @param reading - What the entry has to show, other than a moment.
+ * @returns The text; `undefined` while its state loads.
+ */
+const restingText = (reading: Reported<Exclude<PointReading, { kind: 'moment' }>>): string | undefined =>
+    reading === undefined ? undefined : reading?.kind === 'fertig' ? translate('datetime_fertig') : DASH;
 
 /** Props of {@link PointValue}. */
 export interface PointValueProps {
@@ -66,15 +76,21 @@ function ShownValue({ text, font, textWidths }: ShownValueProps): ReactElement {
  *
  * @param props - See {@link PointValueProps}.
  * @param props.at - The moment in ms.
+ * @param props.behind - How it is worded behind now.
  * @param props.lang - The language.
  * @returns The value.
  */
-function MomentValue({ at, lang, ...shown }: Omit<PointValueProps, 'reading'> & { readonly at: number }): ReactElement {
+function MomentValue({
+    at,
+    behind,
+    lang,
+    ...shown
+}: Omit<PointValueProps, 'reading'> & { readonly at: number; readonly behind?: Behind }): ReactElement {
     const now = useNow('minute');
     return (
         <ShownValue
             {...shown}
-            text={now === undefined ? undefined : now === null ? DASH : distanceText(at, now, lang)}
+            text={now === undefined ? undefined : now === null ? DASH : distanceText(at, now, lang, behind)}
         />
     );
 }
@@ -92,13 +108,14 @@ export default function PointValue({ reading, ...shown }: PointValueProps): Reac
             <MomentValue
                 {...shown}
                 at={reading.at}
+                behind={reading.behind}
             />
         );
     }
     return (
         <ShownValue
             {...shown}
-            text={reading === undefined ? undefined : DASH}
+            text={restingText(reading)}
         />
     );
 }

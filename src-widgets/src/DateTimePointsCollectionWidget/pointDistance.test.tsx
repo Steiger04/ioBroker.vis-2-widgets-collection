@@ -78,6 +78,23 @@ describe('the Abstand behind now', () => {
     });
 });
 
+describe('the Abstand behind now by the word of its Deutung', () => {
+    it('stands after „seit“ for a change and after „fertig seit“ for a Restdauer run out, in hours and in days', () => {
+        expect(distanceText(PRUEFMOMENT - 12 * MINUTE, NOW, 'de', 'seit')).toBe('datetime_abstand_seit(12 Min.)');
+        expect(distanceText(PRUEFMOMENT - 3 * DAY, NOW, 'de', 'seit')).toBe('datetime_abstand_seit(3 Tg.)');
+        expect(distanceText(PRUEFMOMENT - 12 * MINUTE, NOW, 'de', 'fertig')).toBe('datetime_fertig_seit(12 Min.)');
+        expect(distanceText(PRUEFMOMENT - 3 * DAY, NOW, 'de', 'fertig')).toBe('datetime_fertig_seit(3 Tg.)');
+    });
+
+    it('keeps „gestern“ and „gerade eben“ alone, as for „vor“, and ahead no word', () => {
+        for (const word of ['seit', 'fertig'] as const) {
+            expect(distanceText(PRUEFMOMENT - DAY - HOUR, NOW, 'de', word)).toBe('gestern');
+            expect(distanceText(PRUEFMOMENT - 20 * SECOND, NOW, 'de', word)).toBe('datetime_gerade_eben');
+            expect(distanceText(PRUEFMOMENT + 42 * MINUTE, NOW, 'de', word)).toBe('42 Min.');
+        }
+    });
+});
+
 describe('the Abstand in English', () => {
     it('writes number and unit as the language does', () => {
         expect(ahead(42 * MINUTE, 'en')).toBe('42 min');
@@ -102,6 +119,22 @@ describe('the widest Abstände a language writes', () => {
                 'datetime_abstand_vor(88 Tg.)',
             ]),
         );
+    });
+
+    it('holds them after every word its entries use, and only those', () => {
+        const samples = distanceSamples('de', ['seit', 'fertig']);
+
+        expect(samples).toEqual(
+            expect.arrayContaining([
+                'datetime_abstand_seit(23 Std. 59 Min.)',
+                'datetime_fertig_seit(23 Std. 59 Min.)',
+                'datetime_fertig_seit(88 Tg.)',
+                '23 Std. 59 Min.',
+            ]),
+        );
+        expect(samples.filter(sample => sample.startsWith('datetime_abstand_vor'))).toEqual([]);
+        // Each text once: they are measured by their text.
+        expect(new Set(samples).size).toBe(samples.length);
     });
 });
 

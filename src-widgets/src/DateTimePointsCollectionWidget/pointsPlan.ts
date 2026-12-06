@@ -23,6 +23,12 @@ export const NAME_LEAST = 64;
 /** The gap between name and value in a lying row, at Maßstab 1 in px. */
 export const NAME_GAP = 12;
 
+/**
+ * The Fortschritt under the value at Maßstab 1 in px: its height, never below `least`, and its gap to the value
+ * (Startwerte). Lying, it is as wide as the value's column; standing, as wide as the row.
+ */
+export const POINT_PROGRESS = { height: 4, least: 3, gap: 4 } as const;
+
 /** The width of the widest value in em of its size while it is not measured („vor 23 Std. 59 Min.“). */
 export const VALUE_WIDTH = 9;
 
@@ -40,13 +46,17 @@ const RUNG = {
  * What one row needs in a form, with its widest value.
  *
  * @param valueWidth - The width of the widest value in em of its size.
+ * @param progress - Whether an entry has a place for a Fortschritt: then every row holds it under the value.
  * @returns What a row needs in a form at a Maßstab with the value at a size in px.
  */
 const rowNeedOf =
-    (valueWidth: number) =>
+    (valueWidth: number, progress: boolean) =>
     (form: ListForm, _parts: PointParts, scale: number, valueFont: number): MeasuredBox => {
         const name = { width: NAME_LEAST * scale, height: POINT_FONTS.name * POINT_FONTS.nameLine * scale };
-        const value = { width: valueWidth * valueFont, height: valueFont * POINT_FONTS.valueLine };
+        const under = progress
+            ? POINT_PROGRESS.gap * scale + Math.max(POINT_PROGRESS.least, POINT_PROGRESS.height * scale)
+            : 0;
+        const value = { width: valueWidth * valueFont, height: valueFont * POINT_FONTS.valueLine + under };
         return form === 'liste'
             ? { width: name.width + NAME_GAP * scale + value.width, height: Math.max(name.height, value.height) }
             : { width: Math.max(name.width, value.width), height: name.height + value.height };
@@ -58,13 +68,19 @@ const rowNeedOf =
  * @param count - The entries set up.
  * @param coreOnly - Whether it keeps to its simple layouts (`ansicht: einfach`).
  * @param valueWidth - The width of the widest value in em of its size, as measured.
+ * @param progress - Whether an entry has a place for a Fortschritt, by its settings.
  * @returns The list.
  */
-export const pointsList = (count: number, coreOnly = false, valueWidth = VALUE_WIDTH): PlannedList<PointParts> => ({
+export const pointsList = (
+    count: number,
+    coreOnly = false,
+    valueWidth = VALUE_WIDTH,
+    progress = false,
+): PlannedList<PointParts> => ({
     ladder: [RUNG],
     count,
     nameFont: POINT_FONTS.name,
-    rowNeed: rowNeedOf(valueWidth),
+    rowNeed: rowNeedOf(valueWidth, progress),
     coreOnly,
 });
 
