@@ -4,7 +4,9 @@
  * @module DateTimePointsCollectionWidget/PointsList
  * @remarks
  * Fields of one size, filled row by row; in a Liste the name stands beside the value, in a Raster above it. The name
- * in the Werttext ends with an ellipsis, the value is never shortened. Nothing here reads „now“: only the values do.
+ * in the Werttext ends with an ellipsis, the value is never shortened. A row with a Gesamtdauer set up holds its
+ * Fortschritt under the value: lying as wide as the value's column, standing as wide as the row. Nothing here reads
+ * „now“: only the values and the Fortschritte do.
  */
 import { Box, Typography, useTheme } from '@mui/material';
 import { memo, type ReactElement } from 'react';
@@ -15,7 +17,8 @@ import { translate } from '../lib/translate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { PointRow } from './pointRows';
-import { NAME_GAP, NAME_LEAST, POINT_FONTS, type PointParts } from './pointsPlan';
+import PointProgress from './PointProgress';
+import { NAME_GAP, NAME_LEAST, POINT_FONTS, POINT_PROGRESS, type PointParts } from './pointsPlan';
 import PointValue from './PointValue';
 
 /** Props of {@link PointsList}. */
@@ -25,6 +28,8 @@ export interface PointsListProps {
     readonly rows: readonly PointRow[];
     readonly lang: string;
     readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
+    /** The width of the widest value in em of its size, as the plan counts it. */
+    readonly valueWidth: number;
 }
 
 /**
@@ -35,9 +40,10 @@ export interface PointsListProps {
  * @param props.rows - The rows.
  * @param props.lang - The language.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
+ * @param props.valueWidth - The width of the widest value in em of its size.
  * @returns The rows.
  */
-function PointsList({ plan, rows, lang, textWidths }: PointsListProps): ReactElement {
+function PointsList({ plan, rows, lang, textWidths, valueWidth }: PointsListProps): ReactElement {
     const { label } = neutralColors(useTheme());
     const nameFont = POINT_FONTS.name * plan.scale;
     const lying = plan.form === 'liste';
@@ -57,6 +63,15 @@ function PointsList({ plan, rows, lang, textWidths }: PointsListProps): ReactEle
         >
             {text}
         </Typography>
+    );
+
+    const value = (row: PointRow): ReactElement => (
+        <PointValue
+            reading={row.reading}
+            font={plan.valueFont}
+            lang={lang}
+            textWidths={textWidths}
+        />
     );
 
     return (
@@ -94,12 +109,31 @@ function PointsList({ plan, rows, lang, textWidths }: PointsListProps): ReactEle
                         }}
                     >
                         {name(row.name)}
-                        <PointValue
-                            reading={row.reading}
-                            font={plan.valueFont}
-                            lang={lang}
-                            textWidths={textWidths}
-                        />
+                        {row.progress ? (
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: lying ? 'flex-end' : 'flex-start',
+                                    rowGap: `${POINT_PROGRESS.gap * plan.scale}px`,
+                                    width: lying ? valueWidth * plan.valueFont : '100%',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                {value(row)}
+                                <PointProgress
+                                    progress={
+                                        row.reading?.kind === 'moment' || row.reading?.kind === 'fertig'
+                                            ? row.reading.progress
+                                            : undefined
+                                    }
+                                    scale={plan.scale}
+                                    lang={lang}
+                                />
+                            </Box>
+                        ) : (
+                            value(row)
+                        )}
                     </Box>
                 ))
             )}

@@ -4,8 +4,9 @@
  *
  * @module DateTimePointsCollectionWidget/pointDistance
  * @remarks
- * Ahead of now it stands without a word („42 Min.“, „3 Std. 12 Min.“, „morgen“, „23 Tage“), behind now after „vor“
- * („vor 3 Min.“, „gestern“, „vor 3 Tg.“), under a minute behind as „gerade eben“. Under an hour it counts minutes,
+ * Ahead of now it stands without a word („42 Min.“, „3 Std. 12 Min.“, „morgen“, „23 Tage“), behind now after the
+ * word of its Deutung ({@link Behind}: „vor 3 Min.“, „seit 3 Tg.“, „fertig seit 12 Min.“) — „gestern“ alone, as
+ * `Intl` words it —, under a minute behind as „gerade eben“. Under an hour it counts minutes,
  * up to 24 hours hours and minutes (the family's duration, `lib/datetime/durationText`), from 24 hours on the word
  * of the day: calendar days in the widget's zone. Ahead rounds up, behind rounds down. Number and unit come from
  * `Intl.NumberFormat` (`unit`), „heute“, „morgen“, „gestern“ from `Intl.RelativeTimeFormat`; the framing words are
@@ -16,6 +17,16 @@ import { durationText } from '../lib/datetime/durationText';
 import { DAY, MINUTE, SECOND } from '../lib/datetime/durations';
 import type { Now } from '../lib/datetime/now';
 import { translate } from '../lib/translate';
+
+/** How an Abstand behind now is worded: „vor …“ (a moment, an update), „seit …“ (a change), „fertig seit …“ (a Restdauer run out). */
+export type Behind = 'vor' | 'seit' | 'fertig';
+
+/** The framing word of an Abstand behind now, by how it is worded. */
+const BEHIND_WORDS: Readonly<Record<Behind, string>> = {
+    vor: 'datetime_abstand_vor',
+    seit: 'datetime_abstand_seit',
+    fertig: 'datetime_fertig_seit',
+};
 
 /** The formatters of the words of a day and of the days in a language. */
 interface DayFormatters {
@@ -43,20 +54,21 @@ function dayFormattersOf(lang: string): DayFormatters {
 
 /**
  * The word of the day for a Bezugspunkt at least 24 hours away: „heute“, „morgen“, „gestern“ within a calendar day,
- * else the days — ahead in the long form alone („23 Tage“), behind in the short form after „vor“ („vor 3 Tg.“).
+ * else the days — ahead in the long form alone („23 Tage“), behind in the short form after its word („vor 3 Tg.“).
  *
  * @param at - The Bezugspunkt in ms.
  * @param now - The widget's „now“; its zone counts the calendar days.
  * @param lang - The language.
+ * @param behind - How it is worded behind now.
  * @returns The text.
  */
-function dayWord(at: number, now: Now, lang: string): string {
+function dayWord(at: number, now: Now, lang: string, behind: Behind): string {
     const days = calendarDayOf(at, now.zone) - calendarDayOf(now.at, now.zone);
     const { relative, long, short } = dayFormattersOf(lang);
     if (Math.abs(days) <= 1) {
         return relative.format(days, 'day');
     }
-    return days > 0 ? long.format(days) : translate('datetime_abstand_vor', short.format(-days));
+    return days > 0 ? long.format(days) : translate(BEHIND_WORDS[behind], short.format(-days));
 }
 
 /**
@@ -65,33 +77,46 @@ function dayWord(at: number, now: Now, lang: string): string {
  * @param at - The Bezugspunkt in ms.
  * @param now - The widget's „now“: at the start of its minute, in its zone.
  * @param lang - The language.
+ * @param behind - How it is worded behind now; „vor …“ by default.
  * @returns The text.
  */
-export function distanceText(at: number, now: Now, lang: string): string {
+export function distanceText(at: number, now: Now, lang: string, behind: Behind = 'vor'): string {
     const ahead = at - now.at;
     if (Math.abs(ahead) >= DAY) {
-        return dayWord(at, now, lang);
+        return dayWord(at, now, lang, behind);
     }
     if (ahead > 0) {
         return durationText(ahead, { lang, smallest: 'minute', rounding: 'up' });
     }
     return -ahead < MINUTE
         ? translate('datetime_gerade_eben')
-        : translate('datetime_abstand_vor', durationText(-ahead, { lang, smallest: 'minute', rounding: 'down' }));
+        : translate(BEHIND_WORDS[behind], durationText(-ahead, { lang, smallest: 'minute', rounding: 'down' }));
 }
 
 /** A „now“ the samples count from: any will do, they ask only for the longest words. */
 const SAMPLE_NOW: Now = { at: Date.UTC(2026, 0, 15, 12), zone: 'UTC' };
 
-/** The distances of the samples in ms: the longest duration both ways, under a minute behind, a day and two-digit days both ways. */
-const SAMPLE_DISTANCES = [DAY - MINUTE, MINUTE - DAY, -SECOND, DAY, -DAY, 88 * DAY, -88 * DAY];
+/** The distances of the samples ahead in ms: the longest duration, a day and two-digit days. */
+const SAMPLES_AHEAD = [DAY - MINUTE, DAY, 88 * DAY];
+
+/** The distances of the samples behind in ms: the longest duration, under a minute, a day and two-digit days. */
+const SAMPLES_BEHIND = [MINUTE - DAY, -SECOND, -DAY, -88 * DAY];
 
 /**
  * The widest Abstände a language writes in the resolution `auto`, for the width a value needs: the plan counts with
- * the widest of them as the browser measures it.
+ * the widest of them as the browser measures it. Behind now after each word the entries use, so the width follows
+ * the settings, never the day.
  *
  * @param lang - The language.
+ * @param behinds - The words behind now the entries use; „vor …“ by default.
  * @returns The texts.
  */
-export const distanceSamples = (lang: string): string[] =>
-    SAMPLE_DISTANCES.map(distance => distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang));
+export const distanceSamples = (lang: string, behinds: readonly Behind[] = ['vor']): string[] => [
+    // Each text once: „gerade eben“ and „gestern“ stand alone after every word, and the texts are measured by their text.
+    ...new Set([
+        ...SAMPLES_AHEAD.map(distance => distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang)),
+        ...behinds.flatMap(behind =>
+            SAMPLES_BEHIND.map(distance => distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang, behind)),
+        ),
+    ]),
+];

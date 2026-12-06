@@ -11,14 +11,15 @@ import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
-import { pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
+import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimePointsCollectionContextProps } from '../types';
-import { distanceSamples } from './pointDistance';
+import { distanceSamples, type Behind } from './pointDistance';
+import { behindOf } from './pointReading';
 import { usePointRows } from './pointRows';
 import PointsList from './PointsList';
 import { POINT_FONTS, POINTS_START, pointsList, VALUE_WIDTH } from './pointsPlan';
@@ -33,24 +34,36 @@ export default function PointsContent(): ReactElement {
     const data = useMemo(() => readPointsData(widget.data), [widget.data]);
     const rows = usePointRows(data, values);
     const count = pointsCountOf(data);
+    // The words behind now the entries use, by their settings: the widest value is measured after each of them
+    // („vor …“ while there are none).
+    const behinds = [
+        ...new Set(
+            Array.from({ length: count }, (_entry, index) => behindOf(pointEntryOf(data, index + 1).deutung)).filter(
+                (behind): behind is Behind => behind !== undefined,
+            ),
+        ),
+    ]
+        .sort()
+        .join(' ');
     // The digits of a value and its widest text: measured once per language and font, never with the time.
     const { textWidths, probes } = useTextWidths(
         useMemo(
             () => ({
                 ...timeTexts({ data: {}, lang }, { digits: POINT_FONTS.name, period: POINT_FONTS.name }),
                 value: {
-                    texts: () => distanceSamples(lang),
+                    texts: () => distanceSamples(lang, behinds ? (behinds.split(' ') as Behind[]) : undefined),
                     font: POINT_FONTS.name * VALUE_OVER_NAME.least,
                     sx: TIME_TEXT,
                     fixed: VALUE_WIDTH,
                 },
             }),
-            [lang],
+            [lang, behinds],
         ),
     );
+    const progress = rows.some(row => row.progress);
     const list = useMemo(
-        () => pointsList(count, data.ansicht === 'einfach', textWidths.value),
-        [count, data.ansicht, textWidths.value],
+        () => pointsList(count, data.ansicht === 'einfach', textWidths.value, progress),
+        [count, data.ansicht, textWidths.value, progress],
     );
     const draw = (box: MeasuredBox, plan = listPlan('voll', box, list)): ReactElement => (
         <PointsList
@@ -58,6 +71,7 @@ export default function PointsContent(): ReactElement {
             rows={rows}
             lang={lang}
             textWidths={textWidths}
+            valueWidth={textWidths.value}
         />
     );
 
