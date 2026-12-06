@@ -24,7 +24,7 @@ describe('the fields of the Weltzeit', () => {
         expect(GROUPS.map(({ name, label }) => [name, label])).toEqual([
             ['common', undefined],
             ['places', 'datetime_group_places'],
-            ['clock', 'datetime_group_weltzeit_uhrzeit'],
+            ['clock', 'datetime_group_time'],
             ['display', 'datetime_group_display'],
         ]);
         expect(fieldsOf('common')[0].name).toBe('aiGuide');

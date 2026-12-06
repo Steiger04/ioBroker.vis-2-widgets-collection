@@ -79,7 +79,7 @@ const placeNameField = (entry?: number): RxWidgetInfoAttributesField | ExtendedF
     return {
         name,
         type: 'custom',
-        label: 'datetime_ort_name',
+        label: 'datetime_bezeichnung',
         storedValue: 'string',
         component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
             <PlaceNameField
@@ -146,7 +146,7 @@ export function worldClockFieldGroups(): RxWidgetInfoGroup[] {
                 {
                     name: 'unterzeileZeigen',
                     type: 'checkbox',
-                    label: 'datetime_weltzeit_unterzeile',
+                    label: 'datetime_unterzeile',
                     default: true,
                 },
                 {
@@ -161,7 +161,7 @@ export function worldClockFieldGroups(): RxWidgetInfoGroup[] {
         },
         {
             name: 'clock',
-            label: 'datetime_group_weltzeit_uhrzeit',
+            label: 'datetime_group_time',
             fields: [
                 hoursField(),
                 ...zoneFields({ tooltip: 'datetime_weltzeit_zeitzone_tooltip' }),
