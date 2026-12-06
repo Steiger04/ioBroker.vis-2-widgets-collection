@@ -6,7 +6,7 @@
  * @remarks
  * The ring is the main display and fills the box without an upper bound; the time fills the width of the inner
  * circle and stands at least 2.5 times as large as the date (ADR-0122). What has no room goes in the order of the
- * spec: the hours (also in Voll, below 11 px), then the date, its short form first. The ring, its Jetzt-Marke and
+ * spec: the hours (also in Voll, below 11 px), then sunrise and sunset, then the date, its short form first. The ring, its Jetzt-Marke and
  * the time never go. Counted with the widest texts of the settings, never with the time or the day it is: the size
  * never follows the clock. Pure; all sizes in px.
  */
@@ -16,7 +16,7 @@ import { readDayRingData, type DayRingData } from '../lib/datetime/dayRingFields
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
-import { RING_FONTS, TEXT_LINE, TIME_ASIDE, TIME_LINE, dayRingTexts, type DayRingText } from './dayRingTexts';
+import { RING_FONTS, SUN_LINE, TEXT_LINE, TIME_ASIDE, TIME_LINE, dayRingTexts, type DayRingText } from './dayRingTexts';
 
 /** The diameter the measures at Maßstab 1 belong to, in px. */
 const RING_DESIGN = 240;
@@ -37,6 +37,11 @@ export const RING = { band: 6, bandShare: 1 / 20, reach: 3, core: 2, edge: 1.5, 
 /** What a Tagesring writes and shows by. */
 export interface DayRingSettings extends TimeAndDateSettings {
     readonly data: DayRingData;
+    /**
+     * Whether a Standort holds, at the widget or in ioBroker: only then the sun line counts. It holds while one set
+     * at the widget is awaited or cannot be used, so the size never follows the place.
+     */
+    readonly hasPlace: boolean;
 }
 
 /** What the plan reads: the settings and the widths of the texts in em. */
@@ -51,6 +56,8 @@ export type DateForm = 'long' | 'short' | false;
 export interface RingShown {
     readonly hours: boolean;
     readonly date: DateForm;
+    /** Sunrise and sunset below the date. */
+    readonly sun: boolean;
     readonly seconds: boolean;
 }
 
@@ -66,8 +73,8 @@ export interface DayRingPlan {
     readonly mark: { readonly reach: number; readonly core: number; readonly edge: number };
     /** The gap between band, hours and centre. */
     readonly gap: number;
-    /** The sizes of the texts. */
-    readonly fonts: { readonly time: number; readonly date: number; readonly hours: number };
+    /** The sizes of the texts; the sun line is as large as the date. */
+    readonly fonts: { readonly time: number; readonly date: number; readonly sun: number; readonly hours: number };
     readonly shown: RingShown;
 }
 
@@ -75,6 +82,7 @@ export interface DayRingPlan {
 interface Try {
     readonly hours: boolean;
     readonly date: DateForm;
+    readonly sun: boolean;
 }
 
 /**
@@ -89,6 +97,17 @@ function timeWidthOf(input: DayRingInput): number {
     const places = (count: number): number => digitLeft + count * digit + digitRight;
     const asides = [...(input.data.sekundenZeigen ? [places(2)] : []), ...(hasPeriod(input) ? [period] : [])];
     return places(4) + colon + asides.reduce((sum, aside) => sum + TIME_ASIDE.gap + TIME_ASIDE.font * aside, 0);
+}
+
+/**
+ * The width of the sun line in em of its size: two times with their arrows, or the name of a polar day.
+ *
+ * @param input - The settings and the widths.
+ * @returns The width in em.
+ */
+function sunWidthOf(input: DayRingInput): number {
+    const { sunTime, polarDay } = input.textWidths;
+    return Math.max(2 * (SUN_LINE.arrow + sunTime) + SUN_LINE.gap, polarDay);
 }
 
 /** The measures of a ring of a diameter, without its texts. */
@@ -108,9 +127,9 @@ function measuresOf(diameter: number): Pick<DayRingPlan, 'diameter' | 'band' | '
 }
 
 /**
- * The largest time and date of a try in a ring, or none where the try has no room: the time as large as the room in
- * the centre allows, the date as large as its line allows but never larger than the time asks (2.5:1) and never
- * below 11 px.
+ * The largest time, date and sun line of a try in a ring, or none where the try has no room: the time as large as
+ * the room in the centre allows, date and sun line in one size, as large as their lines allow but never larger than
+ * the time asks (2.5:1) and never below 11 px.
  *
  * @param diameter - The ring's diameter.
  * @param input - The settings and the widths.
@@ -133,11 +152,16 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
         return undefined;
     }
     const timeEm = timeWidthOf(input);
-    const dateEm = attempt.date ? textWidths[attempt.date === 'long' ? 'date' : 'dateShort'] : 0;
-    /** The date at a time's size; `undefined` without room. */
+    // The lines below the time, their widths in em.
+    const lines = [
+        ...(attempt.date ? [textWidths[attempt.date === 'long' ? 'date' : 'dateShort']] : []),
+        ...(attempt.sun ? [sunWidthOf(input)] : []),
+    ];
+    const linesEm = Math.max(0, ...lines);
+    /** The lines below the time at a time's size; `undefined` without room. */
     const fitting = (time: number): { date: number; height: number } | undefined => {
         const timeHeight = time * TIME_LINE;
-        if (!attempt.date) {
+        if (lines.length === 0) {
             const half = timeHeight / 2;
             const halfWidth = (time * timeEm) / 2;
             return half <= upright && halfWidth <= across && half ** 2 + halfWidth ** 2 <= radius ** 2
@@ -145,7 +169,7 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
                 : undefined;
         }
         const largest = time / TIME_OVER_DATE;
-        const height = timeHeight + largest * (RING.dateGap + TEXT_LINE);
+        const height = timeHeight + lines.length * largest * (RING.dateGap + TEXT_LINE);
         const half = height / 2;
         if (half > upright || half >= radius) {
             return undefined;
@@ -155,11 +179,11 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
         if ((time * timeEm) / 2 > chord) {
             return undefined;
         }
-        const date = Math.min(largest, (2 * chord) / dateEm);
+        const date = Math.min(largest, (2 * chord) / linesEm);
         return date >= LEAST_TEXT ? { date, height } : undefined;
     };
     // The time grows until it has no room: the largest that fits, to a tenth of a px.
-    let low = attempt.date ? LEAST_TEXT * TIME_OVER_DATE : 0;
+    let low = lines.length > 0 ? LEAST_TEXT * TIME_OVER_DATE : 0;
     if (!fitting(low) && low > 0) {
         return undefined;
     }
@@ -173,7 +197,7 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
         }
     }
     const fits = fitting(low);
-    return fits && low > 0 ? { time: low, date: fits.date, hours } : undefined;
+    return fits && low > 0 ? { time: low, date: fits.date, sun: fits.date, hours } : undefined;
 }
 
 /**
@@ -184,7 +208,12 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
  */
 function triesOf(input: DayRingInput): Try[] {
     const dates: DateForm[] = input.data.datumZeigen ? ['long', 'short', false] : [false];
-    return [{ hours: true, date: dates[0] }, ...dates.map(date => ({ hours: false, date }))];
+    const sun = input.hasPlace && input.data.sonnenzeitenZeigen;
+    return [
+        { hours: true, date: dates[0], sun },
+        ...(sun ? [{ hours: false, date: dates[0], sun }] : []),
+        ...dates.map(date => ({ hours: false, date, sun: false })),
+    ];
 }
 
 /**
@@ -207,8 +236,8 @@ export function dayRingPlan(box: MeasuredBox, input: DayRingInput): DayRingPlan 
     const radius = Math.max(0, diameter / 2 - measures.mark.reach - measures.band - measures.gap);
     return {
         ...measures,
-        fonts: { time: (2 * radius * 0.9) / timeWidthOf(input), date: 0, hours: 0 },
-        shown: { hours: false, date: false, seconds: input.data.sekundenZeigen },
+        fonts: { time: (2 * radius * 0.9) / timeWidthOf(input), date: 0, sun: 0, hours: 0 },
+        shown: { hours: false, date: false, sun: false, seconds: input.data.sekundenZeigen },
     };
 }
 
@@ -223,7 +252,7 @@ export const dayRingStage: SizeRule<DayRingInput> = (box, input): SizeStage =>
     !input.data.datumZeigen || dayRingPlan(box, input).shown.date !== false ? 'voll' : 'mini';
 
 /** The settings of the Start-Anordnung: the defaults, the time with AM and PM. */
-const START_SETTINGS: DayRingSettings = { data: readDayRingData({}), lang: 'en' };
+const START_SETTINGS: DayRingSettings = { data: readDayRingData({}), lang: 'en', hasPlace: true };
 
 /** With fixed widths: nothing can be measured while the widget types load. */
 const START: DayRingInput = { ...START_SETTINGS, textWidths: fixedTextWidths(dayRingTexts(START_SETTINGS)) };

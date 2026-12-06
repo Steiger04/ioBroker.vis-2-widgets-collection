@@ -3,8 +3,8 @@
  *
  * @module DateTimeDayRingCollectionWidget/DayRing
  * @remarks
- * Nothing here reads „now“: the Jetzt-Marke, the time and the date read it themselves, so a new minute draws them
- * alone and the face stays.
+ * Nothing here reads „now“: the Jetzt-Marke, the time, the date, the sky and the sun read it themselves, so a new
+ * minute draws them alone and the face stays. The sky lies between the neutral track and the Jetzt-Marke.
  */
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -14,6 +14,8 @@ import { RING, dayRingPlan, type DayRingInput } from './dayRingPlan';
 import NowMark from './NowMark';
 import RingDate from './RingDate';
 import RingFace, { faceOf } from './RingFace';
+import RingSky from './RingSky';
+import RingSun from './RingSun';
 import RingTime from './RingTime';
 import type { RingHour } from './ringAxis';
 
@@ -48,6 +50,11 @@ export default function DayRing({ box, input, hourTexts }: DayRingProps): ReactE
                     {...faceOf(plan)}
                     hourTexts={hourTexts}
                 />
+                <RingSky
+                    diameter={diameter}
+                    band={band}
+                    reach={mark.reach}
+                />
                 <NowMark
                     diameter={diameter}
                     band={band}
@@ -76,6 +83,14 @@ export default function DayRing({ box, input, hourTexts }: DayRingProps): ReactE
                             <RingDate
                                 font={fonts.date}
                                 short={shown.date === 'short'}
+                                input={input}
+                            />
+                        </Box>
+                    )}
+                    {shown.sun && (
+                        <Box sx={{ position: 'relative' }}>
+                            <RingSun
+                                font={fonts.sun}
                                 input={input}
                             />
                         </Box>
