@@ -1,6 +1,6 @@
 /**
  * The value of a Zeitpunkte row: the Abstand to its Bezugspunkt, the quiet word in the Neutralstufe while its source
- * reports nothing, or „–“.
+ * reports nothing, „fertig“ for a Restdauer run out without a moment, or „–“.
  *
  * @module DateTimePointsCollectionWidget/PointValue
  * @remarks
@@ -25,6 +25,15 @@ import { POINT_FONTS } from './pointsPlan';
 
 /** What a row shows where it has no value. */
 const DASH = '–';
+
+/**
+ * The text of a reading that needs no „now“.
+ *
+ * @param reading - What the entry has to show, without a Bezugspunkt and not empty.
+ * @returns The text; `undefined` while its state loads.
+ */
+const restingText = (reading: Reported<PointReading>): string | undefined =>
+    reading === undefined ? undefined : reading?.kind === 'fertig' ? translate('datetime_fertig') : DASH;
 
 /** Props of {@link PointValue}. */
 export interface PointValueProps {
@@ -90,7 +99,10 @@ function DistanceValue({
         text = now === undefined ? undefined : DASH;
     } else {
         const counted = referenceOf(reference, now);
-        text = 'day' in counted ? dayDistanceText(counted.day, now, lang) : distanceText(counted.at, now, lang);
+        text =
+            'day' in counted
+                ? dayDistanceText(counted.day, now, lang)
+                : distanceText(counted.at, now, lang, reference.kind === 'moment' ? reference.behind : undefined);
     }
     return (
         <ShownValue
@@ -129,7 +141,7 @@ export default function PointValue({ reading, ...shown }: PointValueProps): Reac
     return (
         <ShownValue
             {...shown}
-            text={reading === undefined ? undefined : DASH}
+            text={restingText(reading)}
         />
     );
 }
