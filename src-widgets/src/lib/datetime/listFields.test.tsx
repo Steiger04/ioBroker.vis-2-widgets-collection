@@ -357,6 +357,30 @@ describe('list field — declaration', () => {
         expect(fields.slice(2).map(field => (field as { label?: string }).label)).toEqual(['name', 'zone']);
     });
 
+    it('gives a custom field that stores a value a hull of its own; one that stores nothing joins the field before', () => {
+        const zone: Vis2PanelField = {
+            name: 'zeitzone',
+            type: 'custom',
+            label: 'zone',
+            storedValue: 'string',
+            default: '',
+        } as Vis2PanelField;
+        const note: Vis2PanelField = { name: 'zone:hinweis', type: 'custom', label: '' };
+        const withCustomZone: FamilyList = {
+            ...PLACES,
+            fieldsOf: (n?: number) => [
+                { name: `bezeichnung${n ?? ''}`, type: 'text', label: 'name' },
+                { ...zone, name: `zeitzone${n ?? ''}` },
+                note,
+            ],
+        };
+
+        const fields = familyListFields(withCustomZone);
+
+        expect(fields.map(field => field.name)).toEqual(['ortAnzahl', 'eintrag:bezeichnung', 'eintrag:zeitzone']);
+        expect(fields.slice(1).map(field => (field as { label?: string }).label)).toEqual(['name', 'zone']);
+    });
+
     it('draws the field below between the list and the detail; the hulls leave with the last entry', () => {
         const note: Vis2PanelField = {
             name: 'orte:hinweis',

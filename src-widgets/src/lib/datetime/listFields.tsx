@@ -12,13 +12,15 @@
  *    (`lib/datetime/ListField`). The group must own a data key, so vis-2 renders its body;
  * 2. per data field of entry n a hull named `eintrag:<field>` — no data key, so under a
  *    multi-selection vis-2 keeps it — rendering that field of the selected entry through vis-2's
- *    `Editor` (`lib/widgetFamily/EntryDetailField`); hidden without entries.
+ *    `Editor` (`lib/widgetFamily/EntryDetailField`); hidden without entries. A custom field that
+ *    stores a value (it declares `storedValue`, as the zone of an Ort) is a data field with a hull
+ *    of its own; a custom field that stores nothing (a note) stands in the hull before it.
  *
  * What a type shows between the list and the detail (notes on the entries) goes in as `below`.
  * The base fields a host needs to subscribe numbered ids stay with the type.
  */
 import { guardWidgetData } from '../fieldFactories';
-import EntryDetailField, { entryDetailGroups } from '../widgetFamily/EntryDetailField';
+import EntryDetailField from '../widgetFamily/EntryDetailField';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
 import ListField from './ListField';
 
@@ -29,6 +31,41 @@ import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vi
 
 /** The name prefix of the detail hulls: no data key starts with it. */
 export const LIST_DETAIL_PREFIX = 'eintrag:';
+
+/** Whether a field of an entry stands in the hull before it: a custom field that stores nothing. */
+const joinsHullBefore = (field: RxWidgetInfoAttributesField): boolean =>
+    (field as { type?: string }).type === 'custom' && !('storedValue' in field);
+
+/** The fields of entry n split into hulls: each data field starts one, a field that stores nothing joins it. */
+const hullsOfEntry = (fields: readonly RxWidgetInfoAttributesField[]): RxWidgetInfoAttributesField[][] =>
+    fields.reduce<RxWidgetInfoAttributesField[][]>((hulls, field) => {
+        if (joinsHullBefore(field) && hulls.length > 0) {
+            hulls[hulls.length - 1].push(field);
+        } else {
+            hulls.push([field]);
+        }
+        return hulls;
+    }, []);
+
+/** The fields of each hull, per list: one function each, the same for a list (the detail remembers by it). */
+const hullFields = new WeakMap<EntryFieldsOf, readonly EntryFieldsOf[]>();
+
+/**
+ * The fields of entry n per hull, as functions of n.
+ *
+ * @param fieldsOf - The fields of entry n.
+ * @returns One function per hull, the same functions for the same `fieldsOf`.
+ */
+function hullFieldsOf(fieldsOf: EntryFieldsOf): readonly EntryFieldsOf[] {
+    let hulls = hullFields.get(fieldsOf);
+    if (!hulls) {
+        hulls = hullsOfEntry(fieldsOf()).map(
+            (_hull, index) => (entry?: number) => hullsOfEntry(fieldsOf(entry))[index],
+        );
+        hullFields.set(fieldsOf, hulls);
+    }
+    return hulls;
+}
 
 /** The two lines of a row. */
 export interface ListRowText {
@@ -94,17 +131,18 @@ export function familyListFields(
             )),
         } as ExtendedField,
         ...below,
-        ...entryDetailGroups(fieldsOf).map(([lead], group) => ({
-            name: `${LIST_DETAIL_PREFIX}${lead.name}`,
+        ...hullFieldsOf(fieldsOf).map(hull => ({
+            name: `${LIST_DETAIL_PREFIX}${hull()[0].name}`,
             type: 'custom' as const,
-            label: (lead as { label?: string }).label ?? '',
+            label: (hull()[0] as { label?: string }).label ?? '',
             noBinding: true,
             hidden: noEntries,
             component: guardWidgetData((_field: unknown, data, _onDataChange, props) => (
                 <EntryDetailField
                     list={list}
-                    fieldsOf={fieldsOf}
-                    group={group}
+                    // The hull's own fields alone: the detail groups them as one.
+                    fieldsOf={hull}
+                    group={0}
                     data={data}
                     props={props}
                 />
