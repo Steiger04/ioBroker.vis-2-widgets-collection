@@ -5,10 +5,10 @@
  * @module DateTimeWorldClockCollectionWidget/worldClockPlan
  * @remarks
  * A line is the name and the time of an Ort, with the Unterzeile where it is on: lying in the Liste (the name over the
- * Unterzeile left, the time right), standing in the Raster (name, time, Unterzeile). The Unterzeile is the first to go.
- * All times have one size and fill the room; the name gives way with an ellipsis down to {@link NAME_LEAST} px.
- * Counted with the Orte set up and the widest time of the settings, never with the time it is: the size never follows
- * the clock. Pure; all sizes in px.
+ * Unterzeile left, the time right), standing in the Raster (name, time, Unterzeile); the Tagesleiste, where it is on,
+ * below them over the whole width. The Unterzeile is the first to go. All times have one size and fill the room; the
+ * name gives way with an ellipsis down to {@link NAME_LEAST} px. Counted with the Orte set up and the widest time of the
+ * settings, never with the time it is: the size never follows the clock. Pure; all sizes in px.
  */
 import {
     listLeastBox,
@@ -49,6 +49,29 @@ export const NAME_LEAST = 64;
 /** The gap between name and time in a lying line at Maßstab 1, in px. */
 export const NAME_GAP = 12;
 
+/**
+ * The Tagesleiste at Maßstab 1, in px: its band, how far the Jetzt-Marke reaches beyond it above and below, the
+ * mark's light core and dark edge, and the gap above the strip. Band and mark grow with the Maßstab, never below
+ * these ({@link stripScaleOf}).
+ */
+export const DAY_STRIP = { band: 6, reach: 3, core: 2, edge: 2, gap: 4 } as const;
+
+/**
+ * The Maßstab of the Tagesleiste.
+ *
+ * @param scale - The Maßstab of the line.
+ * @returns It, at least 1.
+ */
+export const stripScaleOf = (scale: number): number => Math.max(1, scale);
+
+/**
+ * The height of the Tagesleiste, the reach of the Jetzt-Marke included.
+ *
+ * @param scale - The Maßstab of the line.
+ * @returns The height in px.
+ */
+export const stripHeightOf = (scale: number): number => (DAY_STRIP.band + 2 * DAY_STRIP.reach) * stripScaleOf(scale);
+
 /** The size of the Unterzeile at Maßstab 1, in px; its line is a name's. */
 export const SUBLINE_FONT = 12;
 
@@ -65,7 +88,7 @@ export interface WorldClockInput extends WorldClockSettings {
     readonly textWidths: TextWidths<WorldClockText>;
 }
 
-/** What a line shows besides its name and its time, which it never leaves out. */
+/** What a line shows besides its name, its time and its Tagesleiste, which it never leaves out. */
 export interface LineParts {
     /** The Unterzeile: time difference and word of the day. */
     readonly subline: boolean;
@@ -129,9 +152,13 @@ function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
                 height: NAME_FONT * scale * NAME_LINE + subline * NAME_LINE,
             };
             const time = { width: timeWidthOf(input, valueFont), height: valueFont * TIME_LINE };
+            const strip = input.data.tagesleisteZeigen ? DAY_STRIP.gap * scale + stripHeightOf(scale) : 0;
             return form === 'liste'
-                ? { width: name.width + NAME_GAP * scale + time.width, height: Math.max(name.height, time.height) }
-                : { width: Math.max(name.width, time.width), height: name.height + time.height };
+                ? {
+                      width: name.width + NAME_GAP * scale + time.width,
+                      height: Math.max(name.height, time.height) + strip,
+                  }
+                : { width: Math.max(name.width, time.width), height: name.height + time.height + strip };
         },
     };
 }

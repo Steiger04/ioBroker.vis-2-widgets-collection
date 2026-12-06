@@ -8,11 +8,12 @@
  * keeps its name and has no time. The Unterzeile counts from the widget's zone (`placeSubline`) and is worked out with
  * the minute, too.
  */
-import { Box, Typography, useTheme } from '@mui/material';
-import type { ReactElement } from 'react';
+import { Box, Typography } from '@mui/material';
+import { useState, type ReactElement } from 'react';
 
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
+import SkyStrip from '../lib/datetime/SkyStrip';
 import type { Reported } from '../lib/datetime/missing';
 import { DEVICE_ZONE, useNow, type Now } from '../lib/datetime/now';
 import { cityOfZone } from '../lib/datetime/placeName';
@@ -20,14 +21,18 @@ import { TIME_TEXT, spokenTime, timeParts } from '../lib/datetime/timeAndDate';
 import type { PlaceData } from '../lib/datetime/worldClockFields';
 import { deviceZone } from '../lib/datetime/zones';
 import type { ListForm } from '../lib/datetime/listPlan';
-import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { placeSubline } from './placeSubline';
+import { keepPlaceSun } from './placeSun';
 import {
+    DAY_STRIP,
     NAME_GAP,
     NAME_LINE,
     SUBLINE_FONT,
     TIME_ASIDE,
     TIME_LINE,
+    stripHeightOf,
+    stripScaleOf,
     type LineParts,
     type WorldClockInput,
 } from './worldClockPlan';
@@ -45,7 +50,7 @@ export interface PlaceRowProps {
     readonly widgetZone: string;
     /** Lying (name beside time) or standing (name above time). */
     readonly form: ListForm;
-    /** What the line shows besides name and time. */
+    /** What the line shows besides name, time and Tagesleiste. */
     readonly parts: LineParts;
     /** The size of the name in px. */
     readonly nameFont: number;
@@ -103,8 +108,10 @@ function sublineOf(now: Reported<Now>, reference: Reported<string>, lang: string
  */
 export default function PlaceRow(props: PlaceRowProps): ReactElement {
     const { entry, place, widgetZone, form, parts, nameFont, scale, timeFont, input, zone, reference } = props;
-    const theme = useTheme();
     const now = useNow('minute');
+    const [sunOf] = useState(keepPlaceSun);
+    const sun = now ? sunOf(now) : undefined;
+    const quiet = useNeutralColors().label;
     const ownName = String(place.bezeichnung ?? '');
     const name = ownName || cityOfZone(zoneNamedBy(now, zone, place.zeitzone || widgetZone));
     const { at, zone: shownZone } = now ?? { at: 0, zone: 'UTC' };
@@ -131,7 +138,7 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                 lineHeight: NAME_LINE,
                 height: `${NAME_LINE}em`,
                 maxWidth: '100%',
-                color: neutralColors(theme).label,
+                color: quiet,
             }}
         >
             {sublineOf(now, reference, input.lang)}
@@ -143,62 +150,85 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
             data-datetime-place={entry}
             sx={{
                 display: 'flex',
-                flexDirection: lying ? 'row' : 'column',
-                alignItems: lying ? 'center' : 'flex-start',
-                justifyContent: lying ? 'space-between' : 'center',
-                columnGap: `${NAME_GAP * scale}px`,
+                flexDirection: 'column',
+                justifyContent: 'center',
+                rowGap: `${DAY_STRIP.gap * scale}px`,
                 width: '100%',
                 height: '100%',
                 minWidth: 0,
             }}
         >
-            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '100%' }}>
-                <Typography
-                    variant="inherit"
-                    data-datetime-place-name=""
-                    sx={{ ...ONE_LINE, fontSize: nameFont, lineHeight: NAME_LINE, maxWidth: '100%' }}
-                >
-                    {name}
-                </Typography>
-                {lying && subline}
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: lying ? 'row' : 'column',
+                    alignItems: lying ? 'center' : 'flex-start',
+                    justifyContent: lying ? 'space-between' : 'center',
+                    columnGap: `${NAME_GAP * scale}px`,
+                    width: '100%',
+                    minWidth: 0,
+                }}
+            >
+                <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '100%' }}>
+                    <Typography
+                        variant="inherit"
+                        data-datetime-place-name=""
+                        sx={{ ...ONE_LINE, fontSize: nameFont, lineHeight: NAME_LINE, maxWidth: '100%' }}
+                    >
+                        {name}
+                    </Typography>
+                    {lying && subline}
+                </Box>
+                <Box sx={{ position: 'relative', flex: 'none' }}>
+                    <DrawnPart
+                        value={now}
+                        spoken={moment => spokenTime(moment, input)}
+                        missing={spokenTime(null, input)}
+                        data-datetime-clock=""
+                        sx={{
+                            ...TIME_TEXT,
+                            display: 'flex',
+                            alignItems: 'baseline',
+                            columnGap: `${TIME_ASIDE.gap * timeFont}px`,
+                            whiteSpace: 'nowrap',
+                            // At night at the principal place the time steps back into the Neutralstufe.
+                            ...(input.data.nachtsAbdunkeln && sun?.night && { color: quiet }),
+                        }}
+                    >
+                        {now === null ? (
+                            <Typography
+                                variant="inherit"
+                                component="span"
+                                sx={{ fontSize: timeFont, lineHeight: TIME_LINE }}
+                            >
+                                –
+                            </Typography>
+                        ) : (
+                            <>
+                                {periodFirst && <>{halfOfDay} </>}
+                                <Digits
+                                    text={time}
+                                    font={timeFont}
+                                    line={TIME_LINE}
+                                    textWidths={input.textWidths}
+                                />
+                                {!periodFirst && period && <> {halfOfDay}</>}
+                            </>
+                        )}
+                    </DrawnPart>
+                </Box>
+                {!lying && subline}
             </Box>
-            <Box sx={{ position: 'relative', flex: 'none' }}>
-                <DrawnPart
-                    value={now}
-                    spoken={moment => spokenTime(moment, input)}
-                    missing={spokenTime(null, input)}
-                    data-datetime-clock=""
-                    sx={{
-                        ...TIME_TEXT,
-                        display: 'flex',
-                        alignItems: 'baseline',
-                        columnGap: `${TIME_ASIDE.gap * timeFont}px`,
-                        whiteSpace: 'nowrap',
-                    }}
-                >
-                    {now === null ? (
-                        <Typography
-                            variant="inherit"
-                            component="span"
-                            sx={{ fontSize: timeFont, lineHeight: TIME_LINE }}
-                        >
-                            –
-                        </Typography>
-                    ) : (
-                        <>
-                            {periodFirst && <>{halfOfDay} </>}
-                            <Digits
-                                text={time}
-                                font={timeFont}
-                                line={TIME_LINE}
-                                textWidths={input.textWidths}
-                            />
-                            {!periodFirst && period && <> {halfOfDay}</>}
-                        </>
-                    )}
-                </DrawnPart>
-            </Box>
-            {!lying && subline}
+            {input.data.tagesleisteZeigen && (
+                <SkyStrip
+                    day={sun?.day}
+                    passed={sun?.passed ?? 0}
+                    withoutPlace="track"
+                    height={stripHeightOf(scale)}
+                    scale={stripScaleOf(scale)}
+                    measures={DAY_STRIP}
+                />
+            )}
         </Box>
     );
 }

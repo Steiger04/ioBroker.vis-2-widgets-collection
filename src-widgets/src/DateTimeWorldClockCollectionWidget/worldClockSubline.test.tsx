@@ -142,7 +142,11 @@ describe('the Unterzeile of a Weltzeit', () => {
     });
 
     it('is the first to go where the box is short', async () => {
-        const data = placesOf('Asia/Tokyo', 'Asia/Kolkata', 'America/New_York', 'Australia/Sydney');
+        // Without the Tagesleiste, which goes before it (ADR-0122 Nachtrag „the lists at little room“).
+        const data = {
+            ...placesOf('Asia/Tokyo', 'Asia/Kolkata', 'America/New_York', 'Australia/Sydney'),
+            tagesleisteZeigen: false,
+        };
         const tall = await mountWorldClock({ data, box: { width: 320, height: 200 } });
         const short = await mountWorldClock({ data, box: { width: 320, height: 120 } });
 
