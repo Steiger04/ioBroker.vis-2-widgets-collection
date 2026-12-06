@@ -1,0 +1,90 @@
+/**
+ * The lines of the Orte in a box, as the plan lays them out (`worldClockPlan`).
+ *
+ * @module DateTimeWorldClockCollectionWidget/PlaceLines
+ * @remarks
+ * Nothing here reads „now“: each line reads it itself, so a new minute draws the lines alone. Without Orte the
+ * Ruhetext stands in place of the first line, in the Neutralstufe and the size of a name.
+ */
+import { Box, Typography, useTheme } from '@mui/material';
+import type { ReactElement } from 'react';
+
+import { readPlace } from '../lib/datetime/worldClockFields';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
+import { translate } from '../lib/translate';
+import PlaceLine from './PlaceLine';
+import { NAME_FONT, NAME_LINE, worldClockPlan, type WorldClockInput } from './worldClockPlan';
+
+/** Props of {@link PlaceLines}. */
+export interface PlaceLinesProps {
+    readonly stage: DrawnStage;
+    readonly box: MeasuredBox;
+    readonly input: WorldClockInput;
+    /** The widget's data as the project stores it, its bindings unresolved. */
+    readonly stored: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * The lines of the Orte.
+ *
+ * @param props - See {@link PlaceLinesProps}.
+ * @param props.stage - The stage they are drawn in.
+ * @param props.box - The box.
+ * @param props.input - The settings and the widths of the texts.
+ * @param props.stored - The stored data.
+ * @returns The lines, or the Ruhetext.
+ */
+export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProps): ReactElement {
+    const theme = useTheme();
+    const plan = worldClockPlan(stage, box, input);
+    const { data } = input;
+    const nameFont = NAME_FONT * plan.scale;
+    const isEmpty = Number(data.ortAnzahl) === 0;
+
+    return (
+        <Box
+            sx={{
+                display: 'grid',
+                gridTemplateColumns: `repeat(${plan.columns}, ${plan.field.width}px)`,
+                gridAutoRows: `${plan.field.height}px`,
+                gap: `${plan.gap}px`,
+                width: '100%',
+                height: '100%',
+            }}
+        >
+            {isEmpty ? (
+                <Typography
+                    variant="inherit"
+                    data-datetime-quiet=""
+                    sx={{
+                        fontSize: nameFont,
+                        lineHeight: NAME_LINE,
+                        color: neutralColors(theme).label,
+                        alignSelf: 'center',
+                    }}
+                >
+                    {translate('datetime_keine_orte')}
+                </Typography>
+            ) : (
+                Array.from({ length: plan.places }, (_place, index) => {
+                    const entry = index + 1;
+                    return (
+                        <PlaceLine
+                            key={entry}
+                            entry={entry}
+                            place={readPlace(data, entry)}
+                            storedZone={stored[`zeitzone${entry}`]}
+                            widgetZone={String(data.zeitzone)}
+                            form={plan.form}
+                            nameFont={nameFont}
+                            scale={plan.scale}
+                            timeFont={plan.valueFont}
+                            input={input}
+                        />
+                    );
+                })
+            )}
+        </Box>
+    );
+}

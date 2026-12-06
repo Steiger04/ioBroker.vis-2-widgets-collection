@@ -49,9 +49,11 @@ import {
 } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
 import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
+import { PLACE_LIST } from './datetime/worldClockFields';
 import { aiGuideExampleOf } from './testing/aiGuideExample';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
+import type { NumberedList } from './widgetFamily/numberedList';
 import type { MeasuredBox } from './widgetFamily/stageRule';
 import type { StartArrangement } from './widgetFamily/startArrangement';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -114,6 +116,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
     DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
     DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
+    DateTimeWorldClockCollectionWidget: 'DateTimeWorldClockCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -305,8 +308,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(23);
-        expect(PLACEABLE_WIDGETS).toHaveLength(22);
+        expect(PLACEABLE_TYPES).toHaveLength(24);
+        expect(PLACEABLE_WIDGETS).toHaveLength(23);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -1118,6 +1121,14 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
     },
 );
 
+/**
+ * The Nummernliste of a date-and-time type: its entries' keys reach the assistant through the KI-Leitfaden alone,
+ * since the panel shows them in detail hulls (`eintrag:…`), notes of the editor.
+ */
+const DATETIME_LISTS: Partial<Record<(typeof datetimeWidgets)[number], NumberedList>> = {
+    DateTimeWorldClockCollectionWidget: PLACE_LIST,
+};
+
 // The type description tells the assistant a field's name, its label and, of a choice, the stored values alone:
 // what they mean it learns from the KI-Leitfaden.
 describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name => {
@@ -1156,13 +1167,24 @@ describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name 
     it('names only keys the type has and values they hold', () => {
         const info = infos.get(name)!;
         const described = describedFields(info, I18N_PREFIX);
+        const list = DATETIME_LISTS[name];
         const known = new Set<unknown>([
             info.visSet,
             ...described.flatMap(field => [field.name, ...(field.options ?? [])]),
+            ...(list ? Array.from({ length: list.max }, (_, index) => list.keysOf(index + 1)).flat() : []),
         ]);
 
         expect(quotedOf(guide()).filter(word => !known.has(word))).toEqual([]);
         expect(guide()).toContain(`the widget set "${info.visSet}"`);
+    });
+
+    it('names the keys of the first two entries of its Nummernliste', () => {
+        const list = DATETIME_LISTS[name];
+        const words = new Set(quotedOf(guide()));
+
+        expect(
+            [list?.counter, ...[1, 2].flatMap(n => list?.keysOf(n) ?? [])].filter(key => key && !words.has(key)),
+        ).toEqual([]);
     });
 
     // Termine are private (ADR-0130): the example is the assistant's model, so it binds none.
@@ -1171,6 +1193,11 @@ describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name 
         const ids = ownFields()
             .filter(field => field.type === 'id')
             .map(field => field.name!);
+        if (!ids.includes('termine')) {
+            // A type without appointments does not mention them.
+            expect(quotedOf(guide())).not.toContain('termine');
+            return;
+        }
 
         expect(guide()).toContain('"termine" stays empty unless the user names where they come from');
         expect(ids).toContain('termine');

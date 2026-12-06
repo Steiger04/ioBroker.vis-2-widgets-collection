@@ -180,7 +180,8 @@
         "bundlerType": "module",
         "components": [
           "DateTimeDayViewCollectionWidget",
-          "DateTimeDayRingCollectionWidget"
+          "DateTimeDayRingCollectionWidget",
+          "DateTimeWorldClockCollectionWidget"
         ]
       }
     },
