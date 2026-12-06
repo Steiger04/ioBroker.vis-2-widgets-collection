@@ -15,6 +15,7 @@ import { useLocation } from '../lib/datetime/location';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayRingCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
 import DayRing from './DayRing';
@@ -54,7 +55,7 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
     );
     // No box changes the Darstellung (ADR-0127); an unknown stored one reads as the ring.
     const showsDial = settings.data.darstellung === 'zifferblatt';
-    const draw = (box: { width: number; height: number }): ReactElement =>
+    const draw = (box: MeasuredBox, stage: SizeStage): ReactElement =>
         showsDial ? (
             <ClockFace
                 box={box}
@@ -63,6 +64,7 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
         ) : (
             <DayRing
                 box={box}
+                stage={stage}
                 input={input}
                 hourTexts={hourTexts}
             />
@@ -77,8 +79,8 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(_stage, box) => draw(box)}
-                renderTile={draw}
+                renderStage={(stage, box) => draw(box, stage)}
+                renderTile={box => draw(box, 'mini')}
                 // It leaves out nothing that counts yet: there is no dialog to open.
                 tap={{ opens: () => false, label: translate('datetime_tagesring_oeffnen') }}
                 name={undefined}

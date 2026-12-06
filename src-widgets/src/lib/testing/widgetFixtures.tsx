@@ -18,6 +18,7 @@ import CheckboxCollection from '../../CheckboxCollectionWidget/CheckboxCollectio
 import DateTimeDayRingCollection from '../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollection';
 import DateTimeDayViewCollection from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
 import DateTimePointsCollection from '../../DateTimePointsCollectionWidget/DateTimePointsCollection';
+import DateTimeWorldClockCollection from '../../DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollection';
 import DialogCollection from '../../DialogCollectionWidget/DialogCollection';
 import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
 import GaugeCollection from '../../GaugeCollectionWidget/GaugeCollection';
@@ -274,6 +275,12 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
     },
     DateTimePointsCollectionWidget: {
         body: DateTimePointsCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    DateTimeWorldClockCollectionWidget: {
+        body: DateTimeWorldClockCollection,
         extraContext: { lang: 'en' },
         data: CHROME,
         values: {},

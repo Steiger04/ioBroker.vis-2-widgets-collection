@@ -240,6 +240,14 @@ export interface WidgetFieldMappings {
     tplDateTimePointsCollectionWidget: ['base', 'common', 'commonObject', 'dateTimePoints'];
 
     /**
+     * Weltzeit - the time of day at several Orte of the world (ADR-0127)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: it shows the time without any OID.
+     */
+    tplDateTimeWorldClockCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeWorldClock'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

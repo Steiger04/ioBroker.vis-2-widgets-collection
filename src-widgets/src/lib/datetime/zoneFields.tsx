@@ -69,15 +69,23 @@ export function widgetZoneOf(selected: readonly WidgetData[]): string | undefine
 }
 
 /**
+ * What an Ort without a zone of its own goes by, in words: the widget's zone.
+ *
+ * @param selected - The stored data of the selected widgets.
+ * @returns „Like the widget (Europe/Berlin)“; without the zone while it is bound or differs between them.
+ */
+export function likeTheWidget(selected: readonly WidgetData[]): string {
+    const zone = widgetZoneOf(selected);
+    return zone ? translate('datetime_zeitzone_widget', zone) : translate('datetime_zeitzone_widget_kurz');
+}
+
+/**
  * The field of the zone of an Ort, `zeitzone{n}`: empty is the widget's zone; it cannot be bound.
  *
  * @param name - The stored key.
  * @returns The field.
  */
 export const placeZoneField = (name: string): RxWidgetInfoAttributesField | ExtendedField => ({
-    ...zoneField(name, selected => {
-        const zone = widgetZoneOf(selected);
-        return zone ? translate('datetime_zeitzone_widget', zone) : translate('datetime_zeitzone_widget_kurz');
-    }),
+    ...zoneField(name, likeTheWidget),
     noBinding: true,
 });

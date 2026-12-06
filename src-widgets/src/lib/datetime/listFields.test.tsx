@@ -310,6 +310,45 @@ describe('list field — edits', () => {
     });
 });
 
+describe('list field — the counter as the widget reads it', () => {
+    it('counts a counter the widget data leaves unset as its default, as the widget does', () => {
+        const container = mount({ w1: { zeitzone: 'Europe/Berlin' } }, PLACES);
+
+        expect(rows(container)).toEqual([['Place 1', 'as the widget: Europe/Berlin']]);
+        expect(detailFields(container)).toEqual(['bezeichnung1', 'zeitzone1']);
+
+        click(button(container, 'datetime_liste_hinzufuegen'));
+
+        expect(patches).toEqual([{ ortAnzahl: 2, bezeichnung2: null, zeitzone2: null }]);
+    });
+
+    it.each([
+        ['a text', 'two'],
+        ['a truth value', true],
+    ])('counts a counter that is no number (%s) as its default, as the widget does', (_case, counter) => {
+        const container = mount({ w1: { ortAnzahl: counter } }, PLACES);
+
+        expect(rows(container).map(([top]) => top)).toEqual(['Place 1']);
+    });
+
+    it.each<[string, unknown, number]>([
+        ['a fraction', 2.7, 2],
+        ['beyond the limit', 150, 99],
+        ['below zero', -2, 0],
+    ])('cuts a number (%s) to a whole one within the limit, as the widget does', (_case, counter, count) => {
+        const container = mount({ w1: { ortAnzahl: counter } }, PLACES);
+
+        expect(container.querySelectorAll('[data-entry]')).toHaveLength(count);
+    });
+
+    it('counts a usable counter as it is, also as a text', () => {
+        const container = mount({ w1: { ortAnzahl: '0' } }, PLACES);
+
+        expect(rows(container)).toEqual([]);
+        expect(detailFields(container)).toEqual([]);
+    });
+});
+
 describe('list field — multi-selection', () => {
     it('edits every selected widget with one patch while their lists agree', () => {
         const container = mount({ w1: TWO_PLACES, w2: TWO_PLACES }, PLACES);
@@ -357,6 +396,30 @@ describe('list field — declaration', () => {
         ]);
         expect(fields[0]).toMatchObject({ label: 'places', default: 1, noBinding: true });
         expect(fields.slice(2).map(field => (field as { label?: string }).label)).toEqual(['name', 'zone']);
+    });
+
+    it('gives a custom field that stores a value a hull of its own; one that stores nothing joins the field before', () => {
+        const zone: Vis2PanelField = {
+            name: 'zeitzone',
+            type: 'custom',
+            label: 'zone',
+            storedValue: 'string',
+            default: '',
+        } as Vis2PanelField;
+        const note: Vis2PanelField = { name: 'zone:hinweis', type: 'custom', label: '' };
+        const withCustomZone: FamilyList = {
+            ...PLACES,
+            fieldsOf: (n?: number) => [
+                { name: `bezeichnung${n ?? ''}`, type: 'text', label: 'name' },
+                { ...zone, name: `zeitzone${n ?? ''}` },
+                note,
+            ],
+        };
+
+        const fields = familyListFields(withCustomZone);
+
+        expect(fields.map(field => field.name)).toEqual(['ortAnzahl', 'eintrag:bezeichnung', 'eintrag:zeitzone']);
+        expect(fields.slice(1).map(field => (field as { label?: string }).label)).toEqual(['name', 'zone']);
     });
 
     it('draws the field below between the list and the detail; the hulls leave with the last entry', () => {
