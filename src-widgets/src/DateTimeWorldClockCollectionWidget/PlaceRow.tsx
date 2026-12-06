@@ -1,25 +1,36 @@
 /**
- * Name and time of one Ort, in the zone its line stands around it.
+ * Name, time and Unterzeile of one Ort, in the zone its line stands around it.
  *
  * @module DateTimeWorldClockCollectionWidget/PlaceRow
  * @remarks
  * Only the row reads „now“, by the minute, so a new minute draws the rows alone and nothing between two minutes. A
  * name left empty is the city of the zone (`lib/datetime/placeName`); an Ort whose zone the browser does not know
- * keeps its name and has no time.
+ * keeps its name and has no time. The Unterzeile counts from the widget's zone (`placeSubline`) and is worked out with
+ * the minute, too.
  */
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
-import { useNow, type Now } from '../lib/datetime/now';
+import { DEVICE_ZONE, useNow, type Now } from '../lib/datetime/now';
 import { cityOfZone } from '../lib/datetime/placeName';
 import { TIME_TEXT, spokenTime, timeParts } from '../lib/datetime/timeAndDate';
 import type { PlaceData } from '../lib/datetime/worldClockFields';
 import { deviceZone } from '../lib/datetime/zones';
 import type { ListForm } from '../lib/datetime/listPlan';
-import { NAME_GAP, NAME_LINE, TIME_ASIDE, TIME_LINE, type WorldClockInput } from './worldClockPlan';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { placeSubline } from './placeSubline';
+import {
+    NAME_GAP,
+    NAME_LINE,
+    SUBLINE_FONT,
+    TIME_ASIDE,
+    TIME_LINE,
+    type LineParts,
+    type WorldClockInput,
+} from './worldClockPlan';
 
 /** An ellipsis where the name does not fit. */
 const ONE_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } as const;
@@ -34,6 +45,8 @@ export interface PlaceRowProps {
     readonly widgetZone: string;
     /** Lying (name beside time) or standing (name above time). */
     readonly form: ListForm;
+    /** What the line shows besides name and time. */
+    readonly parts: LineParts;
     /** The size of the name in px. */
     readonly nameFont: number;
     /** The Maßstab of everything but the time. */
@@ -44,6 +57,8 @@ export interface PlaceRowProps {
     readonly input: WorldClockInput;
     /** The settled zone of the line (`lib/datetime/zoneSetting`). */
     readonly zone: Reported<string>;
+    /** The widget's settled zone: what the Unterzeile counts from. */
+    readonly reference: Reported<string>;
 }
 
 /**
@@ -62,13 +77,33 @@ function zoneNamedBy(now: Reported<Now>, zone: Reported<string>, written: string
 }
 
 /**
+ * The Unterzeile of a line: empty while its time or the widget's zone loads, „–“ while either is missing — never a
+ * difference that could be wrong.
+ *
+ * @param now - The time and zone of the line.
+ * @param reference - The widget's settled zone.
+ * @param lang - The language.
+ * @returns The text.
+ */
+function sublineOf(now: Reported<Now>, reference: Reported<string>, lang: string): string {
+    if (now === null || reference === null) {
+        return '–';
+    }
+    if (!now || reference === undefined) {
+        return '';
+    }
+    return placeSubline(now.at, now.zone, reference === DEVICE_ZONE ? deviceZone() : reference, lang);
+}
+
+/**
  * Name and time of a line, by the minute.
  *
  * @param props - See {@link PlaceRowProps}.
  * @returns The row.
  */
 export default function PlaceRow(props: PlaceRowProps): ReactElement {
-    const { entry, place, widgetZone, form, nameFont, scale, timeFont, input, zone } = props;
+    const { entry, place, widgetZone, form, parts, nameFont, scale, timeFont, input, zone, reference } = props;
+    const theme = useTheme();
     const now = useNow('minute');
     const ownName = String(place.bezeichnung ?? '');
     const name = ownName || cityOfZone(zoneNamedBy(now, zone, place.zeitzone || widgetZone));
@@ -85,6 +120,23 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
         </Typography>
     );
     const lying = form === 'liste';
+    // Empty for the own time, it keeps its line.
+    const subline = parts.subline && (
+        <Typography
+            variant="inherit"
+            data-datetime-subline=""
+            sx={{
+                ...ONE_LINE,
+                fontSize: SUBLINE_FONT * scale,
+                lineHeight: NAME_LINE,
+                height: `${NAME_LINE}em`,
+                maxWidth: '100%',
+                color: neutralColors(theme).label,
+            }}
+        >
+            {sublineOf(now, reference, input.lang)}
+        </Typography>
+    );
 
     return (
         <Box
@@ -100,13 +152,16 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                 minWidth: 0,
             }}
         >
-            <Typography
-                variant="inherit"
-                data-datetime-place-name=""
-                sx={{ ...ONE_LINE, fontSize: nameFont, lineHeight: NAME_LINE, maxWidth: '100%' }}
-            >
-                {name}
-            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '100%' }}>
+                <Typography
+                    variant="inherit"
+                    data-datetime-place-name=""
+                    sx={{ ...ONE_LINE, fontSize: nameFont, lineHeight: NAME_LINE, maxWidth: '100%' }}
+                >
+                    {name}
+                </Typography>
+                {lying && subline}
+            </Box>
             <Box sx={{ position: 'relative', flex: 'none' }}>
                 <DrawnPart
                     value={now}
@@ -143,6 +198,7 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                     )}
                 </DrawnPart>
             </Box>
+            {!lying && subline}
         </Box>
     );
 }

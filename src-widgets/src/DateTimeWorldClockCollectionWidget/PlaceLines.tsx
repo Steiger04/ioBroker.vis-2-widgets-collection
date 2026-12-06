@@ -78,6 +78,7 @@ export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProp
                             storedZone={stored[`zeitzone${entry}`]}
                             widgetZone={String(data.zeitzone)}
                             form={plan.form}
+                            parts={plan.parts}
                             nameFont={nameFont}
                             scale={plan.scale}
                             timeFont={plan.valueFont}

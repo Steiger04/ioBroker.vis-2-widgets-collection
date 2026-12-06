@@ -4,10 +4,11 @@
  *
  * @module DateTimeWorldClockCollectionWidget/worldClockPlan
  * @remarks
- * A line is the name and the time of an Ort: lying in the Liste (the name left, the time right), standing in the
- * Raster (the name above the time). All times have one size and fill the room; the name gives way with an ellipsis
- * down to {@link NAME_LEAST} px. Counted with the Orte set up and the widest time of the settings, never with the
- * time it is: the size never follows the clock. Pure; all sizes in px.
+ * A line is the name and the time of an Ort, with the Unterzeile where it is on: lying in the Liste (the name over the
+ * Unterzeile left, the time right), standing in the Raster (name, time, Unterzeile). The Unterzeile is the first to go.
+ * All times have one size and fill the room; the name gives way with an ellipsis down to {@link NAME_LEAST} px.
+ * Counted with the Orte set up and the widest time of the settings, never with the time it is: the size never follows
+ * the clock. Pure; all sizes in px.
  */
 import {
     listLeastBox,
@@ -47,6 +48,9 @@ export const NAME_LEAST = 64;
 /** The gap between name and time in a lying line at Maßstab 1, in px. */
 export const NAME_GAP = 12;
 
+/** The size of the Unterzeile at Maßstab 1, in px; its line is a name's. */
+export const SUBLINE_FONT = 12;
+
 /** The widths the Weltzeit consists of. */
 export type WorldClockText = TimeText;
 
@@ -60,8 +64,11 @@ export interface WorldClockInput extends WorldClockSettings {
     readonly textWidths: TextWidths<WorldClockText>;
 }
 
-/** What a line shows: its name and its time, nothing it could leave out yet. */
-export type LineParts = Readonly<Record<string, never>>;
+/** What a line shows besides its name and its time, which it never leaves out. */
+export interface LineParts {
+    /** The Unterzeile: time difference and word of the day. */
+    readonly subline: boolean;
+}
 
 /**
  * The texts of the Weltzeit.
@@ -88,20 +95,32 @@ export function timeWidthOf(input: WorldClockInput, font: number): number {
 /** The least Maßstab of a line: the name keeps 11 px. */
 const LEAST = leastScale({ controls: [], texts: [NAME_FONT] });
 
+/** The least Maßstab of a line with its Unterzeile: that keeps 11 px, too. */
+const LEAST_WITH_SUBLINE = leastScale({ controls: [], texts: [NAME_FONT, SUBLINE_FONT] });
+
+/** The Kernzeile: name and time. */
+const CORE = { parts: { subline: false }, least: LEAST } as const;
+
 /**
  * The list the plan rule lays out.
  *
  * @param input - The settings and the widths.
- * @returns The list: one rung, the Orte set up, the need of a line.
+ * @returns The list: the rungs (the Unterzeile where it is on, then the Kernzeile), the Orte set up, the need of a line.
  */
 function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
     return {
-        ladder: [{ parts: {}, least: LEAST, leavesOut: false }],
+        ladder: input.data.unterzeileZeigen
+            ? [
+                  { parts: { subline: true }, least: LEAST_WITH_SUBLINE, leavesOut: false },
+                  { ...CORE, leavesOut: true },
+              ]
+            : [{ ...CORE, leavesOut: false }],
         count: numberedListCountOf(PLACE_LIST, input.data),
         nameFont: NAME_FONT,
         coreOnly: input.data.ansicht === 'einfach',
-        rowNeed: (form: ListForm, _parts, scale, valueFont) => {
-            const name = { width: NAME_LEAST * scale, height: NAME_FONT * scale * NAME_LINE };
+        rowNeed: (form: ListForm, parts, scale, valueFont) => {
+            const subline = parts.subline ? SUBLINE_FONT * scale * NAME_LINE : 0;
+            const name = { width: NAME_LEAST * scale, height: NAME_FONT * scale * NAME_LINE + subline };
             const time = { width: timeWidthOf(input, valueFont), height: valueFont * TIME_LINE };
             return form === 'liste'
                 ? { width: name.width + NAME_GAP * scale + time.width, height: Math.max(name.height, time.height) }
