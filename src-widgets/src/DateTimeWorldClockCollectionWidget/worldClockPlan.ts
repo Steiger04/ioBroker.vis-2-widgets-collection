@@ -19,7 +19,8 @@ import {
 } from '../lib/datetime/listPlan';
 import { fixedTextWidths, type MeasuredTexts } from '../lib/datetime/textWidths';
 import { hasPeriod, timeTexts, type TimeAndDateSettings, type TimeText } from '../lib/datetime/timeAndDate';
-import { readWorldClockData, type WorldClockData } from '../lib/datetime/worldClockFields';
+import { PLACE_LIST, readWorldClockData, type WorldClockData } from '../lib/datetime/worldClockFields';
+import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { DrawnStage, MeasuredBox, SizeRule } from '../lib/widgetFamily/stageRule';
@@ -96,7 +97,7 @@ const LEAST = leastScale({ controls: [], texts: [NAME_FONT] });
 function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
     return {
         ladder: [{ parts: {}, least: LEAST, leavesOut: false }],
-        count: Number(input.data.ortAnzahl),
+        count: numberedListCountOf(PLACE_LIST, input.data),
         nameFont: NAME_FONT,
         coreOnly: input.data.ansicht === 'einfach',
         rowNeed: (form: ListForm, _parts, scale, valueFont) => {

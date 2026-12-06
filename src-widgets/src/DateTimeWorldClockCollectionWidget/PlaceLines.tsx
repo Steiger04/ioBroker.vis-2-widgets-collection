@@ -9,7 +9,8 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { readPlace } from '../lib/datetime/worldClockFields';
+import { PLACE_LIST, readPlace } from '../lib/datetime/worldClockFields';
+import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { translate } from '../lib/translate';
@@ -40,7 +41,7 @@ export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProp
     const plan = worldClockPlan(stage, box, input);
     const { data } = input;
     const nameFont = NAME_FONT * plan.scale;
-    const isEmpty = Number(data.ortAnzahl) === 0;
+    const isEmpty = numberedListCountOf(PLACE_LIST, data) === 0;
 
     return (
         <Box

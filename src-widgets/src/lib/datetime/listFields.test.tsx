@@ -322,13 +322,21 @@ describe('list field — the counter as the widget reads it', () => {
 
     it.each([
         ['a text', 'two'],
-        ['a fraction', 1.5],
-        ['beyond the limit', 150],
-        ['below zero', -2],
-    ])('counts a counter the widget cannot use (%s) as its default, as the widget does', (_case, counter) => {
+        ['a truth value', true],
+    ])('counts a counter that is no number (%s) as its default, as the widget does', (_case, counter) => {
         const container = mount({ w1: { ortAnzahl: counter } }, PLACES);
 
         expect(rows(container).map(([top]) => top)).toEqual(['Place 1']);
+    });
+
+    it.each<[string, unknown, number]>([
+        ['a fraction', 2.7, 2],
+        ['beyond the limit', 150, 99],
+        ['below zero', -2, 0],
+    ])('cuts a number (%s) to a whole one within the limit, as the widget does', (_case, counter, count) => {
+        const container = mount({ w1: { ortAnzahl: counter } }, PLACES);
+
+        expect(container.querySelectorAll('[data-entry]')).toHaveLength(count);
     });
 
     it('counts a usable counter as it is, also as a text', () => {

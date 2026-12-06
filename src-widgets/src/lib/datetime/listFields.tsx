@@ -8,7 +8,8 @@
  * A type hands in its {@link FamilyList}: the Nummernliste (counter, limit, keys of entry n), the
  * counter field's label and default, the two lines of a row and the fields of entry n. Two kinds of
  * fields come out:
- * 1. the counter, a data-bearing custom field (whole number 0…max): the list with its edits
+ * 1. the counter, a data-bearing custom field (a number, counted within 0…max alike in widget and panel): the
+ *    list with its edits
  *    (`lib/datetime/ListField`). The group must own a data key, so vis-2 renders its body;
  * 2. per data field of entry n a hull named `eintrag:<field>` — no data key, so under a
  *    multi-selection vis-2 keeps it — rendering that field of the selected entry through vis-2's
@@ -17,7 +18,7 @@
  *    of its own; a custom field that stores nothing (a note) stands in the hull before it.
  *
  * The panel counts the entries as the widget reads its counter (the Lese-Naht, ADR-0114): a counter
- * the data leave unset, or one that is no whole number within 0…max, is its default — a Weltzeit the
+ * the data leave unset, or one that is no number, is its default — a Weltzeit the
  * assistant inserted without `ortAnzahl` shows one Ort, and so does its list.
  *
  * What a type shows between the list and the detail (notes on the entries) goes in as `below`.
@@ -25,7 +26,7 @@
  */
 import { guardWidgetData } from '../fieldFactories';
 import { isUnset } from '../fieldDefaults';
-import { isUsableValue, type WholeNumberRange } from '../usableWidgetData';
+import { isUsableValue } from '../usableWidgetData';
 import EntryDetailField from '../widgetFamily/EntryDetailField';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
 import ListField from './ListField';
@@ -119,30 +120,28 @@ interface ListSource {
 }
 
 /**
- * The data with its counter as the widget reads it: kept where it is a whole number within its range, else the
- * counter's default.
+ * The data with its counter as the widget reads it: kept where it is a number (`numberedListCountOf` cuts it),
+ * else the counter's default.
  *
  * @param data - The stored data of a widget.
  * @param name - The counter's key.
- * @param rule - The counter's range.
  * @param fallback - The counter's default.
  * @returns The data itself, or a copy with the default.
  */
-const countedAsWidget = (data: WidgetData, name: string, rule: WholeNumberRange, fallback: number): WidgetData =>
-    !isUnset(data[name]) && isUsableValue(rule, data[name]) ? data : { ...data, [name]: fallback };
+const countedAsWidget = (data: WidgetData, name: string, fallback: number): WidgetData =>
+    !isUnset(data[name]) && isUsableValue('number', data[name]) ? data : { ...data, [name]: fallback };
 
 /**
  * What a list field reads, its counter as the widget reads it in each selected widget.
  *
  * @param source - The data vis-2 hands the field and its editor context.
  * @param name - The counter's key.
- * @param rule - The counter's range.
  * @param fallback - The counter's default.
  * @returns The same source where every counter is usable, else one with the defaults.
  */
-function listSourceAsWidget(source: ListSource, name: string, rule: WholeNumberRange, fallback: number): ListSource {
+function listSourceAsWidget(source: ListSource, name: string, fallback: number): ListSource {
     const { data, props } = source;
-    const read = (one: WidgetData): WidgetData => countedAsWidget(one, name, rule, fallback);
+    const read = (one: WidgetData): WidgetData => countedAsWidget(one, name, fallback);
     const views = props.context?.views as unknown as StoredViews | undefined;
     const view = views?.[props.selectedView];
     const widgets = view?.widgets;
@@ -180,11 +179,10 @@ export function familyListFields(
     below: readonly RxWidgetInfoAttributesField[] = [],
 ): RxWidgetInfoAttributesField[] {
     const { list, counter, fieldsOf } = family;
-    const range: WholeNumberRange = { whole: { min: 0, max: list.max } };
     const asWidget = (data: WidgetData, props: RxWidgetInfoCustomComponentProperties): ListSource =>
-        listSourceAsWidget({ data, props }, list.counter, range, counter.default);
+        listSourceAsWidget({ data, props }, list.counter, counter.default);
     const noEntries = (data: WidgetData): boolean =>
-        numberedListCountOf(list, countedAsWidget(data, list.counter, range, counter.default)) === 0;
+        numberedListCountOf(list, countedAsWidget(data, list.counter, counter.default)) === 0;
     return [
         {
             name: list.counter,
@@ -192,8 +190,9 @@ export function familyListFields(
             label: counter.label,
             noBinding: true,
             default: counter.default,
-            // A whole number within the host's digit rule; anything else reads as the default, as in the widget.
-            storedValue: range,
+            // Any number: the widget counts it as the panel does (`numberedListCountOf`), cut to a whole one within
+            // 0…max; anything else reads as unset, i.e. the default.
+            storedValue: 'number',
             component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
                 <ListField
                     family={family}

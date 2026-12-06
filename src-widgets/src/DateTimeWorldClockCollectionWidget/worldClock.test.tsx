@@ -133,6 +133,18 @@ describe('the Orte of a Weltzeit', () => {
     });
 });
 
+describe('the count of Orte', () => {
+    it.each<[string, unknown, number]>([
+        ['a number as text', '3', 3],
+        ['a fraction, cut', 2.7, 2],
+        ['no number, the default', 'viele', 1],
+    ])('reads %s as the panel does', async (_case, counter, count) => {
+        const { container } = await mountWorldClock({ data: { ortAnzahl: counter } });
+
+        expect(linesOf(container)).toHaveLength(count);
+    });
+});
+
 describe('a Weltzeit without Orte', () => {
     it('says so in place of the first line', async () => {
         const { container } = await mountWorldClock({ data: { ortAnzahl: 0 } });
