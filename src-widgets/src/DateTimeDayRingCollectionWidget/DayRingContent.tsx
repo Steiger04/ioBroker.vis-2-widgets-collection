@@ -9,6 +9,7 @@
 import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { useAppointments } from '../lib/datetime/appointmentSource';
 import { readDayRingData } from '../lib/datetime/dayRingFields';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
@@ -35,10 +36,11 @@ export interface DayRingHost {
 export default function DayRingContent({ systemDate }: DayRingHost): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayRingCollectionContextProps;
     const { data } = widget;
+    const hasAppointments = useAppointments().chosen;
     // The same over the beats while the settings are: the plan never follows the time (ADR-0122).
     const settings = useMemo<DayRingSettings>(
-        () => ({ data: readDayRingData(data), lang, systemDate }),
-        [data, lang, systemDate],
+        () => ({ data: readDayRingData(data), lang, systemDate, hasAppointments }),
+        [data, lang, systemDate, hasAppointments],
     );
     const { textWidths, probes } = useTextWidths(useMemo(() => dayRingTexts(settings), [settings]));
     const input = useMemo<DayRingInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);

@@ -7,7 +7,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
-import { dayRingFieldGroups } from '../lib/datetime/dayRingFields';
+import { dayRingFieldGroups, readDayRingData } from '../lib/datetime/dayRingFields';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
@@ -50,6 +50,8 @@ class DateTimeDayRingCollectionWidget extends Generic<WidgetRegistry['tplDateTim
                 stored={props.widget.data}
                 system={this.props.context.systemConfig?.common}
                 edited={this.state.editMode ? props.id : undefined}
+                // The clock face reads no Terminquelle and tells the panel nothing of it.
+                appointments={readDayRingData(this.state.rxData).darstellung !== 'zifferblatt'}
             >
                 <DateTimeDayRingCollection systemDate={this.props.context.dateFormat} />
             </WidgetSources>,

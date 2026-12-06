@@ -5,13 +5,16 @@
  * @module DateTimeDayRingCollectionWidget/dayRingPlan
  * @remarks
  * The ring is the main display and fills the box without an upper bound; the time fills the width of the inner
- * circle and stands at least 2.5 times as large as the date (ADR-0122). What has no room goes in the order of the
- * spec: the hours (also in Voll, below 11 px), then the date, its short form first. The ring, its Jetzt-Marke and
- * the time never go. Counted with the widest texts of the settings, never with the time or the day it is: the size
- * never follows the clock. Pure; all sizes in px.
+ * circle and stands at least 2.5 times as large as the date (ADR-0122). Once a Terminquelle is chosen, a lane for
+ * the Terminbögen runs around the ring and the Ringlegende stands below it with `termineAnzahl` lines, whatever the
+ * day holds. What has no room goes in the order of the spec: the legend from the back down to one line, the hours
+ * (also in Voll, below 11 px), the last line of the legend, then the date, its short form first. The ring, its
+ * Jetzt-Marke and the time never go. Counted with the widest texts of the settings, never with the time or the day
+ * it is: the size never follows the clock. Pure; all sizes in px.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { hasPeriod, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
+import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { readDayRingData, type DayRingData } from '../lib/datetime/dayRingFields';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
@@ -34,9 +37,23 @@ const TIME_OVER_DATE = 2.5;
  */
 export const RING = { band: 6, bandShare: 1 / 20, reach: 3, core: 2, edge: 1.5, gap: 6, dateGap: 0.2 } as const;
 
+/**
+ * The lane of the Terminbögen around the ring, at Maßstab 1 of the ring with its lane, in px: its width with the dot
+ * (at least 3 px) and the gap to the ring (at least 1 px, beyond the Jetzt-Marke's reach).
+ */
+export const LANE = { width: 6, least: 3, gap: 2, leastGap: 1 } as const;
+
+/**
+ * The Ringlegende at Maßstab 1, in px: the room above it, the height of a line, the sizes of the Zeitangabe and the
+ * title, the gap between them. Its texts never stand below 11 px.
+ */
+export const LEGEND = { above: 8, line: 22, when: 12, title: 13, gap: 8 } as const;
+
 /** What a Tagesring writes and shows by. */
 export interface DayRingSettings extends TimeAndDateSettings {
     readonly data: DayRingData;
+    /** Whether a Terminquelle is chosen: only then are there Terminbögen and a legend. */
+    readonly hasAppointments: boolean;
 }
 
 /** What the plan reads: the settings and the widths of the texts in em. */
@@ -49,6 +66,8 @@ export type DateForm = 'long' | 'short' | false;
 
 /** What the ring shows. */
 export interface RingShown {
+    /** The lines of the legend. */
+    readonly legend: number;
     readonly hours: boolean;
     readonly date: DateForm;
     readonly seconds: boolean;
@@ -56,6 +75,10 @@ export interface RingShown {
 
 /** The ring in a box. */
 export interface DayRingPlan {
+    /** The diameter of the ring with the lane of the Terminbögen; the same as `diameter` without one. */
+    readonly outer: number;
+    /** The lane of the Terminbögen: its width and the gap to the ring; none without a Terminquelle. */
+    readonly lane?: { readonly width: number; readonly gap: number };
     /** The diameter of the ring with the Jetzt-Marke's reach. */
     readonly diameter: number;
     /** The Maßstab: the diameter against that of the design. */
@@ -68,11 +91,14 @@ export interface DayRingPlan {
     readonly gap: number;
     /** The sizes of the texts. */
     readonly fonts: { readonly time: number; readonly date: number; readonly hours: number };
+    /** The Maßstab of the legend. */
+    readonly legendScale: number;
     readonly shown: RingShown;
 }
 
 /** What one try of the plan shows. */
 interface Try {
+    readonly legend: number;
     readonly hours: boolean;
     readonly date: DateForm;
 }
@@ -176,6 +202,46 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
     return fits && low > 0 ? { time: low, date: fits.date, hours } : undefined;
 }
 
+/** The Maßstab of the legend below a ring with its lane: that of the ring, but its texts never below 11 px. */
+const legendScaleOf = (outer: number): number => Math.max(outer / RING_DESIGN, LEAST_TEXT / LEGEND.when);
+
+/**
+ * The largest ring with its lane in a box, with the lines of the legend below it.
+ *
+ * @param box - The box.
+ * @param box.width - Its width.
+ * @param box.height - Its height.
+ * @param lines - The lines of the legend.
+ * @returns The diameter of the ring with its lane.
+ */
+function outerOf({ width, height }: MeasuredBox, lines: number): number {
+    if (!lines) {
+        return Math.max(0, Math.min(width, height));
+    }
+    const legend = LEGEND.above + lines * LEGEND.line;
+    // The legend grows with the ring; below its least Maßstab its height stays.
+    const least = LEAST_TEXT / LEGEND.when;
+    const scaled = height / (1 + legend / RING_DESIGN);
+    const outer = scaled / RING_DESIGN >= least ? scaled : height - legend * least;
+    return Math.max(0, Math.min(width, outer));
+}
+
+/**
+ * The ring inside its lane.
+ *
+ * @param outer - The diameter of the ring with its lane.
+ * @param hasLane - Whether there is a lane.
+ * @returns The lane and the diameter of the ring.
+ */
+function laneOf(outer: number, hasLane: boolean): Pick<DayRingPlan, 'lane' | 'diameter'> {
+    if (!hasLane) {
+        return { diameter: outer };
+    }
+    const scale = outer / RING_DESIGN;
+    const lane = { width: Math.max(LANE.least, LANE.width * scale), gap: Math.max(LANE.leastGap, LANE.gap * scale) };
+    return { lane, diameter: Math.max(0, outer - 2 * (lane.width + lane.gap)) };
+}
+
 /**
  * What the ring tries to show, the fullest first, in the order the spec leaves parts out.
  *
@@ -183,8 +249,14 @@ function fontsOf(diameter: number, input: DayRingInput, attempt: Try): DayRingPl
  * @returns The tries.
  */
 function triesOf(input: DayRingInput): Try[] {
-    const dates: DateForm[] = input.data.datumZeigen ? ['long', 'short', false] : [false];
-    return [{ hours: true, date: dates[0] }, ...dates.map(date => ({ hours: false, date }))];
+    const { data, hasAppointments } = input;
+    const dates: DateForm[] = data.datumZeigen ? ['long', 'short', false] : [false];
+    const lines = hasAppointments && data.legendeZeigen ? appointmentCountOf(data.termineAnzahl) : 0;
+    return [
+        ...Array.from({ length: lines }, (_line, index) => ({ legend: lines - index, hours: true, date: dates[0] })),
+        ...(lines ? [{ legend: 1, hours: false, date: dates[0] }] : [{ legend: 0, hours: true, date: dates[0] }]),
+        ...dates.map(date => ({ legend: 0, hours: false, date })),
+    ];
 }
 
 /**
@@ -195,20 +267,26 @@ function triesOf(input: DayRingInput): Try[] {
  * @returns The plan.
  */
 export function dayRingPlan(box: MeasuredBox, input: DayRingInput): DayRingPlan {
-    const diameter = Math.max(0, Math.min(box.width, box.height));
-    const measures = measuresOf(diameter);
+    const seconds = input.data.sekundenZeigen;
+    const ringOf = (legend: number): Omit<DayRingPlan, 'fonts' | 'shown'> => {
+        const outer = outerOf(box, legend);
+        const { lane, diameter } = laneOf(outer, input.hasAppointments);
+        return { outer, ...(lane && { lane }), ...measuresOf(diameter), legendScale: legendScaleOf(outer) };
+    };
     for (const attempt of triesOf(input)) {
-        const fonts = fontsOf(diameter, input, attempt);
+        const ring = ringOf(attempt.legend);
+        const fonts = fontsOf(ring.diameter, input, attempt);
         if (fonts) {
-            return { ...measures, fonts, shown: { ...attempt, seconds: input.data.sekundenZeigen } };
+            return { ...ring, fonts, shown: { ...attempt, seconds } };
         }
     }
     // The time never goes: as large as the room inside the band allows.
-    const radius = Math.max(0, diameter / 2 - measures.mark.reach - measures.band - measures.gap);
+    const ring = ringOf(0);
+    const radius = Math.max(0, ring.diameter / 2 - ring.mark.reach - ring.band - ring.gap);
     return {
-        ...measures,
+        ...ring,
         fonts: { time: (2 * radius * 0.9) / timeWidthOf(input), date: 0, hours: 0 },
-        shown: { hours: false, date: false, seconds: input.data.sekundenZeigen },
+        shown: { legend: 0, hours: false, date: false, seconds },
     };
 }
 
@@ -223,7 +301,7 @@ export const dayRingStage: SizeRule<DayRingInput> = (box, input): SizeStage =>
     !input.data.datumZeigen || dayRingPlan(box, input).shown.date !== false ? 'voll' : 'mini';
 
 /** The settings of the Start-Anordnung: the defaults, the time with AM and PM. */
-const START_SETTINGS: DayRingSettings = { data: readDayRingData({}), lang: 'en' };
+const START_SETTINGS: DayRingSettings = { data: readDayRingData({}), lang: 'en', hasAppointments: false };
 
 /** With fixed widths: nothing can be measured while the widget types load. */
 const START: DayRingInput = { ...START_SETTINGS, textWidths: fixedTextWidths(dayRingTexts(START_SETTINGS)) };
