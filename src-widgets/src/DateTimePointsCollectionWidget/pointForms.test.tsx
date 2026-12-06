@@ -160,8 +160,15 @@ describe.each(Object.entries(RUNS))('in the run %s', (zone, offset) => {
             '4 Std.',
         ]);
     });
+});
 
-    it('reads a trashschedule bin by its nextDate alone: today stays today until 18:00, and after', async () => {
+// More than a minute of fake time passes while it draws.
+describe.each(Object.entries(RUNS))('a trashschedule bin in the run %s', { timeout: 20_000 }, (zone, offset) => {
+    const NOW = Date.parse(`2026-09-04T14:05:00${offset}`);
+
+    beforeEach(() => setDeviceClock(NOW, zone));
+
+    it('is read by its nextDate alone: today stays today until 18:00, and after', async () => {
         const T = SIMULATED_IDS.trashschedule;
         const ids = [T.restmuell.nextDate, T.papier.nextDate, T.bio.nextDate, T.gelb.nextDate, T.next];
         const data = Object.fromEntries([
