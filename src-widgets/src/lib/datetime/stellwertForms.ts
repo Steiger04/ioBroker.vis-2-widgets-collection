@@ -77,6 +77,31 @@ const FORM_OF: Readonly<Record<FormKind, (form: string) => boolean>> = {
  */
 export const isFormOf = (kind: FormKind, form: string): boolean => FORM_OF[kind](form);
 
+/** The forms the panel offers per kind, in the order of the spec (ADR-0142 no. 4); any other text is a pattern. */
+export const FORM_OFFERS: Readonly<Record<FormKind, readonly string[]>> = {
+    tageszeit: ['HH:mm', 'HH:mm:ss', 'minuten'],
+    kalendertag: ['YYYY-MM-DD', 'DD.MM.YYYY', 'tag'],
+    zeitpunkt: ['iso', 'timestamp', 'YYYY-MM-DD HH:mm'],
+};
+
+/** The form a pick stores per kind: for a `number` state, and for every other one. */
+const PREFILLED: Readonly<Record<FormKind, { readonly number: string; readonly other: string }>> = {
+    tageszeit: { number: 'minuten', other: 'HH:mm' },
+    kalendertag: { number: 'tag', other: 'YYYY-MM-DD' },
+    zeitpunkt: { number: 'timestamp', other: 'iso' },
+};
+
+/**
+ * The form the pick of a data point stores, by the object's type alone (ADR-0142 no. 5): `number` → `minuten` /
+ * `tag` / `timestamp`, any other → `HH:mm` / `YYYY-MM-DD` / `iso`.
+ *
+ * @param kind - The kind with a form.
+ * @param type - The object's `common.type`.
+ * @returns The form.
+ */
+export const prefilledForm = (kind: FormKind, type: unknown): string =>
+    type === 'number' ? PREFILLED[kind].number : PREFILLED[kind].other;
+
 /**
  * Whether a Stellwert in its form fits the type of its data point (spec „Was in den States landet“): a pattern or
  * `iso` into `string` and `mixed`, `minuten`, `tag` and `timestamp` into `number` and `mixed`, Wochentage
