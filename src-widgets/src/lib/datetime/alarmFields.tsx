@@ -18,6 +18,7 @@
  * widget, its start size and its tests read the data through {@link readAlarmData}: what is unset is the default of
  * its field (`lib/datetime/readData`, ADR-0114), so no reading site has a fallback of its own.
  */
+import { DEFAULT_MINUTE_STEP, MINUTE_STEPS } from './minuteStep';
 import { clockSourceFields, hoursField, zoneFields } from './clockFields';
 import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
@@ -31,12 +32,6 @@ import type { RxWidgetInfoGroup, WidgetData } from '@iobroker/types-vis-2';
 
 /** The Stellwerte of the Wecker, in the order of its group. */
 export const ALARM_STELLWERTE: readonly StellwertName[] = ['tageszeit', 'wochentage', 'aktiv'];
-
-/** The Minutenschritte (ADR-0136 no. 4), as stored. */
-export const MINUTE_STEPS = ['1', '5', '10', '15', '30'] as const;
-
-/** The Minutenschritt of a fresh Wecker. */
-const DEFAULT_STEP = '5';
 
 /**
  * The panel groups of the Wecker.
@@ -71,7 +66,7 @@ export function alarmFieldGroups(): RxWidgetInfoGroup[] {
                     label: 'datetime_minutenschritt',
                     options: MINUTE_STEPS.map(value => ({ value, label: value })),
                     noTranslation: true,
-                    default: DEFAULT_STEP,
+                    default: DEFAULT_MINUTE_STEP,
                 },
                 stellwertOnlyDisplayField(ALARM_STELLWERTE),
                 noteField('platzWecker', 'info'),
@@ -114,13 +109,3 @@ export const readAlarmData = dataReading<DateTimeAlarmFieldsRxData, (typeof PRES
     alarmFieldGroups(),
     PRESET,
 );
-
-/**
- * The Minutenschritt of a Wecker in minutes: an unknown stored value reads as the default (a field of the operation,
- * spec „Unbekannte gespeicherte Werte“).
- *
- * @param stored - The stored `minutenschritt`.
- * @returns The step in minutes.
- */
-export const minuteStepOf = (stored: unknown): number =>
-    Number((MINUTE_STEPS as readonly unknown[]).includes(String(stored)) ? stored : DEFAULT_STEP);

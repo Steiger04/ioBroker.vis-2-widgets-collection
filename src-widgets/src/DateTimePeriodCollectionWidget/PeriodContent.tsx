@@ -46,6 +46,7 @@ import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { useTellsPlace } from '../lib/datetime/placeNote';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
+import { minuteStepOf } from '../lib/datetime/minuteStep';
 import type { DateTimePeriodCollectionContextProps } from '../types';
 import type { WidgetData } from '@iobroker/types-vis-2';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
@@ -402,7 +403,7 @@ export default function PeriodContent({
 
     const settingArt = art;
     // Where a step or a tapped day of Zeitpunkte begins without a time of its end: now in the zone, down to the step.
-    const step = Number(data.minutenschritt) || 5;
+    const step = minuteStepOf(data.minutenschritt);
     const startMinutes = useNowReading(reading =>
         reading ? Math.floor((Math.floor(clockAt(reading.at, reading.zone) / MINUTE) % 1440) / step) * step : 0,
     );

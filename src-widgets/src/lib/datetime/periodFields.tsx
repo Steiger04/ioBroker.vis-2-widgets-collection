@@ -24,6 +24,7 @@ import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
 import { holdsId, stellwertFields, stellwertOnlyDisplayField, stellwertPickField } from './stellwertFields';
 import { prefilledForm, type FormKind } from './stellwertForms';
+import { DEFAULT_MINUTE_STEP, MINUTE_STEPS } from './minuteStep';
 import { commitOidChange } from '../commonObjectFields';
 import { createAiGuideField } from '../fieldFactories';
 import { fieldRulesOf, isBinding, usableWidgetData } from '../usableWidgetData';
@@ -44,9 +45,6 @@ export const ART_KINDS = {
 
 /** The Art a Zeitraum has without a stored one. */
 const DEFAULT_ART = 'kalendertage';
-
-/** The steps of the minutes (ADR-0142 Nr. 7), stored as text like every choice of the family. */
-export const MINUTE_STEPS = ['1', '5', '10', '15', '30'] as const;
 
 /**
  * The Art as the panel reads it from the raw data: unset or emptied as the default, a binding or a value this
@@ -175,7 +173,7 @@ export function periodFieldGroups(): RxWidgetInfoGroup[] {
                     label: 'datetime_minutenschritt',
                     options: MINUTE_STEPS.map(value => ({ value, label: value })),
                     noTranslation: true,
-                    default: '5',
+                    default: DEFAULT_MINUTE_STEP,
                     emptiedReadsUnset: true,
                     hidden: (data: WidgetData) => isArtOf(data, 'kalendertage'),
                 } as ExtendedField,

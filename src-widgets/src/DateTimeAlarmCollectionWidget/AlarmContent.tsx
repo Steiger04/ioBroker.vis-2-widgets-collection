@@ -13,7 +13,8 @@
 import { useContext, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { minuteStepOf, readAlarmData } from '../lib/datetime/alarmFields';
+import { readAlarmData } from '../lib/datetime/alarmFields';
+import { minuteStepOf } from '../lib/datetime/minuteStep';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import {
