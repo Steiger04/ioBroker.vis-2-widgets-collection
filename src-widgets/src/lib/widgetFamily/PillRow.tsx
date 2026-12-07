@@ -46,6 +46,13 @@ export interface PillRowProps {
     readonly label?: string;
     /** Its sizes, from the type's plan. */
     readonly sizes: PillSizes;
+    /**
+     * A lock for a while (loading, a sequence running): `aria-disabled` instead of `disabled`, so the
+     * focus stays; no tap while it holds, the look as a pill without an action.
+     */
+    readonly locked?: boolean;
+    /** Frames the lit pill in the Bedienakzent's line, beside its tint; without it the lit pill has no line. */
+    readonly framedLit?: boolean;
 }
 
 /**
@@ -55,9 +62,17 @@ export interface PillRowProps {
  * @param props.pills - The pills, in display order.
  * @param props.label - The accessible name of the row as a group.
  * @param props.sizes - Its sizes.
+ * @param props.locked - Locked for a while, keeping the focus.
+ * @param props.framedLit - Frames the lit pill in the Bedienakzent.
  * @returns The row; `null` without a pill.
  */
-export default function PillRow({ pills, label, sizes }: PillRowProps): ReactElement | null {
+export default function PillRow({
+    pills,
+    label,
+    sizes,
+    locked = false,
+    framedLit = false,
+}: PillRowProps): ReactElement | null {
     const reducedMotion = useReducedMotion();
     // Where it lies: on the widget's card, or on a level of the Erhöhte Fläche (the accent mixed over
     // that level, the label stepped against it).
@@ -84,7 +99,7 @@ export default function PillRow({ pills, label, sizes }: PillRowProps): ReactEle
                     aria-pressed={pill.active}
                     disableRipple={reducedMotion}
                     disabled={!pill.onClick}
-                    onClick={pill.onClick}
+                    {...(locked && pill.onClick ? { 'aria-disabled': true } : { onClick: pill.onClick })}
                     sx={{
                         minWidth: 0,
                         height: sizes.height,
@@ -92,14 +107,15 @@ export default function PillRow({ pills, label, sizes }: PillRowProps): ReactEle
                         px: sizes.padUnits,
                         borderRadius: `${sizes.radius}px`,
                         border: 1,
-                        borderColor: pill.active ? 'transparent' : quiet.line,
+                        borderColor: pill.active ? (framedLit ? lit.line : 'transparent') : quiet.line,
                         bgcolor: pill.active ? lit.surface : quiet.surface,
                         color: pill.active ? lit.text : quiet.label,
                         fontSize: sizes.font,
                         fontWeight: 500,
                         whiteSpace: 'nowrap',
                         transition: reducedMotion ? 'none' : 'background-color 150ms, color 150ms',
-                        '&:hover': { bgcolor: pill.active ? lit.surface : quiet.hover },
+                        '&:hover': { bgcolor: pill.active ? lit.surface : locked ? quiet.surface : quiet.hover },
+                        ...(locked && { cursor: 'default' }),
                         '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
                     }}
                 >
