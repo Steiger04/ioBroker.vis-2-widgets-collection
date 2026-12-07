@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
+import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
 import { speak } from '../lib/testing/hostLanguage';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
@@ -320,9 +321,11 @@ describe('not set, unreadable, loading', () => {
 
 describe('the tile', () => {
     it('shows the Bezeichnung, the Tageszeit and the short text, no Nächste-Zeile and no control', async () => {
+        // A tile with room for the Bezeichnung and a line, the digits as wide as in most fonts.
         const widget = await mountAlarm({
-            ...textTime('06:30', { bezeichnung: 'Weekdays' }),
-            box: { width: 180, height: 100 },
+            ...textTime('06:30', { bezeichnung: 'Weekdays', inhaltsabstand: 0 }),
+            box: { width: 100, height: 80 },
+            textWidths: { ...NARROW_ALARM_WIDTHS, digit: 0.6, colon: 0.3 },
         });
 
         expect(widget.container.querySelector('[data-widget-family-tile]')).not.toBeNull();

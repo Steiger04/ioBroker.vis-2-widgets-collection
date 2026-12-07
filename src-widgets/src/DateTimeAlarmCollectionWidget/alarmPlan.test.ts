@@ -1,0 +1,170 @@
+/**
+ * The plan of the Wecker: its stages, arrangements, ladder and Maßstäbe in boxes from the tile to the wall tablet, with
+ * narrow letters (ADR-0122 Nachtrag „the types one operates“, ADR-0136).
+ *
+ * @module DateTimeAlarmCollectionWidget/alarmPlan.test
+ */
+import { describe, expect, it } from 'vitest';
+
+import { fixedTextWidths } from '../lib/datetime/textWidths';
+import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
+import { alarmPlan, alarmStage, alarmTexts, type AlarmContent, type AlarmInput, type AlarmPlan } from './alarmPlan';
+
+/** Everything bound and writable, a Bezeichnung, 24 hours. */
+const FULL: AlarmContent = { named: true, switched: true, keyed: true, stepped: true, period: false };
+
+const inputOf = (content: Partial<AlarmContent> = {}, widths: Partial<AlarmInput['textWidths']> = {}): AlarmInput => ({
+    content: { ...FULL, ...content },
+    textWidths: { ...NARROW_ALARM_WIDTHS, ...widths },
+});
+
+/** The stage of a box and how the Wecker lies in it. */
+const planIn = (box: MeasuredBox, input: AlarmInput = inputOf()): AlarmPlan & { stage: SizeStage } => {
+    const stage = alarmStage(box, input);
+    return { stage, ...alarmPlan(stage, box, input) };
+};
+
+describe('Voll', () => {
+    it('reaches the 320-px field with the keys as 4 + 3, upright', () => {
+        const plan = planIn({ width: 272, height: 400 });
+
+        expect(plan.stage).toBe('voll');
+        expect(plan).toMatchObject({ arrangement: 'hoch', keys: 'split', controls: true });
+        expect(plan.lines).toEqual(['name', 'days', 'next']);
+    });
+
+    it('reaches the 320-px field with the fixed widths of the start size too, with AM and PM', () => {
+        const fixed: AlarmInput = { content: { ...FULL, period: true }, textWidths: fixedTextWidths(alarmTexts('en')) };
+
+        expect(planIn({ width: 272, height: 600 }, fixed)).toMatchObject({
+            stage: 'voll',
+            arrangement: 'hoch',
+            keys: 'split',
+        });
+    });
+
+    it('keeps the keys in one row where it fits', () => {
+        expect(planIn({ width: 380, height: 320 })).toMatchObject({ stage: 'voll', arrangement: 'hoch', keys: 'row' });
+    });
+
+    it('lies side by side in a wide, low box: the digits with their ± on the left, the lines and keys on the right', () => {
+        expect(planIn({ width: 620, height: 200 })).toMatchObject({ stage: 'voll', arrangement: 'breit', keys: 'row' });
+    });
+
+    it('takes the arrangement with the larger Tageszeit where both hold', () => {
+        const box = { width: 900, height: 330 };
+        const plan = planIn(box);
+
+        expect(plan.arrangement).toBe('breit');
+        expect(plan.sizes.digits).toBeGreaterThan(
+            alarmPlan('voll', { width: 380, height: 330 }, inputOf()).sizes.digits,
+        );
+    });
+
+    it('lets the Tageszeit grow without a bound, everything else up to 2.0', () => {
+        const { sizes } = planIn({ width: 2400, height: 2400 });
+
+        expect(sizes.scale).toBe(2);
+        expect(sizes.text).toBe(28);
+        expect(sizes.key).toBe(88);
+        expect(sizes.digits).toBeGreaterThan(2 * 48);
+    });
+
+    it.each([
+        { width: 272, height: 360 },
+        { width: 360, height: 304 },
+        { width: 470, height: 152 },
+        { width: 600, height: 600 },
+    ])('never draws a ± or a key below 44 px in %o', box => {
+        const plan = planIn(box);
+
+        expect(plan.stage).toBe('voll');
+        expect(plan.sizes.key).toBeGreaterThanOrEqual(44);
+        expect(plan.sizes.pills.height).toBeGreaterThanOrEqual(44);
+    });
+
+    it('is Einfach where only the controls lack room', () => {
+        expect(planIn({ width: 190, height: 400 })).toMatchObject({ stage: 'einfach', controls: false });
+    });
+});
+
+describe('Einfach', () => {
+    it.each<[number, string[]]>([
+        [110, ['name', 'days', 'next']],
+        [86, ['name', 'days']],
+        [65, ['name']],
+        [44, []],
+    ])('gives up the Nächste-Zeile, then the short text, then the Bezeichnung (height %i)', (height, lines) => {
+        const plan = planIn({ width: 134, height });
+
+        expect(plan.stage).toBe('einfach');
+        expect(plan.controls).toBe(false);
+        expect(plan.lines).toEqual(lines);
+    });
+
+    it('stands in one row in a flat box, the lines beside the Tageszeit', () => {
+        expect(planIn({ width: 300, height: 70 })).toMatchObject({
+            stage: 'einfach',
+            arrangement: 'reihe',
+            lines: ['name', 'days', 'next'],
+        });
+    });
+
+    it('keeps every text at 11 px at least', () => {
+        for (const height of [44, 65, 86, 110]) {
+            const { sizes } = planIn({ width: 134, height });
+            expect(sizes.text).toBeGreaterThanOrEqual(11);
+        }
+    });
+
+    it('counts the longest Stellmeldung in the Bezeichnung where it is the last line', () => {
+        const box = { width: 134, height: 65 };
+
+        expect(planIn(box, inputOf({}, { meldung: 4 })).lines).toEqual(['name']);
+        expect(planIn(box, inputOf({}, { meldung: 14 })).lines).toEqual([]);
+    });
+
+    it('counts the longest Stellmeldung in the lines that carry one', () => {
+        const box = { width: 134, height: 110 };
+
+        expect(planIn(box, inputOf({}, { meldung: 14 })).lines).not.toContain('next');
+    });
+});
+
+describe('the tile', () => {
+    /** Digits as wide as in most fonts: the Tageszeit alone needs more than the tile. */
+    const WIDE_DIGITS = inputOf({}, { digit: 0.6, colon: 0.3 });
+
+    it.each<[MeasuredBox, string[]]>([
+        [{ width: 100, height: 80 }, ['name', 'days']],
+        [{ width: 100, height: 60 }, ['name']],
+        [{ width: 40, height: 40 }, []],
+    ])('shows the Tageszeit, the Bezeichnung above and one line below where they fit (%o)', (box, lines) => {
+        const plan = planIn(box, WIDE_DIGITS);
+
+        expect(plan.stage).toBe('mini');
+        expect(plan).toMatchObject({ arrangement: 'kachel', controls: false, lines });
+    });
+
+    it('keeps the Tageszeit at least twice as large as its lines', () => {
+        const { sizes } = planIn({ width: 100, height: 80 }, WIDE_DIGITS);
+
+        expect(sizes.digits).toBeGreaterThanOrEqual(2 * sizes.text);
+        expect(sizes.text).toBeGreaterThanOrEqual(11);
+    });
+});
+
+describe('the size never follows a value', () => {
+    it('counts the content by what is bound only', () => {
+        const box = { width: 320, height: 360 };
+
+        expect(planIn(box, inputOf({ named: false }))).toMatchObject({ stage: 'voll', lines: ['days', 'next'] });
+    });
+
+    it('counts a Wecker that only shows by the rule of the types that show: Voll without controls', () => {
+        const box = { width: 160, height: 140 };
+
+        expect(planIn(box, inputOf({ switched: false, keyed: false, stepped: false })).stage).toBe('voll');
+    });
+});

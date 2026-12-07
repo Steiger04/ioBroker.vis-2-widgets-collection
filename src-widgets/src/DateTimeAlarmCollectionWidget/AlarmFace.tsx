@@ -3,11 +3,13 @@
  *
  * @module DateTimeAlarmCollectionWidget/AlarmFace
  * @remarks
- * From top to bottom (ADR-0136 no. 8): the Bezeichnung as the top content line, the switch at its end; the Tageszeit
- * as Hauptanzeige — with its ± in Voll, as digits elsewhere; the short text of the Wochentage; the Nächste-Zeile;
- * the Wochentag keys. Each line keeps its place while it says nothing, so nothing moves with a value. The Stellmeldung
- * stands in the line of its place, in the error colour or the Neutralstufe (`lib/datetime/stellmeldung`); off, the
- * Tageszeit takes the Neutralstufe's label colour, no opacity. A Stellwert that cannot be written has no control;
+ * In the arrangement of its plan (ADR-0136 no. 8): the Bezeichnung as the top content line, the switch at its end; the
+ * Tageszeit as Hauptanzeige — with its ± in Voll, as digits elsewhere; the short text of the Wochentage; the
+ * Nächste-Zeile; the Wochentag keys. Upright everything stands in one column; side by side the Tageszeit stands on the
+ * left and the rest on the right. Each line keeps its place while it says nothing, so nothing moves with a value. The
+ * Stellmeldung stands in the line of its place, in the error colour or the Neutralstufe (`lib/datetime/stellmeldung`);
+ * where a stage has no Nächste-Zeile it takes the last line the stage shows. Off, the Tageszeit takes the
+ * Neutralstufe's label colour, no opacity. A Stellwert that cannot be written has no control;
  * one that is locked for a while keeps it with `aria-disabled`. Writes nothing itself.
  */
 import { Box, Switch, Typography } from '@mui/material';
@@ -23,7 +25,7 @@ import { translate } from '../lib/translate';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
-import { ALARM_DESIGN, type AlarmPlan } from './alarmPlan';
+import { ALARM_DESIGN, type AlarmLine, type AlarmPlan } from './alarmPlan';
 import type { AlarmActive, AlarmDays, AlarmTime } from './alarmState';
 
 /** A minute in ms. */
@@ -55,6 +57,8 @@ export interface AlarmFaceProps {
     readonly activeHeld: boolean;
     /** What the Nächste-Zeile says. */
     readonly next: Stellmeldung | undefined;
+    /** What the last line says where the stage has no Nächste-Zeile: the two places ranked together. */
+    readonly carried: Stellmeldung | undefined;
     readonly onStep: (minutes: number, pressed?: boolean) => void;
     /** A press or hold of a ± ended: what it stepped to is written now. */
     readonly onHoldEnd: () => void;
@@ -167,127 +171,124 @@ function ShownTime({
  */
 export default function AlarmFace(props: AlarmFaceProps): ReactElement {
     const { plan, name, typeName, lang, hours, textWidths, time, startMinutes, step, timeHeld, off } = props;
-    const { days, daysHeld, weekStart, active, activeHeld, next, onStep, onHoldEnd, onDays, onSwitch } = props;
-    const { sizes, controls } = plan;
+    const { days, daysHeld, weekStart, active, activeHeld, next, carried, onStep, onHoldEnd, onDays, onSwitch } = props;
+    const { sizes, controls, lines, arrangement } = plan;
     const { label } = useNeutralColors();
     const werttext = useWerttext();
     const accent = useAccentColors();
     const saysId = useId();
     const switched = controls && active.operable;
     const switchName = translate('datetime_wecker_aktiv', name ?? typeName);
+    const shows = (line: AlarmLine): boolean => lines.includes(line);
+    // The last line a stage shows carries the Stellmeldung of a place it has not.
+    const nameSays =
+        shows('name') && !shows('days') && !shows('next') && carried?.tone !== 'usual' ? carried : undefined;
+    const nameColour = useStellmeldungColour(nameSays);
+    const named = shows('name') && name !== undefined;
 
-    return (
-        <Box
-            role="group"
-            aria-label={name ?? typeName}
-            data-datetime-alarm={controls ? 'controls' : 'shown'}
-            sx={{
-                width: '100%',
-                height: '100%',
-                minWidth: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: `${sizes.gap}px`,
-            }}
-        >
-            {name !== undefined || switched ? (
-                <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: `${sizes.gap}px` }}>
-                    <Typography
-                        component="div"
-                        data-datetime-alarm-name=""
-                        noWrap
-                        sx={{
-                            flex: 1,
-                            minWidth: name === undefined ? 0 : sizes.labelLeast,
-                            fontSize: sizes.label,
-                            lineHeight: ALARM_DESIGN.labelLine,
-                            color: label,
-                        }}
-                    >
-                        {name ?? ''}
-                    </Typography>
-                    {switched ? (
-                        <>
-                            <Switch
-                                checked={active.on}
-                                onChange={() => {
-                                    if (!activeHeld) {
-                                        onSwitch();
-                                    }
-                                }}
-                                slotProps={{
-                                    input: {
-                                        role: 'switch',
-                                        'aria-checked': active.on,
-                                        'aria-label': switchName,
-                                        ...(active.says !== undefined && { 'aria-describedby': saysId }),
-                                        ...(activeHeld && { 'aria-disabled': true }),
-                                    },
-                                }}
-                                sx={{
-                                    '& .MuiSwitch-switchBase.Mui-checked': { color: accent.line },
-                                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: accent.line },
-                                    ...(activeHeld && { opacity: 0.38 }),
-                                }}
-                            />
-                            {active.says === undefined ? null : (
-                                <span
-                                    id={saysId}
-                                    hidden
-                                >
-                                    {active.says}
-                                </span>
-                            )}
-                        </>
-                    ) : null}
-                </Box>
-            ) : null}
-            <Box sx={{ color: off ? label : werttext, display: 'flex', justifyContent: 'center' }}>
-                {controls && time.operable ? (
-                    <TimeSetter
-                        value={time.value}
-                        start={startMinutes}
-                        step={step}
-                        hours={hours}
-                        lang={lang}
-                        sizes={{
-                            key: sizes.key,
-                            icon: sizes.icon,
-                            digits: sizes.digits,
-                            period: sizes.period,
-                            line: ALARM_DESIGN.digitLine,
-                        }}
-                        textWidths={textWidths}
-                        locked={timeHeld}
-                        onStep={onStep}
-                        onHoldEnd={onHoldEnd}
-                    />
-                ) : (
-                    <ShownTime
-                        time={time}
-                        lang={lang}
-                        hours={hours}
-                        textWidths={textWidths}
-                        font={sizes.digits}
-                        periodFont={sizes.period}
-                    />
-                )}
+    const head =
+        named || switched ? (
+            <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: `${sizes.gap}px` }}>
+                <Typography
+                    component="div"
+                    data-datetime-alarm-name={nameSays?.tone ?? ''}
+                    noWrap
+                    sx={{
+                        flex: 1,
+                        minWidth: named ? sizes.labelLeast : 0,
+                        fontSize: sizes.label,
+                        lineHeight: ALARM_DESIGN.labelLine,
+                        color: nameColour ?? label,
+                        textAlign: switched ? 'left' : 'center',
+                    }}
+                >
+                    {nameSays ? nameSays.text : named ? name : ''}
+                </Typography>
+                {switched ? (
+                    <>
+                        <Switch
+                            checked={active.on}
+                            onChange={() => {
+                                if (!activeHeld) {
+                                    onSwitch();
+                                }
+                            }}
+                            slotProps={{
+                                input: {
+                                    role: 'switch',
+                                    'aria-checked': active.on,
+                                    'aria-label': switchName,
+                                    ...(active.says !== undefined && { 'aria-describedby': saysId }),
+                                    ...(activeHeld && { 'aria-disabled': true }),
+                                },
+                            }}
+                            sx={{
+                                '& .MuiSwitch-switchBase.Mui-checked': { color: accent.line },
+                                '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: accent.line },
+                                ...(activeHeld && { opacity: 0.38 }),
+                            }}
+                        />
+                        {active.says === undefined ? null : (
+                            <span
+                                id={saysId}
+                                hidden
+                            >
+                                {active.says}
+                            </span>
+                        )}
+                    </>
+                ) : null}
             </Box>
-            <Line
-                // The tile has one line below the Tageszeit: a Stellmeldung or „Aus“ takes the short text's place.
-                meldung={plan.tile && next && next.tone !== 'usual' ? next : days.text}
-                font={sizes.text}
-                marker="data-datetime-alarm-days"
-            />
-            {plan.tile ? null : (
+        ) : null;
+    const shownTime = (
+        <Box sx={{ color: off ? label : werttext, display: 'flex', justifyContent: 'center' }}>
+            {controls && time.operable ? (
+                <TimeSetter
+                    value={time.value}
+                    start={startMinutes}
+                    step={step}
+                    hours={hours}
+                    lang={lang}
+                    sizes={{
+                        key: sizes.key,
+                        icon: sizes.icon,
+                        digits: sizes.digits,
+                        period: sizes.period,
+                        line: ALARM_DESIGN.digitLine,
+                    }}
+                    textWidths={textWidths}
+                    locked={timeHeld}
+                    onStep={onStep}
+                    onHoldEnd={onHoldEnd}
+                />
+            ) : (
+                <ShownTime
+                    time={time}
+                    lang={lang}
+                    hours={hours}
+                    textWidths={textWidths}
+                    font={sizes.digits}
+                    periodFont={sizes.period}
+                />
+            )}
+        </Box>
+    );
+    const rest = (
+        <>
+            {shows('days') ? (
+                <Line
+                    meldung={shows('next') ? days.text : carried}
+                    font={sizes.text}
+                    marker="data-datetime-alarm-days"
+                />
+            ) : null}
+            {shows('next') ? (
                 <Line
                     meldung={next}
                     font={sizes.text}
                     marker="data-datetime-alarm-next"
                 />
-            )}
+            ) : null}
             {controls && days.operable ? (
                 <WeekdayKeys
                     days={days.pressed}
@@ -299,6 +300,41 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     onChange={onDays}
                 />
             ) : null}
+        </>
+    );
+    const column = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: `${sizes.gap}px` } as const;
+    const sideBySide = arrangement === 'breit' || arrangement === 'reihe';
+
+    return (
+        <Box
+            role="group"
+            aria-label={name ?? typeName}
+            data-datetime-alarm={controls ? 'controls' : 'shown'}
+            data-datetime-alarm-arrangement={arrangement}
+            data-datetime-alarm-lines={lines.join(' ')}
+            sx={{
+                width: '100%',
+                height: '100%',
+                minWidth: 0,
+                justifyContent: 'center',
+                ...(sideBySide ? { display: 'flex', alignItems: 'center', gap: `${sizes.gap}px` } : column),
+            }}
+        >
+            {sideBySide ? (
+                <>
+                    {shownTime}
+                    <Box sx={{ ...column, flex: 1, minWidth: 0 }}>
+                        {head}
+                        {rest}
+                    </Box>
+                </>
+            ) : (
+                <>
+                    {head}
+                    {shownTime}
+                    {rest}
+                </>
+            )}
         </Box>
     );
 }
