@@ -380,5 +380,8 @@ Die Widget Collection umfasst folgende Widgets:
 - [Boost und Urlaub](De-Heating-Boost-Holiday-Widget.md) - Boost starten und Urlaub planen für eine Heizzone; Palettengruppe „Widget-Sammlung · Heizung“
 - [Verlauf](De-Heating-History-Widget.md) - Ist, Soll und Ventil einer Heizzone heute und über 7 Tage aus der Aufzeichnung; Palettengruppe „Widget-Sammlung · Heizung“
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md) - Uhrzeit, Datum und Sonne, auf Wunsch mit Terminen und Feiertag; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Tagesring](De-DateTime-Day-Ring-Widget.md) - der Tag als 24-Stunden-Ring mit Tag, Nacht und Terminen oder als analoges Zifferblatt; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Zeitpunkte](De-DateTime-Points-Widget.md) - wie lange etwas noch dauert oder her ist: Abfuhr, Restzeit eines Geräts, seit wann ein Fenster offen ist; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Weltzeit](De-DateTime-World-Clock-Widget.md) - die Uhrzeit an mehreren Orten der Welt, mit Zeitunterschied und Tag und Nacht; Palettengruppe „Widget-Sammlung · Zeit & Datum“
 - [Theme-Studio](De-Theme-Studio.md) - Collection-weiter Theme-Editor (Farben, Schrift, Form) für alle Widgets der Sammlung
 - [KI-Assistent](De-AI-Assistant.md) - Collection-Widgets mit dem KI-Assistenten von vis-2 oder einem externen MCP-Client bauen: Set nennen, Beispiel-Prompts, Vorlagen, Grenzen

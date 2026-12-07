@@ -96,6 +96,7 @@ reads them from there.
 ### **WORK IN PROGRESS**
 
 - (steiger04) New widget "Clock and day view" with time, date, sun, appointments and the next holiday
+- (steiger04) New widgets "Day ring" (the day as a 24-hour ring with day, night and appointments, or a clock face), "Points in time" (how long until or since something: collection days, remaining times, open windows) and "World clock" (the time at several places with time difference and day and night)
 
 ### 3.4.0 (2026-12-02)
 

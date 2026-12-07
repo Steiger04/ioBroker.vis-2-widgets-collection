@@ -6,7 +6,7 @@
  * The host decides whether a field is shown only when it draws the panel, the widget speaks at any time. So
  * the field of a note is always there, and its row takes no room while the widget has nothing to say.
  */
-import { GlobalStyles, ThemeProvider } from '@mui/material';
+import { Box, GlobalStyles, ThemeProvider } from '@mui/material';
 import type {
     RxWidgetInfoAttributesField,
     RxWidgetInfoCustomComponentProperties,
@@ -49,6 +49,21 @@ export const displayField = (
 /** The row of the host that holds nothing but a silent note. */
 const SILENT_ROW = { 'tr:has([data-datetime-silent])': { display: 'none' } };
 
+/**
+ * Takes the host's row it stands in out of the panel: for a field that has nothing to show, which the host cannot
+ * hide (it decides only when it draws the panel).
+ *
+ * @returns The marker of the row.
+ */
+export function SilentRow(): ReactElement {
+    return (
+        <>
+            <GlobalStyles styles={SILENT_ROW} />
+            <span data-datetime-silent="" />
+        </>
+    );
+}
+
 /** Props of {@link PanelText}. */
 interface PanelTextProps {
     readonly text: string;
@@ -58,7 +73,8 @@ interface PanelTextProps {
 }
 
 /**
- * A text in the attribute panel, under the theme of the editor.
+ * A text in the attribute panel, under the theme of the editor: one line per line of the text (a note on a list
+ * names each entry on a line of its own).
  *
  * @param textProps - See {@link PanelTextProps}.
  * @param textProps.text - The text.
@@ -69,10 +85,14 @@ interface PanelTextProps {
 function PanelText({ text, tone, props }: PanelTextProps): ReactElement {
     return (
         <ThemeProvider theme={props.context.theme}>
-            <InfoBox
-                text={text}
-                tone={tone}
-            />
+            <InfoBox tone={tone}>
+                <Box
+                    component="span"
+                    sx={{ whiteSpace: 'pre-line' }}
+                >
+                    {text}
+                </Box>
+            </InfoBox>
         </ThemeProvider>
     );
 }
@@ -121,10 +141,7 @@ function PanelNote({ about, tone, props }: PanelNoteProps): ReactElement {
             props={props}
         />
     ) : (
-        <>
-            <GlobalStyles styles={SILENT_ROW} />
-            <span data-datetime-silent="" />
-        </>
+        <SilentRow />
     );
 }
 

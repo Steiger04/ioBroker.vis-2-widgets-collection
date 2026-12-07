@@ -86,6 +86,8 @@ The theme of the heating widgets is that of the collection: the entry for the [t
 
 The clock with the day view is in a set of its own, too: its technical name is `vis-2-widgets-collection-datetime`, in the widget palette the group is called "Widget collection · Date & time". Name the set ID literally in every request. Example prompts are on the page [Clock and Day View](En-DateTime-Day-View-Widget.md#ai-assistant).
 
+The day ring, the points in time and the world clock are in the same set; their example prompts are on the pages [Day Ring](En-DateTime-Day-Ring-Widget.md#ai-assistant), [Points in Time](En-DateTime-Points-Widget.md#ai-assistant) and [World Clock](En-DateTime-World-Clock-Widget.md#ai-assistant).
+
 ## Theme by AI
 
 The vis-2 assistant can change the theme of the collection: colors including surface material and theme gradient, font, shape and widget frame of all collection widgets, without you opening the [Theme Studio](En-Theme-Studio.md). It edits the same theme as the studio. The theme applies **to the whole installation**, not per project or view: a change takes effect in every project.

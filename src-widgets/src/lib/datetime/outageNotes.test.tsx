@@ -125,6 +125,30 @@ describe('the note on the server’s clock', () => {
     });
 });
 
+describe('the notes on the zone and the server of the Tagesring', () => {
+    // The ring shows a time of day as the Tagesblick does: it says what the Tagesblick says.
+    it('says that there is no time for an unknown zone', async () => {
+        const { default: ringType } =
+            await import('../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget');
+        const note = panelNote(ringType, 'zeitzone');
+        await mountDateTimeWidget(ringType, { data: { zeitzone: 'Europe/Berln' }, editMode: true });
+        await pass(5000);
+
+        expect(note()).toBe('datetime_ausfall_zone(Europe/Berln)');
+    });
+
+    it('says that there is no time while the server has not answered', async () => {
+        setWebServer({ reachable: false });
+        const { default: ringType } =
+            await import('../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget');
+        const note = panelNote(ringType, 'zeitquelle');
+        await mountDateTimeWidget(ringType, { data: { zeitquelle: 'server' }, editMode: true });
+        await pass(5000);
+
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit');
+    });
+});
+
 describe('the note on the Standort', () => {
     const OWN = { standortBreite: '52.52', standortLaenge: '13.4' };
 

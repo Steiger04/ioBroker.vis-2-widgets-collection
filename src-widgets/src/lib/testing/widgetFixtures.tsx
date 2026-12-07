@@ -15,7 +15,10 @@ import type { FC } from 'react';
 import { encodeBlob } from '../encoding';
 import ButtonGroupCollection from '../../ButtonGroupCollectionWidget/ButtonGroupCollection';
 import CheckboxCollection from '../../CheckboxCollectionWidget/CheckboxCollection';
+import DateTimeDayRingCollection from '../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollection';
 import DateTimeDayViewCollection from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
+import DateTimePointsCollection from '../../DateTimePointsCollectionWidget/DateTimePointsCollection';
+import DateTimeWorldClockCollection from '../../DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollection';
 import DialogCollection from '../../DialogCollectionWidget/DialogCollection';
 import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
 import GaugeCollection from '../../GaugeCollectionWidget/GaugeCollection';
@@ -260,6 +263,24 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
     DateTimeDayViewCollectionWidget: {
         body: DateTimeDayViewCollection,
         // Its texts follow the language, the widgets' here.
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    DateTimeDayRingCollectionWidget: {
+        body: DateTimeDayRingCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    DateTimePointsCollectionWidget: {
+        body: DateTimePointsCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    DateTimeWorldClockCollectionWidget: {
+        body: DateTimeWorldClockCollection,
         extraContext: { lang: 'en' },
         data: CHROME,
         values: {},

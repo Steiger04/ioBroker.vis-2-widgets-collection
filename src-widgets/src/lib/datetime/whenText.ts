@@ -7,7 +7,7 @@
  * Stundenformat does. After „bis“ never stands „morgen“: Polish would need another case.
  */
 import { translate } from '../translate';
-import { daysOf, type Appointment } from './appointments';
+import { daysOf, lacksEnd, type Appointment } from './appointments';
 import { calendarDayOf } from './calendarDay';
 import { formatDate, longestDate } from './dateFormat';
 import { DAY } from './durations';
@@ -50,7 +50,7 @@ const weekdayOf = (day: number, lang: string, pattern = 'ddd'): string =>
  * @param now.at - The time.
  * @param now.zone - The zone.
  * @param format - How it is written.
- * @returns The text, e.g. „14:30“, „bis Do“ or „morgen 09:05“.
+ * @returns The text, e.g. „14:30“, „bis Do“ or „morgen 09:05“; one without an end keeps its time.
  */
 export function whenText(appointment: Appointment, { at, zone }: Now, format: WhenFormat): string {
     const { lang, spoken } = format;
@@ -65,6 +65,10 @@ export function whenText(appointment: Appointment, { at, zone }: Now, format: Wh
     const timeText = (time: number): string => formatTimeOfDay(time, { ...format, zone });
 
     if (timed ? appointment.start <= at : firstDay <= today) {
+        if (timed && lacksEnd(appointment)) {
+            // It begins in the minute it lasts, it does not run until its end.
+            return timeText(appointment.start);
+        }
         if (timed && appointment.end - at < DAY) {
             return untilText(timeText(appointment.end));
         }

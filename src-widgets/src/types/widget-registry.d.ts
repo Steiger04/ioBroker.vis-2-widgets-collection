@@ -224,6 +224,30 @@ export interface WidgetFieldMappings {
     tplDateTimeDayViewCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeDayView'];
 
     /**
+     * Tagesring - the day as a 24-hour ring or as an analogue clock face (ADR-0127)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: it shows the time without any OID.
+     */
+    tplDateTimeDayRingCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeDayRing'];
+
+    /**
+     * Zeitpunkte - a list of entries, each showing how long a point in time is ahead or ago (ADR-0131)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its entries' data points are numbered id fields of its own.
+     */
+    tplDateTimePointsCollectionWidget: ['base', 'common', 'commonObject', 'dateTimePoints'];
+
+    /**
+     * Weltzeit - the time of day at several Orte of the world (ADR-0127)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: it shows the time without any OID.
+     */
+    tplDateTimeWorldClockCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeWorldClock'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

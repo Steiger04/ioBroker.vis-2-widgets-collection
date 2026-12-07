@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountDayView } from '../testing/dayViewScene';
 import { setDeviceClock } from '../testing/deviceClock';
 import { renderComponent } from '../testing/testHarness';
-import { clockFields } from './clockFields';
+import { dateFields, weekAndMoonFields } from './dateFields';
 
 beforeEach(() => setDeviceClock());
 afterEach(() => void vi.unstubAllGlobals());
@@ -23,7 +23,7 @@ interface PanelField {
 }
 
 /** The fields as the host keeps them: made once, while the widget types load. */
-const FIELDS = clockFields() as unknown as PanelField[];
+const FIELDS = [...dateFields(), ...weekAndMoonFields()] as unknown as PanelField[];
 
 const fieldOf = (name: string): PanelField => FIELDS.find(field => field.name === name) as PanelField;
 

@@ -827,6 +827,27 @@ export type DateTimeDayViewCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Tagesring (date-and-time family).
+ */
+export type DateTimeDayRingCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeDayRingCollectionWidget']
+>;
+
+/**
+ * React Context props for Zeitpunkte (date-and-time family).
+ */
+export type DateTimePointsCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimePointsCollectionWidget']
+>;
+
+/**
+ * React Context props for Weltzeit (date-and-time family).
+ */
+export type DateTimeWorldClockCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeWorldClockCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -863,7 +884,10 @@ export type AllCollectionContextProps =
     | HeatingHistoryCollectionContextProps
     | HeatingDeviceStatusCollectionContextProps
     | HeatingServiceMessagesCollectionContextProps
-    | DateTimeDayViewCollectionContextProps;
+    | DateTimeDayViewCollectionContextProps
+    | DateTimeDayRingCollectionContextProps
+    | DateTimePointsCollectionContextProps
+    | DateTimeWorldClockCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

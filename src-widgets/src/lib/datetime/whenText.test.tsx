@@ -79,6 +79,15 @@ describe('the Zeitangabe', () => {
         ]);
     });
 
+    it('keeps the time of one without an end in the minute it lasts', () => {
+        // Without an end it lasts a minute (`lib/datetime/appointments`): it begins, it does not run until then.
+        const parcel = timed([0, '14:05'], [0, '14:06']);
+
+        expect([when(parcel), when(parcel, 'en'), when(parcel, 'pt')]).toEqual(['14:05', '2:05 PM', '14:05']);
+        expect([whenRead(parcel, 'de'), whenRead(parcel, 'en')]).toEqual(['14:05', '2:05 PM']);
+        expect(when(timed([0, '14:05'], [0, '14:07']))).toBe('bis 14:07');
+    });
+
     it('changes at midnight', () => {
         const night = timed([1, '00:30'], [1, '06:00']);
 

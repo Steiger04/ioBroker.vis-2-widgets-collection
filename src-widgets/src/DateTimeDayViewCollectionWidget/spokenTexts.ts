@@ -33,13 +33,3 @@ export function spokenDateLine(now: Now, lang: string, { week, moon }: Content):
         .filter(Boolean)
         .join(', ');
 }
-
-/** Sunrise, sunset and the length of the day; what is not given there is not, the length is then left out. */
-export const spokenSunTimes = (rise: string | undefined, set: string | undefined, length: string | false): string =>
-    [
-        rise ? translate('datetime_vorlesen_sonnenaufgang', rise) : translate('datetime_vorlesen_kein_sonnenaufgang'),
-        set ? translate('datetime_vorlesen_sonnenuntergang', set) : translate('datetime_vorlesen_kein_sonnenuntergang'),
-        length && translate('datetime_vorlesen_tageslaenge', length),
-    ]
-        .filter(Boolean)
-        .join(', ');

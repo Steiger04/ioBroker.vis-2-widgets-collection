@@ -11,21 +11,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setDeviceClock } from '../testing/deviceClock';
 import { renderComponent } from '../testing/testHarness';
-import { clockFields } from './clockFields';
+import { zoneFields } from './clockFields';
+import { placeZoneField } from './zoneFields';
 
 beforeEach(() => setDeviceClock());
 afterEach(() => void vi.unstubAllGlobals());
 
+/** A custom field of the panel, as far as the tests read it. */
+interface Field {
+    readonly noBinding?: boolean;
+    readonly component: (field: unknown, data: unknown, onDataChange: unknown, props: unknown) => ReactElement;
+}
+
 /** The field as the panel shows it, with the data of each selected widget. */
-function mountField(...selected: Record<string, unknown>[]): {
+const mountField = (...selected: Record<string, unknown>[]): ReturnType<typeof mountFieldOf> =>
+    mountFieldOf(zoneFields().find(({ name }) => name === 'zeitzone') as unknown as Field, ...selected);
+
+/** A zone field as the panel shows it, with the data of each selected widget. */
+function mountFieldOf(
+    field: Field,
+    ...selected: Record<string, unknown>[]
+): {
     input: HTMLInputElement;
     /** What it says below its input. */
     hint: () => string | undefined;
     stored: ReturnType<typeof vi.fn>;
 } {
-    const field = clockFields().find(({ name }) => name === 'zeitzone') as unknown as {
-        component: (field: unknown, data: unknown, onDataChange: unknown, props: unknown) => ReactElement;
-    };
     const stored = vi.fn();
     const ids = selected.map((_data, index) => `w${index}`);
     const props = {
@@ -96,6 +107,38 @@ describe('the field of the time zone', () => {
         expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
     });
 
+    it('finds the zones of Argentina the browser lists by their old names', () => {
+        const { input } = mountField({});
+        typeInto(input, 'argentina');
+
+        expect(suggestions()).toEqual(
+            expect.arrayContaining([
+                'America/Argentina/Salta',
+                'America/Buenos_Aires',
+                'America/Catamarca',
+                'America/Cordoba',
+                'America/Jujuy',
+                'America/Mendoza',
+            ]),
+        );
+    });
+
+    it.each([
+        ['America/Argentina/Buenos_Aires', 'America/Buenos_Aires'],
+        ['America/Argentina/Catamarca', 'America/Catamarca'],
+        ['America/Argentina/Cordoba', 'America/Cordoba'],
+        ['America/Argentina/Jujuy', 'America/Jujuy'],
+        ['America/Argentina/Mendoza', 'America/Mendoza'],
+        ['America/Kentucky/Louisville', 'America/Louisville'],
+        ['America/Indiana/Indianapolis', 'America/Indianapolis'],
+    ])('stores the renamed zone %s as the browser lists it', (text, zone) => {
+        const { input, stored } = mountField({});
+        typeInto(input, text);
+        leave(input);
+
+        expect(stored.mock.calls).toEqual([[{ zeitzone: zone }]]);
+    });
+
     it('stays empty, and says which zone holds then', () => {
         const { input, hint, stored } = mountField({});
         expect(input.value).toBe('');
@@ -134,5 +177,45 @@ describe('the field of the time zone', () => {
         act(() => input.focus());
         leave(input);
         expect(stored).not.toHaveBeenCalled();
+    });
+});
+
+describe('the field of the zone of an Ort', () => {
+    const field = placeZoneField('zeitzone2') as unknown as Field;
+
+    it('has no binding button, unlike the zone of the widget', () => {
+        const widgetZone = zoneFields().find(({ name }) => name === 'zeitzone') as unknown as Field;
+
+        expect([field.noBinding, widgetZone.noBinding]).toEqual([true, undefined]);
+    });
+
+    it('stores a zone under its own name', () => {
+        const { input, stored } = mountFieldOf(field, { zeitzone: 'Asia/Tokyo' });
+        typeInto(input, 'kathmandu');
+        press(input, 'Enter');
+
+        expect(stored.mock.calls).toEqual([[{ zeitzone2: 'Asia/Katmandu' }]]);
+    });
+
+    it.each([
+        ['has none', {}, 'datetime_zeitzone_widget(Europe/Berlin)'],
+        ['has one', { zeitzone: 'Asia/Tokyo' }, 'datetime_zeitzone_widget(Asia/Tokyo)'],
+        ['has one bound', { zeitzone: '{zone.val}' }, 'datetime_zeitzone_widget_kurz'],
+    ])('says while empty that the widget’s zone holds, when the widget %s', (_case, widget, hint) => {
+        const { input, hint: said } = mountFieldOf(field, widget);
+
+        expect([input.value, said()]).toEqual(['', hint]);
+    });
+
+    it('says only that the widget’s zone holds when the selected widgets have different ones', () => {
+        const { hint } = mountFieldOf(field, { zeitzone: 'Asia/Tokyo' }, { zeitzone: 'UTC' });
+
+        expect(hint()).toBe('datetime_zeitzone_widget_kurz');
+    });
+
+    it('shows the zone of the Ort, not the widget’s', () => {
+        const { input, hint } = mountFieldOf(field, { zeitzone: 'Asia/Tokyo', zeitzone2: 'UTC' });
+
+        expect([input.value, hint()]).toEqual(['UTC', undefined]);
     });
 });

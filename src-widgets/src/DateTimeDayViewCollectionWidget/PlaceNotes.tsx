@@ -9,6 +9,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import useCardSurface, { type CardSurface } from '../hooks/useCardSurface';
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
+import { listed, noteOf } from '../lib/datetime/placeNote';
 import { translate, translateFieldLabel } from '../lib/translate';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { appointmentCount } from './appointmentsNeed';
@@ -29,13 +30,6 @@ interface PlaceNotesProps {
     /** The sky there is for the card. */
     readonly sky: CardSurface | undefined;
 }
-
-/** The names of what is there, one after the other. */
-const listed = (...names: readonly (string | false)[]): string => names.filter(Boolean).join(', ');
-
-/** What is said in a note; `false` for nothing. */
-const noteOf = (...sentences: readonly (string | false | undefined)[]): string | false =>
-    sentences.filter(Boolean).join(' ') || false;
 
 /**
  * Tells the panel; stands in the widget, not in its Mini-Dialog.

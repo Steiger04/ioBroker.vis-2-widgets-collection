@@ -7,9 +7,9 @@
  * The length of the day counts for nothing: it stands where there is room to spare.
  */
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import { polarNames } from '../lib/datetime/sunTimes';
 import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { longestTimes } from '../lib/datetime/timeOfDay';
-import { translate } from '../lib/translate';
 
 import type { DayViewSettings, PartNeed, PartProps } from './dayViewPart';
 import { sunViewOf } from './sunViews';
@@ -43,7 +43,7 @@ export const sunTexts = (settings: DayViewSettings): MeasuredTexts<SunText> => (
         fixed: 5,
     },
     polarDay: {
-        texts: () => [translate('datetime_polartag'), translate('datetime_polarnacht')],
+        texts: polarNames,
         font: SUN_FONT,
         sx: SUN_TEXT,
         fixed: 10.8,

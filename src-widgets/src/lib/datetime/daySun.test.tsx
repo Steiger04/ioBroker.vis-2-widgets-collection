@@ -9,11 +9,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
 import { renderComponent } from '../testing/testHarness';
-import { useDaySun, type DaySun } from './daySun';
+import { useDaySun } from './daySun';
 import { DEVICE_ZONE, ZoneContext } from './now';
 import { LocationContext } from './location';
 import type { Reported } from './missing';
 import type { GeoPoint } from './sun';
+import type { DaySun } from './sunCore';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

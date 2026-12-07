@@ -11,7 +11,8 @@
  * the default of its field (`lib/datetime/readData`, ADR-0114), so no reading site has a fallback of its own.
  */
 import { appointmentFields } from './appointmentFields';
-import { clockFields } from './clockFields';
+import { clockSourceFields, hoursField, secondsField, zoneFields } from './clockFields';
+import { dateFields, weekAndMoonFields } from './dateFields';
 import { holidayFields } from './holidayFields';
 import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
@@ -39,7 +40,15 @@ export function dayViewFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'clock',
             label: 'datetime_group_clock',
-            fields: [...clockFields(), noteField('platzUhr', 'info')],
+            fields: [
+                secondsField(),
+                hoursField(),
+                ...dateFields(),
+                ...weekAndMoonFields(),
+                ...zoneFields(),
+                ...clockSourceFields(),
+                noteField('platzUhr', 'info'),
+            ],
         },
         {
             name: 'sun',
