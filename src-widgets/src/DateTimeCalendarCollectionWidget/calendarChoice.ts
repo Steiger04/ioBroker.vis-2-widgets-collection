@@ -16,6 +16,7 @@
 import type { SheetSelection } from '../lib/datetime/MonthSheet';
 import type { Reported } from '../lib/datetime/missing';
 import { stellmeldungOf, type Stellmeldung } from '../lib/datetime/stellmeldung';
+import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import { useStellwert, useStellwertWriting, type Stellwert, type StellwertWriting } from '../lib/datetime/stellwerte';
@@ -74,7 +75,7 @@ export function useCalendarChoice({ form, lockPast, zone: zoneReading, today }: 
         stellwert: datum,
         kind: 'kalendertag',
         form,
-        kindName: translate('datetime_stellwert_datum'),
+        kindName: translate(STELLWERT_LABELS.datum),
     });
     const fits = datum.bound && fitsDataPoint('kalendertag', stored, datum.type);
     const reading = fits && datum.status === 'value' ? readCalendarDay(datum.value, stored!) : undefined;

@@ -10,6 +10,7 @@
  */
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { listed, noteOf } from '../lib/datetime/placeNote';
+import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
 import type { SizeStage } from '../lib/widgetFamily/stageRule';
 
@@ -72,7 +73,7 @@ export default function CalendarPlaceNotes({ leftOut, bySize, rows, stage, readO
                     gone.weekNumbers && translate('datetime_kalenderwoche'),
                 ),
             ),
-            readOnly && translate('datetime_platz_nur_angezeigt', translate('datetime_stellwert_datum')),
+            readOnly && translate('datetime_platz_nur_angezeigt', translate(STELLWERT_LABELS.datum)),
         ),
     );
     useTellPanel(

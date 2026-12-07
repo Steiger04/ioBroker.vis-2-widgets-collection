@@ -10,6 +10,7 @@
  */
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { listed, noteOf } from '../lib/datetime/placeNote';
+import { STELLWERT_LABELS, type StellwertName } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
 import type { SizeStage } from '../lib/widgetFamily/stageRule';
 
@@ -30,7 +31,7 @@ interface PeriodPlaceNotesProps {
     /** The stage it is drawn in. */
     readonly stage: SizeStage;
     /** The Stellwerte whose data point cannot be written, by their names. */
-    readonly readOnly: readonly string[];
+    readonly readOnly: readonly StellwertName[];
 }
 
 /** What one leaves out beyond another. */
@@ -45,7 +46,7 @@ const beyond = (one: PeriodLeftOut, other: PeriodLeftOut): PeriodLeftOut => ({
 const namesOf = (gone: PeriodLeftOut): string =>
     listed(
         gone.name && translate('datetime_bezeichnung'),
-        gone.switch && translate('datetime_stellwert_aktiv'),
+        gone.switch && translate(STELLWERT_LABELS.aktiv),
         gone.fields && translate('datetime_platz_felder'),
         gone.second && translate('datetime_platz_lage_zweiter_teil'),
     );
@@ -72,7 +73,7 @@ export default function PeriodPlaceNotes({ leftOut, bySize, stage, readOnly }: P
             readOnly.length > 0 &&
                 translate(
                     'datetime_platz_nur_angezeigt',
-                    listed(...readOnly.map(key => translate(`datetime_stellwert_${key}`))),
+                    listed(...readOnly.map(key => translate(STELLWERT_LABELS[key]))),
                 ),
         ),
     );

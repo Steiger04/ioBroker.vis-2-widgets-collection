@@ -24,7 +24,7 @@ import {
     useStellwertWriting,
     type StellwertStep,
 } from '../lib/datetime/stellwerte';
-import { isWritableStellwert } from '../lib/datetime/stellwertFields';
+import { isWritableStellwert, STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
@@ -75,7 +75,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
         stellwert: tageszeit,
         kind: 'tageszeit',
         form: data.tageszeitForm,
-        kindName: translate('datetime_stellwert_tageszeit'),
+        kindName: translate(STELLWERT_LABELS.tageszeit),
     });
     useStellwertNote('wochentage', { stellwert: wochentage, kind: 'wochentage' });
     useStellwertNote('aktiv', {
@@ -211,9 +211,9 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
             ? []
             : (
                   [
-                      [tageszeit, 'datetime_stellwert_tageszeit'],
-                      [wochentage, 'datetime_stellwert_wochentage'],
-                      [aktiv, 'datetime_stellwert_aktiv'],
+                      [tageszeit, STELLWERT_LABELS.tageszeit],
+                      [wochentage, STELLWERT_LABELS.wochentage],
+                      [aktiv, STELLWERT_LABELS.aktiv],
                   ] as const
               )
                   .filter(([stellwert]) => stellwert.bound && !stellwert.writable)

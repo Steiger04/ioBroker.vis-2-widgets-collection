@@ -30,7 +30,7 @@ import {
     useStellwertWriting,
     type StellwertStep,
 } from '../lib/datetime/stellwerte';
-import { isWritableStellwert } from '../lib/datetime/stellwertFields';
+import { isWritableStellwert, STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import type { Pill } from '../lib/widgetFamily/PillRow';
@@ -509,7 +509,7 @@ export default function PeriodContent({
                     : translate('datetime_vorlesen_unbekannt')
                 : fieldSaid(end, zone, settings, framed);
         const said = saidAs(false);
-        const caption = translate(`datetime_stellwert_${key}`);
+        const caption = translate(STELLWERT_LABELS[key]);
         return {
             key,
             caption,
@@ -629,7 +629,7 @@ export default function PeriodContent({
                 const end = shown[key];
                 setters.push({
                     key,
-                    caption: translate(`datetime_stellwert_${key}`),
+                    caption: translate(STELLWERT_LABELS[key]),
                     value: setterValueOf(end, undefined),
                     start: startMinutes,
                     locked: stellwertOf[key].held || !operable[key],
@@ -642,7 +642,7 @@ export default function PeriodContent({
         } else {
             const heads: HeadView[] = END_KEYS.map(key => ({
                 key,
-                caption: translate(`datetime_stellwert_${key}`),
+                caption: translate(STELLWERT_LABELS[key]),
                 text: fieldText(shown[key], zone, settings),
                 said: fieldSaid(shown[key], zone, settings),
                 pressed: pressed === key,
@@ -689,7 +689,7 @@ export default function PeriodContent({
                 const day = endDays.dayOf(end) ?? today;
                 setters.push({
                     key: pressed,
-                    caption: translate(`datetime_stellwert_${pressed}`),
+                    caption: translate(STELLWERT_LABELS[pressed]),
                     value: setterValueOf(end, zone),
                     start: startMinutes,
                     ...(data.vergangenheitSperren && now && today !== undefined && day !== undefined && day <= today
@@ -749,7 +749,7 @@ export default function PeriodContent({
             hint = {
                 text: translate(
                     'datetime_zeitraum_konflikt',
-                    translate(`datetime_stellwert_${conflict}`),
+                    translate(STELLWERT_LABELS[conflict]),
                     fieldText(reportedEnds[conflict], zone, settings),
                 ),
                 tone: 'usual',
