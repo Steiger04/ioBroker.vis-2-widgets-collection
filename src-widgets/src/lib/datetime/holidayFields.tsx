@@ -56,25 +56,33 @@ const withoutHoliday = (data: WidgetData): boolean => !hasHoliday(data) && !data
 /**
  * The fields of the holiday.
  *
+ * @param options - What the type adds.
+ * @param options.adapterNote - Whether the note on the adapters of the group stands here; a type with a note of its
+ *   own on its sources leaves it out.
  * @returns `feiertagName` and, once one of the three is set, `feiertagDatum` and `feiertagHeute` (all empty),
  *   and a note on the adapters of the group while one of its sources is missing.
  */
-export function holidayFields(): (RxWidgetInfoAttributesField | ExtendedField)[] {
-    return [
+export function holidayFields({ adapterNote = true } = {}): (RxWidgetInfoAttributesField | ExtendedField)[] {
+    const fields: (RxWidgetInfoAttributesField | ExtendedField)[] = [
         { name: 'feiertagName', type: 'id', label: 'datetime_feiertag_name', onChange: fillInNeighboursAsync },
         { name: 'feiertagDatum', type: 'id', label: 'datetime_feiertag_datum', hidden: withoutHoliday },
         noteField('feiertag'),
         { name: 'feiertagHeute', type: 'id', label: 'datetime_feiertag_heute', hidden: withoutHoliday },
-        textField(
-            'feiertag:adapter',
-            data =>
-                [
-                    !data.termine && translate('datetime_termine_adapter'),
-                    !hasHoliday(data) && translate('datetime_feiertag_adapter'),
-                ]
-                    .filter(Boolean)
-                    .join(' '),
-            data => !!data.termine && hasHoliday(data),
-        ),
     ];
+    return !adapterNote
+        ? fields
+        : [
+              ...fields,
+              textField(
+                  'feiertag:adapter',
+                  data =>
+                      [
+                          !data.termine && translate('datetime_termine_adapter'),
+                          !hasHoliday(data) && translate('datetime_feiertag_adapter'),
+                      ]
+                          .filter(Boolean)
+                          .join(' '),
+                  data => !!data.termine && hasHoliday(data),
+              ),
+          ];
 }
