@@ -22,6 +22,8 @@ import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import type { WriteStep } from './useOrderedWrite';
+
 /** A point in time written in a format: the device value, `null` for nothing written. */
 interface TimeRow {
     readonly case: string;
@@ -254,7 +256,7 @@ const SUMMER_TIME: readonly TimeRow[] = [
 ];
 
 /** One step of the Urlaub sequence as the ordered write gets it. */
-type Step = Readonly<Record<string, unknown>>;
+type Step = WriteStep;
 
 /** An Urlaub planned from scratch: the stored formats, the draft, and the sequence each zone writes. */
 interface HolidayRow {
@@ -497,7 +499,8 @@ beforeAll(() => {
         });
         writings[zone] = JSON.parse(output) as Writings;
     }
-});
+    // One bundle and a process per zone: more than the default hook time under load.
+}, 20_000);
 
 describe.each(Object.keys(ZONES) as Zone[])('the heating writes in %s', zone => {
     describe.each([
