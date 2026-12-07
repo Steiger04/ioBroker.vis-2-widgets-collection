@@ -28,6 +28,7 @@ import type { DateTimeDayViewFieldsRxData } from './date-time-day-view-fields';
 import type { DateTimeDayRingFieldsRxData } from './date-time-day-ring-fields';
 import type { DateTimePointsFieldsRxData } from './date-time-points-fields';
 import type { DateTimeWorldClockFieldsRxData } from './date-time-world-clock-fields';
+import type { DateTimeAlarmFieldsRxData } from './date-time-alarm-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -177,6 +178,9 @@ export interface FieldDefinitions {
     dateTimePoints: DateTimePointsFieldsRxData;
     /** Weltzeit field types (places, clock) */
     dateTimeWorldClock: DateTimeWorldClockFieldsRxData;
+
+    /** Wecker field types (Stellwerte, options, clock) */
+    dateTimeAlarm: DateTimeAlarmFieldsRxData;
 }
 
 /**

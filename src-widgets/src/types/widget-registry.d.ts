@@ -248,6 +248,14 @@ export interface WidgetFieldMappings {
     tplDateTimeWorldClockCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeWorldClock'];
 
     /**
+     * Wecker - sets one Tageszeit with Wochentage and Aktiv (ADR-0127, ADR-0136)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its Stellwerte are id fields of their own (Hilfs-OIDs).
+     */
+    tplDateTimeAlarmCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeAlarm'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks
