@@ -88,6 +88,8 @@ The clock with the day view is in a set of its own, too: its technical name is `
 
 The day ring, the points in time and the world clock are in the same set; their example prompts are on the pages [Day Ring](En-DateTime-Day-Ring-Widget.md#ai-assistant), [Points in Time](En-DateTime-Points-Widget.md#ai-assistant) and [World Clock](En-DateTime-World-Clock-Widget.md#ai-assistant).
 
+The period is in this set, too; its example prompts are on the page [Period](En-DateTime-Period-Widget.md#ai-assistant). You set From and Until at the widget, the assistant binds only the data points you name.
+
 ## Theme by AI
 
 The vis-2 assistant can change the theme of the collection: colors including surface material and theme gradient, font, shape and widget frame of all collection widgets, without you opening the [Theme Studio](En-Theme-Studio.md). It edits the same theme as the studio. The theme applies **to the whole installation**, not per project or view: a change takes effect in every project.
