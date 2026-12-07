@@ -1,5 +1,6 @@
 /**
- * The pill row's optional inputs: a lock for a while and a frame for the lit pill.
+ * The pill row's optional inputs: a lock for a while, a frame for the lit pill, a name per pill, one tab stop and
+ * its columns.
  *
  * @module lib/widgetFamily/PillRow.test
  */
@@ -74,6 +75,78 @@ describe('PillRow', () => {
         expect([pill.getAttribute('aria-disabled'), pill.disabled]).toEqual(['true', false]);
         act(() => pill.click());
         expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('names a pill by the name the caller hands in, and leaves a pill without one to its label', () => {
+        const { pills } = mountRow({
+            pills: [
+                { key: 'a', label: 'Mo', name: 'Monday', active: true, onClick: () => {} },
+                { key: 'b', label: 'Tu', active: false, onClick: () => {} },
+            ],
+        });
+        expect(pills.map(pill => pill.getAttribute('aria-label'))).toEqual(['Monday', null]);
+    });
+
+    it('keeps every pill a tab stop of its own unless the caller asks for one tab stop', () => {
+        expect(mountRow().pills.map(pill => pill.tabIndex)).toEqual([0, 0]);
+    });
+
+    it('is one tab stop on request: it starts on the lit pill, the arrows wander round, Home and End go to the ends', () => {
+        const press = (key: string): void =>
+            act(() => {
+                document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            });
+        const { pills } = mountRow({
+            roving: true,
+            pills: [
+                { key: 'a', label: 'A', active: false, onClick: () => {} },
+                { key: 'b', label: 'B', active: true, onClick: () => {} },
+                { key: 'c', label: 'C', active: false },
+                { key: 'd', label: 'D', active: false, onClick: () => {} },
+            ],
+        });
+        const tabStops = (): number[] => pills.flatMap((pill, index) => (pill.tabIndex === 0 ? [index] : []));
+        expect(tabStops()).toEqual([1]);
+        act(() => pills[1].focus());
+        // A pill without an action is no stop of the round.
+        press('ArrowRight');
+        expect([document.activeElement, tabStops()]).toEqual([pills[3], [3]]);
+        press('ArrowRight');
+        expect([document.activeElement, tabStops()]).toEqual([pills[0], [0]]);
+        press('ArrowLeft');
+        expect(document.activeElement).toBe(pills[3]);
+        press('Home');
+        expect(document.activeElement).toBe(pills[0]);
+        press('End');
+        expect(document.activeElement).toBe(pills[3]);
+        press('ArrowDown');
+        expect(document.activeElement).toBe(pills[3]);
+    });
+
+    it('starts the one tab stop on the first pill without a lit one, and follows the focus', () => {
+        const { pills } = mountRow({
+            roving: true,
+            pills: [
+                { key: 'a', label: 'A', active: false, onClick: () => {} },
+                { key: 'b', label: 'B', active: false, onClick: () => {} },
+            ],
+        });
+        expect(pills.map(pill => pill.tabIndex)).toEqual([0, -1]);
+        act(() => pills[1].focus());
+        expect(pills.map(pill => pill.tabIndex)).toEqual([-1, 0]);
+    });
+
+    it('lays its pills in one column each unless the caller sets the columns and their least width; more pills wrap', () => {
+        const columnsOf = (props: Partial<PillRowProps>): string =>
+            getComputedStyle(mountRow(props).pills[0].parentElement!).gridTemplateColumns;
+        const seven = Array.from({ length: 7 }, (_, index) => ({
+            key: String(index),
+            label: String(index),
+            active: false,
+        }));
+        expect(columnsOf({})).toBe('repeat(2, minmax(0, 1fr))');
+        expect(columnsOf({ pills: seven, columns: 4 })).toBe('repeat(4, minmax(0, 1fr))');
+        expect(columnsOf({ pills: seven, columns: 4, columnMin: 44 })).toBe('repeat(4, minmax(44px, 1fr))');
     });
 
     it('draws no ripple on a locked pill, as on a pill without an action', () => {
