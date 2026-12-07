@@ -30,6 +30,7 @@
     - [Boost und Urlaub](De-Heating-Boost-Holiday-Widget.md)
     - [Verlauf](De-Heating-History-Widget.md)
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md)
+- [Tagesring](De-DateTime-Day-Ring-Widget.md)
 - [Theme-Studio](De-Theme-Studio.md)
 - [KI-Assistent](De-AI-Assistant.md)
 
@@ -60,5 +61,6 @@
     - [Boost and Holiday](En-Heating-Boost-Holiday-Widget.md)
     - [History](En-Heating-History-Widget.md)
 - [Clock and Day View](En-DateTime-Day-View-Widget.md)
+- [Day Ring](En-DateTime-Day-Ring-Widget.md)
 - [Theme Studio](En-Theme-Studio.md)
 - [AI Assistant](En-AI-Assistant.md)
