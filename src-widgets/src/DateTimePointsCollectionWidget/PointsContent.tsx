@@ -12,7 +12,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 import { CollectionContext } from '../components/CollectionProvider';
 import { listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
-import { useNowReading } from '../lib/datetime/now';
+import { useMomentReading } from '../lib/datetime/now';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -37,7 +37,7 @@ export default function PointsContent(): ReactElement {
     const rows = usePointRows(data, values);
     const count = pointsCountOf(data);
     // Which rows show, in which order: read on every beat, the list draws again only when that changes.
-    const shownKey = useNowReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));
+    const shownKey = useMomentReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));
     const shown = useMemo(() => {
         const byEntry = new Map(rows.map(row => [row.entry, row]));
         return shownKey ? shownKey.split(' ').map(entry => byEntry.get(Number(entry))!) : [];

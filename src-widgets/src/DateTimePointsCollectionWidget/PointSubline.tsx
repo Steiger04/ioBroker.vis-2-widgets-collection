@@ -5,7 +5,8 @@
  * @module DateTimePointsCollectionWidget/PointSubline
  * @remarks
  * It reads „now“ by the minute — whether the moment is today — and draws again only when its text changes. Its room
- * stays, empty, while the entry has no Bezugspunkt or the widget no time. The text ends with an ellipsis where it
+ * stays, empty, while the entry has no Bezugspunkt or the widget no time; it shows „–“ once the widget's zone is
+ * unknown, for the day and the clock of a moment are the zone's (ADR-0129, Nachtrag „the Zeitpunkte, too“). The text ends with an ellipsis where it
  * does not fit (until the plan counts the longest date).
  */
 import { Box } from '@mui/material';
@@ -14,13 +15,14 @@ import type { ReactElement } from 'react';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import { MINUTE } from '../lib/datetime/durations';
 import type { Reported } from '../lib/datetime/missing';
-import { useNowReading } from '../lib/datetime/now';
+import { useMomentReading } from '../lib/datetime/now';
 import { TIME_TEXT } from '../lib/datetime/timeAndDate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { PointReading } from './pointReading';
 import { hasReference } from './pointReference';
 import { POINT_FONTS } from './pointsPlan';
 import { sublineText } from './pointSublineText';
+import { DASH } from './pointCourse';
 
 /** Props of {@link PointSubline}. */
 export interface PointSublineProps {
@@ -45,11 +47,16 @@ export interface PointSublineProps {
  */
 export default function PointSubline({ reading, lang, hours, font }: PointSublineProps): ReactElement {
     const { label } = useNeutralColors();
-    const text = useNowReading(now =>
-        now && reading && hasReference(reading)
-            ? sublineText(reading, { at: Math.floor(now.at / MINUTE) * MINUTE, zone: now.zone }, lang, hours)
-            : undefined,
-    );
+    const text = useMomentReading(now => {
+        if (!now || !reading || !hasReference(reading)) {
+            return undefined;
+        }
+        const { at, zone } = now;
+        if (typeof zone !== 'string') {
+            return zone === null ? DASH : undefined;
+        }
+        return sublineText(reading, { at: Math.floor(at / MINUTE) * MINUTE, zone }, lang, hours);
+    });
     return (
         <Box
             data-datetime-subline=""

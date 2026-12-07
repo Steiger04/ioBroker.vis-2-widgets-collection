@@ -15,7 +15,7 @@ import type { ReactElement, ReactNode } from 'react';
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
-import { useNowReading } from '../lib/datetime/now';
+import { useMomentReading } from '../lib/datetime/now';
 import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { useRaisedLevel } from '../lib/widgetFamily/neutralSurface';
@@ -161,7 +161,8 @@ const sameShown = (a: Shown, b: Shown): boolean => a.text === b.text && a.quiet 
  * @returns The value.
  */
 function CountedValue({ reading, settings, lang, ...drawn }: PointValueProps): ReactElement {
-    const shown = useNowReading(now => shownAt(reading, settings, now, lang), sameShown);
+    // An Abstand between two moments needs no zone: it shows where the zone is missing (ADR-0129).
+    const shown = useMomentReading(now => shownAt(reading, settings, now, lang), sameShown);
     return (
         <ShownValue
             {...drawn}
