@@ -256,3 +256,17 @@ describe('the fields of an entry in the panel', () => {
         expect(hiddenFor('warnschwelle2Einheit', { warnschwelle2: '{x.0.w}' })).toBe(false);
     });
 });
+
+describe('the options of an entry', () => {
+    it('carry the set’s prefix: the host’s catalog prefixes only declared fields, an entry’s reach its Editor as they are', () => {
+        const labels = pointFieldsOf(1).flatMap(
+            field =>
+                ((field as { options?: unknown }).options as { label?: string }[] | undefined)?.flatMap(option =>
+                    typeof option === 'object' && option.label ? [option.label] : [],
+                ) ?? [],
+        );
+
+        expect(labels.length).toBeGreaterThan(0);
+        expect(labels.filter(label => !label.startsWith('vis_2_widgets_collection_datetime_'))).toEqual([]);
+    });
+});

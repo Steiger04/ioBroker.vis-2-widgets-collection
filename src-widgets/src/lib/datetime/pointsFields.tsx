@@ -27,7 +27,7 @@ import { textField } from './PanelNote';
 import { missesPick, pickPointAsync, pointPickField } from './pointPick';
 import { dataReading, type ReadData } from './readData';
 import { createAiGuideField } from '../fieldFactories';
-import { translate } from '../translate';
+import { I18N_PREFIX, translate } from '../translate';
 import { fieldRulesOf, isBinding, usableWidgetData } from '../usableWidgetData';
 import { familyCommonFields } from '../widgetFamily/familyCommonFields';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
@@ -43,11 +43,18 @@ import type { RxWidgetInfoAttributesField, RxWidgetInfoGroup, WidgetData } from 
 const options = (key: string, values: readonly string[]): { value: string; label: string }[] =>
     values.map(value => ({ value, label: `${key}_${value}` }));
 
+/**
+ * Options of a select field of an entry: their label keys carry the set's prefix. The host's catalog prefixes the
+ * labels of the fields a widget declares; an entry's fields reach its `Editor` through the detail hull as they are.
+ */
+const entryOptions = (key: string, values: readonly string[]): { value: string; label: string }[] =>
+    options(`${I18N_PREFIX}${key}`, values);
+
 /** The values of `reihenfolge`. */
 const ORDERS = options('datetime_reihenfolge', ['fest', 'zeit']);
 
 /** The Deutungen of an entry (ADR-0131). */
-const DEUTUNGEN = options('datetime_deutung', ['zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung']);
+const DEUTUNGEN = entryOptions('datetime_deutung', ['zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung']);
 
 /** The named forms of a moment; any other text is a pattern (ADR-0120). */
 const FORMS = ['timestamp', 'iso', 'tag'];
@@ -56,16 +63,16 @@ const FORMS = ['timestamp', 'iso', 'tag'];
 const UNITS = ['s', 'min', 'h', 'h:mm'];
 
 /** The values of `aufloesung`. */
-const RESOLUTIONS = options('datetime_aufloesung', ['auto', 'tage', 'sekunden']);
+const RESOLUTIONS = entryOptions('datetime_aufloesung', ['auto', 'tage', 'sekunden']);
 
 /** The values of `nachAblauf`. */
-const AFTER_END = options('datetime_nach_ablauf', ['weiter', 'fertig', 'ausblenden']);
+const AFTER_END = entryOptions('datetime_nach_ablauf', ['weiter', 'fertig', 'ausblenden']);
 
 /** The values of `bedingung`. */
-const CONDITIONS = options('datetime_bedingung', ['immer', 'wahr', 'unwahr']);
+const CONDITIONS = entryOptions('datetime_bedingung', ['immer', 'wahr', 'unwahr']);
 
 /** The units of a Warnschwelle. */
-const THRESHOLD_UNITS = options('datetime_warnschwelle', ['min', 'h', 'd']);
+const THRESHOLD_UNITS = entryOptions('datetime_warnschwelle', ['min', 'h', 'd']);
 
 /** What the panel knows of a stored value: a binding may be anything, else the value. */
 const BOUND = Symbol('bound');
