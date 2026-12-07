@@ -1633,6 +1633,8 @@
     "datetime_platz_karte": "Without the card the sky is not visible.",
     "datetime_platz_hintergrund": "The background colour of this widget covers the sky.",
     "datetime_platz_termine": "%s of %s appointments",
+    "datetime_tag_und_nacht_am_ring": "Day and night on the ring",
+    "datetime_terminboegen": "Appointment arcs",
     "datetime_sonnenzeiten": "Sunrise and sunset",
     "datetime_feiertag": "Holiday",
     "datetime_bis": "until %s",

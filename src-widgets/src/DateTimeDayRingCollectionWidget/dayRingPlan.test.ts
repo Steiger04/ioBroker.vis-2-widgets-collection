@@ -23,6 +23,7 @@ const ALL: DayRingInput = {
     hasPlace: true,
     hasAppointments: true,
     textWidths: NARROW_RING_WIDTHS,
+    placeHolds: true,
 };
 
 /** The same with seconds. */
@@ -223,5 +224,94 @@ describe('the stage', () => {
         const widest = { ...settings, textWidths: fixedTextWidths(dayRingTexts(settings)) };
 
         expect(shownIn(272, 600, widest)).toBe('hoch voll 3 lines hours long sun arcs');
+    });
+});
+
+describe('what opens the Mini-Dialog', () => {
+    const opensIn = (...box: Parameters<typeof planIn>): boolean => planIn(...box).opens;
+
+    it('is anything of the Zählliste left out: lines of the legend, the Terminbögen, the date, the seconds', () => {
+        expect([opensIn(286, 286, WITH_SECONDS), opensIn(243, 243, WITH_SECONDS)]).toEqual([false, true]);
+        expect([opensIn(129, 129, WITH_SECONDS), opensIn(97, 97, WITH_SECONDS)]).toEqual([true, true]);
+        // Only the hours are left out: they are labels of the drawing.
+        expect(opensIn(285, 285, WITH_SECONDS)).toBe(false);
+        // The short form of the date counts as the date.
+        expect(planIn(181, 181).leftOut).toEqual({ legend: 3, arcs: false, sun: true, date: false, seconds: false });
+    });
+
+    it('counts the lines of the legend only with a legend, the sun only with a Standort', () => {
+        const withoutLegend = { ...ALL, data: readDayRingData({ legendeZeigen: false }) };
+        const withoutPlace = { ...ALL, hasPlace: false, placeHolds: false, hasAppointments: false };
+
+        expect(planIn(243, 243, withoutLegend).leftOut.legend).toBe(0);
+        expect(planIn(160, 160, withoutPlace).leftOut).toEqual({
+            legend: 0,
+            arcs: false,
+            sun: false,
+            date: false,
+            seconds: false,
+        });
+        expect(planIn(160, 160, withoutPlace).opens).toBe(false);
+    });
+
+    it('counts the sun only while the Standort holds: not while it is awaited or cannot be used', () => {
+        // The ring keeps the room of the sun line all the same: the size never follows the place.
+        const awaited = { ...ALL, placeHolds: false };
+
+        expect(shownIn(160, 160, awaited)).toBe(shownIn(160, 160));
+        expect([planIn(160, 160).leftOut.sun, planIn(160, 160, awaited).leftOut.sun]).toEqual([true, false]);
+    });
+
+    it('is the seconds alone, where nothing else is set up', () => {
+        const onlySeconds = {
+            ...ALL,
+            hasAppointments: false,
+            data: readDayRingData({ datumZeigen: false, sonnenzeitenZeigen: false, sekundenZeigen: true }),
+        };
+        const sides = [...Array(200).keys()].map(index => 200 - index);
+        const withoutSeconds = sides.filter(side => !planIn(side, side, onlySeconds).shown.seconds);
+
+        expect(withoutSeconds.length).toBeGreaterThan(0);
+        for (const side of sides) {
+            const { shown, opens } = planIn(side, side, onlySeconds);
+            expect([side, opens]).toEqual([side, !shown.seconds]);
+        }
+    });
+
+    it('is the legend cut to one line by `ansicht` `einfach`', () => {
+        expect(planIn(900, 1200, ALL, 'einfach').leftOut.legend).toBe(2);
+    });
+
+    it('is never a part of the day: the plan reads the box and the settings alone', () => {
+        // With a Terminquelle that holds nothing today the box leaves out what it would leave out on a busy day.
+        expect(planIn(243, 243).opens).toBe(true);
+    });
+});
+
+describe('the open symbol', () => {
+    it('stands beside the date while something is left out, and goes with the date', () => {
+        expect(planIn(243, 243).shown.open).toBe(true);
+        expect(planIn(400, 400).shown.open).toBe(false);
+        expect(planIn(110, 110).shown.open).toBe(false);
+    });
+
+    it('costs nothing the ring shows: without room beside the date it stays away', () => {
+        const sides = [...Array(250).keys()].map(index => 350 - index);
+        const seen = sides.map(side => {
+            const box = { width: side, height: side };
+            const stage = dayRingStage(box, ALL);
+            // In the dialog nothing opens: there the plan has no symbol.
+            const [without, beside] = [dayRingPlan(box, ALL, stage, true), dayRingPlan(box, ALL, stage)];
+            const { open, ...shown } = beside.shown;
+            expect([side, beside.arrangement, { ...shown, open: false }]).toEqual([
+                side,
+                without.arrangement,
+                without.shown,
+            ]);
+            return beside.opens && !!shown.date && !open;
+        });
+
+        // Somewhere the date has no room for it beside itself.
+        expect(seen.some(Boolean)).toBe(true);
     });
 });
