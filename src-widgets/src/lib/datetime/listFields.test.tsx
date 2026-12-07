@@ -325,6 +325,7 @@ describe('list field — the counter as the widget reads it', () => {
     it.each([
         ['a text', 'two'],
         ['a truth value', true],
+        ['an emptied one', ''],
     ])('counts a counter that is no number (%s) as its default, as the widget does', (_case, counter) => {
         const container = mount({ w1: { ortAnzahl: counter } }, PLACES);
 

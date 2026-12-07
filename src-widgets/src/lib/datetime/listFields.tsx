@@ -121,7 +121,7 @@ interface ListSource {
 
 /**
  * The data with its counter as the widget reads it: kept where it is a number (`numberedListCountOf` cuts it),
- * else the counter's default.
+ * else — emptied, too — the counter's default.
  *
  * @param data - The stored data of a widget.
  * @param name - The counter's key.
@@ -129,7 +129,9 @@ interface ListSource {
  * @returns The data itself, or a copy with the default.
  */
 const countedAsWidget = (data: WidgetData, name: string, fallback: number): WidgetData =>
-    !isUnset(data[name]) && isUsableValue('number', data[name]) ? data : { ...data, [name]: fallback };
+    !isUnset(data[name]) && data[name] !== '' && isUsableValue('number', data[name])
+        ? data
+        : { ...data, [name]: fallback };
 
 /**
  * What a list field reads, its counter as the widget reads it in each selected widget.
@@ -191,8 +193,9 @@ export function familyListFields(
             noBinding: true,
             default: counter.default,
             // Any number: the widget counts it as the panel does (`numberedListCountOf`), cut to a whole one within
-            // 0…max; anything else reads as unset, i.e. the default.
+            // 0…max; anything else reads as unset, i.e. the default — an emptied counter, too.
             storedValue: 'number',
+            emptiedReadsUnset: true,
             component: guardWidgetData((_field: unknown, data, onDataChange, props) => (
                 <ListField
                     family={family}
