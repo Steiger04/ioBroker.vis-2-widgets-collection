@@ -8,18 +8,13 @@
  * not carry reads as 1 January 1970, 00:00:00, and a field out of its range (e.g. month 13) gives no
  * time. Anything that does not read as a point in time gives `undefined`.
  *
- * Writing is the inverse, from the same grammar (ADR-0120, Nachtrag 2026-11-29): a pattern writes
- * local time with its tokens zero-padded and drops what it does not carry (seconds, milliseconds),
- * `iso` writes UTC ISO text, `timestamp` writes milliseconds. A written value reads back as the
+ * Writing is the inverse, from the same grammar (ADR-0120, Nachtrag 2026-11-29; ADR-0133 no. 7): a
+ * pattern writes the fields of local time through the grammar's pattern text, tokens zero-padded,
+ * dropping what it does not carry (seconds, milliseconds); `iso` writes UTC ISO text, `timestamp`
+ * writes milliseconds. A written value reads back as the
  * same point in time, down to the pattern's precision.
  */
-import {
-    PATTERN_TOKENS,
-    patternPieces,
-    readTimeFormat,
-    type TimeField,
-    type TimeFields,
-} from '../widgetFamily/timeFormat';
+import { patternText, readTimeFormat, type TimeFields } from '../widgetFamily/timeFormat';
 
 /** A local time from its parts; `undefined` when a part is out of its range (e.g. month 13). */
 function localTime(values: TimeFields): number | undefined {
@@ -50,23 +45,15 @@ export function parseTimePoint(value: unknown, format: string): number | undefin
     return 'moment' in read ? read.moment : localTime(read.fields);
 }
 
-/** The date part of a local time. */
-function partOf(date: Date, part: TimeField): number {
-    switch (part) {
-        case 'year':
-            return date.getFullYear();
-        case 'month':
-            return date.getMonth() + 1;
-        case 'day':
-            return date.getDate();
-        case 'hour':
-            return date.getHours();
-        case 'minute':
-            return date.getMinutes();
-        default:
-            return date.getSeconds();
-    }
-}
+/** The fields of a local time, in the zone of the device. */
+const localFields = (date: Date): TimeFields => ({
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour: date.getHours(),
+    minute: date.getMinutes(),
+    second: date.getSeconds(),
+});
 
 /**
  * Writes a point in time as the device takes it — the inverse of {@link parseTimePoint}.
@@ -86,15 +73,5 @@ export function deviceTimePoint(time: number, format: string): string | number |
     if (format === 'iso') {
         return date.toISOString();
     }
-    const pieces = patternPieces(format);
-    if (!pieces.some(piece => 'token' in piece)) {
-        return undefined;
-    }
-    return pieces
-        .map(piece =>
-            'token' in piece
-                ? String(partOf(date, PATTERN_TOKENS[piece.token])).padStart(piece.token.length, '0')
-                : piece.literal,
-        )
-        .join('');
+    return patternText(localFields(date), format);
 }
