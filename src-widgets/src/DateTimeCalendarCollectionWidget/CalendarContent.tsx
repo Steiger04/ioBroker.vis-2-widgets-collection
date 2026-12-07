@@ -14,6 +14,7 @@ import { Box } from '@mui/material';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
 
 import { StellwertDialogLiveRegion, StellwertLiveRegion } from '../lib/datetime/stellwerte';
+import { useMeldungLine } from '../lib/datetime/meldungLine';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
@@ -160,6 +161,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     /** What a plan leaves out of the settings. */
     const leftOutOf = (plan: CalendarPlan): CalendarLeftOut => ({ sheet: false, ...plan.leftOut });
 
+    const meldungLine = useMeldungLine();
     const drawStage = (
         stage: DrawnStage,
         box: MeasuredBox,
@@ -179,6 +181,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     flexDirection: plan.arrangement === 'breit' ? 'row' : 'column',
                 }}
             >
+                {/* The head line shows the Stellmeldung in every stage. */}
+                {meldungLine.tell(true)}
                 {tells ? (
                     <CalendarPlaceNotes
                         leftOut={leftOutOf(plan)}
@@ -224,27 +228,32 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         );
     };
 
-    const drawTile = (box: MeasuredBox, tells: boolean): ReactElement => (
-        <>
-            {tells ? (
-                <CalendarPlaceNotes
-                    leftOut={{ sheet: true, ...settings }}
-                    bySize={{ sheet: true, ...settings }}
-                    rows={settings.rows}
-                    stage="mini"
-                    readOnly={readOnly}
+    const drawTile = (box: MeasuredBox, tells: boolean): ReactElement => {
+        const lines = tileLinesOf(box, { holidays: holidaySet, list: listChosen });
+        return (
+            <>
+                {/* The tile shows it in the line of the count, else of the weekday. */}
+                {meldungLine.tell(lines.frame || lines.count)}
+                {tells ? (
+                    <CalendarPlaceNotes
+                        leftOut={{ sheet: true, ...settings }}
+                        bySize={{ sheet: true, ...settings }}
+                        rows={settings.rows}
+                        stage="mini"
+                        readOnly={readOnly}
+                    />
+                ) : null}
+                <CalendarTile
+                    box={box}
+                    day={tileDay}
+                    lines={lines}
+                    holiday={tileHoliday}
+                    count={countOf(tileDay)}
+                    meldung={choice.meldung}
                 />
-            ) : null}
-            <CalendarTile
-                box={box}
-                day={tileDay}
-                lines={tileLinesOf(box, { holidays: holidaySet, list: listChosen })}
-                holiday={tileHoliday}
-                count={countOf(tileDay)}
-                meldung={choice.meldung}
-            />
-        </>
-    );
+            </>
+        );
+    };
 
     const typeName = translate('datetime_calendar_collection_widget');
     return (
@@ -271,7 +280,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                         tileDay === undefined ? undefined : wholeDateText(tileDay, lang),
                         tileHoliday,
                         countOf(tileDay),
-                        choice.meldung?.text,
+                        // Where no line of the tile shows the Stellmeldung, the name of the surface carries it.
+                        !meldungLine.shown && choice.meldung?.text,
                     ]
                         .filter(Boolean)
                         .join(', '),

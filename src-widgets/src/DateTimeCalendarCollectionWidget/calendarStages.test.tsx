@@ -302,3 +302,14 @@ describe('the Blicktag and the Mini-Dialog', () => {
         expect(headOf(widget.container)).toMatch(/^\S+ 4\./);
     });
 });
+
+describe('the Stellmeldung on the surface', () => {
+    it('is not in the description where the tile shows it: never read twice', async () => {
+        const widget = await mountCalendar({ ...datum('bald'), box: { width: 200, height: 150 } });
+        const surface = widget.container.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
+        const description = document.getElementById(surface.getAttribute('aria-describedby') ?? '')?.textContent;
+
+        expect(tileText(widget)).toContain('datetime_stellmeldung_wahl_unlesbar');
+        expect(description).not.toContain('datetime_stellmeldung_wahl_unlesbar');
+    });
+});

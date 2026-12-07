@@ -45,6 +45,7 @@ import useCardElement from '../hooks/useCardElement';
 import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { useTellsPlace } from '../lib/datetime/placeNote';
+import { useMeldungLine } from '../lib/datetime/meldungLine';
 import type { DateTimePeriodCollectionContextProps } from '../types';
 import type { WidgetData } from '@iobroker/types-vis-2';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
@@ -815,11 +816,14 @@ export default function PeriodContent({
             (({ von, bis, wochentage, aktiv }) as const)[key].bound &&
             (data as unknown as Record<string, { write?: unknown } | undefined>)[`${key}Object`]?.write === false,
     );
+    const meldungLine = useMeldungLine();
     const drawStage = (stage: SizeStage, box: MeasuredBox, tells: boolean): ReactElement => {
         const plan = periodPlan(box, input, stage === 'mini' ? 'mini' : stage);
         const ruled = periodStage(box, input);
         return (
             <>
+                {/* The tile shows it in its Lagezeile; a stage in its plan's place, if it has one. */}
+                {meldungLine.tell(stage === 'mini' || plan.meldungAt !== 'none')}
                 {tells ? (
                     <PeriodPlaceNotes
                         leftOut={leftOutOf(plan, input.content)}
@@ -883,7 +887,8 @@ export default function PeriodContent({
                 tap={{
                     opens,
                     label: translate('datetime_zeitraum_oeffnen'),
-                    description: [view.firstSaid, away].filter(Boolean).join(', '),
+                    // Where no line shows the Stellmeldung, the name of the surface carries it.
+                    description: [view.firstSaid, !meldungLine.shown && away].filter(Boolean).join(', '),
                     controls: ['voll'],
                 }}
                 name={name}

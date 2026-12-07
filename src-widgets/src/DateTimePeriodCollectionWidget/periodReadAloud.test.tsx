@@ -282,6 +282,22 @@ describe('a smaller stage reads only what it shows', () => {
     });
 });
 
+describe('the Stellmeldung on the surface', () => {
+    it('is not in the description where the tile shows it: never read twice', async () => {
+        const widget = await mount({
+            ...DAYS,
+            values: reported({ [VON]: '2026-09-05', [BIS]: '2026-09-03', [AKTIV]: true }),
+            box: { width: 90, height: 60 },
+        });
+        const surface = widget.container.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
+        const description = document.getElementById(surface.getAttribute('aria-describedby') ?? '')?.textContent;
+        const shown = widget.container.querySelector('[data-period-tile-lage]')?.textContent ?? '';
+
+        expect(shown).not.toBe('');
+        expect(description).not.toContain(shown);
+    });
+});
+
 describe('spoken by itself', () => {
     it('says nothing on a Fremdänderung, an echo, a change of the Lage or a value made ungültig from outside', async () => {
         const start = { [VON]: PRUEFMOMENT + HOUR, [BIS]: PRUEFMOMENT + 3 * HOUR, [AKTIV]: false };

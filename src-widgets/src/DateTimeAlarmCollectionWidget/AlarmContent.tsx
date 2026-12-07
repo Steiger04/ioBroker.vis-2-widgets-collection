@@ -26,6 +26,7 @@ import {
 import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
+import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
@@ -217,9 +218,15 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                   .filter(([stellwert]) => stellwert.bound && !stellwert.writable)
                   .map(([, key]) => translate(key));
 
+    const meldungLine = useMeldungLine();
+    /** Whether a line of a plan shows the Stellmeldung: the Nächste-Zeile, the short text, or the Bezeichnung's line. */
+    const carriesMeldung = (plan: ReturnType<typeof alarmPlan>): boolean =>
+        plan.lines.some(line => line !== 'name') ||
+        (plan.lines.includes('name') && (name !== undefined || (plan.controls && active.operable)));
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
         <>
             <StellwertDialogLiveRegion writing={writing} />
+            {meldungLine.tell(carriesMeldung(alarmPlan(stage, box, input)))}
             <AlarmPlaceNotes
                 stage={stage}
                 box={box}
@@ -275,7 +282,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                         (stage === 'einfach' && (writable || alarmLeftOut(stage, box, input).lines.length > 0)),
                     label: translate('datetime_wecker_oeffnen'),
                     // Where only the Tageszeit stands, the name of the surface carries the Stellmeldung.
-                    description: carried && carried.tone !== 'usual' ? carried.text : undefined,
+                    description: !meldungLine.shown && carried && carried.tone !== 'usual' ? carried.text : undefined,
                     controls: ['voll'],
                 }}
                 name={name}

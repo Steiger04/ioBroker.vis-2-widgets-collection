@@ -225,6 +225,24 @@ describe('the Stellmeldung in a stage without its place', () => {
         expect(lineText(widget, 'data-datetime-alarm-days')).toBe('Time unreadable');
     });
 
+    /** What the surface that opens the Mini-Dialog says after its name. */
+    const surfaceSays = (widget: MountedDateTimeWidget): string => {
+        const id = opener(widget)?.getAttribute('aria-describedby');
+        return id ? (document.getElementById(id)?.textContent ?? '') : '';
+    };
+
+    it('is said by the surface only where no line carries it: never twice', async () => {
+        const shown = await mountAlarm(alarm(WITHOUT_NEXT, { time: '6.30 Uhr' }));
+        expect(lineText(shown, 'data-datetime-alarm-days')).toBe('Time unreadable');
+        expect(surfaceSays(shown)).toBe('');
+        document.body.innerHTML = '';
+
+        const tile = await mountAlarm(alarm(TILE, { time: '6.30 Uhr' }));
+        expect(stageOf(tile)).toBe('mini');
+        expect(tile.container.querySelector('[data-datetime-alarm-days], [data-datetime-alarm-next]')).toBeNull();
+        expect(surfaceSays(tile)).toBe('Time unreadable');
+    });
+
     it.each([VOLL, EINFACH, WITHOUT_NEXT, NAME_ONLY, TILE, TILE_WITH_LINES])(
         'keeps the same layout set, not set, unreadable and loading in %o',
         async box => {
