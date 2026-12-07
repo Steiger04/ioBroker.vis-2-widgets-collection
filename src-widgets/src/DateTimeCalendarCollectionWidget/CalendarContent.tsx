@@ -10,6 +10,8 @@
 import { Box } from '@mui/material';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
 
+import { StellwertLiveRegion } from '../lib/datetime/stellwerte';
+
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { calendarDayOf } from '../lib/datetime/calendarDay';
@@ -26,6 +28,7 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimeCalendarCollectionContextProps } from '../types';
+import { useCalendarChoice } from './calendarChoice';
 import { calendarDaysOf } from './calendarDays';
 import CalendarTile from './CalendarTile';
 import { CALENDAR_START, calendarPlan, calendarStage, type CalendarInput } from './calendarPlan';
@@ -51,24 +54,24 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     const weekStart = host.weekStart ?? weekStartOf(undefined, lang);
     const { data } = widget;
     const source = useAppointments();
-    const { chosen } = source;
+    const { chosen: listChosen } = source;
     const read = useMemo(() => readCalendarData(data), [data]);
     // The same over the beats while the settings are: the plan never follows the time (ADR-0122).
-    const input = useMemo<CalendarInput>(() => ({ data: read, lang, listChosen: chosen }), [read, lang, chosen]);
+    const input = useMemo<CalendarInput>(() => ({ data: read, lang, listChosen }), [read, lang, listChosen]);
     const now = useNow('minute');
     const today = now ? calendarDayOf(now.at, now.zone) : undefined;
     const holidayCalendar = (read.feiertagskalender ?? '').trim();
     const days = useMemo(
         () =>
             calendarDaysOf({
-                appointments: chosen ? source.appointments : undefined,
+                appointments: listChosen ? source.appointments : undefined,
                 stale: now ? isStale(source.written, now) : false,
                 zone: now?.zone,
                 today,
                 holidayCalendar,
                 familyHolidays: source.holiday && now ? holidaysOf(source.holiday, now) : [],
             }),
-        [chosen, source.appointments, source.written, source.holiday, now, today, holidayCalendar],
+        [listChosen, source.appointments, source.written, source.holiday, now, today, holidayCalendar],
     );
     // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel; the same array while
     // the list says the same.
@@ -91,10 +94,26 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             lastShown > reach.last &&
             translate('datetime_kalender_reichweite', formatDate(reach.last, { lang, name: 'kurz' })),
     );
-    const dayInfo = (day: number): SheetDayInfo => ({ termin: days.termine.has(day), holiday: days.holidays.get(day) });
-    /** The day last tapped; none: the Blicktag is today. */
+    const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, now, today });
+    const { chosen } = choice;
+    const dayInfo = (day: number): SheetDayInfo => ({
+        termin: days.termine.has(day),
+        holiday: days.holidays.get(day),
+        locked: choice.locked(day),
+    });
+    /** The day last tapped; none: the Blicktag is the Wahl, else today. */
     const [tapped, setTapped] = useState<number | undefined>(undefined);
-    const viewed = tapped ?? today;
+    // A new Wahl — from a tap or from outside — is the Blicktag (ADR-0139 no. 4).
+    const [seenChosen, setSeenChosen] = useState(chosen);
+    if (seenChosen !== chosen) {
+        setSeenChosen(chosen);
+        setTapped(undefined);
+    }
+    const viewed = tapped ?? chosen ?? today;
+    const onDay = (day: number): void => {
+        choice.tap(day);
+        setTapped(day);
+    };
 
     const draw = (box: MeasuredBox): ReactElement => {
         const plan = calendarPlan(box, input);
@@ -106,8 +125,10 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     weekStart={weekStart}
                     weekNumbers={read.kalenderwocheZeigen}
                     dayInfo={dayInfo}
+                    selection={choice.selection}
                     viewed={viewed}
-                    onDay={setTapped}
+                    home={today === undefined ? chosen : undefined}
+                    onDay={onDay}
                     held={tapped !== undefined}
                     onMonth={setShown}
                     onBack={() => setTapped(undefined)}
@@ -117,8 +138,9 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     now={now}
                     today={today}
                     days={days}
-                    listRead={chosen && source.appointments !== undefined}
+                    listRead={listChosen && source.appointments !== undefined}
                     hours={read.stundenformat}
+                    meldung={choice.meldung}
                     plan={plan}
                 />
             </Box>
@@ -126,16 +148,19 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     };
 
     return (
-        <SizeStages
-            rule={calendarStage}
-            data={input}
-            ansicht={read.ansicht}
-            inset={read.inhaltsabstand}
-            renderStage={(_stage, box) => draw(box)}
-            renderTile={() => <CalendarTile day={viewed} />}
-            name={undefined}
-            typeName={translate('datetime_calendar_collection_widget')}
-            dialogSize={CALENDAR_START.dialogSize}
-        />
+        <>
+            <StellwertLiveRegion writing={choice.writing} />
+            <SizeStages
+                rule={calendarStage}
+                data={input}
+                ansicht={read.ansicht}
+                inset={read.inhaltsabstand}
+                renderStage={(_stage, box) => draw(box)}
+                renderTile={() => <CalendarTile day={viewed} />}
+                name={undefined}
+                typeName={translate('datetime_calendar_collection_widget')}
+                dialogSize={CALENDAR_START.dialogSize}
+            />
+        </>
     );
 }

@@ -16,6 +16,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { Appointment } from '../lib/datetime/appointments';
 import { countedText } from '../lib/datetime/framedUnits';
 import type { Now } from '../lib/datetime/now';
+import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
 import { translate } from '../lib/translate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { CalendarDays } from './calendarDays';
@@ -36,6 +37,8 @@ interface DayDetailsProps {
     readonly listRead: boolean;
     /** The Stundenformat. */
     readonly hours: unknown;
+    /** The Stellmeldung of the bound date: it takes the place of the head line's usual text after the day. */
+    readonly meldung?: Stellmeldung;
     readonly plan: CalendarPlan;
 }
 
@@ -56,10 +59,20 @@ interface Row {
  * @param props.days - What the Kalender knows of its days.
  * @param props.listRead - Whether a chosen list has been read.
  * @param props.hours - The Stundenformat.
+ * @param props.meldung - The Stellmeldung of the bound date.
  * @param props.plan - The plan of the Kalender.
  * @returns The head line and the rows, in the height of the plan.
  */
-export default function DayDetails({ day, now, today, days, listRead, hours, plan }: DayDetailsProps): ReactElement {
+export default function DayDetails({
+    day,
+    now,
+    today,
+    days,
+    listRead,
+    hours,
+    meldung,
+    plan,
+}: DayDetailsProps): ReactElement {
     const { lang } = useContext(CollectionContext);
     const quiet = neutralColors(useTheme());
     const { details } = plan;
@@ -78,13 +91,14 @@ export default function DayDetails({ day, now, today, days, listRead, hours, pla
                   }))
                 : [{ title: translate(known ? 'datetime_nichts_geplant_tag' : 'datetime_termine_unbekannt') }];
     }
-    const head = [
-        day === undefined ? '–' : dayInWords(day, lang, today),
+    const dayText = day === undefined ? '–' : dayInWords(day, lang, today);
+    const usual = [
         holiday,
         listRead && termine.length > plan.rows && countedText('datetime_kalender_termine', termine.length, lang),
     ]
         .filter(Boolean)
         .join(' · ');
+    const meldungColour = useStellmeldungColour(meldung);
 
     return (
         <Box
@@ -101,7 +115,21 @@ export default function DayDetails({ day, now, today, days, listRead, hours, pla
                     textOverflow: 'ellipsis',
                 }}
             >
-                {head}
+                {dayText}
+                {meldung ? (
+                    <>
+                        {' · '}
+                        <Box
+                            component="span"
+                            data-calendar-meldung={meldung.tone}
+                            sx={{ color: meldungColour }}
+                        >
+                            {meldung.text}
+                        </Box>
+                    </>
+                ) : (
+                    usual && ` · ${usual}`
+                )}
             </Box>
             <Box
                 sx={{
