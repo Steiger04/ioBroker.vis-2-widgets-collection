@@ -12,7 +12,8 @@ import { mountDateTimeWidget, type DateTimeScene } from '../lib/testing/dateTime
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { THEMES } from '../lib/testing/contrastGrounds';
+import { channelsOf } from '../lib/helper/colorDerivation';
+import { THEMES, showOnCanvas } from '../lib/testing/contrastGrounds';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { ORACLE_TIMEOUT, drawnContrastIn } from '../lib/testing/drawnContrast';
@@ -23,8 +24,11 @@ import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 const { tage: TAGE, nacht: NACHT, punkte: PUNKTE } = SIMULATED_STELLWERT_IDS.zeitraum;
 const HOUR = 3_600_000;
 
-// The Stellfläche's content area at its size of Maßstab 1.
-installDialogBoxObserver({ box: () => ({ width: 348, height: 456 }) });
+// The Stellfläche's content area at its size of Maßstab 1, and its paper around it.
+installDialogBoxObserver({
+    box: () => ({ width: 348, height: 456 }),
+    paper: () => ({ width: 380, height: 520 }),
+});
 
 /** A Stellwert bound and writable. */
 const bound = (key: string, id: string, type = 'string'): Record<string, unknown> => ({
@@ -115,4 +119,35 @@ describe('every part of the Zeitraum and its Stellfläche holds its contrast', (
         },
         ORACLE_TIMEOUT,
     );
+});
+
+describe('the Stellfläche under Glas', () => {
+    /** The open Stellfläche's paper and its content area, under a Vorlage with Theme-Ecken of a size. */
+    const openUnder = async (preset: string, corner: number): Promise<{ paper: Element; area: Element }> => {
+        const [, user] = THEMES.find(([name]) => name === preset)!;
+        const corners = { topLeft: corner, topRight: corner, bottomRight: corner, bottomLeft: corner };
+        showOnCanvas({ ...user, corners });
+        const { container } = await mount(days('2026-09-03', '2026-09-05'));
+        await openFrom(container, 'von');
+        const paper = [...document.querySelectorAll('[role="dialog"]')].at(-1)!;
+        return { paper, area: paper.querySelector('[data-widget-family-dialog-box]')! };
+    };
+
+    it.each(['klarglas', 'rauchglas'])('stays opaque in %s, with the Theme-Ecken and out of them', async preset => {
+        const paddings = (area: Element): number[] => {
+            const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(area);
+            return [paddingTop, paddingRight, paddingBottom, paddingLeft].map(parseFloat);
+        };
+        const square = paddings((await openUnder(preset, 0)).area);
+        // An arc of 80 px reaches about 23 px into a corner, past the Inhaltsabstand of 12 px.
+        const { paper, area } = await openUnder(preset, 80);
+        const style = getComputedStyle(paper);
+
+        expect(channelsOf(style.backgroundColor)?.alpha).toBe(1);
+        expect(style.backdropFilter || 'none').toBe('none');
+        expect(style.borderTopLeftRadius).toBe('80px');
+        const [, right, bottom, left] = paddings(area);
+        expect(Math.min(right, left)).toBeGreaterThan(square[3]);
+        expect(bottom).toBeGreaterThan(square[2]);
+    });
 });
