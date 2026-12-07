@@ -26,11 +26,14 @@ const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-/** Every row's Unterzeile; empty while its room stays empty. */
+/**
+ * Every row's Unterzeile; empty while its room stays empty. The space before AM and PM is the one of the runtime's
+ * ICU (narrow no-break space in some versions): it reads as a space here.
+ */
 const sublinesOf = (container: HTMLElement): string[] =>
     [...container.querySelectorAll<HTMLElement>('[data-datetime-subline]')].map(line => {
         const drawn = line.querySelector<HTMLElement>('[aria-hidden]') ?? line;
-        return drawn.style.visibility === 'hidden' ? '' : (drawn.textContent ?? '');
+        return drawn.style.visibility === 'hidden' ? '' : (drawn.textContent ?? '').replace(/[\u202f\u00a0]/g, ' ');
     });
 
 /** Whether each row's value stands in the Warnkapsel. */

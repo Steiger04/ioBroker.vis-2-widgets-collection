@@ -503,8 +503,9 @@ describe('the order of the rows: reihenfolge', () => {
         pass(3 * MINUTE);
         expect(namesOf(container)).toEqual(['G', 'B', 'C', 'A']);
 
-        // 23:59 on the same day, then the next day.
-        pass(9 * HOUR + 51 * MINUTE);
+        // 23:59 on the same day, then the next day: the clock jumps (a page that slept), right within a second.
+        act(() => void vi.setSystemTime(Date.parse('2026-09-04T21:59:00Z')));
+        pass(SECOND);
         expect(namesOf(container)).toEqual(['G', 'B', 'C', 'A']);
         pass(MINUTE);
         expect(namesOf(container)).toEqual(['B', 'C', 'A', 'G']);
