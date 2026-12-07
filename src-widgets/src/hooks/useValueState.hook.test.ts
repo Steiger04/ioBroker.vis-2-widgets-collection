@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionContext } from '../components/CollectionProvider';
 import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
+import writeSequence, { type SequenceResult } from './writeSequence';
 import useValueState, { type UseValueStateOptions, type UseValueStateReturn, type WriteTicket } from './useValueState';
 import type { AllCollectionContextProps } from '../types';
 
@@ -905,5 +906,192 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         expect(mounted.captured.current?.outcome).toBeUndefined();
         expect(mounted.captured.current?.value).toBe(6);
         mounted.unmount();
+    });
+});
+
+describe('writeSequence — a sequence rides the Schreibkette (ADR-0144 Nr. 6, ADR-0134 Nachtrag)', () => {
+    const VON = 'adapter.0.von';
+    const BIS = 'adapter.0.bis';
+    const AKTIV = 'adapter.0.aktiv';
+    const CONFIRM: UseValueStateOptions = { confirm: { deadline: 5000 } };
+
+    interface Chains {
+        von?: UseValueStateReturn<true>;
+        bis?: UseValueStateReturn<true>;
+        aktiv?: UseValueStateReturn<true>;
+    }
+
+    /** Three Stellwerte of one widget, each through its own chain with confirmed writing. */
+    const mountThree = (box: ContextBox): { chains: Chains; unmount: () => void } => {
+        const chains: Chains = {};
+        const Inner: FC = () => {
+            chains.von = useValueState('von', CONFIRM);
+            chains.bis = useValueState('bis', CONFIRM);
+            chains.aktiv = useValueState('aktiv', CONFIRM);
+            return null;
+        };
+        const Probe: FC<{ context: AllCollectionContextProps }> = ({ context }) =>
+            createElement(CollectionContext.Provider, { value: context }, createElement(Inner));
+        const handle = renderComponent(Probe, { context: makeContext(box) });
+        return { chains, unmount: (): void => handle.unmount() };
+    };
+
+    /** The socket's answers, one per write, given by the test. */
+    const answers = (box: ContextBox): { answer: (index: number) => void; reject: (index: number) => void } => {
+        const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
+        box.setValue.mockImplementation(
+            () =>
+                new Promise<void>((resolve, reject) => {
+                    pending.push({ resolve, reject });
+                }),
+        );
+        return {
+            answer: (index: number): void => pending[index].resolve(),
+            reject: (index: number): void => pending[index].reject(new Error('permissionError')),
+        };
+    };
+
+    /** Gives the socket's answer and lets the chain take it. */
+    const settle = async (give: () => void): Promise<void> => {
+        await act(async () => {
+            give();
+            await Promise.resolve();
+        });
+    };
+
+    const threeBox = (delay = 0): ContextBox =>
+        makeBox(
+            {
+                von: VON,
+                vonObject: { _id: VON, type: 'string', write: true },
+                bis: BIS,
+                bisObject: { _id: BIS, type: 'string', write: true },
+                aktiv: AKTIV,
+                aktivObject: { _id: AKTIV, type: 'boolean', write: true },
+                delay,
+            },
+            {
+                [`${VON}.val`]: '07:00',
+                [`${VON}.lc`]: 1000,
+                [`${VON}.ts`]: 1000,
+                [`${BIS}.val`]: '08:00',
+                [`${BIS}.lc`]: 1000,
+                [`${BIS}.ts`]: 1000,
+                [`${AKTIV}.val`]: false,
+                [`${AKTIV}.lc`]: 1000,
+                [`${AKTIV}.ts`]: 1000,
+            },
+        );
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('writes in a fixed order, each further step only after the socket answered the one before', async () => {
+        const box = threeBox();
+        const { answer } = answers(box);
+        const { chains, unmount } = mountThree(box);
+
+        let result: SequenceResult | undefined;
+        act(() => {
+            void writeSequence(
+                [
+                    { chain: chains.von!, value: '22:00' },
+                    { chain: chains.bis!, value: '06:00' },
+                    { chain: chains.aktiv!, value: true },
+                ],
+                { immediate: true },
+            ).then(r => {
+                result = r;
+            });
+        });
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([[VON, '22:00']]);
+
+        await settle(() => answer(0));
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+        ]);
+
+        await settle(() => answer(1));
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+            [AKTIV, true],
+        ]);
+
+        await settle(() => answer(2));
+        await flushWrites(0);
+        expect(result?.stoppedAt).toBeUndefined();
+        expect(result?.tickets).toHaveLength(3);
+        unmount();
+    });
+
+    it('sends the first step after the chain’s rest, the next ones at once', async () => {
+        const box = threeBox(300);
+        const { answer } = answers(box);
+        const { chains, unmount } = mountThree(box);
+
+        act(() => {
+            void writeSequence([
+                { chain: chains.von!, value: '22:00' },
+                { chain: chains.bis!, value: '06:00' },
+            ]);
+        });
+        await flushWrites(299);
+        expect(box.setValue).not.toHaveBeenCalled();
+        await flushWrites(1);
+        expect(box.setValue.mock.calls).toEqual([[VON, '22:00']]);
+
+        await settle(() => answer(0));
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+        ]);
+        unmount();
+    });
+
+    it('ends at a rejected step; the steps before it stay written', async () => {
+        const box = threeBox();
+        const { answer, reject } = answers(box);
+        const { chains, unmount } = mountThree(box);
+
+        let result: SequenceResult | undefined;
+        act(() => {
+            void writeSequence(
+                [
+                    { chain: chains.von!, value: '22:00' },
+                    { chain: chains.bis!, value: '06:00' },
+                    { chain: chains.aktiv!, value: true },
+                ],
+                { immediate: true },
+            ).then(r => {
+                result = r;
+            });
+        });
+        await flushWrites(0);
+        await settle(() => answer(0));
+        await flushWrites(0);
+        await settle(() => reject(1));
+        await flushWrites(5000);
+
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+        ]);
+        expect(result?.stoppedAt).toBe(1);
+        await expect(result?.tickets[1].outcome).resolves.toBe('notSaved');
+        // The first step was taken and stays written; the rejected one shows the reported value again.
+        await expect(result?.tickets[0].taken).resolves.toBe(true);
+        expect(box.values[`${BIS}.val`]).toBe('08:00');
+        unmount();
     });
 });
