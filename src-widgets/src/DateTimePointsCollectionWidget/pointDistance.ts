@@ -11,7 +11,11 @@
  * of the day: calendar days in the widget's zone. Ahead rounds up, behind rounds down. Number and unit come from
  * `Intl.NumberFormat` (`unit`), „heute“, „morgen“, „gestern“ from `Intl.RelativeTimeFormat`; the framing words are
  * keys. From 1000 days on the number stands as „999+“, either way. A calendar day always counts days. Its digits are
- * Latin, so each can stand in a Ziffernplatz. Pure.
+ * Latin, so each can stand in a Ziffernplatz.
+ *
+ * What a screen reader reads ({@link spokenDistanceText}) is the same Abstand written out: long units, never seconds
+ * (`sekunden` rounds as `auto`), „mehr als 999 Tage“ for „999+“. Days behind „vor“ come whole from
+ * `Intl.RelativeTimeFormat` („vor 3 Tagen“), which puts the days in the case the word asks for. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
@@ -38,6 +42,8 @@ const BEHIND_WORDS: Readonly<Record<Behind, string>> = {
 /** The formatters of the words of a day and of the days in a language. */
 interface DayFormatters {
     readonly relative: Intl.RelativeTimeFormat;
+    /** A time ago in days, always as a number („vor 2 Tagen“, never „vorgestern“). */
+    readonly ago: Intl.RelativeTimeFormat;
     readonly long: Intl.NumberFormat;
     readonly short: Intl.NumberFormat;
 }
@@ -51,6 +57,7 @@ function dayFormattersOf(lang: string): DayFormatters {
     if (!known) {
         known = {
             relative: new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
+            ago: new Intl.RelativeTimeFormat(lang, { numeric: 'always' }),
             long: new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }),
             short: new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'short' }),
         };
@@ -165,6 +172,92 @@ export function distanceText(
     return -ahead < MINUTE
         ? translate('datetime_gerade_eben')
         : translate(BEHIND_WORDS[behind], durationText(-ahead, { lang, smallest, rounding: 'down' }));
+}
+
+/**
+ * A number of days written out; from {@link FAR} on „mehr als 999 Tage“.
+ *
+ * @param days - The days, more than 1.
+ * @param lang - The language.
+ * @returns The text.
+ */
+function spokenCountOf(days: number, lang: string): string {
+    const { long } = dayFormattersOf(lang);
+    return days < FAR ? long.format(days) : translate('datetime_vorlesen_mehr_als', long.format(FAR - 1));
+}
+
+/**
+ * The word of a distance in calendar days written out: within a day as it stands, else the days in long units —
+ * behind „vor“ as `Intl` words a time ago, behind the other words after their word.
+ *
+ * @param days - The calendar days from today to the Bezugspunkt's day.
+ * @param lang - The language.
+ * @param behind - How it is worded behind now.
+ * @returns The text.
+ */
+function spokenDaysText(days: number, lang: string, behind: Behind = 'vor'): string {
+    const { relative, ago } = dayFormattersOf(lang);
+    if (Math.abs(days) <= 1) {
+        return relative.format(days, 'day');
+    }
+    if (days > 0) {
+        return spokenCountOf(days, lang);
+    }
+    return behind === 'vor' && -days < FAR
+        ? ago.format(days, 'day')
+        : translate(BEHIND_WORDS[behind], spokenCountOf(-days, lang));
+}
+
+/**
+ * The word of today in a language („heute“), as `Intl` words it.
+ *
+ * @param lang - The language.
+ * @returns The word.
+ */
+export const todayWord = (lang: string): string => dayFormattersOf(lang).relative.format(0, 'day');
+
+/**
+ * The Abstand from today to a calendar day as a screen reader reads it.
+ *
+ * @param day - The calendar day.
+ * @param now - The widget's „now“; its zone says which day today is.
+ * @param lang - The language.
+ * @returns The text.
+ */
+export const spokenDayDistanceText = (day: number, now: Now, lang: string): string =>
+    spokenDaysText(day - calendarDayOf(now.at, now.zone), lang);
+
+/**
+ * The Abstand from now to a Bezugspunkt as a screen reader reads it: {@link distanceText} written out, without
+ * seconds — `sekunden` rounds as `auto` does, ahead up, behind down.
+ *
+ * @param at - The Bezugspunkt in ms.
+ * @param now - The widget's „now“ in its zone, as for {@link distanceText}.
+ * @param lang - The language.
+ * @param behind - How it is worded behind now; „vor …“ by default.
+ * @param resolution - How finely it counts; `auto` by default.
+ * @returns The text.
+ */
+export function spokenDistanceText(
+    at: number,
+    now: Now,
+    lang: string,
+    behind: Behind = 'vor',
+    resolution: Resolution = 'auto',
+): string {
+    const ahead = at - now.at;
+    if (countsDays(ahead, resolution)) {
+        return spokenDaysText(calendarDayOf(at, now.zone) - calendarDayOf(now.at, now.zone), lang, behind);
+    }
+    if (ahead > 0) {
+        return durationText(ahead, { lang, smallest: 'minute', rounding: 'up', long: true });
+    }
+    return -ahead < MINUTE
+        ? translate('datetime_gerade_eben')
+        : translate(
+              BEHIND_WORDS[behind],
+              durationText(-ahead, { lang, smallest: 'minute', rounding: 'down', long: true }),
+          );
 }
 
 /**

@@ -6,13 +6,18 @@
  * @remarks
  * Today only the time, else a short date and the time, in another year the short form with the year; a calendar day
  * only its date. A Restdauer names its end, „seit …“ the moment of the change: what the entry reads. The date and the
- * time come from `Intl.DateTimeFormat` in one format, so each language joins them its own way. Pure.
+ * time come from `Intl.DateTimeFormat` in one format, so each language joins them its own way.
+ *
+ * Read aloud ({@link spokenSublineText}) it is written out: today „heute, 15:12“, else weekday and month in full
+ * („Mittwoch, 9. Dezember, 15:12“), in another year as it stands with the month in full and the year. Date and time
+ * are joined by a comma there, as the Zeitangabe of an appointment is read. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { DAY } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 import type { Now } from '../lib/datetime/now';
 import { has12Hours } from '../lib/datetime/timeOfDay';
+import { todayWord } from './pointDistance';
 import { referenceOf, type Reference } from './pointReference';
 
 /** A short date within the year of today. */
@@ -32,6 +37,12 @@ function hourOptions(lang: string, hours: unknown): Intl.DateTimeFormatOptions {
     const twelve = has12Hours({ lang, hours });
     return { hour: twelve ? 'numeric' : '2-digit', hourCycle: twelve ? 'h12' : 'h23', minute: '2-digit' };
 }
+
+/** A date within the year of today, written out. */
+const SPOKEN_THIS_YEAR: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+
+/** A date in another year, written out. */
+const SPOKEN_OTHER_YEAR: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
 
 /** The year of a calendar day. */
 const yearOf = (day: number): number => new Date(day * DAY).getUTCFullYear();
@@ -55,6 +66,31 @@ export function sublineText(reference: Reference, now: Now, lang: string, hours:
     const day = calendarDayOf(counted.at, now.zone);
     const date = day === today ? {} : yearOf(day) === yearOf(today) ? THIS_YEAR : OTHER_YEAR;
     return formatterOf(lang, { ...date, ...hourOptions(lang, hours), timeZone: now.zone }).format(counted.at);
+}
+
+/**
+ * The Unterzeile of an entry at a „now“ as a screen reader reads it.
+ *
+ * @param reference - What the entry reads.
+ * @param now - The widget's „now“ at the start of its minute, in its zone.
+ * @param lang - The language.
+ * @param hours - The stored `stundenformat`.
+ * @returns The text.
+ */
+export function spokenSublineText(reference: Reference, now: Now, lang: string, hours: unknown): string {
+    const counted = referenceOf(reference, now);
+    const today = calendarDayOf(now.at, now.zone);
+    const dateOf = (day: number, at: number, zone: string): string =>
+        formatterOf(lang, {
+            ...(yearOf(day) === yearOf(today) ? SPOKEN_THIS_YEAR : SPOKEN_OTHER_YEAR),
+            timeZone: zone,
+        }).format(at);
+    if ('day' in counted) {
+        return dateOf(counted.day, counted.day * DAY, 'UTC');
+    }
+    const day = calendarDayOf(counted.at, now.zone);
+    const time = formatterOf(lang, { ...hourOptions(lang, hours), timeZone: now.zone }).format(counted.at);
+    return [day === today ? todayWord(lang) : dateOf(day, counted.at, now.zone), time].join(', ');
 }
 
 /** A day in each month for every weekday (22 to 28), late in the day: two digits wherever a language writes digits. */

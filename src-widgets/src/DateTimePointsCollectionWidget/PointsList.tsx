@@ -225,6 +225,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
     return (
         <ListGrid
             name="points"
+            label={translate('datetime_vorlesen_zeitpunkte')}
             plan={plan}
             fields={fields}
         />

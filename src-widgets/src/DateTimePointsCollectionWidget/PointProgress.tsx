@@ -24,14 +24,19 @@ import { POINT_PROGRESS } from './pointsPlan';
 /** The share by language, each formatter made once. */
 const percents = new Map<string, Intl.NumberFormat>();
 
-/** The share of a Fortschritt as a language says it („60 %“). */
+/** The share of a Fortschritt as a screen reader reads it, the unit written out („60 Prozent“). */
 function percentOf(share: number, lang: string): string {
     let format = percents.get(lang);
     if (!format) {
-        format = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 });
+        format = new Intl.NumberFormat(lang, {
+            style: 'unit',
+            unit: 'percent',
+            unitDisplay: 'long',
+            maximumFractionDigits: 0,
+        });
         percents.set(lang, format);
     }
-    return format.format(share);
+    return format.format(share * 100);
 }
 
 /**
