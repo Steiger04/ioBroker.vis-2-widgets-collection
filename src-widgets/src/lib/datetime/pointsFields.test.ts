@@ -33,6 +33,13 @@ describe('the fields of the Zeitpunkte', () => {
         ]);
     });
 
+    it('put the note on the entries right under the list, before the detail of an entry', () => {
+        const names = fieldsOf('entries').map(({ name }) => name);
+
+        expect(names.indexOf('hinweis:eintraege')).toBe(names.indexOf('eintragAnzahl') + 1);
+        expect(names.indexOf('hinweis:eintraege')).toBeLessThan(names.indexOf('eintrag:bezeichnung'));
+    });
+
     it('lead `common` with the KI-Leitfaden', () => {
         expect(fieldsOf('common')[0]).toMatchObject({
             name: 'aiGuide',

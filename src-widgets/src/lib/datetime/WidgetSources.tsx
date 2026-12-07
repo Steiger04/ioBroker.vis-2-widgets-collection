@@ -13,7 +13,7 @@ import type { PropsWithChildren, ReactElement, ReactNode } from 'react';
 import { ReportingWidgetContext } from './panelReport';
 import WidgetAppointments from './WidgetAppointments';
 import WidgetLocation, { type LocationNaming } from './WidgetLocation';
-import WidgetTime from './WidgetTime';
+import WidgetTime, { type MissingTimeSays } from './WidgetTime';
 
 /** The sources a type reads beside the time. */
 export interface NamedSources {
@@ -21,6 +21,8 @@ export interface NamedSources {
     readonly location?: LocationNaming;
     /** The Terminquelle and the Feiertag. */
     readonly appointments?: boolean;
+    /** What follows for the type from a missing time, if it shows more than a time of day. */
+    readonly says?: MissingTimeSays;
 }
 
 /** Props of {@link WidgetSources}. */
@@ -42,6 +44,7 @@ interface WidgetSourcesProps extends NamedSources {
  * @param props.edited - The id of a widget being edited.
  * @param props.location - The Standort, if the type names it.
  * @param props.appointments - Whether the type names the appointments and the holiday.
+ * @param props.says - What follows for the type from a missing time.
  * @param props.children - The widget.
  * @returns The widget.
  */
@@ -51,6 +54,7 @@ export default function WidgetSources({
     edited,
     location,
     appointments,
+    says,
     children,
 }: PropsWithChildren<WidgetSourcesProps>): ReactElement {
     let named: ReactNode = children;
@@ -71,7 +75,12 @@ export default function WidgetSources({
 
     return (
         <ReportingWidgetContext.Provider value={edited}>
-            <WidgetTime stored={stored}>{named}</WidgetTime>
+            <WidgetTime
+                stored={stored}
+                says={says}
+            >
+                {named}
+            </WidgetTime>
         </ReportingWidgetContext.Provider>
     );
 }

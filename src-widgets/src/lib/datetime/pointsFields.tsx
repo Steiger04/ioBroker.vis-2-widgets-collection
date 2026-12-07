@@ -337,6 +337,7 @@ export function pointsFieldGroups(): RxWidgetInfoGroup[] {
                     default: true,
                 },
                 ...familyListFields(POINTS_LIST, [
+                    noteField('eintraege'),
                     // Below the empty list: examples of data points that fit.
                     textField(
                         'hinweis:quellen',

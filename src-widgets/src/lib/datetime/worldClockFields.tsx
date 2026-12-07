@@ -157,7 +157,7 @@ export function worldClockFieldGroups(): RxWidgetInfoGroup[] {
                     tooltip: DAY_AND_NIGHT,
                     default: true,
                 },
-                ...familyListFields(PLACES),
+                ...familyListFields(PLACES, [noteField('orte')]),
                 // At the end of the group: what the box leaves out, and Orte without day and night.
                 noteField('platzOrte', 'info'),
             ],

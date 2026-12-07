@@ -8,6 +8,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import WidgetSources from '../lib/datetime/WidgetSources';
+import { SHOWS_NO_TIME, type MissingTimeSays } from '../lib/datetime/WidgetTime';
 import { worldClockFieldGroups } from '../lib/datetime/worldClockFields';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
@@ -15,6 +16,12 @@ import DateTimeWorldClockCollection from './DateTimeWorldClockCollection';
 import { WORLD_CLOCK_START } from './worldClockPlan';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * What follows here from a missing time: an Ort with a zone of its own keeps its time while the widget's zone is
+ * unknown (ADR-0129 Nachtrag „a zone per Ort“); without „now“ no line has one.
+ */
+const MISSING_TIME: MissingTimeSays = { ...SHOWS_NO_TIME, zone: 'datetime_ausfall_zone_folge_weltzeit' };
 
 /**
  * Widget entry (vis-2 runtime). Its panel groups: `worldClockFields`.
@@ -50,6 +57,7 @@ class DateTimeWorldClockCollectionWidget extends Generic<WidgetRegistry['tplDate
                 stored={props.widget.data}
                 system={this.props.context.systemConfig?.common}
                 edited={this.state.editMode ? props.id : undefined}
+                says={MISSING_TIME}
             >
                 <DateTimeWorldClockCollection stored={props.widget.data} />
             </WidgetSources>,

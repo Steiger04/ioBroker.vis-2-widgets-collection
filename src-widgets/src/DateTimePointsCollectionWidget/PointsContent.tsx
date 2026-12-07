@@ -11,7 +11,9 @@ import { useContext, useMemo, type ReactElement } from 'react';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { useListOutageNote } from '../lib/datetime/listOutage';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
+import { useTellPanel } from '../lib/datetime/panelReport';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
 import { useMomentReading } from '../lib/datetime/now';
 import ListPlaceNotes from '../lib/datetime/ListPlaceNotes';
@@ -21,6 +23,7 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimePointsCollectionContextProps } from '../types';
+import { pointOutageLines } from './pointOutage';
 import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
 import PointsList, { type PointsListProps } from './PointsList';
@@ -63,6 +66,7 @@ export default function PointsContent(): ReactElement {
     const { widget, lang, values } = useContext(CollectionContext) as DateTimePointsCollectionContextProps;
     const data = useMemo(() => readPointsData(widget.data), [widget.data]);
     const rows = usePointRows(data, values);
+    useTellPanel('eintraege', useListOutageNote(useMemo(() => pointOutageLines(rows), [rows])));
     const count = pointsCountOf(data);
     // Which rows show, in which order: read on every beat, the list draws again only when that changes.
     const shownKey = useMomentReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));

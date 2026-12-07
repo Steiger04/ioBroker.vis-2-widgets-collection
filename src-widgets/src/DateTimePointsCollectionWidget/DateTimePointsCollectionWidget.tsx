@@ -10,12 +10,19 @@ import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { pointsFieldGroups, pointsPickFieldsOf } from '../lib/datetime/pointsFields';
 import WidgetSources from '../lib/datetime/WidgetSources';
+import type { MissingTimeSays } from '../lib/datetime/WidgetTime';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
 import DateTimePointsCollection from './DateTimePointsCollection';
 import { POINTS_START } from './pointsPlan';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/** What follows here from a missing time: the zone reads only the days, „now“ every distance (ADR-0129). */
+const MISSING_TIME: MissingTimeSays = {
+    zone: 'datetime_ausfall_zone_folge_zeitpunkte',
+    server: 'datetime_ausfall_server_ohne_zeit_folge_zeitpunkte',
+};
 
 /**
  * Widget entry (vis-2 runtime). Its panel groups: `pointsFields`. It names only the time to the family's sources:
@@ -58,6 +65,7 @@ class DateTimePointsCollectionWidget extends Generic<WidgetRegistry['tplDateTime
                 stored={props.widget.data}
                 system={this.props.context.systemConfig?.common}
                 edited={this.state.editMode ? props.id : undefined}
+                says={MISSING_TIME}
             >
                 <DateTimePointsCollection />
             </WidgetSources>,
