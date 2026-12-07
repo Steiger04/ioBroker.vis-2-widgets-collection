@@ -20,8 +20,8 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 
 /** What follows here from a missing time: the zone reads only the days, „now“ every distance (ADR-0129). */
 const MISSING_TIME: MissingTimeSays = {
-    zone: 'datetime_ausfall_zone_folge_zeitpunkte',
-    server: 'datetime_ausfall_server_ohne_zeit_folge_zeitpunkte',
+    zone: 'datetime_ausfall_zone_zeitpunkte',
+    server: 'datetime_ausfall_server_ohne_zeit_zeitpunkte',
 };
 
 /**

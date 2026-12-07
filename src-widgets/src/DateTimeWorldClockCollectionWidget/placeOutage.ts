@@ -41,7 +41,7 @@ export function placeOutageLines(data: WidgetData, stored: Readonly<Record<strin
                     key: `${entry} ${zone}`,
                     line: outageLine(
                         translate('datetime_ort_benannt', String(entry), name),
-                        translate('datetime_ausfall_zone', zone),
+                        translate('datetime_ausfall_zone_ort', zone),
                     ),
                 },
             ];

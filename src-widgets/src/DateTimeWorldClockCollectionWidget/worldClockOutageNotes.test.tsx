@@ -37,7 +37,7 @@ const placesNote = (selectedWidgets?: string[]): (() => string | undefined) =>
 
 /** The line of Ort n. */
 const line = (n: number, name: string, zone: string): string =>
-    `datetime_ausfall_zeile(datetime_ort_benannt(${n}|${name})|datetime_ausfall_zone(${zone}))`;
+    `datetime_ausfall_zeile(datetime_ort_benannt(${n}|${name})|datetime_ausfall_zone_ort(${zone}))`;
 
 describe('the note on the Orte', () => {
     it('names each Ort whose zone the browser does not know, by number and effective name, after 5 s', async () => {
@@ -119,12 +119,12 @@ describe('the note on the Orte', () => {
 });
 
 describe('the notes on the zone and the server of the Weltzeit', () => {
-    it('keeps the first sentence on an unknown zone and says what the Orte show', async () => {
+    it('says on an unknown zone what the Orte show', async () => {
         const note = panelNote(widgetType, 'zeitzone');
         await mountEdited({ zeitzone: 'Europe/Berln' });
         await pass(5000);
 
-        expect(note()).toBe('datetime_ausfall_zone(Europe/Berln) datetime_ausfall_zone_folge_weltzeit');
+        expect(note()).toBe('datetime_ausfall_zone_weltzeit(Europe/Berln)');
     });
 
     it('says what the Tagesblick says while the server has not answered', async () => {
@@ -133,6 +133,6 @@ describe('the notes on the zone and the server of the Weltzeit', () => {
         await mountEdited({ zeitquelle: 'server' });
         await pass(5000);
 
-        expect(note()).toBe('datetime_ausfall_server_ohne_zeit datetime_ausfall_server_ohne_zeit_folge');
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit');
     });
 });

@@ -21,7 +21,7 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
  * What follows here from a missing time: an Ort with a zone of its own keeps its time while the widget's zone is
  * unknown (ADR-0129 Nachtrag „a zone per Ort“); without „now“ no line has one.
  */
-const MISSING_TIME: MissingTimeSays = { ...SHOWS_NO_TIME, zone: 'datetime_ausfall_zone_folge_weltzeit' };
+const MISSING_TIME: MissingTimeSays = { ...SHOWS_NO_TIME, zone: 'datetime_ausfall_zone_weltzeit' };
 
 /**
  * Widget entry (vis-2 runtime). Its panel groups: `worldClockFields`.

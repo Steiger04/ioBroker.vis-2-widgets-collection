@@ -270,21 +270,21 @@ describe('the note on the entries', () => {
 });
 
 describe('the notes on the zone and the server of the Zeitpunkte', () => {
-    it('keeps the first sentence on an unknown zone and says what is missing', async () => {
+    it('says on an unknown zone what is missing', async () => {
         const note = panelNote(widgetType, 'zeitzone');
         await mountEdited({ data: { zeitzone: 'Europe/Berln' } });
         await pass(5000);
 
-        expect(note()).toBe('datetime_ausfall_zone(Europe/Berln) datetime_ausfall_zone_folge_zeitpunkte');
+        expect(note()).toBe('datetime_ausfall_zone_zeitpunkte(Europe/Berln)');
     });
 
-    it('keeps the first sentence while the server has not answered and says that there are no distances', async () => {
+    it('says while the server has not answered that there are no distances', async () => {
         setWebServer({ reachable: false });
         const note = panelNote(widgetType, 'zeitquelle');
         await mountEdited({ data: { zeitquelle: 'server' } });
         await pass(5000);
 
-        expect(note()).toBe('datetime_ausfall_server_ohne_zeit datetime_ausfall_server_ohne_zeit_folge_zeitpunkte');
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit_zeitpunkte');
     });
 
     it('says what every type says once the server goes silent later', async () => {

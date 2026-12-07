@@ -24,20 +24,20 @@ import { useClockDifference, useServerSilence } from './serverClock';
 import { settleZone } from './zoneSetting';
 
 /**
- * What follows for a type from a time it does not have: the second sentence of a note, after the first that every
- * type shares (a translation key each).
+ * What a type says of a time it does not have, and what follows from that for it: each note one whole text of its
+ * own (a translation key each), never sentences put together, which do not join alike in every language.
  */
 export interface MissingTimeSays {
-    /** After „the browser does not know the zone“. */
+    /** That the browser does not know the zone (`%s`), and what follows. */
     readonly zone: string;
-    /** After „the server reports no time“, before it has answered. */
+    /** That the server reports no time before it has answered, and what follows. */
     readonly server: string;
 }
 
 /** What a type that shows a time of day says: it shows none (Tagesblick, Tagesring). */
 export const SHOWS_NO_TIME: MissingTimeSays = {
-    zone: 'datetime_ausfall_zone_folge',
-    server: 'datetime_ausfall_server_ohne_zeit_folge',
+    zone: 'datetime_ausfall_zone',
+    server: 'datetime_ausfall_server_ohne_zeit',
 };
 
 /** Props of {@link WidgetTime}. */
@@ -49,16 +49,6 @@ interface WidgetTimeProps {
 }
 
 /**
- * Two sentences as one text: a space between them, none after a full stop that brings its own room (Chinese).
- *
- * @param first - The first sentence.
- * @param second - The second sentence.
- * @returns The text.
- */
-export const sentences = (first: string, second: string): string =>
-    `${first}${/[。！？]$/.test(first) ? '' : ' '}${second}`;
-
-/**
  * Why a zone cannot be used.
  *
  * @param zone - The zone as the widget reads it.
@@ -66,9 +56,7 @@ export const sentences = (first: string, second: string): string =>
  * @returns The note.
  */
 const zoneNote = (zone: unknown, says: MissingTimeSays): string =>
-    isWithoutValue(zone)
-        ? translate('datetime_ausfall_zone_bindung')
-        : sentences(translate('datetime_ausfall_zone', String(zone)), translate(says.zone));
+    isWithoutValue(zone) ? translate('datetime_ausfall_zone_bindung') : translate(says.zone, String(zone));
 
 /**
  * The time of a widget, for its contents.
@@ -96,7 +84,7 @@ export default function WidgetTime({
     useTellPanel(
         'zeitquelle',
         difference === null
-            ? sentences(translate('datetime_ausfall_server_ohne_zeit'), translate(says.server))
+            ? translate(says.server)
             : isServerSilent && difference !== undefined && translate('datetime_ausfall_server'),
     );
 

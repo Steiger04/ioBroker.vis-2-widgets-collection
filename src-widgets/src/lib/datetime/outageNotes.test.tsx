@@ -41,11 +41,11 @@ const mountEdited = (scene: DateTimeScene): ReturnType<typeof mountDateTimeWidge
 
 describe('the note on the time zone', () => {
     it.each([
-        ['Europe/Berln', undefined, 'datetime_ausfall_zone(Europe/Berln) datetime_ausfall_zone_folge'],
+        ['Europe/Berln', undefined, 'datetime_ausfall_zone(Europe/Berln)'],
         ['', '{zone.val}', 'datetime_ausfall_zone_bindung'],
         ['undefined', '{zone.val}', 'datetime_ausfall_zone_bindung'],
         ['null', '{zone.val}', 'datetime_ausfall_zone_bindung'],
-        ['Mars', '{zone.val}', 'datetime_ausfall_zone(Mars) datetime_ausfall_zone_folge'],
+        ['Mars', '{zone.val}', 'datetime_ausfall_zone(Mars)'],
     ])('for „%s“ bound to %s is %s, once it counts as missing', async (zeitzone, binding, text) => {
         const note = noteOn('zeitzone');
         const { update } = await mountEdited({
@@ -72,7 +72,7 @@ describe('the note on the server’s clock', () => {
         expect(note()).toBeUndefined();
 
         await pass(1);
-        expect(note()).toBe('datetime_ausfall_server_ohne_zeit datetime_ausfall_server_ohne_zeit_folge');
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit');
 
         server.reachable = true;
         await pass(MINUTE);
@@ -134,7 +134,7 @@ describe('the notes on the zone and the server of the Tagesring', () => {
         await mountDateTimeWidget(ringType, { data: { zeitzone: 'Europe/Berln' }, editMode: true });
         await pass(5000);
 
-        expect(note()).toBe('datetime_ausfall_zone(Europe/Berln) datetime_ausfall_zone_folge');
+        expect(note()).toBe('datetime_ausfall_zone(Europe/Berln)');
     });
 
     it('says that there is no time while the server has not answered', async () => {
@@ -145,7 +145,7 @@ describe('the notes on the zone and the server of the Tagesring', () => {
         await mountDateTimeWidget(ringType, { data: { zeitquelle: 'server' }, editMode: true });
         await pass(5000);
 
-        expect(note()).toBe('datetime_ausfall_server_ohne_zeit datetime_ausfall_server_ohne_zeit_folge');
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit');
     });
 });
 
