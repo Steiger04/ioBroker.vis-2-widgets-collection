@@ -1,0 +1,85 @@
+/**
+ * The content of the Weltzeit: its lines in the sizes of its plan, through the size stages of the family.
+ *
+ * @module DateTimeWorldClockCollectionWidget/WorldClockContent
+ * @remarks
+ * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand. Settings and
+ * the widths of the texts stay the same objects over the beats: nothing here follows the time.
+ */
+import { useContext, useMemo, type ReactElement } from 'react';
+
+import { CollectionContext } from '../components/CollectionProvider';
+import { useTextWidths } from '../lib/datetime/textWidths';
+import { readWorldClockData } from '../lib/datetime/worldClockFields';
+import { translate } from '../lib/translate';
+import SizeStages from '../lib/widgetFamily/SizeStages';
+import type { DateTimeWorldClockCollectionContextProps } from '../types';
+import PlaceLines from './PlaceLines';
+import {
+    WORLD_CLOCK_START,
+    worldClockStage,
+    worldClockTexts,
+    type WorldClockInput,
+    type WorldClockSettings,
+} from './worldClockPlan';
+
+/** What the host knows and the widget's data does not. */
+export interface WorldClockHost {
+    /**
+     * The widget's data as the project stores it, its bindings unresolved. Without them (a body rendered on its own)
+     * the data as read hold: an Ort's zone is set where it is written.
+     */
+    readonly stored?: Readonly<Record<string, unknown>>;
+}
+
+/** No stored data: nothing stands bound. */
+const NOTHING_STORED: Readonly<Record<string, unknown>> = {};
+
+/**
+ * The content of the Weltzeit.
+ *
+ * @param props - See {@link WorldClockHost}.
+ * @param props.stored - The stored data.
+ * @returns The content (empty before the first measurement).
+ */
+export default function WorldClockContent({ stored = NOTHING_STORED }: WorldClockHost): ReactElement {
+    const { widget, lang } = useContext(CollectionContext) as DateTimeWorldClockCollectionContextProps;
+    const { data } = widget;
+    // The same over the beats while the settings are: the plan never follows the time (ADR-0122).
+    const settings = useMemo<WorldClockSettings>(() => ({ data: readWorldClockData(data), lang }), [data, lang]);
+    const { textWidths, probes } = useTextWidths(useMemo(() => worldClockTexts(settings), [settings]));
+    const input = useMemo<WorldClockInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
+
+    return (
+        <>
+            {probes}
+            <SizeStages
+                rule={worldClockStage}
+                data={input}
+                ansicht={data.ansicht}
+                inset={data.inhaltsabstand}
+                renderStage={(stage, box) => (
+                    <PlaceLines
+                        stage={stage}
+                        box={box}
+                        input={input}
+                        stored={stored}
+                    />
+                )}
+                renderTile={box => (
+                    <PlaceLines
+                        stage="einfach"
+                        box={box}
+                        input={input}
+                        stored={stored}
+                    />
+                )}
+                // It leaves out nothing that counts yet: there is no dialog to open.
+                tap={{ opens: () => false, label: translate('datetime_weltzeit_oeffnen') }}
+                name={undefined}
+                typeName={translate('datetime_world_clock_collection_widget')}
+                dialogSize={WORLD_CLOCK_START.dialogSize}
+            />
+        </>
+    );
+}

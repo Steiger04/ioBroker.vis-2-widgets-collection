@@ -5,7 +5,8 @@
  * @remarks
  * Read once above the size stages, so a part drawn later — in the Mini-Dialog — never waits again
  * (`lib/datetime/missing`). An entry without a data point is set up without a source: „–“ at once, nothing to wait
- * for. An entry waits for its state for itself; a new data point waits anew. The rows stay the same objects while
+ * for. An entry waits for its state for itself; a new data point waits anew. Its Gesamtdauer waits for nothing:
+ * while it has no readable value, the place of the Fortschritt stays empty. The rows stay the same objects while
  * data, values and waiting do: the beat never reaches them.
  */
 import { useMemo } from 'react';
@@ -23,7 +24,17 @@ export interface PointRow {
     readonly name: string;
     /** What it has to show; `undefined` while its state loads, `null` once it is missing. */
     readonly reading: Reported<PointReading>;
+    /** Whether it has a place for a Fortschritt: a Restdauer with a Gesamtdauer set up, readable or not. */
+    readonly progress: boolean;
 }
+
+/**
+ * Whether an entry has a place for a Fortschritt, by its settings alone.
+ *
+ * @param entry - The entry.
+ * @returns Whether it is a Restdauer with a Gesamtdauer set up.
+ */
+export const hasProgress = (entry: PointEntry): boolean => entry.deutung === 'restdauer' && !!entry.gesamtdauer;
 
 /** The fields of a state an entry may read. */
 const STATE_FIELDS = ['val', 'ts', 'lc', 'c'] as const;
@@ -59,21 +70,25 @@ export function usePointRows(data: PointsData, values: object): PointRow[] {
             datenpunkt ? [[`${index + 1} ${datenpunkt}`, states[index]] as const] : [],
         ),
     );
+    const totals = entries.map(({ gesamtdauer }) =>
+        gesamtdauer ? (values as Readonly<Record<string, unknown>>)[`${gesamtdauer}.val`] : undefined,
+    );
     // One key for every state read (loading apart from missing): the rows change only when something they read does.
-    const key = JSON.stringify(reported.map(state => state ?? String(state)));
+    const key = JSON.stringify([reported.map(state => state ?? String(state)), totals]);
     return useMemo(() => {
         let awaited = 0;
         return entries.map((entry, index): PointRow => {
             const name = entry.bezeichnung?.trim()
                 ? entry.bezeichnung
                 : translate('datetime_eintrag_n', String(index + 1));
+            const progress = hasProgress(entry);
             if (!entry.datenpunkt) {
-                return { entry: index + 1, name, reading: { kind: 'ohneQuelle' } };
+                return { entry: index + 1, name, reading: { kind: 'ohneQuelle' }, progress };
             }
             const state = reported[awaited++];
-            return { entry: index + 1, name, reading: state && readPoint(entry, state) };
+            return { entry: index + 1, name, reading: state && readPoint(entry, state, totals[index]), progress };
         });
-        // `key` stands for what `reported` holds.
+        // `key` stands for what `reported` and `totals` hold.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [entries, key]);
 }
