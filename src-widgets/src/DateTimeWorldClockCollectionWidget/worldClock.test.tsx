@@ -138,6 +138,7 @@ describe('the count of Orte', () => {
         ['a number as text', '3', 3],
         ['a fraction, cut', 2.7, 2],
         ['no number, the default', 'viele', 1],
+        ['emptied, the default', '', 1],
     ])('reads %s as the panel does', async (_case, counter, count) => {
         const { container } = await mountWorldClock({ data: { ortAnzahl: counter } });
 
