@@ -98,10 +98,24 @@ interface NotSavedMark {
     readonly ts: unknown;
 }
 
+/** What became of the steps of one action, once every outcome is settled. */
+export interface WriteReport {
+    /** No newer action at the widget came in the meantime. */
+    readonly current: boolean;
+    /**
+     * The Stellwerte the action did not save, in its order: rejected, without an echo in time, or never sent because
+     * an earlier step of the sequence ended it.
+     */
+    readonly notSaved: readonly StellwertName[];
+}
+
 /** The writing of one widget. */
 export interface StellwertWriting {
-    /** Writes what one user action touched, in this order. Only ever from the handler of a user action. */
-    readonly write: (steps: readonly StellwertStep[], how: WriteHow) => void;
+    /**
+     * Writes what one user action touched, in this order. Only ever from the handler of a user action. Resolves once
+     * the outcome of every step is settled (at most the family's five seconds).
+     */
+    readonly write: (steps: readonly StellwertStep[], how: WriteHow) => Promise<WriteReport>;
     /** An action at the widget that writes nothing: it ends „nicht gespeichert“ as well. */
     readonly acted: () => void;
     /** Has the live region say a text once: only what the user's own action changes. */
@@ -164,7 +178,7 @@ export function useStellwertWriting(): StellwertWriting {
     const acted = useCallback((): void => void nextAction(), [nextAction]);
 
     const write = useCallback(
-        (steps: readonly StellwertStep[], how: WriteHow): void => {
+        (steps: readonly StellwertStep[], how: WriteHow): Promise<WriteReport> => {
             const thisAction = nextAction();
             const written = steps.filter(
                 (step): step is StellwertStep & { value: string | number | boolean } =>
@@ -180,7 +194,7 @@ export function useStellwertWriting(): StellwertWriting {
                 written.push(activate as StellwertStep & { value: string | number | boolean });
             }
             if (!written.length) {
-                return;
+                return Promise.resolve({ current: true, notSaved: [] });
             }
 
             /** Follows a step to its outcome: not saved marks its Stellwert and is said once per action. */
@@ -208,7 +222,7 @@ export function useStellwertWriting(): StellwertWriting {
             if (discrete) {
                 run();
             }
-            void writeSequence(
+            return writeSequence(
                 written.map((step, index) => ({
                     value: step.value,
                     chain: {
@@ -226,10 +240,16 @@ export function useStellwertWriting(): StellwertWriting {
                     },
                 })),
                 discrete ? { immediate: true } : undefined,
-            ).then(() => {
+            ).then(async ({ tickets }) => {
                 if (isSequence && mountedRef.current) {
                     setSequence(running => (running === names ? NO_SEQUENCE : running));
                 }
+                const outcomes = await Promise.all(tickets.map(ticket => ticket.outcome));
+                return {
+                    current: thisAction === actionRef.current,
+                    // A step never sent, or sent and not saved; one dropped for a newer value is that value's.
+                    notSaved: names.filter((_name, index) => index >= tickets.length || outcomes[index] === 'notSaved'),
+                };
             });
         },
         [announce, nextAction],

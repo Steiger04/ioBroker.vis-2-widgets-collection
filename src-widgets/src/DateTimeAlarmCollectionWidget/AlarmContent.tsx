@@ -88,7 +88,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
             ? { stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: true }, { type: aktiv.type }) }
             : undefined;
     const writeTime = (to: number): void =>
-        writing.write(
+        void writing.write(
             [
                 {
                     stellwert: tageszeit,
@@ -117,7 +117,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
         }
     };
     const onDays = (chosen: number[]): void =>
-        writing.write(
+        void writing.write(
             [
                 {
                     stellwert: wochentage,
@@ -127,7 +127,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
             { kind: 'stepping', activate },
         );
     const onSwitch = (): void =>
-        writing.write(
+        void writing.write(
             [{ stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: !active.on }, { type: aktiv.type }) }],
             { kind: 'discrete' },
         );

@@ -64,6 +64,34 @@ const EINFACH: MeasuredBox = {
     height: D.name * D.nameLine + LAGE_HEIGHT + D.value * D.valueLine + 2 * D.gap,
 };
 
+/** The sizes of the Stellfläche at Maßstab 1 (Startwerte). */
+export const SETTING_DESIGN = {
+    /** A head: caption, value, padding and line. */
+    head: 52,
+    headPad: 6,
+    caption: 12,
+    captionLine: 1.3,
+    value: 16,
+    valueLine: 1.3,
+    /** The Monatsblatt at Maßstab 1: its head, the weekday row and six weeks of 40 px. */
+    sheet: 44 + 20 + 6 * 40,
+    /** The hint line: two lines of text beside its actions. */
+    hint: 40,
+    hintText: 13,
+    hintLine: 1.3,
+    /** Between two parts. */
+    gap: 8,
+    /** The content's width (the prototype's ≈ 380 px less the hull's spacing). */
+    width: 348,
+} as const;
+
+/** The content area of the Stellfläche for Kalendertage at Maßstab 1 (Startwert until the size ticket). */
+export const SETTING_BOX: MeasuredBox = {
+    width: SETTING_DESIGN.width,
+    height:
+        SETTING_DESIGN.head + SETTING_DESIGN.sheet + PILL_DESIGN.height + SETTING_DESIGN.hint + 3 * SETTING_DESIGN.gap,
+};
+
 /** Whether a box holds a need. */
 const holds = (box: MeasuredBox, need: MeasuredBox): boolean => box.width >= need.width && box.height >= need.height;
 
