@@ -4,24 +4,27 @@
  * @module DateTimeWorldClockCollectionWidget/PlaceLines
  * @remarks
  * Nothing here reads „now“: each line reads it itself, so a new minute draws the lines alone. Without Orte the
- * Ruhetext stands in place of the first line, in the Neutralstufe and the size of a name. The fields and the Haarlinie
+ * Ruhetext stands in place of the first line, in the Neutralstufe and the size of a name. The tile stands the first Ort,
+ * its name above its time; in the Mini-Dialog every Ort stands with everything. The fields and the Haarlinie
  * between them are the family's (`lib/datetime/ListGrid`).
  */
 import { Typography, useTheme } from '@mui/material';
-import type { ReactElement } from 'react';
+import { useContext, type ReactElement } from 'react';
 
 import ListGrid from '../lib/datetime/ListGrid';
 import { PLACE_LIST, readPlace } from '../lib/datetime/worldClockFields';
 import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
-import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { translate } from '../lib/translate';
 import PlaceLine from './PlaceLine';
 import { NAME_FONT, NAME_LINE, worldClockPlan, type WorldClockInput } from './worldClockPlan';
 
 /** Props of {@link PlaceLines}. */
 export interface PlaceLinesProps {
-    readonly stage: DrawnStage;
+    /** The stage they are drawn in; `mini`: the tile. */
+    readonly stage: SizeStage;
     readonly box: MeasuredBox;
     readonly input: WorldClockInput;
     /** The widget's data as the project stores it, its bindings unresolved. */
@@ -40,7 +43,8 @@ export interface PlaceLinesProps {
  */
 export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProps): ReactElement {
     const theme = useTheme();
-    const plan = worldClockPlan(stage, box, input);
+    // In the Mini-Dialog everything, in one column.
+    const plan = worldClockPlan(useContext(InMiniDialogContext) ? 'dialog' : stage, box, input);
     const { data } = input;
     const nameFont = NAME_FONT * plan.scale;
     const isEmpty = numberedListCountOf(PLACE_LIST, data) === 0;
@@ -77,6 +81,8 @@ export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProp
                                   widgetZone={String(data.zeitzone)}
                                   form={plan.form}
                                   parts={plan.parts}
+                                  named={plan.named}
+                                  open={plan.open}
                                   nameFont={nameFont}
                                   scale={plan.scale}
                                   timeFont={plan.valueFont}

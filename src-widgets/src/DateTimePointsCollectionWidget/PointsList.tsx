@@ -16,6 +16,7 @@ import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { memo, type ReactElement } from 'react';
 
 import ListGrid from '../lib/datetime/ListGrid';
+import OpenSign from '../lib/datetime/OpenSign';
 import type { ListPlan } from '../lib/datetime/listPlan';
 import type { TimeText } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -163,23 +164,31 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
                           <>
                               {symbol(row)}
                               <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-                                  {name(row.name)}
+                                  {plan.named && name(row.name)}
                                   {subline(row)}
                               </Box>
                           </>
                       ) : (
-                          <Box
-                              sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  columnGap: `${NAME_GAP * plan.scale}px`,
-                                  minWidth: 0,
-                                  maxWidth: '100%',
-                              }}
-                          >
-                              {symbol(row)}
-                              {name(row.name)}
-                          </Box>
+                          (plan.named || shows.symbol) && (
+                              <Box
+                                  sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      columnGap: `${NAME_GAP * plan.scale}px`,
+                                      minWidth: 0,
+                                      maxWidth: '100%',
+                                  }}
+                              >
+                                  {symbol(row)}
+                                  {plan.named && (
+                                      // The open symbol of the tile stands beside the name and goes with it.
+                                      <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+                                          {name(row.name)}
+                                          {plan.open && <OpenSign font={nameFont} />}
+                                      </Box>
+                                  )}
+                              </Box>
+                          )
                       )}
                       {row.progress && shows.progress ? (
                           <Box

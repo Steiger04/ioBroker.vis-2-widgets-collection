@@ -8,23 +8,50 @@
  * never what they show. Settings, list and widths stay the same objects over the beats.
  */
 import { useContext, useMemo, type ReactElement } from 'react';
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
+import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
 import { useMomentReading } from '../lib/datetime/now';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
-import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimePointsCollectionContextProps } from '../types';
 import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
-import PointsList from './PointsList';
+import PointsList, { type PointsListProps } from './PointsList';
 import { valueSamples, type SampledEntry } from './pointSamples';
 import { FIXED_POINT_WIDTHS, POINT_FONTS, POINTS_START, pointsList } from './pointsPlan';
 import { widestSublines } from './pointSublineText';
+
+/** Props of {@link PlannedPoints}: those of the rows but their plan, the stage and box they are drawn in, the list. */
+interface PlannedPointsProps extends Omit<PointsListProps, 'plan'> {
+    readonly stage: SizeStage;
+    readonly box: MeasuredBox;
+    readonly list: ReturnType<typeof pointsList>;
+}
+
+/**
+ * The rows in the plan of their stage: in the Mini-Dialog everything, in one column.
+ *
+ * @param props - See {@link PlannedPointsProps}.
+ * @param props.stage - The stage they are drawn in; `mini`: the tile.
+ * @param props.box - The box.
+ * @param props.list - The list the plan rule lays out.
+ * @returns The rows.
+ */
+function PlannedPoints({ stage, box, list, ...rows }: PlannedPointsProps): ReactElement {
+    const inDialog = useContext(InMiniDialogContext);
+    return (
+        <PointsList
+            plan={listPlan(inDialog ? 'dialog' : stage, box, list)}
+            {...rows}
+        />
+    );
+}
 
 /**
  * The content of the Zeitpunkte.
@@ -102,9 +129,11 @@ export default function PointsContent(): ReactElement {
             }),
         [count, data.ansicht, textWidths.value, textWidths.subline, parts],
     );
-    const draw = (box: MeasuredBox, plan = listPlan('voll', box, list)): ReactElement => (
-        <PointsList
-            plan={plan}
+    const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
+        <PlannedPoints
+            stage={stage}
+            box={box}
+            list={list}
             rows={shown}
             count={count}
             lang={lang}
@@ -123,14 +152,19 @@ export default function PointsContent(): ReactElement {
                 data={list}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(stage, box) => draw(box, listPlan(stage, box, list))}
-                // The tile shows the first row.
-                renderTile={box => draw(box, { ...listPlan('einfach', box, list), places: 1 })}
-                // There is no Mini-Dialog yet: it leaves out nothing it could open.
-                tap={{ opens: () => false, label: translate('datetime_zeitpunkte_oeffnen') }}
+                renderStage={draw}
+                // The tile shows the first row that shows, standing.
+                renderTile={box => draw('mini', box)}
+                // Only while it shows less than is set up, the whole surface opens the rest; no description, the rows
+                // are read anyway.
+                tap={{
+                    opens: (stage, box) => listPlan(stage, box, list).less,
+                    label: translate('datetime_zeitpunkte_oeffnen'),
+                }}
                 name={undefined}
                 typeName={translate('datetime_points_collection_widget')}
                 dialogSize={POINTS_START.dialogSize}
+                dialogContentHeight={area => listDialogHeight(area, list)}
             />
         </>
     );

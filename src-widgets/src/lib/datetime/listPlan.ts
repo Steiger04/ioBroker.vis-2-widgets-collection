@@ -56,9 +56,16 @@ export interface PlannedList<Parts> {
     readonly nameFont: number;
     /**
      * What one row needs in a form, in px: the parts of a rung at a Maßstab with the value at a size in px. It must
-     * grow with both.
+     * grow with both. `nameAside`: the room in px something takes beside the name (the open symbol on the tile), 0 by
+     * default; `null`: the row has no name (a tile too small for 11 px of it).
      */
-    readonly rowNeed: (form: ListForm, parts: Parts, scale: number, valueFont: number) => MeasuredBox;
+    readonly rowNeed: (
+        form: ListForm,
+        parts: Parts,
+        scale: number,
+        valueFont: number,
+        nameAside?: number | null,
+    ) => MeasuredBox;
     /** Kernzeilen alone (`ansicht: einfach`): Einfach shows them for every place set up, however large the box. */
     readonly coreOnly?: boolean;
 }
@@ -71,6 +78,9 @@ export const VALUE_OVER_NAME = { least: 1.5, grown: 2 } as const;
 
 /** The gap between two fields, across and down, at Maßstab 1 in px; a hairline stands in its middle. */
 export const LIST_GAP = 16;
+
+/** The open symbol beside the name on the tile, in em of the name: its size and its gap to the name (Startwerte). */
+export const TILE_OPEN = { size: 1, gap: 0.3 } as const;
 
 /** How a list is drawn in a box. */
 export interface ListPlan<Parts> {
@@ -91,8 +101,12 @@ export interface ListPlan<Parts> {
     readonly field: MeasuredBox;
     /** The gap between two fields in px, across and down. */
     readonly gap: number;
-    /** Whether it shows less than is set up: then a tap opens the rest. */
+    /** Whether it shows less than is set up: then a tap opens the rest. Never without a row set up. */
     readonly less: boolean;
+    /** Whether the rows show their names: everywhere but on a tile too small for 11 px of a name. */
+    readonly named: boolean;
+    /** Whether the open symbol stands beside the name: only on the tile, while it opens the rest. */
+    readonly open: boolean;
 }
 
 /** An arrangement of a content as the shared choice takes it. */
@@ -188,13 +202,21 @@ function fillingValue<Parts>(
     chosen: Candidate<Parts>,
     scale: number,
     box: MeasuredBox,
+    nameAside = 0,
 ): number {
     const field = fieldOf(chosen, scale, box);
     const least = VALUE_OVER_NAME.least * list.nameFont * scale;
     const fits = boxHolds(field);
-    const factor = fittingScale(k => fits(list.rowNeed(chosen.form, chosen.rung.parts, scale, k * least)), Infinity);
+    const factor = fittingScale(
+        k => fits(list.rowNeed(chosen.form, chosen.rung.parts, scale, k * least, nameAside)),
+        Infinity,
+    );
     return Math.max(1, factor) * least;
 }
+
+/** Whether a list shows less than is set up in a content: never without a row set up, there is nothing to open. */
+const showsLess = <Parts>(list: PlannedList<Parts>, content: Content<Parts>): boolean =>
+    list.count > 0 && isLess(list, content);
 
 /**
  * The arrangements of the contents a stage may show, in ranks: the fullest content first. Voll leaves out nothing that
@@ -252,18 +274,89 @@ export function listDialogHeight<Parts>({ width }: MeasuredBox, list: PlannedLis
 export const listLeastBox = <Parts>(list: PlannedList<Parts>): MeasuredBox => arrangementLeastBox(wholeOf(list));
 
 /**
+ * The tile (ADR-0122 Nachtrag „the lists at little room“): the first place as a standing Kernzeile, its name above its
+ * value. The name gives way down to 11 px, then it goes; the value never does, however small. The open symbol stands
+ * beside the name while the tile opens the rest, where it takes nothing from the name; it goes with the name.
+ *
+ * @param box - The tile's box.
+ * @param list - What the type hands in.
+ * @returns The plan of the tile.
+ */
+function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<Parts> {
+    const fits = boxHolds(box);
+    const rung = coreOf(list);
+    const content = { rung, places: 1 };
+    // Places or parts it leaves out whatever its name does: then it opens the rest, and the symbol says so.
+    const lessAnyway = showsLess(list, content);
+    /** The standing row with its name and something beside it, at the tile's least Maßstab and above. */
+    const named = (aside: number): Candidate<Parts> => ({
+        form: 'raster',
+        columns: 1,
+        places: 1,
+        rung,
+        least: rung.least,
+        need: scale =>
+            list.rowNeed(
+                'raster',
+                rung.parts,
+                scale,
+                keptValue(list, rung.least, scale),
+                aside * list.nameFont * scale,
+            ),
+    });
+    const openAside = TILE_OPEN.size + TILE_OPEN.gap;
+    const tried = (lessAnyway ? [openAside, 0] : [0]).map(aside => ({ aside, tile: named(aside) }));
+    const held = tried.find(({ tile }) => arrangementHolds(tile, box));
+    const of = (
+        tile: Candidate<Parts>,
+        scale: number,
+        valueFont: number,
+        withName: boolean,
+        open: boolean,
+    ): ListPlan<Parts> => ({
+        form: tile.form,
+        columns: 1,
+        rows: 1,
+        places: 1,
+        parts: rung.parts,
+        scale,
+        valueFont,
+        field: fieldOf(tile, scale, box),
+        gap: gapAt(scale),
+        less: lessAnyway || (list.count > 0 && !withName),
+        named: withName,
+        open,
+    });
+    if (held) {
+        const { aside, tile } = held;
+        const scale = Math.max(
+            tile.least,
+            fittingScale(at => fits(tile.need(at, box)), Infinity),
+        );
+        return of(tile, scale, fillingValue(list, tile, scale, box, aside * list.nameFont * scale), true, aside > 0);
+    }
+    // Without its name the value fills the tile, below 11 px too.
+    const bare = named(0);
+    const value = fittingScale(font => fits(list.rowNeed('raster', rung.parts, rung.least, font, null)), Infinity);
+    return of(bare, rung.least, Math.max(1, value), false, false);
+}
+
+/**
  * How a list is drawn in a box.
  *
- * @param stage - The stage it is drawn in; `dialog`: everything, in one column, in the Mini-Dialog.
+ * @param stage - The stage it is drawn in; `mini`: the tile; `dialog`: everything, in one column, in the Mini-Dialog.
  * @param box - The measured box.
  * @param list - What the type hands in.
  * @returns The plan; in a box too small for the stage one Kernzeile in a Liste, in the dialog everything.
  */
 export function listPlan<Parts>(
-    stage: DrawnStage | 'dialog',
+    stage: SizeStage | 'dialog',
     box: MeasuredBox,
     list: PlannedList<Parts>,
 ): ListPlan<Parts> {
+    if (stage === 'mini') {
+        return tilePlan(box, list);
+    }
     const inDialog = stage === 'dialog';
     const { arrangement, scale } = chooseArrangement(
         inDialog ? dialogRanksOf(list) : ranksOf(list, stage),
@@ -284,6 +377,8 @@ export function listPlan<Parts>(
         valueFont: fillingValue(list, arrangement, scale, box),
         field: fieldOf(arrangement, scale, box),
         gap: gapAt(scale),
-        less: isLess(list, arrangement),
+        less: showsLess(list, arrangement),
+        named: true,
+        open: false,
     };
 }

@@ -205,7 +205,10 @@ describe.each([
         const [name] = Object.values(sizesOf(one.container).rows)[0];
 
         expect(sizesOf(none.container).grid).toEqual(sizesOf(one.container).grid);
-        expect(`name ${getComputedStyle(rest).fontSize} ${getComputedStyle(rest).lineHeight}`).toBe(name);
+        // Where the tile has no room for the name, the Ruhetext keeps the least size of one: 11 px.
+        expect(`name ${getComputedStyle(rest).fontSize} ${getComputedStyle(rest).lineHeight}`).toBe(
+            name === 'name none' ? 'name 11px 1.3' : name,
+        );
     });
 });
 

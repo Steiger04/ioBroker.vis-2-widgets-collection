@@ -13,6 +13,7 @@ import { useState, type ReactElement } from 'react';
 
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
+import OpenSign from '../lib/datetime/OpenSign';
 import SkyStrip from '../lib/datetime/SkyStrip';
 import type { Reported } from '../lib/datetime/missing';
 import { DEVICE_ZONE, useNow, type Now } from '../lib/datetime/now';
@@ -52,6 +53,10 @@ export interface PlaceRowProps {
     readonly form: ListForm;
     /** What the line shows besides name and time. */
     readonly parts: LineParts;
+    /** Whether the name stands: not on a tile too small for 11 px of it. */
+    readonly named: boolean;
+    /** Whether the open symbol stands beside the name: on the tile, while it opens the rest. */
+    readonly open: boolean;
     /** The size of the name in px. */
     readonly nameFont: number;
     /** The Maßstab of everything but the time. */
@@ -107,7 +112,8 @@ function sublineOf(now: Reported<Now>, reference: Reported<string>, lang: string
  * @returns The row.
  */
 export default function PlaceRow(props: PlaceRowProps): ReactElement {
-    const { entry, place, widgetZone, form, parts, nameFont, scale, timeFont, input, zone, reference } = props;
+    const { entry, place, widgetZone, form, parts, named, open, nameFont, scale, timeFont, input, zone, reference } =
+        props;
     const now = useNow('minute');
     const [sunOf] = useState(keepPlaceSun);
     const sun = now ? sunOf(now) : undefined;
@@ -169,16 +175,24 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                     minWidth: 0,
                 }}
             >
-                <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '100%' }}>
-                    <Typography
-                        variant="inherit"
-                        data-datetime-place-name=""
-                        sx={{ ...ONE_LINE, fontSize: nameFont, lineHeight: NAME_LINE, maxWidth: '100%' }}
-                    >
-                        {name}
-                    </Typography>
-                    {lying && subline}
-                </Box>
+                {(named || (lying && subline)) && (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '100%' }}>
+                        {named && (
+                            // The open symbol of the tile stands beside the name and goes with it.
+                            <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
+                                <Typography
+                                    variant="inherit"
+                                    data-datetime-place-name=""
+                                    sx={{ ...ONE_LINE, fontSize: nameFont, lineHeight: NAME_LINE, maxWidth: '100%' }}
+                                >
+                                    {name}
+                                </Typography>
+                                {open && <OpenSign font={nameFont} />}
+                            </Box>
+                        )}
+                        {lying && subline}
+                    </Box>
+                )}
                 <Box sx={{ position: 'relative', flex: 'none' }}>
                     <DrawnPart
                         value={now}

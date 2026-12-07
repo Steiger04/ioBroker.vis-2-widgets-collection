@@ -155,15 +155,15 @@ describe('the stage', () => {
         expect(listStage(box, pointsList({ count: 0 }))).toBe('voll');
     });
 
-    it('plans one place for the Ruhetext, as for one entry', () => {
+    it('plans one place for the Ruhetext, as for one entry, and opens nothing: nothing is set up', () => {
         for (const [width, height] of [
             [272, 400],
             [240, 60],
             [110, 40],
         ]) {
-            expect(planIn(width, height, fiveWith({ count: 0 }))).toEqual(
-                planIn(width, height, fiveWith({ count: 1 })),
-            );
+            const none = planIn(width, height, fiveWith({ count: 0 }));
+            expect({ ...none, less: true }).toEqual({ ...planIn(width, height, fiveWith({ count: 1 })), less: true });
+            expect(none.less).toBe(false);
         }
     });
 });

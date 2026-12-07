@@ -17,6 +17,8 @@ import type { DateTimeWorldClockCollectionContextProps } from '../types';
 import PlaceLines from './PlaceLines';
 import {
     WORLD_CLOCK_START,
+    worldClockDialogHeight,
+    worldClockPlan,
     worldClockStage,
     worldClockTexts,
     type WorldClockInput,
@@ -68,17 +70,22 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
                 )}
                 renderTile={box => (
                     <PlaceLines
-                        stage="einfach"
+                        stage="mini"
                         box={box}
                         input={input}
                         stored={stored}
                     />
                 )}
-                // It leaves out nothing that counts yet: there is no dialog to open.
-                tap={{ opens: () => false, label: translate('datetime_weltzeit_oeffnen') }}
+                // Only while it shows less than is set up, the whole surface opens the rest; no description, the lines
+                // are read anyway.
+                tap={{
+                    opens: (stage, box) => worldClockPlan(stage, box, input).less,
+                    label: translate('datetime_weltzeit_oeffnen'),
+                }}
                 name={undefined}
                 typeName={translate('datetime_world_clock_collection_widget')}
                 dialogSize={WORLD_CLOCK_START.dialogSize}
+                dialogContentHeight={area => worldClockDialogHeight(area, input)}
             />
         </>
     );

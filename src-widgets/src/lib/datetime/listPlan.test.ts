@@ -28,13 +28,14 @@ interface Parts {
 
 const box = (width: number, height: number): MeasuredBox => ({ width, height });
 
-/** The example's row: see the module's remarks. */
-const rowNeed: PlannedList<Parts>['rowNeed'] = (form, { icon, below, band }, s, v) => {
-    const name = 80 * s + (icon ? 30 * s : 0);
+/** The example's row: see the module's remarks. Without a name (`nameAside` null) a standing row is its value. */
+const rowNeed: PlannedList<Parts>['rowNeed'] = (form, { icon, below, band }, s, v, nameAside = 0) => {
+    const name = nameAside === null ? 0 : 80 * s + (icon ? 30 * s : 0) + nameAside;
+    const nameHeight = nameAside === null ? 0 : 20 * s;
     const under = (below ? 15 * s : 0) + (band ? 10 * s : 0);
     return form === 'liste'
         ? { width: name + 3 * v, height: Math.max(20 * s + (below ? 15 * s : 0), 1.25 * v) + (band ? 10 * s : 0) }
-        : { width: Math.max(name, 3 * v), height: 20 * s + 1.25 * v + under };
+        : { width: Math.max(name, 3 * v), height: nameHeight + 1.25 * v + under };
 };
 
 /** A rung of the example's ladder at least Maßstab 1. */
@@ -190,6 +191,53 @@ describe('listPlan: an empty list', () => {
         const empty = list(0);
         expect(listStage(box(300, 100), empty)).toBe('voll');
         expect(listPlan('voll', box(300, 100), empty)).toMatchObject({ places: 1, columns: 1, rows: 1, less: false });
+    });
+
+    it('shows no less than is set up where its Ruhetext stands without what it would leave out: nothing is set up', () => {
+        // 300 × 40: the band has no room, so Einfach; but there is no row to have one.
+        expect(listPlan('einfach', box(300, 40), list(0))).toMatchObject({ places: 1, less: false });
+        expect(listPlan('einfach', box(1000, 1000), { ...list(0), coreOnly: true })).toMatchObject({ less: false });
+    });
+});
+
+describe('listPlan: the tile', () => {
+    // The open symbol beside the name: 1.3 em of the name (14 px at Maßstab 1), so 18.2 px at Maßstab 1.
+
+    it('stands the first place as a Kernzeile, its name above its value, as large as the tile holds', () => {
+        // 120 × 100, one place without parts: above its least Maßstab the value keeps 28s, so the width holds Maßstab
+        // 120 / 84; the value fills the width then, 40 px.
+        const plan = listPlan('mini', box(120, 100), list(1, CORE));
+        expect(plan).toMatchObject({ form: 'raster', columns: 1, places: 1, named: true, scale: 1.428 });
+        expect(plan.parts).toEqual({});
+        expect(plan.valueFont).toBeCloseTo(40, 1);
+    });
+
+    it('opens nothing and shows no open symbol where it leaves out nothing', () => {
+        expect(listPlan('mini', box(120, 100), list(1, CORE))).toMatchObject({ less: false, open: false });
+    });
+
+    it('opens the rest beside its name where places or parts are left out', () => {
+        // Three places; with the open symbol the name needs 98.2 px at Maßstab 1.
+        expect(listPlan('mini', box(200, 100), list(3, CORE))).toMatchObject({ named: true, open: true, less: true });
+        expect(listPlan('mini', box(200, 100), list(1))).toMatchObject({ named: true, open: true, less: true });
+    });
+
+    it('keeps its name without the open symbol where only the name has room, and still opens', () => {
+        // 90 px: the name holds (80 px), with the symbol (98.2 px) it does not.
+        expect(listPlan('mini', box(90, 60), list(2, CORE))).toMatchObject({ named: true, open: false, less: true });
+    });
+
+    it('drops its name below 11 px, keeps the value however small, and opens it then', () => {
+        // 70 × 60: no name of 80 px; the value alone holds 70 / 3 px.
+        const plan = listPlan('mini', box(70, 60), list(1, CORE));
+        expect(plan).toMatchObject({ named: false, open: false, less: true, places: 1 });
+        expect(plan.valueFont).toBeCloseTo(70 / 3, 1);
+        expect(listPlan('mini', box(20, 10), list(1, CORE)).valueFont).toBeCloseTo(20 / 3, 1);
+    });
+
+    it('opens nothing for a list without places, whatever its tile leaves out', () => {
+        expect(listPlan('mini', box(70, 60), list(0))).toMatchObject({ named: false, less: false });
+        expect(listPlan('mini', box(200, 100), list(0))).toMatchObject({ named: true, open: false, less: false });
     });
 });
 

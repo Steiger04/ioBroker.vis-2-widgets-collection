@@ -189,9 +189,17 @@ function ladderOf(parts: RowParts): PlannedList<PointParts>['ladder'] {
  */
 const rowNeedOf =
     (widths: PointWidths, capsule: boolean) =>
-    (form: ListForm, parts: PointParts, scale: number, valueFont: number): MeasuredBox => {
+    (
+        form: ListForm,
+        parts: PointParts,
+        scale: number,
+        valueFont: number,
+        nameAside: number | null = 0,
+    ): MeasuredBox => {
         const lying = form === 'liste';
-        const nameLine = POINT_FONTS.name * POINT_FONTS.nameLine * scale;
+        // Without a name (a small tile) neither its line nor its least width; with something beside it, that too.
+        const nameLine = nameAside === null ? 0 : POINT_FONTS.name * POINT_FONTS.nameLine * scale;
+        const nameWidth = nameAside === null ? 0 : NAME_LEAST * scale + nameAside;
         // The Unterzeile is counted with its longest date: it stands whole.
         const subFont = sublineFont(scale);
         const sub = parts.subline ? subFont * POINT_FONTS.sublineLine : 0;
@@ -208,12 +216,12 @@ const rowNeedOf =
         };
         if (lying) {
             const text = {
-                width: beside + Math.max(NAME_LEAST * scale, subWidth),
+                width: beside + Math.max(nameWidth, subWidth),
                 height: Math.max(nameLine + sub, icon),
             };
             return { width: text.width + NAME_GAP * scale + value.width, height: Math.max(text.height, value.height) };
         }
-        const head = { width: beside + NAME_LEAST * scale, height: Math.max(nameLine, icon) };
+        const head = { width: beside + nameWidth, height: Math.max(nameLine, icon) };
         return { width: Math.max(head.width, value.width, subWidth), height: head.height + value.height + sub };
     };
 

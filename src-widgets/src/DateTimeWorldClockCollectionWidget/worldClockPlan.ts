@@ -11,6 +11,7 @@
  * settings, never with the time it is: the size never follows the clock. Pure; all sizes in px.
  */
 import {
+    listDialogHeight,
     listLeastBox,
     listPlan,
     listStage,
@@ -24,7 +25,7 @@ import { PLACE_LIST, readWorldClockData, type WorldClockData } from '../lib/date
 import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
-import type { DrawnStage, MeasuredBox, SizeRule } from '../lib/widgetFamily/stageRule';
+import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 import { widestSublines } from './placeSubline';
 
@@ -163,12 +164,14 @@ function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
         count: numberedListCountOf(PLACE_LIST, input.data),
         nameFont: NAME_FONT,
         coreOnly: input.data.ansicht === 'einfach',
-        rowNeed: (form: ListForm, parts, scale, valueFont) => {
-            // The Unterzeile is never cut short: the name's column holds its widest text.
+        rowNeed: (form: ListForm, parts, scale, valueFont, nameAside = 0) => {
+            // The Unterzeile is never cut short: the name's column holds its widest text. Without a name (a small
+            // tile) neither its line nor its least width; with something beside it, that too.
             const subline = parts.subline ? SUBLINE_FONT * scale : 0;
+            const named = nameAside !== null;
             const name = {
-                width: Math.max(NAME_LEAST * scale, input.textWidths.subline * subline),
-                height: NAME_FONT * scale * NAME_LINE + subline * NAME_LINE,
+                width: Math.max(named ? NAME_LEAST * scale + nameAside : 0, input.textWidths.subline * subline),
+                height: (named ? NAME_FONT * scale * NAME_LINE : 0) + subline * NAME_LINE,
             };
             const time = { width: timeWidthOf(input, valueFont), height: valueFont * TIME_LINE };
             const strip = parts.strip ? DAY_STRIP.gap * scale + stripHeightOf(scale) : 0;
@@ -194,13 +197,26 @@ export const worldClockStage: SizeRule<WorldClockInput> = (box, input) => listSt
 /**
  * How the lines lie in a box.
  *
- * @param stage - The stage they are drawn in.
+ * @param stage - The stage they are drawn in; `mini`: the tile; `dialog`: everything, in the Mini-Dialog.
  * @param box - The box.
  * @param input - The settings and the widths.
- * @returns The plan.
+ * @returns The plan; whether it shows less than is set up (`less`) tells whether a tap opens the rest.
  */
-export const worldClockPlan = (stage: DrawnStage, box: MeasuredBox, input: WorldClockInput): ListPlan<LineParts> =>
-    listPlan(stage, box, plannedListOf(input));
+export const worldClockPlan = (
+    stage: SizeStage | 'dialog',
+    box: MeasuredBox,
+    input: WorldClockInput,
+): ListPlan<LineParts> => listPlan(stage, box, plannedListOf(input));
+
+/**
+ * The height everything needs in the Mini-Dialog.
+ *
+ * @param area - The area of the dialog.
+ * @param input - The settings and the widths.
+ * @returns The height in px.
+ */
+export const worldClockDialogHeight = (area: MeasuredBox, input: WorldClockInput): number =>
+    listDialogHeight(area, plannedListOf(input));
 
 /** The settings of the Start-Anordnung: four Orte, the time with AM and PM. */
 const START_SETTINGS: WorldClockSettings = { data: readWorldClockData({ ortAnzahl: 4 }), lang: 'en' };

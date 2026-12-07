@@ -139,7 +139,7 @@ describe('the stage', () => {
         expect(laidOutIn(272, 600, wide)).toBe('raster 1×4');
     });
 
-    it('plans one place for the Ruhetext, as for one Ort', () => {
+    it('plans one place for the Ruhetext, as for one Ort, and opens nothing: nothing is set up', () => {
         const none = fourWith({ ortAnzahl: 0 });
         const one = fourWith({ ortAnzahl: 1 });
 
@@ -148,7 +148,11 @@ describe('the stage', () => {
             [240, 60],
             [110, 40],
         ]) {
-            expect(planIn(width, height, none)).toEqual(planIn(width, height, one));
+            expect({ ...planIn(width, height, none), less: true }).toEqual({
+                ...planIn(width, height, one),
+                less: true,
+            });
+            expect(planIn(width, height, none).less).toBe(false);
         }
     });
 });

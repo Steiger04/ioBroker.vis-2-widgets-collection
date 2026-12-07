@@ -588,6 +588,9 @@ describe('the order of the rows: reihenfolge', () => {
             box: { width: 90, height: 60 },
         });
 
-        expect(namesOf(container)).toEqual(['B']);
+        // The tile has no room for a name here: the row is B, entry 2.
+        expect(
+            [...container.querySelectorAll<HTMLElement>('[data-datetime-entry]')].map(row => row.dataset.datetimeEntry),
+        ).toEqual(['2']);
     });
 });
