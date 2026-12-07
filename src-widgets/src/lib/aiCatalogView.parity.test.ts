@@ -1303,6 +1303,99 @@ describe('the KI-Leitfaden of the Zeitpunkte and of the Weltzeit beyond their fi
     });
 });
 
+// Spec „KI“: what the KI-Leitfaden of the Wecker, the Zeitraum and the Kalender says besides the fields — the types
+// that write. The host's assistant only places and changes widgets; it writes no state.
+describe('the KI-Leitfaden of the Wecker, the Zeitraum and the Kalender beyond their fields', () => {
+    const guideOf = (name: WidgetName): string =>
+        guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+    /** The names of the family's Stellwerte (ADR-0142 no. 2). */
+    const STELLWERT_NAMES: readonly string[] = ['tageszeit', 'wochentage', 'aktiv', 'von', 'bis', 'datum'];
+    /** The id fields of a type that are Stellwerte. */
+    const stellwerteOf = (name: WidgetName): string[] =>
+        describedFields(infos.get(name)!, I18N_PREFIX)
+            .filter(field => field.type === 'id' && STELLWERT_NAMES.includes(field.name!))
+            .map(field => field.name!);
+    /** The sentences of a guide that name every one of the keys. */
+    const sentencesNaming = (guide: string, keys: readonly string[]): string[] =>
+        sentencesOf(guide).filter(sentence => keys.every(key => quotedOf(sentence).includes(key)));
+
+    describe.each<[WidgetName, string[]]>([
+        ['DateTimeAlarmCollectionWidget', ['tageszeit', 'wochentage', 'aktiv']],
+        ['DateTimePeriodCollectionWidget', ['von', 'bis', 'wochentage', 'aktiv']],
+        ['DateTimeCalendarCollectionWidget', ['datum']],
+    ])('%s', (name, stellwerte) => {
+        const guide = (): string => guideOf(name);
+
+        it('binds its Stellwerte only to states meant to be set, and leaves them empty unless the user names them', () => {
+            expect(stellwerteOf(name)).toEqual(stellwerte);
+            const sentence = sentencesNaming(guide(), stellwerte).find(each =>
+                each.includes('as soon as someone operates it'),
+            );
+
+            expect(sentence).toContain('unless the user names');
+            expect(sentence).toContain('only to states that are meant to be set');
+            expect(sentence).toContain('never to device states that mean something else');
+        });
+
+        it('says that the values live in the states, which the assistant cannot set', () => {
+            expect(guide()).toMatch(/lives? in the states?, not in the widget, and cannot be set from here/);
+        });
+
+        it('leaves the forms to the Lese-Naht and sets them only for a format the user names', () => {
+            const forms = describedFields(infos.get(name)!, I18N_PREFIX)
+                .map(field => field.name!)
+                .filter(key => stellwerte.some(stellwert => key === `${stellwert}Form`));
+            const sentence = sentencesNaming(guide(), forms).find(each => each.includes('may be left out'));
+
+            expect(forms.length).toBeGreaterThan(0);
+            expect(sentence).toContain('as picking the state in the editor would have stored');
+            expect(sentence).toContain('only when the user names a format');
+        });
+
+        it('says that „einfach“ shows without the controls and sets in the mini dialog', () => {
+            expect(sentencesNaming(guide(), ['ansicht', 'einfach'])[0]).toContain('mini dialog');
+            expect(sentencesNaming(guide(), ['onlyDisplay'])).not.toEqual([]);
+        });
+
+        it('types Aktiv as boolean or mixed and the Wochentage as a JSON list with 0 for Sunday', () => {
+            if (stellwerte.includes('aktiv')) {
+                expect(sentencesNaming(guide(), ['aktiv']).some(each => each.includes('boolean or mixed'))).toBe(true);
+            }
+            if (stellwerte.includes('wochentage')) {
+                expect(
+                    sentencesNaming(guide(), ['wochentage']).some(
+                        each => each.includes('string, json or array') && /0 (for|=) Sunday/.test(each),
+                    ),
+                ).toBe(true);
+            }
+        });
+    });
+
+    it('Wecker: it only sets the alarm, holidays are not skipped, and alarmclock takes exactly the default', () => {
+        const guide = guideOf('DateTimeAlarmCollectionWidget');
+
+        expect(guide).toContain(
+            'a script or an adapter has to trigger the alarm, and holidays or vacation are not skipped',
+        );
+        expect(guide).toContain('"HH:mm" (the default for a text or mixed state, exactly what alarmclock needs)');
+    });
+
+    it('Zeitraum: „art“ first, the Wochentage only with Tageszeiten, the Bis day counted in', () => {
+        const guide = guideOf('DateTimePeriodCollectionWidget');
+
+        expect(guide).toContain('Set "art" first');
+        expect(sentencesNaming(guide, ['wochentage', 'tageszeiten'])[0]).toContain('only for');
+        expect(guide).toContain('the Bis day counted in');
+    });
+
+    it('Kalender: only shows without „datum“, and its holiday calendar is the exact _calName', () => {
+        const guide = guideOf('DateTimeCalendarCollectionWidget');
+
+        expect(guide).toContain('without it a tap only shows the day');
+        expect(guide).toContain('exactly as the list writes it in _calName');
+    });
+});
+
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
 const START_SIZE_PHRASE = /start size of (\d+) × (\d+) px/g;
 
