@@ -389,13 +389,13 @@ const surface = (container: HTMLElement): HTMLElement =>
 
 /** The duration pills: their labels, the chosen one marked with `*`. */
 const pillsOf = (container: HTMLElement): string[] =>
-    [...surface(container).querySelectorAll<HTMLElement>('[data-heating-pill]')].map(
+    [...surface(container).querySelectorAll<HTMLElement>('[data-widget-family-pill]')].map(
         pill => `${pill.textContent ?? ''}${pill.getAttribute('aria-pressed') === 'true' ? '*' : ''}`,
     );
 
 /** A duration pill by its minutes. */
 const durationPill = (container: HTMLElement, minutes: number): HTMLElement | null =>
-    surface(container).querySelector<HTMLElement>(`[data-heating-pill="${minutes}"]`);
+    surface(container).querySelector<HTMLElement>(`[data-widget-family-pill="${minutes}"]`);
 
 /** The surface's button: `start`, `end`, or none. */
 const button = (container: HTMLElement): HTMLButtonElement | null =>
@@ -625,7 +625,7 @@ describe('HeatingBoostHolidayCollectionWidget: without a writable Boost only sho
         expect(noteOf(container)).toBeNull();
         expect(countdownOf(container)?.text).toBe('10:00');
         expect(
-            [...surface(container).querySelectorAll('[data-heating-pill]')].every(pill =>
+            [...surface(container).querySelectorAll('[data-widget-family-pill]')].every(pill =>
                 pill.hasAttribute('disabled'),
             ),
         ).toBe(true);
@@ -766,7 +766,7 @@ describe('HeatingBoostHolidayCollectionWidget: Urlaub geplant and running (statu
 
 /** A pill of the Urlaub surface by its key. */
 const holidayPill = (container: HTMLElement, key: string): HTMLElement | null =>
-    holiday(container).querySelector<HTMLElement>(`[data-heating-pill="${key}"]`);
+    holiday(container).querySelector<HTMLElement>(`[data-widget-family-pill="${key}"]`);
 
 /** The Urlaub switch's input. */
 const holidaySwitch = (container: HTMLElement): HTMLInputElement | null =>
@@ -992,7 +992,7 @@ describe('HeatingBoostHolidayCollectionWidget: Urlaub without a writable Ende or
         const container = await mount(holidayData(extra), reportingIds({ [bh('urlaub')]: false }));
 
         expect(holiday(container).querySelector('[data-heating-holiday-field]')).toBeNull();
-        expect(holiday(container).querySelector('[data-heating-pill]')).toBeNull();
+        expect(holiday(container).querySelector('[data-widget-family-pill]')).toBeNull();
         expect(holidaySwitch(container)?.disabled).toBe(true);
         expect(writes()).toEqual([]);
     });

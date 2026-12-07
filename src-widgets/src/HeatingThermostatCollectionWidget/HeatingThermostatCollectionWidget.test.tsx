@@ -873,7 +873,7 @@ const writes = (): [string, unknown][] =>
 
 /** A pill of the pill row (Absenk / Komfort / Aus) by its key; `null` when it is not there. */
 const pill = (container: HTMLElement, key: string): HTMLButtonElement | null =>
-    container.querySelector<HTMLButtonElement>(`[data-heating-slot="pills"] [data-heating-pill="${key}"]`);
+    container.querySelector<HTMLButtonElement>(`[data-heating-slot="pills"] [data-widget-family-pill="${key}"]`);
 
 /** Clicks a control. */
 const press = async (control: HTMLElement | null): Promise<void> => {
@@ -940,14 +940,14 @@ const stepButton = (container: HTMLElement, direction: 'down' | 'up'): HTMLButto
 
 /** The pills of the pill row present, in display order. */
 const pillKeys = (container: HTMLElement): string[] =>
-    [...container.querySelectorAll('[data-heating-slot="pills"] [data-heating-pill]')].map(element =>
-        element.getAttribute('data-heating-pill')!,
+    [...container.querySelectorAll('[data-heating-slot="pills"] [data-widget-family-pill]')].map(element =>
+        element.getAttribute('data-widget-family-pill')!,
     );
 
 /** The lit pills of the pill row. */
 const litPills = (container: HTMLElement): string[] =>
-    [...container.querySelectorAll('[data-heating-slot="pills"] [data-heating-pill][aria-pressed="true"]')].map(
-        element => element.getAttribute('data-heating-pill')!,
+    [...container.querySelectorAll('[data-heating-slot="pills"] [data-widget-family-pill][aria-pressed="true"]')].map(
+        element => element.getAttribute('data-widget-family-pill')!,
     );
 
 /** The shown set-point. */
@@ -960,7 +960,7 @@ describe('HeatingThermostatCollectionWidget: pills', () => {
 
         expect(pillKeys(container)).toEqual(['absenk', 'komfort', 'aus']);
         expect(
-            [...container.querySelectorAll('[data-heating-pill-detail]')].map(element => element.textContent),
+            [...container.querySelectorAll('[data-widget-family-pill-detail]')].map(element => element.textContent),
         ).toEqual(['17.0 °C', '21.0 °C']);
     });
 
@@ -1314,7 +1314,7 @@ describe('HeatingThermostatCollectionWidget: Voll draws at its Maßstab (ADR-012
 
         expect(plan.arrangement).toBe('gross');
         expect(px(column, 'width')).toBeCloseTo((plan as { column: number }).column, 1);
-        expect(column?.querySelector('[data-heating-pills]')).not.toBeNull();
+        expect(column?.querySelector('[data-widget-family-pills]')).not.toBeNull();
     });
 });
 
@@ -1469,19 +1469,25 @@ describe('HeatingThermostatCollectionWidget: set-point not writable', () => {
 
 /** The pills of the operating-mode segment (with the Urlaub row), in display order. */
 const modeKeys = (container: HTMLElement): string[] =>
-    [...container.querySelectorAll('[data-heating-slot="modes"] [data-heating-pill]')].map(element =>
-        element.getAttribute('data-heating-pill')!,
-    );
+    [
+        ...container.querySelectorAll(
+            '[data-heating-slot="modes"] :is([data-heating-pill], [data-widget-family-pill])',
+        ),
+    ].map(element => (element.getAttribute('data-heating-pill') ?? element.getAttribute('data-widget-family-pill'))!);
 
 /** The lit pills of the operating-mode segment. */
 const litModes = (container: HTMLElement): string[] =>
-    [...container.querySelectorAll('[data-heating-slot="modes"] [data-heating-pill][aria-pressed="true"]')].map(
-        element => element.getAttribute('data-heating-pill')!,
-    );
+    [
+        ...container.querySelectorAll(
+            '[data-heating-slot="modes"] :is([data-heating-pill], [data-widget-family-pill])[aria-pressed="true"]',
+        ),
+    ].map(element => (element.getAttribute('data-heating-pill') ?? element.getAttribute('data-widget-family-pill'))!);
 
 /** A pill of the operating-mode segment by its key. */
 const modePill = (container: HTMLElement, key: string): HTMLButtonElement | null =>
-    container.querySelector<HTMLButtonElement>(`[data-heating-slot="modes"] [data-heating-pill="${key}"]`);
+    container.querySelector<HTMLButtonElement>(
+        `[data-heating-slot="modes"] :is([data-heating-pill="${key}"], [data-widget-family-pill="${key}"])`,
+    );
 
 describe('HeatingThermostatCollectionWidget: operating mode', () => {
     it('writes the first device value of Auto and Manuell into „Betriebsart“ without „Betriebsart setzen“', async () => {
@@ -1681,7 +1687,7 @@ describe('HeatingThermostatCollectionWidget: the operating-mode segment (ADR-012
 
         expect(urlaub).not.toBeNull();
         expect(segmentOf(container)!.contains(urlaub)).toBe(false);
-        expect(urlaub.closest('[data-heating-pills]')).not.toBeNull();
+        expect(urlaub.closest('[data-widget-family-pills]')).not.toBeNull();
     });
 });
 
@@ -1881,7 +1887,7 @@ describe('HeatingThermostatCollectionWidget: Urlaub pill', () => {
 
         expect(modeKeys(running)).toEqual(['auto', 'manuell', 'boost', 'urlaub']);
         expect(litModes(running)).toEqual(['urlaub']);
-        expect(modePill(running, 'urlaub')?.querySelector('[data-heating-pill-detail]')?.textContent).toBe(
+        expect(modePill(running, 'urlaub')?.querySelector('[data-widget-family-pill-detail]')?.textContent).toBe(
             'heating_pill_bis(Sun, 11/29, 06:00 PM)',
         );
 
@@ -2023,7 +2029,7 @@ describe('HeatingThermostatCollectionWidget: the Bedienakzent (ADR-0124 Nachtrag
 
     it('lights the active pill with the accent surface and text', async () => {
         const container = await mount(statusData(), reporting({ soll: 21 }));
-        const lit = container.querySelector<HTMLElement>('[data-heating-pill="komfort"][aria-pressed="true"]')!;
+        const lit = container.querySelector<HTMLElement>('[data-widget-family-pill="komfort"][aria-pressed="true"]')!;
 
         expect([css(getComputedStyle(lit).backgroundColor), css(getComputedStyle(lit).color)]).toEqual([
             css(accent.surface),
@@ -2092,7 +2098,7 @@ describe('HeatingThermostatCollectionWidget: the Neutralstufe (ADR-0124 Nachtrag
 
     it('draws the quiet pills in the Neutralstufe: line, label and a faint surface', async () => {
         const container = await mount(statusData(), reporting({ soll: 21 }));
-        const resting = container.querySelector<HTMLElement>('[data-heating-pill][aria-pressed="false"]')!;
+        const resting = container.querySelector<HTMLElement>('[data-widget-family-pill][aria-pressed="false"]')!;
         const look = getComputedStyle(resting);
 
         expect([css(look.borderTopColor), css(look.color), css(look.backgroundColor)]).toEqual([

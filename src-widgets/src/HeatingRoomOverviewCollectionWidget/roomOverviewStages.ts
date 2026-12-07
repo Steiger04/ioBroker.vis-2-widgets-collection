@@ -32,13 +32,8 @@
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '../lib/heating/Kartenkopf';
-import {
-    KARTENKOPF_DESIGN,
-    kartenkopfSizes,
-    PILL_DESIGN,
-    STEPPER_KEY_MIN,
-    type KartenkopfSizes,
-} from '../lib/heating/partSizes';
+import { KARTENKOPF_DESIGN, kartenkopfSizes, STEPPER_KEY_MIN, type KartenkopfSizes } from '../lib/heating/partSizes';
+import { PILL_DESIGN } from '../lib/widgetFamily/pillSizes';
 import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/widgetFamily/SizeStages';

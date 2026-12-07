@@ -267,14 +267,16 @@ describe('HeatingThermostatCollection: the entry number (seam for the house type
 
         expect(container.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.5 °C');
         expect(
-            [...container.querySelectorAll('[data-heating-slot="modes"] [data-heating-pill][aria-pressed="true"]')].map(
-                pill => pill.getAttribute('data-heating-pill'),
-            ),
+            [
+                ...container.querySelectorAll(
+                    '[data-heating-slot="modes"] :is([data-heating-pill], [data-widget-family-pill])[aria-pressed="true"]',
+                ),
+            ].map(pill => pill.getAttribute('data-heating-pill') ?? pill.getAttribute('data-widget-family-pill')),
         ).toEqual(['manuell']);
         for (const pill of [
             '[data-heating-slot="modes"] [data-heating-pill="auto"]',
             '[data-heating-slot="modes"] [data-heating-pill="boost"]',
-            '[data-heating-slot="pills"] [data-heating-pill="aus"]',
+            '[data-heating-slot="pills"] [data-widget-family-pill="aus"]',
         ]) {
             act(() => container.querySelector<HTMLButtonElement>(pill)!.click());
         }

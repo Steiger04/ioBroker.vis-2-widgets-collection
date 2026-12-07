@@ -1,7 +1,7 @@
 /**
  * The ± button's keyboard focus.
  *
- * @module lib/heating/StepButton.test
+ * @module lib/widgetFamily/StepButton.test
  */
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +26,7 @@ describe('StepButton', () => {
                 () => (
                     <StepButton
                         direction="up"
+                        label="Raise"
                         disabled={false}
                         size={40}
                         iconSize={20}

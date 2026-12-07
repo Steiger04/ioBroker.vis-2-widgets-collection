@@ -1,33 +1,32 @@
 /**
- * A row of pills: equal columns of toggle-like buttons that each start one action (the
- * Raumthermostat's Absenk / Komfort / Aus and its running Urlaub; its operating modes stand in one
- * segment, `lib/heating/Segment`).
+ * A row of pills: equal columns of toggle-like buttons that each start one action (ADR-0124 Nachtrag
+ * 2026-12-07: shared by every family that offers a choice of values).
  *
- * @module lib/heating/PillRow
+ * @module lib/widgetFamily/PillRow
  * @remarks
  * A pill names its action, optionally a detail (the value it writes), and lights while the reported
  * state equals what it would set (`aria-pressed`). The lit pill takes the Bedienakzent's surface and
- * text (`lib/heating/tones`, ADR-0124 Nachtrag 2026-11-27: a choice, not a state), the others stay
+ * text (`lib/widgetFamily/accentColors`, ADR-0124 Nachtrag 2026-11-27: a choice, not a state), the others stay
  * quiet in the Neutralstufe — its line, its label and a faint surface (Nachtrag 2). On a level of the
  * Erhöhte Fläche the accent is mixed over that level and the label stepped against it
  * (`lib/widgetFamily/neutralSurface`); on the widget's card both stay as they were. The caller
  * decides which pills
  * exist — only those with a writable target — and what a tap writes; a pill without an action only
- * shows a state (disabled, still lit) — and the row's sizes (`lib/heating/partSizes`, from the
- * type's plan). An empty row draws nothing.
+ * shows a state (disabled, still lit) — and the row's sizes (`lib/widgetFamily/pillSizes`, from the
+ * type's plan). An empty row draws nothing. Its test markers carry no family name.
  * Under `prefers-reduced-motion` there is no ripple and no transition.
  */
 import { Box, ButtonBase } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useReducedMotion } from '../widgetFamily/motion';
-import { useNeutralColors } from '../widgetFamily/neutralSurface';
-import { useAccentColors } from './../widgetFamily/accentSurface';
-import type { PillSizes } from './partSizes';
+import { useAccentColors } from './accentSurface';
+import { useReducedMotion } from './motion';
+import { useNeutralColors } from './neutralSurface';
+import type { PillSizes } from './pillSizes';
 
 /** One pill of the row. */
 export interface Pill {
-    /** Stable key; also the test hook `data-heating-pill`. */
+    /** Stable key; also the test hook `data-widget-family-pill`. */
     readonly key: string;
     /** The translated name of the action. */
     readonly label: string;
@@ -70,7 +69,7 @@ export default function PillRow({ pills, label, sizes }: PillRowProps): ReactEle
 
     return (
         <Box
-            data-heating-pills=""
+            data-widget-family-pills=""
             {...(label ? { role: 'group', 'aria-label': label } : {})}
             sx={{
                 display: 'grid',
@@ -81,7 +80,7 @@ export default function PillRow({ pills, label, sizes }: PillRowProps): ReactEle
             {pills.map(pill => (
                 <ButtonBase
                     key={pill.key}
-                    data-heating-pill={pill.key}
+                    data-widget-family-pill={pill.key}
                     aria-pressed={pill.active}
                     disableRipple={reducedMotion}
                     disabled={!pill.onClick}
@@ -113,7 +112,7 @@ export default function PillRow({ pills, label, sizes }: PillRowProps): ReactEle
                     {pill.detail ? (
                         <Box
                             component="span"
-                            data-heating-pill-detail=""
+                            data-widget-family-pill-detail=""
                             sx={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}
                         >
                             {pill.detail}

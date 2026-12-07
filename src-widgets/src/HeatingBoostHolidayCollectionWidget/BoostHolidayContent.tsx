@@ -70,7 +70,7 @@ import { useHolidaySurface } from './useHolidaySurface';
 import { boostFullCircle, boostStartSteps, boostSurface } from './boostSurfaceModel';
 import type { HeatingBoostHolidayCollectionContextProps } from '../types';
 import type { CountTileText } from '../lib/heating/countTile';
-import type { Pill } from '../lib/heating/PillRow';
+import type { Pill } from '../lib/widgetFamily/PillRow';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 

@@ -40,15 +40,13 @@
 import {
     KARTENKOPF_DAMPED_TEXTS,
     kartenkopfSizes,
-    PILL_DESIGN,
-    pillSizes,
     SEGMENT_DESIGN,
     segmentSizes,
     segmentWidth,
     type KartenkopfSizes,
-    type PillSizes,
     type SegmentSizes,
 } from '../lib/heating/partSizes';
+import { PILL_DESIGN, pillSizes, type PillSizes } from '../lib/widgetFamily/pillSizes';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from '../lib/heating/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '../lib/heating/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '../lib/widgetFamily/scaleRule';

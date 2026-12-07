@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { CollectionContext } from '../../components/CollectionProvider';
 import { collectionScene, testScopedMount } from '../testing/collectionScene';
 import { setpointSteps, stepSetpoint, useSetpointWrite } from './setpointSteps';
-import { StepButton } from './StepButton';
+import { SetpointStepButton } from './SetpointStepButton';
 import { readZone, type StateValues } from './zoneReading';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
@@ -58,7 +58,7 @@ const pairOf = (entry?: number) =>
         return (
             <>
                 {(['down', 'up'] as const).map(direction => (
-                    <StepButton
+                    <SetpointStepButton
                         key={direction}
                         direction={direction}
                         size={40}

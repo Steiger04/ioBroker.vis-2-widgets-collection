@@ -36,13 +36,11 @@ import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '.
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
-    PILL_DESIGN,
-    pillSizes,
     STEPPER_KEY_MIN,
     textWidth,
     type KartenkopfSizes,
-    type PillSizes,
 } from '../lib/heating/partSizes';
+import { PILL_DESIGN, pillSizes, type PillSizes } from '../lib/widgetFamily/pillSizes';
 import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '../lib/widgetFamily/SizeStages';
