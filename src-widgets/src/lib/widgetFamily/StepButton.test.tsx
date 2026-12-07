@@ -161,5 +161,4 @@ describe('StepButton', () => {
 
         expect(seen).toEqual(['up', 'cancel', 'leave']);
     });
-
 });
