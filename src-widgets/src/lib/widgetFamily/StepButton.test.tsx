@@ -141,4 +141,25 @@ describe('StepButton', () => {
         expect(ruleValue(button, 'outline-style')).toBe('solid');
     });
 
+    it('still hands release, cancel and leave to the caller while locked, so a hold can end', () => {
+        const seen: string[] = [];
+        const button = mountKey({
+            locked: true,
+            pointer: {
+                onPointerDown: () => seen.push('down'),
+                onPointerUp: () => seen.push('up'),
+                onPointerCancel: () => seen.push('cancel'),
+                onPointerLeave: () => seen.push('leave'),
+            },
+        });
+        act(() => {
+            for (const type of ['pointerdown', 'pointerup', 'pointercancel']) {
+                button.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+            }
+            button.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+        });
+
+        expect(seen).toEqual(['up', 'cancel', 'leave']);
+    });
+
 });

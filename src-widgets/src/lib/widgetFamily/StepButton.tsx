@@ -59,7 +59,8 @@ export interface StepButtonProps {
     readonly pointer?: StepButtonPointer;
     /**
      * A lock for a while (loading, a sequence running): `aria-disabled` instead of `disabled`, so the
-     * focus stays; MUI's disabled look, no click and no pointer handler while it holds.
+     * focus stays; MUI's disabled look, no click and no press while it holds. Release, cancel and leave
+     * still reach the caller, so a hold that began before the lock ends.
      */
     readonly locked?: boolean;
 }
@@ -127,7 +128,15 @@ export function StepButton({
             disabled={disabled}
             disableRipple={reducedMotion || locked}
             tabIndex={tabStop ? undefined : -1}
-            {...(locked ? { 'aria-disabled': true } : { onClick, ...pointer })}
+            {...(locked
+                ? {
+                      'aria-disabled': true,
+                      // A hold that began before the lock still ends: release, cancel and leave write nothing.
+                      onPointerUp: pointer?.onPointerUp,
+                      onPointerCancel: pointer?.onPointerCancel,
+                      onPointerLeave: pointer?.onPointerLeave,
+                  }
+                : { onClick, ...pointer })}
             sx={{
                 flex: 'none',
                 width: size,
