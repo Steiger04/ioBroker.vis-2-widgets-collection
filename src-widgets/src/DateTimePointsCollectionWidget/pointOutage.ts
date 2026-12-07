@@ -13,39 +13,38 @@ import { translate } from '../lib/translate';
 import type { PointRow } from './pointRows';
 import type { Unreadable } from './pointReading';
 
-/**
- * What a line says about an entry that does not read.
- *
- * @param why - Why it does not.
- * @returns The text after the entry, translated.
- */
-function unreadableText(why: Unreadable): string {
-    switch (why.cause) {
-        case 'form':
-            return translate('datetime_ausfall_eintrag_form', valueInLine(why.value), why.form);
-        case 'ohneForm':
-            return translate('datetime_ausfall_eintrag_ohne_form');
-        case 'ohneEinheit':
-            return translate('datetime_ausfall_eintrag_ohne_einheit');
-        case 'unbekannt':
-            return translate('datetime_ausfall_eintrag_unbekannt', why.setting);
-        case 'kommentar':
-            return translate('datetime_ausfall_eintrag_kommentar');
-        case 'lc':
-            return translate('datetime_ausfall_eintrag_lc');
-        default:
-            return translate('datetime_ausfall_eintrag_ts');
-    }
+/** What a line says of an entry that does not read for one cause. */
+interface CauseLine<Why extends Unreadable> {
+    /** The text after the entry, translated. */
+    text(why: Why): string;
+    /** The setting a user types in: the line waits anew when it changes. */
+    typed?(why: Why): string;
 }
 
+/** What a line says of each cause. */
+const CAUSE_LINES: { readonly [Cause in Unreadable['cause']]: CauseLine<Extract<Unreadable, { cause: Cause }>> } = {
+    form: {
+        text: why => translate('datetime_ausfall_eintrag_form', valueInLine(why.value), why.form),
+        typed: why => why.form,
+    },
+    ohneForm: { text: () => translate('datetime_ausfall_eintrag_ohne_form') },
+    ohneEinheit: { text: () => translate('datetime_ausfall_eintrag_ohne_einheit') },
+    unbekannt: { text: why => translate('datetime_ausfall_eintrag_unbekannt', why.setting), typed: why => why.setting },
+    kommentar: { text: () => translate('datetime_ausfall_eintrag_kommentar') },
+    lc: { text: () => translate('datetime_ausfall_eintrag_lc') },
+    ts: { text: () => translate('datetime_ausfall_eintrag_ts') },
+};
+
 /**
- * What a line waits on for an entry that does not read: its cause, and the setting a user types in.
+ * What a line says about an entry that does not read, and what it waits on: the cause and the setting typed in.
  *
  * @param why - Why it does not.
- * @returns The part of the key.
+ * @returns The part of the key and the text after the entry.
  */
-const causeKey = (why: Unreadable): string =>
-    `${why.cause} ${why.cause === 'form' ? why.form : why.cause === 'unbekannt' ? why.setting : ''}`;
+function unreadableLine(why: Unreadable): { readonly key: string; readonly why: string } {
+    const line = CAUSE_LINES[why.cause] as CauseLine<Unreadable>;
+    return { key: `${why.cause} ${line.typed?.(why) ?? ''}`, why: line.text(why) };
+}
 
 /**
  * How a line names an entry: its number, and its name where it has one of its own.
@@ -76,7 +75,7 @@ function outageOf(row: PointRow): (Omit<OutageLine, 'line'> & { readonly why: st
         return { key: 'fehlt', why: translate('datetime_ausfall_eintrag_fehlt'), atOnce: true };
     }
     if (reading.kind === 'unlesbar') {
-        return { key: causeKey(reading.why), why: unreadableText(reading.why) };
+        return unreadableLine(reading.why);
     }
     // A Restdauer that reads, whose Fortschritt cannot be drawn: its Gesamtdauer does not read.
     if (row.progress && (reading.kind === 'moment' || reading.kind === 'fertig') && !reading.progress) {
