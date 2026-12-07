@@ -38,8 +38,12 @@ export interface DateTimeScene {
     lang?: string;
     /** The date format of ioBroker; by default none is set. */
     dateFormat?: string;
-    /** The Standort in ioBroker's system settings; that of the Prüfmoment by default. */
-    system?: { latitude?: unknown; longitude?: unknown };
+    /**
+     * ioBroker's system settings, the whole `common` of `system.config` (`latitude`, `longitude`,
+     * `firstDayOfWeek`, `language` …); by default the Standort of the Prüfmoment and nothing else, so no
+     * `firstDayOfWeek`.
+     */
+    system?: Readonly<Record<string, unknown>>;
     /** Whether it stands on the canvas of the editor, where it tells its panel what holds. */
     editMode?: boolean;
     /** The host's `getObject`: the objects ioBroker holds; none by default. */
