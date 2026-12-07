@@ -10,8 +10,7 @@
  * answered), never waiting for `ack` or the echo. A step that is not taken — rejected, dropped, past
  * its deadline without an answer, or stopped by the chain's guards — ends the sequence; the steps
  * before it stay written. Each step reports its outcome through its chain and its ticket. Locking the
- * controls while a sequence runs is the caller's (ADR-0134 Nr. 5). The heating's ordered write
- * (`lib/heating/useOrderedWrite`) stays the heating's: it writes past the chain.
+ * controls while a sequence runs is the caller's (ADR-0134 Nr. 5).
  */
 import type { UpdateValueOptions, UseValueStateReturn, WriteTicket } from './useValueState';
 
@@ -33,17 +32,17 @@ export interface SequenceResult {
  * Writes the steps in order through their chains.
  *
  * @param steps - The steps, in the order the backend shall receive them.
- * @param first - How the first step goes, as its control writes (`{ immediate: true }` for a discrete
+ * @param firstOptions - How the first step goes, as its control writes (`{ immediate: true }` for a discrete
  *   action); the further steps always go at once.
  * @returns The tickets of the steps sent and where the sequence stopped.
  */
 export default async function writeSequence(
     steps: readonly SequenceStep[],
-    first?: UpdateValueOptions,
+    firstOptions?: UpdateValueOptions,
 ): Promise<SequenceResult> {
     const tickets: WriteTicket[] = [];
     for (const [index, { chain, value }] of steps.entries()) {
-        const ticket = chain.updateValue(value, index === 0 ? first : { immediate: true });
+        const ticket = chain.updateValue(value, index === 0 ? firstOptions : { immediate: true });
         if (!ticket) {
             return { tickets, stoppedAt: index };
         }

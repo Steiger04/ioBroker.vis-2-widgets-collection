@@ -15,7 +15,7 @@
  * - on request of the caller, confirmed writing (ADR-0144): the outcome of each value sent — taken
  *   (the socket answered), saved (a reported update with a new `ts` within the caller's deadline) or
  *   not saved (rejected, or no such update), which takes the optimistic value back. Without the
- *   request none of it runs: no extra state, render or effect work.
+ *   request none of it runs: no extra state and no extra render.
  *
  * The decision logic is exported as pure transitions ({@link convertToOidType},
  * {@link isSignificantBackendChange}, {@link decideBackendChange} — the useOptimisticNumber /
@@ -447,13 +447,14 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
     }
 
     // Confirmed writing's bookkeeping: per value, outside of React state. The refs below are read only
-    // in callbacks and effects.
+    // in callbacks and effects. `awaiting` above holds the same values as state, because the render
+    // recognises their echoes; the map here holds what only the callbacks need (promises, timer, flags).
     const pendingRef = useRef(new Map<number, PendingWrite>());
-    const waitingRef = useRef<PendingWrite | undefined>(undefined);
+    const debouncedWriteRef = useRef<PendingWrite | undefined>(undefined);
     const tokenRef = useRef(0);
     const latestTokenRef = useRef(0);
     // The value last reported and the ts seen last, for the take-back and an echo's baseline.
-    const reportedRef = useRef<{ val: unknown; lc: unknown } | undefined>(undefined);
+    const reportedRef = useRef<BackendChangeState | undefined>(undefined);
     const seenTsRef = useRef<unknown>(undefined);
     useEffect(() => {
         if (!confirming) {
@@ -461,7 +462,7 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
         }
         seenTsRef.current = currentTs;
         if (currentLc !== VALUE_NOT_CHANGED_TIMESTAMP) {
-            reportedRef.current = { val: currentValue, lc: currentLc };
+            reportedRef.current = { value: currentValue, lc: currentLc };
         }
     }, [confirming, currentTs, currentLc, currentValue]);
     // Whether the hook is mounted. Declared before the debounce, so its cleanup runs before the debounce
@@ -503,7 +504,7 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
                         ? {
                               values: {
                                   ...prevState.values,
-                                  [`${oid}.val`]: reported?.val,
+                                  [`${oid}.val`]: reported?.value,
                                   [`${oid}.lc`]: reported?.lc,
                               },
                           }
@@ -512,7 +513,7 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
                 // The take-back is no Fremdänderung: the decision carries the reported state forward.
                 setObservation(prev =>
                     prev.lc === VALUE_NOT_CHANGED_TIMESTAMP
-                        ? { ...prev, next: { lc: reported?.lc as number | undefined, value: reported?.val as never } }
+                        ? { ...prev, next: reported ?? { lc: undefined, value: undefined } }
                         : prev,
                 );
             }
@@ -595,8 +596,8 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
     /** The debounce's way out for a confirmed write: it sends the value given last. */
     const sendFromDebounce = useCallback(
         (id: string, value: string | number | boolean): void => {
-            const write = waitingRef.current;
-            waitingRef.current = undefined;
+            const write = debouncedWriteRef.current;
+            debouncedWriteRef.current = undefined;
             if (write) {
                 sendConfirmed(id, value, write);
             } else {
@@ -666,8 +667,8 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
             }
 
             // Confirmed writing: a value still waiting in the debounce has no outcome of its own.
-            const dropped = waitingRef.current;
-            waitingRef.current = undefined;
+            const dropped = debouncedWriteRef.current;
+            debouncedWriteRef.current = undefined;
             if (dropped) {
                 dropped.resolveTaken(false);
                 dropped.resolveOutcome('dropped');
@@ -701,7 +702,7 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
                 return ticket;
             }
 
-            waitingRef.current = write;
+            debouncedWriteRef.current = write;
             showOutcome(write, 'waiting');
             debounce.next(processedValue);
             return ticket;
