@@ -168,3 +168,31 @@ describe('the size never follows a value', () => {
         expect(planIn(box, inputOf({ switched: false, keyed: false, stepped: false })).stage).toBe('voll');
     });
 });
+
+describe('the Wochentag keys', () => {
+    /** One spacing unit and the frame of a key, as the pill row draws it (measured: 1 px each side). */
+    const SPACING = 8;
+    const BORDER = 1;
+
+    /** What one key leaves for its short name in a box: the box's width shared by the keys of a row, less padding and frame. */
+    const nameRoom = (plan: AlarmPlan, box: MeasuredBox): number => {
+        const columns = plan.keys === 'row' ? 7 : 4;
+        const { pills } = plan.sizes;
+        const key = (box.width - (columns - 1) * pills.rowGapUnits * SPACING) / columns;
+        return key - 2 * pills.padUnits * SPACING - 2 * BORDER;
+    };
+
+    // „Wed“ in Roboto is 2.05 em wide; at the start size the keys stood at 1.12 and cut it to „W…“.
+    it.each([
+        { width: 400, height: 380 },
+        { width: 380, height: 320 },
+        { width: 272, height: 400 },
+        { width: 600, height: 600 },
+    ])('give each key room for the longest short name of the language in %o', box => {
+        const input = inputOf({}, { key: 2.05 });
+        const plan = planIn(box, input);
+
+        expect(plan.stage).toBe('voll');
+        expect(nameRoom(plan, box)).toBeGreaterThanOrEqual(2.05 * plan.sizes.pills.font);
+    });
+});

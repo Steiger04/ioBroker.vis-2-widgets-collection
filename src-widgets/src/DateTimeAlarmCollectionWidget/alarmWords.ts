@@ -56,6 +56,14 @@ export function alarmNextWords(lang: string): string[] {
 }
 
 /**
+ * The short names of the days, as the Wochentag keys write them.
+ *
+ * @param lang - The language.
+ * @returns The texts.
+ */
+export const alarmKeyWords = (lang: string): string[] => WEEK.map(day => weekdayName(day, lang, 'kurz'));
+
+/**
  * Every Stellmeldung of the Wecker.
  *
  * @returns The texts.

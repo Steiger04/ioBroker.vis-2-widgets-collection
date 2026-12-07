@@ -34,7 +34,7 @@ import AlarmPlaceNotes from './AlarmPlaceNotes';
 import { nextLineText } from './alarmNext';
 import { ALARM_START, alarmLeftOut, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
 import { alarmActiveOf, alarmDaysOf, alarmTimeOf } from './alarmState';
-import { alarmDaysWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
+import { alarmDaysWords, alarmKeyWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
 
 /** A minute in ms; a day in minutes. */
 const MINUTE = 60_000;
@@ -173,6 +173,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                     days: () => alarmDaysWords(lang, start),
                     next: () => alarmNextWords(lang),
                     meldungen: alarmMeldungWords,
+                    keys: () => alarmKeyWords(lang),
                 }),
             [lang, start],
         ),
