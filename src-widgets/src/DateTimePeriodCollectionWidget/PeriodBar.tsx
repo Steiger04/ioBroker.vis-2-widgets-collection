@@ -1,7 +1,7 @@
 /**
  * The bar of the Zeitraum: the track in the Neutralstufe's line, the Zeitraum in the Bedienakzent's tint, its elapsed
- * part in the Bedienakzent and the now mark in the Werttext, outside the window in the Neutralstufe's tick tone
- * (ADR-0138 Nr. 10). Hidden from a screen reader: the Lagezeile says what it shows (ADR-0143 Nr. 8).
+ * part in the Bedienakzent and the now mark in the Werttext, outside the window in the Neutralstufe's tick tone, held
+ * at 3:1 on every card as it paints (the quiet tick, `lib/datetime/familyTones`; ADR-0138 Nr. 10). Hidden from a screen reader: the Lagezeile says what it shows (ADR-0143 Nr. 8).
  *
  * @module DateTimePeriodCollectionWidget/PeriodBar
  * @remarks
@@ -9,8 +9,10 @@
  * minute at most.
  */
 import { Box } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { memo, type ReactElement } from 'react';
 
+import { quietTick } from '../lib/datetime/familyTones';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { BarGeometry, BarPart } from './barGeometry';
@@ -46,6 +48,7 @@ const partStyle = ({ from, to }: BarPart, colour: string): React.CSSProperties =
 function PeriodBar({ geometry, scale = 1 }: PeriodBarProps): ReactElement {
     const accent = useAccentColors();
     const quiet = useNeutralColors();
+    const tick = quietTick(useTheme());
     const room = BAR.room * scale;
     const track = {
         position: 'absolute',
@@ -92,7 +95,7 @@ function PeriodBar({ geometry, scale = 1 }: PeriodBarProps): ReactElement {
                     }}
                     style={{
                         left: percent(geometry.mark.at),
-                        background: geometry.mark.outside ? quiet.tick : 'currentColor',
+                        background: geometry.mark.outside ? tick : 'currentColor',
                     }}
                 />
             ) : null}

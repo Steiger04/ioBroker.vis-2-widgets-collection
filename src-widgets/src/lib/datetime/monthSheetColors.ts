@@ -6,7 +6,8 @@
  * - **Chosen day, ends of a range:** a disc in the Bedienakzent's line (3:1 on the paper, a graphical object), its
  *   number black or white, whichever contrasts more.
  * - **Viewed day, band of a range:** the Bedienakzent's tint, the numbers on it stepped to 4.5:1 from the Werttext.
- * - **Weekend and Feiertag:** the Neutralstufe's label; **foreign and locked days:** its tick (3:1), on the band
+ * - **Weekend and Feiertag:** the Neutralstufe's label; **foreign and locked days:** its tick, 3:1 on every card as it
+ *   paints, under Glas and on the Stellfläche's paper too (the quiet tick, `lib/datetime/familyTones`), on the band
  *   stepped to 3:1 on the tint.
  * - **Today:** a ring in the Werttext (`currentColor`), not here; **Terminmarke:** the Werttext, on a disc or the band
  *   the number's colour.
@@ -30,6 +31,7 @@ import {
     readableOnGrounds,
 } from '../widgetFamily/colorStepping';
 import { neutralColors } from '../widgetFamily/neutralColors';
+import { quietTick } from './familyTones';
 
 /** The tones of the sheet. */
 export interface MonthSheetColors {
@@ -69,7 +71,7 @@ export const monthSheetColors = oncePerTheme((theme: Theme, own?: string): Month
             foreign: readableOnAll([accent.surface], neutral.tick, MIN_GRAPHIC_CONTRAST),
         },
         label: neutral.label,
-        foreign: neutral.tick,
+        foreign: quietTick(theme),
         hover: neutral.raised.first.hover,
         arrow: accent.line,
         heute: readableOnGrounds(textCards, accent.line),
