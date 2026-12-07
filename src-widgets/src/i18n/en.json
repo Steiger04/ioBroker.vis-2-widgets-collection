@@ -1556,6 +1556,7 @@
     "datetime_wochentage_taeglich": "every day",
     "datetime_wochentage_keiner": "no day",
     "datetime_wochentage_wochenende": "weekend",
+    "datetime_vorlesen_wochentage": "Weekdays",
     "datetime_kw": "Week %s",
     "datetime_mondphase": "Phase of the moon",
     "datetime_zeitzone": "Time zone",
