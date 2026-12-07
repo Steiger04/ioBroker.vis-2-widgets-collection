@@ -67,12 +67,12 @@ const standIn = (deviation: Deviation): FC =>
                     renderStage={(stage, _box, dialog) => (
                         <div data-stand-in={stage}>
                             <span>
-                                Wecker
+                                Stand-in
                                 {dialog && !dialog.bySurface ? (
                                     <button
                                         type="button"
                                         data-stand-in="open"
-                                        aria-label="Wecker öffnen"
+                                        aria-label="Open the stand-in"
                                         onClick={event => dialog.onOpen(event.currentTarget)}
                                     />
                                 ) : null}
@@ -88,7 +88,7 @@ const standIn = (deviation: Deviation): FC =>
                     )}
                     renderTile={() => <span>06:30</span>}
                     name={undefined}
-                    typeName="Wecker"
+                    typeName="Stand-in"
                     dialogSize={{ width: 420, height: 700 }}
                     {...deviation}
                 />
@@ -108,7 +108,7 @@ const surfaceButton = (container: HTMLElement): HTMLElement | null =>
 
 /** The stand-in opens its dialog while it shows less than there is to see; controls stand in Voll. */
 const operated = (controls: readonly DrawnStage[]): Deviation => ({
-    tap: { opens: (_stage, { width }) => width < ALL, label: 'Wecker öffnen', controls },
+    tap: { opens: (_stage, { width }) => width < ALL, label: 'Open the stand-in', controls },
 });
 
 describe('SizeStages: a stage with controls opens its dialog from an open button of its own', () => {
@@ -127,7 +127,7 @@ describe('SizeStages: a stage with controls opens its dialog from an open button
         const { container } = mountBody(standIn(operated(['voll'])), scene(box));
 
         expect(openButton(container)).toBeNull();
-        expect(surfaceButton(container)?.getAttribute('aria-label')).toBe('Wecker öffnen');
+        expect(surfaceButton(container)?.getAttribute('aria-label')).toBe('Open the stand-in');
     });
 
     it('Einfach carries an open button where the type names it a stage with controls', () => {

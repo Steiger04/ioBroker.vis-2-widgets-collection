@@ -5,8 +5,9 @@
  * @module lib/widgetFamily/scaleRule.test
  * @remarks
  * Pinned: the bounds (at most 2.0; ± keep 40 px, no text below 11 px), the least Maßstab a design
- * allows by them and by a least control edge a type names (Nachtrag 2026-12-07: 44 px), the damped head (1 at the design, about 1.3 at 2.0) and design measures at a
- * factor, and the largest Maßstab at which an arrangement fits its box.
+ * allows by them and by a least control edge a type names (Nachtrag 2026-12-07, e.g. 44 px), the damped
+ * head (1 at the design, about 1.3 at 2.0) and design measures at a factor, and the largest Maßstab at
+ * which an arrangement fits its box.
  */
 import { describe, expect, it } from 'vitest';
 
