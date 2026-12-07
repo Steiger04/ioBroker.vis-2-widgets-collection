@@ -54,6 +54,7 @@ const BODIES: Record<string, string> = {
     DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
     DateTimePointsCollectionWidget: 'DateTimePointsCollection',
     DateTimeWorldClockCollectionWidget: 'DateTimeWorldClockCollection',
+    DateTimeCalendarCollectionWidget: 'DateTimeCalendarCollection',
     DateTimeAlarmCollectionWidget: 'DateTimeAlarmCollection',
 };
 const ROSTER = [...widgets, 'TemplateCollectionWidget'];

@@ -119,6 +119,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
     DateTimePointsCollectionWidget: 'DateTimePointsCollection',
     DateTimeWorldClockCollectionWidget: 'DateTimeWorldClockCollection',
+    DateTimeCalendarCollectionWidget: 'DateTimeCalendarCollection',
     DateTimeAlarmCollectionWidget: 'DateTimeAlarmCollection',
 };
 for (const name of PLACEABLE_TYPES) {
@@ -311,8 +312,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(26);
-        expect(PLACEABLE_WIDGETS).toHaveLength(25);
+        expect(PLACEABLE_TYPES).toHaveLength(27);
+        expect(PLACEABLE_WIDGETS).toHaveLength(26);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 

@@ -16,6 +16,7 @@ import { keyframes } from '@mui/material/styles';
 import {
     useContext,
     useEffect,
+    useInsertionEffect,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -87,6 +88,15 @@ export interface MonthSheetProps {
     readonly onPaged?: (title: string) => void;
     /** A count the type raises to bring the sheet back to its home month, as when its Mini-Dialog closes. */
     readonly backHome?: number;
+    /**
+     * The type holds something the way back resets (the Kalender's tapped Blicktag): while it does, two minutes without
+     * input bring the sheet back also from its home month.
+     */
+    readonly held?: boolean;
+    /** The sheet came back by itself — after two minutes without input, or on {@link MonthSheetProps.backHome}. */
+    readonly onBack?: () => void;
+    /** The month the sheet shows, whenever it changes, also the first and the way back: for what the type tells. */
+    readonly onMonth?: (month: Month) => void;
 }
 
 /** Without input for this long, a sheet paged away comes back to its home month (a start value). */
@@ -413,6 +423,9 @@ function DayCell({
  * @param props.onDay - Tells the type of a tap.
  * @param props.onPaged - Tells the type the new month after own paging.
  * @param props.backHome - Raised by the type to bring the sheet back.
+ * @param props.held - Whether the type holds something the way back resets.
+ * @param props.onBack - Tells the type that the sheet came back by itself.
+ * @param props.onMonth - Tells the type the month the sheet shows.
  * @returns The sheet: head, weekday row and six weeks.
  */
 export default function MonthSheet({
@@ -427,6 +440,9 @@ export default function MonthSheet({
     onDay,
     onPaged,
     backHome,
+    held = false,
+    onBack,
+    onMonth,
 }: MonthSheetProps): ReactElement {
     const { lang } = useContext(CollectionContext);
     const theme = useTheme();
@@ -475,11 +491,17 @@ export default function MonthSheet({
         focusDay = today;
     }
 
-    /** Back to the home month, silently: no slide, nothing told. */
+    // The type's callback read when the sheet comes back: a new one each render never re-runs the checks below.
+    const onBackRef = useRef(onBack);
+    useInsertionEffect(() => {
+        onBackRef.current = onBack;
+    });
+    /** Back to the home month, silently: no slide, nothing told but to the type that the sheet came back. */
     const backToHome = (): void => {
         setPaged(undefined);
         setFocus(undefined);
         setSlide(undefined);
+        onBackRef.current?.();
     };
 
     /**
@@ -502,14 +524,22 @@ export default function MonthSheet({
         }
     };
 
-    // Kein Takt außer dem gemeinsamen: at each change of the minute of the family's beat, while paged away, two
+    // Kein Takt außer dem gemeinsamen: at each change of the minute of the family's beat, while paged away or held, two
     // minutes without input bring the sheet back (two to three minutes after the last input).
-    const minute = useSyncExternalStore(paged === undefined ? NO_BEAT : onBeat, () => Math.floor(Date.now() / MINUTE));
+    const away = paged !== undefined || held;
+    const minute = useSyncExternalStore(away ? onBeat : NO_BEAT, () => Math.floor(Date.now() / MINUTE));
+    /** Whether the sheet was away at the last check: a hold the type begins counts from its beginning. */
+    const wasAway = useRef(false);
     useEffect(() => {
-        if (paged !== undefined && Date.now() - lastInput.current >= BACK_HOME_AFTER) {
+        if (!away) {
+            wasAway.current = false;
+        } else if (!wasAway.current) {
+            wasAway.current = true;
+            lastInput.current = Math.max(lastInput.current, Date.now());
+        } else if (Date.now() - lastInput.current >= BACK_HOME_AFTER) {
             backToHome();
         }
-    }, [minute, paged]);
+    }, [minute, away]);
 
     // The type closes the sheet's Mini-Dialog, or else asks it back.
     const askedBack = useRef(backHome);
@@ -519,6 +549,8 @@ export default function MonthSheet({
             backToHome();
         }
     }, [backHome]);
+
+    useEffect(() => onMonth?.(shown), [shown, onMonth]);
 
     // The keyboard's focus follows into the day it moved to, also across the edge of a month.
     useLayoutEffect(() => {
@@ -578,6 +610,10 @@ export default function MonthSheet({
                 lastInput.current = Date.now();
             }}
             onKeyDownCapture={() => {
+                lastInput.current = Date.now();
+            }}
+            // A screen reader activates a day with a click alone, without a pointer.
+            onClickCapture={() => {
                 lastInput.current = Date.now();
             }}
             sx={{ width, height, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}

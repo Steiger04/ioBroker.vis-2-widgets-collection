@@ -19,6 +19,16 @@ export const CALENDAR_SOURCE_PREFIX = '0_userdata.0.collection-test-states.zeit-
 /** The id of the list of appointments. */
 export const APPOINTMENTS_ID = `${CALENDAR_SOURCE_PREFIX}ical.data.table`;
 
+/**
+ * The ids of two more lists, as of two more ical instances: one over months (`P.icalMonate`, the month before to two
+ * months ahead, with the entries of a holiday calendar) and one of seven days (`P.icalWoche`, ical's default window).
+ */
+export const MONTHS_ID = `${CALENDAR_SOURCE_PREFIX}icalMonate.data.table`;
+export const WEEK_ID = `${CALENDAR_SOURCE_PREFIX}icalWoche.data.table`;
+
+/** The name (`_calName`) of the holiday calendar in the list over months. */
+export const HOLIDAY_CALENDAR = 'Feiertage';
+
 /** The ids of the holidays: the next one's name and date, and the name of today's. */
 export const HOLIDAY_IDS = {
     name: `${CALENDAR_SOURCE_PREFIX}feiertage.next.name`,
@@ -54,6 +64,8 @@ export interface CalendarDayInZone {
 /** An appointment: its days from today on, its times of day; without them it lasts all day. */
 interface Described {
     readonly event: string;
+    /** The calendar it stands in; `privat` by default. */
+    readonly calendar?: string;
     readonly from: readonly [day: number, time?: string];
     /** Of one that lasts all day the last day; none for one without an end. */
     readonly to?: readonly [day: number, time?: string];
@@ -95,14 +107,9 @@ function written({ today, zone }: CalendarDayInZone, day: number, time = '00:00'
     return new Date(shown - offsetOf(near, zone)).toISOString();
 }
 
-/**
- * The list of appointments as ical writes it.
- *
- * @param when - The day and the zone of the server.
- * @returns The JSON text.
- */
-export function icalTable(when: CalendarDayInZone): string {
-    const entries = APPOINTMENTS.map(({ event, from, to, fields }, index) => {
+/** The list of described appointments as ical writes it. */
+function tableOf(described: readonly Described[], when: CalendarDayInZone): string {
+    const entries = described.map(({ event, calendar = 'privat', from, to, fields }, index) => {
         const allDay = from[1] === undefined;
         return {
             date: allDay ? 'Heute  ' : `Heute ${from[1]}`,
@@ -115,15 +122,78 @@ export function icalTable(when: CalendarDayInZone): string {
             _allDay: allDay,
             _private: false,
             _rule: ' ',
-            _calName: 'privat',
+            _calName: calendar,
             _calColor: '#FF0000',
-            _class: `ical_privat ${allDay ? 'ical_allday' : ''}`,
+            _class: `ical_${calendar} ${allDay ? 'ical_allday' : ''}`,
             _object: { type: 'VEVENT', summary: event },
             ...fields,
         };
     });
     return JSON.stringify(entries.sort((a, b) => Date.parse(a._date) - Date.parse(b._date)));
 }
+
+/**
+ * The list of appointments as ical writes it.
+ *
+ * @param when - The day and the zone of the server.
+ * @returns The JSON text.
+ */
+export const icalTable = (when: CalendarDayInZone): string => tableOf(APPOINTMENTS, when);
+
+/**
+ * How many days from today a day of a month lies.
+ *
+ * @param today - Today as `YYYY-MM-DD`.
+ * @param months - The month from today's on: -1 the one before.
+ * @param date - Its day of the month; 0 the last day of the month before.
+ * @returns The days from today.
+ */
+function daysTo(today: string, months: number, date: number): number {
+    const [year, month] = today.split('-').map(Number);
+    return (Date.UTC(year, month - 1 + months, date) - Date.parse(today)) / DAY;
+}
+
+/**
+ * The list of the instance over months: from the month before to two months ahead, a Termin of several days across
+ * the end of this month, an all-day and a timed Termin on one day, and one entry of the holiday calendar in this month
+ * and in the next.
+ *
+ * @param when - The day and the zone of the server.
+ * @returns The JSON text.
+ */
+export function icalMonateTable(when: CalendarDayInZone): string {
+    const day = (months: number, date: number): number => daysTo(when.today, months, date);
+    return tableOf(
+        [
+            { event: 'Zahnarzt-Kontrolle', from: [day(-1, 15), '10:00'], to: [day(-1, 15), '10:30'] },
+            // Anchored at the end of this month: its last days and the first two of the next.
+            { event: 'Urlaub an der Ostsee', from: [day(1, -1)], to: [day(1, 2)] },
+            { event: 'Gartentag', from: [day(0, 20)], to: [day(0, 20)] },
+            { event: 'Elternsprechtag', from: [day(0, 20), '16:00'], to: [day(0, 20), '17:00'] },
+            { event: 'Kirchweih', calendar: HOLIDAY_CALENDAR, from: [day(0, 12)], to: [day(0, 12)] },
+            { event: 'Martinstag', calendar: HOLIDAY_CALENDAR, from: [day(1, 11)], to: [day(1, 11)] },
+            { event: 'Konzert', from: [day(2, 5), '20:00'], to: [day(2, 5), '22:30'] },
+            { event: 'Monatsabschluss', from: [day(3, 0), '09:00'], to: [day(3, 0), '10:00'] },
+        ],
+        when,
+    );
+}
+
+/**
+ * The list of the instance with ical's default window: seven days from today on, the last one the seventh.
+ *
+ * @param when - The day and the zone of the server.
+ * @returns The JSON text.
+ */
+export const icalWocheTable = (when: CalendarDayInZone): string =>
+    tableOf(
+        [
+            { event: 'Training', from: [0, '18:00'], to: [0, '19:30'] },
+            { event: 'Arzttermin', from: [2, '09:00'], to: [2, '09:30'] },
+            { event: 'Kinoabend', from: [6, '20:00'], to: [6, '22:00'] },
+        ],
+        when,
+    );
 
 /** Holidays as feiertage names them, by their month and day. */
 const HOLIDAYS: Readonly<Record<string, string>> = {
@@ -179,6 +249,16 @@ export const calendarStates = (when: CalendarDayInZone): CalendarState[] => [
         id: APPOINTMENTS_ID,
         common: { name: 'Termine (nachgebildet)', type: 'array', role: 'list', read: true, write: false },
         val: icalTable(when),
+    },
+    {
+        id: MONTHS_ID,
+        common: { name: 'Termine über Monate (nachgebildet)', type: 'array', role: 'list', read: true, write: false },
+        val: icalMonateTable(when),
+    },
+    {
+        id: WEEK_ID,
+        common: { name: 'Termine einer Woche (nachgebildet)', type: 'array', role: 'list', read: true, write: false },
+        val: icalWocheTable(when),
     },
     ...(['name', 'date', 'today'] as const).map(key => ({
         id: HOLIDAY_IDS[key],

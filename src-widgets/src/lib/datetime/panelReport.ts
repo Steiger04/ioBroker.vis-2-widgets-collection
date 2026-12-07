@@ -39,12 +39,15 @@ export type NoteTopic =
     | 'datum'
     | 'platzWecker'
     | 'platzZeitraum'
-    | 'platzMonat';
+    | 'platzMonat'
+    | 'reichweite';
 
 /** What there is to tell: the notes as the text to show (`lib/datetime/PanelNote`), `false` for none. */
 export interface PanelReport extends Readonly<Record<NoteTopic, string | false>> {
     /** The Standort that holds. */
     readonly place: WidgetPlace;
+    /** The calendar names (`_calName`) of the widget's list, for the suggestions of the Feiertagskalender. */
+    readonly kalendernamen: readonly string[];
 }
 
 /** The id of the widget that tells its panel: only one that is being edited, none shown inside another view. */

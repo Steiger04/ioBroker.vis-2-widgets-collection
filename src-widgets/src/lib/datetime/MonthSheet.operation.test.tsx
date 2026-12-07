@@ -247,6 +247,19 @@ describe('the Monatsblatt, back to its home month', () => {
         expect(titleOf(container)).toBe('September 2026');
     });
 
+    it('counts a tap without a pointer as input, as a screen reader activates a day', async () => {
+        at('2026-09-04T12:05:30Z');
+        const { container } = await mountMonthSheet({}, { system: MONDAY });
+        click(pageButton(container, 'back'));
+        pass(90_000);
+        click(dayButton(container, '2026-08-10'));
+
+        pass(90_000);
+        expect(titleOf(container)).toBe('August 2026');
+        pass(2 * MINUTE);
+        expect(titleOf(container)).toBe('September 2026');
+    });
+
     it('comes back when the type says so, as when its Mini-Dialog closes', async () => {
         at('2026-09-04T12:05:30Z');
         const onPaged = vi.fn();
@@ -256,6 +269,33 @@ describe('the Monatsblatt, back to its home month', () => {
         await hand({ backHome: 1 });
         expect(titleOf(container)).toBe('September 2026');
         expect(onPaged).toHaveBeenCalledTimes(1);
+    });
+
+    it('comes back also from its home month while the type holds something, counted from the hold, and says so', async () => {
+        at('2026-09-04T12:05:30Z');
+        const onBack = vi.fn();
+        const { hand } = await mountMonthSheet({ onBack }, { system: MONDAY });
+        pass(5 * MINUTE);
+        expect(onBack).not.toHaveBeenCalled();
+
+        await hand({ held: true });
+        pass(2 * MINUTE - 1000);
+        expect(onBack).not.toHaveBeenCalled();
+        pass(MINUTE);
+        expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when it comes back on the type’s word, and tells every month it shows', async () => {
+        at('2026-09-04T12:05:30Z');
+        const onBack = vi.fn();
+        const onMonth = vi.fn();
+        const { container, hand } = await mountMonthSheet({ onBack, onMonth, backHome: 0 }, { system: MONDAY });
+        click(pageButton(container, 'forward'));
+
+        await hand({ backHome: 1 });
+        expect(onBack).toHaveBeenCalledTimes(1);
+        // September 2026, October, September again: a month as year * 12 + month.
+        expect(onMonth.mock.calls.map(([month]) => month)).toEqual([2026 * 12 + 8, 2026 * 12 + 9, 2026 * 12 + 8]);
     });
 
     it("follows today over the change of the month and of the year while it shows today's month", async () => {

@@ -248,6 +248,14 @@ export interface WidgetFieldMappings {
     tplDateTimeWorldClockCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeWorldClock'];
 
     /**
+     * Kalender - a Monatsblatt with the Termine of its days and the Tagesdetails of a Blicktag (ADR-0139)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its date is an id field of its own (a Stellwert).
+     */
+    tplDateTimeCalendarCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeCalendar'];
+
+    /**
      * Wecker - sets one Tageszeit with Wochentage and Aktiv (ADR-0127, ADR-0136)
      *
      * @remarks

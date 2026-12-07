@@ -48,6 +48,18 @@ function numberOf(count: number, lang: string): string {
 }
 
 /**
+ * A count in the form its plural category asks for, from a key per category (`<key>_one`, `<key>_other` …; `%s`
+ * the number): „1 Termin“, „5 Termine“.
+ *
+ * @param key - The key without its category.
+ * @param count - The count.
+ * @param lang - The language.
+ * @returns The text.
+ */
+export const countedText = (key: string, count: number, lang: string): string =>
+    translate(`${key}_${categoryOf(count, lang)}`, numberOf(count, lang));
+
+/**
  * A count of a unit after a framing word, written out in the case it asks for: „3 Tagen“, „1 минуту“.
  *
  * @param unit - The unit.

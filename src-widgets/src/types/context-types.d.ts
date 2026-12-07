@@ -855,6 +855,13 @@ export type DateTimeWorldClockCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Kalender (date-and-time family).
+ */
+export type DateTimeCalendarCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeCalendarCollectionWidget']
+>;
+
+/**
  * React Context props for Wecker (date-and-time family).
  */
 export type DateTimeAlarmCollectionContextProps = CollectionContextProps<
@@ -902,6 +909,7 @@ export type AllCollectionContextProps =
     | DateTimeDayRingCollectionContextProps
     | DateTimePointsCollectionContextProps
     | DateTimeWorldClockCollectionContextProps
+    | DateTimeCalendarCollectionContextProps
     | DateTimeAlarmCollectionContextProps;
 
 /**
