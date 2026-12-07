@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Afsprakenbogen",
     "datetime_warnschwelle_noch": "Waarschuwen bij ten hoogste",
     "datetime_warnschwelle_ab": "Waarschuwen na",
-    "datetime_quellenhinweis": "Geschikte datapunten: ophaaldagen (trashschedule, nextDate van elke bak), astrotijden (javascript), resterende tijden van huishoudapparaten en “sinds” voor ramen en beweging."
+    "datetime_quellenhinweis": "Geschikte datapunten: ophaaldagen (trashschedule, nextDate van elke bak), astrotijden (javascript), resterende tijden van huishoudapparaten en “sinds” voor ramen en beweging.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s dag",
+    "datetime_vorlesen_gerahmt_tag_few": "%s dagen",
+    "datetime_vorlesen_gerahmt_tag_many": "%s dagen",
+    "datetime_vorlesen_gerahmt_tag_other": "%s dagen",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s uur",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s uur",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s uur",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s uur",
+    "datetime_vorlesen_gerahmt_minute_one": "%s minuut",
+    "datetime_vorlesen_gerahmt_minute_few": "%s minuten",
+    "datetime_vorlesen_gerahmt_minute_many": "%s minuten",
+    "datetime_vorlesen_gerahmt_minute_other": "%s minuten"
 }

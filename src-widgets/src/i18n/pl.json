@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Łuki terminów",
     "datetime_warnschwelle_noch": "Ostrzegaj, gdy pozostało najwyżej",
     "datetime_warnschwelle_ab": "Ostrzegaj po",
-    "datetime_quellenhinweis": "Pasujące punkty danych: dni odbioru odpadów (trashschedule, nextDate każdego pojemnika), czasy astronomiczne (javascript), pozostały czas pracy urządzeń domowych oraz „od” dla okien i ruchu."
+    "datetime_quellenhinweis": "Pasujące punkty danych: dni odbioru odpadów (trashschedule, nextDate każdego pojemnika), czasy astronomiczne (javascript), pozostały czas pracy urządzeń domowych oraz „od” dla okien i ruchu.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s dzień",
+    "datetime_vorlesen_gerahmt_tag_few": "%s dni",
+    "datetime_vorlesen_gerahmt_tag_many": "%s dni",
+    "datetime_vorlesen_gerahmt_tag_other": "%s dnia",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s godzinę",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s godziny",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s godzin",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s godziny",
+    "datetime_vorlesen_gerahmt_minute_one": "%s minutę",
+    "datetime_vorlesen_gerahmt_minute_few": "%s minuty",
+    "datetime_vorlesen_gerahmt_minute_many": "%s minut",
+    "datetime_vorlesen_gerahmt_minute_other": "%s minuty"
 }

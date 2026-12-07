@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "日程弧",
     "datetime_warnschwelle_noch": "最多剩余时警告",
     "datetime_warnschwelle_ab": "超过后警告",
-    "datetime_quellenhinweis": "适用的数据点：收集日（trashschedule，每个垃圾桶的 nextDate）、天文时间（javascript）、家用电器的剩余时间，以及窗户和移动检测的“自从”。"
+    "datetime_quellenhinweis": "适用的数据点：收集日（trashschedule，每个垃圾桶的 nextDate）、天文时间（javascript）、家用电器的剩余时间，以及窗户和移动检测的“自从”。",
+    "datetime_vorlesen_gerahmt_tag_one": "%s天",
+    "datetime_vorlesen_gerahmt_tag_few": "%s天",
+    "datetime_vorlesen_gerahmt_tag_many": "%s天",
+    "datetime_vorlesen_gerahmt_tag_other": "%s天",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s小时",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s小时",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s小时",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s小时",
+    "datetime_vorlesen_gerahmt_minute_one": "%s分钟",
+    "datetime_vorlesen_gerahmt_minute_few": "%s分钟",
+    "datetime_vorlesen_gerahmt_minute_many": "%s分钟",
+    "datetime_vorlesen_gerahmt_minute_other": "%s分钟"
 }

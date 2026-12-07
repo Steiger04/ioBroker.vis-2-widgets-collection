@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Дуги событий",
     "datetime_warnschwelle_noch": "Предупреждать, когда осталось не более",
     "datetime_warnschwelle_ab": "Предупреждать через",
-    "datetime_quellenhinweis": "Подходящие точки данных: дни вывоза мусора (trashschedule, nextDate каждого бака), астрономическое время (javascript), оставшееся время работы бытовых приборов и «с момента» для окон и движения."
+    "datetime_quellenhinweis": "Подходящие точки данных: дни вывоза мусора (trashschedule, nextDate каждого бака), астрономическое время (javascript), оставшееся время работы бытовых приборов и «с момента» для окон и движения.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s день",
+    "datetime_vorlesen_gerahmt_tag_few": "%s дня",
+    "datetime_vorlesen_gerahmt_tag_many": "%s дней",
+    "datetime_vorlesen_gerahmt_tag_other": "%s дня",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s час",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s часа",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s часов",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s часа",
+    "datetime_vorlesen_gerahmt_minute_one": "%s минуту",
+    "datetime_vorlesen_gerahmt_minute_few": "%s минуты",
+    "datetime_vorlesen_gerahmt_minute_many": "%s минут",
+    "datetime_vorlesen_gerahmt_minute_other": "%s минуты"
 }

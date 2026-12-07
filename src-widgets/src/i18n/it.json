@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Archi degli appuntamenti",
     "datetime_warnschwelle_noch": "Avvisa quando mancano al massimo",
     "datetime_warnschwelle_ab": "Avvisa dopo",
-    "datetime_quellenhinweis": "Punti dati adatti: giorni di raccolta (trashschedule, nextDate di ogni bidone), orari astronomici (javascript), tempi residui degli elettrodomestici e “da” per finestre e movimento."
+    "datetime_quellenhinweis": "Punti dati adatti: giorni di raccolta (trashschedule, nextDate di ogni bidone), orari astronomici (javascript), tempi residui degli elettrodomestici e “da” per finestre e movimento.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s giorno",
+    "datetime_vorlesen_gerahmt_tag_few": "%s giorni",
+    "datetime_vorlesen_gerahmt_tag_many": "%s giorni",
+    "datetime_vorlesen_gerahmt_tag_other": "%s giorni",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s ora",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s ore",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s ore",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s ore",
+    "datetime_vorlesen_gerahmt_minute_one": "%s minuto",
+    "datetime_vorlesen_gerahmt_minute_few": "%s minuti",
+    "datetime_vorlesen_gerahmt_minute_many": "%s minuti",
+    "datetime_vorlesen_gerahmt_minute_other": "%s minuti"
 }

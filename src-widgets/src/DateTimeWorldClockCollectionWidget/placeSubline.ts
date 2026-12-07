@@ -8,7 +8,8 @@
  * of the day from `Intl.RelativeTimeFormat` („morgen“, „übermorgen“); never a weekday or a date.
  *
  * Read aloud ({@link spokenPlaceSubline}) the difference is written out after its direction („8 Stunden später“,
- * „5 Stunden 30 Minuten früher“), the word of the day after it. Pure.
+ * „5 Stunden 30 Minuten früher“), in the case it asks for (uk „на 1 годину пізніше“), the word of the day after it.
+ * Pure, but for the catalog.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
@@ -71,7 +72,7 @@ function differenceOf(at: number, zone: string, reference: string): number {
  */
 export function spokenPlaceSubline(at: number, zone: string, reference: string, lang: string): string {
     const ahead = differenceOf(at, zone, reference);
-    const amount = durationText(ahead, { lang, smallest: 'minute', rounding: 'down', long: true });
+    const amount = durationText(ahead, { lang, smallest: 'minute', rounding: 'down', framed: true });
     const days = calendarDayOf(at, zone) - calendarDayOf(at, reference);
     return [
         amount && translate(ahead > 0 ? 'datetime_vorlesen_spaeter' : 'datetime_vorlesen_frueher', amount),

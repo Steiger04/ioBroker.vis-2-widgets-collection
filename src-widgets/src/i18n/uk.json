@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Дуги подій",
     "datetime_warnschwelle_noch": "Попереджати, коли залишилось не більше",
     "datetime_warnschwelle_ab": "Попереджати після",
-    "datetime_quellenhinweis": "Відповідні точки даних: дні вивезення (trashschedule, nextDate кожного контейнера), астрономічний час (javascript), залишок часу роботи побутових приладів і «з моменту» для вікон і руху."
+    "datetime_quellenhinweis": "Відповідні точки даних: дні вивезення (trashschedule, nextDate кожного контейнера), астрономічний час (javascript), залишок часу роботи побутових приладів і «з моменту» для вікон і руху.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s день",
+    "datetime_vorlesen_gerahmt_tag_few": "%s дні",
+    "datetime_vorlesen_gerahmt_tag_many": "%s днів",
+    "datetime_vorlesen_gerahmt_tag_other": "%s дня",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s годину",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s години",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s годин",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s години",
+    "datetime_vorlesen_gerahmt_minute_one": "%s хвилину",
+    "datetime_vorlesen_gerahmt_minute_few": "%s хвилини",
+    "datetime_vorlesen_gerahmt_minute_many": "%s хвилин",
+    "datetime_vorlesen_gerahmt_minute_other": "%s хвилини"
 }

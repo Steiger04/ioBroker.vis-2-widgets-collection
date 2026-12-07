@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Arcs de rendez-vous",
     "datetime_warnschwelle_noch": "Alerter lorsqu'il reste au plus",
     "datetime_warnschwelle_ab": "Alerter après",
-    "datetime_quellenhinweis": "Points de données adaptés : jours de collecte (trashschedule, nextDate de chaque poubelle), heures astronomiques (javascript), temps restant des appareils ménagers, et « depuis » pour les fenêtres et les mouvements."
+    "datetime_quellenhinweis": "Points de données adaptés : jours de collecte (trashschedule, nextDate de chaque poubelle), heures astronomiques (javascript), temps restant des appareils ménagers, et « depuis » pour les fenêtres et les mouvements.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s jour",
+    "datetime_vorlesen_gerahmt_tag_few": "%s jours",
+    "datetime_vorlesen_gerahmt_tag_many": "%s jours",
+    "datetime_vorlesen_gerahmt_tag_other": "%s jours",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s heure",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s heures",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s heures",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s heures",
+    "datetime_vorlesen_gerahmt_minute_one": "%s minute",
+    "datetime_vorlesen_gerahmt_minute_few": "%s minutes",
+    "datetime_vorlesen_gerahmt_minute_many": "%s minutes",
+    "datetime_vorlesen_gerahmt_minute_other": "%s minutes"
 }

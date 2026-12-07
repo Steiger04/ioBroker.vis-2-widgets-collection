@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Arcos de compromissos",
     "datetime_warnschwelle_noch": "Avisar quando faltar no máximo",
     "datetime_warnschwelle_ab": "Avisar após",
-    "datetime_quellenhinweis": "Pontos de dados adequados: dias de recolha (trashschedule, nextDate de cada contentor), horas astronómicas (javascript), tempos restantes de eletrodomésticos e “desde” para janelas e movimento."
+    "datetime_quellenhinweis": "Pontos de dados adequados: dias de recolha (trashschedule, nextDate de cada contentor), horas astronómicas (javascript), tempos restantes de eletrodomésticos e “desde” para janelas e movimento.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s dia",
+    "datetime_vorlesen_gerahmt_tag_few": "%s dias",
+    "datetime_vorlesen_gerahmt_tag_many": "%s dias",
+    "datetime_vorlesen_gerahmt_tag_other": "%s dias",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s hora",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s horas",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s horas",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s horas",
+    "datetime_vorlesen_gerahmt_minute_one": "%s minuto",
+    "datetime_vorlesen_gerahmt_minute_few": "%s minutos",
+    "datetime_vorlesen_gerahmt_minute_many": "%s minutos",
+    "datetime_vorlesen_gerahmt_minute_other": "%s minutos"
 }

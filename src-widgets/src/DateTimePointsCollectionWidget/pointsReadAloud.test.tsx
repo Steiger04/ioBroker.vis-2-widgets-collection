@@ -126,17 +126,26 @@ describe('the value of a row', () => {
         ['hours and minutes', 3 * HOUR + 12 * MINUTE, '3 Stunden 12 Minuten'],
         ['tomorrow', DAY + HOUR, 'morgen'],
         ['days', 23 * DAY, '23 Tage'],
-        ['more than 999 days', 1200 * DAY, 'datetime_vorlesen_mehr_als(999 Tage)'],
+        ['more than 999 days', 1200 * DAY, 'datetime_vorlesen_mehr_als(999) Tage'],
     ])('ahead of now is %s in long units', async (_case, ahead, said) => {
         expect(await rowOf({}, at(ahead))).toBe(`Abfahrt | ${said}`);
     });
 
     it.each([
-        ['vor', {}, 12 * MINUTE, 'datetime_abstand_vor(12 Minuten)'],
-        ['vor', {}, 3 * HOUR + 12 * MINUTE, 'datetime_abstand_vor(3 Stunden 12 Minuten)'],
-        // The days in the case the word asks for, as `Intl` words a time ago.
-        ['vor', {}, 3 * DAY, 'vor 3 Tagen'],
-        ['vor', {}, 1200 * DAY, 'datetime_abstand_vor(datetime_vorlesen_mehr_als(999 Tage))'],
+        ['vor', {}, 12 * MINUTE, 'datetime_abstand_vor(datetime_vorlesen_gerahmt_minute_other(12))'],
+        [
+            'vor',
+            {},
+            3 * HOUR + 12 * MINUTE,
+            'datetime_abstand_vor(datetime_vorlesen_gerahmt_stunde_other(3) datetime_vorlesen_gerahmt_minute_other(12))',
+        ],
+        ['vor', {}, 3 * DAY, 'datetime_abstand_vor(datetime_vorlesen_gerahmt_tag_other(3))'],
+        [
+            'vor',
+            {},
+            1200 * DAY,
+            'datetime_abstand_vor(datetime_vorlesen_gerahmt_tag_other(datetime_vorlesen_mehr_als(999)))',
+        ],
         ['vor', {}, DAY + HOUR, 'gestern'],
         ['vor', {}, 20 * SECOND, 'datetime_gerade_eben'],
     ])('behind now after „%s“ is written out (%#)', async (_word, entry, behind, said) => {
@@ -153,15 +162,17 @@ describe('the value of a row', () => {
             reportedState('p.1', { val: 0, lc: PRUEFMOMENT - 12 * MINUTE }),
         );
 
-        expect(seit).toBe('Abfahrt | datetime_abstand_seit(12 Minuten)');
-        expect(fertig).toBe('Abfahrt | datetime_fertig_seit(12 Minuten)');
+        expect(seit).toBe('Abfahrt | datetime_abstand_seit(datetime_vorlesen_gerahmt_minute_other(12))');
+        expect(fertig).toBe('Abfahrt | datetime_fertig_seit(datetime_vorlesen_gerahmt_minute_other(12))');
     });
 
     it('with seconds is read without them: ahead rounded up as auto, behind rounded down', async () => {
         const entry = { aufloesung1: 'sekunden' };
 
         expect(await rowOf(entry, at(42 * MINUTE + 13 * SECOND))).toBe('Abfahrt | 43 Minuten');
-        expect(await rowOf(entry, at(-(12 * MINUTE + 30 * SECOND)))).toBe('Abfahrt | datetime_abstand_vor(12 Minuten)');
+        expect(await rowOf(entry, at(-(12 * MINUTE + 30 * SECOND)))).toBe(
+            'Abfahrt | datetime_abstand_vor(datetime_vorlesen_gerahmt_minute_other(12))',
+        );
     });
 
     it.each([
@@ -386,6 +397,47 @@ describe('in English, through its catalog', () => {
     });
 });
 
+describe('after a framing word, in the case it asks for, through the catalog', () => {
+    /** A moment on `p.1` that last changed so long ago, read „seit …“. */
+    const changed = (ago: number): Record<string, unknown> =>
+        reportedState('p.1', { val: true, lc: PRUEFMOMENT - ago });
+    /** A Restdauer on `p.1` that ran out so long ago, read „fertig seit …“. */
+    const ranOut = (ago: number): Record<string, unknown> => reportedState('p.1', { val: 0, lc: PRUEFMOMENT - ago });
+    const SINCE = { deutung1: 'aenderung' };
+    const REMAINING = { deutung1: 'restdauer', einheit1: 'min' };
+
+    it.each<[string, Record<string, unknown>, Record<string, unknown>, string]>([
+        ['de', SINCE, changed(3 * DAY), 'seit 3 Tagen'],
+        ['de', REMAINING, ranOut(3 * DAY), 'fertig seit 3 Tagen'],
+        ['de', {}, at(-3 * DAY), 'vor 3 Tagen'],
+        ['de', {}, at(-1200 * DAY), 'vor mehr als 999 Tagen'],
+        ['de', SINCE, changed(1200 * DAY), 'seit mehr als 999 Tagen'],
+        ['de', REMAINING, ranOut(1200 * DAY), 'fertig seit mehr als 999 Tagen'],
+        ['de', {}, at(-(3 * HOUR + 12 * MINUTE)), 'vor 3 Stunden 12 Minuten'],
+        ['de', SINCE, changed(HOUR + MINUTE), 'seit 1 Stunde 1 Minute'],
+        ['de', {}, at(1200 * DAY), 'mehr als 999 Tage'],
+        ['en', SINCE, changed(3 * DAY), 'for 3 days'],
+        ['en', REMAINING, ranOut(3 * DAY), 'done 3 days ago'],
+        ['en', {}, at(-1200 * DAY), 'more than 999 days ago'],
+        ['en', {}, at(-(MINUTE + 30 * SECOND)), '1 minute ago'],
+        ['ru', {}, at(-(MINUTE + 30 * SECOND)), '1 минуту назад'],
+        ['ru', {}, at(-21 * MINUTE), '21 минуту назад'],
+        ['ru', SINCE, changed(21 * MINUTE), 'уже 21 минуту'],
+        ['ru', {}, at(-3 * DAY), '3 дня назад'],
+        ['uk', {}, at(-(MINUTE + 30 * SECOND)), '1 хвилину тому'],
+        ['uk', SINCE, changed(HOUR), 'вже 1 годину'],
+        ['uk', {}, at(-5 * DAY), '5 днів тому'],
+        ['pl', {}, at(-(MINUTE + 30 * SECOND)), '1 minutę temu'],
+        ['pl', SINCE, changed(HOUR), 'już 1 godzinę'],
+        ['pl', REMAINING, ranOut(3 * HOUR), 'gotowe 3 godziny temu'],
+    ])('in %s reads %#', async (lang, entry, values, said) => {
+        speak(lang);
+        const row = await rowOf(entry, values, lang);
+
+        expect(row.replace(/[\u202f\u00a0]/g, ' ')).toBe(`Abfahrt | ${said}`);
+    });
+});
+
 describe.each(LANGUAGES)('in %s', lang => {
     /** The value of each row as it is read. */
     async function said(values: Record<string, unknown>, entry: Record<string, unknown> = {}): Promise<string> {
@@ -410,7 +462,9 @@ describe.each(LANGUAGES)('in %s', lang => {
     });
 
     it('says „mehr als 999 Tage“, „Warnschwelle erreicht“ and the Fortschritt in words', async () => {
-        expect(await said(at(1200 * DAY))).toMatch(/^datetime_vorlesen_mehr_als\(.*999.*\p{L}.*\)$/u);
+        const far = await said(at(1200 * DAY));
+        expect(far).toContain('datetime_vorlesen_mehr_als(999)');
+        expect(far.replace('datetime_vorlesen_mehr_als(999)', '')).toMatch(/\p{L}/u);
         expect(await said(at(10 * MINUTE), { warnschwelle1: 15 })).toMatch(
             /, datetime_vorlesen_warnschwelle_erreicht$/,
         );

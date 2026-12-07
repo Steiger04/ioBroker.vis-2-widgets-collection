@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Arcos de citas",
     "datetime_warnschwelle_noch": "Avisar cuando falten como máximo",
     "datetime_warnschwelle_ab": "Avisar después de",
-    "datetime_quellenhinweis": "Puntos de datos adecuados: días de recogida (trashschedule, nextDate de cada contenedor), horas astronómicas (javascript), tiempos restantes de electrodomésticos y «desde» para ventanas y movimiento."
+    "datetime_quellenhinweis": "Puntos de datos adecuados: días de recogida (trashschedule, nextDate de cada contenedor), horas astronómicas (javascript), tiempos restantes de electrodomésticos y «desde» para ventanas y movimiento.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s día",
+    "datetime_vorlesen_gerahmt_tag_few": "%s días",
+    "datetime_vorlesen_gerahmt_tag_many": "%s días",
+    "datetime_vorlesen_gerahmt_tag_other": "%s días",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s hora",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s horas",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s horas",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s horas",
+    "datetime_vorlesen_gerahmt_minute_one": "%s minuto",
+    "datetime_vorlesen_gerahmt_minute_few": "%s minutos",
+    "datetime_vorlesen_gerahmt_minute_many": "%s minutos",
+    "datetime_vorlesen_gerahmt_minute_other": "%s minutos"
 }

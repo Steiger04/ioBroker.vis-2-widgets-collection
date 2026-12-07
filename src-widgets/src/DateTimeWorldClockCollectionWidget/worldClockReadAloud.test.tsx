@@ -63,9 +63,9 @@ describe('the list of the Orte', () => {
         expect(lists).toEqual([
             [
                 'datetime_vorlesen_orte',
-                'Oma | 21:05 | datetime_vorlesen_spaeter(7 Stunden) | datetime_vorlesen_nacht',
+                'Oma | 21:05 | datetime_vorlesen_spaeter(datetime_vorlesen_gerahmt_stunde_other(7)) | datetime_vorlesen_nacht',
                 'Büro | 14:05 | datetime_vorlesen_tag',
-                'New York | 08:05 | datetime_vorlesen_frueher(6 Stunden) | datetime_vorlesen_tag',
+                'New York | 08:05 | datetime_vorlesen_frueher(datetime_vorlesen_gerahmt_stunde_other(6)) | datetime_vorlesen_tag',
             ],
         ]);
     });
@@ -81,8 +81,8 @@ describe('the list of the Orte', () => {
         });
 
         expect(lists[0].slice(1)).toEqual([
-            'Kathmandu | 17:50 | datetime_vorlesen_spaeter(3 Stunden 45 Minuten)',
-            'Chatham | 00:50 | datetime_vorlesen_spaeter(10 Stunden 45 Minuten), morgen',
+            'Kathmandu | 17:50 | datetime_vorlesen_spaeter(datetime_vorlesen_gerahmt_stunde_other(3) datetime_vorlesen_gerahmt_minute_other(45))',
+            'Chatham | 00:50 | datetime_vorlesen_spaeter(datetime_vorlesen_gerahmt_stunde_other(10) datetime_vorlesen_gerahmt_minute_other(45)), morgen',
         ]);
     });
 
@@ -97,10 +97,12 @@ describe('the list of the Orte', () => {
         });
 
         expect(lists[0].slice(1)).toEqual([
-            'UTC | 12:05 | datetime_vorlesen_frueher(2 Stunden)',
-            'Etc/GMT+5 | 07:05 | datetime_vorlesen_frueher(7 Stunden)',
+            'UTC | 12:05 | datetime_vorlesen_frueher(datetime_vorlesen_gerahmt_stunde_other(2))',
+            'Etc/GMT+5 | 07:05 | datetime_vorlesen_frueher(datetime_vorlesen_gerahmt_stunde_other(7))',
         ]);
-        expect(quiet[0][1]).toBe('Tokyo | 21:05 | datetime_vorlesen_spaeter(7 Stunden)');
+        expect(quiet[0][1]).toBe(
+            'Tokyo | 21:05 | datetime_vorlesen_spaeter(datetime_vorlesen_gerahmt_stunde_other(7))',
+        );
     });
 
     it('says day or night while only the night dims, without a Tagesleiste', async () => {
@@ -109,7 +111,9 @@ describe('the list of the Orte', () => {
             box: ROOMY,
         });
 
-        expect(lists[0][1]).toBe('Tokyo | 21:05 | datetime_vorlesen_spaeter(7 Stunden) | datetime_vorlesen_nacht');
+        expect(lists[0][1]).toBe(
+            'Tokyo | 21:05 | datetime_vorlesen_spaeter(datetime_vorlesen_gerahmt_stunde_other(7)) | datetime_vorlesen_nacht',
+        );
     });
 
     it('says „keine Uhrzeit“ after the name of an Ort without a time, and nothing else', async () => {
@@ -210,8 +214,32 @@ it.each<[string, DateTimeScene]>([
     expect(document.querySelector(speaking.map(one => `[${one}]`).join())).toBeNull();
 });
 
+describe('the Zeitunterschied after its framing word, in the case it asks for, through the catalog', () => {
+    it.each([
+        ['de', '1 Stunde später', '1 Stunde früher'],
+        ['en', '1 hour later', '1 hour earlier'],
+        ['ru', 'на 1 час позже', 'на 1 час раньше'],
+        ['uk', 'на 1 годину пізніше', 'на 1 годину раніше'],
+        ['pl', '1 godzinę później', '1 godzinę wcześniej'],
+    ])('in %s says „%s“ and „%s“', async (lang, later, earlier) => {
+        speak(lang);
+        const lists = await listsOf({
+            lang,
+            data: {
+                ...placesOf(['A', 'Europe/Athens'], ['B', 'Europe/Lisbon']),
+                tagesleisteZeigen: false,
+                nachtsAbdunkeln: false,
+            },
+            box: ROOMY,
+        });
+
+        expect(lists[0].slice(1).map(row => row.split(' | ')[2])).toEqual([later, earlier]);
+    });
+});
+
 describe.each(LANGUAGES)('in %s', lang => {
     it('writes the Zeitunterschied out in long units, after „später“ or „früher“', async () => {
+        speak(lang);
         const lists = await listsOf({
             lang,
             data: {
@@ -223,11 +251,11 @@ describe.each(LANGUAGES)('in %s', lang => {
         });
         const [later, earlier] = lists[0].slice(1).map(row => row.split(' | ')[2]);
 
-        expect(later).toMatch(/^datetime_vorlesen_spaeter\(3\s?\p{L}+.* 45\s?\p{L}+\)$/u);
-        expect(earlier).toMatch(/^datetime_vorlesen_frueher\(6\s?\p{L}+\)$/u);
+        expect(later).toMatch(/3\s?\p{L}.*45\s?\p{L}/u);
+        expect(earlier).toMatch(/6\s?\p{L}/u);
         for (const text of [later, earlier]) {
             // Written out: no abbreviation, no sign.
-            expect(text).not.toMatch(/\.\)|[+\u2212]/);
+            expect(text).not.toMatch(/\.|[+\u2212]/);
         }
     });
 

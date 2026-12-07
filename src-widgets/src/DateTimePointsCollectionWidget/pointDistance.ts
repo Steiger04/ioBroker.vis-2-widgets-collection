@@ -14,12 +14,14 @@
  * Latin, so each can stand in a Ziffernplatz.
  *
  * What a screen reader reads ({@link spokenDistanceText}) is the same Abstand written out: long units, never seconds
- * (`sekunden` rounds as `auto`), „mehr als 999 Tage“ for „999+“. Days behind „vor“ come whole from
- * `Intl.RelativeTimeFormat` („vor 3 Tagen“), which puts the days in the case the word asks for. Pure.
+ * (`sekunden` rounds as `auto`), „mehr als 999 Tage“ for „999+“. Behind now the units stand after their word in the
+ * case it asks for, from the catalog's forms (`lib/datetime/framedUnits`: „vor 3 Tagen“, „seit mehr als 999 Tagen“,
+ * ru „1 минуту назад“). Pure, but for the catalog.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
 import { DAY, HOUR, MINUTE, SECOND } from '../lib/datetime/durations';
+import { framedUnitText } from '../lib/datetime/framedUnits';
 import type { Now } from '../lib/datetime/now';
 import { translate } from '../lib/translate';
 
@@ -42,8 +44,6 @@ const BEHIND_WORDS: Readonly<Record<Behind, string>> = {
 /** The formatters of the words of a day and of the days in a language. */
 interface DayFormatters {
     readonly relative: Intl.RelativeTimeFormat;
-    /** A time ago in days, always as a number („vor 2 Tagen“, never „vorgestern“). */
-    readonly ago: Intl.RelativeTimeFormat;
     readonly long: Intl.NumberFormat;
     readonly short: Intl.NumberFormat;
 }
@@ -57,7 +57,6 @@ function dayFormattersOf(lang: string): DayFormatters {
     if (!known) {
         known = {
             relative: new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
-            ago: new Intl.RelativeTimeFormat(lang, { numeric: 'always' }),
             long: new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }),
             short: new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'short' }),
         };
@@ -174,8 +173,12 @@ export function distanceText(
         : translate(BEHIND_WORDS[behind], durationText(-ahead, { lang, smallest, rounding: 'down' }));
 }
 
+/** „mehr als 999“, the number as the language writes it. */
+const moreThanFar = (lang: string): string =>
+    translate('datetime_vorlesen_mehr_als', new Intl.NumberFormat(lang).format(FAR - 1));
+
 /**
- * A number of days written out; from {@link FAR} on „mehr als 999 Tage“.
+ * A number of days ahead written out, as it stands alone; from {@link FAR} on „mehr als 999 Tage“.
  *
  * @param days - The days, more than 1.
  * @param lang - The language.
@@ -183,12 +186,18 @@ export function distanceText(
  */
 function spokenCountOf(days: number, lang: string): string {
     const { long } = dayFormattersOf(lang);
-    return days < FAR ? long.format(days) : translate('datetime_vorlesen_mehr_als', long.format(FAR - 1));
+    if (days < FAR) {
+        return long.format(days);
+    }
+    return long
+        .formatToParts(FAR - 1)
+        .map(({ type, value }) => (type === 'integer' ? moreThanFar(lang) : value))
+        .join('');
 }
 
 /**
  * The word of a distance in calendar days written out: within a day as it stands, else the days in long units —
- * behind „vor“ as `Intl` words a time ago, behind the other words after their word.
+ * behind now after their word, in the case it asks for („vor 3 Tagen“, „seit mehr als 999 Tagen“).
  *
  * @param days - The calendar days from today to the Bezugspunkt's day.
  * @param lang - The language.
@@ -196,16 +205,16 @@ function spokenCountOf(days: number, lang: string): string {
  * @returns The text.
  */
 function spokenDaysText(days: number, lang: string, behind: Behind = 'vor'): string {
-    const { relative, ago } = dayFormattersOf(lang);
+    const { relative } = dayFormattersOf(lang);
     if (Math.abs(days) <= 1) {
         return relative.format(days, 'day');
     }
     if (days > 0) {
         return spokenCountOf(days, lang);
     }
-    return behind === 'vor' && -days < FAR
-        ? ago.format(days, 'day')
-        : translate(BEHIND_WORDS[behind], spokenCountOf(-days, lang));
+    const counted =
+        -days < FAR ? framedUnitText('day', -days, lang) : framedUnitText('day', FAR - 1, lang, moreThanFar(lang));
+    return translate(BEHIND_WORDS[behind], counted);
 }
 
 /**
@@ -256,7 +265,7 @@ export function spokenDistanceText(
         ? translate('datetime_gerade_eben')
         : translate(
               BEHIND_WORDS[behind],
-              durationText(-ahead, { lang, smallest: 'minute', rounding: 'down', long: true }),
+              durationText(-ahead, { lang, smallest: 'minute', rounding: 'down', framed: true }),
           );
 }
 

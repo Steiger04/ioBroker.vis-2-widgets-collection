@@ -1950,5 +1950,17 @@
     "datetime_terminboegen": "Terminbögen",
     "datetime_warnschwelle_noch": "Warnen bei höchstens noch",
     "datetime_warnschwelle_ab": "Warnen ab",
-    "datetime_quellenhinweis": "Passende Datenpunkte: Abholtage (trashschedule, je Tonne nextDate), Astro-Zeiten (javascript), Restzeiten von Haushaltsgeräten und „seit“ für Fenster und Bewegung."
+    "datetime_quellenhinweis": "Passende Datenpunkte: Abholtage (trashschedule, je Tonne nextDate), Astro-Zeiten (javascript), Restzeiten von Haushaltsgeräten und „seit“ für Fenster und Bewegung.",
+    "datetime_vorlesen_gerahmt_tag_one": "%s Tag",
+    "datetime_vorlesen_gerahmt_tag_few": "%s Tagen",
+    "datetime_vorlesen_gerahmt_tag_many": "%s Tagen",
+    "datetime_vorlesen_gerahmt_tag_other": "%s Tagen",
+    "datetime_vorlesen_gerahmt_stunde_one": "%s Stunde",
+    "datetime_vorlesen_gerahmt_stunde_few": "%s Stunden",
+    "datetime_vorlesen_gerahmt_stunde_many": "%s Stunden",
+    "datetime_vorlesen_gerahmt_stunde_other": "%s Stunden",
+    "datetime_vorlesen_gerahmt_minute_one": "%s Minute",
+    "datetime_vorlesen_gerahmt_minute_few": "%s Minuten",
+    "datetime_vorlesen_gerahmt_minute_many": "%s Minuten",
+    "datetime_vorlesen_gerahmt_minute_other": "%s Minuten"
 }

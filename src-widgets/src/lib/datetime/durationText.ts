@@ -1,13 +1,14 @@
 /**
  * A duration in words: at most two units, each written by `Intl.NumberFormat` (`unit`, `short`; `long` for what is read
- * aloud).
+ * aloud), or after a framing word from the catalog's forms (`framed`, {@link framedUnitText}).
  *
  * @module lib/datetime/durationText
  * @remarks
  * The Abstand of the Zeitpunkte and the Zeitunterschied of the Weltzeit write their amounts here; their framing
- * words, the word of a day and „999+“ stay with the type. Pure.
+ * words, the word of a day and „999+“ stay with the type. Pure, but for the catalog's forms of `framed`.
  */
 import { HOUR, MINUTE, SECOND } from './durations';
+import { framedUnitText } from './framedUnits';
 
 /** How a duration is written. */
 export interface DurationFormat {
@@ -20,6 +21,12 @@ export interface DurationFormat {
     readonly signed?: boolean;
     /** Whether the units are written out (`long`), as a screen reader reads them; abbreviated (`short`) by default. */
     readonly long?: boolean;
+    /**
+     * Whether it stands after a framing word („vor“, „seit“, „später“) and is read aloud in the case that word asks
+     * for: hours and minutes from the catalog's forms ({@link framedUnitText}), each as one part; seconds, which a
+     * screen reader never gets, written out by `Intl`. Implies `long`.
+     */
+    readonly framed?: boolean;
 }
 
 /** The units, the largest first. */
@@ -86,8 +93,10 @@ function unitFormatterOf(lang: string, unit: string, long = false): Intl.NumberF
  */
 export function durationParts(ms: number, format: DurationFormat): Intl.NumberFormatPart[] {
     const amounts = amountsOf(Math.abs(ms), format);
-    const units = amounts.map(([{ unit }, amount]) =>
-        unitFormatterOf(format.lang, unit, format.long).formatToParts(amount),
+    const units = amounts.map(([{ unit }, amount]): Intl.NumberFormatPart[] =>
+        format.framed && unit !== 'second'
+            ? [{ type: 'literal', value: framedUnitText(unit, amount, format.lang) }]
+            : unitFormatterOf(format.lang, unit, format.long || format.framed).formatToParts(amount),
     );
     const sign: Intl.NumberFormatPart[] =
         !format.signed || amounts.length === 0
