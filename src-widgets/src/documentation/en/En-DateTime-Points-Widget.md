@@ -107,14 +107,15 @@ The javascript adapter writes only the time into the value of its astro data poi
 
 When you choose a data point, the widget sets meaning, form, comment and unit once by the object. It recognises by the object, never by the name of the adapter; the first matching line wins.
 
-| recognises                | on the object                                                                                | sets                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Astro time                | type text, the ID ends in `astro.sunset`, `astro.sunrise` or one of the other 12 astro names | `zeitpunkt`, from the comment, form `HH:mm:ss`          |
-| Collection day            | role `date`, type number, the ID ends in `.nextDate`, `.next.date` or `.nextAfter.date`      | `zeitpunkt`, form `tag`                                 |
-| Remaining time            | unit `s`, `sec`, `seconds`, `min`, `minutes`, `h`, `hours` or `hh:mm`                        | `restdauer` with this unit                              |
-| Point in time as a number | type number without a duration unit                                                          | `zeitpunkt`, form `timestamp`                           |
-| Point in time as text     | type text, role starts with `date`                                                           | `zeitpunkt`, form `iso`                                 |
-| otherwise                 | –                                                                                            | `zeitpunkt` without a form: "–" until you choose a form |
+| recognises                | on the object                                                                                                       | sets                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Astro time                | type text, the ID ends in `astro.sunset`, `astro.sunrise` or one of the other 12 astro names                        | `zeitpunkt`, from the comment, form `HH:mm:ss`          |
+| Collection day            | role `date`, type number, the ID ends in `.nextDate`, `.next.date` or `.nextAfter.date`                             | `zeitpunkt`, form `tag`                                 |
+| Time of day               | type text, unit `hh:mm`, role neither `level.timer` nor `value.timer` (such as a switching time)                    | `zeitpunkt`, form `HH:mm`                               |
+| Remaining time            | unit `s`, `sec`, `seconds`, `min`, `minutes`, `h` or `hours`; `hh:mm` only with role `level.timer` or `value.timer` | `restdauer` with this unit                              |
+| Point in time as a number | type number without a duration unit                                                                                 | `zeitpunkt`, form `timestamp`                           |
+| Point in time as text     | type text, role starts with `date`                                                                                  | `zeitpunkt`, form `iso`                                 |
+| otherwise                 | –                                                                                                                   | `zeitpunkt` without a form: "–" until you choose a form |
 
 Another data point brings its own prefill. A name that is set stays; for a collection day below `type.<bin>` the name of the bin goes in. If meaning, form or unit are missing, for instance after the AI assistant, the widget reads the data point as picking it would have set them, without storing anything.
 

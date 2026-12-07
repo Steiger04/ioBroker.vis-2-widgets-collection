@@ -12,8 +12,11 @@
  * `common.desc`.
  *
  * The traps of the real ones are in it: a time of day in `val` with the moment in `c`, a `sunset` outside `astro`, a
- * number with a unit that is no duration, a collection day on the server's midnight that stays today until 18:00, and
- * „no date“ as `0` with `q` 0x02. Imports nothing, so that Node runs it as it is.
+ * number with a unit that is no duration, a switching time with the unit `hh:mm` beside a duration with the same unit
+ * and a timer role (heatingcontrol), a collection day on the server's midnight that stays today until 18:00, and
+ * „no date“ as `0` with `q` 0x02. The remaining time as text (`restdauer.hmm`) writes `H:MM` as mielecloudservice
+ * does; its unit `hh:mm` and its role `value.timer` are not miele's, which gives neither: they make it a duration by
+ * the hint table. Imports nothing, so that Node runs it as it is.
  */
 
 /** Where the dev-server copy lives. */
@@ -52,6 +55,7 @@ export const SIMULATED_IDS = {
         ohneEinheit: `${P}restdauer.ohneEinheit`,
     },
     seit: { fenster: `${P}seit.fenster`, bewegung: `${P}seit.bewegung` },
+    heatingcontrol: { zeitpunkt: `${P}heatingcontrol.zeitpunkt`, timer: `${P}heatingcontrol.timer` },
     trashschedule: {
         restmuell: {
             nextDate: `${P}trashschedule.type.restmuell.nextDate`,
@@ -343,7 +347,7 @@ export function simulatedTimes(when: SimulatedWhen): SimulatedTime[] {
         state(R.h, { name: 'Restzeit in h', type: 'number', unit: 'h' }, 'heatingcontrol', 'h, ab ts', { val: 2 }, at),
         state(
             R.hmm,
-            { name: 'Restzeit als H:MM', type: 'string', role: 'text', unit: 'hh:mm' },
+            { name: 'Restzeit als H:MM', type: 'string', role: 'value.timer', unit: 'hh:mm' },
             'miele',
             'Text H:MM, ab ts',
             { val: '1:25' },
@@ -389,6 +393,30 @@ export function simulatedTimes(when: SimulatedWhen): SimulatedTime[] {
             'sensor',
             'bool, ts jetzt, lc vor 12 Min.',
             { val: false, lc: later(-12 * MINUTE) },
+            at,
+        ),
+
+        level(`${P}heatingcontrol`, 'folder', 'heatingcontrol (nachgebildet)'),
+        state(
+            SIMULATED_IDS.heatingcontrol.zeitpunkt,
+            { name: 'Schaltzeit einer Periode', type: 'string', role: 'value', unit: 'hh:mm', write: true },
+            'heatingcontrol',
+            '`HH:mm` ohne Datum, Schaltzeit (Periods.<n>.time), in 2 Std.',
+            { val: clockOf(later(2 * HOUR), zone).time.slice(0, 5) },
+            at,
+        ),
+        state(
+            SIMULATED_IDS.heatingcontrol.timer,
+            {
+                name: 'Dauer der Temperaturüberschreibung',
+                type: 'string',
+                role: 'level.timer',
+                unit: 'hh:mm',
+                write: true,
+            },
+            'heatingcontrol',
+            '`HH:mm` als Dauer (TemperaturOverrideTime), ab ts',
+            { val: '01:30' },
             at,
         ),
 

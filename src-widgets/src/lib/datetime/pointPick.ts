@@ -12,9 +12,11 @@
  *    the time of day in `val` and the moment in `c`);
  * 2. a collection day: role `date`, type `number`, the id ends on `.nextDate`, `.next.date` or `.nextAfter.date`
  *    (trashschedule writes the server's midnight);
- * 3. a remaining time: `common.unit` is a duration;
- * 4. a point in time as a number, 5. as text with a role starting with `date`;
- * 6. else a `zeitpunkt` without a form, unreadable until the user picks one.
+ * 3. a time of day: type `string` with the unit `hh:mm` and no timer role (heatingcontrol's switching times,
+ *    ADR-0142 Nr. 11);
+ * 4. a remaining time: `common.unit` is a duration — `hh:mm` only with a timer role (`level.timer`, `value.timer`);
+ * 5. a point in time as a number, 6. as text with a role starting with `date`;
+ * 7. else a `zeitpunkt` without a form, unreadable until the user picks one.
  *
  * The pick ({@link pickPointAsync}, the `onChange` of `datenpunkt{n}`) writes all four for the new data point —
  * they belong to it — and the object's name into an empty `bezeichnung{n}`; for the collection day of a bin
@@ -66,6 +68,12 @@ const DURATION_UNITS: Readonly<Record<string, DurationUnit>> = {
     'hh:mm': 'h:mm',
 };
 
+/** The unit of a duration that is one only with a {@link TIMER_ROLES timer role}; else it names a time of day. */
+const CLOCK_UNIT = 'hh:mm';
+
+/** The roles that make the unit `hh:mm` a duration (ADR-0142 Nr. 11). */
+const TIMER_ROLES: readonly unknown[] = ['level.timer', 'value.timer'];
+
 /** What the pick of a data point stores for its entry. */
 export interface PointPick {
     readonly deutung: 'zeitpunkt' | 'restdauer';
@@ -110,7 +118,12 @@ export function pointPickOf(object: PickObject): PointPick {
     if (isCollectionDay(object)) {
         return { deutung: 'zeitpunkt', ausKommentar: false, form: 'tag' };
     }
-    const einheit = typeof unit === 'string' ? DURATION_UNITS[unit.trim().toLowerCase()] : undefined;
+    const unitKey = typeof unit === 'string' ? unit.trim().toLowerCase() : undefined;
+    const clockUnit = unitKey === CLOCK_UNIT && !TIMER_ROLES.includes(role);
+    if (clockUnit && type === 'string') {
+        return { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm' };
+    }
+    const einheit = unitKey !== undefined && !clockUnit ? DURATION_UNITS[unitKey] : undefined;
     if (einheit) {
         return { deutung: 'restdauer', ausKommentar: false, einheit };
     }
