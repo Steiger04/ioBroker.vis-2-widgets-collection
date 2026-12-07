@@ -118,81 +118,139 @@ export const NAME_GAP = 12;
  */
 export const POINT_PROGRESS = { height: 4, least: 3, gap: 4 } as const;
 
-/** The width of the widest value in em of its size while it is not measured („vor 23 Std. 59 Min.“). */
-export const VALUE_WIDTH = 9;
-
-/** What a row shows: its name and its value, nothing that may give way. */
-export type PointParts = Readonly<Record<string, never>>;
-
-/** The one rung of the rows: they leave out nothing. */
-const RUNG = {
-    parts: {},
-    least: leastScale({ controls: [], texts: [POINT_FONTS.name] }),
-    leavesOut: false,
-} as const;
+/** The widths the plan counts with, in em of their size: the widest value and the widest Unterzeile. */
+export interface PointWidths {
+    /** The widest value by the settings of the entries. */
+    readonly value: number;
+    /** The widest Unterzeile: the longest date. */
+    readonly subline: number;
+}
 
 /**
- * What one row needs in a form, with its widest value.
+ * The widths while nothing is measured, and for the start size: the widest texts in the language with the longest, as
+ * Chrome draws them in the Collection theme's font (Startwerte): a value of `auto` behind now („fertig seit 23 Std.
+ * 59 Min.“, Polish 11.7 em) and the Unterzeile in another year (Portuguese 13.5 em).
+ */
+export const FIXED_POINT_WIDTHS: PointWidths = { value: 12, subline: 13.5 };
+
+/** What a row shows of the parts that may give way: each only where it is switched on. */
+export interface PointParts {
+    readonly symbol: boolean;
+    readonly subline: boolean;
+    readonly progress: boolean;
+}
+
+/** What the plan reads of a Zeitpunkte widget. */
+export interface PointsInput {
+    /** The entries set up, hidden and empty ones too. */
+    readonly count: number;
+    /** Whether it keeps to its Kernzeilen (`ansicht: einfach`). */
+    readonly coreOnly?: boolean;
+    /** The widths of its texts; the fixed ones by default. */
+    readonly widths?: PointWidths;
+    /** What every row holds beside name and value, by the settings. */
+    readonly parts?: RowParts;
+}
+
+/** The least Maßstab of a row: the name keeps 11 px; the Unterzeile never falls below it anyway. */
+const LEAST = leastScale({ controls: [], texts: [POINT_FONTS.name] });
+
+/**
+ * The rungs of a row, the fullest first: every part switched on, then without the Symbol (it does not count, so still
+ * Voll), without the Unterzeile (the end of Voll), without the Fortschritt — the Kernzeile of name and value, with the
+ * Warnkapsel, which never goes.
  *
- * @param valueWidth - The width of the widest value in em of its size.
- * @param parts - What every row holds beside name and value.
- * @param parts.progress - A place for a Fortschritt under the value.
- * @param parts.subline - The Unterzeile.
- * @param parts.symbol - The room of a Symbol.
- * @param parts.capsule - The room of the Warnkapsel.
- * @returns What a row needs in a form at a Maßstab with the value at a size in px.
+ * @param parts - What is switched on.
+ * @returns The rungs.
+ */
+function ladderOf(parts: RowParts): PlannedList<PointParts>['ladder'] {
+    const full: PointParts = { symbol: !!parts.symbol, subline: !!parts.subline, progress: !!parts.progress };
+    const rungs: PointParts[] = [
+        full,
+        ...(full.symbol ? [{ ...full, symbol: false }] : []),
+        ...(full.subline ? [{ symbol: false, subline: false, progress: full.progress }] : []),
+        ...(full.progress ? [{ symbol: false, subline: false, progress: false }] : []),
+    ];
+    const [first, ...rest] = rungs.map(rung => ({
+        parts: rung,
+        least: LEAST,
+        // The Symbol does not count: only the Unterzeile and the Fortschritt make „less than set up“.
+        leavesOut: rung.subline !== full.subline || rung.progress !== full.progress,
+    }));
+    return [first, ...rest];
+}
+
+/**
+ * What one row needs in a form.
+ *
+ * @param widths - The widths of the texts in em of their size.
+ * @param capsule - Whether every value holds the room of the Warnkapsel.
+ * @returns What a row with the parts of a rung needs at a Maßstab with the value at a size in px.
  */
 const rowNeedOf =
-    (valueWidth: number, { progress, subline, symbol, capsule }: RowParts) =>
-    (form: ListForm, _parts: PointParts, scale: number, valueFont: number): MeasuredBox => {
+    (widths: PointWidths, capsule: boolean) =>
+    (form: ListForm, parts: PointParts, scale: number, valueFont: number): MeasuredBox => {
         const lying = form === 'liste';
         const nameLine = POINT_FONTS.name * POINT_FONTS.nameLine * scale;
-        const sub = subline ? sublineFont(scale) * POINT_FONTS.sublineLine : 0;
-        const icon = symbol ? symbolSize(scale, lying && !!subline) : 0;
-        const beside = symbol ? icon + NAME_GAP * scale : 0;
-        const under = progress
+        // The Unterzeile is counted with its longest date: it stands whole.
+        const subFont = sublineFont(scale);
+        const sub = parts.subline ? subFont * POINT_FONTS.sublineLine : 0;
+        const subWidth = parts.subline ? widths.subline * subFont : 0;
+        const icon = parts.symbol ? symbolSize(scale, lying && parts.subline) : 0;
+        const beside = parts.symbol ? icon + NAME_GAP * scale : 0;
+        const under = parts.progress
             ? POINT_PROGRESS.gap * scale + Math.max(POINT_PROGRESS.least, POINT_PROGRESS.height * scale)
             : 0;
         const room = capsule ? capsuleRoom(valueFont) : { width: 0, height: 0 };
         const value = {
-            width: valueWidth * valueFont + room.width,
+            width: widths.value * valueFont + room.width,
             height: valueFont * POINT_FONTS.valueLine + room.height + under,
         };
         if (lying) {
-            const text = { width: beside + NAME_LEAST * scale, height: Math.max(nameLine + sub, icon) };
+            const text = {
+                width: beside + Math.max(NAME_LEAST * scale, subWidth),
+                height: Math.max(nameLine + sub, icon),
+            };
             return { width: text.width + NAME_GAP * scale + value.width, height: Math.max(text.height, value.height) };
         }
         const head = { width: beside + NAME_LEAST * scale, height: Math.max(nameLine, icon) };
-        return { width: Math.max(head.width, value.width), height: head.height + value.height + sub };
+        return { width: Math.max(head.width, value.width, subWidth), height: head.height + value.height + sub };
     };
 
 /**
  * The list of a Zeitpunkte widget for the plan rule.
  *
- * @param count - The entries set up.
- * @param coreOnly - Whether it keeps to its simple layouts (`ansicht: einfach`).
- * @param valueWidth - The width of the widest value in em of its size, as measured.
- * @param parts - What every row holds beside name and value, by the settings.
- * @returns The list.
+ * @param input - What the plan reads.
+ * @param input.count - The entries set up.
+ * @param input.coreOnly - Whether it keeps to its Kernzeilen.
+ * @param input.widths - The widths of its texts.
+ * @param input.parts - What every row holds beside name and value.
+ * @returns The list: the rungs ({@link ladderOf}), the entries set up, the need of a row.
  */
-export const pointsList = (
-    count: number,
+export const pointsList = ({
+    count,
     coreOnly = false,
-    valueWidth = VALUE_WIDTH,
-    parts: RowParts = {},
-): PlannedList<PointParts> => ({
-    ladder: [RUNG],
+    widths = FIXED_POINT_WIDTHS,
+    parts = {},
+}: PointsInput): PlannedList<PointParts> => ({
+    ladder: ladderOf(parts),
     count,
     nameFont: POINT_FONTS.name,
-    rowNeed: rowNeedOf(valueWidth, parts),
+    rowNeed: rowNeedOf(widths, !!parts.capsule),
     coreOnly,
 });
 
-/** The standard content of the Start-Anordnung: five entries. */
-const STANDARD = pointsList(5);
+/**
+ * The standard content of the Start-Anordnung: five entries, one a Restdauer with Gesamtdauer and Warnschwelle, all
+ * with Symbol and Unterzeile.
+ */
+const STANDARD = pointsList({
+    count: 5,
+    parts: { symbol: true, subline: true, progress: true, capsule: true },
+});
 
 /**
- * Whether a box shows the Start-Anordnung: Voll, a Liste of one column with all five entries.
+ * Whether a box shows the Start-Anordnung: Voll with every part, a Liste of one column with all five entries.
  *
  * @param box - The measured box.
  * @returns Whether it does.
@@ -201,11 +259,11 @@ function showsStart(box: MeasuredBox): boolean {
     if (listStage(box, STANDARD) !== 'voll') {
         return false;
     }
-    const plan = listPlan('voll', box, STANDARD);
-    return plan.form === 'liste' && plan.columns === 1 && plan.places === STANDARD.count;
+    const { form, columns, places, parts } = listPlan('voll', box, STANDARD);
+    return form === 'liste' && columns === 1 && places === STANDARD.count && parts.symbol;
 }
 
-/** The Start-Anordnung — a Liste of one column with five entries in Voll — with the start size. */
+/** The Start-Anordnung — a Liste of one column with five entries in Voll, every part shown — with the start size. */
 export const POINTS_START = startArrangementOf({
     least: listLeastBox(STANDARD),
     stage: box => listStage(box, STANDARD),

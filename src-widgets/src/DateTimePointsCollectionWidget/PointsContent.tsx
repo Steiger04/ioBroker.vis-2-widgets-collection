@@ -19,12 +19,12 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimePointsCollectionContextProps } from '../types';
-import { distanceSamples, type Behind } from './pointDistance';
-import { behindOf } from './pointReading';
 import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
 import PointsList from './PointsList';
-import { POINT_FONTS, POINTS_START, pointsList, VALUE_WIDTH } from './pointsPlan';
+import { valueSamples, type SampledEntry } from './pointSamples';
+import { FIXED_POINT_WIDTHS, POINT_FONTS, POINTS_START, pointsList } from './pointsPlan';
+import { widestSublines } from './pointSublineText';
 
 /**
  * The content of the Zeitpunkte.
@@ -42,39 +42,49 @@ export default function PointsContent(): ReactElement {
         const byEntry = new Map(rows.map(row => [row.entry, row]));
         return shownKey ? shownKey.split(' ').map(entry => byEntry.get(Number(entry))!) : [];
     }, [rows, shownKey]);
-    const entries = Array.from({ length: count }, (_entry, index) => pointEntryOf(data, index + 1));
-    // The words behind now the entries use, by their settings: the widest value is measured after each of them
-    // („vor …“ while there are none).
-    const behinds = [
+    // The settings the widest values follow, each kind once: the widths are measured anew only when they change.
+    const sampledKey = [
         ...new Set(
-            entries.map(({ deutung }) => behindOf(deutung)).filter((behind): behind is Behind => behind !== undefined),
+            Array.from({ length: count }, (_entry, index) => {
+                const { deutung, aufloesung, nachAblauf, form } = pointEntryOf(data, index + 1);
+                return JSON.stringify([deutung, aufloesung, nachAblauf, form === 'tag' ? form : undefined]);
+            }),
         ),
     ]
         .sort()
-        .join(' ');
-    // What else the entries show by their settings: seconds, the words of the end.
-    const seconds = entries.some(({ aufloesung }) => aufloesung === 'sekunden');
-    const words = entries.some(({ nachAblauf }) => nachAblauf === 'fertig');
-    // The digits of a value and its widest text: measured once per language and font, never with the time.
+        .join('\n');
+    const hours = data.stundenformat;
+    // The digits of a value, its widest text by the settings and the longest Unterzeile: measured once per language,
+    // font and settings, never with the time.
     const { textWidths, probes } = useTextWidths(
-        useMemo(
-            () => ({
+        useMemo(() => {
+            const sampled = sampledKey
+                ? sampledKey.split('\n').map(line => {
+                      const [deutung, aufloesung, nachAblauf, form] = JSON.parse(line) as [
+                          SampledEntry['deutung'],
+                          SampledEntry['aufloesung'],
+                          SampledEntry['nachAblauf'],
+                          SampledEntry['form'],
+                      ];
+                      return { deutung, aufloesung, nachAblauf, form: form ?? undefined };
+                  })
+                : [];
+            return {
                 ...timeTexts({ data: {}, lang }, { digits: POINT_FONTS.name, period: POINT_FONTS.name }),
                 value: {
-                    texts: () => [
-                        ...distanceSamples(lang, behinds ? (behinds.split(' ') as Behind[]) : undefined, {
-                            seconds,
-                            words,
-                        }),
-                        translate('datetime_leer'),
-                    ],
+                    texts: () => valueSamples(lang, sampled),
                     font: POINT_FONTS.name * VALUE_OVER_NAME.least,
                     sx: TIME_TEXT,
-                    fixed: VALUE_WIDTH,
+                    fixed: FIXED_POINT_WIDTHS.value,
                 },
-            }),
-            [lang, behinds, seconds, words],
-        ),
+                subline: {
+                    texts: () => widestSublines(lang, hours),
+                    font: POINT_FONTS.subline,
+                    sx: TIME_TEXT,
+                    fixed: FIXED_POINT_WIDTHS.subline,
+                },
+            };
+        }, [lang, sampledKey, hours]),
     );
     // What every row holds beside name and value, by the settings: never by what the rows show today.
     const progress = rows.some(row => row.progress);
@@ -83,8 +93,14 @@ export default function PointsContent(): ReactElement {
     const capsule = rows.some(row => row.settings.warning !== undefined);
     const parts = useMemo(() => ({ progress, subline, symbol, capsule }), [progress, subline, symbol, capsule]);
     const list = useMemo(
-        () => pointsList(count, data.ansicht === 'einfach', textWidths.value, parts),
-        [count, data.ansicht, textWidths.value, parts],
+        () =>
+            pointsList({
+                count,
+                coreOnly: data.ansicht === 'einfach',
+                widths: { value: textWidths.value, subline: textWidths.subline },
+                parts,
+            }),
+        [count, data.ansicht, textWidths.value, textWidths.subline, parts],
     );
     const draw = (box: MeasuredBox, plan = listPlan('voll', box, list)): ReactElement => (
         <PointsList
