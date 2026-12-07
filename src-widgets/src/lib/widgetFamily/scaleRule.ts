@@ -52,7 +52,9 @@ export interface ScaleNeeds {
  * @param needs - The design's ± edges, the text sizes that follow the Maßstab in full and those that
  *   follow it damped (they reach 11 px only at a smaller Maßstab).
  * @param minControl - The type's least control edge in px (ADR-0122 Nachtrag 2026-12-07, the types one
- *   operates: e.g. 44 px for steps). Left out: {@link SCALE_BOUNDS.minControl}.
+ *   operates: e.g. 44 px for steps). Left out: {@link SCALE_BOUNDS.minControl}. One edge holds for all of
+ *   `needs.controls`; controls with different least edges are asked one call each, the largest Maßstab
+ *   wins.
  * @returns The least Maßstab; above 1 only for a design that breaks the bounds itself.
  */
 export function leastScale(needs: ScaleNeeds, minControl: number = SCALE_BOUNDS.minControl): number {

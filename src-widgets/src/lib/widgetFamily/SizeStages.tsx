@@ -160,8 +160,8 @@ export interface TapOpening {
     /**
      * The stages that carry controls (ADR-0122 Nachtrag 2026-12-07, the types one operates): there the
      * whole surface never opens; the stage is handed the dialog, only while there is one, and opens it
-     * from an open button of its own in its top text line. Left out: none, the whole surface opens in
-     * every stage.
+     * from an open button it draws itself (where that button lies is the type's). Left out: none, the
+     * whole surface opens in every stage.
      */
     controls?: readonly DrawnStage[];
 }
@@ -497,13 +497,13 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     // With `tap` the whole surface opens the dialog, except in a stage that carries controls: that one
     // opens it from a button of its own.
     const surfaceTap = tap && (stage === 'mini' || !tap.controls?.includes(stage)) ? tap : undefined;
-    // The widget's dialog, if there is one to open here.
-    const opens = tap?.opens(stage, stage === 'mini' ? tileContent : content) !== false;
-    const dialog: StageDialog | undefined = !opens
-        ? undefined
-        : stage === 'mini' || surfaceTap
-          ? { open, onOpen: openFrom, bySurface: true }
-          : { open, onOpen: openFrom };
+    // The widget's dialog, if there is one to open here; the tile and a stage under `surfaceTap` open it
+    // by the whole surface.
+    const hasDialog = tap?.opens(stage, stage === 'mini' ? tileContent : content) !== false;
+    const bySurface = stage === 'mini' || surfaceTap !== undefined;
+    const dialog: StageDialog | undefined = hasDialog
+        ? { open, onOpen: openFrom, ...(bySurface ? { bySurface: true as const } : undefined) }
+        : undefined;
     const tileButton =
         dialog && !tap ? (
             <TapSurface
