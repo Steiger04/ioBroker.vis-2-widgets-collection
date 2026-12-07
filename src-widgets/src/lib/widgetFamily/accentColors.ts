@@ -102,6 +102,18 @@ export interface AccentColors {
 }
 
 /**
+ * The theme's primary colour (or the fallback), and that colour drawn opaque over the paper's base.
+ *
+ * @param theme - The resolved collection theme.
+ * @returns Both colours.
+ */
+function primaryOf(theme: Theme): { primary: string; primaryOnPaper: string } {
+    const { fallback, base } = groundOf(theme);
+    const primary = colorOf(theme.palette.primary?.main, fallback.primary);
+    return { primary, primaryOnPaper: drawnOver(base, primary) };
+}
+
+/**
  * The colours of the Bedienakzent in the given theme: the theme's primary colour in the shades of a
  * Tönung (ADR-0124 Nachtrag 2026-11-27).
  *
@@ -118,10 +130,9 @@ export interface AccentColors {
  * @returns Line, surface, hover and text colours (surface and hover translucent on a level).
  */
 export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): AccentColors => {
-    const { mode, fallback, base, cards } = groundOf(theme);
+    const { mode, base, cards } = groundOf(theme);
     const paper = cards[0];
-    const primary = colorOf(theme.palette.primary?.main, fallback.primary);
-    const primaryOnPaper = drawnOver(base, primary);
+    const { primary, primaryOnPaper } = primaryOf(theme);
 
     if (on) {
         const backdrops = raisedBackdrops(theme, on);
@@ -172,8 +183,6 @@ export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): A
  * @param level - The level the sign lies on.
  * @returns The opaque sign colour.
  */
-export const accentOnRaised = oncePerTheme((theme: Theme, level: RaisedLevelName): string => {
-    const { fallback, base } = groundOf(theme);
-    const primaryOnPaper = drawnOver(base, colorOf(theme.palette.primary?.main, fallback.primary));
-    return readableOnGrounds(raisedTextBackdrops(theme, level), primaryOnPaper);
-});
+export const accentOnRaised = oncePerTheme((theme: Theme, level: RaisedLevelName): string =>
+    readableOnGrounds(raisedTextBackdrops(theme, level), primaryOf(theme).primaryOnPaper),
+);
