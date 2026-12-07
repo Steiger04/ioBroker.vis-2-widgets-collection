@@ -23,7 +23,7 @@ import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { BarGeometry } from './barGeometry';
 import PeriodBar from './PeriodBar';
 import { PERIOD_DESIGN, type PeriodPlan } from './periodPlan';
-import PeriodSwitch from './PeriodSwitch';
+import ActiveSwitch from '../lib/datetime/ActiveSwitch';
 import { translate } from '../lib/translate';
 
 const D = PERIOD_DESIGN;
@@ -299,7 +299,7 @@ export default function PeriodFace({ view, plan }: PeriodFaceProps): ReactElemen
     const gap = `${D.gap * s}px`;
     const away = awayMeldung(view);
     const { shows } = plan;
-    const toggle = shows.switch && view.toggle ? <PeriodSwitch {...view.toggle} /> : null;
+    const toggle = shows.switch && view.toggle ? <ActiveSwitch {...view.toggle} /> : null;
     const nameText = plan.meldungAt === 'name' && away ? away.text : (view.name ?? '');
     const nameColour = plan.meldungAt === 'name' && away ? view.meldungColour : label;
     const nameLine = shows.name ? (

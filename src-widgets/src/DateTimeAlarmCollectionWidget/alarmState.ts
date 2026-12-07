@@ -13,7 +13,7 @@
 import { translate } from '../lib/translate';
 import type { Stellmeldung, StellmeldungCandidates } from '../lib/datetime/stellmeldung';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
-import type { Stellwert } from '../lib/datetime/stellwerte';
+import { activeSaysOf, type Stellwert } from '../lib/datetime/stellwerte';
 import { fitsDataPoint } from '../lib/datetime/stellwertForms';
 import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
@@ -162,12 +162,7 @@ export interface AlarmActive {
 export function alarmActiveOf(aktiv: Stellwert): AlarmActive {
     const read = aktiv.status === 'value' ? readActive(aktiv.value) : undefined;
     const on = read?.kind === 'aktiv' && read.on;
-    const says =
-        aktiv.status === 'notSet' || read?.kind === 'leer'
-            ? translate('datetime_vorlesen_nicht_gesetzt')
-            : aktiv.status === 'value' && read === undefined
-              ? translate('datetime_vorlesen_wert_unlesbar')
-              : undefined;
+    const says = activeSaysOf(aktiv);
     return {
         operable: aktiv.writable && fitsDataPoint('aktiv', undefined, aktiv.type),
         on,

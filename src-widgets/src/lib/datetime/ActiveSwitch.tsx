@@ -1,8 +1,10 @@
 /**
- * The switch of the Zeitraum: Aktiv on or off, in the Bedienakzent (ADR-0138 Nr. 1, 10); on, its thumb holds 3:1 on the
- * track's tint (`lib/datetime/familyTones`), off it takes the Neutralstufe's label.
+ * The switch of Aktiv in the family — the Wecker's and the Zeitraum's (ADR-0136, ADR-0138 Nr. 1, 10): on or off, in the
+ * Bedienakzent; on, its thumb holds 3:1 on the track's tint (`lib/datetime/familyTones`), off it takes the
+ * Neutralstufe's label. Aktiv empty or unreadable: it stands off and says so beside its state (spec „Aktiv leer oder
+ * unlesbar“).
  *
- * @module DateTimePeriodCollectionWidget/PeriodSwitch
+ * @module lib/datetime/ActiveSwitch
  * @remarks
  * A `role="switch"` button at least {@link CONTROL_EDGE} px high. A lock for a while — loading, a sequence running,
  * switching on a Zeitraum that is ungültig or nicht gesetzt — takes `aria-disabled` and MUI's disabled look, never
@@ -12,17 +14,17 @@ import { Box, ButtonBase } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useId, type ReactElement } from 'react';
 
-import { CONTROL_EDGE } from '../lib/datetime/controlEdge';
-import { accentLineOnTint } from '../lib/datetime/familyTones';
-import { useAccentColors } from '../lib/widgetFamily/accentSurface';
-import { useReducedMotion } from '../lib/widgetFamily/motion';
-import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
+import { CONTROL_EDGE } from './controlEdge';
+import { accentLineOnTint } from './familyTones';
+import { useAccentColors } from '../widgetFamily/accentSurface';
+import { useReducedMotion } from '../widgetFamily/motion';
+import { useNeutralColors } from '../widgetFamily/neutralSurface';
 
 /** The switch's measures in px (Startwerte). */
 const SWITCH = { track: 36, trackHeight: 20, thumb: 14, width: 52 } as const;
 
-/** Props of {@link PeriodSwitch}. */
-interface PeriodSwitchProps {
+/** Props of {@link ActiveSwitch}. */
+interface ActiveSwitchProps {
     /** Aktiv reads on. */
     readonly on: boolean;
     /** Locked for a while: no toggle, the focus stays. */
@@ -46,7 +48,7 @@ interface PeriodSwitchProps {
  * @param props.onToggle - Toggles it.
  * @returns The switch.
  */
-export default function PeriodSwitch({ on, locked, name, says, onToggle }: PeriodSwitchProps): ReactElement {
+export default function ActiveSwitch({ on, locked, name, says, onToggle }: ActiveSwitchProps): ReactElement {
     const saysId = useId();
     const accent = useAccentColors();
     const quiet = useNeutralColors();

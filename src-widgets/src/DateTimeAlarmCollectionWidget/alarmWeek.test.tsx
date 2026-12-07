@@ -156,8 +156,8 @@ const pressedOf = (widget: MountedDateTimeWidget): string[] =>
         .map(key => key.getAttribute('aria-label') ?? '');
 const keyNamed = (widget: MountedDateTimeWidget, name: string): HTMLElement =>
     keysOf(widget).find(key => key.getAttribute('aria-label') === name)!;
-const switchOf = (widget: MountedDateTimeWidget): HTMLInputElement | null =>
-    widget.container.querySelector<HTMLInputElement>('[role="switch"]');
+const switchOf = (widget: MountedDateTimeWidget): HTMLElement | null =>
+    widget.container.querySelector<HTMLElement>('[role="switch"]');
 const writesOf = (widget: MountedDateTimeWidget): unknown[][] => widget.writes.map(({ id, value }) => [id, value]);
 
 /** Everything the live region says from now on. */
@@ -311,7 +311,7 @@ describe('the switch', () => {
 
         const widget = await mountAlarm(alarm({ active: false, data: { bezeichnung: 'Weekdays' } }));
         const toggle = switchOf(widget)!;
-        expect(toggle.checked).toBe(false);
+        expect(toggle.getAttribute('aria-checked')).toBe('false');
         expect(toggle.getAttribute('aria-label')).toBe('Weekdays active');
         expect(nextLine(widget)).toBe('Off');
 
@@ -327,7 +327,7 @@ describe('the switch', () => {
         const widget = await mountAlarm(alarm({ active }));
         const toggle = switchOf(widget)!;
 
-        expect(toggle.checked).toBe(false);
+        expect(toggle.getAttribute('aria-checked')).toBe('false');
         const description = widget.container.querySelector(
             `#${CSS.escape(toggle.getAttribute('aria-describedby') ?? '')}`,
         );
@@ -395,7 +395,7 @@ describe('„Beim Ändern einschalten“', () => {
                 [TAGESZEIT, '06:35'],
                 [AKTIV, true],
             ]);
-            expect(switchOf(widget)!.checked).toBe(false);
+            expect(switchOf(widget)!.getAttribute('aria-checked')).toBe('false');
             expect(nextLine(widget)).toBe('Nicht gespeichert');
             expect(widget.container.querySelector('[data-datetime-time-setter]')?.textContent).toContain('06:35');
 

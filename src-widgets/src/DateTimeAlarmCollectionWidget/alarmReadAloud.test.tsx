@@ -213,8 +213,8 @@ const press = (element: HTMLElement, key: string): Promise<void> =>
         await Promise.resolve();
     });
 
-const switchOf = (widget: MountedDateTimeWidget): HTMLInputElement =>
-    widget.container.querySelector<HTMLInputElement>('input[role="switch"]')!;
+const switchOf = (widget: MountedDateTimeWidget): HTMLElement =>
+    widget.container.querySelector<HTMLElement>('[role="switch"]')!;
 
 describe('in order, only what the stage shows', () => {
     it('reads Einfach as it stands: the Bezeichnung, the whole Uhrzeit, the short text, the Nächste-Zeile', async () => {

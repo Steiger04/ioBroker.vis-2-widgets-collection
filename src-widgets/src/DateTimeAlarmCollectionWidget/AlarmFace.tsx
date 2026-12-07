@@ -12,9 +12,10 @@
  * Neutralstufe's label colour, no opacity. A Stellwert that cannot be written has no control;
  * one that is locked for a while keeps it with `aria-disabled`. Writes nothing itself.
  */
-import { Box, Switch, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useId, type ReactElement } from 'react';
 
+import ActiveSwitch from '../lib/datetime/ActiveSwitch';
 import Digits from '../lib/datetime/Digits';
 import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
 import TimeSetter from '../lib/datetime/TimeSetter';
@@ -22,7 +23,6 @@ import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
 import { timeOfDayParts } from '../lib/datetime/timeOfDay';
 import WeekdayKeys from '../lib/datetime/WeekdayKeys';
 import { translate } from '../lib/translate';
-import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import { ALARM_DESIGN, type AlarmLine, type AlarmPlan } from './alarmPlan';
@@ -192,10 +192,8 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
     const { days, daysHeld, weekStart, active, activeHeld, next, nextSaid, carried } = props;
     const { onStep, onHoldEnd, onDays, onSwitch } = props;
     const { sizes, controls, lines, arrangement } = plan;
-    const { label, line } = useNeutralColors();
+    const { label } = useNeutralColors();
     const werttext = useWerttext();
-    const accent = useAccentColors();
-    const saysId = useId();
     const timeId = useId();
     const switched = controls && active.operable;
     const switchName = translate('datetime_wecker_aktiv', name ?? typeName);
@@ -225,41 +223,13 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     {nameSays ? nameSays.text : named ? name : ''}
                 </Typography>
                 {switched ? (
-                    <>
-                        <Switch
-                            checked={active.on}
-                            onChange={() => {
-                                if (!activeHeld) {
-                                    onSwitch();
-                                }
-                            }}
-                            slotProps={{
-                                input: {
-                                    role: 'switch',
-                                    'aria-checked': active.on,
-                                    'aria-label': switchName,
-                                    ...(active.says !== undefined && { 'aria-describedby': saysId }),
-                                    ...(activeHeld && { 'aria-disabled': true }),
-                                },
-                            }}
-                            sx={{
-                                // Off in the Neutralstufe (spec „Wecker“ → Töne): the thumb in its label, the track in its line.
-                                '& .MuiSwitch-switchBase': { color: label },
-                                '& .MuiSwitch-switchBase + .MuiSwitch-track': { bgcolor: line, opacity: 1 },
-                                '& .MuiSwitch-switchBase.Mui-checked': { color: accent.line },
-                                '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: accent.line },
-                                ...(activeHeld && { opacity: 0.38 }),
-                            }}
-                        />
-                        {active.says === undefined ? null : (
-                            <span
-                                id={saysId}
-                                hidden
-                            >
-                                {active.says}
-                            </span>
-                        )}
-                    </>
+                    <ActiveSwitch
+                        on={active.on}
+                        locked={activeHeld}
+                        name={switchName}
+                        says={active.says}
+                        onToggle={onSwitch}
+                    />
                 ) : null}
             </Box>
         ) : null;
