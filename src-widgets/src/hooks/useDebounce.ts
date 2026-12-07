@@ -20,6 +20,9 @@
  *
  * `cancel()` drops the waiting value by replacing the subscription: the value goes down with the old
  * pipeline, and the unmount has nothing left to send. A Taster-Betätigung uses it (ADR-0110 Nr. 5).
+ *
+ * An optional `send` replaces `CollectionContext.setValue` as the way out: the Schreibkette routes a
+ * confirmed write through it (ADR-0144). Without it every value goes to `setValue` as before.
  */
 
 import { useContext, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
@@ -43,6 +46,8 @@ interface UseDebounceParams {
     oidObject: OidObject | undefined;
     /** Delay configuration read from widget data. */
     data: DelayFieldsRxData;
+    /** Sends a value instead of `CollectionContext.setValue` (default). */
+    send?: (oid: string, value: string | number | boolean) => void;
 }
 
 /**
@@ -64,6 +69,7 @@ export interface UseDebounceReturn {
  * @param params.data.sampleInterval - Debounce/throttle mode.
  * @param params.data.sampleIntervalValue - Throttle interval in milliseconds (default 200).
  * @param params.data.delay - Debounce delay before writing in milliseconds (default 300).
+ * @param params.send - Sends a value instead of `CollectionContext.setValue`.
  * @returns A writer with `next()` and `cancel()`, or `null` if no OID is selected.
  * @example
  * ```ts
@@ -74,6 +80,7 @@ export interface UseDebounceReturn {
 function useDebounce({
     oidObject,
     data: { sampleInterval, sampleIntervalValue, delay },
+    send,
 }: UseDebounceParams): UseDebounceReturn | null {
     const { setValue } = useContext(CollectionContext);
 
@@ -81,9 +88,9 @@ function useDebounce({
     const subscriptionRef = useRef<Subscription | null>(null);
     const connectRef = useRef<(() => void) | null>(null);
     const waitingRef = useRef<{ oid: string; value: string | number | boolean } | null>(null);
-    const setValueRef = useRef(setValue);
+    const setValueRef = useRef<(oid: string, value: string | number | boolean) => void>(send ?? setValue);
     useInsertionEffect(() => {
-        setValueRef.current = setValue;
+        setValueRef.current = send ?? setValue;
     });
     const oid = oidObject?._id;
 
