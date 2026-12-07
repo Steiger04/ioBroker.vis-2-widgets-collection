@@ -54,8 +54,8 @@ export const ALARM_DESIGN = {
 /** One spacing unit at Maßstab 1, in px: the gap of the pill row, the room beside AM and PM. */
 const SPACING = 8;
 
-/** The texts of the Wecker the plan counts with: the time, the two lines and the longest Stellmeldung. */
-export type AlarmText = TimeText | 'days' | 'next' | 'meldung';
+/** The texts of the Wecker the plan counts with: the time, the two lines, the longest Stellmeldung and short name of a day. */
+export type AlarmText = TimeText | 'days' | 'next' | 'meldung' | 'key';
 
 /** What a Wecker shows, by what is bound: never by a value. */
 export interface AlarmContent {
@@ -215,7 +215,7 @@ function needOf(attempt: Attempt, input: AlarmInput, scale: number, digitScale: 
     });
     const days = has('days') ? lineOf(widths.days) : undefined;
     const next = has('next') ? lineOf(widths.next) : undefined;
-    const keys = keyed ? weekdayKeysNeed(attempt.keys, s.pills, SPACING) : undefined;
+    const keys = keyed ? weekdayKeysNeed(attempt.keys, s.pills, SPACING, widths.key) : undefined;
 
     if (attempt.arrangement === 'breit' || attempt.arrangement === 'reihe') {
         return row(time, column([head, days, next, keys], s.gap), s.gap);
@@ -419,6 +419,7 @@ export function alarmLeftOut(
  * @param words.days - Every short text of the Wochentage that may be the longest.
  * @param words.next - Every Nächste-Zeile that may be the longest.
  * @param words.meldungen - Every Stellmeldung of the Wecker.
+ * @param words.keys - The short names of the days on the Wochentag keys.
  * @returns The texts.
  */
 export const alarmTexts = (
@@ -427,13 +428,16 @@ export const alarmTexts = (
         readonly days: () => readonly string[];
         readonly next: () => readonly string[];
         readonly meldungen: () => readonly string[];
-    } = { days: () => [], next: () => [], meldungen: () => [] },
+        readonly keys: () => readonly string[];
+    } = { days: () => [], next: () => [], meldungen: () => [], keys: () => [] },
 ): MeasuredTexts<AlarmText> => ({
     ...timeTexts({ data: {}, lang }, { digits: ALARM_DESIGN.digits, period: ALARM_DESIGN.period }),
     days: { texts: words.days, font: ALARM_DESIGN.text, fixed: 10 },
     // „morgen · in 23 Std. 59 Min.“
     next: { texts: words.next, font: ALARM_DESIGN.text, fixed: 15 },
     meldung: { texts: words.meldungen, font: ALARM_DESIGN.text, fixed: 10 },
+    // „Wed“, the widest in the vis-2 languages: 2.05 em in Roboto at the pill's weight.
+    key: { texts: words.keys, font: PILL_DESIGN.font, sx: { fontWeight: 500 }, fixed: 2.2 },
 });
 
 /** The content of the Start-Anordnung: Bezeichnung, switch, ± and the keys in one row, the time with AM and PM. */

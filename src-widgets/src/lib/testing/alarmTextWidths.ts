@@ -13,4 +13,5 @@ export const NARROW_ALARM_WIDTHS = {
     days: 8,
     next: 12,
     meldung: 8,
+    key: 1.6,
 } as const;
