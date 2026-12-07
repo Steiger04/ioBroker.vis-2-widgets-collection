@@ -15,9 +15,9 @@
  */
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { readDuration, type DurationUnit } from '../lib/widgetFamily/timeFormat';
-import { reportsNothing } from './emptyValue';
+import type { Behind } from '../lib/datetime/distance';
+import { reportsNothing } from '../lib/datetime/valueForms';
 import { readMoment } from './momentForms';
-import type { Behind } from './pointDistance';
 
 /** The fields of a state an entry may read, as the host holds them. */
 export interface PointState {

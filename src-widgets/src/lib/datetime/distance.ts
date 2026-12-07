@@ -1,8 +1,9 @@
 /**
- * The Abstand of a Zeitpunkte row: how long its Bezugspunkt is still ahead, or how long ago it was, in the resolution
- * `auto` (ADR-0131).
+ * The Abstand of a Bezugspunkt: how long it is still ahead, or how long ago it was, in the resolution `auto`
+ * (ADR-0131), and the word of today. Shared by the types of the family that count towards a moment (ADR-0122
+ * Nachtrag: what two types use lives in the family).
  *
- * @module DateTimePointsCollectionWidget/pointDistance
+ * @module lib/datetime/distance
  * @remarks
  * Ahead of now it stands without a word („42 Min.“, „3 Std. 12 Min.“, „morgen“, „23 Tage“), behind now after the
  * word of its Deutung ({@link Behind}: „vor 3 Min.“, „seit 3 Tg.“, „fertig seit 12 Min.“) — „gestern“ alone, as
@@ -18,12 +19,12 @@
  * case it asks for, from the catalog's forms (`lib/datetime/framedUnits`: „vor 3 Tagen“, „seit mehr als 999 Tagen“,
  * ru „1 минуту назад“). Pure, but for the catalog.
  */
-import { calendarDayOf } from '../lib/datetime/calendarDay';
-import { durationText } from '../lib/datetime/durationText';
-import { DAY, HOUR, MINUTE, SECOND } from '../lib/datetime/durations';
-import { framedUnitText } from '../lib/datetime/framedUnits';
-import type { Now } from '../lib/datetime/now';
-import { translate } from '../lib/translate';
+import { translate } from '../translate';
+import { calendarDayOf } from './calendarDay';
+import { durationText } from './durationText';
+import { DAY, HOUR, MINUTE, SECOND } from './durations';
+import { framedUnitText } from './framedUnits';
+import type { Now } from './now';
 
 /** How an Abstand behind now is worded: „vor …“ (a moment, an update), „seit …“ (a change), „fertig seit …“ (a Restdauer run out). */
 export type Behind = 'vor' | 'seit' | 'fertig';

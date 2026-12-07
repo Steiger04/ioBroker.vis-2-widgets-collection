@@ -1,17 +1,17 @@
 /**
- * The Abstand of a Zeitpunkte row in the resolution `auto`: ahead of now without a word, rounded up; behind now
+ * The Abstand of a Bezugspunkt in the resolution `auto`: ahead of now without a word, rounded up; behind now
  * „vor …“, rounded down; under a minute behind „gerade eben“; from 24 hours on the word of the day in the widget's
  * zone. Number and unit come from `Intl`, the framing words are keys (here the keys themselves).
  *
- * @module DateTimePointsCollectionWidget/pointDistance.test
+ * @module lib/datetime/distance.test
  */
-import '../lib/testing/hostWidgetClass';
+import '../testing/hostWidgetClass';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { LANGUAGES } from '../lib/testing/hostLanguage';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { distanceText } from './pointDistance';
+import { LANGUAGES } from '../testing/hostLanguage';
+import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
+import { distanceText } from './distance';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

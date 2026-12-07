@@ -12,11 +12,6 @@
  * Neutralstufe. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
-import { DAY, MINUTE } from '../lib/datetime/durations';
-import type { Reported } from '../lib/datetime/missing';
-import type { Moment, Now } from '../lib/datetime/now';
-import type { PointEntry } from '../lib/datetime/pointsFields';
-import { translate } from '../lib/translate';
 import {
     countsDays,
     dayDistanceText,
@@ -24,9 +19,15 @@ import {
     showsSeconds,
     spokenDayDistanceText,
     spokenDistanceText,
-} from './pointDistance';
+} from '../lib/datetime/distance';
+import { DAY, MINUTE } from '../lib/datetime/durations';
+import type { Reported } from '../lib/datetime/missing';
+import type { Moment, Now } from '../lib/datetime/now';
+import type { PointEntry } from '../lib/datetime/pointsFields';
+import { momentOnClock } from '../lib/datetime/zoneClock';
+import { translate } from '../lib/translate';
 import type { PointReading } from './pointReading';
-import { hasReference, momentOnClock, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
+import { hasReference, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
 
 /** The settings of an entry that decide how its row shows. */
 export type PointSettings = Pick<PointEntry, 'deutung' | 'aufloesung' | 'nachAblauf'> & {
@@ -105,7 +106,7 @@ export function courseAt(reference: Reference, settings: PointSettings, moment: 
 export interface Shown {
     /** The text; `undefined` keeps its room empty. */
     readonly text: Reported<string>;
-    /** The text written out (`pointDistance`); „unbekannt“ for „–“, a word as it stands. */
+    /** The text written out (`lib/datetime/distance`); „unbekannt“ for „–“, a word as it stands. */
     readonly said?: string;
     /** Over, run out or empty: in the Neutralstufe; else in the Werttext. */
     readonly quiet: boolean;

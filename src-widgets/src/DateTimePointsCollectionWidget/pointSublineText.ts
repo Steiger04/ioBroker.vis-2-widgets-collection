@@ -13,11 +13,11 @@
  * are joined by a comma there, as the Zeitangabe of an appointment is read. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
+import { todayWord } from '../lib/datetime/distance';
 import { DAY } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 import type { Now } from '../lib/datetime/now';
 import { has12Hours } from '../lib/datetime/timeOfDay';
-import { todayWord } from './pointDistance';
 import { referenceOf, type Reference } from './pointReference';
 
 /** A short date within the year of today. */
