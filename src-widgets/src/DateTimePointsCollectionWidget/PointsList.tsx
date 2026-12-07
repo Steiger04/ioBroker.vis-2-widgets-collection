@@ -9,6 +9,9 @@
  * „now“: only the values and the Fortschritte do.
  */
 import { Box, Typography, useTheme } from '@mui/material';
+
+import SafeImg from '../components/SafeImg';
+import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { memo, type ReactElement } from 'react';
 
 import type { ListPlan } from '../lib/datetime/listPlan';
@@ -18,7 +21,18 @@ import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { PointRow } from './pointRows';
 import PointProgress from './PointProgress';
-import { NAME_GAP, NAME_LEAST, POINT_FONTS, POINT_PROGRESS, type PointParts } from './pointsPlan';
+import {
+    capsuleRoom,
+    NAME_GAP,
+    NAME_LEAST,
+    POINT_FONTS,
+    POINT_PROGRESS,
+    sublineFont,
+    symbolSize,
+    type PointParts,
+    type RowParts,
+} from './pointsPlan';
+import PointSubline from './PointSubline';
 import PointValue from './PointValue';
 
 /** Props of {@link PointsList}. */
@@ -32,6 +46,10 @@ export interface PointsListProps {
     readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
     /** The width of the widest value in em of its size, as the plan counts it. */
     readonly valueWidth: number;
+    /** What every row holds beside name and value, as the plan counts it. */
+    readonly parts: RowParts;
+    /** The stored `stundenformat`, for the Unterzeile. */
+    readonly hours: unknown;
 }
 
 /**
@@ -44,10 +62,42 @@ export interface PointsListProps {
  * @param props.lang - The language.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
  * @param props.valueWidth - The width of the widest value in em of its size.
+ * @param props.parts - What every row holds beside name and value.
+ * @param props.hours - The stored `stundenformat`.
  * @returns The rows.
  */
-function PointsList({ plan, rows, count, lang, textWidths, valueWidth }: PointsListProps): ReactElement {
+function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, hours }: PointsListProps): ReactElement {
     const { label } = neutralColors(useTheme());
+    const iconSize = symbolSize(plan.scale, plan.form === 'liste' && !!parts.subline);
+    // A Symbol stands without a surface in the Neutralstufe; every row keeps its room once one entry has one.
+    const symbol = (row: PointRow): ReactElement | null =>
+        parts.symbol ? (
+            <Box
+                data-datetime-symbol={row.symbol ? '' : undefined}
+                sx={{ width: iconSize, height: iconSize, flex: 'none', overflow: 'hidden' }}
+            >
+                {row.symbol ? (
+                    <SafeImg
+                        src={row.symbol}
+                        style={{
+                            width: iconSize,
+                            height: iconSize,
+                            objectFit: 'contain',
+                            ...getIconColorStyles(row.symbol, label),
+                        }}
+                    />
+                ) : null}
+            </Box>
+        ) : null;
+    const subline = (row: PointRow): ReactElement | null =>
+        parts.subline ? (
+            <PointSubline
+                reading={row.reading}
+                lang={lang}
+                hours={hours}
+                font={sublineFont(plan.scale)}
+            />
+        ) : null;
     const nameFont = POINT_FONTS.name * plan.scale;
     const lying = plan.form === 'liste';
     const name = (text: string): ReactElement => (
@@ -75,6 +125,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth }: PointsL
             font={plan.valueFont}
             lang={lang}
             textWidths={textWidths}
+            capsule={row.settings.warning !== undefined}
         />
     );
 
@@ -112,7 +163,28 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth }: PointsL
                             position: 'relative',
                         }}
                     >
-                        {name(row.name)}
+                        {lying ? (
+                            <>
+                                {symbol(row)}
+                                <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+                                    {name(row.name)}
+                                    {subline(row)}
+                                </Box>
+                            </>
+                        ) : (
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    columnGap: `${NAME_GAP * plan.scale}px`,
+                                    minWidth: 0,
+                                    maxWidth: '100%',
+                                }}
+                            >
+                                {symbol(row)}
+                                {name(row.name)}
+                            </Box>
+                        )}
                         {row.progress ? (
                             <Box
                                 sx={{
@@ -120,7 +192,10 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth }: PointsL
                                     flexDirection: 'column',
                                     alignItems: lying ? 'flex-end' : 'flex-start',
                                     rowGap: `${POINT_PROGRESS.gap * plan.scale}px`,
-                                    width: lying ? valueWidth * plan.valueFont : '100%',
+                                    width: lying
+                                        ? valueWidth * plan.valueFont +
+                                          (parts.capsule ? capsuleRoom(plan.valueFont).width : 0)
+                                        : '100%',
                                     flexShrink: 0,
                                 }}
                             >
@@ -138,6 +213,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth }: PointsL
                         ) : (
                             value(row)
                         )}
+                        {lying ? null : subline(row)}
                     </Box>
                 ))
             )}

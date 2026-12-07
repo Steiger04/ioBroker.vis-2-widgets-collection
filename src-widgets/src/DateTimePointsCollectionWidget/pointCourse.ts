@@ -22,7 +22,10 @@ import type { PointReading } from './pointReading';
 import { hasReference, momentOnClock, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
 
 /** The settings of an entry that decide how its row shows. */
-export type PointSettings = Pick<PointEntry, 'deutung' | 'aufloesung' | 'nachAblauf'>;
+export type PointSettings = Pick<PointEntry, 'deutung' | 'aufloesung' | 'nachAblauf'> & {
+    /** Its Warnschwelle in ms; none while it is off. */
+    readonly warning?: number;
+};
 
 /** Where an entry with a Bezugspunkt stands at a „now“. */
 export interface Course {
@@ -71,12 +74,42 @@ export function courseOf(reference: Reference, settings: PointSettings, now: Now
     return { now: counting, counted, at: counted.at, ahead, over: ends && !ahead };
 }
 
-/** What a row shows: its text, and whether it stands in the Neutralstufe. */
+/** What a row shows: its text, whether it stands in the Neutralstufe, and whether it warns. */
 export interface Shown {
     /** The text; `undefined` keeps its room empty. */
     readonly text: Reported<string>;
     /** Over, run out or empty: in the Neutralstufe; else in the Werttext. */
     readonly quiet: boolean;
+    /** Its Warnschwelle is reached: the value stands in the Warnkapsel. */
+    readonly warn?: boolean;
+}
+
+/** The Deutungen of „seit …“: they warn once it is that long ago. */
+const SINCE: readonly string[] = ['aenderung', 'aktualisierung'];
+
+/**
+ * Whether an entry's Warnschwelle is reached: for „seit …“ once it is at least that long ago, else while at most that
+ * much is left — a calendar day in whole days (0 d today, 1 d from tomorrow), a time of day as a Zeitpunkt. Never
+ * once it is over.
+ *
+ * @param course - Where the entry stands.
+ * @param settings - Its settings.
+ * @returns Whether it is reached.
+ */
+function warns(course: Course, settings: PointSettings): boolean {
+    const { warning } = settings;
+    if (warning === undefined || course.over) {
+        return false;
+    }
+    if (SINCE.includes(settings.deutung)) {
+        return course.now.at - course.at >= warning;
+    }
+    if (!course.ahead) {
+        return false;
+    }
+    return 'day' in course.counted
+        ? course.counted.day - calendarDayOf(course.now.at, course.now.zone) <= Math.floor(warning / DAY)
+        : course.at - course.now.at <= warning;
 }
 
 /** What a row shows where it has no value. */
@@ -129,7 +162,7 @@ export function shownAt(
                   reading.kind === 'moment' ? reading.behind : undefined,
                   settings.aufloesung,
               );
-    return { text, quiet: course.over };
+    return { text, quiet: course.over, warn: warns(course, settings) };
 }
 
 /**

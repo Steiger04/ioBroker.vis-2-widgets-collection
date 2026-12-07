@@ -11,6 +11,7 @@
  */
 import { useMemo } from 'react';
 
+import { DAY, HOUR, MINUTE } from '../lib/datetime/durations';
 import { useReportedEach, type Reported } from '../lib/datetime/missing';
 import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from '../lib/datetime/pointsFields';
 import { translate } from '../lib/translate';
@@ -29,6 +30,8 @@ export interface PointRow {
     readonly progress: boolean;
     /** The settings that decide how it shows. */
     readonly settings: PointSettings;
+    /** Its Symbol; none while none is chosen. */
+    readonly symbol?: string;
     /** Whether its condition holds (`bedingung`, only for „seit …“): else it hides. */
     readonly met: boolean;
 }
@@ -66,6 +69,28 @@ function conditionHolds(entry: PointEntry, state: PointState | null | undefined)
         return true;
     }
     return isTrue(state.val) === (entry.bedingung === 'wahr');
+}
+
+/** A unit of the Warnschwelle in ms. */
+const THRESHOLD_UNITS: Readonly<Record<PointEntry['warnschwelleEinheit'], number>> = {
+    min: MINUTE,
+    h: HOUR,
+    d: DAY,
+};
+
+/**
+ * The Warnschwelle of an entry: its amount in its unit; above zero, else it is off — so is no number.
+ *
+ * @param entry - The entry.
+ * @param entry.warnschwelle - Its amount.
+ * @param entry.warnschwelleEinheit - Its unit.
+ * @returns The Warnschwelle in ms; none while it is off.
+ */
+function warningOf({ warnschwelle, warnschwelleEinheit }: PointEntry): number | undefined {
+    const amount = typeof warnschwelle === 'string' && warnschwelle.trim() ? Number(warnschwelle) : warnschwelle;
+    return typeof amount === 'number' && Number.isFinite(amount) && amount > 0
+        ? amount * THRESHOLD_UNITS[warnschwelleEinheit]
+        : undefined;
 }
 
 /** The fields of a state an entry may read. */
@@ -117,7 +142,13 @@ export function usePointRows(data: PointsData, values: object): PointRow[] {
                 entry: index + 1,
                 name,
                 progress: hasProgress(entry),
-                settings: { deutung: entry.deutung, aufloesung: entry.aufloesung, nachAblauf: entry.nachAblauf },
+                settings: {
+                    deutung: entry.deutung,
+                    aufloesung: entry.aufloesung,
+                    nachAblauf: entry.nachAblauf,
+                    warning: warningOf(entry),
+                },
+                symbol: typeof entry.symbol === 'string' && entry.symbol.trim() ? entry.symbol : undefined,
             };
             if (!entry.datenpunkt) {
                 return { ...shown, reading: { kind: 'ohneQuelle' }, met: true };

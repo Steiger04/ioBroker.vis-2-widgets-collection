@@ -76,10 +76,15 @@ export default function PointsContent(): ReactElement {
             [lang, behinds, seconds, words],
         ),
     );
+    // What every row holds beside name and value, by the settings: never by what the rows show today.
     const progress = rows.some(row => row.progress);
+    const subline = data.unterzeileZeigen;
+    const symbol = rows.some(row => row.symbol !== undefined);
+    const capsule = rows.some(row => row.settings.warning !== undefined);
+    const parts = useMemo(() => ({ progress, subline, symbol, capsule }), [progress, subline, symbol, capsule]);
     const list = useMemo(
-        () => pointsList(count, data.ansicht === 'einfach', textWidths.value, progress),
-        [count, data.ansicht, textWidths.value, progress],
+        () => pointsList(count, data.ansicht === 'einfach', textWidths.value, parts),
+        [count, data.ansicht, textWidths.value, parts],
     );
     const draw = (box: MeasuredBox, plan = listPlan('voll', box, list)): ReactElement => (
         <PointsList
@@ -89,6 +94,8 @@ export default function PointsContent(): ReactElement {
             lang={lang}
             textWidths={textWidths}
             valueWidth={textWidths.value}
+            parts={parts}
+            hours={data.stundenformat}
         />
     );
 
