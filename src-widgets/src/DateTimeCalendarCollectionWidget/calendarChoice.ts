@@ -97,7 +97,7 @@ export function useCalendarChoice({ form, lockPast, zone: zoneReading, today }: 
             writing.acted();
             return;
         }
-        writing.write([{ stellwert: datum, value }], { kind: 'discrete' });
+        void writing.write([{ stellwert: datum, value }], { kind: 'discrete' });
     };
 
     return {
