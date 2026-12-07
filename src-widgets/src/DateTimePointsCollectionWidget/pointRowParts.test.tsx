@@ -155,6 +155,19 @@ describe('the Unterzeile', () => {
         expect(sublinesOf(container)).toEqual(['', '']);
     });
 
+    it('stands under the name in a Liste, the name keeping its own line', async () => {
+        const { container } = await mountPoints({
+            data: one(),
+            values: reportedState('p.1', { val: PRUEFMOMENT + HOUR }),
+            box: { width: 480, height: 72 },
+        });
+        const name = container.querySelector<HTMLElement>('[data-datetime-name]')!;
+
+        expect(container.querySelector('[data-datetime-form]')?.getAttribute('data-datetime-form')).toBe('liste');
+        // In the column of name and Unterzeile a basis of 0 would let the name shrink to no height at all.
+        expect(getComputedStyle(name).flexBasis).not.toMatch(/^0(px|%)?$/);
+    });
+
     it('is left out with unterzeileZeigen off', async () => {
         const { container } = await mountPoints({
             data: one({ unterzeileZeigen: false }),

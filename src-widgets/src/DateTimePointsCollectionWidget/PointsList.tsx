@@ -68,10 +68,12 @@ export interface PointsListProps {
  */
 function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, hours }: PointsListProps): ReactElement {
     const { label } = neutralColors(useTheme());
-    const iconSize = symbolSize(plan.scale, plan.form === 'liste' && !!parts.subline);
-    // A Symbol stands without a surface in the Neutralstufe; every row keeps its room once one entry has one.
+    const lying = plan.form === 'liste';
+    const iconSize = symbolSize(plan.scale, lying && !!parts.subline);
+    // A Symbol stands without a surface in the Neutralstufe; in a Liste every row keeps its room once one entry has
+    // one, so the names stand in line.
     const symbol = (row: PointRow): ReactElement | null =>
-        parts.symbol ? (
+        parts.symbol && (lying || row.symbol) ? (
             <Box
                 data-datetime-symbol={row.symbol ? '' : undefined}
                 sx={{ width: iconSize, height: iconSize, flex: 'none', overflow: 'hidden' }}
@@ -99,7 +101,6 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
             />
         ) : null;
     const nameFont = POINT_FONTS.name * plan.scale;
-    const lying = plan.form === 'liste';
     const name = (text: string): ReactElement => (
         <Typography
             variant="inherit"
@@ -111,7 +112,6 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
-                flex: lying ? '1 1 0' : undefined,
             }}
         >
             {text}
