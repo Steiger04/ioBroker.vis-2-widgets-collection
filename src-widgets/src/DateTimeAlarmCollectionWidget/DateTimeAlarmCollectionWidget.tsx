@@ -10,6 +10,7 @@ import Generic from '../Generic';
 import { alarmFieldGroups } from '../lib/datetime/alarmFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import WidgetSources from '../lib/datetime/WidgetSources';
+import { weekStartOf } from '../lib/datetime/weekdays';
 import type { MissingTimeSays } from '../lib/datetime/WidgetTime';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
@@ -62,7 +63,7 @@ class DateTimeAlarmCollectionWidget extends Generic<WidgetRegistry['tplDateTimeA
                 edited={this.state.editMode ? props.id : undefined}
                 says={MISSING_TIME}
             >
-                <DateTimeAlarmCollection system={system} />
+                <DateTimeAlarmCollection weekStart={weekStartOf(system, this.props.context.lang)} />
             </WidgetSources>,
             props,
         );

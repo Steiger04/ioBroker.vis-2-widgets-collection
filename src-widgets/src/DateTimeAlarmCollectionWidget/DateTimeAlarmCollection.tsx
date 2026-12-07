@@ -16,10 +16,10 @@ import AlarmContent, { type AlarmContentProps } from './AlarmContent';
  * The Wecker in its frame.
  *
  * @param props - See {@link AlarmContentProps}.
- * @param props.system - ioBroker's system settings.
+ * @param props.weekStart - The Wochenbeginn as the class read it.
  * @returns The frame with the content.
  */
-function DateTimeAlarmCollection({ system }: AlarmContentProps): ReactElement {
+function DateTimeAlarmCollection({ weekStart }: AlarmContentProps): ReactElement {
     const { data } = useData('');
 
     return (
@@ -27,7 +27,7 @@ function DateTimeAlarmCollection({ system }: AlarmContentProps): ReactElement {
             data={data}
             cornerIcon={false}
         >
-            <AlarmContent system={system} />
+            <AlarmContent weekStart={weekStart} />
         </CollectionBase>
     );
 }

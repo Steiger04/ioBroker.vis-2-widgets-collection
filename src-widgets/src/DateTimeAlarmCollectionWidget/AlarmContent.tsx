@@ -50,18 +50,21 @@ const DAY_MINUTES = 1440;
 
 /** Props of {@link AlarmContent}. */
 export interface AlarmContentProps {
-    /** ioBroker's system settings: the Wochenbeginn; none: the language's. */
-    readonly system?: { readonly firstDayOfWeek?: unknown };
+    /**
+     * The Wochenbeginn (ADR-0132 no. 6) as the class read it from the system settings, 0 = Sunday; without them (a
+     * body rendered on its own) that of the language.
+     */
+    readonly weekStart?: number;
 }
 
 /**
  * The content of the Wecker.
  *
  * @param props - See {@link AlarmContentProps}.
- * @param props.system - The system settings.
+ * @param props.weekStart - The Wochenbeginn.
  * @returns The content (empty before the first measurement).
  */
-export default function AlarmContent({ system }: AlarmContentProps): ReactElement {
+export default function AlarmContent({ weekStart }: AlarmContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeAlarmCollectionContextProps;
     const data = useMemo(() => readAlarmData(widget.data), [widget.data]);
     const writing = useStellwertWriting();
@@ -69,7 +72,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const wochentage = useStellwert('wochentage', writing);
     const aktiv = useStellwert('aktiv', writing);
     const step = minuteStepOf(data.minutenschritt);
-    const start = weekStartOf(system, lang);
+    const start = weekStart ?? weekStartOf(undefined, lang);
     // What the panel says under each Stellwert (ADR-0142 no. 9).
     useStellwertNote('tageszeit', {
         stellwert: tageszeit,

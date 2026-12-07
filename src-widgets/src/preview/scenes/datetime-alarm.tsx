@@ -12,6 +12,7 @@
 import type { ReactElement } from 'react';
 
 import DateTimeAlarmCollection from '../../DateTimeAlarmCollectionWidget/DateTimeAlarmCollection';
+import { weekStartOf } from '../../lib/datetime/weekdays';
 import DateTimeAlarmCollectionWidget from '../../DateTimeAlarmCollectionWidget/DateTimeAlarmCollectionWidget';
 import { ALARM_START } from '../../DateTimeAlarmCollectionWidget/alarmPlan';
 import WidgetSources from '../../lib/datetime/WidgetSources';
@@ -60,7 +61,7 @@ const Alarm = (): ReactElement => (
         stored={DATA}
         system={{}}
     >
-        <DateTimeAlarmCollection system={{ firstDayOfWeek: 'monday' }} />
+        <DateTimeAlarmCollection weekStart={weekStartOf({ firstDayOfWeek: 'monday' }, 'en')} />
     </WidgetSources>
 );
 
