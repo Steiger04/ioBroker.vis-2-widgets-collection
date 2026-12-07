@@ -6,8 +6,8 @@
  * @remarks
  * It reads „now“ by the minute — whether the moment is today — and draws again only when its text changes. Its room
  * stays, empty, while the entry has no Bezugspunkt or the widget no time; it shows „–“ once the widget's zone is
- * unknown, for the day and the clock of a moment are the zone's (ADR-0129, Nachtrag „the Zeitpunkte, too“). The text ends with an ellipsis where it
- * does not fit (until the plan counts the longest date).
+ * unknown, for the day and the clock of a moment are the zone's (ADR-0129, Nachtrag „the Zeitpunkte, too“). The plan
+ * counts the longest date, so it stands whole; the ellipsis only guards a font the widths were not measured in.
  */
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';

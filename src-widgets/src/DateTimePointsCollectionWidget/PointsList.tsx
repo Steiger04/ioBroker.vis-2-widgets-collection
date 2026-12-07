@@ -3,10 +3,11 @@
  *
  * @module DateTimePointsCollectionWidget/PointsList
  * @remarks
- * Fields of one size, filled row by row; in a Liste the name stands beside the value, in a Raster above it. The name
- * in the Werttext ends with an ellipsis, the value is never shortened. A row with a Gesamtdauer set up holds its
- * Fortschritt under the value: lying as wide as the value's column, standing as wide as the row. Nothing here reads
- * „now“: only the values and the Fortschritte do.
+ * Fields of one size, filled row by row, with the Haarlinie between them (`lib/datetime/ListGrid`); in a Liste the name
+ * stands beside the value, in a Raster above it. Each row shows the parts of its rung (Symbol, Unterzeile, Fortschritt),
+ * as the plan gives them. The name in the Werttext ends with an ellipsis, the value is never shortened. A row with a
+ * Gesamtdauer set up holds its Fortschritt under the value: lying as wide as the value's column, standing as wide as
+ * the row. Nothing here reads „now“: only the values, the Unterzeilen and the Fortschritte do.
  */
 import { Box, Typography, useTheme } from '@mui/material';
 
@@ -14,6 +15,7 @@ import SafeImg from '../components/SafeImg';
 import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { memo, type ReactElement } from 'react';
 
+import ListGrid from '../lib/datetime/ListGrid';
 import type { ListPlan } from '../lib/datetime/listPlan';
 import type { TimeText } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -46,7 +48,7 @@ export interface PointsListProps {
     readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
     /** The width of the widest value in em of its size, as the plan counts it. */
     readonly valueWidth: number;
-    /** What every row holds beside name and value, as the plan counts it. */
+    /** What the entries hold beside name and value by their settings; what a row shows of it is the plan's. */
     readonly parts: RowParts;
     /** The stored `stundenformat`, for the Unterzeile. */
     readonly hours: unknown;
@@ -62,19 +64,21 @@ export interface PointsListProps {
  * @param props.lang - The language.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
  * @param props.valueWidth - The width of the widest value in em of its size.
- * @param props.parts - What every row holds beside name and value.
+ * @param props.parts - What the entries hold beside name and value.
  * @param props.hours - The stored `stundenformat`.
  * @returns The rows.
  */
 function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, hours }: PointsListProps): ReactElement {
     const { label } = neutralColors(useTheme());
     const lying = plan.form === 'liste';
-    const iconSize = symbolSize(plan.scale, lying && !!parts.subline);
+    const shows = plan.parts;
+    const iconSize = symbolSize(plan.scale, lying && shows.subline);
     // A Symbol stands without a surface in the Neutralstufe; in a Liste every row keeps its room once one entry has
     // one, so the names stand in line.
     const symbol = (row: PointRow): ReactElement | null =>
-        parts.symbol && (lying || row.symbol) ? (
+        shows.symbol && (lying || row.symbol) ? (
             <Box
+                data-datetime-symbol-room=""
                 data-datetime-symbol={row.symbol ? '' : undefined}
                 sx={{ width: iconSize, height: iconSize, flex: 'none', overflow: 'hidden' }}
             >
@@ -92,7 +96,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
             </Box>
         ) : null;
     const subline = (row: PointRow): ReactElement | null =>
-        parts.subline ? (
+        shows.subline ? (
             <PointSubline
                 reading={row.reading}
                 lang={lang}
@@ -129,95 +133,92 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
         />
     );
 
+    const fields =
+        rows.length === 0
+            ? [
+                  <Typography
+                      key="rest"
+                      variant="inherit"
+                      data-datetime-rest=""
+                      sx={{ fontSize: nameFont, lineHeight: POINT_FONTS.nameLine, color: label, alignSelf: 'center' }}
+                  >
+                      {translate(count === 0 ? 'datetime_keine_eintraege' : 'datetime_zurzeit_nichts')}
+                  </Typography>,
+              ]
+            : rows.slice(0, plan.places).map(row => (
+                  <Box
+                      key={row.entry}
+                      data-datetime-entry={row.entry}
+                      sx={{
+                          display: 'flex',
+                          flexDirection: lying ? 'row' : 'column',
+                          alignItems: lying ? 'center' : 'flex-start',
+                          columnGap: `${NAME_GAP * plan.scale}px`,
+                          flex: '1 1 auto',
+                          minWidth: 0,
+                          position: 'relative',
+                      }}
+                  >
+                      {lying ? (
+                          <>
+                              {symbol(row)}
+                              <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+                                  {name(row.name)}
+                                  {subline(row)}
+                              </Box>
+                          </>
+                      ) : (
+                          <Box
+                              sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  columnGap: `${NAME_GAP * plan.scale}px`,
+                                  minWidth: 0,
+                                  maxWidth: '100%',
+                              }}
+                          >
+                              {symbol(row)}
+                              {name(row.name)}
+                          </Box>
+                      )}
+                      {row.progress && shows.progress ? (
+                          <Box
+                              sx={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: lying ? 'flex-end' : 'flex-start',
+                                  rowGap: `${POINT_PROGRESS.gap * plan.scale}px`,
+                                  width: lying
+                                      ? valueWidth * plan.valueFont +
+                                        (parts.capsule ? capsuleRoom(plan.valueFont).width : 0)
+                                      : '100%',
+                                  flexShrink: 0,
+                              }}
+                          >
+                              {value(row)}
+                              <PointProgress
+                                  progress={
+                                      row.reading?.kind === 'moment' || row.reading?.kind === 'fertig'
+                                          ? row.reading.progress
+                                          : undefined
+                                  }
+                                  scale={plan.scale}
+                                  lang={lang}
+                              />
+                          </Box>
+                      ) : (
+                          value(row)
+                      )}
+                      {lying ? null : subline(row)}
+                  </Box>
+              ));
+
     return (
-        <Box
-            data-datetime-points=""
-            data-datetime-form={plan.form}
-            sx={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(${plan.columns}, minmax(0, 1fr))`,
-                gridAutoRows: `${plan.field.height}px`,
-                gap: `${plan.gap}px`,
-                width: '100%',
-            }}
-        >
-            {rows.length === 0 ? (
-                <Typography
-                    variant="inherit"
-                    data-datetime-rest=""
-                    sx={{ fontSize: nameFont, lineHeight: POINT_FONTS.nameLine, color: label }}
-                >
-                    {translate(count === 0 ? 'datetime_keine_eintraege' : 'datetime_zurzeit_nichts')}
-                </Typography>
-            ) : (
-                rows.slice(0, plan.places).map(row => (
-                    <Box
-                        key={row.entry}
-                        data-datetime-entry={row.entry}
-                        sx={{
-                            display: 'flex',
-                            flexDirection: lying ? 'row' : 'column',
-                            alignItems: lying ? 'center' : 'flex-start',
-                            columnGap: `${NAME_GAP * plan.scale}px`,
-                            minWidth: 0,
-                            position: 'relative',
-                        }}
-                    >
-                        {lying ? (
-                            <>
-                                {symbol(row)}
-                                <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-                                    {name(row.name)}
-                                    {subline(row)}
-                                </Box>
-                            </>
-                        ) : (
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    columnGap: `${NAME_GAP * plan.scale}px`,
-                                    minWidth: 0,
-                                    maxWidth: '100%',
-                                }}
-                            >
-                                {symbol(row)}
-                                {name(row.name)}
-                            </Box>
-                        )}
-                        {row.progress ? (
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: lying ? 'flex-end' : 'flex-start',
-                                    rowGap: `${POINT_PROGRESS.gap * plan.scale}px`,
-                                    width: lying
-                                        ? valueWidth * plan.valueFont +
-                                          (parts.capsule ? capsuleRoom(plan.valueFont).width : 0)
-                                        : '100%',
-                                    flexShrink: 0,
-                                }}
-                            >
-                                {value(row)}
-                                <PointProgress
-                                    progress={
-                                        row.reading?.kind === 'moment' || row.reading?.kind === 'fertig'
-                                            ? row.reading.progress
-                                            : undefined
-                                    }
-                                    scale={plan.scale}
-                                    lang={lang}
-                                />
-                            </Box>
-                        ) : (
-                            value(row)
-                        )}
-                        {lying ? null : subline(row)}
-                    </Box>
-                ))
-            )}
-        </Box>
+        <ListGrid
+            name="points"
+            plan={plan}
+            fields={fields}
+        />
     );
 }
 

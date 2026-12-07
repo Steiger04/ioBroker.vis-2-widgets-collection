@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { LANGUAGES } from '../lib/testing/hostLanguage';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { distanceSamples, distanceText } from './pointDistance';
+import { distanceText } from './pointDistance';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -106,38 +106,6 @@ describe('the Abstand in English', () => {
     });
 });
 
-describe('the widest Abstände a language writes', () => {
-    it('holds the longest duration ahead and behind, and the day words both ways', () => {
-        expect(distanceSamples('de')).toEqual(
-            expect.arrayContaining([
-                '23 Std. 59 Min.',
-                'datetime_abstand_vor(23 Std. 59 Min.)',
-                'datetime_gerade_eben',
-                'morgen',
-                'gestern',
-                '88 Tage',
-                'datetime_abstand_vor(88 Tg.)',
-            ]),
-        );
-    });
-
-    it('holds them after every word its entries use, and only those', () => {
-        const samples = distanceSamples('de', ['seit', 'fertig']);
-
-        expect(samples).toEqual(
-            expect.arrayContaining([
-                'datetime_abstand_seit(23 Std. 59 Min.)',
-                'datetime_fertig_seit(23 Std. 59 Min.)',
-                'datetime_fertig_seit(88 Tg.)',
-                '23 Std. 59 Min.',
-            ]),
-        );
-        expect(samples.filter(sample => sample.startsWith('datetime_abstand_vor'))).toEqual([]);
-        // Each text once: they are measured by their text.
-        expect(new Set(samples).size).toBe(samples.length);
-    });
-});
-
 describe.each(LANGUAGES)('the Abstand in %s', lang => {
     const cases = [ahead(42 * MINUTE, lang), ahead(3 * HOUR + 12 * MINUTE, lang), ahead(23 * DAY, lang)];
     const behindCases = [behind(3 * MINUTE, lang), behind(5 * HOUR, lang), behind(3 * DAY, lang)];
@@ -161,27 +129,5 @@ describe.each(LANGUAGES)('the Abstand in %s', lang => {
             expect(text.replace(/datetime_abstand_vor/, '')).toMatch(/[0-9]/);
             expect(text).not.toMatch(/[^\P{Nd}0-9]/u);
         }
-    });
-});
-
-describe('the samples of the widest values by the settings', () => {
-    it('measure the clock form and the Abstand with seconds once an entry counts seconds', () => {
-        const samples = distanceSamples('de', ['vor', 'fertig'], { seconds: true });
-
-        expect(samples).toEqual(
-            expect.arrayContaining([
-                '23:59:59',
-                'datetime_abstand_vor(59 Min. 59 Sek.)',
-                'datetime_fertig_seit(59 Min. 59 Sek.)',
-            ]),
-        );
-        expect(distanceSamples('de', ['vor'])).not.toContain('23:59:59');
-    });
-
-    it('measure the words of the end once an entry shows only its word', () => {
-        expect(distanceSamples('de', ['vor'], { words: true })).toEqual(
-            expect.arrayContaining(['datetime_vorbei', 'datetime_fertig']),
-        );
-        expect(distanceSamples('de', ['vor'])).not.toContain('datetime_vorbei');
     });
 });

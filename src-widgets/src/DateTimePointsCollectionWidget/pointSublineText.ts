@@ -56,3 +56,26 @@ export function sublineText(reference: Reference, now: Now, lang: string, hours:
     const date = day === today ? {} : yearOf(day) === yearOf(today) ? THIS_YEAR : OTHER_YEAR;
     return formatterOf(lang, { ...date, ...hourOptions(lang, hours), timeZone: now.zone }).format(counted.at);
 }
+
+/** A day in each month for every weekday (22 to 28), late in the day: two digits wherever a language writes digits. */
+const WIDEST_DAYS = Array.from({ length: 12 }, (_month, month) =>
+    Array.from({ length: 7 }, (_day, day) => Date.UTC(2026, month, 22 + day, 22, 58)),
+).flat();
+
+/** The 28th of each month in another year. */
+const OTHER_YEAR_DAYS = Array.from({ length: 12 }, (_month, month) => Date.UTC(2027, month, 28, 22, 58));
+
+/**
+ * The widest Unterzeilen of a language, for the plan to count: every weekday in every month with the time, and every
+ * month in another year — the time by the Stundenformat.
+ *
+ * @param lang - The language.
+ * @param hours - The stored `stundenformat`.
+ * @returns The texts.
+ */
+export function widestSublines(lang: string, hours: unknown): string[] {
+    const time = hourOptions(lang, hours);
+    const thisYear = formatterOf(lang, { ...THIS_YEAR, ...time, timeZone: 'UTC' });
+    const otherYear = formatterOf(lang, { ...OTHER_YEAR, ...time, timeZone: 'UTC' });
+    return [...WIDEST_DAYS.map(at => thisYear.format(at)), ...OTHER_YEAR_DAYS.map(at => otherYear.format(at))];
+}
