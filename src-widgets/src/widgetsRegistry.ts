@@ -56,6 +56,7 @@ export const datetimeWidgets = [
     'DateTimePointsCollectionWidget',
     'DateTimeWorldClockCollectionWidget',
     'DateTimeCalendarCollectionWidget',
+    'DateTimeAlarmCollectionWidget',
     'DateTimePeriodCollectionWidget',
 ] as const;
 

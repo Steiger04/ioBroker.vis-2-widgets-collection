@@ -77,9 +77,13 @@ export interface TimeSetterProps {
     readonly textWidths: TextWidths<TimeText>;
     /** A lock for a while (loading, a sequence running): `aria-disabled`, the focus stays, no step. */
     readonly locked?: boolean;
-    /** One step: the Tageszeit after it. */
-    readonly onStep: (minutes: number) => void;
-    /** A hold of a ± ended. */
+    /**
+     * One step: the Tageszeit after it, and whether a pointer press or hold of a ± made it — such steps end with
+     * {@link TimeSetterProps.onHoldEnd}, so a caller that writes may wait for it; a click without a press (a screen
+     * reader) and a key step stand by themselves.
+     */
+    readonly onStep: (minutes: number, pressed?: boolean) => void;
+    /** A press or hold of a ± ended. */
     readonly onHoldEnd?: () => void;
 }
 
@@ -193,10 +197,10 @@ export default function TimeSetter({
     // A pointer press steps at once; the click that follows its release must not step again.
     const pressed = useRef(false);
 
-    const stepFrom = (from: number, field: TimeField, direction: StepDirection): number | undefined => {
+    const stepFrom = (from: number, field: TimeField, direction: StepDirection, held = false): number | undefined => {
         const next = stepTime(from, field, direction, latest.current.step, latest.current.min);
         if (next !== undefined) {
-            latest.current.onStep(next);
+            latest.current.onStep(next, held);
         }
         return next;
     };
@@ -215,7 +219,9 @@ export default function TimeSetter({
     const repeat = (): void => {
         const current = hold.current;
         const next =
-            current && !latest.current.locked ? stepFrom(current.at, current.field, current.direction) : undefined;
+            current && !latest.current.locked
+                ? stepFrom(current.at, current.field, current.direction, true)
+                : undefined;
         if (current && next !== undefined) {
             current.at = next;
         } else {
@@ -226,7 +232,7 @@ export default function TimeSetter({
     const startHold = (field: TimeField, direction: StepDirection): void => {
         endHold();
         pressed.current = true;
-        const at = stepFrom(latest.current.base, field, direction);
+        const at = stepFrom(latest.current.base, field, direction, true);
         if (at === undefined) {
             return;
         }
