@@ -15,10 +15,13 @@ import { dayMeantBy } from '../lib/datetime/calendarDay';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { readTimeFormat, type TimeFields } from '../lib/widgetFamily/timeFormat';
 import { reportsNothing } from './emptyValue';
-import type { PointReading, PointState } from './pointReading';
+import { unreadable, type PointReading, type PointState } from './pointReading';
 
-/** An entry whose value does not read. */
-const UNREADABLE: PointReading = { kind: 'unlesbar' };
+/** What a value reads as in a form: none where it does not read in it. */
+type Read = PointReading | undefined;
+
+/** A value that does not read in its form. */
+const NO_FIT: Read = undefined;
 
 /** ISO text with its offset or `Z`: it names its moment itself. */
 const ISO_WITH_OFFSET = /^\s*\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)\s*$/i;
@@ -56,23 +59,23 @@ function timeOf({ hour, minute = 0, second = 0 }: TimeFields): number | undefine
  * the minutes.
  *
  * @param fields - The fields the pattern carried.
- * @returns What they read as.
+ * @returns What they read as; none where they name no date or time that exists.
  */
-function readFields(fields: TimeFields): PointReading {
+function readFields(fields: TimeFields): Read {
     const hasDate = fields.year !== undefined || fields.month !== undefined || fields.day !== undefined;
     const hasTime = fields.hour !== undefined || fields.minute !== undefined || fields.second !== undefined;
     const day = hasDate ? dayOf(fields) : undefined;
     const time = hasTime && (fields.second === undefined || fields.minute !== undefined) ? timeOf(fields) : undefined;
     if (hasDate && day === undefined) {
-        return UNREADABLE;
+        return NO_FIT;
     }
     if (day !== undefined) {
         if (!hasTime) {
             return { kind: 'day', day };
         }
-        return time === undefined ? UNREADABLE : { kind: 'clock', day, time };
+        return time === undefined ? NO_FIT : { kind: 'clock', day, time };
     }
-    return time === undefined ? UNREADABLE : { kind: 'timeOfDay', time };
+    return time === undefined ? NO_FIT : { kind: 'timeOfDay', time };
 }
 
 /**
@@ -80,15 +83,15 @@ function readFields(fields: TimeFields): PointReading {
  * by the grammar's patterns (its `iso` would take the zone of the browser), and a date alone is a calendar day.
  *
  * @param value - The reported value.
- * @returns What it reads as.
+ * @returns What it reads as; none for anything but ISO text.
  */
-function readIso(value: unknown): PointReading {
+function readIso(value: unknown): Read {
     if (typeof value !== 'string') {
-        return UNREADABLE;
+        return NO_FIT;
     }
     if (ISO_WITH_OFFSET.test(value)) {
         const read = readTimeFormat(value, 'iso');
-        return read && 'moment' in read ? { kind: 'moment', at: read.moment } : UNREADABLE;
+        return read && 'moment' in read ? { kind: 'moment', at: read.moment } : NO_FIT;
     }
     const split = ISO_FRACTION.exec(value);
     const whole = split ? split[1] : value;
@@ -97,10 +100,10 @@ function readIso(value: unknown): PointReading {
         const read = readTimeFormat(whole, pattern);
         if (read && 'fields' in read) {
             const reading = readFields(read.fields);
-            return reading.kind === 'clock' ? { ...reading, time: reading.time + fraction } : reading;
+            return reading?.kind === 'clock' ? { ...reading, time: reading.time + fraction } : reading;
         }
     }
-    return UNREADABLE;
+    return NO_FIT;
 }
 
 /** The source reports nothing. */
@@ -112,12 +115,12 @@ const EMPTY: PointReading = { kind: 'leer' };
  *
  * @param value - The reported value.
  * @param form - `timestamp` or `tag`.
- * @returns What it reads as.
+ * @returns What it reads as; none for anything but a number.
  */
-function readNumber(value: unknown, form: 'timestamp' | 'tag'): PointReading {
+function readNumber(value: unknown, form: 'timestamp' | 'tag'): Read {
     const read = readTimeFormat(value, 'timestamp');
     if (!read || !('moment' in read)) {
-        return UNREADABLE;
+        return NO_FIT;
     }
     if (read.moment <= 0) {
         return EMPTY;
@@ -134,21 +137,32 @@ function readNumber(value: unknown, form: 'timestamp' | 'tag'): PointReading {
  */
 export function readMoment(entry: PointEntry, state: PointState): PointReading {
     if (entry.ausKommentar === true) {
-        return readIso(state.c);
+        return readIso(state.c) ?? unreadable({ cause: 'kommentar' });
     }
     const { form } = entry;
     if (!form) {
-        return UNREADABLE;
+        return unreadable({ cause: 'ohneForm' });
     }
     if (reportsNothing(state.val)) {
         return EMPTY;
     }
+    return readInForm(state.val, form) ?? unreadable({ cause: 'form', value: state.val, form });
+}
+
+/**
+ * Reads a value in a form that is set.
+ *
+ * @param value - The reported value, one that reports something.
+ * @param form - The form.
+ * @returns What it reads as; none where it does not read in it.
+ */
+function readInForm(value: unknown, form: string): Read {
     if (form === 'timestamp' || form === 'tag') {
-        return readNumber(state.val, form);
+        return readNumber(value, form);
     }
     if (form === 'iso') {
-        return readIso(state.val);
+        return readIso(value);
     }
-    const read = readTimeFormat(state.val, form);
-    return read && 'fields' in read ? readFields(read.fields) : UNREADABLE;
+    const read = readTimeFormat(value, form);
+    return read && 'fields' in read ? readFields(read.fields) : NO_FIT;
 }

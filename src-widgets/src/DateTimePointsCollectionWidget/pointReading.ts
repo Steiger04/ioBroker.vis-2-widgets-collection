@@ -38,6 +38,31 @@ export interface PointProgress {
     readonly end?: number;
 }
 
+/** Why an entry does not read: what its Ausfallhinweis names. */
+export type Unreadable =
+    /** Its value does not read in its form, or a Restdauer's in its unit. */
+    | { readonly cause: 'form'; readonly value: unknown; readonly form: string }
+    /** A Zeitpunkt without a form. */
+    | { readonly cause: 'ohneForm' }
+    /** A Restdauer without a unit. */
+    | { readonly cause: 'ohneEinheit' }
+    /** A stored Deutung or unit this version does not know. */
+    | { readonly cause: 'unbekannt'; readonly setting: string }
+    /** „aus dem Kommentar“, but the comment is missing or no ISO text. */
+    | { readonly cause: 'kommentar' }
+    /** The state does not tell when its value last changed (`lc`). */
+    | { readonly cause: 'lc' }
+    /** The state does not tell when it was last written (`ts`). */
+    | { readonly cause: 'ts' };
+
+/**
+ * An entry that does not read.
+ *
+ * @param why - Why.
+ * @returns The reading.
+ */
+export const unreadable = (why: Unreadable): PointReading => ({ kind: 'unlesbar', why });
+
 /** What an entry has to show. */
 export type PointReading =
     /**
@@ -58,8 +83,8 @@ export type PointReading =
     | { readonly kind: 'leer' }
     /** A Restdauer that has run out without a moment: its state carries no `lc`. */
     | { readonly kind: 'fertig'; readonly progress?: PointProgress }
-    /** Its value does not read by its settings. */
-    | { readonly kind: 'unlesbar' }
+    /** Its value does not read by its settings, and why. */
+    | { readonly kind: 'unlesbar'; readonly why: Unreadable }
     /** It has no data point: set up without a source. */
     | { readonly kind: 'ohneQuelle' };
 
@@ -82,9 +107,6 @@ const BEHIND: Readonly<Record<string, Behind>> = {
  */
 export const behindOf = (deutung: string | undefined): Behind | undefined =>
     deutung !== undefined && Object.hasOwn(BEHIND, deutung) ? BEHIND[deutung] : undefined;
-
-/** An entry whose value does not read. */
-const UNREADABLE: PointReading = { kind: 'unlesbar' };
 
 /** The source reports nothing. */
 const EMPTY: PointReading = { kind: 'leer' };
@@ -109,7 +131,9 @@ const READERS: Readonly<Record<string, Reader>> = {
  * @returns The Bezugspunkt, that the source reports nothing, or that the entry is unreadable.
  */
 export function readPoint(entry: PointEntry, state: PointState, total?: unknown): PointReading {
-    return Object.hasOwn(READERS, entry.deutung) ? READERS[entry.deutung](entry, state, total) : UNREADABLE;
+    return Object.hasOwn(READERS, entry.deutung)
+        ? READERS[entry.deutung](entry, state, total)
+        : unreadable({ cause: 'unbekannt', setting: entry.deutung });
 }
 
 /** A field of a state as a moment: a finite number of ms, else none. */
@@ -127,7 +151,7 @@ const momentOf = (field: unknown): number | undefined =>
 function readSince(deutung: 'aenderung' | 'aktualisierung', state: PointState): PointReading {
     const at = momentOf(deutung === 'aenderung' ? state.lc : state.ts);
     if (at === undefined) {
-        return UNREADABLE;
+        return unreadable({ cause: deutung === 'aenderung' ? 'lc' : 'ts' });
     }
     return deutung === 'aenderung' ? { kind: 'moment', at, behind: 'seit' } : { kind: 'moment', at };
 }
@@ -143,17 +167,24 @@ function readSince(deutung: 'aenderung' | 'aktualisierung', state: PointState): 
  * @returns The end, or that the entry is unreadable.
  */
 function readRemaining(entry: PointEntry, state: PointState, total: unknown): PointReading {
+    const { einheit } = entry;
+    if (!einheit) {
+        return unreadable({ cause: 'ohneEinheit' });
+    }
+    if (!UNITS.includes(einheit)) {
+        return unreadable({ cause: 'unbekannt', setting: einheit });
+    }
     const reported = momentOf(state.ts);
-    if (!UNITS.includes(entry.einheit ?? '') || reported === undefined) {
-        return UNREADABLE;
+    if (reported === undefined) {
+        return unreadable({ cause: 'ts' });
     }
     if (reportsNothing(state.val)) {
         return EMPTY;
     }
-    const unit = entry.einheit as DurationUnit;
+    const unit = einheit as DurationUnit;
     const left = readDuration(state.val, unit);
     if (left === undefined) {
-        return UNREADABLE;
+        return unreadable({ cause: 'form', value: state.val, form: unit });
     }
     const whole = entry.gesamtdauer ? readDuration(total, unit) : undefined;
     const progress = (end?: number): { progress?: PointProgress } =>

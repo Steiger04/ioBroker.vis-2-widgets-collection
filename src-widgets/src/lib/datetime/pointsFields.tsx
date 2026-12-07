@@ -21,6 +21,7 @@
  * a Deutung it does not know stays, and leaves the entry unreadable (ADR-0131: never guessed).
  */
 import { clockSourceFields, hoursField, zoneFields } from './clockFields';
+import { noteField } from './PanelNote';
 import { familyListFields, type FamilyList } from './listFields';
 import { dataReading, type ReadData } from './readData';
 import { createAiGuideField } from '../fieldFactories';
@@ -173,7 +174,7 @@ export function pointsFieldGroups(): RxWidgetInfoGroup[] {
                     label: 'datetime_unterzeile',
                     default: true,
                 },
-                ...familyListFields(POINTS_LIST),
+                ...familyListFields(POINTS_LIST, [noteField('eintraege')]),
                 baseIdField('datenpunkt'),
                 baseIdField('gesamtdauer'),
             ],
