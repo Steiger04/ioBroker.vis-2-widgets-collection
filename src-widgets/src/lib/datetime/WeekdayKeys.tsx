@@ -22,6 +22,7 @@ import { translate } from '../translate';
 import PillRow from '../widgetFamily/PillRow';
 import type { PillSizes } from '../widgetFamily/pillSizes';
 import { CONTROL_EDGE } from './controlEdge';
+import { STELLWERT_LABELS } from './stellwertFields';
 import { weekdayName, weekOrder } from './weekdays';
 
 /** One row of seven, or four above three. */
@@ -108,7 +109,7 @@ export default function WeekdayKeys({
     return (
         <Box data-datetime-weekday-keys={form}>
             <PillRow
-                label={translate('datetime_vorlesen_wochentage')}
+                label={translate(STELLWERT_LABELS.wochentage)}
                 sizes={{ ...sizes, height: edge }}
                 locked={locked}
                 framedLit
