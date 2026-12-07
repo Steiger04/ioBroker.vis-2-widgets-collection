@@ -88,6 +88,8 @@ Auch die Uhr mit dem Tagesblick steht in einem eigenen Set: Sein technischer Nam
 
 Im selben Set stehen der Tagesring, die Zeitpunkte, die Weltzeit und der Kalender; ihre Beispiel-Prompts stehen auf den Seiten [Tagesring](De-DateTime-Day-Ring-Widget.md#ki-assistent), [Zeitpunkte](De-DateTime-Points-Widget.md#ki-assistent), [Weltzeit](De-DateTime-World-Clock-Widget.md#ki-assistent) und [Kalender](De-DateTime-Calendar-Widget.md#ki-assistent).
 
+Auch der Zeitraum steht in diesem Set; seine Beispiel-Prompts stehen auf der Seite [Zeitraum](De-DateTime-Period-Widget.md#ki-assistent). Von und Bis stellst du am Widget, der Assistent bindet nur die Datenpunkte, die du nennst.
+
 ## Theme per KI
 
 Der Assistent von vis-2 kann das Theme der Collection ändern: Farben samt Flächenmaterial und Theme-Verlauf, Schrift, Form und Widget-Rahmen aller Collection-Widgets, ohne dass du das [Theme-Studio](De-Theme-Studio.md) öffnest. Er bearbeitet dasselbe Theme wie das Studio. Das Theme gilt **für die ganze Installation**, nicht je Projekt oder View: Eine Änderung wirkt in jedem Projekt.
