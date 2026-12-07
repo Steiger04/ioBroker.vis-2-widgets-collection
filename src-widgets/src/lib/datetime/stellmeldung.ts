@@ -11,9 +11,19 @@
  */
 import { useTheme, type Theme } from '@mui/material/styles';
 
-import { colorOf, groundOf, oncePerTheme, readableOnGrounds } from '../widgetFamily/colorStepping';
+import {
+    MIN_CONTRAST,
+    colorOf,
+    groundOf,
+    oncePerTheme,
+    readableOnGrounds,
+    readsOn,
+    type TextGround,
+} from '../widgetFamily/colorStepping';
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
+import { TEXT_ON_GLASS } from '../theme/contrast';
 import { translate } from '../translate';
+import { cardsAsPainted, dialogPaperOf } from './paintedCards';
 
 /** What a place could say, each `false` or left out for nothing. */
 export interface StellmeldungCandidates {
@@ -63,15 +73,26 @@ export function stellmeldungOf(candidates: StellmeldungCandidates): Stellmeldung
 const FALLBACK_ERROR = { dark: '#f44336', light: '#d32f2f' } as const;
 
 /**
- * The palette's error colour, stepped until it holds on every card a widget may stand on: 4.5:1, under Glas as much
- * as any text of the family (ADR-0124, ADR-0126).
+ * The palette's error colour, stepped until it holds 4.5:1 on every surface a Stellmeldung may stand on, as it paints
+ * (ADR-0143 Nr. 4; spec „Prüfpunkte“: 4.5:1 on Klarglas): every card and stop of a Theme-Verlauf, the Mini-Dialog's
+ * paper and the glass cards at their worst. Where no step of it reaches 4.5:1 on a glass card (a glass the user made
+ * thinner than the Vorlagen), it holds there what a text holds on glass, 3:1 (ADR-0126 addendum 2026-12-01).
  *
  * @param theme - The theme.
  * @returns The colour.
  */
 export const stellmeldungErrorColour = oncePerTheme((theme: Theme): string => {
-    const ground = groundOf(theme);
-    return readableOnGrounds(ground.textCards, colorOf(theme.palette.error?.main, FALLBACK_ERROR[ground.mode]));
+    const error = colorOf(theme.palette.error?.main, FALLBACK_ERROR[groundOf(theme).mode]);
+    const { opaque, glass } = cardsAsPainted(theme);
+    const solid = [...opaque, dialogPaperOf(theme)].map((surface): TextGround => ({ surface, minimum: MIN_CONTRAST }));
+    const everywhere = [...solid, ...glass.map((surface): TextGround => ({ surface, minimum: MIN_CONTRAST }))];
+    const stepped = readableOnGrounds(everywhere, error);
+    return readsOn(stepped, everywhere)
+        ? stepped
+        : readableOnGrounds(
+              [...solid, ...glass.map((surface): TextGround => ({ surface, minimum: TEXT_ON_GLASS }))],
+              error,
+          );
 });
 
 /**

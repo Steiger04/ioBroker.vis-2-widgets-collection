@@ -6,11 +6,15 @@
  */
 import '../testing/hostWidgetClass';
 
-import { createTheme } from '@mui/material/styles';
+import { createTheme, getOverlayAlpha, type Theme } from '@mui/material/styles';
+import { Theme as HostTheme } from '@iobroker/gui-components';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { groundOf } from '../widgetFamily/colorStepping';
+import { THEMES, cardsOf } from '../testing/contrastGrounds';
 import { contrastOrThrow } from '../testing/contrastOracle';
+import { solidMix } from '../theme/contrast';
+import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { speak } from '../testing/hostLanguage';
 import { renderHook } from '../testing/testHarness';
 import { stellmeldungErrorColour, stellmeldungOf, useStellmeldungColour } from './stellmeldung';
@@ -58,6 +62,41 @@ describe('the colour of the Stellmeldung', () => {
         for (const card of groundOf(theme).cards) {
             expect(contrastOrThrow(colour, card)).toBeGreaterThanOrEqual(4.5);
         }
+    });
+
+    /** Every surface the Stellmeldung may stand on, as it paints: the cards, the Mini-Dialog's paper, the glass. */
+    const surfacesOf = (theme: Theme): string[] => {
+        const { opaque, glass } = cardsOf(theme);
+        const paper = solidMix(theme.palette.background.paper, '#000', 1) ?? theme.palette.background.paper;
+        // The Stellfläche's hint line: on the dialog's paper, in dark mode under MUI's overlay of a dialog.
+        const dialog =
+            theme.palette.mode === 'dark' ? (solidMix('#ffffff', paper, getOverlayAlpha(24)) ?? paper) : paper;
+        return [...opaque, dialog, ...glass];
+    };
+
+    // Spec „Prüfpunkte“: the error colour of the Stellmeldung holds 4.5:1 on Klarglas — on glass as on every card.
+    it.each(THEMES)('holds 4.5:1 on every card as it paints, the glass among them, in %s', (_name, user) => {
+        const theme = resolveCollectionTheme(HostTheme('light'), undefined, user ?? {});
+        const colour = stellmeldungErrorColour(theme);
+        const short = surfacesOf(theme).flatMap(surface => {
+            const ratio = contrastOrThrow(colour, surface);
+            return ratio < 4.5 ? [`${colour} on ${surface} ${ratio.toFixed(2)}`] : [];
+        });
+
+        expect(short).toEqual([]);
+    });
+
+    it('holds 4.5:1 on the solid surfaces and at least 3:1 on the thinnest glass a user may set', () => {
+        const klarglas = THEMES.find(([name]) => name === 'klarglas')![1]!;
+        const theme = resolveCollectionTheme(HostTheme('light'), undefined, {
+            ...klarglas,
+            surfaceMaterial: { kind: 'glass', opacity: 0.3, blur: 20 },
+        });
+        const colour = stellmeldungErrorColour(theme);
+        const { opaque, glass } = cardsOf(theme);
+
+        expect(Math.min(...opaque.map(surface => contrastOrThrow(colour, surface)))).toBeGreaterThanOrEqual(4.5);
+        expect(Math.min(...glass.map(surface => contrastOrThrow(colour, surface)))).toBeGreaterThanOrEqual(3);
     });
 
     it('keeps the hue of the palette’s error colour', () => {
