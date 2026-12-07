@@ -143,6 +143,7 @@ export interface Tapped {
  * @param input - The Offene Eingabe so far.
  * @param ts - The `ts` each end reports now.
  * @param days - How the ends of the Art lie on the sheet.
+ * @param vonLocked - Von cannot be set (no controls): a day before it is taken as Bis.
  * @returns What the tap leaves.
  */
 export function tapDay(
@@ -153,10 +154,11 @@ export function tapDay(
     input: OpenInput | undefined,
     ts: Readonly<Record<EndKey, unknown>>,
     days: EndDays = CALENDAR_DAYS,
+    vonLocked = false,
 ): Tapped {
     const shown = shownEnds(reported, input);
     const vonDay = days.dayOf(shown.von);
-    const before = pressed === 'bis' && vonDay !== undefined && day < vonDay;
+    const before = pressed === 'bis' && !vonLocked && vonDay !== undefined && day < vonDay;
     const key: EndKey = pressed === 'von' || before ? 'von' : 'bis';
     // A failed write is set anew by this tap: what is held now is an Offene Eingabe again.
     const next: OpenInput = {

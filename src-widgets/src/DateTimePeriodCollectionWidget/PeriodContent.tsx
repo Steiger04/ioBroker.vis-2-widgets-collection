@@ -661,7 +661,7 @@ export default function PeriodContent({
                 };
             };
             const onDay = (day: number): void => {
-                const tapped = tapDay(settingKind, pressed, day, reportedEnds, input, ts, endDays);
+                const tapped = tapDay(settingKind, pressed, day, reportedEnds, input, ts, endDays, !operable.von);
                 commit(tapped.input, tapped.pressed);
             };
             sheet = {

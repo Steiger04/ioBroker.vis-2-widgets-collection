@@ -555,3 +555,20 @@ describe('a Stellwert whose form does not fit its data point', () => {
         expect(stellflaeche()).toBeNull();
     });
 });
+
+describe('a Von that cannot be written', () => {
+    it('takes a day before Von as Bis, not as a new Von nobody can write', async () => {
+        const widget = await mount({
+            data: { ...DAYS, vonObject: { _id: VON, type: 'string', write: false } },
+            values: AROUND,
+        });
+
+        await click(fieldOf(widget, 'bis'));
+        await click(dayOf('2026-09-01'));
+        await pass(6000);
+        expect(widget.writes).toEqual([]);
+        expect(headOf('von')?.textContent).toContain('Thu, Sep 3');
+        expect(headOf('bis')?.textContent).toContain('Tue, Sep 1');
+        expect(headOf('bis')?.getAttribute('data-period-head-state')).not.toBeNull();
+    });
+});
