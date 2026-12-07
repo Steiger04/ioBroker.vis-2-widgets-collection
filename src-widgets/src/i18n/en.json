@@ -1915,5 +1915,8 @@
     "heating_soll_ring": "Set point, drag along the ring",
     "heating_pill_bis": "until %s",
     "heating_geraete_ohne_meldung_zeigen": "Show devices without a message",
-    "heating_geraete_ohne_meldung": "Devices without a message"
+    "heating_geraete_ohne_meldung": "Devices without a message",
+    "datetime_warnschwelle_noch": "Warn when at most",
+    "datetime_warnschwelle_ab": "Warn after",
+    "datetime_quellenhinweis": "Data points that fit: collection days (trashschedule, nextDate of each bin), astro times (javascript), remaining times of household appliances, and “since” for windows and motion."
 }

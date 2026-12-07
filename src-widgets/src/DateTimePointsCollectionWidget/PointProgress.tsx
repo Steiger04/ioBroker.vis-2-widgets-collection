@@ -7,13 +7,15 @@
  * Drawn like the valve bar of the heating (ADR-0124 Nachtrag 2026-11-29): the track as the Erhöhte Fläche of the
  * first level, without a line; the fill a value, not a Tönung — the Werttext stepped against that level to 3:1 for a
  * graphic. Its place stays, empty and without a track, while there is no Gesamtdauer that reads, no value and no
- * time. It hears the beat of the family by the minute, as the value does (ADR-0129); nothing moves in between.
+ * time. It hears the beat of the family by the minute, as the value does (ADR-0129); nothing moves in between. It needs
+ * no zone: a share of two moments is right in every one.
  */
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import DrawnPart from '../lib/datetime/DrawnPart';
-import { useNow } from '../lib/datetime/now';
+import { MINUTE } from '../lib/datetime/durations';
+import { useMomentReading } from '../lib/datetime/now';
 import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import { useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import type { PointProgress as Progress } from './pointReading';
@@ -98,11 +100,11 @@ function CountedProgress({
     readonly height: number;
     readonly lang: string;
 }): ReactElement | null {
-    const now = useNow('minute');
-    if (!now) {
+    const at = useMomentReading(now => now && Math.floor(now.at / MINUTE) * MINUTE);
+    if (!at) {
         return null;
     }
-    const share = shareAt(progress, now.at);
+    const share = shareAt(progress, at);
     return (
         <DrawnPart
             value={share}

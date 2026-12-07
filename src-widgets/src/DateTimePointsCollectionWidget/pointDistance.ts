@@ -126,6 +126,16 @@ function clockForm(ms: number): string {
 }
 
 /**
+ * Whether an Abstand counts calendar days, which only the zone can tell: always in `tage`, else from 24 hours on.
+ *
+ * @param ahead - How far the Bezugspunkt lies ahead of now in ms; negative behind.
+ * @param resolution - How finely it counts.
+ * @returns Whether it does.
+ */
+export const countsDays = (ahead: number, resolution: Resolution): boolean =>
+    resolution === 'tage' || Math.abs(ahead) >= DAY;
+
+/**
  * The Abstand from now to a Bezugspunkt in a resolution.
  *
  * @param at - The Bezugspunkt in ms.
@@ -144,7 +154,7 @@ export function distanceText(
     resolution: Resolution = 'auto',
 ): string {
     const ahead = at - now.at;
-    if (resolution === 'tage' || Math.abs(ahead) >= DAY) {
+    if (countsDays(ahead, resolution)) {
         return daysText(calendarDayOf(at, now.zone) - calendarDayOf(now.at, now.zone), lang, behind);
     }
     const seconds = resolution === 'sekunden';
