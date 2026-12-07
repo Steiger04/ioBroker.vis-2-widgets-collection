@@ -173,7 +173,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
     const { plan, name, typeName, lang, hours, textWidths, time, startMinutes, step, timeHeld, off } = props;
     const { days, daysHeld, weekStart, active, activeHeld, next, carried, onStep, onHoldEnd, onDays, onSwitch } = props;
     const { sizes, controls, lines, arrangement } = plan;
-    const { label } = useNeutralColors();
+    const { label, line } = useNeutralColors();
     const werttext = useWerttext();
     const accent = useAccentColors();
     const saysId = useId();
@@ -223,6 +223,9 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                                 },
                             }}
                             sx={{
+                                // Off in the Neutralstufe (spec „Wecker“ → Töne): the thumb in its label, the track in its line.
+                                '& .MuiSwitch-switchBase': { color: label },
+                                '& .MuiSwitch-switchBase + .MuiSwitch-track': { bgcolor: line, opacity: 1 },
                                 '& .MuiSwitch-switchBase.Mui-checked': { color: accent.line },
                                 '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: accent.line },
                                 ...(activeHeld && { opacity: 0.38 }),
