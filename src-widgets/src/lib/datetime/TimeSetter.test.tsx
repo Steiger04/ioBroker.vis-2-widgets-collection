@@ -16,36 +16,6 @@ import TimeSetter, { type TimeSetterProps, type TimeSetterValue } from './TimeSe
 
 const mountBody = testScopedMount();
 
-/** The German wording of this Steller's new keys, until the catalogs carry them (they are synced from `en.json`). */
-const GERMAN_PENDING: Readonly<Record<string, string>> = {
-    datetime_vorlesen_nicht_gesetzt: 'nicht gesetzt',
-    datetime_vorlesen_unlesbar: 'unlesbar',
-    datetime_steller_stunde: 'Stunde',
-    datetime_steller_minute: 'Minute',
-    datetime_steller_stunde_frueher: 'Eine Stunde früher',
-    datetime_steller_stunde_spaeter: 'Eine Stunde später',
-};
-
-/** Lets the host translate into a language; German falls back to the wording above where its catalog has none. */
-function speakIn(lang: string): void {
-    speak(lang);
-    if (lang !== 'de') {
-        return;
-    }
-    const host = window.visRxWidget as unknown as { t: (key: string, ...args: string[]) => string };
-    const catalog = host.t;
-    host.t = (key, ...args) => {
-        try {
-            return catalog(key, ...args);
-        } catch (error) {
-            if (!(key in GERMAN_PENDING)) {
-                throw error;
-            }
-            return args.reduce((text, value) => text.replace('%s', value), GERMAN_PENDING[key]);
-        }
-    };
-}
-
 /** A Tageszeit in minutes after midnight. */
 const at = (hour: number, minute: number): number => hour * 60 + minute;
 
@@ -140,7 +110,7 @@ describe('TimeSetter', () => {
     });
 
     it('steps with carry: 06:55 + 5 is 07:00, 23:55 + 5 is 00:00', () => {
-        speakIn('de');
+        speak('de');
         const setter = mountSetter({ kind: 'time', minutes: at(6, 55) });
         tap(setter.key('minute', 'up'));
         expect(setter.steps).toEqual([at(7, 0)]);
@@ -152,7 +122,7 @@ describe('TimeSetter', () => {
     });
 
     it('shows a value off the grid as it is and steps it to the next grid value in that direction', () => {
-        speakIn('de');
+        speak('de');
         const up = mountSetter({ kind: 'time', minutes: at(6, 32) });
         expect(up.text()).toContain('06:32');
         tap(up.key('minute', 'up'));
@@ -162,7 +132,7 @@ describe('TimeSetter', () => {
     });
 
     it('steps the hour by one round all 24 hours', () => {
-        speakIn('de');
+        speak('de');
         const setter = mountSetter({ kind: 'time', minutes: at(23, 30) });
         tap(setter.key('hour', 'up'));
         tap(setter.key('hour', 'down'));
@@ -171,7 +141,7 @@ describe('TimeSetter', () => {
     });
 
     it('starts the first step from the start value while nothing is set or the value is unreadable', () => {
-        speakIn('de');
+        speak('de');
         const empty = mountSetter({ kind: 'leer' });
         expect(empty.text()).toContain('––:––');
         expect(empty.steps).toEqual([]);
@@ -182,7 +152,7 @@ describe('TimeSetter', () => {
     });
 
     it('takes no step below the lower bound: the key is disabled, the arrow does nothing', () => {
-        speakIn('de');
+        speak('de');
         const setter = mountSetter({ kind: 'time', minutes: at(14, 10) }, { min: at(14, 7) });
         expect(setter.key('minute', 'down').disabled).toBe(true);
         expect(setter.key('hour', 'down').disabled).toBe(true);
@@ -211,7 +181,7 @@ describe('TimeSetter', () => {
     });
 
     it('steps by the keyboard: arrows one step, Home and End to the ends', () => {
-        speakIn('de');
+        speak('de');
         const setter = mountSetter({ kind: 'time', minutes: at(6, 32) });
         press(setter.minute, 'ArrowUp');
         press(setter.hour, 'ArrowDown');
@@ -235,7 +205,7 @@ describe('TimeSetter', () => {
         ['de', 'h24', 'Stunde', 'Minute', '06 Uhr', '30 Minuten', 'Eine Stunde früher', '5 Minuten später'],
         ['en', 'h12', 'Hour', 'Minute', '6 AM', '30 minutes', 'One hour earlier', '5 minutes later'],
     ])('reads out in %s: names, value texts and the names of the ±', (lang, hours, ...expected) => {
-        speakIn(lang);
+        speak(lang);
         const setter = mountSetter({ kind: 'time', minutes: at(6, 30) }, { lang, hours });
         expect([
             setter.hour.getAttribute('aria-label'),
@@ -261,7 +231,7 @@ describe('TimeSetter', () => {
         ['en', 'leer', 'not set'],
         ['en', 'unlesbar', 'unreadable'],
     ] as const)('says in %s what an unset or unreadable value is, without aria-valuenow (%s)', (lang, kind, text) => {
-        speakIn(lang);
+        speak(lang);
         const setter = mountSetter({ kind }, { lang });
         for (const spin of [setter.hour, setter.minute]) {
             expect(spin.getAttribute('aria-valuetext')).toBe(text);
@@ -270,7 +240,7 @@ describe('TimeSetter', () => {
     });
 
     it('names the minute keys by the Minutenschritt', () => {
-        speakIn('de');
+        speak('de');
         const setter = mountSetter({ kind: 'time', minutes: at(6, 30) }, { step: 1 });
         expect(setter.key('minute', 'down').getAttribute('aria-label')).toBe('1 Minute früher');
     });

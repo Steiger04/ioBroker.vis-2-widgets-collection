@@ -16,7 +16,6 @@ import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
 import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
 import { readAloud } from '../lib/testing/readAloud';
-import ENGLISH from '../i18n/en.json';
 import { translate } from '../lib/translate';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
@@ -24,33 +23,6 @@ const TAGESZEIT = `${P}.wecker.tageszeit`;
 const WOCHENTAGE = `${P}.wochentage.werktags`;
 const AKTIV = `${P}.wecker.aktiv`;
 const BEFORE = PRUEFMOMENT - 60_000;
-
-/** The German wording of keys newer than the catalogs (they are synced from `en.json`). */
-const GERMAN_PENDING: Readonly<Record<string, string>> = {
-    datetime_vorlesen_wecker_naechste: '%s, in %s',
-};
-
-/**
- * Lets the host translate into a language. A key newer than the catalogs falls back: German to the wording above,
- * the others to the English frame, so their units still come from their own catalog and `Intl`.
- */
-function speakIn(lang: string): void {
-    speak(lang);
-    const host = window.visRxWidget as unknown as { t: (key: string, ...args: string[]) => string };
-    const catalog = host.t;
-    host.t = (key, ...args) => {
-        try {
-            return catalog(key, ...args);
-        } catch (error) {
-            const pending =
-                (lang === 'de' ? GERMAN_PENDING[key] : undefined) ?? (ENGLISH as Record<string, string>)[key];
-            if (pending === undefined) {
-                throw error;
-            }
-            return args.reduce((text, value) => text.replace('%s', value), pending);
-        }
-    };
-}
 
 /** The reported states: each value with its `ts` and `lc`. */
 const reportedAt = (at: number, states: Readonly<Record<string, unknown>>): Record<string, unknown> =>
@@ -99,7 +71,7 @@ const pass = (ms: number): Promise<void> =>
 
 /** Mounts a Wecker in its language. */
 async function mount(bound: Bound, scene: DateTimeScene = {}): Promise<MountedDateTimeWidget> {
-    speakIn(bound.lang ?? 'de');
+    speak(bound.lang ?? 'de');
     const base = alarm(bound);
     const widget = await mountAlarm({ ...base, ...scene, data: { ...base.data, ...scene.data } });
     await pass(0);

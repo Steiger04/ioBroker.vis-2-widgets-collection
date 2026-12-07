@@ -12,7 +12,6 @@ import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } f
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ENGLISH from '../i18n/en.json';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
@@ -30,46 +29,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 installDialogBoxObserver({ box: () => ({ width: 348, height: 456 }) });
-
-/** The German wording of keys newer than the catalogs (they are synced from `en.json`). */
-const GERMAN_PENDING: Readonly<Record<string, string>> = {
-    datetime_stellmeldung_zeitzone_unbekannt: 'Zeitzone unbekannt',
-    datetime_platz_nur_angezeigt: 'Nicht beschreibbar, nur angezeigt: %s.',
-    datetime_platz_felder: 'die Felder Von und Bis',
-    datetime_platz_lage_zweiter_teil: 'der zweite Teil der Lagezeile',
-    datetime_zeitraum_einstellen: '%s einstellen',
-    datetime_zeitraum_nicht_gespeichert: 'nicht gespeichert',
-    datetime_zeitraum_von_waehlen: 'Von wählen',
-    datetime_zeitraum_bis_waehlen: 'Bis wählen',
-    datetime_zeitraum_verwerfen: 'Verwerfen',
-    datetime_zeitraum_erneut_schreiben: 'Erneut schreiben',
-    datetime_zeitraum_konflikt: '%s wurde inzwischen von außen auf %s geändert. Weiter wählen überschreibt.',
-    datetime_zeitraum_beginn: 'Beginn',
-    datetime_zeitraum_ende: 'Ende',
-    datetime_zeitraum_im_zeitraum: 'im Zeitraum',
-};
-
-/**
- * Lets the host translate into a language. A key newer than the catalogs falls back: German to the wording above,
- * the others to the English text.
- */
-function speakIn(lang: string): void {
-    speak(lang);
-    const host = window.visRxWidget as unknown as { t: (key: string, ...args: string[]) => string };
-    const catalog = host.t;
-    host.t = (key, ...args) => {
-        try {
-            return catalog(key, ...args);
-        } catch (error) {
-            const pending =
-                (lang === 'de' ? GERMAN_PENDING[key] : undefined) ?? (ENGLISH as Record<string, string>)[key];
-            if (pending === undefined) {
-                throw error;
-            }
-            return args.reduce((text, value) => text.replace('%s', value), pending);
-        }
-    };
-}
 
 /** The reported states: each value with its `ts` and `lc`. */
 const reported = (states: Readonly<Record<string, unknown>>, at = BEFORE): Record<string, unknown> =>
@@ -117,7 +76,7 @@ const pass = (ms: number): Promise<void> =>
     });
 
 async function mount(scene: DateTimeScene, lang = 'de'): Promise<MountedDateTimeWidget> {
-    speakIn(lang);
+    speak(lang);
     const widget = await mountDateTimeWidget(DateTimePeriodCollectionWidget, { lang, ...scene });
     await pass(0);
     return widget;

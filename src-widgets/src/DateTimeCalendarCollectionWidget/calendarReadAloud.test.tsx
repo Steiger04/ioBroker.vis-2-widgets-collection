@@ -11,7 +11,6 @@ import { mountCalendar } from '../lib/testing/calendarScene';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ENGLISH from '../i18n/en.json';
 import { icalWocheTable, MONTHS_ID, WEEK_ID } from '../lib/testing/calendarSource';
 import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
@@ -23,38 +22,6 @@ import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
 
 const { datum: DATUM } = SIMULATED_STELLWERT_IDS.kalender;
 const BEFORE = PRUEFMOMENT - 60_000;
-
-/** The German wording of keys newer than the catalogs (they are synced from `en.json`). */
-const GERMAN_PENDING: Readonly<Record<string, string>> = {
-    datetime_stellmeldung_wahl_unlesbar: 'Wahl unlesbar',
-    datetime_stellmeldung_zeitzone_unbekannt: 'Zeitzone unbekannt',
-    datetime_kalender_oeffnen: 'Kalender öffnen',
-    datetime_platz_nur_angezeigt: 'Nicht beschreibbar, nur angezeigt: %s.',
-    datetime_kalender_termine_few: '%s Termine',
-    datetime_kalender_termine_many: '%s Termine',
-};
-
-/**
- * Lets the host translate into a language. A key newer than the catalogs falls back: German to the wording above,
- * the others to the English text.
- */
-function speakIn(lang: string): void {
-    speak(lang);
-    const host = window.visRxWidget as unknown as { t: (key: string, ...args: string[]) => string };
-    const catalog = host.t;
-    host.t = (key, ...args) => {
-        try {
-            return catalog(key, ...args);
-        } catch (error) {
-            const pending =
-                (lang === 'de' ? GERMAN_PENDING[key] : undefined) ?? (ENGLISH as Record<string, string>)[key];
-            if (pending === undefined) {
-                throw error;
-            }
-            return args.reduce((text, value) => text.replace('%s', value), pending);
-        }
-    };
-}
 
 /** Termine around the Prüfmoment, Friday 4 September 2026 in Berlin: six on it, Kur up to Thursday 17. */
 const LIST = JSON.stringify([
@@ -104,7 +71,7 @@ const pass = (ms: number): Promise<void> =>
     });
 
 async function mount(lang: string, scene: DateTimeScene): Promise<MountedDateTimeWidget> {
-    speakIn(lang);
+    speak(lang);
     const widget = await mountCalendar({ lang, ...scene });
     await pass(0);
     return widget;
