@@ -127,11 +127,11 @@ export interface PointWidths {
 }
 
 /**
- * The widths while nothing is measured, and for the start size: the widest texts in the language with the longest, as
- * Chrome draws them in the Collection theme's font (Startwerte): a value of `auto` behind now („fertig seit 23 Std.
- * 59 Min.“, Polish 11.7 em) and the Unterzeile in another year (Portuguese 13.5 em).
+ * The widths while nothing is measured, and for the start size: the widest texts of all eleven languages as Chrome
+ * draws them in Inter, the widest of the fonts measured, rounded up to a quarter em (Startwerte): a value of `auto`
+ * behind now (Polish 14.15 em) and the Unterzeile in another year with AM and PM (Portuguese 14.65 em).
  */
-export const FIXED_POINT_WIDTHS: PointWidths = { value: 12, subline: 13.5 };
+export const FIXED_POINT_WIDTHS: PointWidths = { value: 14.25, subline: 14.75 };
 
 /** What a row shows of the parts that may give way: each only where it is switched on. */
 export interface PointParts {

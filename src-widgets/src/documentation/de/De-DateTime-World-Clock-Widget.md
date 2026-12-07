@@ -12,7 +12,7 @@ Frisch eingefügt braucht es keine Einstellung: Es zeigt einen Ort, die Uhrzeit 
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
-- **Startgröße:** 328 × 360 px. Darin ist Platz für vier Orte mit Unterzeile und Tagesleiste.
+- **Startgröße:** 344 × 360 px. Darin ist Platz für vier Orte mit Unterzeile und Tagesleiste.
 
 ## Einstellungshierarchie
 
@@ -130,7 +130,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - Tag und Nacht folgen dem Hauptort der Zone; es gibt keinen Standort, und eine Zone ohne Hauptort wie UTC zeigt nie Nacht.
 - Das Widget zeigt keine Sekunden und kein Datum.
 - `zeitquelle` `server` ist für ein Tablet, dessen Uhr falsch geht.
-- Er fügt es in der Startgröße 328 × 360 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
+- Er fügt es in der Startgröße 344 × 360 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
 
 Beispiel-Prompts:
 

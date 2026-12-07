@@ -12,7 +12,7 @@ Frisch eingefügt hat es keine Einträge und sagt „Keine Einträge“. Wählst
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
-- **Startgröße:** 504 × 320 px. Darin ist Platz für fünf Einträge mit Symbol, Unterzeile, Fortschritt und Warnschwelle in einer Spalte.
+- **Startgröße:** 560 × 320 px. Darin ist Platz für fünf Einträge mit Symbol, Unterzeile, Fortschritt und Warnschwelle in einer Spalte.
 - **Für Einträge:** Datenpunkte mit einem Zeitpunkt, einer Restdauer oder einem Wert, dessen letzte Änderung zählt, z. B. aus trashschedule, dem javascript-Adapter (Astro-Zeiten) oder einem Haushaltsgerät.
 
 ## Einstellungshierarchie
@@ -233,7 +233,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - „Seit der letzten Änderung“ und „Aktualisierung“ zählen nach der Uhr des Prozesses, der den Datenpunkt schrieb. Geht die Uhr des Geräts falsch, setzt er `zeitquelle` `server`.
 - Sekunden gibt es nur mit `aufloesung1` `sekunden`, gedacht für einen laufenden Countdown.
 - `nachAblauf1` `weiter` macht die Wertspalte breiter als `fertig`.
-- Er fügt es in der Startgröße 504 × 320 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
+- Er fügt es in der Startgröße 560 × 320 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
 
 Beispiel-Prompts:
 

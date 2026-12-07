@@ -12,7 +12,7 @@ Freshly inserted it has no entries and says "No entries". When you choose a data
 
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
-- **Start size:** 504 × 320 px. It has room for five entries with icon, second line, progress and warning threshold in one column.
+- **Start size:** 560 × 320 px. It has room for five entries with icon, second line, progress and warning threshold in one column.
 - **For entries:** data points with a point in time, a remaining time or a value whose last change counts, e.g. from trashschedule, the javascript adapter (astro times) or a household appliance.
 
 ## Settings Hierarchy
@@ -233,7 +233,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - "Since the last change" and "update" count by the clock of the process that wrote the data point. If the clock of the device may be wrong, it sets `zeitquelle` `server`.
 - Seconds exist only with `aufloesung1` `sekunden`, meant for one running countdown.
 - `nachAblauf1` `weiter` makes the value column wider than `fertig`.
-- It inserts it at the start size of 504 × 320 px. It sets header and footer, the content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
+- It inserts it at the start size of 560 × 320 px. It sets header and footer, the content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
 
 Example prompts:
 

@@ -12,7 +12,7 @@ Freshly inserted it needs no settings: it shows one place, the time of the devic
 
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
-- **Start size:** 328 × 360 px. It has room for four places with second line and day strip.
+- **Start size:** 344 × 360 px. It has room for four places with second line and day strip.
 
 ## Settings Hierarchy
 
@@ -130,7 +130,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - Day and night follow the principal place of the zone; there is no location, and a zone without one such as UTC never shows night.
 - The widget shows no seconds and no date.
 - `zeitquelle` `server` is for a tablet whose clock is wrong.
-- It inserts it at the start size of 328 × 360 px. It sets header and footer, the content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
+- It inserts it at the start size of 344 × 360 px. It sets header and footer, the content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
 
 Example prompts:
 

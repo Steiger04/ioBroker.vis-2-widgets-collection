@@ -120,6 +120,12 @@ describe('the stage', () => {
         expect(shownIn(900, 1200, fiveWith({ coreOnly: true }))).toBe('einfach 5');
     });
 
+    it('holds the widest texts measured in Chrome in any of the eleven languages with its fixed widths', () => {
+        // Inter, the widest font measured: the value in Polish, the Unterzeile in Portuguese with AM and PM.
+        expect(FIXED_POINT_WIDTHS.value).toBeGreaterThanOrEqual(14.15);
+        expect(FIXED_POINT_WIDTHS.subline).toBeGreaterThanOrEqual(14.65);
+    });
+
     it('is Voll in a field 320 px wide with the fixed widths, before any text is measured', () => {
         // Frame and Inhaltsabstand take 48 px.
         expect(shownIn(272, 700, fiveWith({ widths: FIXED_POINT_WIDTHS }))).toBe('voll 5 symbol subline progress');

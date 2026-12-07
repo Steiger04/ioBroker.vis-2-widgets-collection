@@ -256,7 +256,7 @@ describe('the dialog of the Zeitpunkte', () => {
     });
 
     it('shows everything that is set up, also in `ansicht` `einfach`, and scrolls where its area does not hold it', async () => {
-        const opened = await openOn({ width: 264, height: 200 }, { ...FIVE, ansicht: 'einfach' });
+        const opened = await openOn({ width: 264, height: 160 }, { ...FIVE, ansicht: 'einfach' });
 
         expect(entriesIn(opened)).toEqual(['1', '2', '3', '4', '5']);
         expect(opened.querySelectorAll('[data-datetime-subline]')).toHaveLength(5);

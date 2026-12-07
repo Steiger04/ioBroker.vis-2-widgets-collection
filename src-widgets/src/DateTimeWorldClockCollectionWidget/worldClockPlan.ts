@@ -98,6 +98,12 @@ export interface LineParts {
 }
 
 /**
+ * The width of the Unterzeile while nothing is measured, and for the start size: the widest of all eleven languages as
+ * Chrome draws it in Inter, the widest of the fonts measured (Portuguese 15.59 em), rounded up to a quarter em.
+ */
+const FIXED_SUBLINE = 15.75;
+
+/**
  * The texts of the Weltzeit.
  *
  * @param settings - What the widget writes by.
@@ -105,7 +111,7 @@ export interface LineParts {
  */
 export const worldClockTexts = (settings: TimeAndDateSettings): MeasuredTexts<WorldClockText> => ({
     ...timeTexts(settings, { digits: TIME_DESIGN, period: TIME_DESIGN * TIME_ASIDE.font }),
-    subline: { texts: () => widestSublines(settings.lang), font: SUBLINE_FONT, fixed: 14 },
+    subline: { texts: () => widestSublines(settings.lang), font: SUBLINE_FONT, fixed: FIXED_SUBLINE },
 });
 
 /**

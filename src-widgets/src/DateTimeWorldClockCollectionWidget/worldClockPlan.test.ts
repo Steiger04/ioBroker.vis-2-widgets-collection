@@ -122,6 +122,11 @@ describe('the stage', () => {
         expect(shownIn(900, 1200, fourWith({ ansicht: 'einfach' }))).toBe('einfach 4 Orte');
     });
 
+    it('holds the widest Unterzeile measured in Chrome in any of the eleven languages with its fixed width', () => {
+        // Inter, the widest font measured, in Portuguese.
+        expect(fixedTextWidths(worldClockTexts(FOUR)).subline).toBeGreaterThanOrEqual(15.59);
+    });
+
     it('is Voll in a field 320 px wide, before any text is measured', () => {
         // Frame and Inhaltsabstand take 48 px; the widest texts in the language with the longest, AM and PM.
         const settings = { ...FOUR, lang: 'en', data: readWorldClockData({ ortAnzahl: 4, stundenformat: 'h12' }) };
