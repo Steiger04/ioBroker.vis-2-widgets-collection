@@ -381,5 +381,6 @@ The Widget Collection includes the following widgets:
 - [History](En-Heating-History-Widget.md) - Actual, set point and valve of a heating zone today and over 7 days from the recording; palette group "Widget collection · Heating"
 - [Clock and Day View](En-DateTime-Day-View-Widget.md) - Time, date and sun, if you like with appointments and the next holiday; palette group "Widget collection · Date & time"
 - [Day Ring](En-DateTime-Day-Ring-Widget.md) - the day as a 24-hour ring with day, night and appointments, or as an analogue clock face; palette group "Widget collection · Date & time"
+- [Points in Time](En-DateTime-Points-Widget.md) - how long until or since something: collection days, a device's remaining time, how long a window is open; palette group "Widget collection · Date & time"
 - [Theme Studio](En-Theme-Studio.md) - Collection-wide theme editor (colors, typography, shape) for all widgets of the collection
 - [AI Assistant](En-AI-Assistant.md) - Build collection widgets with the vis-2 AI assistant or an external MCP client: naming the set, example prompts, templates, limits

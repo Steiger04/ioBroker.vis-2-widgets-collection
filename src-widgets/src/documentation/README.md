@@ -36,6 +36,7 @@ documentation/
 │   ├── De-Heating-History-Widget.md
 │   ├── De-DateTime-Day-View-Widget.md
 │   ├── De-DateTime-Day-Ring-Widget.md
+│   ├── De-DateTime-Points-Widget.md
 │   └── De-Theme-Studio.md
 ├── en/              # English documentation
 │   ├── En-Home.md
@@ -63,6 +64,7 @@ documentation/
 │   ├── En-Heating-History-Widget.md
 │   ├── En-DateTime-Day-View-Widget.md
 │   ├── En-DateTime-Day-Ring-Widget.md
+│   ├── En-DateTime-Points-Widget.md
 │   └── En-Theme-Studio.md
 └── img/             # Images shared by all languages
     ├── collection-state.png
