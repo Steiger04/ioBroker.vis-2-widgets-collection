@@ -2019,6 +2019,7 @@
     "datetime_wecker_tage_unlesbar": "Days unreadable",
     "datetime_wecker_naechste": "%s · in %s",
     "datetime_wecker_aktiv": "%s active",
+    "datetime_vorlesen_wecker_naechste": "%s, in %s",
     "datetime_wecker_teil_schalter": "Switch",
     "datetime_wecker_teil_steller": "± of the time",
     "datetime_wecker_teil_knopfreihe": "Weekday keys",

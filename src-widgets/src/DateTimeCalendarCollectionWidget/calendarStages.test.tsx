@@ -19,6 +19,13 @@ import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
 import { CALENDAR_TEXT_WIDTHS } from '../lib/testing/calendarTextWidths';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 const DATUM = SIMULATED_STELLWERT_IDS.kalender.datum;
 const TABLE = reportedStates({ [MONTHS_ID]: icalMonateTable({ today: '2026-09-04', zone: 'Europe/Berlin' }) });
 const LIST = { termine: MONTHS_ID };
@@ -47,7 +54,7 @@ const click = (element: Element): Promise<void> =>
         await Promise.resolve();
     });
 const rowsIn = (root: ParentNode): string[] =>
-    Array.from(root.querySelectorAll('[data-calendar-row]'), row => row.textContent.replace(/\s+/g, ' ').trim());
+    Array.from(root.querySelectorAll('[data-calendar-row]'), row => seenText(row).replace(/\s+/g, ' ').trim());
 const openButton = (widget: MountedDateTimeWidget): HTMLElement | null =>
     widget.container.querySelector('[data-calendar-open]');
 const tileText = (widget: MountedDateTimeWidget): string =>

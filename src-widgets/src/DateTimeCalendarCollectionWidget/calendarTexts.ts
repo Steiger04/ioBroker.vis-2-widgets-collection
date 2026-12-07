@@ -7,6 +7,8 @@
  */
 import { daysOf, lacksEnd, type Appointment } from '../lib/datetime/appointments';
 import { dateOf } from '../lib/datetime/calendarDay';
+import { weekdayOf } from '../lib/datetime/monthModel';
+import { weekdayName } from '../lib/datetime/weekdays';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
 import { formatTimeOfDay, type TimeOfDayFormat } from '../lib/datetime/timeOfDay';
@@ -69,8 +71,43 @@ export function dayInWords(
  * @param format - How a time of day is written, in the zone of the widget.
  * @returns The text, e.g. „14:30“, „bis 15:30“, „ganztägig“ or „bis Do“.
  */
-export function rowWhen(appointment: Appointment, day: number, format: TimeOfDayFormat): string {
-    const { lang, zone } = format;
+export const rowWhen = (appointment: Appointment, day: number, format: TimeOfDayFormat): string =>
+    whenOf(appointment, day, format, until =>
+        until.ahead < WEEK
+            ? formatDate(until.day, { lang: format.lang, name: 'muster', pattern: 'ddd' })
+            : formatDate(until.day, { lang: format.lang, name: 'kurz' }),
+    );
+
+/**
+ * The Zeitangabe of a row as a screen reader reads it (ADR-0143 Nr. 8): as {@link rowWhen}, a later day written out
+ * — its whole weekday, from seven days on its weekday, day and month, the year only outside the year of today.
+ *
+ * @param appointment - The Termin, lying on the day.
+ * @param day - The Blicktag.
+ * @param format - How a time of day is written, in the zone of the widget.
+ * @param today - Today in the zone of the widget; none while it is not known: then the year stands.
+ * @returns The text, e.g. „bis Donnerstag“ or „bis Donnerstag, 17. September“.
+ */
+export const rowWhenSaid = (
+    appointment: Appointment,
+    day: number,
+    format: TimeOfDayFormat,
+    today: number | undefined,
+): string =>
+    whenOf(appointment, day, format, until =>
+        until.ahead < WEEK
+            ? weekdayName(weekdayOf(until.day), format.lang, 'lang')
+            : dayInWords(until.day, format.lang, today, 'lang'),
+    );
+
+/** The Zeitangabe of a row, a later day after „bis“ written as `later` writes it. */
+function whenOf(
+    appointment: Appointment,
+    day: number,
+    format: TimeOfDayFormat,
+    later: (until: { readonly day: number; readonly ahead: number }) => string,
+): string {
+    const { zone } = format;
     const { firstDay, lastDay } = daysOf(appointment, zone);
     const timed = 'start' in appointment;
     if (timed && (firstDay === day || lacksEnd(appointment))) {
@@ -81,11 +118,7 @@ export function rowWhen(appointment: Appointment, day: number, format: TimeOfDay
             ? translate('datetime_bis', formatTimeOfDay(appointment.end, format))
             : translate('datetime_ganztaegig');
     }
-    const until =
-        lastDay - day < WEEK
-            ? formatDate(lastDay, { lang, name: 'muster', pattern: 'ddd' })
-            : formatDate(lastDay, { lang, name: 'kurz' });
-    return translate('datetime_bis', until);
+    return translate('datetime_bis', later({ day: lastDay, ahead: lastDay - day }));
 }
 
 /**

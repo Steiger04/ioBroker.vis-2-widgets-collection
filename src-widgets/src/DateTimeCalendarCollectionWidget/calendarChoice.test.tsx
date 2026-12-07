@@ -13,6 +13,13 @@ import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTi
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 const { datum: DATUM, tag: TAG } = SIMULATED_STELLWERT_IDS.kalender;
 const BEFORE = PRUEFMOMENT - 60_000;
 const MINUTE = 60_000;
@@ -65,8 +72,10 @@ const discs = (widget: MountedDateTimeWidget, tone: string): string[] =>
         disc.closest('[data-sheet-day]')!.getAttribute('data-sheet-day')!,
     );
 
-const headOf = (widget: MountedDateTimeWidget): string | undefined =>
-    widget.container.querySelector('[data-calendar-head]')?.textContent?.replace(/\s/g, ' ');
+const headOf = (widget: MountedDateTimeWidget): string | undefined => {
+    const head = widget.container.querySelector('[data-calendar-head]');
+    return head ? seenText(head).replace(/\s/g, ' ') : undefined;
+};
 
 const monthOf = (widget: MountedDateTimeWidget): string | null | undefined =>
     widget.container.querySelector('[data-month-sheet] [role="grid"]')?.getAttribute('aria-label');

@@ -12,6 +12,13 @@ import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { speak } from '../lib/testing/hostLanguage';
 import { reportedStates } from '../lib/testing/reportedStates';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 /** The host's stand-in: without a catalog it writes the key and its values. */
 const HOST_T = window.visRxWidget.t;
 
@@ -25,8 +32,10 @@ const monthOf = (container: HTMLElement): string | null | undefined =>
     container.querySelector('[data-month-sheet] [role="grid"]')?.getAttribute('aria-label');
 
 /** The head line of the Tagesdetails. */
-const headOf = (container: HTMLElement): string | undefined =>
-    container.querySelector('[data-calendar-head]')?.textContent?.replace(/\s/g, ' ');
+const headOf = (container: HTMLElement): string | undefined => {
+    const head = container.querySelector('[data-calendar-head]');
+    return head ? seenText(head).replace(/\s/g, ' ') : undefined;
+};
 
 /** The list over months at the Prüfmoment, its server in Berlin. */
 const MONTHS = { termine: MONTHS_ID };
@@ -40,7 +49,7 @@ const markedDays = (container: HTMLElement): string[] =>
 
 /** The rows of the Tagesdetails: their Zeitangabe and title, or a quiet text alone. */
 const rowsOf = (container: HTMLElement): string[] =>
-    Array.from(container.querySelectorAll('[data-calendar-row]'), row => row.textContent.replace(/\s+/g, ' ').trim());
+    Array.from(container.querySelectorAll('[data-calendar-row]'), row => seenText(row).replace(/\s+/g, ' ').trim());
 
 /** Taps a day of the sheet. */
 const tap = (container: HTMLElement, iso: string): void =>
@@ -196,7 +205,7 @@ describe('the Zeitangabe of a row, from the Blicktag', () => {
     it('marks what is over', async () => {
         const { container } = await mountCalendar({ data: { ...MONTHS, termineAnzahl: 10 }, values, box: TALL });
         const over = Array.from(container.querySelectorAll('[data-calendar-row][data-over]'), row =>
-            row.textContent.replace(/\s+/g, ' ').trim(),
+            seenText(row).replace(/\s+/g, ' ').trim(),
         );
 
         expect(over).toEqual(['datetime_bis(06:00) Nachtschicht']);

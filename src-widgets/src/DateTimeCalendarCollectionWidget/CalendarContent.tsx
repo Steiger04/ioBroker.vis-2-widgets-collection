@@ -17,7 +17,7 @@ import { StellwertLiveRegion } from '../lib/datetime/stellwerte';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
-import { calendarDayOf } from '../lib/datetime/calendarDay';
+import { calendarDayOf, wholeDateText } from '../lib/datetime/calendarDay';
 import { readCalendarData } from '../lib/datetime/calendarFields';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { holidaysOf } from '../lib/datetime/holiday';
@@ -48,7 +48,7 @@ import {
     type CalendarInput,
     type CalendarPlan,
 } from './calendarPlan';
-import { calendarTexts, dayInWords } from './calendarTexts';
+import { calendarTexts } from './calendarTexts';
 import DayDetails from './DayDetails';
 
 /** What the host knows and the widget's data does not. */
@@ -119,11 +119,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     );
     const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, now, today });
     const { chosen } = choice;
-    const dayInfo = (day: number): SheetDayInfo => ({
-        termin: days.termine.has(day),
-        holiday: days.holidays.get(day),
-        locked: choice.locked(day),
-    });
     /** The day last tapped; none: the Blicktag is the Wahl, else today. */
     const [tapped, setTapped] = useState<number | undefined>(undefined);
     // A new Wahl — from a tap or from outside — is the Blicktag (ADR-0139 no. 4).
@@ -146,6 +141,16 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     const countOf = (day: number | undefined): string | undefined => {
         const count = day === undefined || !listRead ? 0 : (days.termine.get(day)?.length ?? 0);
         return count > 0 ? countedText('datetime_kalender_termine', count, lang) : undefined;
+    };
+    /** What the sheet tells of a day: its Terminmarke, Feiertag, lock and count of Termine for a screen reader. */
+    const dayInfo = (day: number): SheetDayInfo => {
+        const count = countOf(day);
+        return {
+            termin: days.termine.has(day),
+            holiday: days.holidays.get(day),
+            locked: choice.locked(day),
+            ...(count && { words: [count] }),
+        };
     };
     const tileDay = chosen ?? today;
     const tileHoliday = tileDay === undefined ? undefined : days.holidays.get(tileDay);
@@ -254,7 +259,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                         stage === 'mini' || calendarPlan(box, input, stage).opens,
                     label: translate('datetime_kalender_oeffnen'),
                     description: [
-                        tileDay === undefined ? undefined : dayInWords(tileDay, lang, today),
+                        tileDay === undefined ? undefined : wholeDateText(tileDay, lang),
                         tileHoliday,
                         countOf(tileDay),
                         choice.meldung?.text,

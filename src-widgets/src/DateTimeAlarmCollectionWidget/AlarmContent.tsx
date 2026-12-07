@@ -28,9 +28,9 @@ import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '../types';
 import AlarmFace from './AlarmFace';
 import AlarmPlaceNotes from './AlarmPlaceNotes';
-import { nextLineText } from './alarmNext';
+import { nextLineSaid, nextLineText } from './alarmNext';
 import { ALARM_START, alarmLeftOut, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
-import { alarmActiveOf, alarmDaysOf, alarmTimeOf } from './alarmState';
+import { alarmActiveOf, alarmDaysOf, alarmTimeOf, alarmTimeSaid } from './alarmState';
 import { alarmDaysWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
 
 /** A minute in ms; a day in minutes. */
@@ -74,6 +74,9 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const minutes = time.value.kind === 'time' ? time.value.minutes : undefined;
     const next = useNowReading(now =>
         now && minutes !== undefined && !active.off ? nextLineText(minutes, days.recurs, now, lang) : '',
+    );
+    const nextSaid = useNowReading(now =>
+        now && minutes !== undefined && !active.off ? nextLineSaid(minutes, days.recurs, now, lang) : '',
     );
     const notSaved = tageszeit.notSaved || wochentage.notSaved || aktiv.notSaved;
     const timeUnreadable = time.value.kind === 'unlesbar' && translate('datetime_wecker_uhrzeit_unlesbar');
@@ -204,6 +207,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                 hours={hours}
                 textWidths={textWidths}
                 time={time}
+                timeSaid={alarmTimeSaid(time, tageszeit.status === 'loading', { lang, hours })}
                 startMinutes={startMinutes}
                 step={step}
                 timeHeld={tageszeit.held}
@@ -214,6 +218,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                 active={active}
                 activeHeld={aktiv.held}
                 next={nextMeldung}
+                nextSaid={nextSaid}
                 carried={carried}
                 onStep={onStep}
                 onHoldEnd={onHoldEnd}

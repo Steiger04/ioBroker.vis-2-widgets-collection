@@ -136,7 +136,47 @@ const SPAN_FROM = 3;
  * @param start - The Wochenbeginn, 0 = Sunday.
  * @returns The text, e.g. „Mo–Fr, So“.
  */
-export function weekdaysText(days: readonly number[], lang: string, start: number): string {
+export const weekdaysText = (days: readonly number[], lang: string, start: number): string =>
+    worded(
+        days,
+        start,
+        name => weekdayName(name, lang, 'kurz'),
+        (first, last) => `${first}–${last}`,
+    );
+
+/**
+ * The short text of Wochentage as a screen reader reads it (ADR-0143 Nr. 8): the same words and runs as
+ * {@link weekdaysText}, each day by its whole name, a span with the catalog's „bis“ („Montag bis Freitag“).
+ *
+ * @param days - The chosen days, 0 = Sunday, ascending without repeats.
+ * @param lang - The language of the widget.
+ * @param start - The Wochenbeginn, 0 = Sunday.
+ * @returns The text, e.g. „Montag bis Freitag, Sonntag“.
+ */
+export const spokenWeekdaysText = (days: readonly number[], lang: string, start: number): string =>
+    worded(
+        days,
+        start,
+        name => weekdayName(name, lang, 'lang'),
+        (first, last) => translate('datetime_vorlesen_spanne', first, last),
+    );
+
+/**
+ * Wochentage in words: the words of all, none and the weekend, else runs of three days or more as spans, other days
+ * one by one, in the order of the week from its Wochenbeginn.
+ *
+ * @param days - The chosen days, 0 = Sunday, ascending without repeats.
+ * @param start - The Wochenbeginn, 0 = Sunday.
+ * @param name - The name of a day.
+ * @param span - A span from its first to its last day.
+ * @returns The text.
+ */
+function worded(
+    days: readonly number[],
+    start: number,
+    name: (day: number) => string,
+    span: (first: string, last: string) => string,
+): string {
     if (days.length === 7) {
         return translate('datetime_wochentage_taeglich');
     }
@@ -159,8 +199,7 @@ export function weekdaysText(days: readonly number[], lang: string, start: numbe
         }
         previous = place;
     });
-    const name = (day: number): string => weekdayName(day, lang, 'kurz');
     return runs
-        .flatMap(run => (run.length >= SPAN_FROM ? [`${name(run[0])}–${name(run[run.length - 1])}`] : run.map(name)))
+        .flatMap(run => (run.length >= SPAN_FROM ? [span(name(run[0]), name(run[run.length - 1]))] : run.map(name)))
         .join(', ');
 }
