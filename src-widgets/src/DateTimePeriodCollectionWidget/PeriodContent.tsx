@@ -13,8 +13,10 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } f
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { calendarDayOf } from '../lib/datetime/calendarDay';
-import type { SheetDayInfo, SheetSelection } from '../lib/datetime/MonthSheet';
-import { useNow } from '../lib/datetime/now';
+import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
+import { useNow, useNowReading } from '../lib/datetime/now';
+import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
+import { DAY, MINUTE } from '../lib/datetime/durations';
 import { artAsStored, readPeriodData } from '../lib/datetime/periodFields';
 import { stellmeldungErrorColour, stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
@@ -28,21 +30,34 @@ import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimePeriodCollectionContextProps } from '../types';
-import { isArt, periodLage, periodValidity, type PeriodEnd, type PeriodLage } from './periodLage';
-import { fieldsBeside, PERIOD_DESIGN, PERIOD_START, periodStage, SETTING_BOX } from './periodPlan';
+import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
+import { fieldsBeside, PERIOD_DESIGN, PERIOD_START, periodStage, SETTING_BOX, SETTING_DESIGN } from './periodPlan';
 import {
+    CALENDAR_DAYS,
     END_KEYS,
+    momentDays,
     heldEnds,
     isValid,
     nextStep,
     sheetSelectionOf,
     shownEnds,
+    stepEnd,
     tapDay,
+    type EndDays,
     type EndKey,
     type Ends,
     type OpenInput,
 } from './periodInput';
-import PeriodSetting, { type HeadView, type HintView } from './PeriodSetting';
+import PeriodSetting, {
+    type HeadView,
+    type HintView,
+    type SetterView,
+    type SheetView,
+    type WeekdaysView,
+} from './PeriodSetting';
+import { useTextWidths } from '../lib/datetime/textWidths';
+import { timeTexts } from '../lib/datetime/timeAndDate';
+import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
 import { lagezeile, valueText, type PeriodTextSettings } from './periodTexts';
 import { bisAfter, DURATIONS, durationLabel, sameEnd, setValueOf } from './periodDurations';
@@ -295,17 +310,71 @@ interface PillsView {
 
 /** What the open Stellfläche shows and does. */
 interface SettingView {
-    readonly heads: readonly HeadView[];
-    readonly selection: SheetSelection;
-    readonly home: number | undefined;
-    readonly dayInfo: (day: number) => SheetDayInfo;
-    readonly onDay: (day: number) => void;
+    /** The heads and the sheet; none for Tageszeiten. */
+    readonly sheet?: SheetView;
+    readonly setters: readonly SetterView[];
+    readonly weekdays?: WeekdaysView;
     readonly hint: HintView | undefined;
     readonly pills: PillsView | undefined;
     /** The end changed from outside and its `ts`, while the Offene Eingabe holds it. */
     readonly conflictKey: string | undefined;
     readonly conflictText: string | undefined;
 }
+
+/**
+ * What an Uhrzeit-Steller shows of an end: the time of a Tageszeit, or of a Zeitpunkt on the zone's clock.
+ *
+ * @param end - The end.
+ * @param zone - The widget's zone, for a Zeitpunkt.
+ * @returns What the Steller shows.
+ */
+function setterValueOf(end: PeriodEnd, zone: string | undefined): TimeSetterValue {
+    if (end.kind === 'time') {
+        return { kind: 'time', minutes: Math.floor(end.time / MINUTE) };
+    }
+    if (end.kind === 'moment' && zone !== undefined) {
+        const clock = clockAt(end.at, zone);
+        return { kind: 'time', minutes: Math.floor((clock - calendarDayOf(end.at, zone) * DAY) / MINUTE) };
+    }
+    return end.kind === 'unlesbar' ? { kind: 'unlesbar' } : { kind: 'leer' };
+}
+
+/** A value a handler holds for a later handler of the same gesture, between two renders. */
+interface Held<T> {
+    readonly hold: (value: T) => void;
+    readonly peek: () => T | undefined;
+    /** The value, and it is let go. */
+    readonly take: () => T | undefined;
+}
+
+/**
+ * A value a press of a ± holds until its end: the press and its release may come before the next render.
+ *
+ * @returns The holder, the same over the renders.
+ */
+function useHeld<T>(): Held<T> {
+    const held = useRef<T | undefined>(undefined);
+    return useMemo(
+        () => ({
+            hold: (value: T) => {
+                held.current = value;
+            },
+            peek: () => held.current,
+            take: () => {
+                const value = held.current;
+                held.current = undefined;
+                return value;
+            },
+        }),
+        [],
+    );
+}
+
+/** Zeitpunkte without a known zone: no end lies on a day, and the days are locked. */
+const NO_DAYS: EndDays = {
+    dayOf: () => undefined,
+    endOn: () => ({ kind: 'ohneZone' }),
+};
 
 /** The words of each cause of ungültig. */
 const CAUSE_KEYS = {
@@ -364,6 +433,16 @@ export default function PeriodContent({
     const now = useNow('minute');
     const zone = now ? now.zone : undefined;
     const { label } = useNeutralColors();
+    const { textWidths: setterWidths, probes: setterProbes } = useTextWidths(
+        useMemo(
+            () =>
+                timeTexts(
+                    { data: {}, lang },
+                    { digits: SETTING_DESIGN.setterDigits, period: SETTING_DESIGN.setterPeriod },
+                ),
+            [lang],
+        ),
+    );
 
     const storedAs = artAsStored(storedArt, data.art);
     const art = isArt(storedAs) ? storedAs : undefined;
@@ -396,6 +475,8 @@ export default function PeriodContent({
     // The Stellfläche: open or not, its pressed head and the Offene Eingabe — above the stages, so a change of the
     // stage keeps them; only closing discards the Offene Eingabe (ADR-0134 Nr. 5).
     const [stell, setStell] = useState<SettingState | undefined>(undefined);
+    /** What a press or hold of a ± has stepped to, until it ends: written then (ADR-0136 Nr. 4). */
+    const pressedInput = useHeld<OpenInput>();
     /** The field it was opened from: the focus returns there. */
     const [trigger, setTrigger] = useState<HTMLElement | null>(null);
     /** The `ts` each end reports now. */
@@ -408,7 +489,15 @@ export default function PeriodContent({
         wasOpen.current = stell !== undefined;
     }, [stell, trigger]);
 
-    const settingArt = art === 'kalendertage' ? art : undefined;
+    const settingArt = art;
+    // Where a step or a tapped day of Zeitpunkte begins without a time of its end: now in the zone, down to the step.
+    const step = Number(data.minutenschritt) || 5;
+    const startMinutes = useNowReading(reading =>
+        reading ? Math.floor((Math.floor(clockAt(reading.at, reading.zone) / MINUTE) % 1440) / step) * step : 0,
+    );
+    // How the ends lie on the sheet: Zeitpunkte only with a known zone (their days are locked without one).
+    const endDays: EndDays =
+        art === 'zeitpunkte' ? (zone === undefined ? NO_DAYS : momentDays(zone, startMinutes)) : CALENDAR_DAYS;
     const valueOfEnd = (key: EndKey, end: PeriodEnd | undefined): StellwertStep['value'] => {
         const set = end && setValueOf(end);
         return set && writtenValue(set, { form: formOf[key], type: stellwertOf[key].type, zone });
@@ -425,7 +514,7 @@ export default function PeriodContent({
      * sequence, „Beim Ändern einschalten“ as its last step. What the sequence does not save becomes the Offene
      * Eingabe again while the Stellfläche stays open (ADR-0134 Nr. 8).
      */
-    const commit = (input: OpenInput, pressed: EndKey): void => {
+    const commit = (input: OpenInput, pressed: EndKey, how: 'discrete' | 'stepping' = 'discrete'): void => {
         if (!settingArt || !stell) {
             return;
         }
@@ -448,34 +537,39 @@ export default function PeriodContent({
         if (input.activate) {
             steps.push(aktivStep(true));
         }
-        setStell({ ...stell, pressed, input: undefined });
+        // A step is written after the rest: until its outcome the Stellfläche shows what was set (ADR-0134 Nr. 3).
+        const stepping = how === 'stepping';
+        setStell({ ...stell, pressed, input: stepping ? { ...input, notSaved: undefined, writing: true } : undefined });
         const thisOpening = stell.opening;
-        void writing
-            .write(steps, { kind: 'discrete', activate: input.activate ? undefined : activate })
-            .then(report => {
-                if (!report.current) {
-                    return;
+        void writing.write(steps, { kind: how, activate: input.activate ? undefined : activate }).then(report => {
+            if (!report.current) {
+                return;
+            }
+            const failed = held.filter(key => report.notSaved.includes(key));
+            const aktivFailed = report.notSaved.includes('aktiv');
+            if (!failed.length && !aktivFailed) {
+                if (stepping) {
+                    setStell(open =>
+                        open?.opening === thisOpening && open.input?.writing ? { ...open, input: undefined } : open,
+                    );
                 }
-                const failed = held.filter(key => report.notSaved.includes(key));
-                const aktivFailed = report.notSaved.includes('aktiv');
-                if (!failed.length && !aktivFailed) {
-                    return;
-                }
-                // What a sequence reports after its Stellfläche closed belongs to no Offene Eingabe.
-                setStell(current =>
-                    current?.opening !== thisOpening
-                        ? current
-                        : {
-                              ...current,
-                              input: {
-                                  ...Object.fromEntries(failed.map(key => [key, input[key]])),
-                                  base: Object.fromEntries(failed.map(key => [key, ts[key]])),
-                                  notSaved: true,
-                                  activate: aktivFailed,
-                              },
+                return;
+            }
+            // What a sequence reports after its Stellfläche closed belongs to no Offene Eingabe.
+            setStell(current =>
+                current?.opening !== thisOpening
+                    ? current
+                    : {
+                          ...current,
+                          input: {
+                              ...Object.fromEntries(failed.map(key => [key, input[key]])),
+                              base: Object.fromEntries(failed.map(key => [key, ts[key]])),
+                              notSaved: true,
+                              activate: aktivFailed,
                           },
-                );
-            });
+                      },
+            );
+        });
     };
     /** The pair the Stellfläche shows for an Offene Eingabe, as the Gültigkeit takes it. */
     function shownPair(input: OpenInput | undefined): [PeriodEnd, PeriodEnd] {
@@ -521,9 +615,12 @@ export default function PeriodContent({
               onToggle: () => void writing.write([aktivStep(!on)], { kind: 'discrete' }),
           }
         : undefined;
-    // „Vergangenheit sperren“: no new choice before today; without a known today it locks nothing.
+    // „Vergangenheit sperren“: no new choice before today, or now for Zeitpunkte; without a known now it locks nothing.
     const beforeToday = (end: PeriodEnd | undefined): boolean =>
-        !!data.vergangenheitSperren && today !== undefined && end?.kind === 'day' && end.day < today;
+        !!data.vergangenheitSperren &&
+        !!now &&
+        today !== undefined &&
+        ((end?.kind === 'day' && end.day < today) || (end?.kind === 'moment' && end.at < now.at));
     /** The Dauer-Pillen for a Von and the Bis they compare with; a tap hands the Bis it sets. */
     const pillsFor = (
         vonShown: PeriodEnd,
@@ -564,52 +661,152 @@ export default function PeriodContent({
         pills,
     };
 
-    const setting = stell && settingArt ? settingOf(stell.pressed, stell.input, settingArt) : undefined;
+    /** The Offene Eingabe after a step of an end: written after the rest once Von and Bis fit together. */
+    const stepped = (key: EndKey, end: PeriodEnd, byPress: boolean | undefined): void => {
+        const next = stepEnd(pressedInput.peek() ?? stell?.input, key, end, ts);
+        if (byPress) {
+            // A press or hold is written once it ends.
+            pressedInput.hold(next);
+            setStell(current => current && { ...current, input: next });
+            return;
+        }
+        commit(next, stell?.pressed ?? key, 'stepping');
+    };
+    const holdEnded = (): void => {
+        const held = pressedInput.take();
+        if (held) {
+            commit(held, stell?.pressed ?? 'von', 'stepping');
+        }
+    };
     /** What the Stellfläche shows and does, for its pressed head and Offene Eingabe. */
-    function settingOf(pressed: EndKey, input: OpenInput | undefined, settingKind: 'kalendertage'): SettingView {
+    let setting: SettingView | undefined;
+    if (stell && settingArt) {
+        const { pressed, input } = stell;
+        const settingKind: Art = settingArt;
         const shown = shownEnds(reportedEnds, input);
         const validity = periodValidity(settingKind, shown.von, shown.bis);
         const shownFaulty =
             validity.kind === 'ungueltig' ? (validity.cause === 'vonUnlesbar' ? 'von' : 'bis') : undefined;
-        const heads: HeadView[] = END_KEYS.map(key => ({
-            key,
-            caption: translate(`datetime_stellwert_${key}`),
-            text: fieldText(shown[key], zone, settings),
-            pressed: pressed === key,
-            open: input?.[key] !== undefined,
-            tone: shownFaulty === key && !input ? 'error' : shown[key].kind === 'leer' ? 'neutral' : 'value',
-            locked: !stellwertOf[key].writable,
-        }));
+        // While a step's sequence runs, what was set is no Offene Eingabe: no „nicht gespeichert“, no conflict.
+        const open = input?.writing ? undefined : input;
+        const toneOf = (key: EndKey): HeadView['tone'] =>
+            shownFaulty === key && !open ? 'error' : shown[key].kind === 'leer' ? 'neutral' : 'value';
         // A day in the form `tag` cannot be written without the zone (ADR-0137); a running sequence locks its days.
-        const withoutZone = zone === undefined && END_KEYS.some(key => stellwertOf[key].bound && formOf[key] === 'tag');
+        // Zeitpunkte need the zone for every day and every step.
+        const withoutZone =
+            zone === undefined &&
+            END_KEYS.some(key => stellwertOf[key].bound && (settingKind === 'zeitpunkte' || formOf[key] === 'tag'));
         const running = von.inSequence || bis.inSequence;
-        const selection = sheetSelectionOf(settingKind, shown);
-        const range = selection.kind === 'range' ? selection : undefined;
-        const dayInfo = (day: number): SheetDayInfo => {
-            const words: string[] = [];
-            if (range?.from === day) {
-                words.push(translate('datetime_zeitraum_beginn'));
+        const setters: SetterView[] = [];
+        let sheet: SheetView | undefined;
+        if (settingKind === 'tageszeiten') {
+            for (const key of END_KEYS) {
+                const end = shown[key];
+                setters.push({
+                    key,
+                    caption: translate(`datetime_stellwert_${key}`),
+                    value: setterValueOf(end, undefined),
+                    start: startMinutes,
+                    locked: stellwertOf[key].held || !stellwertOf[key].writable,
+                    open: open?.[key] !== undefined,
+                    tone: toneOf(key),
+                    onStep: (minutes, byPress) => stepped(key, { kind: 'time', time: minutes * MINUTE }, byPress),
+                    onHoldEnd: holdEnded,
+                });
             }
-            if (range?.to !== undefined) {
-                if (range.to === day) {
-                    words.push(translate('datetime_zeitraum_ende'));
-                } else if (day > range.from && day < range.to) {
-                    words.push(translate('datetime_zeitraum_im_zeitraum'));
+        } else {
+            const heads: HeadView[] = END_KEYS.map(key => ({
+                key,
+                caption: translate(`datetime_stellwert_${key}`),
+                text: fieldText(shown[key], zone, settings),
+                pressed: pressed === key,
+                open: open?.[key] !== undefined,
+                tone: toneOf(key),
+                locked: !stellwertOf[key].writable,
+            }));
+            const selection = sheetSelectionOf(settingKind, shown, endDays);
+            const range = selection.kind === 'range' ? selection : undefined;
+            const dayInfo = (day: number): SheetDayInfo => {
+                const words: string[] = [];
+                if (range?.from === day) {
+                    words.push(translate('datetime_zeitraum_beginn'));
                 }
-            }
-            return {
-                locked: withoutZone || running || beforeToday({ kind: 'day', day }),
-                words,
+                if (range?.to !== undefined) {
+                    if (range.to === day) {
+                        words.push(translate('datetime_zeitraum_ende'));
+                    } else if (day > range.from && day < range.to) {
+                        words.push(translate('datetime_zeitraum_im_zeitraum'));
+                    }
+                }
+                return {
+                    locked:
+                        withoutZone || running || (!!data.vergangenheitSperren && today !== undefined && day < today),
+                    words,
+                };
             };
-        };
-        const onDay = (day: number): void => {
-            const tapped = tapDay(settingKind, pressed, day, reportedEnds, input, ts);
-            commit(tapped.input, tapped.pressed);
-        };
-        const conflict = heldEnds(input).find(key => !Object.is(input?.base[key], stellwertOf[key].ts));
+            const onDay = (day: number): void => {
+                const tapped = tapDay(settingKind, pressed, day, reportedEnds, input, ts, endDays);
+                commit(tapped.input, tapped.pressed);
+            };
+            sheet = {
+                heads,
+                onPress: key => setStell(current => current && { ...current, pressed: key }),
+                selection,
+                home: endDays.dayOf(shown[pressed]),
+                dayInfo,
+                onDay,
+                onPaged: title => writing.announce(title),
+            };
+            if (settingKind === 'zeitpunkte') {
+                const end = shown[pressed];
+                // The day the time is set on: the pressed end's, else today; none without a known zone.
+                const day = endDays.dayOf(end) ?? today;
+                setters.push({
+                    key: pressed,
+                    caption: translate(`datetime_stellwert_${pressed}`),
+                    value: setterValueOf(end, zone),
+                    start: startMinutes,
+                    ...(data.vergangenheitSperren && now && today !== undefined && day !== undefined && day <= today
+                        ? { min: day < today ? 1440 : Math.floor((clockAt(now.at, now.zone) - today * DAY) / MINUTE) }
+                        : undefined),
+                    locked:
+                        withoutZone || day === undefined || stellwertOf[pressed].held || !stellwertOf[pressed].writable,
+                    open: false,
+                    tone: toneOf(pressed),
+                    onStep: (minutes, byPress) => {
+                        if (zone !== undefined && day !== undefined) {
+                            const at = momentOnClock(day * DAY + minutes * MINUTE, zone);
+                            stepped(pressed, { kind: 'moment', at }, byPress);
+                        }
+                    },
+                    onHoldEnd: holdEnded,
+                });
+            }
+        }
+        const weekdaysView: WeekdaysView | undefined =
+            settingKind === 'tageszeiten' && wochentage.writable
+                ? {
+                      days: weekdays.days ?? [],
+                      locked: wochentage.held,
+                      onChange: chosen =>
+                          void writing.write(
+                              [
+                                  {
+                                      stellwert: wochentage,
+                                      value: writtenValue(
+                                          { kind: 'wochentage', days: chosen },
+                                          { type: wochentage.type },
+                                      ),
+                                  },
+                              ],
+                              { kind: 'stepping', activate },
+                          ),
+                  }
+                : undefined;
+        const conflict = heldEnds(open).find(key => !Object.is(open?.base[key], stellwertOf[key].ts));
         const discardAction = { key: 'discard', label: translate('datetime_zeitraum_verwerfen'), onClick: discard };
         let hint: HintView | undefined;
-        if (input?.notSaved) {
+        if (open?.notSaved) {
             hint = {
                 text: translate('datetime_stellmeldung_nicht_gespeichert'),
                 tone: 'error',
@@ -617,7 +814,7 @@ export default function PeriodContent({
                     {
                         key: 'retry',
                         label: translate('datetime_zeitraum_erneut_schreiben'),
-                        onClick: () => commit({ ...input, notSaved: undefined }, pressed),
+                        onClick: () => commit({ ...open, notSaved: undefined }, pressed),
                     },
                     discardAction,
                 ],
@@ -632,8 +829,8 @@ export default function PeriodContent({
                 tone: 'usual',
                 actions: [discardAction],
             };
-        } else if (input) {
-            const next = nextStep(input, validity);
+        } else if (open) {
+            const next = nextStep(open, validity);
             hint = {
                 text: [causeOf(validity), next && nextWords(next)].filter(Boolean).join(' · '),
                 tone: 'usual',
@@ -643,15 +840,21 @@ export default function PeriodContent({
             hint = { text: translate('datetime_stellmeldung_zeitzone_unbekannt'), tone: 'error', actions: [] };
         }
         const pickedPills = pillsFor(shown.von, shown.bis, target =>
-            commit({ ...input, bis: target, base: { ...input?.base, bis: ts.bis }, notSaved: undefined }, 'bis'),
+            commit(
+                {
+                    ...input,
+                    bis: target,
+                    base: { ...input?.base, bis: ts.bis },
+                    notSaved: undefined,
+                    writing: undefined,
+                },
+                'bis',
+            ),
         );
-        const homeEnd = shown[pressed];
-        return {
-            heads,
-            selection,
-            home: homeEnd.kind === 'day' ? homeEnd.day : undefined,
-            dayInfo,
-            onDay,
+        setting = {
+            ...(sheet && { sheet }),
+            setters,
+            ...(weekdaysView && { weekdays: weekdaysView }),
             hint,
             pills: pickedPills,
             conflictKey: conflict ? `${conflict} ${String(stellwertOf[conflict].ts)}` : undefined,
@@ -672,6 +875,7 @@ export default function PeriodContent({
 
     return (
         <>
+            {setterProbes}
             {stell ? null : <StellwertLiveRegion writing={writing} />}
             <SizeStages
                 rule={periodStage}
@@ -717,14 +921,11 @@ export default function PeriodContent({
             >
                 {setting && stell ? (
                     <PeriodSetting
-                        heads={setting.heads}
-                        onPress={key => setStell(current => current && { ...current, pressed: key })}
+                        {...(setting.sheet && { sheet: setting.sheet })}
+                        setters={setting.setters}
+                        setterSettings={{ step, hours: data.stundenformat, lang, textWidths: setterWidths }}
+                        {...(setting.weekdays && { weekdays: setting.weekdays })}
                         weekStart={weekStart}
-                        selection={setting.selection}
-                        home={setting.home}
-                        dayInfo={setting.dayInfo}
-                        onDay={setting.onDay}
-                        onPaged={title => writing.announce(title)}
                         pills={setting.pills}
                         hint={setting.hint}
                         writing={writing}

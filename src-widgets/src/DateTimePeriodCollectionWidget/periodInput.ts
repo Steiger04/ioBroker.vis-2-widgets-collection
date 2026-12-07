@@ -8,7 +8,10 @@
  * written while Von and Bis do not fit together, and discarded on closing. A tap that makes them fit is written at
  * once, the touched ends in the order Von, Bis; nothing is pushed along. The type's own (ADR-0138, Karte Q16). Pure.
  */
+import { calendarDayOf } from '../lib/datetime/calendarDay';
+import { DAY, MINUTE } from '../lib/datetime/durations';
 import type { SheetSelection } from '../lib/datetime/MonthSheet';
+import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { periodValidity, type Art, type PeriodEnd, type PeriodValidity } from './periodLage';
 
 /** An end of the Zeitraum. */
@@ -34,7 +37,34 @@ export interface OpenInput {
     readonly notSaved?: boolean;
     /** The sequence that failed meant to switch Aktiv on as its last step as well. */
     readonly activate?: boolean;
+    /**
+     * Its ends fit together and are being written after the rest of a step: shown until the sequence's outcome is
+     * settled, neither „nicht gespeichert“ nor a conflict meanwhile.
+     */
+    readonly writing?: boolean;
 }
+
+/**
+ * The Offene Eingabe after the user set an end by a step: the end held, its `ts` as the base of a conflict.
+ *
+ * @param input - The Offene Eingabe so far.
+ * @param key - The end.
+ * @param end - What it was set to.
+ * @param ts - The `ts` each end reports now.
+ * @returns The Offene Eingabe.
+ */
+export const stepEnd = (
+    input: OpenInput | undefined,
+    key: EndKey,
+    end: PeriodEnd,
+    ts: Readonly<Record<EndKey, unknown>>,
+): OpenInput => ({
+    ...input,
+    [key]: end,
+    base: { ...input?.base, [key]: input?.writing && input.base[key] !== undefined ? input.base[key] : ts[key] },
+    notSaved: undefined,
+    writing: undefined,
+});
 
 /**
  * The ends as the Stellfläche shows them: the held ones over the reported ones.
@@ -60,6 +90,37 @@ export const heldEnds = (input: OpenInput | undefined): EndKey[] => END_KEYS.fil
  */
 export const isValid = (art: Art, ends: Ends): boolean => periodValidity(art, ends.von, ends.bis).kind === 'gueltig';
 
+/** How the ends of an Art lie on the Monatsblatt: the day of an end, and the end a tap on a day sets. */
+export interface EndDays {
+    /** The calendar day of an end that has one. */
+    readonly dayOf: (end: PeriodEnd) => number | undefined;
+    /** The end a tap on a day sets for the end `key`, the ends shown as they are. */
+    readonly endOn: (key: EndKey, day: number, shown: Ends) => PeriodEnd;
+}
+
+/** Kalendertage: an end is its day. */
+export const CALENDAR_DAYS: EndDays = {
+    dayOf: end => (end.kind === 'day' ? end.day : undefined),
+    endOn: (_key, day) => ({ kind: 'day', day }),
+};
+
+/**
+ * Zeitpunkte in a zone (ADR-0138 Nr. 4): an end lies on its day on the zone's clock; a tapped day keeps the time of
+ * its end, without one the start value.
+ *
+ * @param zone - The widget's zone.
+ * @param start - The start value: minutes after midnight on the clock.
+ * @returns How they lie on the sheet.
+ */
+export const momentDays = (zone: string, start: number): EndDays => ({
+    dayOf: end => (end.kind === 'moment' ? calendarDayOf(end.at, zone) : undefined),
+    endOn: (key, day, shown) => {
+        const end = shown[key];
+        const time = end.kind === 'moment' ? clockAt(end.at, zone) - calendarDayOf(end.at, zone) * DAY : start * MINUTE;
+        return { kind: 'moment', at: momentOnClock(day * DAY + time, zone) };
+    },
+});
+
 /** What a tap on a day leaves. */
 export interface Tapped {
     /** The Offene Eingabe with the tapped day in it; written as a whole once {@link Tapped.valid}. */
@@ -81,6 +142,7 @@ export interface Tapped {
  * @param reported - The reported ends.
  * @param input - The Offene Eingabe so far.
  * @param ts - The `ts` each end reports now.
+ * @param days - How the ends of the Art lie on the sheet.
  * @returns What the tap leaves.
  */
 export function tapDay(
@@ -90,14 +152,16 @@ export function tapDay(
     reported: Ends,
     input: OpenInput | undefined,
     ts: Readonly<Record<EndKey, unknown>>,
+    days: EndDays = CALENDAR_DAYS,
 ): Tapped {
     const shown = shownEnds(reported, input);
-    const before = pressed === 'bis' && shown.von.kind === 'day' && day < shown.von.day;
+    const vonDay = days.dayOf(shown.von);
+    const before = pressed === 'bis' && vonDay !== undefined && day < vonDay;
     const key: EndKey = pressed === 'von' || before ? 'von' : 'bis';
     // A failed write is set anew by this tap: what is held now is an Offene Eingabe again.
     const next: OpenInput = {
         ...input,
-        [key]: { kind: 'day', day },
+        [key]: days.endOn(key, day, shown),
         base: { ...input?.base, [key]: ts[key] },
         notSaved: undefined,
     };
@@ -132,14 +196,16 @@ export function nextStep(input: OpenInput | undefined, validity: PeriodValidity)
  *
  * @param art - The Art.
  * @param ends - The shown ends.
+ * @param days - How the ends of the Art lie on the sheet.
  * @returns The Auswahl.
  */
-export function sheetSelectionOf(art: Art, ends: Ends): SheetSelection {
-    const { von, bis } = ends;
-    if (von.kind === 'day') {
-        return isValid(art, ends) && bis.kind === 'day'
-            ? { kind: 'range', from: von.day, to: bis.day }
-            : { kind: 'range', from: von.day };
+export function sheetSelectionOf(art: Art, ends: Ends, days: EndDays = CALENDAR_DAYS): SheetSelection {
+    const von = days.dayOf(ends.von);
+    const bis = days.dayOf(ends.bis);
+    if (von !== undefined) {
+        return isValid(art, ends) && bis !== undefined
+            ? { kind: 'range', from: von, to: bis }
+            : { kind: 'range', from: von };
     }
-    return bis.kind === 'day' ? { kind: 'day', day: bis.day } : { kind: 'none' };
+    return bis !== undefined ? { kind: 'day', day: bis } : { kind: 'none' };
 }

@@ -83,7 +83,16 @@ export const SETTING_DESIGN = {
     gap: 8,
     /** The content's width (the prototype's ≈ 380 px less the hull's spacing). */
     width: 348,
+    /** An Uhrzeit-Steller: its ± keys, their symbol, the digits, AM/PM and the digits' line height. */
+    setterKey: 44,
+    setterIcon: 20,
+    setterDigits: 28,
+    setterPeriod: 14,
+    setterLine: 1.2,
 } as const;
+
+/** The height of an Uhrzeit-Steller: its + above, the digits, its − below. */
+export const SETTER_HEIGHT = 2 * SETTING_DESIGN.setterKey + SETTING_DESIGN.setterDigits * SETTING_DESIGN.setterLine;
 
 /** The content area of the Stellfläche for Kalendertage at Maßstab 1 (Startwert until the size ticket). */
 export const SETTING_BOX: MeasuredBox = {
