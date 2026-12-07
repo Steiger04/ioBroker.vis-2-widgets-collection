@@ -21,28 +21,40 @@
  * a Deutung it does not know stays, and leaves the entry unreadable (ADR-0131: never guessed).
  */
 import { clockSourceFields, hoursField, zoneFields } from './clockFields';
+import type { EntryLabelled } from './ListDetailHull';
 import { familyListFields, type FamilyList } from './listFields';
+import { textField } from './PanelNote';
+import { missesPick, pickPointAsync, pointPickField } from './pointPick';
 import { dataReading, type ReadData } from './readData';
 import { createAiGuideField } from '../fieldFactories';
-import { translate } from '../translate';
-import { fieldRulesOf, usableWidgetData } from '../usableWidgetData';
+import { I18N_PREFIX, translate } from '../translate';
+import { fieldRulesOf, isBinding, usableWidgetData } from '../usableWidgetData';
 import { familyCommonFields } from '../widgetFamily/familyCommonFields';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { contentInsetField, viewField } from '../widgetFamily/stageFields';
+import { PATTERN_TOKENS, patternPieces } from '../widgetFamily/timeFormat';
 
 import type { DateTimePointsFieldsRxData } from '../../types/field-definitions/date-time-points-fields';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
+import type { DataPickFields } from '../pickedWidgetData';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoGroup, WidgetData } from '@iobroker/types-vis-2';
 
 /** Options of a select field: a value with its label key. */
 const options = (key: string, values: readonly string[]): { value: string; label: string }[] =>
     values.map(value => ({ value, label: `${key}_${value}` }));
 
+/**
+ * Options of a select field of an entry: their label keys carry the set's prefix. The host's catalog prefixes the
+ * labels of the fields a widget declares; an entry's fields reach its `Editor` through the detail hull as they are.
+ */
+const entryOptions = (key: string, values: readonly string[]): { value: string; label: string }[] =>
+    options(`${I18N_PREFIX}${key}`, values);
+
 /** The values of `reihenfolge`. */
 const ORDERS = options('datetime_reihenfolge', ['fest', 'zeit']);
 
 /** The Deutungen of an entry (ADR-0131). */
-const DEUTUNGEN = options('datetime_deutung', ['zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung']);
+const DEUTUNGEN = entryOptions('datetime_deutung', ['zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung']);
 
 /** The named forms of a moment; any other text is a pattern (ADR-0120). */
 const FORMS = ['timestamp', 'iso', 'tag'];
@@ -51,16 +63,124 @@ const FORMS = ['timestamp', 'iso', 'tag'];
 const UNITS = ['s', 'min', 'h', 'h:mm'];
 
 /** The values of `aufloesung`. */
-const RESOLUTIONS = options('datetime_aufloesung', ['auto', 'tage', 'sekunden']);
+const RESOLUTIONS = entryOptions('datetime_aufloesung', ['auto', 'tage', 'sekunden']);
 
 /** The values of `nachAblauf`. */
-const AFTER_END = options('datetime_nach_ablauf', ['weiter', 'fertig', 'ausblenden']);
+const AFTER_END = entryOptions('datetime_nach_ablauf', ['weiter', 'fertig', 'ausblenden']);
 
 /** The values of `bedingung`. */
-const CONDITIONS = options('datetime_bedingung', ['immer', 'wahr', 'unwahr']);
+const CONDITIONS = entryOptions('datetime_bedingung', ['immer', 'wahr', 'unwahr']);
 
 /** The units of a Warnschwelle. */
-const THRESHOLD_UNITS = options('datetime_warnschwelle', ['min', 'h', 'd']);
+const THRESHOLD_UNITS = entryOptions('datetime_warnschwelle', ['min', 'h', 'd']);
+
+/** What the panel knows of a stored value: a binding may be anything, else the value. */
+const BOUND = Symbol('bound');
+
+/**
+ * A field of entry n as the panel reads it from the raw data: a binding as {@link BOUND}, an emptied value as unset.
+ *
+ * @param data - The raw data of a widget.
+ * @param key - The numbered key.
+ * @returns The value.
+ */
+const rawOf = (data: WidgetData, key: string): unknown => {
+    const value: unknown = data[key];
+    if (isBinding(value)) {
+        return BOUND;
+    }
+    return value === '' || value === null ? undefined : value;
+};
+
+/**
+ * The Deutung of entry n as the panel reads it from the raw data: unset counts as `zeitpunkt`.
+ *
+ * @param data - The raw data of a widget.
+ * @param at - The numbered name of a field of entry n.
+ * @returns The stored Deutung, {@link BOUND} or `zeitpunkt`.
+ */
+const deutungAt = (data: WidgetData, at: (name: string) => string): unknown =>
+    rawOf(data, at('deutung')) ?? 'zeitpunkt';
+
+/** The fields of a point in time a pattern carries: date, time, both or neither. */
+const patternParts = (pattern: string): { date: boolean; time: boolean } => {
+    const fields = patternPieces(pattern).flatMap(piece => ('token' in piece ? [PATTERN_TOKENS[piece.token]] : []));
+    return {
+        date: fields.some(field => field === 'year' || field === 'month' || field === 'day'),
+        time: fields.some(field => field === 'hour' || field === 'minute' || field === 'second'),
+    };
+};
+
+/** The fields of an entry whose visibility depends on others (the Einheit and the Gesamtdauer share one). */
+type VisibilityRule =
+    'ausKommentar' | 'form' | 'restdauer' | 'aufloesung' | 'nachAblauf' | 'bedingung' | 'warnschwelleEinheit';
+
+/**
+ * The visibility of the fields of entry n by the raw data of one widget (spec „Sichtbarkeit eines Eintragsfelds“):
+ * an unset Deutung counts as `zeitpunkt`, a bound field keeps all that depends on it, since the panel does not
+ * know its value. The detail hull hides a field only when its rule holds for every selected widget.
+ *
+ * @param at - The numbered name of a field of entry n.
+ * @returns The `hidden` rule of each dependent field.
+ */
+const entryVisibility = (
+    at: (name: string, suffix?: string) => string,
+): Record<VisibilityRule, (data: WidgetData) => boolean> => {
+    const deutungOf = (data: WidgetData): unknown => deutungAt(data, at);
+    const may = (data: WidgetData, deutung: string): boolean => [BOUND, deutung].includes(deutungOf(data) as string);
+    /** Whether the entry is known to read `val` in a pattern (not from the comment), and that pattern's parts. */
+    const ownPattern = (data: WidgetData): { date: boolean; time: boolean } | undefined => {
+        const form = rawOf(data, at('form'));
+        const comment = rawOf(data, at('ausKommentar'));
+        if (deutungOf(data) !== 'zeitpunkt' || (comment !== undefined && comment !== false)) {
+            return undefined;
+        }
+        if (form === 'tag') {
+            return { date: true, time: false };
+        }
+        return typeof form === 'string' && !FORMS.includes(form) ? patternParts(form) : undefined;
+    };
+    return {
+        ausKommentar: (data: WidgetData): boolean => !may(data, 'zeitpunkt'),
+        form: (data: WidgetData): boolean => !may(data, 'zeitpunkt') || rawOf(data, at('ausKommentar')) === true,
+        restdauer: (data: WidgetData): boolean => !may(data, 'restdauer'),
+        // A calendar day counts days alone. Known gap: ISO text without a time shows only in its value.
+        aufloesung: (data: WidgetData): boolean => {
+            const parts = ownPattern(data);
+            return !!parts && parts.date && !parts.time;
+        },
+        // A time of day has no end.
+        nachAblauf: (data: WidgetData): boolean => {
+            const parts = ownPattern(data);
+            return !(may(data, 'zeitpunkt') || may(data, 'restdauer')) || (!!parts && parts.time && !parts.date);
+        },
+        bedingung: (data: WidgetData): boolean => !(may(data, 'aenderung') || may(data, 'aktualisierung')),
+        warnschwelleEinheit: (data: WidgetData): boolean => rawOf(data, at('warnschwelle')) === undefined,
+    };
+};
+
+/** The label of the Warnschwelle per Deutung: what is left ahead, or how long it has been. */
+const THRESHOLD_LABELS: Readonly<Record<string, string>> = {
+    zeitpunkt: 'datetime_warnschwelle_noch',
+    restdauer: 'datetime_warnschwelle_noch',
+    aenderung: 'datetime_warnschwelle_ab',
+    aktualisierung: 'datetime_warnschwelle_ab',
+};
+
+/**
+ * The label of the Warnschwelle of the selected widgets: after their Deutung while it says the same for all, else
+ * neutral — for Deutungen that disagree, a bound one and one this version does not know.
+ *
+ * @param deutungen - The Deutung of the entry per selected widget, as the panel reads it.
+ * @returns The label's translation key.
+ */
+const thresholdLabel = (deutungen: readonly unknown[]): string => {
+    const labels = new Set(
+        deutungen.map(deutung => (typeof deutung === 'string' ? THRESHOLD_LABELS[deutung] : undefined)),
+    );
+    const [label] = labels;
+    return labels.size === 1 && label ? label : 'datetime_warnschwelle';
+};
 
 /**
  * The fields of entry n, in the order of its detail: name and icon, the source, the display.
@@ -70,21 +190,38 @@ const THRESHOLD_UNITS = options('datetime_warnschwelle', ['min', 'h', 'd']);
  */
 export const pointFieldsOf = (n?: number): (RxWidgetInfoAttributesField & { name: string })[] => {
     const at = (name: string, suffix = ''): string => `${name}${n ?? ''}${suffix}`;
+    const hidden = entryVisibility(at);
+    const deutungOfEntry = (data: WidgetData): unknown => deutungAt(data, at);
     return [
         { name: at('bezeichnung'), type: 'text', label: 'datetime_bezeichnung' },
         { name: at('symbol'), type: 'icon64', label: 'datetime_symbol' },
-        { name: at('datenpunkt'), type: 'id', label: 'datetime_datenpunkt' },
+        { name: at('datenpunkt'), type: 'id', label: 'datetime_datenpunkt', onChange: pickPointAsync },
         { name: at('deutung'), type: 'select', label: 'datetime_deutung', options: DEUTUNGEN, default: 'zeitpunkt' },
-        { name: at('ausKommentar'), type: 'checkbox', label: 'datetime_aus_kommentar' },
-        { name: at('form'), type: 'auto', label: 'datetime_form', options: FORMS, noTranslation: true },
-        { name: at('einheit'), type: 'select', label: 'datetime_einheit', options: UNITS, noTranslation: true },
-        { name: at('gesamtdauer'), type: 'id', label: 'datetime_gesamtdauer' },
+        { name: at('ausKommentar'), type: 'checkbox', label: 'datetime_aus_kommentar', hidden: hidden.ausKommentar },
+        {
+            name: at('form'),
+            type: 'auto',
+            label: 'datetime_form',
+            options: FORMS,
+            noTranslation: true,
+            hidden: hidden.form,
+        },
+        {
+            name: at('einheit'),
+            type: 'select',
+            label: 'datetime_einheit',
+            options: UNITS,
+            noTranslation: true,
+            hidden: hidden.restdauer,
+        },
+        { name: at('gesamtdauer'), type: 'id', label: 'datetime_gesamtdauer', hidden: hidden.restdauer },
         {
             name: at('aufloesung'),
             type: 'select',
             label: 'datetime_aufloesung',
             options: RESOLUTIONS,
             default: 'auto',
+            hidden: hidden.aufloesung,
         },
         {
             name: at('nachAblauf'),
@@ -92,15 +229,29 @@ export const pointFieldsOf = (n?: number): (RxWidgetInfoAttributesField & { name
             label: 'datetime_nach_ablauf',
             options: AFTER_END,
             default: 'weiter',
+            hidden: hidden.nachAblauf,
         },
-        { name: at('bedingung'), type: 'select', label: 'datetime_bedingung', options: CONDITIONS, default: 'immer' },
-        { name: at('warnschwelle'), type: 'number', label: 'datetime_warnschwelle' },
+        {
+            name: at('bedingung'),
+            type: 'select',
+            label: 'datetime_bedingung',
+            options: CONDITIONS,
+            default: 'immer',
+            hidden: hidden.bedingung,
+        },
+        {
+            name: at('warnschwelle'),
+            type: 'number',
+            label: 'datetime_warnschwelle',
+            labelOf: (widgets: readonly WidgetData[]) => thresholdLabel(widgets.map(deutungOfEntry)),
+        } as RxWidgetInfoAttributesField & EntryLabelled & { name: string },
         {
             name: at('warnschwelle', 'Einheit'),
             type: 'select',
             label: 'datetime_warnschwelle_einheit',
             options: THRESHOLD_UNITS,
             default: 'min',
+            hidden: hidden.warnschwelleEinheit,
         },
     ];
 };
@@ -128,6 +279,18 @@ const POINTS_LIST: FamilyList = {
  * @returns The number of entries.
  */
 export const pointsCountOf = (data: object): number => numberedListCountOf(POINTS_LIST.list, data);
+
+/**
+ * The data points the Lese-Naht reads the object of (ADR-0131): of the entries that miss what the pick of their data
+ * point stores (`lib/datetime/pointPick`). Its pick fills only what the data leave unset, no name, and writes nothing.
+ *
+ * @param data - The widget data.
+ * @returns The id fields of those entries.
+ */
+export const pointsPickFieldsOf: DataPickFields = data =>
+    Array.from({ length: pointsCountOf(data) }, (_entry, index) => index + 1)
+        .filter(n => missesPick(data, n))
+        .map(pointPickField);
 
 /**
  * A base field of a numbered id field: hidden, so the panel never shows it, and labelled for the assistant alone,
@@ -173,7 +336,14 @@ export function pointsFieldGroups(): RxWidgetInfoGroup[] {
                     label: 'datetime_unterzeile',
                     default: true,
                 },
-                ...familyListFields(POINTS_LIST),
+                ...familyListFields(POINTS_LIST, [
+                    // Below the empty list: examples of data points that fit.
+                    textField(
+                        'hinweis:quellen',
+                        () => translate('datetime_quellenhinweis'),
+                        data => pointsCountOf(data) > 0,
+                    ),
+                ]),
                 baseIdField('datenpunkt'),
                 baseIdField('gesamtdauer'),
             ],
