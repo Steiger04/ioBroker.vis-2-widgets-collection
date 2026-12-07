@@ -158,7 +158,7 @@ function ladderOf({ tagesleisteZeigen, unterzeileZeigen }: WorldClockData): Plan
  * @param input - The settings and the widths.
  * @returns The list: the rungs ({@link ladderOf}), the Orte set up, the need of a line.
  */
-function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
+export function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
     return {
         ladder: ladderOf(input.data),
         count: numberedListCountOf(PLACE_LIST, input.data),

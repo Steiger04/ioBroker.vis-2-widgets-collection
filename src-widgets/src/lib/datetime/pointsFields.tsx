@@ -23,7 +23,7 @@
 import { clockSourceFields, hoursField, zoneFields } from './clockFields';
 import type { EntryLabelled } from './ListDetailHull';
 import { familyListFields, type FamilyList } from './listFields';
-import { textField } from './PanelNote';
+import { noteField, textField } from './PanelNote';
 import { missesPick, pickPointAsync, pointPickField } from './pointPick';
 import { dataReading, type ReadData } from './readData';
 import { createAiGuideField } from '../fieldFactories';
@@ -346,6 +346,8 @@ export function pointsFieldGroups(): RxWidgetInfoGroup[] {
                 ]),
                 baseIdField('datenpunkt'),
                 baseIdField('gesamtdauer'),
+                // At the end of the group: what the box leaves out.
+                noteField('platzEintraege', 'info'),
             ],
         },
         {

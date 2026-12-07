@@ -13,8 +13,10 @@ import { useTextWidths } from '../lib/datetime/textWidths';
 import { readWorldClockData } from '../lib/datetime/worldClockFields';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeWorldClockCollectionContextProps } from '../types';
 import PlaceLines from './PlaceLines';
+import PlaceNotes from './PlaceNotes';
 import {
     WORLD_CLOCK_START,
     worldClockDialogHeight,
@@ -52,6 +54,23 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
     const { textWidths, probes } = useTextWidths(useMemo(() => worldClockTexts(settings), [settings]));
     const input = useMemo<WorldClockInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
 
+    const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
+        <>
+            <PlaceNotes
+                stage={stage}
+                box={box}
+                input={input}
+                stored={stored}
+            />
+            <PlaceLines
+                stage={stage}
+                box={box}
+                input={input}
+                stored={stored}
+            />
+        </>
+    );
+
     return (
         <>
             {probes}
@@ -60,22 +79,8 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(stage, box) => (
-                    <PlaceLines
-                        stage={stage}
-                        box={box}
-                        input={input}
-                        stored={stored}
-                    />
-                )}
-                renderTile={box => (
-                    <PlaceLines
-                        stage="mini"
-                        box={box}
-                        input={input}
-                        stored={stored}
-                    />
-                )}
+                renderStage={draw}
+                renderTile={box => draw('mini', box)}
                 // Only while it shows less than is set up, the whole surface opens the rest; no description, the lines
                 // are read anyway.
                 tap={{

@@ -22,6 +22,7 @@
  */
 import { clockSourceFields, hoursField, zoneFields } from './clockFields';
 import { familyListFields, type FamilyList } from './listFields';
+import { noteField } from './PanelNote';
 import { cityOfZone } from './placeName';
 import PlaceNameField from './PlaceNameField';
 import { dataReading, type ReadData } from './readData';
@@ -157,6 +158,8 @@ export function worldClockFieldGroups(): RxWidgetInfoGroup[] {
                     default: true,
                 },
                 ...familyListFields(PLACES),
+                // At the end of the group: what the box leaves out, and Orte without day and night.
+                noteField('platzOrte', 'info'),
             ],
         },
         {

@@ -14,6 +14,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
 import { useMomentReading } from '../lib/datetime/now';
+import ListPlaceNotes from '../lib/datetime/ListPlaceNotes';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -129,19 +130,34 @@ export default function PointsContent(): ReactElement {
             }),
         [count, data.ansicht, textWidths.value, textWidths.subline, parts],
     );
+    // The parts the Platzhinweis names; the Symbol it does not (decoration).
+    const partNames = [
+        ['subline', translate('datetime_unterzeile')],
+        ['progress', translate('datetime_fortschritt')],
+    ] as const;
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
-        <PlannedPoints
-            stage={stage}
-            box={box}
-            list={list}
-            rows={shown}
-            count={count}
-            lang={lang}
-            textWidths={textWidths}
-            valueWidth={textWidths.value}
-            parts={parts}
-            hours={data.stundenformat}
-        />
+        <>
+            <ListPlaceNotes
+                topic="platzEintraege"
+                stage={stage}
+                box={box}
+                list={list}
+                placesText={(gone, all) => translate('datetime_platz_eintraege', String(gone), String(all))}
+                partNames={partNames}
+            />
+            <PlannedPoints
+                stage={stage}
+                box={box}
+                list={list}
+                rows={shown}
+                count={count}
+                lang={lang}
+                textWidths={textWidths}
+                valueWidth={textWidths.value}
+                parts={parts}
+                hours={data.stundenformat}
+            />
+        </>
     );
 
     return (

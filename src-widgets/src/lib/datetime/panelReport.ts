@@ -26,7 +26,9 @@ export type NoteTopic =
     | 'schriftfarbe'
     | 'platzUhr'
     | 'platzSonne'
-    | 'platzTermine';
+    | 'platzTermine'
+    | 'platzEintraege'
+    | 'platzOrte';
 
 /** What there is to tell: the notes as the text to show (`lib/datetime/PanelNote`), `false` for none. */
 export interface PanelReport extends Readonly<Record<NoteTopic, string | false>> {
