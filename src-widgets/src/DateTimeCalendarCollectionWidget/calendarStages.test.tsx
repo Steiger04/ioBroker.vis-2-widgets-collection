@@ -279,3 +279,26 @@ describe('in the Mini-Dialog', () => {
         expect(heard()).toContain('datetime_stellmeldung_nicht_gespeichert');
     });
 });
+
+describe('the Blicktag and the Mini-Dialog', () => {
+    /** The head line of the widget, as the eye sees it. */
+    const headOf = (root: ParentNode): string => seenText(root.querySelector('[data-calendar-head]')!);
+
+    it('returns to today when the Mini-Dialog closes', async () => {
+        const widget = await mountCalendar({
+            data: { ...LIST, kalenderwocheZeigen: true, termineAnzahl: 2 },
+            values: TABLE,
+            box: ONE_OF_TWO,
+        });
+        await click(openButton(widget)!);
+        await click(dialog()!.querySelector('[data-sheet-day="2026-09-20"]')!);
+        expect(headOf(widget.container)).toMatch(/^\S+ 20\./);
+
+        await act(async () => {
+            dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            await vi.advanceTimersByTimeAsync(400);
+        });
+        expect(dialog()).toBeNull();
+        expect(headOf(widget.container)).toMatch(/^\S+ 4\./);
+    });
+});

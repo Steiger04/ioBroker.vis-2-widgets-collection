@@ -277,6 +277,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 typeName={typeName}
                 dialogSize={CALENDAR_START.dialogSize}
                 dialogContentHeight={area => calendarDialogHeight(area, input)}
+                // The Blicktag returns when the Mini-Dialog closes (spec „Blicktag kehrt zurück“).
+                onDialogClose={() => setTapped(undefined)}
             />
         </>
     );
