@@ -612,6 +612,10 @@ export default function MonthSheet({
             onKeyDownCapture={() => {
                 lastInput.current = Date.now();
             }}
+            // A screen reader activates a day with a click alone, without a pointer.
+            onClickCapture={() => {
+                lastInput.current = Date.now();
+            }}
             sx={{ width, height, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}
         >
             {probes}

@@ -247,6 +247,19 @@ describe('the Monatsblatt, back to its home month', () => {
         expect(titleOf(container)).toBe('September 2026');
     });
 
+    it('counts a tap without a pointer as input, as a screen reader activates a day', async () => {
+        at('2026-09-04T12:05:30Z');
+        const { container } = await mountMonthSheet({}, { system: MONDAY });
+        click(pageButton(container, 'back'));
+        pass(90_000);
+        click(dayButton(container, '2026-08-10'));
+
+        pass(90_000);
+        expect(titleOf(container)).toBe('August 2026');
+        pass(2 * MINUTE);
+        expect(titleOf(container)).toBe('September 2026');
+    });
+
     it('comes back when the type says so, as when its Mini-Dialog closes', async () => {
         at('2026-09-04T12:05:30Z');
         const onPaged = vi.fn();
