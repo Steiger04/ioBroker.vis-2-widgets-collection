@@ -17,6 +17,7 @@ import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
 import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
 import { readAloud } from '../lib/testing/readAloud';
 import ENGLISH from '../i18n/en.json';
+import { translate } from '../lib/translate';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const TAGESZEIT = `${P}.wecker.tageszeit`;
@@ -398,8 +399,9 @@ describe.each(LANGUAGES)('in %s', lang => {
         const apart = await mount({ lang, days: '[1,3,5]' });
 
         const [span] = lineSaid(run, 'days');
-        expect(span).toContain(longName(1));
-        expect(span).toContain(longName(5));
+        // A span's days stand after its words, in the form the catalog keeps for them.
+        expect(span).toContain(translate('datetime_vorlesen_gerahmt_wochentag_1'));
+        expect(span).toContain(translate('datetime_vorlesen_gerahmt_wochentag_5'));
         expect(lineSaid(apart, 'days')).toEqual([[1, 3, 5].map(longName).join(', ')]);
     });
 
@@ -412,5 +414,19 @@ describe.each(LANGUAGES)('in %s', lang => {
         expect(said).toMatch(/25\s?\p{L}/u);
         expect(said).not.toMatch(/·|\.$/u);
         expect(lineSaid(later, 'next')).toEqual([longName(1)]);
+    });
+});
+
+describe('a span of Wochentage after its framing words', () => {
+    it.each([
+        ['ru', 'с понедельника до пятницы'],
+        ['uk', 'від понеділка до пʼятниці'],
+        ['pl', 'od poniedziałku do piątku'],
+        ['de', 'Montag bis Freitag'],
+        ['en', 'Monday to Friday'],
+    ])('reads in %s the days in the case the words ask for', async (lang, said) => {
+        const widget = await mount({ days: '[1,2,3,4,5]', lang });
+
+        expect(lineSaid(widget, 'days')).toEqual([said]);
     });
 });

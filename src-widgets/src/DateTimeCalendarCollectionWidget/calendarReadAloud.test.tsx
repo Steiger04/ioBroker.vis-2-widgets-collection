@@ -17,6 +17,7 @@ import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTi
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
 import { readAloud } from '../lib/testing/readAloud';
+import { translate } from '../lib/translate';
 import { reportedStates } from '../lib/testing/reportedStates';
 import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
 
@@ -295,7 +296,24 @@ describe.each(LANGUAGES)('in %s', lang => {
         expect(head).toContain('2026');
         expect(head).toContain(format({ weekday: 'long' }, '2026-09-04'));
         const rows = listsOf(widget)[0].slice(1);
-        expect(rows[1]).toContain(format({ weekday: 'long' }, '2026-09-05'));
-        expect(rows[2]).toContain(format({ weekday: 'long', day: 'numeric', month: 'long' }, '2026-09-17'));
+        // After „bis“ the weekday stands in the form the catalog keeps for it.
+        expect(rows[1]).toContain(translate('datetime_vorlesen_gerahmt_wochentag_6'));
+        expect(rows[2]).toContain(translate('datetime_vorlesen_gerahmt_wochentag_4'));
+        expect(rows[2]).toContain(format({ day: 'numeric', month: 'long' }, '2026-09-17'));
+    });
+});
+
+describe('a row after „bis“', () => {
+    it.each([
+        ['ru', 'до субботы', 'до четверга, 17 сентября'],
+        ['uk', 'до суботи', 'до четверга, 17 вересня'],
+        ['pl', 'do soboty', 'do czwartku, 17 września'],
+        ['de', 'bis Samstag', 'bis Donnerstag, 17. September'],
+    ])('reads in %s the weekday in the case „bis“ asks for', async (lang, saturday, thursday) => {
+        const widget = await mount(lang, listed(lang));
+
+        const rows = listsOf(widget)[0].slice(1);
+        expect(rows[1]).toContain(saturday);
+        expect(rows[2]).toContain(thursday);
     });
 });

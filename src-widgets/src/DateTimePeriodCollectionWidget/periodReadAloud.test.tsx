@@ -17,6 +17,7 @@ import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
 import { readAloud } from '../lib/testing/readAloud';
+import { translate } from '../lib/translate';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
@@ -341,7 +342,13 @@ describe.each(LANGUAGES)('in %s', lang => {
     it('reads the dates of the Lagezeile and the fields whole', async () => {
         const widget = await mount(DAYS, lang);
 
-        expect(lageSaid(widget)[0]).toContain(whole('2026-09-05'));
+        // After „bis“ the weekday stands in the form the catalog keeps for it, then the date.
+        expect(lageSaid(widget)[0]).toContain(translate('datetime_vorlesen_gerahmt_wochentag_6'));
+        expect(lageSaid(widget)[0]).toContain(
+            new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+                Date.parse('2026-09-05T00:00:00Z'),
+            ),
+        );
         expect(lageSaid(widget)[1]).toMatch(/1\s?\p{L}/u);
         expect(fieldOf(widget, 'von').getAttribute('aria-label')).toContain(whole('2026-09-03'));
     });
@@ -352,5 +359,57 @@ describe.each(LANGUAGES)('in %s', lang => {
         expect(second).toMatch(/1\s?\p{L}.*55\s?\p{L}/u);
         expect(second).toMatch(/3\s?\p{L}/u);
         expect(second).not.toMatch(/·|\.$/u);
+    });
+});
+
+describe('a weekday after its framing words', () => {
+    /** Zeitpunkte 2 to 3 September 2026, 10:00 in Berlin: over. */
+    const OVER: DateTimeScene = {
+        data: ends('zeitpunkte', 'timestamp', 'number'),
+        values: reported({ [VON]: Date.parse('2026-09-02T08:00:00Z'), [BIS]: Date.parse('2026-09-03T08:00:00Z') }),
+    };
+    const SIMPLE: DateTimeScene = { ...DAYS, data: { ...DAYS.data, ansicht: 'einfach' } };
+
+    it.each([
+        [
+            'ru',
+            [
+                'Активен до субботы, 5 сентября 2026 г.',
+                'Запланировано с пятницы, 4 сентября 2026 г., 16:00',
+                'Запланировано с 22:00, с понедельника до пятницы',
+                'закончился: четверг, 3 сентября 2026 г., 10:00',
+                'с четверга, 3 сентября 2026 г. до субботы, 5 сентября 2026 г.',
+            ],
+        ],
+        [
+            'uk',
+            [
+                'Активна до суботи, 5 вересня 2026 р.',
+                'Заплановано з пʼятниці, 4 вересня 2026 р., 16:00',
+                'Заплановано з 22:00, від понеділка до пʼятниці',
+                'закінчився: четвер, 3 вересня 2026 р., 10:00',
+                'від четверга, 3 вересня 2026 р. до суботи, 5 вересня 2026 р.',
+            ],
+        ],
+        [
+            'pl',
+            [
+                'Aktywny do soboty, 5 września 2026',
+                'Planowany od piątku, 4 września 2026, 16:00',
+                'Planowany od 22:00, od poniedziałku do piątku',
+                'zakończono: czwartek, 3 września 2026, 10:00',
+                'od czwartku, 3 września 2026 do soboty, 5 września 2026',
+            ],
+        ],
+    ])('reads in %s each in the case its words ask for', async (lang, [running, planned, nights, over, span]) => {
+        const spaced = (text: string): string => text.replace(/[\u00a0\u202f]/g, ' ');
+        const first = async (scene: DateTimeScene): Promise<string> => spaced(lageSaid(await mount(scene, lang))[0]);
+
+        expect(await first(DAYS)).toBe(running);
+        expect(await first(POINTS)).toBe(planned);
+        expect(await first(NIGHTS)).toBe(nights);
+        expect(spaced(lageSaid(await mount(OVER, lang))[1])).toBe(over);
+        const face = (await mount(SIMPLE, lang)).container.querySelector('[data-period-lage]')!.parentElement!;
+        expect(readAloud(face).map(spaced).at(-1)).toBe(span);
     });
 });

@@ -18,6 +18,7 @@
  */
 import { calendarDayOf, dateOf, wholeDateText } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
+import { framedWholeDateText } from '../lib/datetime/framedUnits';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 import type { Reported } from '../lib/datetime/missing';
@@ -55,6 +56,7 @@ const clockText = (at: number, zone: string, settings: PeriodTextSettings): stri
  * @param zone - The widget's zone; none while it is not known.
  * @param settings - What the words are written by.
  * @param spoken - As a screen reader reads it (ADR-0143 Nr. 8): a date whole, with weekday and year.
+ * @param framed - Read after a framing word: the weekday in the case the word asks for (ru „до субботы“).
  * @returns The text; none for an end without a value, or a Zeitpunkt without the zone.
  */
 export function valueText(
@@ -62,12 +64,13 @@ export function valueText(
     zone: string | undefined,
     settings: PeriodTextSettings,
     spoken = false,
+    framed = false,
 ): string | undefined {
+    const whole = (day: number): string =>
+        framed ? framedWholeDateText(day, settings.lang) : wholeDateText(day, settings.lang);
     switch (end.kind) {
         case 'day':
-            return spoken
-                ? wholeDateText(end.day, settings.lang)
-                : dateFormatOf(settings.lang, 'UTC').format(dateOf(end.day));
+            return spoken ? whole(end.day) : dateFormatOf(settings.lang, 'UTC').format(dateOf(end.day));
         case 'time':
             // A Tageszeit is its clock digits: ms after midnight on no zone's clock.
             return clockText(end.time, 'UTC', settings);
@@ -75,9 +78,7 @@ export function valueText(
             if (zone === undefined) {
                 return undefined;
             }
-            const date = spoken
-                ? wholeDateText(calendarDayOf(end.at, zone), settings.lang)
-                : dateFormatOf(settings.lang, zone).format(end.at);
+            const date = spoken ? whole(calendarDayOf(end.at, zone)) : dateFormatOf(settings.lang, zone).format(end.at);
             return `${date}, ${clockText(end.at, zone, settings)}`;
         }
         default:
@@ -223,7 +224,8 @@ function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSet
     const between = spoken ? ', ' : ' · ';
     const { now } = input;
     const zone = now ? now.zone : undefined;
-    const value = (end: PeriodEnd): string => valueText(end, zone, settings, spoken) ?? '–';
+    /** The value of an end; `framed` after „bis“ or „ab“, its weekday in the case the word asks for. */
+    const value = (end: PeriodEnd, framed = false): string => valueText(end, zone, settings, spoken, framed) ?? '–';
     const plain = (first: string, firstTone: Lagezeile['firstTone'] = 'value'): Lagezeile => ({
         first,
         firstTone,
@@ -253,7 +255,7 @@ function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSet
             return plain(translate('datetime_lage_kein_tag'));
         case 'laeuft':
             return {
-                first: withDays(translate('datetime_lage_laeuft', value(input.bis))),
+                first: withDays(translate('datetime_lage_laeuft', value(input.bis, true))),
                 firstTone: 'value',
                 second: now ? translate('datetime_lage_noch', leftText(lage.end - now.at, lang, spoken)) : '',
             };
@@ -263,7 +265,7 @@ function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSet
                     ? daysText(input.bis.day - input.von.day + 1, lang)
                     : lengthText(lage.end - lage.start, lang, spoken);
             return {
-                first: withDays(translate('datetime_lage_geplant', value(input.von))),
+                first: withDays(translate('datetime_lage_geplant', value(input.von, true))),
                 firstTone: 'value',
                 second: now ? `${aheadText(lage.start, now, lang, spoken)}${between}${length}` : '',
             };

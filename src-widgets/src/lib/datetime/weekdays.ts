@@ -7,6 +7,7 @@
  * `Date.getDay()` does. Pure.
  */
 import { translate } from '../translate';
+import { framedWeekdayName } from './framedUnits';
 import { formatterOf } from './formatters';
 import { reportsNothing } from './valueForms';
 
@@ -141,12 +142,13 @@ export const weekdaysText = (days: readonly number[], lang: string, start: numbe
         days,
         start,
         name => weekdayName(name, lang, 'kurz'),
-        (first, last) => `${first}–${last}`,
+        (first, last) => `${weekdayName(first, lang, 'kurz')}–${weekdayName(last, lang, 'kurz')}`,
     );
 
 /**
  * The short text of Wochentage as a screen reader reads it (ADR-0143 Nr. 8): the same words and runs as
- * {@link weekdaysText}, each day by its whole name, a span with the catalog's „bis“ („Montag bis Freitag“).
+ * {@link weekdaysText}, each day by its whole name, a span with the catalog's „bis“ („Montag bis Freitag“), its days
+ * in the case its words ask for (ru „с понедельника до пятницы“).
  *
  * @param days - The chosen days, 0 = Sunday, ascending without repeats.
  * @param lang - The language of the widget.
@@ -158,7 +160,7 @@ export const spokenWeekdaysText = (days: readonly number[], lang: string, start:
         days,
         start,
         name => weekdayName(name, lang, 'lang'),
-        (first, last) => translate('datetime_vorlesen_spanne', first, last),
+        (first, last) => translate('datetime_vorlesen_spanne', framedWeekdayName(first), framedWeekdayName(last)),
     );
 
 /**
@@ -168,14 +170,14 @@ export const spokenWeekdaysText = (days: readonly number[], lang: string, start:
  * @param days - The chosen days, 0 = Sunday, ascending without repeats.
  * @param start - The Wochenbeginn, 0 = Sunday.
  * @param name - The name of a day.
- * @param span - A span from its first to its last day.
+ * @param span - A span from its first to its last day, each 0 = Sunday.
  * @returns The text.
  */
 function worded(
     days: readonly number[],
     start: number,
     name: (day: number) => string,
-    span: (first: string, last: string) => string,
+    span: (first: number, last: number) => string,
 ): string {
     if (days.length === 7) {
         return translate('datetime_wochentage_taeglich');
@@ -200,6 +202,6 @@ function worded(
         previous = place;
     });
     return runs
-        .flatMap(run => (run.length >= SPAN_FROM ? [span(name(run[0]), name(run[run.length - 1]))] : run.map(name)))
+        .flatMap(run => (run.length >= SPAN_FROM ? [span(run[0], run[run.length - 1])] : run.map(name)))
         .join(', ');
 }

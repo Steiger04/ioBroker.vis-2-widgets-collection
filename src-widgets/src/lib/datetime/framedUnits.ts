@@ -10,8 +10,14 @@
  * keeps that one form per unit and plural category (`datetime_vorlesen_gerahmt_{tag,stunde,minute}_{one,few,many,other}`,
  * `%s` the number), and the framing words of a language are chosen to take it. The category comes from
  * `Intl.PluralRules`; a language without a category uses `other` for it.
+ *
+ * A Wochentag's name is the same: `Intl` writes it as it stands alone („четверг“, „czwartek“), but Russian, Ukrainian
+ * and Polish want the genitive after „до“, „с“, „від“, „з“, „od“ and „do“ („до четверга“, „do czwartku“). The catalog
+ * keeps the form per day (`datetime_vorlesen_gerahmt_wochentag_{0…6}`, 0 = Sunday), in the other languages the
+ * name as it stands alone.
  */
 import { translate } from '../translate';
+import { dateOf, wholeDateFormatOf } from './calendarDay';
 
 /** The units a framing word stands before. */
 export type FramedUnit = 'day' | 'hour' | 'minute';
@@ -74,3 +80,35 @@ export const framedUnitText = (
     lang: string,
     written = numberOf(count, lang),
 ): string => translate(`datetime_vorlesen_gerahmt_${UNIT_KEYS[unit]}_${categoryOf(count, lang)}`, written);
+
+/**
+ * The name of a Wochentag after a framing word, in the case it asks for: „bis Samstag“, ru „до субботы“.
+ *
+ * @param day - The Wochentag, 0 = Sunday.
+ * @returns The long name.
+ */
+export const framedWeekdayName = (day: number): string => translate(`datetime_vorlesen_gerahmt_wochentag_${day}`);
+
+/**
+ * A date as a formatter writes it, its weekday after a framing word ({@link framedWeekdayName}).
+ *
+ * @param formatter - A formatter in UTC that writes the weekday long.
+ * @param date - The date, in its UTC fields.
+ * @returns The text, e.g. ru „субботы, 5 сентября 2026 г.“.
+ */
+export const framedDateText = (formatter: Intl.DateTimeFormat, date: Date): string =>
+    formatter
+        .formatToParts(date)
+        .map(({ type, value }) => (type === 'weekday' ? framedWeekdayName(date.getUTCDay()) : value))
+        .join('');
+
+/**
+ * A calendar day whole, with weekday and year, after a framing word: „bis Samstag, 5. September 2026“, ru
+ * „до субботы, 5 сентября 2026 г.“.
+ *
+ * @param day - The day.
+ * @param lang - The language.
+ * @returns The text after the framing word.
+ */
+export const framedWholeDateText = (day: number, lang: string): string =>
+    framedDateText(wholeDateFormatOf(lang), dateOf(day));

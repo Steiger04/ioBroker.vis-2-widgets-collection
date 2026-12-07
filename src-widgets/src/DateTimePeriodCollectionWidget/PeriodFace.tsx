@@ -35,6 +35,8 @@ export interface FieldView {
     readonly text: string;
     /** Its value as a screen reader reads it: whole, „nicht gesetzt“, „unlesbar“. */
     readonly said: string;
+    /** Its value read after a framing word, as in „von … bis …“: the weekday in the case the word asks for. */
+    readonly framedSaid: string;
     /** `neutral`: nicht gesetzt; `error`: the field at fault, in the palette's error outline. */
     readonly tone: 'value' | 'neutral' | 'error';
     /** Opens the Stellfläche from this field, the element the focus returns to; none: the field only shows. */
@@ -339,7 +341,7 @@ export default function PeriodFace({ view, plan }: PeriodFaceProps): ReactElemen
                         said={
                             plan.meldungAt === 'span' && away
                                 ? away.text
-                                : translate('datetime_vorlesen_spanne', von.said, bis.said)
+                                : translate('datetime_vorlesen_spanne', von.framedSaid, bis.framedSaid)
                         }
                         font={D.value * s}
                         line={D.valueLine}

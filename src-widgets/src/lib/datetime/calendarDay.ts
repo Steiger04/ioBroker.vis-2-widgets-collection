@@ -21,16 +21,22 @@ const FURTHEST = 15 * HOUR;
 export const dateOf = (day: number): Date => new Date(day * DAY);
 
 /**
+ * The formatter of a whole date, with weekday and year, in UTC.
+ *
+ * @param lang - The language.
+ * @returns The formatter.
+ */
+export const wholeDateFormatOf = (lang: string): Intl.DateTimeFormat =>
+    formatterOf(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/**
  * A calendar day as a screen reader reads it: its whole date, with weekday and year (ADR-0143 Nr. 8).
  *
  * @param day - The day.
  * @param lang - The language.
  * @returns The text, e.g. „Mittwoch, 9. Dezember 2026“.
  */
-export const wholeDateText = (day: number, lang: string): string =>
-    formatterOf(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-        dateOf(day),
-    );
+export const wholeDateText = (day: number, lang: string): string => wholeDateFormatOf(lang).format(dateOf(day));
 
 /**
  * The calendar day of a date.

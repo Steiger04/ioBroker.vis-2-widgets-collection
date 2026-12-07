@@ -8,11 +8,10 @@
 import { daysOf, lacksEnd, type Appointment } from '../lib/datetime/appointments';
 import { dateOf } from '../lib/datetime/calendarDay';
 import { weekdayOf } from '../lib/datetime/monthModel';
-import { weekdayName } from '../lib/datetime/weekdays';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
 import { formatTimeOfDay, type TimeOfDayFormat } from '../lib/datetime/timeOfDay';
-import { countedText } from '../lib/datetime/framedUnits';
+import { countedText, framedDateText, framedWeekdayName } from '../lib/datetime/framedUnits';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 
@@ -41,6 +40,7 @@ const WEEK = 7;
  * @param lang - The language.
  * @param today - Today in the zone of the widget; none while it is not known: then the year stands.
  * @param form - In full or short, as the plan has room for.
+ * @param framed - In full after a framing word, its weekday in the case the word asks for (ru „до четверга“).
  * @returns The text.
  */
 export function dayInWords(
@@ -48,16 +48,18 @@ export function dayInWords(
     lang: string,
     today: number | undefined,
     form: 'lang' | 'kurz' = 'lang',
+    framed = false,
 ): string {
     const year = today === undefined || dateOf(today).getUTCFullYear() !== dateOf(day).getUTCFullYear();
     const name = form === 'lang' ? 'long' : 'short';
-    return formatterOf(lang, {
+    const formatter = formatterOf(lang, {
         weekday: name,
         day: 'numeric',
         month: name,
         ...(year && { year: 'numeric' }),
         timeZone: 'UTC',
-    }).format(dateOf(day));
+    });
+    return framed && form === 'lang' ? framedDateText(formatter, dateOf(day)) : formatter.format(dateOf(day));
 }
 
 /**
@@ -96,8 +98,8 @@ export const rowWhenSaid = (
 ): string =>
     whenOf(appointment, day, format, until =>
         until.ahead < WEEK
-            ? weekdayName(weekdayOf(until.day), format.lang, 'lang')
-            : dayInWords(until.day, format.lang, today, 'lang'),
+            ? framedWeekdayName(weekdayOf(until.day))
+            : dayInWords(until.day, format.lang, today, 'lang', true),
     );
 
 /** The Zeitangabe of a row, a later day after „bis“ written as `later` writes it. */

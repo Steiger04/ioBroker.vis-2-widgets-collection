@@ -128,10 +128,11 @@ const MISSING_SAID: Readonly<Partial<Record<PeriodEnd['kind'], string>>> = {
  * @param end - The end.
  * @param zone - The widget's zone.
  * @param settings - What the words are written by.
+ * @param framed - Read after a framing word: its weekday in the case the word asks for.
  * @returns The text.
  */
-const fieldSaid = (end: PeriodEnd, zone: string | undefined, settings: PeriodTextSettings): string => {
-    const value = valueText(end, zone, settings, true);
+const fieldSaid = (end: PeriodEnd, zone: string | undefined, settings: PeriodTextSettings, framed = false): string => {
+    const value = valueText(end, zone, settings, true, framed);
     if (value !== undefined) {
         return value;
     }
@@ -472,17 +473,20 @@ export default function PeriodContent({
     const fieldOf = (key: 'von' | 'bis', end: PeriodEnd): FieldView => {
         const text = awaitsZone(key, end) ? (zoneReading === undefined ? '' : '–') : fieldText(end, zone, settings);
         // Read as it shows: nothing while the zone is awaited, „unbekannt“ once it is missing.
-        const said = awaitsZone(key, end)
-            ? zoneReading === undefined
-                ? ''
-                : translate('datetime_vorlesen_unbekannt')
-            : fieldSaid(end, zone, settings);
+        const saidAs = (framed: boolean): string =>
+            awaitsZone(key, end)
+                ? zoneReading === undefined
+                    ? ''
+                    : translate('datetime_vorlesen_unbekannt')
+                : fieldSaid(end, zone, settings, framed);
+        const said = saidAs(false);
         const caption = translate(`datetime_stellwert_${key}`);
         return {
             key,
             caption,
             text,
             said,
+            framedSaid: saidAs(true),
             tone: faulty === key ? 'error' : end.kind === 'leer' ? 'neutral' : 'value',
             name: [translate('datetime_zeitraum_einstellen', caption), said].filter(Boolean).join(', '),
             onOpen: settingArt && stellwertOf[key].writable ? field => openSetting(key, field) : undefined,
