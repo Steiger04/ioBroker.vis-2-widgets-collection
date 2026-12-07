@@ -240,6 +240,21 @@ describe('field texts', () => {
         expect(hintOf(path)).toContain(`In “${en.datetime_day_view_collection_widget}”: `);
     });
 
+    // ADR-0124 Nachtrag 2026-12-05 no. 3: an Eintrag past its Warnschwelle is tinted in it.
+    it('names the Zeitpunkte beside the heating widgets for the error colour', () => {
+        expect(hintOf('palette.error.main')).toContain(`In “${en.datetime_points_collection_widget}”: `);
+    });
+
+    // Spec „Theme und Farbe“ (stage 2): their sky lies on the one, their Werttext is the other.
+    it.each(['palette.background.paper', 'palette.text.primary'])(
+        'names the Tagesring and the Weltzeit beside the day view at %s',
+        path => {
+            expect(hintOf(path)).toContain(
+                `In “${en.datetime_day_ring_collection_widget}” and “${en.datetime_world_clock_collection_widget}”: `,
+            );
+        },
+    );
+
     // ADR-0124 Nachtrag 2026-11-29 („the warm tone leaves the family“): the heating widgets read no warning colour.
     it('names no heating meaning for the warning colour', () => {
         expect(hintOf('palette.warning.main')).not.toMatch(/heating/i);

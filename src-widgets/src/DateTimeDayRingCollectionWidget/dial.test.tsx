@@ -7,10 +7,15 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Theme } from '@iobroker/gui-components';
+
 import { mountDayRing } from '../lib/testing/dayRingScene';
 import { setDeviceClock } from '../lib/testing/deviceClock';
 import { drawnAngleOf } from '../lib/testing/drawnAngle';
 import { setWebServer } from '../lib/testing/webServer';
+import { channelsOf } from '../lib/helper/colorDerivation';
+import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
+import { neutralColors } from '../lib/widgetFamily/neutralColors';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
@@ -114,6 +119,19 @@ describe('the face of the clock', () => {
         expect(Math.min(...hours.map(lengthOf))).toBeGreaterThan(Math.max(...minutes.map(lengthOf)));
         expect(Math.min(...hours.map(widthOf))).toBeGreaterThan(Math.max(...minutes.map(widthOf)));
         expect(container.querySelector('[data-datetime-dial] circle:not([data-datetime-centre])')).toBeNull();
+    });
+
+    // Stepped further only where a card as it paints asks for it (Glas, a Theme-Verlauf): lib/datetime/familyContrast.
+    it('draws its ticks in the Neutralstufe’s tick where that holds 3:1 on every card', async () => {
+        const { container } = await mountDayRing({ data: DIAL });
+        const { tick } = neutralColors(resolveCollectionTheme(Theme('light'), undefined, {}));
+        const strokes = new Set(
+            [...container.querySelectorAll('[data-datetime-tick]')].map(line =>
+                JSON.stringify(channelsOf(line.getAttribute('stroke') ?? '')),
+            ),
+        );
+
+        expect([...strokes]).toEqual([JSON.stringify(channelsOf(tick))]);
     });
 
     it.each([
