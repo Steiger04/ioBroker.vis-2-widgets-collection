@@ -12,6 +12,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { readDayRingData } from '../lib/datetime/dayRingFields';
 import { useLocation } from '../lib/datetime/location';
+import TapDescription from '../lib/datetime/TapDescription';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
@@ -19,9 +20,18 @@ import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayRingCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
 import DayRing from './DayRing';
-import { DAY_RING_START, dayRingStage, type DayRingInput, type DayRingSettings } from './dayRingPlan';
+import {
+    DAY_RING_START,
+    dayRingDialogHeight,
+    dayRingPlan,
+    dayRingStage,
+    type DayRingInput,
+    type DayRingSettings,
+} from './dayRingPlan';
 import { dayRingTexts, hourText } from './dayRingTexts';
+import { dialPlan, dialStage } from './dialPlan';
 import { RING_HOURS, type RingHour } from './ringAxis';
+import RingPlaceNotes from './RingPlaceNotes';
 
 /** What the host knows and the widget's data does not. */
 export interface DayRingHost {
@@ -41,24 +51,31 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
     const { data } = widget;
     const hasAppointments = useAppointments().chosen;
     // Where the Standort is set, not whether it has come: the size never follows the place.
-    const hasPlace = useLocation().source !== 'none';
+    const { source, point } = useLocation();
+    const hasPlace = source !== 'none';
+    // Whether it has come and can be used: only then sunrise and sunset count for the Mini-Dialog.
+    const placeHolds = !!point;
     // The same over the beats while the settings are: the plan never follows the time (ADR-0122).
     const settings = useMemo<DayRingSettings>(
         () => ({ data: readDayRingData(data), lang, systemDate, hasPlace, hasAppointments }),
         [data, lang, systemDate, hasPlace, hasAppointments],
     );
     const { textWidths, probes } = useTextWidths(useMemo(() => dayRingTexts(settings), [settings]));
-    const input = useMemo<DayRingInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
+    const input = useMemo<DayRingInput>(
+        () => ({ ...settings, textWidths, placeHolds }),
+        [settings, textWidths, placeHolds],
+    );
     const hourTexts = useMemo(
         () => Object.fromEntries(RING_HOURS.map(hour => [hour, hourText(hour, settings)])) as Record<RingHour, string>,
         [settings],
     );
     // No box changes the Darstellung (ADR-0127); an unknown stored one reads as the ring.
     const showsDial = settings.data.darstellung === 'zifferblatt';
-    const draw = (box: MeasuredBox, stage: SizeStage): ReactElement =>
+    const drawing = (box: MeasuredBox, stage: SizeStage): ReactElement =>
         showsDial ? (
             <ClockFace
                 box={box}
+                stage={stage}
                 input={input}
             />
         ) : (
@@ -70,22 +87,39 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
             />
         );
 
+    const draw = (box: MeasuredBox, stage: SizeStage): ReactElement => (
+        <>
+            <RingPlaceNotes
+                stage={stage}
+                box={box}
+                input={input}
+            />
+            {drawing(box, stage)}
+        </>
+    );
+
     return (
         <>
             {probes}
             <SizeStages
-                // The face has one arrangement and draws itself in every box.
-                rule={showsDial ? () => 'voll' : dayRingStage}
+                rule={showsDial ? dialStage : dayRingStage}
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
                 renderStage={(stage, box) => draw(box, stage)}
                 renderTile={box => draw(box, 'mini')}
-                // It leaves out nothing that counts yet: there is no dialog to open.
-                tap={{ opens: () => false, label: translate('datetime_tagesring_oeffnen') }}
+                // Only while it shows less than is set up, the whole surface opens the rest.
+                tap={{
+                    opens: (stage, box) =>
+                        showsDial ? dialPlan(box, input, stage).opens : dayRingPlan(box, input, stage).opens,
+                    label: translate('datetime_tagesring_oeffnen'),
+                    description: <TapDescription settings={settings} />,
+                }}
                 name={undefined}
                 typeName={translate('datetime_day_ring_collection_widget')}
                 dialogSize={DAY_RING_START.dialogSize}
+                // The face is as large as the area's smaller side: more height shows nothing more.
+                dialogContentHeight={area => (showsDial ? area.height : dayRingDialogHeight(area, input))}
             />
         </>
     );

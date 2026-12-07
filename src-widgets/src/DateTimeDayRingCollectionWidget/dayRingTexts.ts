@@ -42,6 +42,12 @@ export const LABEL_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric:
 /** The sun line: the arrow before a time with the gap after it, and the gap between the two times, in em. */
 export const SUN_LINE = { arrow: 1.1, gap: 1 } as const;
 
+/**
+ * The open symbol beside the date, where a tap opens the Mini-Dialog: the gap before it and its size, in em of the
+ * date.
+ */
+export const OPEN_SIGN = { gap: 0.3, size: 1 } as const;
+
 /** The widths the Tagesring consists of. */
 export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay' | 'legendWhen';
 
