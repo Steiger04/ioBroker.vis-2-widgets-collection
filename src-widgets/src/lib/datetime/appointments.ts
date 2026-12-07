@@ -18,6 +18,8 @@ import { MINUTE } from './durations';
 export interface TimedAppointment {
     /** Empty if it has none. */
     readonly title: string;
+    /** The name of its calendar (`_calName`), where the list was read with them and names one. */
+    readonly calendar?: string;
     /** When it begins, in ms. */
     readonly start: number;
     /** When it is over, in ms. */
@@ -28,6 +30,8 @@ export interface TimedAppointment {
 export interface AllDayAppointment {
     /** Empty if it has none. */
     readonly title: string;
+    /** The name of its calendar (`_calName`), where the list was read with them and names one. */
+    readonly calendar?: string;
     readonly firstDay: number;
     readonly lastDay: number;
 }
@@ -71,21 +75,28 @@ export const daysOf = (appointment: Appointment, zone: string): Pick<AllDayAppoi
           }
         : appointment;
 
+/** How a list is read. */
+export interface ListReading {
+    /** Whether each appointment keeps the name of its calendar (`_calName`): the Kalender's Feiertagskalender. */
+    readonly calendars?: boolean;
+}
+
 /** Reads an entry of the list. */
-function appointmentOf(entry: unknown): Appointment | undefined {
-    const { event, _date, _end, _allDay } = (entry ?? {}) as Readonly<Record<string, unknown>>;
+function appointmentOf(entry: unknown, { calendars = false }: ListReading = {}): Appointment | undefined {
+    const { event, _date, _end, _allDay, _calName } = (entry ?? {}) as Readonly<Record<string, unknown>>;
     const start = momentOf(_date);
     if (start === undefined) {
         return undefined;
     }
     const title = typeof event === 'string' ? event.trim() : '';
     const end = momentOf(_end) ?? start;
+    const calendar = calendars && typeof _calName === 'string' && _calName.trim() ? { calendar: _calName.trim() } : {};
     if (_allDay === true || !(_date as string).includes('T')) {
         const firstDay = dayMeantBy(start);
         // The end is the midnight after the last day.
-        return { title, firstDay, lastDay: Math.max(firstDay, dayMeantBy(end) - 1) };
+        return { title, ...calendar, firstDay, lastDay: Math.max(firstDay, dayMeantBy(end) - 1) };
     }
-    return { title, start, end: Math.max(end, start + MINUTE) };
+    return { title, ...calendar, start, end: Math.max(end, start + MINUTE) };
 }
 
 /** The entries of a list; nothing if it is none. */
@@ -102,11 +113,12 @@ function entriesOf(value: unknown): unknown[] | undefined {
  * Reads a list.
  *
  * @param value - The value of the data point.
+ * @param reading - How it is read; without the names of the calendars by default.
  * @returns The appointments in the order of the list; nothing if it is none, or if not one entry can be read.
  */
-export function readAppointments(value: unknown): Appointment[] | undefined {
+export function readAppointments(value: unknown, reading: ListReading = {}): Appointment[] | undefined {
     const entries = entriesOf(value);
-    const appointments = entries?.flatMap(entry => appointmentOf(entry) ?? []);
+    const appointments = entries?.flatMap(entry => appointmentOf(entry, reading) ?? []);
     return entries?.length && !appointments?.length ? undefined : appointments;
 }
 

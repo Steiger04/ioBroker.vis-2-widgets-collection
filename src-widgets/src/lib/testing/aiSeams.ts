@@ -115,6 +115,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         reason: 'Tagesblick: the Standort that holds, as the widget reports it, and a note on its zone, store nothing (ADR-0127)',
     },
     {
+        name: 'termine:quelle',
+        reason: 'Kalender: the note on the sources of appointments and holidays and on ical’s daysPreview, stores nothing (ADR-0139)',
+    },
+    {
         name: 'feiertag:adapter',
         reason: 'Tagesblick: the note on the adapters that deliver appointments and holidays, stores nothing (ADR-0130)',
     },

@@ -10,10 +10,10 @@
  * where it can be empty and does not hide. So `weiter` makes the column of the values wide, `fertig` narrow. Pure.
  */
 import { DAY, HOUR, MINUTE, SECOND } from '../lib/datetime/durations';
+import { distanceText, type Resolution } from '../lib/datetime/distance';
 import type { Now } from '../lib/datetime/now';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { translate } from '../lib/translate';
-import { distanceText, type Resolution } from './pointDistance';
 import { behindOf } from './pointReading';
 
 /** The settings of an entry its widest values follow. */

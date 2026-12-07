@@ -383,5 +383,8 @@ The Widget Collection includes the following widgets:
 - [Day Ring](En-DateTime-Day-Ring-Widget.md) - the day as a 24-hour ring with day, night and appointments, or as an analogue clock face; palette group "Widget collection · Date & time"
 - [Points in Time](En-DateTime-Points-Widget.md) - how long until or since something: collection days, a device's remaining time, how long a window is open; palette group "Widget collection · Date & time"
 - [World Clock](En-DateTime-World-Clock-Widget.md) - the time at several places of the world, with time difference and day and night; palette group "Widget collection · Date & time"
+- [Alarm Clock](En-DateTime-Alarm-Widget.md) - sets an alarm time with weekdays and switches it on or off; a script has to trigger it; palette group "Widget collection · Date & time"
+- [Period](En-DateTime-Period-Widget.md) - a period from–until as days, times of day or points in time, set at the widget, with its status and a switch; palette group "Widget collection · Date & time"
+- [Calendar](En-DateTime-Calendar-Widget.md) - a month with appointments and holidays; a tap shows a day and can store it as a date; palette group "Widget collection · Date & time"
 - [Theme Studio](En-Theme-Studio.md) - Collection-wide theme editor (colors, typography, shape) for all widgets of the collection
 - [AI Assistant](En-AI-Assistant.md) - Build collection widgets with the vis-2 AI assistant or an external MCP client: naming the set, example prompts, templates, limits

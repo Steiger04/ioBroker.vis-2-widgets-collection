@@ -88,7 +88,21 @@ describe('picking the data point of an entry', () => {
         ['a remaining time in s', R.s, { deutung: 'restdauer', ausKommentar: false, einheit: 's' }],
         ['a remaining time in min', R.min, { deutung: 'restdauer', ausKommentar: false, einheit: 'min' }],
         ['a remaining time in h', R.h, { deutung: 'restdauer', ausKommentar: false, einheit: 'h' }],
-        ['a remaining time as hh:mm', R.hmm, { deutung: 'restdauer', ausKommentar: false, einheit: 'h:mm' }],
+        [
+            'a remaining time as hh:mm with the role value.timer',
+            R.hmm,
+            { deutung: 'restdauer', ausKommentar: false, einheit: 'h:mm' },
+        ],
+        [
+            'a duration as hh:mm with the role level.timer',
+            SIMULATED_IDS.heatingcontrol.timer,
+            { deutung: 'restdauer', ausKommentar: false, einheit: 'h:mm' },
+        ],
+        [
+            'a switching time as hh:mm without a timer role',
+            SIMULATED_IDS.heatingcontrol.zeitpunkt,
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm' },
+        ],
         ['a unit seconds', 'x.0.seconds', { deutung: 'restdauer', ausKommentar: false, einheit: 's' }],
         ['a unit SEC', 'x.0.SEC', { deutung: 'restdauer', ausKommentar: false, einheit: 's' }],
         ['a unit Minutes', 'x.0.minutes', { deutung: 'restdauer', ausKommentar: false, einheit: 'min' }],

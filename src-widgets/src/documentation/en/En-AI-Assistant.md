@@ -86,7 +86,11 @@ The theme of the heating widgets is that of the collection: the entry for the [t
 
 The clock with the day view is in a set of its own, too: its technical name is `vis-2-widgets-collection-datetime`, in the widget palette the group is called "Widget collection · Date & time". Name the set ID literally in every request. Example prompts are on the page [Clock and Day View](En-DateTime-Day-View-Widget.md#ai-assistant).
 
-The day ring, the points in time and the world clock are in the same set; their example prompts are on the pages [Day Ring](En-DateTime-Day-Ring-Widget.md#ai-assistant), [Points in Time](En-DateTime-Points-Widget.md#ai-assistant) and [World Clock](En-DateTime-World-Clock-Widget.md#ai-assistant).
+The day ring, the points in time, the world clock and the calendar are in the same set; their example prompts are on the pages [Day Ring](En-DateTime-Day-Ring-Widget.md#ai-assistant), [Points in Time](En-DateTime-Points-Widget.md#ai-assistant), [World Clock](En-DateTime-World-Clock-Widget.md#ai-assistant) and [Calendar](En-DateTime-Calendar-Widget.md#ai-assistant).
+
+The alarm clock is in this set too. It writes data points as soon as someone operates it: the assistant binds only data points you name and sets no time itself. Example prompts are on the page [Alarm Clock](En-DateTime-Alarm-Widget.md#ai-assistant).
+
+The period is in this set, too; its example prompts are on the page [Period](En-DateTime-Period-Widget.md#ai-assistant). You set From and Until at the widget, the assistant binds only the data points you name.
 
 ## Theme by AI
 

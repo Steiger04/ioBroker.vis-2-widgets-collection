@@ -855,6 +855,27 @@ export type DateTimeWorldClockCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Kalender (date-and-time family).
+ */
+export type DateTimeCalendarCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeCalendarCollectionWidget']
+>;
+
+/**
+ * React Context props for Wecker (date-and-time family).
+ */
+export type DateTimeAlarmCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeAlarmCollectionWidget']
+>;
+
+/**
+ * React Context props for Zeitraum (date-and-time family).
+ */
+export type DateTimePeriodCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimePeriodCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -894,7 +915,10 @@ export type AllCollectionContextProps =
     | DateTimeDayViewCollectionContextProps
     | DateTimeDayRingCollectionContextProps
     | DateTimePointsCollectionContextProps
-    | DateTimeWorldClockCollectionContextProps;
+    | DateTimeWorldClockCollectionContextProps
+    | DateTimeCalendarCollectionContextProps
+    | DateTimeAlarmCollectionContextProps
+    | DateTimePeriodCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

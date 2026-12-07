@@ -38,6 +38,9 @@ documentation/
 │   ├── De-DateTime-Day-Ring-Widget.md
 │   ├── De-DateTime-Points-Widget.md
 │   ├── De-DateTime-World-Clock-Widget.md
+│   ├── De-DateTime-Alarm-Widget.md
+│   ├── De-DateTime-Period-Widget.md
+│   ├── De-DateTime-Calendar-Widget.md
 │   └── De-Theme-Studio.md
 ├── en/              # English documentation
 │   ├── En-Home.md
@@ -67,6 +70,9 @@ documentation/
 │   ├── En-DateTime-Day-Ring-Widget.md
 │   ├── En-DateTime-Points-Widget.md
 │   ├── En-DateTime-World-Clock-Widget.md
+│   ├── En-DateTime-Alarm-Widget.md
+│   ├── En-DateTime-Period-Widget.md
+│   ├── En-DateTime-Calendar-Widget.md
 │   └── En-Theme-Studio.md
 └── img/             # Images shared by all languages
     ├── collection-state.png

@@ -107,14 +107,15 @@ Der javascript-Adapter schreibt in seine Astro-Datenpunkte (`javascript.0.variab
 
 Wählst du einen Datenpunkt, stellt das Widget Deutung, Form, Kommentar und Einheit einmal nach dem Objekt ein. Es erkennt am Objekt, nie am Namen des Adapters; die erste passende Zeile gewinnt.
 
-| erkennt            | am Objekt                                                                                        | stellt ein                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Astro-Zeit         | Typ Text, die ID endet auf `astro.sunset`, `astro.sunrise` oder einen der anderen 12 Astro-Namen | `zeitpunkt`, aus dem Kommentar, Form `HH:mm:ss`     |
-| Abholtag           | Rolle `date`, Typ Zahl, die ID endet auf `.nextDate`, `.next.date` oder `.nextAfter.date`        | `zeitpunkt`, Form `tag`                             |
-| Restdauer          | Einheit `s`, `sec`, `seconds`, `min`, `minutes`, `h`, `hours` oder `hh:mm`                       | `restdauer` mit dieser Einheit                      |
-| Zeitpunkt als Zahl | Typ Zahl ohne Dauer-Einheit                                                                      | `zeitpunkt`, Form `timestamp`                       |
-| Zeitpunkt als Text | Typ Text, Rolle beginnt mit `date`                                                               | `zeitpunkt`, Form `iso`                             |
-| sonst              | –                                                                                                | `zeitpunkt` ohne Form: „–“, bis du eine Form wählst |
+| erkennt            | am Objekt                                                                                                                 | stellt ein                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Astro-Zeit         | Typ Text, die ID endet auf `astro.sunset`, `astro.sunrise` oder einen der anderen 12 Astro-Namen                          | `zeitpunkt`, aus dem Kommentar, Form `HH:mm:ss`     |
+| Abholtag           | Rolle `date`, Typ Zahl, die ID endet auf `.nextDate`, `.next.date` oder `.nextAfter.date`                                 | `zeitpunkt`, Form `tag`                             |
+| Tageszeit          | Typ Text, Einheit `hh:mm`, Rolle weder `level.timer` noch `value.timer` (etwa eine Schaltzeit)                            | `zeitpunkt`, Form `HH:mm`                           |
+| Restdauer          | Einheit `s`, `sec`, `seconds`, `min`, `minutes`, `h` oder `hours`; `hh:mm` nur mit Rolle `level.timer` oder `value.timer` | `restdauer` mit dieser Einheit                      |
+| Zeitpunkt als Zahl | Typ Zahl ohne Dauer-Einheit                                                                                               | `zeitpunkt`, Form `timestamp`                       |
+| Zeitpunkt als Text | Typ Text, Rolle beginnt mit `date`                                                                                        | `zeitpunkt`, Form `iso`                             |
+| sonst              | –                                                                                                                         | `zeitpunkt` ohne Form: „–“, bis du eine Form wählst |
 
 Ein anderer Datenpunkt bringt seine eigene Vorbelegung mit. Ein gesetzter Name bleibt; bei einem Abholtag unter `type.<Tonne>` kommt der Name der Tonne hinein. Fehlen Deutung, Form oder Einheit, etwa nach dem KI-Assistenten, liest das Widget den Datenpunkt so, wie das Auswählen sie eingestellt hätte, ohne etwas zu speichern.
 

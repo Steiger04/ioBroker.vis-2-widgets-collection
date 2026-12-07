@@ -1,0 +1,76 @@
+/**
+ * Kalender — a Monatsblatt with the Termine of its days and below it the Tagesdetails of a Blicktag (ADR-0127,
+ * ADR-0139).
+ *
+ * @module DateTimeCalendarCollectionWidget/DateTimeCalendarCollectionWidget
+ */
+
+import type { WidgetRegistry } from '../types';
+import Generic from '../Generic';
+import { calendarFieldGroups } from '../lib/datetime/calendarFields';
+import { DATETIME_SET } from '../lib/datetime/datetimeSet';
+import { weekStartOf } from '../lib/datetime/weekdays';
+import WidgetSources from '../lib/datetime/WidgetSources';
+import type { MissingTimeSays } from '../lib/datetime/WidgetTime';
+import { startStyleOf } from '../lib/widgetFamily/startArrangement';
+
+import { CALENDAR_START } from './calendarPlan';
+import DateTimeCalendarCollection from './DateTimeCalendarCollection';
+
+import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * What follows here from a missing time: no today; without the zone, days of the form `tag` can be neither shown nor
+ * chosen (ADR-0143 no. 6, ADR-0135 Nachtrag „without a known today“).
+ */
+const MISSING_TIME: MissingTimeSays = {
+    zone: 'datetime_ausfall_zone_kalender',
+    server: 'datetime_ausfall_server_ohne_zeit_kalender',
+};
+
+/**
+ * Widget entry (vis-2 runtime). Its panel groups: `calendarFields`.
+ */
+class DateTimeCalendarCollectionWidget extends Generic<WidgetRegistry['tplDateTimeCalendarCollectionWidget']> {
+    /** The Start-Anordnung ({@link CALENDAR_START}): start size and Mini-Dialog size follow from it. */
+    static startArrangement = CALENDAR_START;
+
+    static getWidgetInfo(): RxWidgetInfo {
+        return {
+            id: 'tplDateTimeCalendarCollectionWidget',
+            ...DATETIME_SET,
+            visName: 'DateTimeCalendarCollectionWidget',
+            visWidgetLabel: 'datetime_calendar_collection_widget',
+            // Palette tooltip and the vis-2 assistant's set listing; the host prefixes it like the label.
+            visHelp: 'datetime_calendar_collection_widget_help',
+            visOrder: 7,
+            visAttrs: calendarFieldGroups(),
+            visDefaultStyle: {
+                ...startStyleOf(CALENDAR_START),
+                position: 'relative',
+            },
+            // Made from its preview scene (`src/preview/scenes`).
+            visPrev: 'widgets/vis-2-widgets-collection/img/prev-collection-datetime-calendar.png',
+        };
+    }
+
+    renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
+        super.renderWidgetBody(props);
+        const system = this.props.context.systemConfig?.common;
+
+        return this.renderWithProvider(
+            <WidgetSources
+                stored={props.widget.data}
+                system={system}
+                edited={this.state.editMode ? props.id : undefined}
+                appointments
+                says={MISSING_TIME}
+            >
+                <DateTimeCalendarCollection weekStart={weekStartOf(system, this.props.context.lang)} />
+            </WidgetSources>,
+            props,
+        );
+    }
+}
+
+export default DateTimeCalendarCollectionWidget;

@@ -118,7 +118,8 @@ export default function WidgetAppointments({
     const chosen = !isNotSet(termine, stored.termine);
     const list: unknown = chosen ? values[`${termine}.val`] : undefined;
     const written = values[`${termine}.ts`] as number | undefined;
-    const appointments = useReported(useMemo(() => readAppointments(list), [list]));
+    // With the names of their calendars: only the Kalender reads them (its Feiertagskalender), the others ignore them.
+    const appointments = useReported(useMemo(() => readAppointments(list, { calendars: true }), [list]));
     useTellPanel('termine', useListNote(list, { chosen, appointments, written }, lang));
     const { holidayChosen, holiday } = useHoliday(stored);
     const source = useMemo(

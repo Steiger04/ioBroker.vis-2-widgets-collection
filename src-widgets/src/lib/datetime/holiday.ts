@@ -46,22 +46,31 @@ export interface HolidayValues {
 const nameOf = (value: unknown): string => (typeof value === 'string' && !isWithoutValue(value) ? value.trim() : '');
 
 /**
+ * Both holidays the data points name: today's, and the next one.
+ *
+ * @param values - What the data points hold.
+ * @param now - The time and the zone of the widget.
+ * @returns Today's where it is known, then the next one where it is; each on its calendar day.
+ */
+export function holidaysOf(values: HolidayValues, now: Now): AllDayAppointment[] {
+    const today = calendarDayOf(now.at, now.zone);
+    const { todayWritten } = values;
+    const isOfToday = typeof todayWritten === 'number' && calendarDayOf(todayWritten, now.zone) === today;
+    const todays = isOfToday ? nameOf(values.today) : '';
+    const next = { title: nameOf(values.name), day: readHolidayDate(values.date) };
+    return [
+        ...(todays ? [{ title: todays, firstDay: today, lastDay: today }] : []),
+        ...(next.title && next.day !== undefined && next.day >= today
+            ? [{ title: next.title, firstDay: next.day, lastDay: next.day }]
+            : []),
+    ];
+}
+
+/**
  * The holiday to show.
  *
  * @param values - What the data points hold.
  * @param now - The time and the zone of the widget.
  * @returns Today's, else the next one; nothing if neither is known.
  */
-export function holidayOf(values: HolidayValues, now: Now): AllDayAppointment | undefined {
-    const today = calendarDayOf(now.at, now.zone);
-    const { todayWritten } = values;
-    const isOfToday = typeof todayWritten === 'number' && calendarDayOf(todayWritten, now.zone) === today;
-    const title = isOfToday && nameOf(values.today);
-    if (title) {
-        return { title, firstDay: today, lastDay: today };
-    }
-    const next = { title: nameOf(values.name), day: readHolidayDate(values.date) };
-    return next.title && next.day !== undefined && next.day >= today
-        ? { title: next.title, firstDay: next.day, lastDay: next.day }
-        : undefined;
-}
+export const holidayOf = (values: HolidayValues, now: Now): AllDayAppointment | undefined => holidaysOf(values, now)[0];
