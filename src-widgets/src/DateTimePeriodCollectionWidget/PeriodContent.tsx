@@ -15,16 +15,23 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useNow } from '../lib/datetime/now';
 import { artAsStored, readPeriodData } from '../lib/datetime/periodFields';
 import { stellmeldungErrorColour, stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
-import { StellwertLiveRegion, useStellwert, useStellwertWriting } from '../lib/datetime/stellwerte';
+import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import { writtenValue } from '../lib/datetime/stellwertForms';
+import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
+import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimePeriodCollectionContextProps } from '../types';
-import { isArt, periodLage, type PeriodEnd, type PeriodLage } from './periodLage';
+import { isArt, periodLage, periodValidity, type PeriodEnd, type PeriodLage } from './periodLage';
 import { fieldsBeside, PERIOD_DESIGN, PERIOD_START, periodStage } from './periodPlan';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
 import { lagezeile, valueText, type PeriodTextSettings } from './periodTexts';
+import { bisAfter, DURATIONS, durationLabel, sameEnd, setValueOf } from './periodDurations';
+import PeriodSwitch from './PeriodSwitch';
+import PeriodBar from './PeriodBar';
+import { barGeometry, type BarGeometry } from './barGeometry';
 
 const D = PERIOD_DESIGN;
 
@@ -48,7 +55,21 @@ interface PeriodView {
     readonly second: string;
     readonly secondColour: string | undefined;
     readonly fields: readonly FieldView[];
+    /** The switch, only with a writable Aktiv. */
+    readonly toggle?: {
+        readonly on: boolean;
+        readonly locked: boolean;
+        readonly name: string;
+        readonly onToggle: () => void;
+    };
+    /** The bar. */
+    readonly bar: BarGeometry;
+    /** The Dauer-Pillen, only while shown and with a writable Bis. */
+    readonly pills?: { readonly pills: readonly Pill[]; readonly locked: boolean; readonly label: string };
 }
+
+/** The sizes of the pill row at Maßstab 1. */
+const PILL_SIZES = pillSizes(1);
 
 /**
  * The text of a field: its value, „Nicht gesetzt“, nothing while it loads, else „–“.
@@ -161,13 +182,14 @@ function PeriodFace({ view, stage, box }: PeriodFaceProps): ReactElement {
     }
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: `${D.gap}px` }}>
-            {view.name ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: `${D.gap}px` }}>
+            {view.name || view.toggle ? (
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: `${D.gap}px` }}>
                     <NameLine name={view.name} />
+                    {view.toggle ? <PeriodSwitch {...view.toggle} /> : null}
                 </Box>
             ) : null}
             <LageLine view={view} />
-            <Box sx={{ height: D.bar }} />
+            <PeriodBar geometry={view.bar} />
             <Box
                 sx={{
                     display: 'grid',
@@ -213,6 +235,14 @@ function PeriodFace({ view, stage, box }: PeriodFaceProps): ReactElement {
                     </Box>
                 ))}
             </Box>
+            {view.pills ? (
+                <PillRow
+                    pills={view.pills.pills}
+                    label={view.pills.label}
+                    sizes={PILL_SIZES}
+                    locked={view.pills.locked}
+                />
+            ) : null}
         </Box>
     );
 }
@@ -270,6 +300,50 @@ export default function PeriodContent({
         tone: faulty === key ? 'error' : end.kind === 'leer' ? 'neutral' : 'value',
     });
     const name = typeof data.bezeichnung === 'string' && data.bezeichnung.trim() ? data.bezeichnung : undefined;
+    const typeName = translate('datetime_period_collection_widget');
+    // The same object while where its parts lie stays: the bar draws again on the change of the minute at most.
+    const geometry = barGeometry({ art: art ?? 'kalendertage', von: vonEnd, bis: bisEnd, lage, now });
+    const geometryKey = JSON.stringify(geometry);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by its content
+    const bar = useMemo(() => geometry, [geometryKey]);
+    const valid = periodValidity(art ?? 'kalendertage', vonEnd, bisEnd).kind === 'gueltig';
+    const on = active === true;
+    const aktivStep = (value: boolean): StellwertStep => ({
+        stellwert: aktiv,
+        value: writtenValue({ kind: 'aktiv', on: value }, { type: aktiv.type }),
+    });
+    // Switching on waits for a valid Zeitraum; switching off works always and never clears Von or Bis.
+    const toggle = aktiv.writable
+        ? {
+              on,
+              locked: aktiv.held || (!on && !valid),
+              name: translate('datetime_zeitraum_aktiv_name', name ?? typeName),
+              onToggle: () => writing.write([aktivStep(!on)], { kind: 'discrete' }),
+          }
+        : undefined;
+    const activate = data.beimAendernEinschalten && aktiv.writable ? aktivStep(true) : undefined;
+    const pills =
+        art !== undefined && data.dauerPillenZeigen && bis.writable
+            ? {
+                  label: translate('datetime_dauer_pillen'),
+                  locked: von.held || bis.held,
+                  pills: DURATIONS[art].map((duration): Pill => {
+                      const target = bisAfter(vonEnd, duration, zone);
+                      const set = target && setValueOf(target);
+                      const value = set && writtenValue(set, { form: data.bisForm, type: bis.type, zone });
+                      return {
+                          key: duration.key,
+                          label: durationLabel(duration, lang),
+                          name: translate('datetime_zeitraum_pille_name', durationLabel(duration, lang, true)),
+                          active: !!target && sameEnd(target, bisEnd),
+                          onClick:
+                              value === undefined
+                                  ? undefined
+                                  : () => writing.write([{ stellwert: bis, value }], { kind: 'discrete', activate }),
+                      };
+                  }),
+              }
+            : undefined;
     const view: PeriodView = {
         name,
         first: line.first,
@@ -277,8 +351,10 @@ export default function PeriodContent({
         second: meldung?.text ?? '',
         secondColour,
         fields: [fieldOf('von', vonEnd), fieldOf('bis', bisEnd)],
+        toggle,
+        bar,
+        pills,
     };
-    const typeName = translate('datetime_period_collection_widget');
 
     return (
         <>
