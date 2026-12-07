@@ -86,7 +86,7 @@ Das Theme der Heizungs-Widgets ist das der Collection: Der Eintrag für das [The
 
 Auch die Uhr mit dem Tagesblick steht in einem eigenen Set: Sein technischer Name lautet `vis-2-widgets-collection-datetime`, in der Widget-Palette heißt die Gruppe „Widget-Sammlung · Zeit & Datum“. Nenne die Set-ID wörtlich in jeder Anfrage. Beispiel-Prompts stehen auf der Seite [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md#ki-assistent).
 
-Im selben Set stehen der Tagesring und die Zeitpunkte; ihre Beispiel-Prompts stehen auf den Seiten [Tagesring](De-DateTime-Day-Ring-Widget.md#ki-assistent) und [Zeitpunkte](De-DateTime-Points-Widget.md#ki-assistent).
+Im selben Set stehen der Tagesring, die Zeitpunkte und die Weltzeit; ihre Beispiel-Prompts stehen auf den Seiten [Tagesring](De-DateTime-Day-Ring-Widget.md#ki-assistent), [Zeitpunkte](De-DateTime-Points-Widget.md#ki-assistent) und [Weltzeit](De-DateTime-World-Clock-Widget.md#ki-assistent).
 
 ## Theme per KI
 

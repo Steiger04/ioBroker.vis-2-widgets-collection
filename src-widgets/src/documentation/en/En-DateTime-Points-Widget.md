@@ -259,6 +259,7 @@ Name the data points with their full ID. How the assistant set meaning and form 
 ## Related Pages
 
 - [Clock and Day View](En-DateTime-Day-View-Widget.md) — time zone and time of the server in detail
+- [World Clock](En-DateTime-World-Clock-Widget.md) — the time at several places of the world
 - [Home](En-Home.md) — common settings and widget frame
 - [Theme Studio](En-Theme-Studio.md) — colors, font and frame defaults of all collection widgets
 - [AI Assistant](En-AI-Assistant.md) — set ID, example prompts and limits

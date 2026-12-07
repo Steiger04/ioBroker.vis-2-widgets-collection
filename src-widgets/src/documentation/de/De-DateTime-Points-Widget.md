@@ -259,6 +259,7 @@ Nenne die Datenpunkte mit ihrer vollen ID. Wie der Assistent Deutung und Form ei
 ## Verwandte Seiten
 
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md) — Zeitzone und Uhrzeit des Servers im Detail
+- [Weltzeit](De-DateTime-World-Clock-Widget.md) — die Uhrzeit an mehreren Orten der Welt
 - [Home](De-Home.md) — Common-Einstellungen und Widget-Rahmen
 - [Theme-Studio](De-Theme-Studio.md) — Farben, Schrift und Rahmenvorgaben aller Collection-Widgets
 - [KI-Assistent](De-AI-Assistant.md) — Set-ID, Beispiel-Prompts und Grenzen

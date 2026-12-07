@@ -32,6 +32,7 @@
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md)
 - [Tagesring](De-DateTime-Day-Ring-Widget.md)
 - [Zeitpunkte](De-DateTime-Points-Widget.md)
+- [Weltzeit](De-DateTime-World-Clock-Widget.md)
 - [Theme-Studio](De-Theme-Studio.md)
 - [KI-Assistent](De-AI-Assistant.md)
 
@@ -64,5 +65,6 @@
 - [Clock and Day View](En-DateTime-Day-View-Widget.md)
 - [Day Ring](En-DateTime-Day-Ring-Widget.md)
 - [Points in Time](En-DateTime-Points-Widget.md)
+- [World Clock](En-DateTime-World-Clock-Widget.md)
 - [Theme Studio](En-Theme-Studio.md)
 - [AI Assistant](En-AI-Assistant.md)
