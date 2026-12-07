@@ -12,10 +12,13 @@
  * `'null'`, `'undefined'` report nothing ({@link reportsNothing}), and so does a number of zero or less in `timestamp`
  * and `tag`. Nothing is guessed: a value that does not read in its form, a form without a pattern and AM/PM read as
  * nothing. A Tageszeit (ADR-0133) reads only in a form of its own — `minuten` or a pattern of `HH`, `mm` and
- * optionally `ss` — and there 0 is midnight, not nothing. Pure.
+ * optionally `ss` — and there 0 is midnight, not nothing. A Kalendertag (ADR-0137) reads only in `tag` or a pattern of
+ * the date alone, a Zeitpunkt only in `timestamp`, `iso` or a pattern of date and time, and Aktiv (ADR-0136) only as
+ * a truth value or its text. Pure.
  */
 import { patternPieces, readDuration, readTimeFormat, type TimeFields } from '../widgetFamily/timeFormat';
 import { dayMeantBy } from './calendarDay';
+import { momentOnClock } from './zoneClock';
 
 /** The texts a binding without a value reports. */
 const EMPTY_TEXTS: readonly string[] = ['', 'null', 'undefined'];
@@ -135,7 +138,7 @@ export function readIso(value: unknown): Read {
 }
 
 /** The source reports nothing. */
-const EMPTY: FormReading = { kind: 'leer' };
+const EMPTY = { kind: 'leer' } as const satisfies FormReading;
 
 /**
  * Reads a number: `timestamp` a moment, `tag` the server's midnight of a calendar day (ADR-0130). A number of zero or
@@ -213,6 +216,132 @@ export function readTimeOfDay(value: unknown, form: string): TimeOfDayReading | 
     }
     const read = readInForm(value, form);
     return read?.kind === 'timeOfDay' ? read : undefined;
+}
+
+/** What a Kalendertag reads as: a calendar day, or that the source reports nothing. */
+export type CalendarDayReading = Extract<FormReading, { kind: 'day' | 'leer' }>;
+
+/** The tokens of a Kalendertag pattern: all three it must have, no other. */
+const CALENDAR_DAY_TOKENS: readonly string[] = ['YYYY', 'MM', 'DD'];
+
+/** The tokens of a pattern, in order. */
+const tokensOf = (form: string): string[] =>
+    patternPieces(form).flatMap(piece => ('token' in piece ? [piece.token as string] : []));
+
+/**
+ * Whether a stored form is one of a Kalendertag (ADR-0137): `tag`, or a pattern with `YYYY`, `MM` and `DD` and no
+ * time token.
+ *
+ * @param form - The stored form.
+ * @returns Whether it is.
+ */
+export function isCalendarDayForm(form: string): boolean {
+    if (form === 'tag') {
+        return true;
+    }
+    const tokens = tokensOf(form);
+    return (
+        CALENDAR_DAY_TOKENS.every(token => tokens.includes(token)) &&
+        tokens.every(token => CALENDAR_DAY_TOKENS.includes(token))
+    );
+}
+
+/**
+ * Reads a Kalendertag in its stored form (ADR-0137): a pattern as the Zeitpunkte read a calendar day, `tag` by the
+ * 10:00-UTC rule (ADR-0130). The Leer-Regel's values and a `tag` of zero or less report nothing.
+ *
+ * @param value - The reported value.
+ * @param form - The stored form.
+ * @returns What it reads as; none where it does not read in it or the form is no Kalendertag form.
+ */
+export function readCalendarDay(value: unknown, form: string): CalendarDayReading | undefined {
+    if (!isCalendarDayForm(form)) {
+        return undefined;
+    }
+    if (reportsNothing(value)) {
+        return EMPTY;
+    }
+    const read = readInForm(value, form);
+    return read?.kind === 'day' || read?.kind === 'leer' ? read : undefined;
+}
+
+/** What a Zeitpunkt reads as: a moment, or that the source reports nothing. */
+export type MomentReading = Extract<FormReading, { kind: 'moment' | 'leer' }>;
+
+/** The tokens of a Zeitpunkt pattern: date and time it must have, `ss` it may. */
+const MOMENT_TOKENS: readonly string[] = ['YYYY', 'MM', 'DD', 'HH', 'mm'];
+
+/**
+ * Whether a stored form is one of a Zeitpunkt (ADR-0137, ADR-0120): `timestamp`, `iso`, or a pattern with
+ * `YYYY`, `MM`, `DD`, `HH` and `mm`, optionally `ss`.
+ *
+ * @param form - The stored form.
+ * @returns Whether it is.
+ */
+export function isMomentForm(form: string): boolean {
+    if (form === 'timestamp' || form === 'iso') {
+        return true;
+    }
+    const tokens = tokensOf(form);
+    return (
+        MOMENT_TOKENS.every(token => tokens.includes(token)) &&
+        tokens.every(token => [...MOMENT_TOKENS, 'ss'].includes(token))
+    );
+}
+
+/** A day in ms, for a time on the clock. */
+const DAY_MS = 86_400_000;
+
+/**
+ * Reads a Zeitpunkt in its stored form (ADR-0137, as the Zeitpunkte read one, ADR-0131): `timestamp` and ISO text
+ * with an offset name their moment; a pattern and ISO text without one read on the clock of the widget's zone. The
+ * Leer-Regel's values and a `timestamp` of zero or less report nothing.
+ *
+ * @param value - The reported value.
+ * @param form - The stored form.
+ * @param zone - The IANA name of the widget's zone; none while it is not known.
+ * @returns What it reads as; none where it does not read in it, the form is no Zeitpunkt form, or a time on the
+ *   clock meets an unknown zone.
+ */
+export function readMoment(value: unknown, form: string, zone: string | undefined): MomentReading | undefined {
+    if (!isMomentForm(form)) {
+        return undefined;
+    }
+    if (reportsNothing(value)) {
+        return EMPTY;
+    }
+    const read = readInForm(value, form);
+    if (read?.kind === 'moment' || read?.kind === 'leer') {
+        return read;
+    }
+    return read?.kind === 'clock' && zone !== undefined
+        ? { kind: 'moment', at: momentOnClock(read.day * DAY_MS + read.time, zone) }
+        : undefined;
+}
+
+/** What Aktiv reads as: on or off, or that the source reports nothing. */
+export type ActiveReading = { readonly kind: 'aktiv'; readonly on: boolean } | { readonly kind: 'leer' };
+
+/** The values Aktiv reads, and what each says. */
+const ACTIVE_VALUES = new Map<unknown, boolean>([
+    [true, true],
+    [false, false],
+    ['true', true],
+    ['false', false],
+]);
+
+/**
+ * Reads Aktiv (ADR-0136): `true`/`false` and the texts `"true"`/`"false"`; the Leer-Regel's values report nothing.
+ *
+ * @param value - The reported value.
+ * @returns What it reads as; none for any other value.
+ */
+export function readActive(value: unknown): ActiveReading | undefined {
+    if (reportsNothing(value)) {
+        return EMPTY;
+    }
+    const on = ACTIVE_VALUES.get(value);
+    return on === undefined ? undefined : { kind: 'aktiv', on };
 }
 
 /**
