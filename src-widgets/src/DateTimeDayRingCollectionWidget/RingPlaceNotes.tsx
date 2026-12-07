@@ -6,12 +6,12 @@
  * Not told: the hours, the numerals and the minute ticks (labels of the drawing). The clock face shows no sun and
  * no Termine and tells nothing of them.
  */
-import { useContext, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { useLocation } from '../lib/datetime/location';
-import { ReportingWidgetContext, useTellPanel } from '../lib/datetime/panelReport';
+import { useTellPanel } from '../lib/datetime/panelReport';
+import { listed, noteOf, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
-import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { legendLinesOf } from './dayRingLeftOut';
 import type { DayRingInput } from './dayRingPlan';
@@ -24,13 +24,6 @@ interface RingPlaceNotesProps {
     readonly box: MeasuredBox;
     readonly input: DayRingInput;
 }
-
-/** The names of what is there, one after the other. */
-const listed = (...names: readonly (string | false)[]): string => names.filter(Boolean).join(', ');
-
-/** What is said in a note; `false` for nothing. */
-const noteOf = (...sentences: readonly (string | false | undefined)[]): string | false =>
-    sentences.filter(Boolean).join(' ') || false;
 
 /**
  * Tells the panel.
@@ -99,7 +92,5 @@ function Notes({ stage, box, input }: RingPlaceNotesProps): null {
  * @returns Nothing to see.
  */
 export default function RingPlaceNotes(props: RingPlaceNotesProps): ReactElement | null {
-    const reporting = useContext(ReportingWidgetContext);
-    const inDialog = useContext(InMiniDialogContext);
-    return reporting !== undefined && !inDialog ? <Notes {...props} /> : null;
+    return useTellsPlace() ? <Notes {...props} /> : null;
 }

@@ -14,7 +14,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useLocation } from '../lib/datetime/location';
-import { ReportingWidgetContext } from '../lib/datetime/panelReport';
+import { useTellsPlace } from '../lib/datetime/placeNote';
 import TapDescription from '../lib/datetime/TapDescription';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { useTellTextColor } from '../lib/datetime/useSkySurface';
@@ -65,7 +65,7 @@ interface ArrangedProps {
  */
 function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
     const isInDialog = useContext(InMiniDialogContext);
-    const isTelling = useContext(ReportingWidgetContext) !== undefined && !isInDialog;
+    const isTelling = useTellsPlace();
     const plan = dayViewPlan(isInDialog ? 'dialog' : stage, box, input);
     const { columns, scale, shown } = plan;
     const line = useRuleColor();

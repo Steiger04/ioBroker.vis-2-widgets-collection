@@ -7,14 +7,14 @@
  * Not told: the parts a type does not name (the Symbol of the Zeitpunkte), a hidden row (that is the day), a list
  * without rows. A type may add a sentence of its own after the reasons.
  */
-import { useContext, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { translate } from '../translate';
-import { InMiniDialogContext } from '../widgetFamily/MiniDialog';
 import type { MeasuredBox, SizeStage } from '../widgetFamily/stageRule';
 import { listLeftOutReasons, type ListLeftOut } from './listLeftOut';
 import type { PlannedList } from './listPlan';
-import { ReportingWidgetContext, useTellPanel, type NoteTopic } from './panelReport';
+import { useTellPanel, type NoteTopic } from './panelReport';
+import { listed, noteOf, useTellsPlace } from './placeNote';
 
 /** Props of {@link ListPlaceNotes}. */
 export interface ListPlaceNotesProps<Parts> {
@@ -31,10 +31,6 @@ export interface ListPlaceNotesProps<Parts> {
     /** A sentence of the type's own, after the reasons; `false` for none. */
     readonly after?: string | false;
 }
-
-/** What is said in a note; `false` for nothing. */
-const noteOf = (...sentences: readonly (string | false | undefined)[]): string | false =>
-    sentences.filter(Boolean).join(' ') || false;
 
 /**
  * Tells the panel.
@@ -53,12 +49,10 @@ function Notes<Parts>({ topic, stage, box, list, placesText, partNames, after }:
     const { ansicht, groesse } = listLeftOutReasons(stage, box, list);
     /** The names of what is left out, one after the other. */
     const namesOf = ({ places, parts }: ListLeftOut<Parts>): string =>
-        [
+        listed(
             places > 0 && placesText(places, list.count),
             ...partNames.filter(([part]) => parts.includes(part)).map(([, name]) => name),
-        ]
-            .filter(Boolean)
-            .join(', ');
+        );
     const view = namesOf(ansicht);
     const size = namesOf(groesse);
 
@@ -80,7 +74,5 @@ function Notes<Parts>({ topic, stage, box, list, placesText, partNames, after }:
  * @returns Nothing to see.
  */
 export default function ListPlaceNotes<Parts>(props: ListPlaceNotesProps<Parts>): ReactElement | null {
-    const reporting = useContext(ReportingWidgetContext);
-    const inDialog = useContext(InMiniDialogContext);
-    return reporting !== undefined && !inDialog ? <Notes {...props} /> : null;
+    return useTellsPlace() ? <Notes {...props} /> : null;
 }

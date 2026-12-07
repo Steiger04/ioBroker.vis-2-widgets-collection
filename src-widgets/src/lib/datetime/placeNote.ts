@@ -1,0 +1,42 @@
+/**
+ * What every Platzhinweis of the family is made of: who tells it, and how its words are put together.
+ *
+ * @module lib/datetime/placeNote
+ * @remarks
+ * A Platzhinweis is told by the widget in the editor, never by its Mini-Dialog, which shows everything anyway. Its
+ * sentences stand one after the other, the names in a sentence with a comma between them; a note without a sentence
+ * is none. Every type asks {@link useTellsPlace} before it tells them.
+ */
+import { useContext } from 'react';
+
+import { InMiniDialogContext } from '../widgetFamily/MiniDialog';
+import { ReportingWidgetContext } from './panelReport';
+
+/**
+ * The names of what is there, one after the other.
+ *
+ * @param names - The names; `false` for one that is not there.
+ * @returns The names with a comma between them.
+ */
+export const listed = (...names: readonly (string | false)[]): string => names.filter(Boolean).join(', ');
+
+/**
+ * What is said in a note.
+ *
+ * @param sentences - Its sentences; `false` or nothing for one that is not said.
+ * @returns The sentences one after the other; `false` for nothing.
+ */
+export const noteOf = (...sentences: readonly (string | false | undefined)[]): string | false =>
+    sentences.filter(Boolean).join(' ') || false;
+
+/**
+ * Whether a widget tells its Platzhinweise here: in the editor, where it reports to its panel, and not in its
+ * Mini-Dialog.
+ *
+ * @returns Whether it does.
+ */
+export function useTellsPlace(): boolean {
+    const reporting = useContext(ReportingWidgetContext);
+    const inDialog = useContext(InMiniDialogContext);
+    return reporting !== undefined && !inDialog;
+}
