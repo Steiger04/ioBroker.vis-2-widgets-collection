@@ -5,9 +5,9 @@
  * @module lib/heating/Segment
  * @remarks
  * The frame draws the Neutralstufe's line (2:1) and its faint surface, as a resting pill does
- * (`lib/heating/PillRow`); the parts inside draw no line and no surface of their own. A part lights
+ * (`lib/widgetFamily/PillRow`); the parts inside draw no line and no surface of their own. A part lights
  * while the reported state equals what it would set (`aria-pressed`): the Bedienakzent's surface and
- * text (`lib/heating/tones`, a choice, not a state), the others keep the Neutralstufe's label, and
+ * text (`lib/widgetFamily/accentColors`, a choice, not a state), the others keep the Neutralstufe's label, and
  * a hovered one shows the Neutralstufe's hover over the frame's surface. The
  * caller decides which parts exist — only those with a writable target — and what a tap writes; a
  * part without an action only shows a state (disabled, still lit) — and the segment's sizes
@@ -20,11 +20,11 @@ import type { ReactElement, ReactNode } from 'react';
 import { useReducedMotion } from '../widgetFamily/motion';
 import type { SegmentSizes } from './partSizes';
 import { neutralColors } from '../widgetFamily/neutralColors';
-import { accentColors, hoverOnSurface } from './tones';
+import { accentColors, hoverOnSurface } from '../widgetFamily/accentColors';
 
 /** One part of the segment. */
 export interface SegmentPart {
-    /** Stable key; also the test hook `data-heating-pill`, as for a pill of the same action. */
+    /** Stable key; also the test hook `data-heating-pill`. */
     readonly key: string;
     /** The translated name of the choice. */
     readonly label: string;

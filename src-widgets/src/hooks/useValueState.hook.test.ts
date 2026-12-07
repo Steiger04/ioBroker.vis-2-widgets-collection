@@ -18,7 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionContext } from '../components/CollectionProvider';
 import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import useValueState, { type UseValueStateReturn } from './useValueState';
+import writeSequence, { type SequenceResult } from './writeSequence';
+import useValueState, { type UseValueStateOptions, type UseValueStateReturn, type WriteTicket } from './useValueState';
 import type { AllCollectionContextProps } from '../types';
 
 const OID = 'adapter.0.test';
@@ -59,16 +60,17 @@ const makeContext = (box: ContextBox): AllCollectionContextProps =>
     }) as unknown as AllCollectionContextProps;
 
 interface Mounted {
-    captured: { current?: UseValueStateReturn };
+    captured: { current?: UseValueStateReturn<true> };
     rerender: () => void;
     unmount: () => void;
 }
 
-const mount = (box: ContextBox): Mounted => {
-    const captured: { current?: UseValueStateReturn } = {};
+const mount = (box: ContextBox, options?: UseValueStateOptions): Mounted => {
+    // Typed as confirmed: without the request `updateValue` hands back nothing, which the tests check.
+    const captured: { current?: UseValueStateReturn<true> } = {};
 
     const Inner: FC = () => {
-        captured.current = useValueState('oid');
+        captured.current = useValueState('oid', options);
         return null;
     };
 
@@ -612,5 +614,520 @@ describe('useValueState hook — write interval (delayFields defaults)', () => {
     it('throttles with the 200 ms field default when sampling without an interval', async () => {
         // Trailing throttle: nothing written at 199 ms, the write at 200 ms.
         expect(await writesAt(stringOidWith({ sampleInterval: true }), [199, 200])).toEqual([[], WRITTEN]);
+    });
+});
+
+describe('useValueState hook — confirmed writing on request (ADR-0144)', () => {
+    const CONFIRM: UseValueStateOptions = { confirm: { deadline: 5000 } };
+    const IMMEDIATE = { immediate: true };
+
+    /** A number OID with a reported value, lc and ts; the socket answers every write at once. */
+    const reportedBox = (): ContextBox => {
+        const box = makeBox(numberOid(), { [`${OID}.val`]: 5, [`${OID}.lc`]: 1000, [`${OID}.ts`]: 1000 });
+        box.setValue.mockImplementation(() => Promise.resolve());
+        return box;
+    };
+
+    /** The backend reports the state: a new ts always, a new lc only with a changed value. */
+    const report = (box: ContextBox, val: unknown, ts: number, lc?: number): void => {
+        box.values = {
+            ...box.values,
+            [`${OID}.val`]: val,
+            [`${OID}.ts`]: ts,
+            [`${OID}.lc`]: lc ?? box.values[`${OID}.lc`],
+        };
+    };
+
+    /** Sends a value through the chain and keeps its ticket. */
+    const send = (mounted: Mounted, value: number, options?: { immediate?: boolean }): WriteTicket | undefined => {
+        let ticket: WriteTicket | undefined;
+        act(() => {
+            ticket = mounted.captured.current?.updateValue(value, options);
+        });
+        return ticket;
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('says saved for an echo with a new ts within the deadline (4.9 s)', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender(); // first observation
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(0);
+        mounted.rerender();
+        expect(mounted.captured.current?.outcome).toEqual({ value: 6, status: 'taken' });
+        await expect(ticket?.taken).resolves.toBe(true);
+
+        await flushWrites(4900);
+        report(box, 6, 5900, 5900);
+        mounted.rerender();
+        await flushWrites(0);
+
+        expect(mounted.captured.current?.outcome).toEqual({ value: 6, status: 'saved' });
+        await expect(ticket?.outcome).resolves.toBe('saved');
+        mounted.unmount();
+    });
+
+    it('says not saved without an echo within the deadline (5.1 s) and takes the value back', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(5100);
+        mounted.rerender();
+
+        expect(mounted.captured.current?.outcome).toEqual({ value: 6, status: 'notSaved' });
+        await expect(ticket?.outcome).resolves.toBe('notSaved');
+        expect(mounted.captured.current?.value).toBe(5);
+        expect(mounted.captured.current?.hasForeignChange).toBe(false);
+        mounted.unmount();
+    });
+
+    it('takes a rejected value back to the value last reported', async () => {
+        const box = reportedBox();
+        box.setValue.mockImplementation(() => Promise.reject(new Error('permissionError')));
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(0);
+        mounted.rerender();
+
+        await expect(ticket?.taken).resolves.toBe(false);
+        await expect(ticket?.outcome).resolves.toBe('notSaved');
+        expect(mounted.captured.current?.outcome).toEqual({
+            value: 6,
+            status: 'notSaved',
+            error: new Error('permissionError'),
+        });
+        expect(mounted.captured.current?.value).toBe(5);
+        expect(box.values[`${OID}.lc`]).toBe(1000);
+        expect(mounted.captured.current?.hasForeignChange).toBe(false);
+        mounted.unmount();
+    });
+
+    it('keeps a newer report over a rejected value', async () => {
+        const box = reportedBox();
+        let reject: (error: Error) => void = () => undefined;
+        box.setValue.mockImplementation(
+            () =>
+                new Promise<void>((_resolve, rejectWith) => {
+                    reject = rejectWith;
+                }),
+        );
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        send(mounted, 6, IMMEDIATE);
+        await flushWrites(100);
+        report(box, 9, 2000, 2000);
+        mounted.rerender();
+        await act(async () => {
+            reject(new Error('permissionError'));
+            await Promise.resolve();
+        });
+        mounted.rerender();
+
+        expect(mounted.captured.current?.outcome?.status).toBe('notSaved');
+        expect(mounted.captured.current?.value).toBe(9);
+        mounted.unmount();
+    });
+
+    it('takes no value back when a newer value was given since', async () => {
+        const box = reportedBox();
+        box.setValue
+            .mockImplementationOnce(() => Promise.reject(new Error('permissionError')))
+            .mockImplementation(() => new Promise<void>(() => undefined));
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        let first: WriteTicket | undefined;
+        act(() => {
+            first = mounted.captured.current?.updateValue(6, IMMEDIATE);
+            mounted.captured.current?.updateValue(7, IMMEDIATE);
+        });
+        await flushWrites(0);
+        mounted.rerender();
+
+        await expect(first?.outcome).resolves.toBe('notSaved');
+        expect(mounted.captured.current?.value).toBe(7);
+        expect(mounted.captured.current?.outcome).toEqual({ value: 7, status: 'sent' });
+        mounted.unmount();
+    });
+
+    it('never counts the echo as a Fremdänderung, also after the ignore window', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        send(mounted, 6, IMMEDIATE);
+        // The ignore window closes after 1800 ms (delay 0 counts as 300 there); the echo comes at 3 s.
+        await flushWrites(3000);
+        report(box, 6, 4000, 4000);
+        mounted.rerender();
+        await flushWrites(0);
+
+        expect(mounted.captured.current?.hasForeignChange).toBe(false);
+        expect(mounted.captured.current?.hasBackendChange).toBe(false);
+        expect(mounted.captured.current?.outcome?.status).toBe('saved');
+
+        // A later change by someone else is one again.
+        report(box, 42, 9000, 9000);
+        mounted.rerender();
+        expect(mounted.captured.current?.hasForeignChange).toBe(true);
+        mounted.unmount();
+    });
+
+    it('recognises an unchanged value by its new ts alone (the lc stays)', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 5, IMMEDIATE);
+        await flushWrites(2500);
+        report(box, 5, 3500, 1000);
+        mounted.rerender();
+        await flushWrites(0);
+
+        await expect(ticket?.outcome).resolves.toBe('saved');
+        expect(mounted.captured.current?.hasForeignChange).toBe(false);
+        mounted.unmount();
+    });
+
+    it('says saved for an echo that arrives before the answer, once the answer comes', async () => {
+        const box = reportedBox();
+        let answer: () => void = () => undefined;
+        box.setValue.mockImplementation(
+            () =>
+                new Promise<void>(resolve => {
+                    answer = resolve;
+                }),
+        );
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        report(box, 6, 1100, 1100);
+        mounted.rerender();
+        await flushWrites(0);
+        expect(mounted.captured.current?.outcome?.status).toBe('sent');
+
+        await act(async () => {
+            answer();
+            await Promise.resolve();
+        });
+        mounted.rerender();
+
+        expect(mounted.captured.current?.outcome?.status).toBe('saved');
+        await expect(ticket?.outcome).resolves.toBe('saved');
+        mounted.unmount();
+    });
+
+    it('says not saved for a closed connection (NOT_CONNECTED)', async () => {
+        const box = reportedBox();
+        box.setValue.mockImplementation(() => Promise.reject(new Error('NOT_CONNECTED')));
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(0);
+        mounted.rerender();
+
+        await expect(ticket?.outcome).resolves.toBe('notSaved');
+        expect(mounted.captured.current?.outcome?.error).toEqual(new Error('NOT_CONNECTED'));
+        expect(mounted.captured.current?.value).toBe(5);
+        mounted.unmount();
+    });
+
+    it('gives a value the debounce drops no outcome; the last one sent counts', async () => {
+        const box = reportedBox();
+        box.data = { ...box.data, delay: 300 };
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const dropped = send(mounted, 6);
+        const sent = send(mounted, 7);
+        mounted.rerender();
+        expect(mounted.captured.current?.outcome).toEqual({ value: 7, status: 'waiting' });
+        await expect(dropped?.outcome).resolves.toBe('dropped');
+        await expect(dropped?.taken).resolves.toBe(false);
+
+        await flushWrites(300);
+        expect(box.setValue.mock.calls).toEqual([[OID, 7]]);
+        report(box, 7, 1500, 1500);
+        mounted.rerender();
+        await flushWrites(0);
+        await expect(sent?.outcome).resolves.toBe('saved');
+        mounted.unmount();
+    });
+
+    it('takes the echoes in order when two values are on their way', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const first = send(mounted, 6, IMMEDIATE);
+        const second = send(mounted, 7, IMMEDIATE);
+        await flushWrites(0);
+        report(box, 6, 1100, 1100);
+        mounted.rerender();
+        await flushWrites(0);
+        await expect(first?.outcome).resolves.toBe('saved');
+        expect(mounted.captured.current?.outcome?.status).toBe('taken');
+
+        report(box, 7, 1200, 1200);
+        mounted.rerender();
+        await flushWrites(0);
+        await expect(second?.outcome).resolves.toBe('saved');
+        expect(mounted.captured.current?.hasForeignChange).toBe(false);
+        mounted.unmount();
+    });
+
+    it('sends a value still waiting at the unmount and leaves its outcome open: no deadline, no take-back', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6); // waits in the debounce
+        let outcome: string | undefined;
+        void ticket?.outcome.then(result => {
+            outcome = result;
+        });
+        mounted.unmount();
+        expect(box.setValue.mock.calls).toEqual([[OID, 6]]);
+        const patches = box.setState.mock.calls.length;
+        await flushWrites(6000);
+
+        expect(outcome).toBeUndefined();
+        expect(box.setState.mock.calls.length).toBe(patches);
+        await expect(ticket?.taken).resolves.toBe(true);
+    });
+
+    it('counts a value the context does not send as neither taken nor saved, and takes it back', async () => {
+        const box = reportedBox();
+        box.setValue.mockImplementation(() => undefined);
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(0);
+        mounted.rerender();
+
+        await expect(ticket?.taken).resolves.toBe(false);
+        await expect(ticket?.outcome).resolves.toBe('notSaved');
+        expect(mounted.captured.current?.value).toBe(5);
+        mounted.unmount();
+    });
+
+    it('changes nothing without the request: no outcome, no ticket, a rejected value stays', async () => {
+        const box = reportedBox();
+        box.setValue.mockImplementation(() => Promise.reject(new Error('permissionError')));
+        const mounted = mount(box);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(6000);
+        mounted.rerender();
+
+        expect(ticket).toBeUndefined();
+        expect(mounted.captured.current?.outcome).toBeUndefined();
+        expect(mounted.captured.current?.value).toBe(6);
+        mounted.unmount();
+    });
+});
+
+describe('writeSequence — a sequence rides the Schreibkette (ADR-0144 Nr. 6, ADR-0134 Nachtrag)', () => {
+    const VON = 'adapter.0.von';
+    const BIS = 'adapter.0.bis';
+    const AKTIV = 'adapter.0.aktiv';
+    const CONFIRM: UseValueStateOptions = { confirm: { deadline: 5000 } };
+
+    interface Chains {
+        von?: UseValueStateReturn<true>;
+        bis?: UseValueStateReturn<true>;
+        aktiv?: UseValueStateReturn<true>;
+    }
+
+    /** Three Stellwerte of one widget, each through its own chain with confirmed writing. */
+    const mountThree = (box: ContextBox): { chains: Chains; unmount: () => void } => {
+        const chains: Chains = {};
+        const Inner: FC = () => {
+            chains.von = useValueState('von', CONFIRM);
+            chains.bis = useValueState('bis', CONFIRM);
+            chains.aktiv = useValueState('aktiv', CONFIRM);
+            return null;
+        };
+        const Probe: FC<{ context: AllCollectionContextProps }> = ({ context }) =>
+            createElement(CollectionContext.Provider, { value: context }, createElement(Inner));
+        const handle = renderComponent(Probe, { context: makeContext(box) });
+        return { chains, unmount: (): void => handle.unmount() };
+    };
+
+    /** The socket's answers, one per write, given by the test. */
+    const answers = (box: ContextBox): { answer: (index: number) => void; reject: (index: number) => void } => {
+        const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
+        box.setValue.mockImplementation(
+            () =>
+                new Promise<void>((resolve, reject) => {
+                    pending.push({ resolve, reject });
+                }),
+        );
+        return {
+            answer: (index: number): void => pending[index].resolve(),
+            reject: (index: number): void => pending[index].reject(new Error('permissionError')),
+        };
+    };
+
+    /** Gives the socket's answer and lets the chain take it. */
+    const settle = async (give: () => void): Promise<void> => {
+        await act(async () => {
+            give();
+            await Promise.resolve();
+        });
+    };
+
+    const threeBox = (delay = 0): ContextBox =>
+        makeBox(
+            {
+                von: VON,
+                vonObject: { _id: VON, type: 'string', write: true },
+                bis: BIS,
+                bisObject: { _id: BIS, type: 'string', write: true },
+                aktiv: AKTIV,
+                aktivObject: { _id: AKTIV, type: 'boolean', write: true },
+                delay,
+            },
+            {
+                [`${VON}.val`]: '07:00',
+                [`${VON}.lc`]: 1000,
+                [`${VON}.ts`]: 1000,
+                [`${BIS}.val`]: '08:00',
+                [`${BIS}.lc`]: 1000,
+                [`${BIS}.ts`]: 1000,
+                [`${AKTIV}.val`]: false,
+                [`${AKTIV}.lc`]: 1000,
+                [`${AKTIV}.ts`]: 1000,
+            },
+        );
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('writes in a fixed order, each further step only after the socket answered the one before', async () => {
+        const box = threeBox();
+        const { answer } = answers(box);
+        const { chains, unmount } = mountThree(box);
+
+        let result: SequenceResult | undefined;
+        act(() => {
+            void writeSequence(
+                [
+                    { chain: chains.von!, value: '22:00' },
+                    { chain: chains.bis!, value: '06:00' },
+                    { chain: chains.aktiv!, value: true },
+                ],
+                { immediate: true },
+            ).then(r => {
+                result = r;
+            });
+        });
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([[VON, '22:00']]);
+
+        await settle(() => answer(0));
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+        ]);
+
+        await settle(() => answer(1));
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+            [AKTIV, true],
+        ]);
+
+        await settle(() => answer(2));
+        await flushWrites(0);
+        expect(result?.stoppedAt).toBeUndefined();
+        expect(result?.tickets).toHaveLength(3);
+        unmount();
+    });
+
+    it('sends the first step after the chain’s rest, the next ones at once', async () => {
+        const box = threeBox(300);
+        const { answer } = answers(box);
+        const { chains, unmount } = mountThree(box);
+
+        act(() => {
+            void writeSequence([
+                { chain: chains.von!, value: '22:00' },
+                { chain: chains.bis!, value: '06:00' },
+            ]);
+        });
+        await flushWrites(299);
+        expect(box.setValue).not.toHaveBeenCalled();
+        await flushWrites(1);
+        expect(box.setValue.mock.calls).toEqual([[VON, '22:00']]);
+
+        await settle(() => answer(0));
+        await flushWrites(0);
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+        ]);
+        unmount();
+    });
+
+    it('ends at a rejected step; the steps before it stay written', async () => {
+        const box = threeBox();
+        const { answer, reject } = answers(box);
+        const { chains, unmount } = mountThree(box);
+
+        let result: SequenceResult | undefined;
+        act(() => {
+            void writeSequence(
+                [
+                    { chain: chains.von!, value: '22:00' },
+                    { chain: chains.bis!, value: '06:00' },
+                    { chain: chains.aktiv!, value: true },
+                ],
+                { immediate: true },
+            ).then(r => {
+                result = r;
+            });
+        });
+        await flushWrites(0);
+        await settle(() => answer(0));
+        await flushWrites(0);
+        await settle(() => reject(1));
+        await flushWrites(5000);
+
+        expect(box.setValue.mock.calls).toEqual([
+            [VON, '22:00'],
+            [BIS, '06:00'],
+        ]);
+        expect(result?.stoppedAt).toBe(1);
+        await expect(result?.tickets[1].outcome).resolves.toBe('notSaved');
+        // The first step was taken and stays written; the rejected one shows the reported value again.
+        await expect(result?.tickets[0].taken).resolves.toBe(true);
+        expect(box.values[`${BIS}.val`]).toBe('08:00');
+        unmount();
     });
 });

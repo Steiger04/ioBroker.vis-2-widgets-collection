@@ -194,6 +194,9 @@ export interface CollectionContextProps<T extends object = object> {
      * Sends state change to ioBroker backend via Socket.IO.
      * Use `ack: false` for control commands (user input).
      * Use `ack: true` for confirmed values (rare in widgets).
+     * Returns the socket's answer (ADR-0144 Nr. 5): it resolves once the backend took the value and
+     * rejects on missing permission or a closed connection; nothing when no write was sent. Callers that
+     * ignore it behave as before (the rejection is still logged).
      * @example
      * ```typescript
      * const context: StateCollectionContextProps = ...;
@@ -209,7 +212,11 @@ export interface CollectionContextProps<T extends object = object> {
      * context.setValue(oid1!, value);
      * ```
      */
-    setValue: (id: string, value: string | number | boolean | ioBroker.SettableState | null, ack?: boolean) => void;
+    setValue: (
+        id: string,
+        value: string | number | boolean | ioBroker.SettableState | null,
+        ack?: boolean,
+    ) => Promise<void> | void;
 
     /**
      * React component setState method.

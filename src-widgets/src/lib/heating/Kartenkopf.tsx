@@ -28,7 +28,8 @@ import type { ReactElement, ReactNode } from 'react';
 
 import WarningTriangle from '../widgetFamily/WarningTriangle';
 import { useNeutralColors, useWerttext } from '../widgetFamily/neutralSurface';
-import { useAccentColors, useToneColors } from './toneSurface';
+import { useToneColors } from './toneSurface';
+import { useAccentColors } from '../widgetFamily/accentSurface';
 import type { HeatingTone } from './tones';
 import { textWidth, type KartenkopfSizes } from './partSizes';
 

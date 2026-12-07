@@ -36,7 +36,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
-import { StepButton } from '../lib/heating/StepButton';
+import { SetpointStepButton } from '../lib/heating/SetpointStepButton';
 import StepperBar from '../lib/heating/StepperBar';
 import { useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
@@ -158,7 +158,7 @@ export default function EntryCard({
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
             <Raised dimmed={status.unreachable}>
-                <StepButton
+                <SetpointStepButton
                     variant="sign"
                     direction={direction}
                     size={design.step}

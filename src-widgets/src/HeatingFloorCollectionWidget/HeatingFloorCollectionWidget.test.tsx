@@ -30,7 +30,8 @@ import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentB
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/widgetFamily/numberedList';
 import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
-import { accentColors, stackedTint, toneColors } from '../lib/heating/tones';
+import { stackedTint, toneColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';
 import { CIRCUIT_LIST, circuitZonePatch } from '../lib/heating/valveListShape';

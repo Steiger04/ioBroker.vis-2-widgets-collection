@@ -176,10 +176,9 @@ describe('ThermostatContent: entry 3 in the entry dialog of a house type', () =>
         const { dialog } = openEntry();
 
         expect(stageIn(dialog)).toBe('voll');
-        expect([...dialog.querySelectorAll('[data-heating-pill-detail]')].map(element => element.textContent)).toEqual([
-            '16.0 °C',
-            '22.5 °C',
-        ]);
+        expect(
+            [...dialog.querySelectorAll('[data-widget-family-pill-detail]')].map(element => element.textContent),
+        ).toEqual(['16.0 °C', '22.5 °C']);
     });
 
     it('draws nothing of the Collection frame: no frame lines, no frame card', () => {

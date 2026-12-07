@@ -5,7 +5,7 @@
  * @module lib/heating/StepperBar
  * @remarks
  * One bar across the card as the second level of the Erhöhte Fläche, without a line; − and + at its
- * ends (bare Bedienakzent signs, `StepButton variant="sign"`, each in its `Raised` layer), the
+ * ends (bare Bedienakzent signs, `SetpointStepButton variant="sign"`, each in its `Raised` layer), the
  * set-point between them. Its content lies on the second level ({@link OnRaisedSurface}), so labels
  * and Werttexte in it are stepped against the bar.
  *
