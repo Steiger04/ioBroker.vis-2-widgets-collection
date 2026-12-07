@@ -1,5 +1,5 @@
 /**
- * The still part of the clock face: its 60 ticks and its numerals.
+ * The still part of the clock face: its ticks and its numerals.
  *
  * @module DateTimeDayRingCollectionWidget/DialFace
  * @remarks
@@ -22,7 +22,8 @@ export interface DialFaceProps {
     /** The room between the edge of the face and the outer end of the ticks. */
     readonly inset: number;
     readonly hourTick: DialLine;
-    readonly minuteTick: DialLine;
+    /** The 48 minute ticks; none where they have no room. */
+    readonly minuteTick?: DialLine;
     readonly numerals: DialNumerals;
     /** The size of the numerals. */
     readonly numeralFont: number;
@@ -40,7 +41,7 @@ const TICKS = Array.from({ length: 60 }, (_, minute) => minute);
  * @param props.diameter - The face's diameter.
  * @param props.inset - The room between the edge and the ticks.
  * @param props.hourTick - An hour tick.
- * @param props.minuteTick - A minute tick.
+ * @param props.minuteTick - A minute tick, if they stand.
  * @param props.numerals - Which numerals it shows.
  * @param props.numeralFont - Their size.
  * @param props.numeralRadius - The radius their middles stand on.
@@ -62,7 +63,11 @@ function DialFace({
         <Box sx={{ position: 'absolute', inset: 0 }}>
             <svg {...layerOf(diameter)}>
                 {TICKS.map(minute => {
-                    const { length, width } = minute % 5 === 0 ? hourTick : minuteTick;
+                    const line = minute % 5 === 0 ? hourTick : minuteTick;
+                    if (!line) {
+                        return null;
+                    }
+                    const { length, width } = line;
                     return (
                         <line
                             key={minute}

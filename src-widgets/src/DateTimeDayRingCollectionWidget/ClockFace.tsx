@@ -13,7 +13,7 @@ import { useMemo, type ReactElement } from 'react';
 
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { useNow } from '../lib/datetime/now';
-import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DayRingInput } from './dayRingPlan';
 import DialDate, { type DialDateProps } from './DialDate';
 import DialFace from './DialFace';
@@ -42,6 +42,8 @@ function TodaysDate(props: Omit<DialDateProps, 'day'>): ReactElement {
 /** Props of {@link ClockFace}. */
 export interface ClockFaceProps {
     readonly box: MeasuredBox;
+    /** The stage it is drawn in: Einfach and the tile leave out the date. */
+    readonly stage: SizeStage;
     readonly input: DayRingInput;
 }
 
@@ -50,12 +52,13 @@ export interface ClockFaceProps {
  *
  * @param props - See {@link ClockFaceProps}.
  * @param props.box - The box.
+ * @param props.stage - The stage it is drawn in.
  * @param props.input - The settings and the widths of the texts.
  * @returns The face.
  */
-export default function ClockFace({ box, input }: ClockFaceProps): ReactElement {
+export default function ClockFace({ box, stage, input }: ClockFaceProps): ReactElement {
     const { width, height } = box;
-    const plan = useMemo(() => dialPlan({ width, height }, input), [width, height, input]);
+    const plan = useMemo(() => dialPlan({ width, height }, input, stage), [width, height, input, stage]);
     const { diameter, ticks, hands, numerals, date } = plan;
 
     return (

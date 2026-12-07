@@ -10,8 +10,9 @@
  * the Jetzt-Marke. Which arrangement is drawn stands in the DOM (`data-datetime-arrangement`).
  */
 import { Box } from '@mui/material';
-import type { ReactElement, ReactNode } from 'react';
+import { useContext, type ReactElement, type ReactNode } from 'react';
 
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import AppointmentArcs from './AppointmentArcs';
 import { LEGEND, RING, dayRingPlan, type DayRingInput, type DayRingPlan } from './dayRingPlan';
@@ -54,6 +55,7 @@ function linesOf({ fonts, shown }: DayRingPlan, input: DayRingInput): ReactNode[
                 <RingDate
                     font={fonts.date}
                     short={shown.date === 'short'}
+                    open={shown.open}
                     input={input}
                 />
             </Box>
@@ -164,7 +166,8 @@ function RingWithLane({
  * @returns The ring.
  */
 export default function DayRing({ box, stage, input, hourTexts }: DayRingProps): ReactElement {
-    const plan = dayRingPlan(box, input, stage);
+    // In its Mini-Dialog it shows everything and opens nothing.
+    const plan = dayRingPlan(box, input, stage, useContext(InMiniDialogContext));
     const { arrangement, fonts, beside, legendScale, shown } = plan;
     const lines = arrangement === 'quer' ? linesOf(plan, input) : [];
     const legend = shown.legend > 0 && (

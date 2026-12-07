@@ -4,11 +4,13 @@
  * @module DateTimeWorldClockCollectionWidget/PlaceLines
  * @remarks
  * Nothing here reads „now“: each line reads it itself, so a new minute draws the lines alone. Without Orte the
- * Ruhetext stands in place of the first line, in the Neutralstufe and the size of a name.
+ * Ruhetext stands in place of the first line, in the Neutralstufe and the size of a name. The fields and the Haarlinie
+ * between them are the family's (`lib/datetime/ListGrid`).
  */
-import { Box, Typography, useTheme } from '@mui/material';
+import { Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import ListGrid from '../lib/datetime/ListGrid';
 import { PLACE_LIST, readPlace } from '../lib/datetime/worldClockFields';
 import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
@@ -44,49 +46,45 @@ export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProp
     const isEmpty = numberedListCountOf(PLACE_LIST, data) === 0;
 
     return (
-        <Box
-            sx={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(${plan.columns}, ${plan.field.width}px)`,
-                gridAutoRows: `${plan.field.height}px`,
-                gap: `${plan.gap}px`,
-                width: '100%',
-                height: '100%',
-            }}
-        >
-            {isEmpty ? (
-                <Typography
-                    variant="inherit"
-                    data-datetime-quiet=""
-                    sx={{
-                        fontSize: nameFont,
-                        lineHeight: NAME_LINE,
-                        color: neutralColors(theme).label,
-                        alignSelf: 'center',
-                    }}
-                >
-                    {translate('datetime_keine_orte')}
-                </Typography>
-            ) : (
-                Array.from({ length: plan.places }, (_place, index) => {
-                    const entry = index + 1;
-                    return (
-                        <PlaceLine
-                            key={entry}
-                            entry={entry}
-                            place={readPlace(data, entry)}
-                            storedZone={stored[`zeitzone${entry}`]}
-                            widgetZone={String(data.zeitzone)}
-                            form={plan.form}
-                            parts={plan.parts}
-                            nameFont={nameFont}
-                            scale={plan.scale}
-                            timeFont={plan.valueFont}
-                            input={input}
-                        />
-                    );
-                })
-            )}
-        </Box>
+        <ListGrid
+            name="places"
+            plan={plan}
+            fields={
+                isEmpty
+                    ? [
+                          <Typography
+                              key="quiet"
+                              variant="inherit"
+                              data-datetime-quiet=""
+                              sx={{
+                                  fontSize: nameFont,
+                                  lineHeight: NAME_LINE,
+                                  color: neutralColors(theme).label,
+                                  alignSelf: 'center',
+                              }}
+                          >
+                              {translate('datetime_keine_orte')}
+                          </Typography>,
+                      ]
+                    : Array.from({ length: plan.places }, (_place, index) => {
+                          const entry = index + 1;
+                          return (
+                              <PlaceLine
+                                  key={entry}
+                                  entry={entry}
+                                  place={readPlace(data, entry)}
+                                  storedZone={stored[`zeitzone${entry}`]}
+                                  widgetZone={String(data.zeitzone)}
+                                  form={plan.form}
+                                  parts={plan.parts}
+                                  nameFont={nameFont}
+                                  scale={plan.scale}
+                                  timeFont={plan.valueFont}
+                                  input={input}
+                              />
+                          );
+                      })
+            }
+        />
     );
 }

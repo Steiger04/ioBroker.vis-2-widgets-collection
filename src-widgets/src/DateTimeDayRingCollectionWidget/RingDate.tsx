@@ -6,6 +6,7 @@
  * By the Datumsformat, in its short form where the plan gives it (ADR-0128), in the Werttext. Without a time there
  * is no day: its room stays, empty and silent.
  */
+import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
@@ -13,14 +14,17 @@ import { calendarDayOf } from '../lib/datetime/calendarDay';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
 import { dateText, spokenDate } from '../lib/datetime/timeAndDate';
+import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { DayRingInput } from './dayRingPlan';
-import { LABEL_TEXT, TEXT_LINE } from './dayRingTexts';
+import { LABEL_TEXT, OPEN_SIGN, TEXT_LINE } from './dayRingTexts';
 
 /** Props of {@link RingDate}. */
 export interface RingDateProps {
     /** The size in px. */
     readonly font: number;
     readonly short: boolean;
+    /** Whether the open symbol stands beside it: a tap opens the Mini-Dialog. */
+    readonly open: boolean;
     readonly input: DayRingInput;
 }
 
@@ -30,11 +34,13 @@ export interface RingDateProps {
  * @param props - See {@link RingDateProps}.
  * @param props.font - The size.
  * @param props.short - Whether it stands in its short form.
+ * @param props.open - Whether the open symbol stands beside it.
  * @param props.input - The widget's settings.
  * @returns The date.
  */
-export default function RingDate({ font, short, input }: RingDateProps): ReactElement {
+export default function RingDate({ font, short, open, input }: RingDateProps): ReactElement {
     const now = useNow('minute');
+    const { label } = useNeutralColors();
     const day = now ? calendarDayOf(now.at, now.zone) : 0;
 
     return (
@@ -51,6 +57,18 @@ export default function RingDate({ font, short, input }: RingDateProps): ReactEl
             >
                 {dateText(day, input, short)}
             </Typography>
+            {open && (
+                <OpenInFull
+                    data-datetime-open=""
+                    sx={{
+                        width: `${OPEN_SIGN.size}em`,
+                        height: `${OPEN_SIGN.size}em`,
+                        ml: `${OPEN_SIGN.gap}em`,
+                        verticalAlign: '-0.15em',
+                        color: label,
+                    }}
+                />
+            )}
         </DrawnPart>
     );
 }
