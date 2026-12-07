@@ -21,49 +21,6 @@ const WOCHENTAGE = `${P}.wochentage.werktags`;
 const AKTIV = `${P}.wecker.aktiv`;
 const BEFORE = PRUEFMOMENT - 60_000;
 
-/** The German wording of the Wecker's new keys, until the catalogs carry them (they are synced from `en.json`). */
-const GERMAN_PENDING: Readonly<Record<string, string>> = {
-    datetime_wecker_naechste: '%s · in %s',
-    datetime_vorlesen_wecker_naechste: '%s, in %s',
-    datetime_wecker_aus: 'Aus',
-    datetime_wecker_tage_nicht_gesetzt: 'Tage nicht gesetzt',
-    datetime_wecker_tage_unlesbar: 'Tage unlesbar',
-    datetime_wecker_uhrzeit_unlesbar: 'Uhrzeit unlesbar',
-    datetime_wecker_aktiv: '%s aktiv',
-    datetime_alarm_collection_widget: 'Wecker',
-    datetime_steller_stunde_frueher: 'Eine Stunde früher',
-    datetime_steller_stunde_spaeter: 'Eine Stunde später',
-    datetime_steller_stunde: 'Stunde',
-    datetime_steller_minute: 'Minute',
-    datetime_vorlesen_wochentage: 'Wochentage',
-    datetime_vorlesen_nicht_gesetzt: 'nicht gesetzt',
-    datetime_vorlesen_unlesbar: 'unlesbar',
-    datetime_stellmeldung_nicht_gespeichert: 'Nicht gespeichert',
-    datetime_stellmeldung_nicht_gesetzt: 'Nicht gesetzt',
-    datetime_wochentage_taeglich: 'täglich',
-    datetime_wochentage_keiner: 'an keinem Tag',
-    datetime_wochentage_wochenende: 'Wochenende',
-    datetime_wecker_oeffnen: 'Wecker öffnen',
-    datetime_vorlesen_wert_unlesbar: 'Wert unlesbar',
-};
-
-/** Lets the host translate into German; it falls back to the wording above where its catalog has none. */
-function speakGerman(): void {
-    speak('de');
-    const host = window.visRxWidget as unknown as { t: (key: string, ...args: string[]) => string };
-    const catalog = host.t;
-    host.t = (key, ...args) => {
-        try {
-            return catalog(key, ...args);
-        } catch (error) {
-            if (!(key in GERMAN_PENDING)) {
-                throw error;
-            }
-            return args.reduce((text, value) => text.replace('%s', value), GERMAN_PENDING[key]);
-        }
-    };
-}
-
 /** The reported states: each value with its `ts` and `lc`. */
 function reportedAt(at: number, states: Readonly<Record<string, unknown>>): Record<string, unknown> {
     return Object.fromEntries(
@@ -187,14 +144,14 @@ afterEach(() => {
 
 describe('the Nächste-Zeile', () => {
     it('says the day and, under 24 hours, the Abstand at the Prüfmoment: „morgen · in 16 Std. 25 Min.“', async () => {
-        speakGerman();
+        speak('de');
         const widget = await mountAlarm(alarm({ lang: 'de' }));
 
         expect(nextLine(widget)).toBe('morgen · in 16 Std. 25 Min.');
     });
 
     it('says only the day from 24 hours on', async () => {
-        speakGerman();
+        speak('de');
         // Mondays only: from Friday 14:05 that is three days ahead.
         const widget = await mountAlarm(alarm({ days: '[1]', lang: 'de' }));
 
@@ -202,7 +159,7 @@ describe('the Nächste-Zeile', () => {
     });
 
     it('turns „morgen“ into „heute“ as Friday 23:59 becomes Saturday 00:00', async () => {
-        speakGerman();
+        speak('de');
         setDeviceClock(Date.parse('2026-09-04T21:59:00Z'));
         const widget = await mountAlarm(alarm({ lang: 'de' }));
         expect(nextLine(widget)).toBe('morgen · in 6 Std. 31 Min.');
@@ -251,7 +208,7 @@ describe('the Wochentage', () => {
     });
 
     it('show the bound days as pressed keys and as the short text', async () => {
-        speakGerman();
+        speak('de');
         const widget = await mountAlarm(alarm({ days: '[1,2,3,4,5]', lang: 'de' }));
 
         expect(shortText(widget)).toBe('Mo–Fr');
@@ -382,7 +339,7 @@ describe('„Beim Ändern einschalten“', () => {
     ])(
         'keeps the Tageszeit written when the Aktiv step is %s: switch off, „Nicht gespeichert“, one announcement, no take-back, no retry',
         async (_case, answers) => {
-            speakGerman();
+            speak('de');
             const widget = await mountAlarm({
                 ...alarm({ active: false, data: { beimAendernEinschalten: true }, lang: 'de' }),
                 answers,
