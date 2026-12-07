@@ -16,6 +16,16 @@ import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { speak } from '../lib/testing/hostLanguage';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element | null | undefined): string => {
+    if (!element) {
+        return '';
+    }
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const VON = `${P}.zeitraum.tage.von`;
 const BIS = `${P}.zeitraum.tage.bis`;
@@ -351,7 +361,7 @@ describe('the sequence', () => {
 
 /** The second part of the Lagezeile on the face: the place of the Stellmeldung. */
 const secondOf = (widget: MountedDateTimeWidget): string =>
-    widget.container.querySelector('[data-period-lage]')?.children[1]?.textContent ?? '';
+    seenText(widget.container.querySelector('[data-period-lage]')?.children[1]);
 
 describe('not saved', () => {
     it('ends the sequence at a rejected step: the steps before stay written, the rest stays an Offene Eingabe', async () => {

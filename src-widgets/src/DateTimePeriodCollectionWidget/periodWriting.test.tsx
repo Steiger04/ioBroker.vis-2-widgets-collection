@@ -15,6 +15,16 @@ import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { speak } from '../lib/testing/hostLanguage';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element | null | undefined): string => {
+    if (!element) {
+        return '';
+    }
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const VON = `${P}.zeitraum.von`;
 const BIS = `${P}.zeitraum.bis`;
@@ -64,7 +74,7 @@ const pillsOf = (widget: MountedDateTimeWidget): string[] =>
         pill => pill.getAttribute('data-widget-family-pill') ?? '',
     );
 const secondOf = (widget: MountedDateTimeWidget): string =>
-    widget.container.querySelector('[data-period-lage]')?.children[1]?.textContent ?? '';
+    seenText(widget.container.querySelector('[data-period-lage]')?.children[1]);
 const writesOf = (widget: MountedDateTimeWidget): unknown[][] =>
     widget.writes.map(({ id, value, ack }) => [id, value, ack]);
 

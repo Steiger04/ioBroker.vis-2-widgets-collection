@@ -77,7 +77,14 @@ import { useTextWidths } from '../lib/datetime/textWidths';
 import { timeTexts } from '../lib/datetime/timeAndDate';
 import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
-import { lagezeile, periodMeasuredTexts, periodTextWidthsOf, valueText, type PeriodTextSettings } from './periodTexts';
+import {
+    lagezeile,
+    lagezeileSaid,
+    periodMeasuredTexts,
+    periodTextWidthsOf,
+    valueText,
+    type PeriodTextSettings,
+} from './periodTexts';
 import { bisAfter, DURATIONS, durationLabel, sameEnd, setValueOf } from './periodDurations';
 import { barGeometry } from './barGeometry';
 
@@ -101,6 +108,31 @@ const fieldText = (end: PeriodEnd, zone: string | undefined, settings: PeriodTex
         return translate('datetime_stellmeldung_nicht_gesetzt');
     }
     return end.kind === 'laedt' ? '' : '–';
+};
+
+/** What a screen reader hears of an end for each kind without a value; nothing while it loads. */
+const MISSING_SAID: Readonly<Partial<Record<PeriodEnd['kind'], string>>> = {
+    leer: 'datetime_vorlesen_nicht_gesetzt',
+    unlesbar: 'datetime_vorlesen_unlesbar',
+    ohneZone: 'datetime_vorlesen_unbekannt',
+};
+
+/**
+ * The value of a field as a screen reader reads it (ADR-0143 Nr. 8): whole, else „nicht gesetzt“, „unlesbar“ or
+ * „unbekannt“ (a Zeitpunkt without the zone), nothing while it loads.
+ *
+ * @param end - The end.
+ * @param zone - The widget's zone.
+ * @param settings - What the words are written by.
+ * @returns The text.
+ */
+const fieldSaid = (end: PeriodEnd, zone: string | undefined, settings: PeriodTextSettings): string => {
+    const value = valueText(end, zone, settings, true);
+    if (value !== undefined) {
+        return value;
+    }
+    const key = MISSING_SAID[end.kind];
+    return key ? translate(key) : '';
 };
 
 /** The Stellfläche while open: its pressed head, the Offene Eingabe, and its opening (a new object per opening). */
@@ -260,7 +292,9 @@ export default function PeriodContent({
     );
     const lage: PeriodLage = weekdays.loading && BY_WEEKDAYS.includes(computed.kind) ? { kind: 'laedt' } : computed;
     const settings: PeriodTextSettings = { lang, hours: data.stundenformat, weekStart };
-    const line = lagezeile(lage, { art, von: vonEnd, bis: bisEnd, weekdays: weekdays.days, now }, settings);
+    const lagezeileInput = { art, von: vonEnd, bis: bisEnd, weekdays: weekdays.days, now };
+    const line = lagezeile(lage, lagezeileInput, settings);
+    const lineSaid = lagezeileSaid(lage, lagezeileInput, settings);
     const meldung = stellmeldungOf({
         notSaved: [von, bis, wochentage, aktiv].some(stellwert => stellwert.notSaved),
         unreadable: line.cause ?? (weekdays.unreadable && translate('datetime_stellmeldung_wochentage_unlesbar')),
@@ -399,13 +433,15 @@ export default function PeriodContent({
 
     const fieldOf = (key: 'von' | 'bis', end: PeriodEnd): FieldView => {
         const text = fieldText(end, zone, settings);
+        const said = fieldSaid(end, zone, settings);
         const caption = translate(`datetime_stellwert_${key}`);
         return {
             key,
             caption,
             text,
+            said,
             tone: faulty === key ? 'error' : end.kind === 'leer' ? 'neutral' : 'value',
-            name: [translate('datetime_zeitraum_einstellen', caption), text].filter(Boolean).join(', '),
+            name: [translate('datetime_zeitraum_einstellen', caption), said].filter(Boolean).join(', '),
             onOpen: settingArt && stellwertOf[key].writable ? field => openSetting(key, field) : undefined,
         };
     };
@@ -462,8 +498,10 @@ export default function PeriodContent({
     const view: PeriodView = {
         name,
         first: line.first,
+        firstSaid: lineSaid.first,
         firstColour: line.firstTone === 'neutral' ? label : undefined,
         meldung,
+        secondSaid: lineSaid.second,
         meldungColour: secondColour,
         fields: [fieldOf('von', vonEnd), fieldOf('bis', bisEnd)],
         toggle,
@@ -529,6 +567,7 @@ export default function PeriodContent({
                 key,
                 caption: translate(`datetime_stellwert_${key}`),
                 text: fieldText(shown[key], zone, settings),
+                said: fieldSaid(shown[key], zone, settings),
                 pressed: pressed === key,
                 open: open?.[key] !== undefined,
                 tone: toneOf(key),
@@ -762,12 +801,12 @@ export default function PeriodContent({
                 tap={{
                     opens,
                     label: translate('datetime_zeitraum_oeffnen'),
-                    description: [view.first, away].filter(Boolean).join(', '),
+                    description: [view.firstSaid, away].filter(Boolean).join(', '),
                     controls: ['voll'],
                 }}
                 name={name}
                 typeName={typeName}
-                statusText={view.first}
+                statusText={view.firstSaid}
                 dialogSize={PERIOD_START.dialogSize}
             />
             <MiniDialog

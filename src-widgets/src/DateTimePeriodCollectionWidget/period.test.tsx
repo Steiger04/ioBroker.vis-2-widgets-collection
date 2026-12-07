@@ -14,6 +14,16 @@ import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { speak } from '../lib/testing/hostLanguage';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element | null | undefined): string => {
+    if (!element) {
+        return '';
+    }
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const VON = `${P}.zeitraum.von`;
 const BIS = `${P}.zeitraum.bis`;
@@ -45,9 +55,9 @@ const mount = (scene: DateTimeScene): Promise<MountedDateTimeWidget> =>
     mountDateTimeWidget(DateTimePeriodCollectionWidget, { lang: 'en', ...scene });
 
 const lageOf = (widget: MountedDateTimeWidget): string[] =>
-    [...widget.container.querySelectorAll('[data-period-lage] > *')].map(part => part.textContent ?? '');
+    [...widget.container.querySelectorAll('[data-period-lage] > *')].map(part => seenText(part));
 const fieldsOf = (widget: MountedDateTimeWidget): string[] =>
-    [...widget.container.querySelectorAll('[data-period-field]')].map(field => field.textContent ?? '');
+    [...widget.container.querySelectorAll('[data-period-field]')].map(field => seenText(field));
 
 /** Lets the test's clock run. */
 const pass = (ms: number): Promise<void> =>

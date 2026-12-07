@@ -43,6 +43,8 @@ export interface HeadView {
     readonly caption: string;
     /** Its value as the field shows it. */
     readonly text: string;
+    /** Its value as a screen reader reads it: whole. */
+    readonly said: string;
     readonly pressed: boolean;
     /** The Offene Eingabe holds it: „nicht gespeichert“, dashed. */
     readonly open: boolean;
@@ -158,7 +160,7 @@ function Head({ head, onPress }: { readonly head: HeadView; readonly onPress: (k
             data-period-head-state={head.open ? 'open' : head.tone === 'error' ? 'error' : undefined}
             aria-pressed={head.pressed}
             aria-disabled={head.locked || undefined}
-            aria-label={[head.caption, head.text, head.open && notSaved].filter(Boolean).join(', ')}
+            aria-label={[head.caption, head.said, head.open && notSaved].filter(Boolean).join(', ')}
             onClick={head.locked ? undefined : () => onPress(head.key)}
             sx={{
                 display: 'block',
