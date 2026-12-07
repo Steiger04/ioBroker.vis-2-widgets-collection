@@ -4,12 +4,13 @@
  * @module DateTimeDayRingCollectionWidget/DialHands
  * @remarks
  * They read „now“ by the minute and jump each minute: the minute hand onto the next tick, the hour hand by half a
- * degree. Drawn in the Werttext (`currentColor`: what the frame gives the widget's text). Without a time there are
+ * degree. Drawn in the Werttext (`currentColor`: the widget's text colour, else what the frame gives). Without a time there are
  * none, and no centre either.
  */
 import type { ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
+import { useOwnTextColour } from '../lib/datetime/ownTextColour';
 import { hourAngleOf, minuteAngleOf } from './dialAxis';
 import type { DialLine } from './dialPlan';
 
@@ -22,15 +23,16 @@ export interface DialHandsProps {
     readonly centre: number;
 }
 
-/** A layer of the face, as large as it. */
+/** A layer of the face, as large as it; in the widget's own text colour where one is set. */
 export const layerOf = (
     diameter: number,
+    color?: string,
 ): Pick<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'viewBox' | 'style' | 'aria-hidden'> => ({
     width: diameter,
     height: diameter,
     viewBox: `0 0 ${diameter} ${diameter}`,
     'aria-hidden': true,
-    style: { position: 'absolute', inset: 0, overflow: 'visible' },
+    style: { position: 'absolute', inset: 0, overflow: 'visible', ...(color && { color }) },
 });
 
 /**
@@ -87,13 +89,14 @@ export function Hand({
  */
 export default function DialHands({ diameter, hour, minute, centre }: DialHandsProps): ReactElement | null {
     const now = useNow('minute');
+    const color = useOwnTextColour();
     if (!now) {
         return null;
     }
     const middle = diameter / 2;
 
     return (
-        <svg {...layerOf(diameter)}>
+        <svg {...layerOf(diameter, color)}>
             <Hand
                 name="hour"
                 middle={middle}

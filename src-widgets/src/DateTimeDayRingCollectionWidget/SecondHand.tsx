@@ -9,6 +9,7 @@
 import type { ReactElement } from 'react';
 
 import { useNow } from '../lib/datetime/now';
+import { useOwnTextColour } from '../lib/datetime/ownTextColour';
 import { secondAngleOf } from './dialAxis';
 import { Hand, layerOf } from './DialHands';
 import type { DialLine } from './dialPlan';
@@ -29,12 +30,13 @@ export interface SecondHandProps {
  */
 export default function SecondHand({ diameter, line }: SecondHandProps): ReactElement | null {
     const now = useNow('second');
+    const color = useOwnTextColour();
     if (!now) {
         return null;
     }
 
     return (
-        <svg {...layerOf(diameter)}>
+        <svg {...layerOf(diameter, color)}>
             <Hand
                 name="second"
                 middle={diameter / 2}

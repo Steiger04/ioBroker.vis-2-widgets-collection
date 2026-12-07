@@ -4,7 +4,8 @@
  * @module DateTimeDayRingCollectionWidget/AppointmentArcs
  * @remarks
  * Each is an arc from its beginning to its end with a dot at the beginning; one without an end is the dot alone.
- * Arcs that overlap lie on top of each other. Drawn in the Werttext (the frame's colour, `currentColor`), which keeps
+ * Arcs that overlap lie on top of each other. Drawn in the Werttext (`currentColor`: the widget's text colour, else
+ * the frame's), which keeps
  * 3:1 for a graphic on the card. It reads „now“ by the minute: an appointment goes on the change of the minute it
  * ends. Without a time, while the list is awaited, and when it shows nothing, the lane stays empty, without a sign.
  * Nothing to tap.
@@ -14,6 +15,7 @@ import type { ReactElement } from 'react';
 import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useNow } from '../lib/datetime/now';
+import { useOwnTextColour } from '../lib/datetime/ownTextColour';
 import type { DayRingData } from '../lib/datetime/dayRingFields';
 import { arcSpanOf, ringAppointmentsOf } from './ringAppointments';
 import { angleOfClock } from './ringAxis';
@@ -42,6 +44,7 @@ const MINUTES_OF_DAY = 24 * 60;
 export default function AppointmentArcs({ outer, lane, data }: AppointmentArcsProps): ReactElement | null {
     const now = useNow('minute');
     const source = useAppointments();
+    const color = useOwnTextColour();
     const shown = now && ringAppointmentsOf(source, now, appointmentCountOf(data.termineAnzahl));
     if (!now || !shown || !('appointments' in shown)) {
         return null;
@@ -67,7 +70,7 @@ export default function AppointmentArcs({ outer, lane, data }: AppointmentArcsPr
             height={outer}
             viewBox={`0 0 ${outer} ${outer}`}
             aria-hidden
-            style={{ position: 'absolute', inset: 0, overflow: 'visible' }}
+            style={{ position: 'absolute', inset: 0, overflow: 'visible', ...(color && { color }) }}
         >
             {shown.appointments.map((appointment, index) => {
                 const { from, to } = arcSpanOf(appointment, now);
