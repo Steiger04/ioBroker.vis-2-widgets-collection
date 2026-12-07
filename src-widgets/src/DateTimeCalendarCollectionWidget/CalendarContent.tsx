@@ -202,7 +202,11 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     onDay={onDay}
                     held={tapped !== undefined}
                     onMonth={setShown}
-                    onPaged={choice.writing.acted}
+                    onPaged={title => {
+                        // Paging is an action at the widget; the new month is said (spec „Was ein Vorleseprogramm bekommt“).
+                        choice.writing.acted();
+                        choice.writing.announce(title);
+                    }}
                     onBack={() => setTapped(undefined)}
                 />
                 <DayDetails

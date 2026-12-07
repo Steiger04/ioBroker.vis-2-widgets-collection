@@ -181,6 +181,18 @@ describe('a tap', () => {
     });
 });
 
+describe('own paging', () => {
+    it('says the new month after own paging', async () => {
+        const widget = await mount('de', dated('2026-09-04'));
+
+        await act(async () => {
+            widget.container.querySelector<HTMLElement>('[data-sheet-page="forward"]')!.click();
+            await Promise.resolve();
+        });
+        expect(liveRegionsOf(widget)[0].textContent).toBe('Oktober 2026');
+    });
+});
+
 describe('the Tagesdetails', () => {
     it('follow the grid as a list „Termine“, each row its Zeitangabe written out and its title', async () => {
         const widget = await mount('de', listed('de'));
