@@ -181,7 +181,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - Appointments are private: it sets `termine` only if you say where they come from, as a data point or an adapter. Otherwise it inserts the calendar without appointments and asks which list it should show.
 - `feiertagskalender` is the calendar name exactly as the list writes it in `_calName`. If you want holidays from the feiertage adapter, it sets all three holiday fields.
 - If the clock of the device is wrong, it sets `zeitquelle` `server`.
-- `ansicht` `einfach` shows the month sheet with the head line of the day details; a tap on a day still works there, and the Mini dialog opens the whole calendar.
+- `ansicht` `einfach` shows the month sheet with the head line of the day details, plus the calendar weeks if they are set and the first row where they fit; a tap on a day still works there, and the Mini dialog opens the whole calendar.
 - It inserts it at its start size of 360 × 472 px. It sets header and footer, content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
 
 Example prompts:
