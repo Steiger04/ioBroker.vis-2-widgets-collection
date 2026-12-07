@@ -41,11 +41,11 @@ const mountEdited = (scene: DateTimeScene): ReturnType<typeof mountDateTimeWidge
 
 describe('the note on the time zone', () => {
     it.each([
-        ['Europe/Berln', undefined, 'datetime_ausfall_zone(Europe/Berln)'],
+        ['Europe/Berln', undefined, 'datetime_ausfall_zone(Europe/Berln) datetime_ausfall_zone_folge'],
         ['', '{zone.val}', 'datetime_ausfall_zone_bindung'],
         ['undefined', '{zone.val}', 'datetime_ausfall_zone_bindung'],
         ['null', '{zone.val}', 'datetime_ausfall_zone_bindung'],
-        ['Mars', '{zone.val}', 'datetime_ausfall_zone(Mars)'],
+        ['Mars', '{zone.val}', 'datetime_ausfall_zone(Mars) datetime_ausfall_zone_folge'],
     ])('for „%s“ bound to %s is %s, once it counts as missing', async (zeitzone, binding, text) => {
         const note = noteOn('zeitzone');
         const { update } = await mountEdited({
@@ -72,7 +72,7 @@ describe('the note on the server’s clock', () => {
         expect(note()).toBeUndefined();
 
         await pass(1);
-        expect(note()).toBe('datetime_ausfall_server_ohne_zeit');
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit datetime_ausfall_server_ohne_zeit_folge');
 
         server.reachable = true;
         await pass(MINUTE);
@@ -122,6 +122,30 @@ describe('the note on the server’s clock', () => {
         await update({ data: {} });
 
         expect(note()).toBeUndefined();
+    });
+});
+
+describe('the notes on the zone and the server of the Tagesring', () => {
+    // The ring shows a time of day as the Tagesblick does: it says what the Tagesblick says.
+    it('says that there is no time for an unknown zone', async () => {
+        const { default: ringType } =
+            await import('../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget');
+        const note = panelNote(ringType, 'zeitzone');
+        await mountDateTimeWidget(ringType, { data: { zeitzone: 'Europe/Berln' }, editMode: true });
+        await pass(5000);
+
+        expect(note()).toBe('datetime_ausfall_zone(Europe/Berln) datetime_ausfall_zone_folge');
+    });
+
+    it('says that there is no time while the server has not answered', async () => {
+        setWebServer({ reachable: false });
+        const { default: ringType } =
+            await import('../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget');
+        const note = panelNote(ringType, 'zeitquelle');
+        await mountDateTimeWidget(ringType, { data: { zeitquelle: 'server' }, editMode: true });
+        await pass(5000);
+
+        expect(note()).toBe('datetime_ausfall_server_ohne_zeit datetime_ausfall_server_ohne_zeit_folge');
     });
 });
 
