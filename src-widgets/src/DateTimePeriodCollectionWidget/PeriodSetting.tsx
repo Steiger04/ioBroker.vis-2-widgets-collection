@@ -103,6 +103,8 @@ export interface SetterView {
 /** The Wochentag keys of Tageszeiten, while a Wochentage state is bound and writable. */
 export interface WeekdaysView {
     readonly days: readonly number[];
+    /** The longest short name of a day in em of the pill's font: each key has room for it. */
+    readonly name: number;
     readonly locked: boolean;
     readonly onChange: (days: number[]) => void;
 }
@@ -397,11 +399,11 @@ export default function PeriodSetting(props: PeriodSettingProps): ReactElement |
         return null;
     }
     const spacing = themeSpacingPx(theme, 1);
-    const form = weekdayKeysNeed('row', PILL_SIZES, spacing).width <= area.width ? 'row' : 'split';
+    const form = weekdayKeysNeed('row', PILL_SIZES, spacing, weekdays?.name).width <= area.width ? 'row' : 'split';
     const parts: SettingParts = {
         sheet: sheet !== undefined,
         setter: sheet !== undefined && setters.length > 0,
-        weekdays: weekdays ? weekdayKeysNeed(form, PILL_SIZES, spacing).height : 0,
+        weekdays: weekdays ? weekdayKeysNeed(form, PILL_SIZES, spacing, weekdays.name).height : 0,
         pills: pills !== undefined,
     };
     // The sheet left only where it keeps its least width beside the column.

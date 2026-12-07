@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { speak } from '../lib/testing/hostLanguage';
+import { PERIOD_TEXT_WIDTHS } from '../lib/testing/periodTextWidths';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
@@ -60,7 +61,9 @@ const TIMES: Record<string, unknown> = {
 /** A moment on the clock of Berlin in summer (UTC + 2). */
 const berlin = (iso: string): number => Date.parse(`${iso}:00+02:00`);
 
-installDialogBoxObserver({ box: () => ({ width: 348, height: 600 }) });
+/** The content area every dialog reports. */
+let dialogBox = { width: 348, height: 600 };
+installDialogBoxObserver({ box: () => dialogBox });
 
 const mount = (scene: DateTimeScene): Promise<MountedDateTimeWidget> =>
     mountDateTimeWidget(DateTimePeriodCollectionWidget, { lang: 'en', ...scene });
@@ -88,6 +91,7 @@ const pass = (ms: number): Promise<void> =>
 beforeEach(() => {
     setDeviceClock();
     speak('en');
+    dialogBox = { width: 348, height: 600 };
 });
 
 describe('Zeitpunkte: a tapped day', () => {
@@ -297,5 +301,22 @@ describe('the Dauer-Pillen of Zeitpunkte in the Stellfläche', () => {
 
         await click(fieldOf(widget, 'von'));
         expect(pillsIn()).toEqual(['1 hr', '1 day', '1 week']);
+    });
+});
+
+describe('Tageszeiten: the Wochentag keys', () => {
+    it('count the longest short name of the language: in one row only where each key has room for it', async () => {
+        // Seven keys of 44 px fit in 362 px; with „Wed“ (2.05 em of the pill's font, padding and frame) they need 368.
+        dialogBox = { width: 362, height: 600 };
+        const widget = await mount({
+            data: { ...TIMES, wochentage: TAGE, wochentageObject: { _id: TAGE, type: 'string', write: true } },
+            values: reported({ [T_VON]: '22:00', [T_BIS]: '06:00', [TAGE]: '[1,2,3,4,5]' }),
+            textWidths: { ...PERIOD_TEXT_WIDTHS, key: 2.05 },
+        });
+
+        await click(fieldOf(widget, 'von'));
+        expect(
+            stellflaeche()?.querySelector('[data-datetime-weekday-keys]')?.getAttribute('data-datetime-weekday-keys'),
+        ).toBe('split');
     });
 });

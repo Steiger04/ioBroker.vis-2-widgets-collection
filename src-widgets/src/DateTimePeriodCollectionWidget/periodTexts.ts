@@ -25,8 +25,9 @@ import type { Reported } from '../lib/datetime/missing';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import type { Now } from '../lib/datetime/now';
 import { timeText } from '../lib/datetime/timeAndDate';
-import { spokenWeekdaysText, weekdaysText } from '../lib/datetime/weekdays';
+import { spokenWeekdaysText, weekdayName, weekdaysText } from '../lib/datetime/weekdays';
 import { translate } from '../lib/translate';
+import { PILL_DESIGN } from '../lib/widgetFamily/pillSizes';
 import type { Art, InvalidCause, PeriodEnd, PeriodLage } from './periodLage';
 import { PERIOD_DESIGN, PERIOD_FIXED_WIDTHS, type PeriodTextWidths } from './periodPlan';
 
@@ -281,7 +282,14 @@ function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSet
 
 /** The texts of the Zeitraum the plan counts, by the names their widths are measured under. */
 export type PeriodTextName =
-    'lageFirstLaeuft' | 'lageFirstGeplant' | 'lageFirstWords' | 'secondEndete' | 'secondWords' | 'value' | 'meldung';
+    | 'lageFirstLaeuft'
+    | 'lageFirstGeplant'
+    | 'lageFirstWords'
+    | 'secondEndete'
+    | 'secondWords'
+    | 'value'
+    | 'meldung'
+    | 'key';
 
 /** A template's text before and after its value. */
 const aroundValue = (key: string): [string, string] => {
@@ -318,7 +326,7 @@ const MELDUNGEN = [
 /**
  * The texts of the Zeitraum the plan counts, as the widget measures them (`lib/datetime/textWidths`): the first part
  * of the Lagezeile of its Art, in parts where a value stands in it (the widest of each part counts), its second
- * part, the value of a field and the Stellmeldungen. Durations count up to 99 days, the longest Abstand the
+ * part, the value of a field, the Stellmeldungen and the short name of a day on a Wochentag key. Durations count up to 99 days, the longest Abstand the
  * widget names in words.
  *
  * @param art - The Art; none for one this version does not know (its ends read as unlesbar).
@@ -408,6 +416,13 @@ export function periodMeasuredTexts(art: Art | undefined, settings: PeriodTextSe
         },
         value: { texts: valueParts, font: PERIOD_DESIGN.value, fixed: fixed.value },
         meldung: { texts: () => MELDUNGEN.map(key => translate(key)), font: PERIOD_DESIGN.value, fixed: fixed.meldung },
+        // The short name of a day on a Wochentag key of the Stellfläche, in the pill's font.
+        key: {
+            texts: () => [0, 1, 2, 3, 4, 5, 6].map(day => weekdayName(day, lang, 'kurz')),
+            font: PILL_DESIGN.font,
+            sx: { fontWeight: 500 },
+            fixed: 2.2,
+        },
     };
 }
 

@@ -710,6 +710,7 @@ export default function PeriodContent({
             settingKind === 'tageszeiten' && operable.wochentage
                 ? {
                       days: weekdays.days ?? [],
+                      name: measuredWidths.key,
                       locked: wochentage.held,
                       onChange: chosen =>
                           void writing.write(
@@ -932,12 +933,13 @@ function Stage({ draw }: { readonly draw: (tells: boolean) => ReactElement }): R
  * them.
  *
  * @param spacing - One spacing unit of the theme in px.
+ * @param name - The longest short name of a day in em of the pill's font.
  * @returns The height in px.
  */
-const weekdaysHeight = (spacing: number): number => {
+const weekdaysHeight = (spacing: number, name: number): number => {
     const sizes = pillSizes(1);
-    const row = weekdayKeysNeed('row', sizes, spacing);
-    return row.width <= SETTING_DESIGN.width ? row.height : weekdayKeysNeed('split', sizes, spacing).height;
+    const row = weekdayKeysNeed('row', sizes, spacing, name);
+    return row.width <= SETTING_DESIGN.width ? row.height : weekdayKeysNeed('split', sizes, spacing, name).height;
 };
 
 /** The room the screen leaves a dialog's content: less its margin and the title line. */
@@ -967,7 +969,7 @@ function dialogSizeOf(
         | {
               readonly sheet?: unknown;
               readonly setters: readonly unknown[];
-              readonly weekdays?: unknown;
+              readonly weekdays?: { readonly name: number };
               readonly pills?: unknown;
           }
         | undefined,
@@ -978,7 +980,7 @@ function dialogSizeOf(
     const parts: SettingParts = {
         sheet: setting?.sheet !== undefined,
         setter: setting?.sheet !== undefined && (setting?.setters.length ?? 0) > 0,
-        weekdays: setting?.weekdays ? weekdaysHeight(spacing) : 0,
+        weekdays: setting?.weekdays ? weekdaysHeight(spacing, setting.weekdays.name) : 0,
         pills: setting?.pills !== undefined,
     };
     const content = settingSize(parts, settingArrangementOn(parts, screen));
