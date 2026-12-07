@@ -12,13 +12,11 @@
  * reports the empty set, and what it writes is the caller's (`writeWeekdays`, after the Schreibkette's rest).
  *
  * In one row or as 4 + 3 (the type's plan picks the form by {@link weekdayKeysNeed}); a key is never narrower or
- * lower than {@link CONTROL_EDGE} px. The pill row itself stays as it is: the row lays its columns over the pill
- * row's grid by its marker, and gives each pill its full name and its place in the tab order once React has drawn
- * it, as the pill row offers neither (a deviation the type hands in, ADR-0122 Nachtrag 2026-12-04 Nr. 2, without a
- * change to the shared layer).
+ * lower than {@link CONTROL_EDGE} px. Full names, the one tab stop and the columns are the pill row's own optional
+ * inputs.
  */
 import { Box } from '@mui/material';
-import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { translate } from '../translate';
 import PillRow from '../widgetFamily/PillRow';
@@ -74,14 +72,6 @@ export function weekdayKeysNeed(
     return { width: columns * edge + (columns - 1) * gap, height: rows * edge + (rows - 1) * gap };
 }
 
-/** The keys a press moves the tab stop by, from where it is to where it goes among seven. */
-const MOVES: Readonly<Record<string, (index: number) => number>> = {
-    ArrowRight: index => (index + 1) % 7,
-    ArrowLeft: index => (index + 6) % 7,
-    Home: () => 0,
-    End: () => 6,
-};
-
 /**
  * The Wochentag keys.
  *
@@ -104,69 +94,25 @@ export default function WeekdayKeys({
     locked = false,
     onChange,
 }: WeekdayKeysProps): ReactElement {
-    const order = weekOrder(start);
-    const firstChosen = order.findIndex(day => days.includes(day));
-    const [tabStop, setTabStop] = useState<number | undefined>(undefined);
-    const current = tabStop ?? Math.max(firstChosen, 0);
-    const root = useRef<HTMLDivElement>(null);
     const edge = keyEdge(sizes);
-
-    const keys = (): HTMLButtonElement[] => [
-        ...(root.current?.querySelectorAll<HTMLButtonElement>('[data-widget-family-pill]') ?? []),
-    ];
-
-    // What the pill row does not offer: each pill's full name and its place in the tab order.
-    useLayoutEffect(() => {
-        keys().forEach((key, index) => {
-            key.setAttribute('aria-label', weekdayName(order[index], lang, 'lang'));
-            key.tabIndex = index === current ? 0 : -1;
-        });
-    });
-
-    const indexOf = (target: EventTarget): number => keys().indexOf(target as HTMLButtonElement);
-
-    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-        const move = MOVES[event.key];
-        const from = indexOf(event.target);
-        if (!move || from < 0) {
-            return;
-        }
-        event.preventDefault();
-        const to = move(from);
-        setTabStop(to);
-        keys()[to]?.focus();
-    };
-
-    const onFocus = (event: FocusEvent<HTMLDivElement>): void => {
-        const index = indexOf(event.target);
-        if (index >= 0) {
-            setTabStop(index);
-        }
-    };
 
     const toggle = (day: number): void =>
         onChange(days.includes(day) ? days.filter(chosen => chosen !== day) : [...days, day].sort((a, b) => a - b));
 
     return (
-        <Box
-            ref={root}
-            data-datetime-weekday-keys={form}
-            onKeyDown={onKeyDown}
-            onFocus={onFocus}
-            sx={{
-                '& [data-widget-family-pills]': {
-                    gridTemplateColumns: `repeat(${COLUMNS[form]}, minmax(${edge}px, 1fr))`,
-                },
-            }}
-        >
+        <Box data-datetime-weekday-keys={form}>
             <PillRow
                 label={translate('datetime_vorlesen_wochentage')}
                 sizes={{ ...sizes, height: edge }}
                 locked={locked}
                 framedLit
-                pills={order.map(day => ({
+                roving
+                columns={COLUMNS[form]}
+                columnMin={edge}
+                pills={weekOrder(start).map(day => ({
                     key: String(day),
                     label: weekdayName(day, lang, 'kurz'),
+                    name: weekdayName(day, lang, 'lang'),
                     active: days.includes(day),
                     onClick: () => toggle(day),
                 }))}
