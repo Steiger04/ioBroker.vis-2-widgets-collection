@@ -307,3 +307,28 @@ describe('the size of the Stellfläche', () => {
         }
     });
 });
+
+describe('in the Mini-Dialog', () => {
+    /** What a screen reader hears of the live regions: none that lies under `aria-hidden`. */
+    const heard = (): string =>
+        [...document.querySelectorAll('[aria-live]')]
+            .filter(region => !region.closest('[aria-hidden="true"]'))
+            .map(region => region.textContent ?? '')
+            .join(' | ');
+
+    it('says „Not saved“ where a screen reader hears it: the dialog hides the rest of the page', async () => {
+        const widget = await mount({
+            data: points(),
+            values: VALUES,
+            box: { width: 140, height: 50 },
+            answers: { [AKTIV]: 'rejected' },
+        });
+        await click(tapSurface(widget));
+        await click(dialogs()[0]?.querySelector('[role="switch"]'));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10);
+        });
+
+        expect(heard()).toContain('datetime_stellmeldung_nicht_gespeichert');
+    });
+});

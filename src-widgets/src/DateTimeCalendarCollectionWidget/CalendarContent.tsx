@@ -13,7 +13,7 @@
 import { Box } from '@mui/material';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
 
-import { StellwertLiveRegion } from '../lib/datetime/stellwerte';
+import { StellwertDialogLiveRegion, StellwertLiveRegion } from '../lib/datetime/stellwerte';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
@@ -253,7 +253,10 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 ansicht={read.ansicht}
                 inset={read.inhaltsabstand}
                 renderStage={(stage, box, dialog) => (
-                    <Stage draw={(inDialog, tells) => drawStage(stage, box, dialog, inDialog, tells)} />
+                    <>
+                        <StellwertDialogLiveRegion writing={choice.writing} />
+                        <Stage draw={(inDialog, tells) => drawStage(stage, box, dialog, inDialog, tells)} />
+                    </>
                 )}
                 renderTile={box => <Stage draw={(_inDialog, tells) => drawTile(box, tells)} />}
                 tap={{

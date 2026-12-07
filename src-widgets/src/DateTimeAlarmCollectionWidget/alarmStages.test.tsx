@@ -296,3 +296,27 @@ describe('the Platzhinweis', () => {
         expect(note()).toBeUndefined();
     });
 });
+
+describe('in the Mini-Dialog', () => {
+    /** What a screen reader hears of the live regions: none that lies under `aria-hidden`. */
+    const heard = (): string[] =>
+        [...document.querySelectorAll('[aria-live]')]
+            .filter(region => !region.closest('[aria-hidden="true"]'))
+            .map(region => region.textContent ?? '');
+
+    it('says „Not saved“ where a screen reader hears it: the dialog hides the rest of the page', async () => {
+        const widget = await mountAlarm({ ...alarm(EINFACH), answers: { [AKTIV]: 'rejected' } });
+        await act(async () => {
+            opener(widget)!.click();
+            await Promise.resolve();
+        });
+        const dialog = document.querySelector('[role="dialog"]')!;
+        await act(async () => {
+            dialog.querySelector<HTMLElement>('[role="switch"]')!.click();
+            await Promise.resolve();
+        });
+        await pass(10);
+
+        expect(heard()).toContain('Not saved');
+    });
+});

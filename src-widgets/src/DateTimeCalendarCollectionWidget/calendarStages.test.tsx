@@ -6,7 +6,7 @@
  * @module DateTimeCalendarCollectionWidget/calendarStages.test
  */
 import { act } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { icalMonateTable, MONTHS_ID } from '../lib/testing/calendarSource';
 import { mountCalendar } from '../lib/testing/calendarScene';
@@ -253,5 +253,29 @@ describe('the Platzhinweise', () => {
             'datetime_platz_groesse(datetime_group_month, datetime_kalenderwoche)',
             'datetime_platz_groesse(datetime_platz_termine(3|3))',
         ]);
+    });
+});
+
+describe('in the Mini-Dialog', () => {
+    /** What a screen reader hears of the live regions: none that lies under `aria-hidden`. */
+    const heard = (): string =>
+        [...document.querySelectorAll('[aria-live]')]
+            .filter(region => !region.closest('[aria-hidden="true"]'))
+            .map(region => region.textContent ?? '')
+            .join(' | ');
+
+    it('says „Not saved“ where a screen reader hears it: the dialog hides the rest of the page', async () => {
+        const widget = await mountCalendar({
+            ...datum('2026-09-06'),
+            box: { width: 200, height: 150 },
+            answers: { [DATUM]: 'rejected' },
+        });
+        await click(widget.container.querySelector('[aria-haspopup]')!);
+        await click(dialog()!.querySelector('[data-sheet-day="2026-09-20"]')!);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10);
+        });
+
+        expect(heard()).toContain('datetime_stellmeldung_nicht_gespeichert');
     });
 });

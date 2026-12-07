@@ -22,7 +22,13 @@ import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFields';
 import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
-import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import {
+    StellwertDialogLiveRegion,
+    StellwertLiveRegion,
+    useStellwert,
+    useStellwertWriting,
+    type StellwertStep,
+} from '../lib/datetime/stellwerte';
 import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
@@ -685,8 +691,7 @@ export default function PeriodContent({
                     ...(data.vergangenheitSperren && now && today !== undefined && day !== undefined && day <= today
                         ? { min: day < today ? 1440 : Math.floor((clockAt(now.at, now.zone) - today * DAY) / MINUTE) }
                         : undefined),
-                    locked:
-                        withoutZone || day === undefined || stellwertOf[pressed].held || !operable[pressed],
+                    locked: withoutZone || day === undefined || stellwertOf[pressed].held || !operable[pressed],
                     open: false,
                     tone: toneOf(pressed),
                     onStep: (minutes, byPress) => {
@@ -861,7 +866,13 @@ export default function PeriodContent({
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(stage, box) => <Stage draw={tells => drawStage(stage, box, tells)} />}
+                renderStage={(stage, box) => (
+                    <>
+                        {/* The Stellfläche says from its hint line while it is open. */}
+                        {stell ? null : <StellwertDialogLiveRegion writing={writing} />}
+                        <Stage draw={tells => drawStage(stage, box, tells)} />
+                    </>
+                )}
                 renderTile={box => <Stage draw={tells => drawStage('mini', box, tells)} />}
                 // Voll carries the controls and shows everything; a smaller stage only shows, and the whole surface
                 // opens the rest.

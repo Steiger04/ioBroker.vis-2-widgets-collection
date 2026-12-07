@@ -25,6 +25,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
+import { InMiniDialogContext } from '../widgetFamily/MiniDialog';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '../../hooks/useValueState';
 import writeSequence from '../../hooks/writeSequence';
 import { translate } from '../translate';
@@ -334,4 +335,17 @@ export function StellwertLiveRegion({ writing }: { writing: StellwertWriting }):
             {announcement ? <span key={announcement.count}>{announcement.text}</span> : null}
         </div>
     );
+}
+
+/**
+ * The widget's live region once more inside its Mini-Dialog: a modal dialog hides the rest of the page from
+ * assistive technology, the region above the stages with it, so what the user's own action changes there is said from
+ * within. Nothing outside the dialog.
+ *
+ * @param props - Component props.
+ * @param props.writing - The widget's writing.
+ * @returns The region in the Mini-Dialog, else nothing.
+ */
+export function StellwertDialogLiveRegion({ writing }: { writing: StellwertWriting }): ReactElement | null {
+    return useContext(InMiniDialogContext) ? <StellwertLiveRegion writing={writing} /> : null;
 }

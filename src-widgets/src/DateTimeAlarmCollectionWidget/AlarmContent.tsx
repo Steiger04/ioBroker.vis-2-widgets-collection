@@ -16,7 +16,13 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { minuteStepOf, readAlarmData } from '../lib/datetime/alarmFields';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
-import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import {
+    StellwertDialogLiveRegion,
+    StellwertLiveRegion,
+    useStellwert,
+    useStellwertWriting,
+    type StellwertStep,
+} from '../lib/datetime/stellwerte';
 import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
@@ -213,6 +219,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
 
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
         <>
+            <StellwertDialogLiveRegion writing={writing} />
             <AlarmPlaceNotes
                 stage={stage}
                 box={box}
@@ -251,7 +258,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     return (
         <>
             {probes}
-            {/* One per widget, above the stages: the Mini-Dialog draws the face again, not the region. */}
+            {/* One per widget, above the stages; the Mini-Dialog, which hides it, says from within. */}
             <StellwertLiveRegion writing={writing} />
             <SizeStages
                 rule={alarmStage}
