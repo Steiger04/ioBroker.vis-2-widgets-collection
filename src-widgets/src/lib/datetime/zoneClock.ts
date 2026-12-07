@@ -35,7 +35,7 @@ const CLOCK_FIELDS: Intl.DateTimeFormatOptions = {
  * @param zone - The IANA name of the zone.
  * @returns The time on the clock.
  */
-function clockAt(at: number, zone: string): number {
+export function clockAt(at: number, zone: string): number {
     const shown = Object.fromEntries(
         formatterOf('en', { ...CLOCK_FIELDS, timeZone: zone })
             .formatToParts(at)

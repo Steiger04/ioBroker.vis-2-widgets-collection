@@ -104,15 +104,15 @@ export const weekOrder = (start: number): number[] => Array.from({ length: 7 }, 
 const A_SUNDAY = Date.UTC(1970, 0, 4);
 
 /** The length of a name as `Intl` writes it. */
-const NAME_LENGTHS = { kurz: 'short', lang: 'long' } as const;
+const NAME_LENGTHS = { kurz: 'short', schmal: 'narrow', lang: 'long' } as const;
 
 /**
- * The name of a Wochentag, as `Intl` writes it in the language: short without its dot for a button, long for a
- * screen reader.
+ * The name of a Wochentag, as `Intl` writes it in the language: short without its dot for a button, narrow where
+ * the short one does not fit (the Monatsblatt's head), long for a screen reader.
  *
  * @param day - The Wochentag, 0 = Sunday.
  * @param lang - The language of the widget.
- * @param length - `kurz` or `lang`.
+ * @param length - `kurz`, `schmal` or `lang`.
  * @returns The name, e.g. „Mo“ or „Montag“.
  */
 export const weekdayName = (day: number, lang: string, length: keyof typeof NAME_LENGTHS): string =>
