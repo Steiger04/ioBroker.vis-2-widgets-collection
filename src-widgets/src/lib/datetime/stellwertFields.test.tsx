@@ -1,0 +1,303 @@
+/**
+ * The Stellwert fields of the family (ADR-0142 no. 2–5): the id field of a Stellwert, its form beside it and its
+ * note below — the pick prefills the form by the object's type and overwrites it, the Lese-Naht reads a missing
+ * object or form the same way, „Nur anzeigen“ follows the bound Stellwerte. At the panel seam: the fields' own
+ * `onChange` with the host's `getObject` over the Nachgebildete Stellwerte.
+ *
+ * @module lib/datetime/stellwertFields.test
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
+import '../testing/hostWidgetClass';
+import { SIMULATED_STELLWERT_IDS as S, simulatedStellwertObject } from '../testing/simulatedStellwerte';
+import { loadPickedObjectAsync } from '../commonObjectFields';
+import { awaitedObjectsOf, oidPickFieldsOf, pickedWidgetData, type OidPickField } from '../pickedWidgetData';
+import { stellwertFields, stellwertOnlyDisplayField, stellwertPickField } from './stellwertFields';
+
+type Data = Record<string, unknown>;
+
+/** A field as vis-2 calls it. */
+type Field = RxWidgetInfoAttributesField & {
+    name: string;
+    onChange?: (field: unknown, data: Data, changeData: (data: Data) => void, socket: unknown) => Promise<void>;
+};
+
+/** Objects beside the simulated ones. */
+const EXTRA: Record<string, object> = {
+    'x.0.text': { _id: 'x.0.text', type: 'state', common: { name: 'Text', type: 'string', write: true } },
+    'x.0.zahl': { _id: 'x.0.zahl', type: 'state', common: { name: 'Zahl', type: 'number', write: true } },
+};
+
+/** The host's `getObject`. */
+const getObject = async (id: string): Promise<object | null> => EXTRA[id] ?? (await simulatedStellwertObject(id));
+
+/** The field of a name among fields. */
+const fieldOf = (fields: readonly RxWidgetInfoAttributesField[], name: string): Field =>
+    fields.find(field => field.name === name) as Field;
+
+/** The offers of a form field. */
+const optionsOf = (fields: readonly RxWidgetInfoAttributesField[], name: string): unknown =>
+    (fieldOf(fields, name) as { options?: unknown }).options;
+
+/** What the widget stores after its user picked `id` in the id field `name`, from `data`. */
+async function pick(
+    fields: readonly RxWidgetInfoAttributesField[],
+    name: string,
+    id: string,
+    data: Data = {},
+): Promise<Data> {
+    const field = fieldOf(fields, name);
+    let stored: Data = { ...data, [name]: id };
+    await field.onChange?.(field, { ...stored }, changed => (stored = changed), { getObject });
+    await vi.runAllTimersAsync();
+    return stored;
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe('picking the data point of a Stellwert', () => {
+    it.each<[string, Parameters<typeof stellwertFields>[1], string, string]>([
+        ['tageszeit', 'tageszeit', S.wecker.tageszeit, 'HH:mm'],
+        ['tageszeit', 'tageszeit', S.wecker.minuten, 'minuten'],
+        ['tageszeit', 'tageszeit', S.wecker.mixed, 'HH:mm'],
+        ['datum', 'kalendertag', S.kalender.datum, 'YYYY-MM-DD'],
+        ['datum', 'kalendertag', S.kalender.tag, 'tag'],
+        ['von', 'zeitpunkt', S.zeitraum.punkte.von, 'timestamp'],
+        ['bis', 'zeitpunkt', S.zeitraum.iso.bis, 'iso'],
+    ])('prefills %s (%s) by the type of %s: %s', async (name, kind, id, form) => {
+        const fields = stellwertFields(name as 'tageszeit', kind);
+
+        expect((await pick(fields, name, id))[`${name}Form`]).toBe(form);
+    });
+
+    it('stores the object of the data point with its type and writability', async () => {
+        const stored = await pick(stellwertFields('tageszeit', 'tageszeit'), 'tageszeit', S.wecker.nurLesen);
+
+        expect(stored.tageszeitObject).toMatchObject({ _id: S.wecker.nurLesen, type: 'string', write: false });
+    });
+
+    it('overwrites a form that is set, on a pick and on the next pick of another type', async () => {
+        const fields = stellwertFields('tageszeit', 'tageszeit');
+        const first = await pick(fields, 'tageszeit', S.wecker.minuten, { tageszeitForm: 'HH:mm:ss' });
+        expect(first.tageszeitForm).toBe('minuten');
+
+        const second = await pick(fields, 'tageszeit', 'x.0.text', first);
+        expect(second.tageszeitForm).toBe('HH:mm');
+    });
+
+    it('prefills by the type alone, also where the form does not fit what the value looks like', async () => {
+        // 06:30:15 in a string state: still HH:mm, the panel tells the unreadable value.
+        expect(
+            (await pick(stellwertFields('tageszeit', 'tageszeit'), 'tageszeit', S.wecker.sekunden)).tageszeitForm,
+        ).toBe('HH:mm');
+    });
+
+    it('changes no form for an id without an object, and keeps it when the id is emptied', async () => {
+        const fields = stellwertFields('tageszeit', 'tageszeit');
+        const set = { tageszeit: S.wecker.minuten, tageszeitForm: 'minuten' };
+
+        expect((await pick(fields, 'tageszeit', 'x.0.fehlt', set)).tageszeitForm).toBe('minuten');
+        const emptied = await pick(fields, 'tageszeit', '', set);
+        expect(emptied.tageszeitForm).toBe('minuten');
+        expect(emptied.tageszeitObject).toBeUndefined();
+    });
+
+    it('prefills by the kind the data name at the pick, where a type decides it by its data', async () => {
+        const fields = stellwertFields('von', (data: Data) =>
+            data.art === 'tageszeiten' ? 'tageszeit' : 'kalendertag',
+        );
+
+        expect((await pick(fields, 'von', 'x.0.zahl', { art: 'tageszeiten' })).vonForm).toBe('minuten');
+        expect((await pick(fields, 'von', 'x.0.zahl', { art: 'kalendertage' })).vonForm).toBe('tag');
+    });
+
+    it('leaves the form while the kind is not known, as for a bound art', async () => {
+        const fields = stellwertFields('von', () => undefined);
+
+        expect((await pick(fields, 'von', 'x.0.zahl', { vonForm: 'HH:mm' })).vonForm).toBe('HH:mm');
+    });
+
+    it('gives Wochentage and Aktiv no form', async () => {
+        for (const name of ['wochentage', 'aktiv'] as const) {
+            const fields = stellwertFields(name);
+            expect(fields.map(field => field.name)).toEqual([name, `hinweis:${name}`]);
+            expect(`${name}Form` in (await pick(fields, name, S.wochentage.werktags))).toBe(false);
+        }
+    });
+});
+
+/**
+ * What the widget reads for its data through the Lese-Naht: the objects of the id fields that miss them, and the
+ * keys their picks write where the data leave them unset.
+ */
+async function readThroughSeam(fields: readonly OidPickField[], data: Data): Promise<Data> {
+    const awaited = awaitedObjectsOf(data, fields);
+    const loaded = await Promise.all(
+        awaited.map(item =>
+            loadPickedObjectAsync({ getObject } as never, item.id, item.field.allowedTypes, item.field),
+        ),
+    );
+    return pickedWidgetData(data, awaited, item => loaded[awaited.indexOf(item)] ?? null);
+}
+
+/** The id fields of a group's fields as the Lese-Naht reads them. */
+const declared = (fields: RxWidgetInfoAttributesField[]): OidPickField[] => oidPickFieldsOf([{ name: 'g', fields }]);
+
+describe('the Lese-Naht of a Stellwert', () => {
+    it.each<[string, string]>([
+        [S.wecker.tageszeit, 'HH:mm'],
+        [S.wecker.minuten, 'minuten'],
+    ])('reads the object and the form of %s where neither is stored, as the pick would: %s', async (id, form) => {
+        const read = await readThroughSeam(declared(stellwertFields('tageszeit', 'tageszeit')), { tageszeit: id });
+        const picked = await pick(stellwertFields('tageszeit', 'tageszeit'), 'tageszeit', id);
+
+        expect(read.tageszeitForm).toBe(form);
+        expect(read.tageszeitForm).toBe(picked.tageszeitForm);
+        expect(read.tageszeitObject).toMatchObject({ _id: id, type: (picked.tageszeitObject as Data).type });
+    });
+
+    it('reads a missing form where the object is stored', async () => {
+        const stored = await pick(stellwertFields('datum', 'kalendertag'), 'datum', S.kalender.tag);
+        delete stored.datumForm;
+
+        expect((await readThroughSeam(declared(stellwertFields('datum', 'kalendertag')), stored)).datumForm).toBe(
+            'tag',
+        );
+    });
+
+    it('keeps a stored form, also one that does not fit', async () => {
+        const read = await readThroughSeam(declared(stellwertFields('tageszeit', 'tageszeit')), {
+            tageszeit: S.wecker.minuten,
+            tageszeitForm: 'HH:mm',
+        });
+
+        expect(read.tageszeitForm).toBe('HH:mm');
+    });
+
+    it("reads the form of a kind the type decides by its data through the type's own pick fields", async () => {
+        const kindOf = (data: Data): 'tageszeit' | 'kalendertag' =>
+            data.art === 'tageszeiten' ? 'tageszeit' : 'kalendertag';
+        const fields = [
+            ...declared(stellwertFields('von', kindOf)),
+            stellwertPickField('von', kindOf({ art: 'tageszeiten' })),
+        ];
+
+        const read = await readThroughSeam(fields, { art: 'tageszeiten', von: S.wecker.minuten });
+
+        expect(read.vonForm).toBe('minuten');
+        expect(read.vonObject).toMatchObject({ _id: S.wecker.minuten, type: 'number' });
+    });
+
+    it('reads the objects of Wochentage and Aktiv, which have no form', async () => {
+        const read = await readThroughSeam(declared([...stellwertFields('wochentage'), ...stellwertFields('aktiv')]), {
+            wochentage: S.wochentage.zahl,
+            aktiv: S.wecker.aktiv,
+        });
+
+        expect(read.wochentageObject).toMatchObject({ type: 'number' });
+        expect(read.aktivObject).toMatchObject({ type: 'boolean', write: true });
+        expect('wochentageForm' in read || 'aktivForm' in read).toBe(false);
+    });
+});
+
+describe('„Nur anzeigen“', () => {
+    const field = stellwertOnlyDisplayField(['tageszeit', 'wochentage', 'aktiv']) as Field & {
+        hidden: (data: Data) => boolean;
+        disabled: (data: Data) => boolean;
+    };
+
+    it('is the shared field of the core', () => {
+        expect(field).toMatchObject({ name: 'onlyDisplay', type: 'checkbox', label: 'only_display', default: false });
+    });
+
+    it.each<[string, Data, boolean]>([
+        ['no Stellwert bound', {}, true],
+        ['only a Stellwert that is not writable', { tageszeit: 'a', tageszeitObject: { write: false } }, true],
+        [
+            'every bound Stellwert not writable',
+            { tageszeit: 'a', tageszeitObject: { write: false }, aktiv: 'b', aktivObject: { write: false } },
+            true,
+        ],
+        ['a writable Stellwert', { tageszeit: 'a', tageszeitObject: { write: true } }, false],
+        [
+            'one writable beside one that is not',
+            { tageszeit: 'a', tageszeitObject: { write: false }, aktiv: 'b', aktivObject: { write: true } },
+            false,
+        ],
+        ['a bound Stellwert whose object is not stored yet', { wochentage: 'a' }, false],
+        ['an object left behind by an emptied id', { tageszeit: '', tageszeitObject: { write: true } }, true],
+    ])('with %s: locked and hidden %s', (_case, data, locked) => {
+        expect(field.hidden(data)).toBe(locked);
+        expect(field.disabled(data)).toBe(locked);
+    });
+
+    it('counts only the Stellwerte of its type', () => {
+        expect(field.hidden({ datum: 'a', datumObject: { write: true } })).toBe(true);
+    });
+});
+
+describe('the form field', () => {
+    const form = fieldOf(stellwertFields('tageszeit', 'tageszeit'), 'tageszeitForm') as Field & {
+        hidden: (data: Data) => boolean;
+    };
+
+    it('offers the forms of its kind, untranslated, as a choice with free text', () => {
+        expect(form).toMatchObject({ type: 'auto', options: ['HH:mm', 'HH:mm:ss', 'minuten'], noTranslation: true });
+        expect(optionsOf(stellwertFields('datum', 'kalendertag'), 'datumForm')).toEqual([
+            'YYYY-MM-DD',
+            'DD.MM.YYYY',
+            'tag',
+        ]);
+        expect(optionsOf(stellwertFields('von', 'zeitpunkt'), 'vonForm')).toEqual([
+            'iso',
+            'timestamp',
+            'YYYY-MM-DD HH:mm',
+        ]);
+    });
+
+    it('offers the forms of every Art where the type decides the kind by its data', () => {
+        expect(
+            optionsOf(
+                stellwertFields('bis', () => 'zeitpunkt'),
+                'bisForm',
+            ),
+        ).toEqual([
+            'YYYY-MM-DD',
+            'DD.MM.YYYY',
+            'tag',
+            'HH:mm',
+            'HH:mm:ss',
+            'minuten',
+            'iso',
+            'timestamp',
+            'YYYY-MM-DD HH:mm',
+        ]);
+    });
+
+    it.each<[Data, boolean]>([
+        [{}, true],
+        [{ tageszeit: '' }, true],
+        [{ tageszeit: 'a.b' }, false],
+        [{ tageszeitForm: 'minuten' }, true],
+    ])('reads the raw data %j: hidden %s', (data, hidden) => {
+        expect(form.hidden(data)).toBe(hidden);
+    });
+
+    it('deletes nothing when it is hidden', () => {
+        const data = { tageszeitForm: 'minuten' };
+        form.hidden(data);
+
+        expect(data).toEqual({ tageszeitForm: 'minuten' });
+    });
+
+    it('stands between its id field and its note', () => {
+        expect(stellwertFields('datum', 'kalendertag').map(field => field.name)).toEqual([
+            'datum',
+            'datumForm',
+            'hinweis:datum',
+        ]);
+    });
+});

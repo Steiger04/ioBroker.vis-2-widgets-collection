@@ -30,7 +30,16 @@ export type NoteTopic =
     | 'platzEintraege'
     | 'platzOrte'
     | 'eintraege'
-    | 'orte';
+    | 'orte'
+    | 'tageszeit'
+    | 'wochentage'
+    | 'aktiv'
+    | 'von'
+    | 'bis'
+    | 'datum'
+    | 'platzWecker'
+    | 'platzZeitraum'
+    | 'platzMonat';
 
 /** What there is to tell: the notes as the text to show (`lib/datetime/PanelNote`), `false` for none. */
 export interface PanelReport extends Readonly<Record<NoteTopic, string | false>> {
