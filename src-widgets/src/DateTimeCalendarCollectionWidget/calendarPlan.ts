@@ -14,7 +14,8 @@
  * - **Mini-Dialog:** Voll with every row (no rolling list).
  *
  * The head line names the day in full or short, whichever fits, and keeps room after the day for the longest
- * Stellmeldung or count of Termine, and for the open button while there is a dialog: the size never follows the
+ * Stellmeldung or count of Termine, and for the open button while there is a dialog; in Hoch, where one line does
+ * not hold them, it takes two: the day, below it what follows the day. the size never follows the
  * day, the month, a value or a state. A dialog exists exactly while less shows than is set: a row or the KW column
  * missing. The Tagesdetails' texts follow the Maßstab damped and grow at most to 2.0. Pure; all sizes in px.
  */
@@ -58,6 +59,9 @@ export type CalendarArrangement = 'hoch' | 'breit';
 /** How the head line names the day. */
 export type DayForm = 'lang' | 'kurz';
 
+/** How many lines the head line takes: one, or in Hoch two — the day, below it what follows it. */
+export type HeadLines = 1 | 2;
+
 /** What a stage shows of the settings. */
 interface Step {
     readonly weekNumbers: boolean;
@@ -76,6 +80,7 @@ export interface CalendarPlan {
     /** The rows of the Tagesdetails below their head line. */
     readonly rows: number;
     readonly dayForm: DayForm;
+    readonly headLines: HeadLines;
     /** Whether it shows less than is set: then there is a dialog, and Voll and Einfach draw the open button. */
     readonly opens: boolean;
     /** What is set and does not show: the KW column, and how many rows. */
@@ -142,10 +147,25 @@ function stepsOf(mode: CalendarMode, set: Step): Step[] {
 /** Whether a step shows less than is set. */
 const opensAt = (step: Step, set: Step): boolean => step.rows < set.rows || (set.weekNumbers && !step.weekNumbers);
 
-/** A step laid out in a box: its arrangement, day form and Maßstab. */
-interface Layout {
+/** How a step is laid out: its arrangement, how the head line names the day and on how many lines. */
+interface Form {
     readonly arrangement: CalendarArrangement;
     readonly dayForm: DayForm;
+    readonly headLines: HeadLines;
+}
+
+/** The forms in the order they win on a tie: Hoch, one head line, the full day. */
+const FORMS: readonly Form[] = [
+    { arrangement: 'hoch', dayForm: 'lang', headLines: 1 },
+    { arrangement: 'hoch', dayForm: 'kurz', headLines: 1 },
+    { arrangement: 'hoch', dayForm: 'lang', headLines: 2 },
+    { arrangement: 'hoch', dayForm: 'kurz', headLines: 2 },
+    { arrangement: 'breit', dayForm: 'lang', headLines: 1 },
+    { arrangement: 'breit', dayForm: 'kurz', headLines: 1 },
+];
+
+/** A step laid out in a box: its form and Maßstab. */
+interface Layout extends Form {
     readonly scale: number;
 }
 
@@ -156,10 +176,19 @@ interface Counting {
     readonly widths: CalendarTextWidths;
 }
 
-/** The width the Tagesdetails need at a damped factor: the head line, and a row where there are any. */
-function detailsWidthAt(factor: number, dayForm: DayForm, { step, opens, widths }: Counting): number {
-    const day = dayForm === 'lang' ? widths.dayLong : widths.dayShort;
-    const head = (day + widths.after) * DETAILS_DESIGN.head * factor + (opens ? DETAILS_DESIGN.open * factor : 0);
+/**
+ * The width the Tagesdetails need at a damped factor: the head line — on one line the day, what follows it and the
+ * open button, on two the wider of the day with the open button and what follows it — and a row where there are any.
+ */
+function detailsWidthAt(
+    factor: number,
+    { dayForm, headLines }: Pick<Form, 'dayForm' | 'headLines'>,
+    { step, opens, widths }: Counting,
+): number {
+    const day = (dayForm === 'lang' ? widths.dayLong : widths.dayShort) * DETAILS_DESIGN.head * factor;
+    const after = widths.after * DETAILS_DESIGN.head * factor;
+    const open = opens ? DETAILS_DESIGN.open * factor : 0;
+    const head = headLines === 1 ? day + after + open : Math.max(day + open, after);
     const row =
         widths.when * DETAILS_DESIGN.when * factor +
         DETAILS_DESIGN.whenGap * factor +
@@ -168,21 +197,16 @@ function detailsWidthAt(factor: number, dayForm: DayForm, { step, opens, widths 
 }
 
 /** The height of the head line and the rows at a damped factor. */
-const linesHeightAt = (factor: number, rows: number): number => factor * DETAILS_DESIGN.line * (1 + rows);
+const linesHeightAt = (factor: number, rows: number, headLines: HeadLines): number =>
+    factor * DETAILS_DESIGN.line * (headLines + rows);
 
 /** Whether a layout fits a box at a Maßstab of the sheet. */
-function fitsAt(
-    box: MeasuredBox,
-    arrangement: CalendarArrangement,
-    dayForm: DayForm,
-    counting: Counting,
-    scale: number,
-): boolean {
+function fitsAt(box: MeasuredBox, form: Form, counting: Counting, scale: number): boolean {
     const factor = detailsFactorOf(scale);
     const sheet = monthSheetNeed(scale, counting.step.weekNumbers);
-    const width = detailsWidthAt(factor, dayForm, counting);
-    const lines = linesHeightAt(factor, counting.step.rows);
-    if (arrangement === 'hoch') {
+    const width = detailsWidthAt(factor, form, counting);
+    const lines = linesHeightAt(factor, counting.step.rows, form.headLines);
+    if (form.arrangement === 'hoch') {
         return (
             sheet.width <= box.width &&
             width <= box.width &&
@@ -196,19 +220,21 @@ function fitsAt(
     );
 }
 
-/** The layout of a step in a box with the largest sheet: Hoch on a tie, the full day on a tie; none if it holds not. */
+/** The layout of a step in a box with the largest sheet, on a tie the first of {@link FORMS}; none if it holds not. */
 function layoutOf(box: MeasuredBox, counting: Counting): Layout | undefined {
     let best: Layout | undefined;
-    for (const arrangement of ['hoch', 'breit'] as const) {
-        for (const dayForm of ['lang', 'kurz'] as const) {
-            const scale = fittingScale(at => fitsAt(box, arrangement, dayForm, counting, at), Infinity);
-            if (scale >= MONTH_SHEET_LEAST_SCALE && (!best || scale > best.scale)) {
-                best = { arrangement, dayForm, scale };
-            }
+    for (const form of FORMS) {
+        const scale = fittingScale(at => fitsAt(box, form, counting, at), Infinity);
+        if (scale >= MONTH_SHEET_LEAST_SCALE && (!best || scale > best.scale)) {
+            best = { ...form, scale };
         }
     }
     return best;
 }
+
+/** The head lines of the short day at a factor: one where they hold a width, else two. */
+const headLinesWithin = (width: number, factor: number, counting: Counting): HeadLines =>
+    detailsWidthAt(factor, { dayForm: 'kurz', headLines: 1 }, counting) <= width ? 1 : 2;
 
 /** The widths of the texts: measured, fixed where left out. */
 const widthsOf = (input: CalendarInput): CalendarTextWidths => ({ ...CALENDAR_FIXED_WIDTHS, ...input.textWidths });
@@ -236,11 +262,17 @@ export function calendarPlan(box: MeasuredBox, input: CalendarInput, mode: Calen
     }
     const step = chosen?.step ?? steps.at(-1)!;
     const opens = mode !== 'dialog' && opensAt(step, set);
-    const layout = chosen?.layout ?? { arrangement: 'hoch', dayForm: 'kurz', scale: MONTH_SHEET_LEAST_SCALE };
+    const least = detailsFactorOf(MONTH_SHEET_LEAST_SCALE);
+    const layout: Layout = chosen?.layout ?? {
+        arrangement: 'hoch',
+        dayForm: 'kurz',
+        headLines: headLinesWithin(box.width, least, { step, opens, widths }),
+        scale: MONTH_SHEET_LEAST_SCALE,
+    };
     const factor = detailsFactorOf(layout.scale);
-    const lines = linesHeightAt(factor, step.rows);
+    const lines = linesHeightAt(factor, step.rows, layout.headLines);
     const beside = layout.arrangement === 'breit';
-    const detailsWidth = beside ? detailsWidthAt(factor, layout.dayForm, { step, opens, widths }) : box.width;
+    const detailsWidth = beside ? detailsWidthAt(factor, layout, { step, opens, widths }) : box.width;
     const gap = (beside ? DETAILS_DESIGN.beside : DETAILS_DESIGN.gap) * factor;
     const detailsHeight = beside ? box.height : lines + gap;
     return {
@@ -250,6 +282,7 @@ export function calendarPlan(box: MeasuredBox, input: CalendarInput, mode: Calen
         weekNumbers: step.weekNumbers,
         rows: step.rows,
         dayForm: layout.dayForm,
+        headLines: layout.headLines,
         opens,
         leftOut: { weekNumbers: set.weekNumbers && !step.weekNumbers, rows: set.rows - step.rows },
         sheet: beside
@@ -294,13 +327,17 @@ export const calendarStage: SizeRule<CalendarInput> = (box, input): SizeStage =>
 export function calendarDialogHeight(area: MeasuredBox, input: CalendarInput): number {
     const set = calendarSettings(input);
     const counting = { step: set, opens: false, widths: widthsOf(input) };
+    const box = { width: area.width, height: Infinity };
+    const plan = calendarPlan(box, input, 'dialog');
     const scale = Math.max(
         MONTH_SHEET_LEAST_SCALE,
-        fittingScale(at => fitsAt({ width: area.width, height: Infinity }, 'hoch', 'kurz', counting, at), Infinity),
+        fittingScale(at => fitsAt(box, { ...plan, arrangement: 'hoch' }, counting, at), Infinity),
     );
     const factor = detailsFactorOf(scale);
     return (
-        monthSheetNeed(scale, set.weekNumbers).height + DETAILS_DESIGN.gap * factor + linesHeightAt(factor, set.rows)
+        monthSheetNeed(scale, set.weekNumbers).height +
+        DETAILS_DESIGN.gap * factor +
+        linesHeightAt(factor, set.rows, plan.headLines)
     );
 }
 
@@ -320,17 +357,19 @@ const showsStart = (box: MeasuredBox): boolean => {
     return plan.arrangement === 'hoch' && plan.weekNumbers && plan.rows === calendarSettings(START).rows;
 };
 
-/** The least box of the Start-Anordnung: the sheet at its lower bound with the KW column, the head line with the short day. */
+/**
+ * The least box of the Start-Anordnung: the sheet at its lower bound with the KW column, the head line with the short
+ * day — on one line where the sheet's width holds it, else on two.
+ */
 const START_LEAST: MeasuredBox = (() => {
     const set = calendarSettings(START);
     const factor = detailsFactorOf(MONTH_SHEET_LEAST_SCALE);
     const need = monthSheetNeed(MONTH_SHEET_LEAST_SCALE, true);
+    const counting = { step: set, opens: false, widths: CALENDAR_FIXED_WIDTHS };
+    const headLines = headLinesWithin(need.width, factor, counting);
     return {
-        width: Math.max(
-            need.width,
-            detailsWidthAt(factor, 'kurz', { step: set, opens: false, widths: CALENDAR_FIXED_WIDTHS }),
-        ),
-        height: need.height + DETAILS_DESIGN.gap * factor + linesHeightAt(factor, set.rows),
+        width: Math.max(need.width, detailsWidthAt(factor, { dayForm: 'kurz', headLines }, counting)),
+        height: need.height + DETAILS_DESIGN.gap * factor + linesHeightAt(factor, set.rows, headLines),
     };
 })();
 

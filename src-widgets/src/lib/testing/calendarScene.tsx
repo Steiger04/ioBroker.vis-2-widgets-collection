@@ -8,6 +8,7 @@
 import './hostWidgetClass';
 
 import DateTimeCalendarCollectionWidget from '../../DateTimeCalendarCollectionWidget/DateTimeCalendarCollectionWidget';
+import { CALENDAR_TEXT_WIDTHS } from './calendarTextWidths';
 import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from './dateTimeScene';
 
 /** What a Kalender is rendered from. */
@@ -19,9 +20,10 @@ export type MountedCalendar = MountedDateTimeWidget;
 /**
  * Renders a Kalender.
  *
- * @param scene - What it is rendered from; the box holds everything by default.
+ * @param scene - What it is rendered from; the box holds everything by default, and its texts are as wide as the
+ *   browser measures them in German ({@link CALENDAR_TEXT_WIDTHS}), not the fixed widths that hold every language.
  * @returns The widget.
  */
 export function mountCalendar(scene: CalendarScene = {}): Promise<MountedCalendar> {
-    return mountDateTimeWidget(DateTimeCalendarCollectionWidget, scene);
+    return mountDateTimeWidget(DateTimeCalendarCollectionWidget, { textWidths: CALENDAR_TEXT_WIDTHS, ...scene });
 }

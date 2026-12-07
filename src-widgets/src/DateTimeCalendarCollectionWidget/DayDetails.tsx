@@ -114,6 +114,9 @@ export default function DayDetails({
     const overlay = { position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 } as const;
     const beside = plan.arrangement === 'breit';
     const nowrap = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
+    // On two lines what follows the day stands below it, without the „ · “ before its first part.
+    const twoLines = plan.headLines === 2;
+    const first = (text: string): string => (twoLines ? text : `\u00a0· ${text}`);
 
     return (
         <Box
@@ -131,8 +134,8 @@ export default function DayDetails({
                 data-calendar-head=""
                 sx={{
                     display: 'flex',
-                    alignItems: 'center',
-                    height: details.line,
+                    alignItems: twoLines ? 'flex-start' : 'center',
+                    height: details.line * plan.headLines,
                     fontSize: details.head,
                     lineHeight: `${details.line}px`,
                     whiteSpace: 'nowrap',
@@ -152,7 +155,12 @@ export default function DayDetails({
                     <Box
                         component="span"
                         aria-hidden
-                        sx={{ display: 'flex', flex: '0 1 auto', minWidth: 0 }}
+                        sx={{
+                            display: 'flex',
+                            flexDirection: twoLines ? 'column' : 'row',
+                            flex: '0 1 auto',
+                            minWidth: 0,
+                        }}
                     >
                         <Box
                             component="span"
@@ -160,34 +168,40 @@ export default function DayDetails({
                         >
                             {dayText}
                         </Box>
-                        {meldung ? (
-                            <Box
-                                component="span"
-                                data-calendar-meldung={meldung.tone}
-                                sx={{ flex: 'none', color: meldungColour }}
-                            >
-                                {`\u00a0· ${meldung.text}`}
-                            </Box>
-                        ) : (
-                            <>
-                                {holiday ? (
-                                    <Box
-                                        component="span"
-                                        sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
-                                    >
-                                        {`\u00a0· ${holiday}`}
-                                    </Box>
-                                ) : null}
-                                {count ? (
-                                    <Box
-                                        component="span"
-                                        sx={{ flex: 'none' }}
-                                    >
-                                        {`\u00a0· ${count}`}
-                                    </Box>
-                                ) : null}
-                            </>
-                        )}
+                        <Box
+                            component="span"
+                            data-calendar-after=""
+                            sx={{ display: 'flex', flex: '0 1 auto', minWidth: 0 }}
+                        >
+                            {meldung ? (
+                                <Box
+                                    component="span"
+                                    data-calendar-meldung={meldung.tone}
+                                    sx={{ flex: 'none', color: meldungColour }}
+                                >
+                                    {first(meldung.text)}
+                                </Box>
+                            ) : (
+                                <>
+                                    {holiday ? (
+                                        <Box
+                                            component="span"
+                                            sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                                        >
+                                            {first(holiday)}
+                                        </Box>
+                                    ) : null}
+                                    {count ? (
+                                        <Box
+                                            component="span"
+                                            sx={{ flex: 'none' }}
+                                        >
+                                            {holiday ? `\u00a0· ${count}` : first(count)}
+                                        </Box>
+                                    ) : null}
+                                </>
+                            )}
+                        </Box>
                     </Box>
                 </Box>
                 {dialog && !dialog.bySurface ? (

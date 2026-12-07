@@ -28,7 +28,7 @@ export interface CalendarTextWidths {
 }
 
 /** The widths while nothing is measured, and for the start size: wide enough for every language. */
-export const CALENDAR_FIXED_WIDTHS: CalendarTextWidths = { dayLong: 16, dayShort: 10, after: 10, when: 9 };
+export const CALENDAR_FIXED_WIDTHS: CalendarTextWidths = { dayLong: 18, dayShort: 12, after: 13.5, when: 10 };
 
 /** From so many days on, „bis“ names the date: a weekday would be the Blicktag's or lie behind it. */
 const WEEK = 7;

@@ -9,9 +9,10 @@ import { describe, expect, it } from 'vitest';
 
 import { readCalendarData } from '../lib/datetime/calendarFields';
 import { CALENDAR_TEXT_WIDTHS } from '../lib/testing/calendarTextWidths';
-import { ruleBoxOf } from '../lib/widgetFamily/standardFrame';
+import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/widgetFamily/standardFrame';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import { calendarPlan, calendarStage, type CalendarInput } from './calendarPlan';
+import { CALENDAR_START, calendarPlan, calendarStage, type CalendarInput } from './calendarPlan';
+import { CALENDAR_FIXED_WIDTHS, type CalendarTextWidths } from './calendarTexts';
 
 /** A Kalender with a list of three rows and the KW column, or as changed. */
 const input = (data: Record<string, unknown> = {}, listChosen = true): CalendarInput => ({
@@ -121,5 +122,56 @@ describe('the plan of the Kalender', () => {
         const plan = calendarPlan({ width: 300, height: 300 }, input({ termineAnzahl: 10 }), 'dialog');
 
         expect([plan.weekNumbers, plan.rows]).toEqual([true, 10]);
+    });
+});
+
+/**
+ * The widths of the Kalender's texts in em as Chrome measures them (14 px, 13 px the Zeitangabe; Roboto, else
+ * Helvetica): the longest of each in every language, with a year, the longest Stellmeldung or count, either Stundenformat.
+ */
+const MEASURED: Readonly<Record<string, CalendarTextWidths>> = {
+    de: { dayLong: 14.79, dayShort: 8.73, after: 9.62, when: 7.78 },
+    en: { dayLong: 14.81, dayShort: 8.65, after: 9.75, when: 7.99 },
+    es: { dayLong: 16.45, dayShort: 8.28, after: 12.4, when: 8.51 },
+    fr: { dayLong: 13.23, dayShort: 8.56, after: 11.34, when: 9.5 },
+    it: { dayLong: 13.01, dayShort: 8.06, after: 11.45, when: 8.28 },
+    nl: { dayLong: 13.68, dayShort: 7.23, after: 9.25, when: 6.12 },
+    pl: { dayLong: 15.62, dayShort: 8.84, after: 12.01, when: 7.73 },
+    pt: { dayLong: 17.79, dayShort: 11.4, after: 12.9, when: 9.17 },
+    ru: { dayLong: 15.9, dayShort: 9.29, after: 12.92, when: 7.27 },
+    uk: { dayLong: 15.28, dayShort: 9.38, after: 12.42, when: 7.21 },
+    'zh-cn': { dayLong: 10.57, dayShort: 9.55, after: 6.95, when: 7.6 },
+};
+
+describe('the plan of the Kalender in every language', () => {
+    const inLanguage = (lang: string): CalendarInput => ({ ...input(), lang, textWidths: MEASURED[lang] });
+
+    it('has fixed widths that hold the longest texts of every language', () => {
+        for (const widths of Object.values(MEASURED)) {
+            for (const name of ['dayLong', 'dayShort', 'after', 'when'] as const) {
+                expect(CALENDAR_FIXED_WIDTHS[name]).toBeGreaterThanOrEqual(widths[name]);
+            }
+        }
+    });
+
+    it('shows the Start-Anordnung at the start size, also under the largest Eckeneinzug', () => {
+        const boxes = [ruleBoxOf(CALENDAR_START.size), ruleBoxOf(CALENDAR_START.size, LARGEST_CORNER_INSET)];
+
+        for (const lang of Object.keys(MEASURED)) {
+            expect([lang, ...boxes.map(box => shown(box, inLanguage(lang)))]).toEqual([
+                lang,
+                'voll hoch KW 3',
+                'voll hoch KW 3',
+            ]);
+        }
+    });
+
+    it('reaches Voll with the KW column in the 320-px grid section at enough height', () => {
+        for (const lang of Object.keys(MEASURED)) {
+            expect([lang, shown(ruleBoxOf({ width: 320, height: 640 }), inLanguage(lang))]).toEqual([
+                lang,
+                'voll hoch KW 3',
+            ]);
+        }
     });
 });

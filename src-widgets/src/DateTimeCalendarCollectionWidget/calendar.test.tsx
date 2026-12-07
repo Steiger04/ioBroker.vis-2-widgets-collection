@@ -132,6 +132,23 @@ describe('the Tagesdetails', () => {
         expect(rowsOf(container)).toEqual(['datetime_ganztaegig Gartentag']);
     });
 
+    it('take two head lines in Hoch where one does not hold the day and what follows it: the count below the day', async () => {
+        // As wide as Chrome measures pt; the sheet at the start size leaves one line too narrow for both.
+        const { container } = await mountCalendar({
+            data: { ...MONTHS, termineAnzahl: 1 },
+            values: MONTHS_TABLE,
+            box: { width: 312, height: 400 },
+            textWidths: { dayLong: 17.79, dayShort: 11.4, after: 12.9, when: 9.17 },
+        });
+
+        tap(container, '2026-09-20');
+        const head = container.querySelector<HTMLElement>('[data-calendar-head]')!;
+        const after = head.querySelector('[data-calendar-after]')!;
+        expect(parseFloat(head.style.height || getComputedStyle(head).height)).toBeGreaterThan(30);
+        expect(seenText(after)).toBe('datetime_kalender_termine_other(2)');
+        expect(seenText(head).replace(/\s/g, ' ')).toBe('Sonntag, 20. Septemberdatetime_kalender_termine_other(2)');
+    });
+
     it.each([
         ['ru', 2],
         ['uk', 5],
