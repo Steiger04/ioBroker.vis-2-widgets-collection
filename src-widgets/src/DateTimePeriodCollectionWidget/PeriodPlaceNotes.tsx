@@ -8,8 +8,10 @@
  * `platzZeitraum` ends the group „Zeitraum“. „Nicht beschreibbar, nur angezeigt“ names a Stellwert whose data point
  * says `write: false`, not one the user chose to be only shown.
  */
+import type { ReactElement } from 'react';
+
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf } from '../lib/datetime/placeNote';
+import { listed, noteOf, reasonsOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { STELLWERT_LABELS, type StellwertName } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
 import type { SizeStage } from '../lib/widgetFamily/stageRule';
@@ -34,14 +36,6 @@ interface PeriodPlaceNotesProps {
     readonly readOnly: readonly StellwertName[];
 }
 
-/** What one leaves out beyond another. */
-const beyond = (one: PeriodLeftOut, other: PeriodLeftOut): PeriodLeftOut => ({
-    name: one.name && !other.name,
-    switch: one.switch && !other.switch,
-    fields: one.fields && !other.fields,
-    second: one.second && !other.second,
-});
-
 /** The names of what is left out. */
 const namesOf = (gone: PeriodLeftOut): string =>
     listed(
@@ -52,7 +46,7 @@ const namesOf = (gone: PeriodLeftOut): string =>
     );
 
 /**
- * Tells the panel; stands in the widget, not in its Mini-Dialog.
+ * Tells the panel.
  *
  * @param props - See {@link PeriodPlaceNotesProps}.
  * @param props.leftOut - What the drawn stage leaves out.
@@ -61,15 +55,12 @@ const namesOf = (gone: PeriodLeftOut): string =>
  * @param props.readOnly - The Stellwerte that cannot be written.
  * @returns Nothing to see.
  */
-export default function PeriodPlaceNotes({ leftOut, bySize, stage, readOnly }: PeriodPlaceNotesProps): null {
-    const ansicht = stage === 'mini' ? beyond(leftOut, leftOut) : beyond(leftOut, bySize);
-    const size = stage === 'mini' ? leftOut : beyond(leftOut, ansicht);
+function Notes({ leftOut, bySize, stage, readOnly }: PeriodPlaceNotesProps): null {
+    const { ansicht, size } = reasonsOf(leftOut, bySize, stage);
     useTellPanel(
         'platzZeitraum',
         noteOf(
-            !!namesOf(ansicht) &&
-                translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), namesOf(ansicht)),
-            !!namesOf(size) && translate('datetime_platz_groesse', namesOf(size)),
+            ...reasonSentences(namesOf(ansicht), namesOf(size)),
             readOnly.length > 0 &&
                 translate(
                     'datetime_platz_nur_angezeigt',
@@ -78,4 +69,14 @@ export default function PeriodPlaceNotes({ leftOut, bySize, stage, readOnly }: P
         ),
     );
     return null;
+}
+
+/**
+ * The Platzhinweis; told by the widget in the editor, never by its Mini-Dialog.
+ *
+ * @param props - See {@link PeriodPlaceNotesProps}.
+ * @returns Nothing to see.
+ */
+export default function PeriodPlaceNotes(props: PeriodPlaceNotesProps): ReactElement | null {
+    return useTellsPlace() ? <Notes {...props} /> : null;
 }

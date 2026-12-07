@@ -10,7 +10,7 @@
 import type { ReactElement } from 'react';
 
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf, useTellsPlace } from '../lib/datetime/placeNote';
+import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { alarmLeftOut, alarmStage, type AlarmInput, type AlarmLine } from './alarmPlan';
@@ -66,8 +66,7 @@ function Notes({ stage, box, input, readOnly }: AlarmPlaceNotesProps): null {
     useTellPanel(
         'platzWecker',
         noteOf(
-            !!view && translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), view),
-            !!size && translate('datetime_platz_groesse', size),
+            ...reasonSentences(view, size),
             readOnly.length > 0 && translate('datetime_platz_nur_angezeigt', listed(...readOnly)),
         ),
     );

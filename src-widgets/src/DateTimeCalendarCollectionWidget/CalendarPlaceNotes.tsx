@@ -8,8 +8,10 @@
  * nur angezeigt“ stands for a date whose data point says `write: false`, not for one the user chose to be only
  * shown (ADR-0143 no. 3).
  */
+import type { ReactElement } from 'react';
+
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf } from '../lib/datetime/placeNote';
+import { listed, noteOf, reasonsOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
 import type { SizeStage } from '../lib/widgetFamily/stageRule';
@@ -37,15 +39,8 @@ interface CalendarPlaceNotesProps {
     readonly readOnly: boolean;
 }
 
-/** What one leaves out beyond another. */
-const beyond = (one: CalendarLeftOut, other: CalendarLeftOut): CalendarLeftOut => ({
-    sheet: one.sheet && !other.sheet,
-    weekNumbers: one.weekNumbers && !other.weekNumbers,
-    rows: Math.max(0, one.rows - other.rows),
-});
-
 /**
- * Tells the panel; stands in the widget, not in its Mini-Dialog.
+ * Tells the panel.
  *
  * @param props - See {@link CalendarPlaceNotesProps}.
  * @param props.leftOut - What the drawn stage leaves out.
@@ -55,19 +50,15 @@ const beyond = (one: CalendarLeftOut, other: CalendarLeftOut): CalendarLeftOut =
  * @param props.readOnly - Whether the bound date cannot be written.
  * @returns Nothing to see.
  */
-export default function CalendarPlaceNotes({ leftOut, bySize, rows, stage, readOnly }: CalendarPlaceNotesProps): null {
-    const ansicht = stage === 'mini' ? beyond(leftOut, leftOut) : beyond(leftOut, bySize);
-    const size = stage === 'mini' ? leftOut : beyond(leftOut, ansicht);
+function Notes({ leftOut, bySize, rows, stage, readOnly }: CalendarPlaceNotesProps): null {
+    const { ansicht, size } = reasonsOf(leftOut, bySize, stage);
     /** The sentences of a group: each reason with what it costs. */
-    const reasonsOf = (namesOf: (gone: CalendarLeftOut) => string): (string | false)[] => [
-        !!namesOf(ansicht) &&
-            translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), namesOf(ansicht)),
-        !!namesOf(size) && translate('datetime_platz_groesse', namesOf(size)),
-    ];
+    const sentencesOf = (namesOf: (gone: CalendarLeftOut) => string): (string | false)[] =>
+        reasonSentences(namesOf(ansicht), namesOf(size));
     useTellPanel(
         'platzMonat',
         noteOf(
-            ...reasonsOf(gone =>
+            ...sentencesOf(gone =>
                 listed(
                     gone.sheet && translate('datetime_group_month'),
                     gone.weekNumbers && translate('datetime_kalenderwoche'),
@@ -79,10 +70,20 @@ export default function CalendarPlaceNotes({ leftOut, bySize, rows, stage, readO
     useTellPanel(
         'platzTermine',
         noteOf(
-            ...reasonsOf(gone =>
+            ...sentencesOf(gone =>
                 gone.rows > 0 ? translate('datetime_platz_termine', String(gone.rows), String(rows)) : '',
             ),
         ),
     );
     return null;
+}
+
+/**
+ * The Platzhinweise; told by the widget in the editor, never by its Mini-Dialog.
+ *
+ * @param props - See {@link CalendarPlaceNotesProps}.
+ * @returns Nothing to see.
+ */
+export default function CalendarPlaceNotes(props: CalendarPlaceNotesProps): ReactElement | null {
+    return useTellsPlace() ? <Notes {...props} /> : null;
 }

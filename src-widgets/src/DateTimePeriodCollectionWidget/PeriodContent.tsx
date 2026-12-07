@@ -44,7 +44,6 @@ import MiniDialog from '../lib/widgetFamily/MiniDialog';
 import useCardElement from '../hooks/useCardElement';
 import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { useTellsPlace } from '../lib/datetime/placeNote';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import type { DateTimePeriodCollectionContextProps } from '../types';
@@ -818,21 +817,19 @@ export default function PeriodContent({
             (data as unknown as Record<string, { write?: unknown } | undefined>)[`${key}Object`]?.write === false,
     );
     const meldungLine = useMeldungLine();
-    const drawStage = (stage: SizeStage, box: MeasuredBox, tells: boolean): ReactElement => {
+    const drawStage = (stage: SizeStage, box: MeasuredBox): ReactElement => {
         const plan = periodPlan(box, input, stage === 'mini' ? 'mini' : stage);
         const ruled = periodStage(box, input);
         return (
             <>
                 {/* The tile shows it in its Lagezeile; a stage in its plan's place, if it has one. */}
                 {meldungLine.tell(stage === 'mini' || plan.meldungAt !== 'none')}
-                {tells ? (
-                    <PeriodPlaceNotes
-                        leftOut={leftOutOf(plan, input.content)}
-                        bySize={leftOutOf(periodPlan(box, input, ruled), input.content)}
-                        stage={stage}
-                        readOnly={readOnly}
-                    />
-                ) : null}
+                <PeriodPlaceNotes
+                    leftOut={leftOutOf(plan, input.content)}
+                    bySize={leftOutOf(periodPlan(box, input, ruled), input.content)}
+                    stage={stage}
+                    readOnly={readOnly}
+                />
                 {stage === 'mini' ? (
                     <PeriodTile
                         view={view}
@@ -879,10 +876,10 @@ export default function PeriodContent({
                     <>
                         {/* The Stellfläche says from its hint line while it is open. */}
                         {stell ? null : <StellwertDialogLiveRegion writing={writing} />}
-                        <Stage draw={tells => drawStage(stage, box, tells)} />
+                        {drawStage(stage, box)}
                     </>
                 )}
-                renderTile={box => <Stage draw={tells => drawStage('mini', box, tells)} />}
+                renderTile={box => drawStage('mini', box)}
                 // Voll carries the controls and shows everything; a smaller stage only shows, and the whole surface
                 // opens the rest.
                 tap={{
@@ -922,17 +919,6 @@ export default function PeriodContent({
             </MiniDialog>
         </Box>
     );
-}
-
-/**
- * Where a stage or the tile is drawn: in the widget, where it may tell its panel, or in its Mini-Dialog.
- *
- * @param props - What draws it.
- * @param props.draw - Draws it, knowing whether it tells the panel.
- * @returns What it draws.
- */
-function Stage({ draw }: { readonly draw: (tells: boolean) => ReactElement }): ReactElement {
-    return draw(useTellsPlace());
 }
 
 /**

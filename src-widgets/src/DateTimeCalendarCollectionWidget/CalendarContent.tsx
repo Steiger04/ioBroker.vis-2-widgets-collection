@@ -26,7 +26,6 @@ import { firstDayOf, type Month } from '../lib/datetime/monthModel';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNow, useWidgetZone } from '../lib/datetime/now';
-import { useTellsPlace } from '../lib/datetime/placeNote';
 import { countedText } from '../lib/datetime/framedUnits';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { isStale } from '../lib/datetime/upcoming';
@@ -167,7 +166,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         box: MeasuredBox,
         dialog: StageDialog | undefined,
         inDialog: boolean,
-        tells: boolean,
     ): ReactElement => {
         const plan = calendarPlan(box, input, inDialog ? 'dialog' : stage);
         const ruled = calendarStage(box, input);
@@ -183,17 +181,15 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             >
                 {/* The head line shows the Stellmeldung in every stage. */}
                 {meldungLine.tell(true)}
-                {tells ? (
-                    <CalendarPlaceNotes
-                        leftOut={leftOutOf(plan)}
-                        bySize={
-                            ruled === 'mini' ? { sheet: true, ...settings } : leftOutOf(calendarPlan(box, input, ruled))
-                        }
-                        rows={settings.rows}
-                        stage={stage}
-                        readOnly={readOnly}
-                    />
-                ) : null}
+                <CalendarPlaceNotes
+                    leftOut={leftOutOf(plan)}
+                    bySize={
+                        ruled === 'mini' ? { sheet: true, ...settings } : leftOutOf(calendarPlan(box, input, ruled))
+                    }
+                    rows={settings.rows}
+                    stage={stage}
+                    readOnly={readOnly}
+                />
                 <MonthSheet
                     width={plan.sheet.width}
                     height={plan.sheet.height}
@@ -228,21 +224,19 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         );
     };
 
-    const drawTile = (box: MeasuredBox, tells: boolean): ReactElement => {
+    const drawTile = (box: MeasuredBox): ReactElement => {
         const lines = tileLinesOf(box, { holidays: holidaySet, list: listChosen });
         return (
             <>
                 {/* The tile shows it in the line of the count, else of the weekday. */}
                 {meldungLine.tell(lines.frame || lines.count)}
-                {tells ? (
-                    <CalendarPlaceNotes
-                        leftOut={{ sheet: true, ...settings }}
-                        bySize={{ sheet: true, ...settings }}
-                        rows={settings.rows}
-                        stage="mini"
-                        readOnly={readOnly}
-                    />
-                ) : null}
+                <CalendarPlaceNotes
+                    leftOut={{ sheet: true, ...settings }}
+                    bySize={{ sheet: true, ...settings }}
+                    rows={settings.rows}
+                    stage="mini"
+                    readOnly={readOnly}
+                />
                 <CalendarTile
                     box={box}
                     day={tileDay}
@@ -268,10 +262,10 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 renderStage={(stage, box, dialog) => (
                     <>
                         <StellwertDialogLiveRegion writing={choice.writing} />
-                        <Stage draw={(inDialog, tells) => drawStage(stage, box, dialog, inDialog, tells)} />
+                        <Stage draw={inDialog => drawStage(stage, box, dialog, inDialog)} />
                     </>
                 )}
-                renderTile={box => <Stage draw={(_inDialog, tells) => drawTile(box, tells)} />}
+                renderTile={box => drawTile(box)}
                 tap={{
                     opens: (stage: SizeStage, box: MeasuredBox) =>
                         stage === 'mini' || calendarPlan(box, input, stage).opens,
@@ -299,14 +293,12 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
 }
 
 /**
- * Where a stage or the tile is drawn: in the widget, where it may tell its panel, or in its Mini-Dialog.
+ * Where a stage is drawn: in the widget, or in its Mini-Dialog, which plans it as a dialog.
  *
  * @param props - What draws it.
- * @param props.draw - Draws it, knowing whether it stands in the Mini-Dialog and tells the panel.
+ * @param props.draw - Draws it, knowing whether it stands in the Mini-Dialog.
  * @returns What it draws.
  */
-function Stage({ draw }: { draw: (inDialog: boolean, tells: boolean) => ReactElement }): ReactElement {
-    const inDialog = useContext(InMiniDialogContext);
-    const tells = useTellsPlace();
-    return draw(inDialog, tells);
+function Stage({ draw }: { draw: (inDialog: boolean) => ReactElement }): ReactElement {
+    return draw(useContext(InMiniDialogContext));
 }
