@@ -212,7 +212,8 @@ export function periodFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'display',
             label: 'datetime_group_display',
-            fields: [viewField(), contentInsetField()],
+            // „Einfach“ only shows; the Zeitraum is set in the Mini-Dialog (spec „Attributpanel“, Hilfetexte).
+            fields: [{ ...viewField(), tooltip: 'datetime_ansicht_tooltip' }, contentInsetField()],
         },
     ];
 }

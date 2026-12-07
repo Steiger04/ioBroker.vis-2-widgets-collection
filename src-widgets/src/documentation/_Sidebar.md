@@ -34,6 +34,7 @@
 - [Zeitpunkte](De-DateTime-Points-Widget.md)
 - [Weltzeit](De-DateTime-World-Clock-Widget.md)
 - [Wecker](De-DateTime-Alarm-Widget.md)
+- [Zeitraum](De-DateTime-Period-Widget.md)
 - [Theme-Studio](De-Theme-Studio.md)
 - [KI-Assistent](De-AI-Assistant.md)
 
@@ -68,5 +69,6 @@
 - [Points in Time](En-DateTime-Points-Widget.md)
 - [World Clock](En-DateTime-World-Clock-Widget.md)
 - [Alarm Clock](En-DateTime-Alarm-Widget.md)
+- [Period](En-DateTime-Period-Widget.md)
 - [Theme Studio](En-Theme-Studio.md)
 - [AI Assistant](En-AI-Assistant.md)

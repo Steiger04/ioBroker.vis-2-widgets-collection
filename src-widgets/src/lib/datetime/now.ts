@@ -129,6 +129,24 @@ export function useMomentReading<T>(
 }
 
 /**
+ * The widget's zone alone, whether or not it has a time: for what needs only the zone — a Kalendertag in the form
+ * `tag`, a Zeitpunkt — and stays while the server has not answered (ADR-0143 no. 6). Read anew on every beat, as the
+ * device's zone may change.
+ *
+ * @returns The IANA name of the zone; `undefined` while it is awaited, `null` once it is unknown.
+ */
+export function useWidgetZone(): Reported<string> {
+    const chosen = useContext(ZoneContext);
+    return useSyncExternalStore(onBeat, () => {
+        if (chosen === null) {
+            return null;
+        }
+        const zone = chosen === DEVICE_ZONE ? currentDeviceZone() : chosen;
+        return zone || undefined;
+    });
+}
+
+/**
  * The widget's time and zone. A component draws again only when its step has passed or the zone
  * changes, so whatever does not show seconds asks for minutes.
  *
