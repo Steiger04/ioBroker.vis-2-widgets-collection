@@ -12,7 +12,7 @@ import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { memo, type ReactElement } from 'react';
 
-import { quietTick } from '../lib/datetime/familyTones';
+import { accentLineOnTint, quietTick } from '../lib/datetime/familyTones';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { BarGeometry, BarPart } from './barGeometry';
@@ -48,7 +48,10 @@ const partStyle = ({ from, to }: BarPart, colour: string): React.CSSProperties =
 function PeriodBar({ geometry, scale = 1 }: PeriodBarProps): ReactElement {
     const accent = useAccentColors();
     const quiet = useNeutralColors();
-    const tick = quietTick(useTheme());
+    const theme = useTheme();
+    const tick = quietTick(theme);
+    // The elapsed part lies on the Zeitraum's tint: the line holds 3:1 there too.
+    const elapsed = accentLineOnTint(theme);
     const room = BAR.room * scale;
     const track = {
         position: 'absolute',
@@ -79,7 +82,7 @@ function PeriodBar({ geometry, scale = 1 }: PeriodBarProps): ReactElement {
                     key={`e${part.from}`}
                     data-period-elapsed
                     sx={track}
-                    style={partStyle(part, accent.line)}
+                    style={partStyle(part, elapsed)}
                 />
             ))}
             {geometry.mark ? (

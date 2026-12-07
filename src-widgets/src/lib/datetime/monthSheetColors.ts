@@ -3,8 +3,8 @@
  *
  * @module lib/datetime/monthSheetColors
  * @remarks
- * - **Chosen day, ends of a range:** a disc in the Bedienakzent's line (3:1 on the paper, a graphical object), its
- *   number black or white, whichever contrasts more.
+ * - **Chosen day, ends of a range:** a disc in the Bedienakzent's line (3:1 on the paper and on the band it ends, a
+ *   graphical object, `lib/datetime/familyTones`), its number black or white, whichever contrasts more.
  * - **Viewed day, band of a range:** the Bedienakzent's tint, the numbers on it stepped to 4.5:1 from the Werttext.
  * - **Weekend and Feiertag:** the Neutralstufe's label; **foreign and locked days:** its tick, 3:1 on every card as it
  *   paints, under Glas and on the Stellfläche's paper too (the quiet tick, `lib/datetime/familyTones`), on the band
@@ -31,7 +31,7 @@ import {
     readableOnGrounds,
 } from '../widgetFamily/colorStepping';
 import { neutralColors } from '../widgetFamily/neutralColors';
-import { quietTick } from './familyTones';
+import { accentLineOnTint, quietTick } from './familyTones';
 
 /** The tones of the sheet. */
 export interface MonthSheetColors {
@@ -64,7 +64,7 @@ export const monthSheetColors = oncePerTheme((theme: Theme, own?: string): Month
     const neutral = neutralColors(theme);
     const werttext = drawnOver(base, colorOf(own ?? theme.palette.text?.primary, fallback.text));
     return {
-        chosen: { disc: accent.line, number: blackOrWhite(accent.line) },
+        chosen: { disc: accentLineOnTint(theme), number: blackOrWhite(accentLineOnTint(theme)) },
         tint: {
             surface: accent.surface,
             number: readableOnAll([accent.surface], werttext, MIN_CONTRAST),

@@ -1,7 +1,7 @@
 /**
  * The tones of the Monatsblatt hold their contrast where they lie (spec „Monatsblatt“ → Markierungen; ADR-0124,
  * ADR-0126): a foreign or locked day 3:1 on every card as it paints — each stop of a Theme-Verlauf, the glass at its
- * worst, the Stellfläche's paper.
+ * worst, the Stellfläche's paper —, the chosen disc 3:1 on the card and on the band it ends.
  *
  * @module lib/datetime/monthSheetColors.test
  */
@@ -41,5 +41,13 @@ describe('the tones of the Monatsblatt', () => {
         const theme = themeOf(user);
 
         expect(shortOf(monthSheetColors(theme).foreign, surfacesOf(theme))).toEqual([]);
+    });
+
+    it.each(THEMES)('draw the chosen disc at 3:1 on the card and on the band, in %s', (_name, user) => {
+        const theme = themeOf(user);
+        const { chosen, tint } = monthSheetColors(theme);
+        const paper = solidMix(theme.palette.background.paper, '#000', 1) ?? theme.palette.background.paper;
+
+        expect(shortOf(chosen.disc, [paper, tint.surface])).toEqual([]);
     });
 });

@@ -1,5 +1,6 @@
 /**
- * The switch of the Zeitraum: Aktiv on or off, in the Bedienakzent (ADR-0138 Nr. 1, 10).
+ * The switch of the Zeitraum: Aktiv on or off, in the Bedienakzent (ADR-0138 Nr. 1, 10); on, its thumb holds 3:1 on the
+ * track's tint (`lib/datetime/familyTones`), off it takes the Neutralstufe's label.
  *
  * @module DateTimePeriodCollectionWidget/PeriodSwitch
  * @remarks
@@ -8,9 +9,11 @@
  * HTML `disabled`, so the focus stays (ADR-0143 Nr. 3). Under `prefers-reduced-motion` the thumb does not glide.
  */
 import { Box, ButtonBase } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import type { ReactElement } from 'react';
 
 import { CONTROL_EDGE } from '../lib/datetime/controlEdge';
+import { accentLineOnTint } from '../lib/datetime/familyTones';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
@@ -43,6 +46,8 @@ interface PeriodSwitchProps {
 export default function PeriodSwitch({ on, locked, name, onToggle }: PeriodSwitchProps): ReactElement {
     const accent = useAccentColors();
     const quiet = useNeutralColors();
+    // On, the thumb lies on the track's tint: the line holds 3:1 there too.
+    const thumbOn = accentLineOnTint(useTheme());
     const reducedMotion = useReducedMotion();
     const inset = (SWITCH.trackHeight - SWITCH.thumb) / 2 - 1;
     return (
@@ -88,7 +93,7 @@ export default function PeriodSwitch({ on, locked, name, onToggle }: PeriodSwitc
                     }}
                     style={{
                         left: on ? SWITCH.track - SWITCH.thumb - inset - 2 : inset,
-                        background: on ? accent.line : quiet.label,
+                        background: on ? thumbOn : quiet.label,
                     }}
                 />
             </Box>
