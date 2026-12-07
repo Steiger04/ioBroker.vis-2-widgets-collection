@@ -51,25 +51,31 @@ const COLUMNS: Readonly<Record<WeekdayKeysForm, number>> = { row: 7, split: 4 };
 /** The edge of a key at these sizes: never below {@link CONTROL_EDGE}. */
 const keyEdge = (sizes: PillSizes): number => Math.max(CONTROL_EDGE, sizes.height);
 
+/** The frame of a key on each side, in px: the pill row's line (`PillRow`, `border: 1`). */
+const KEY_FRAME = 1;
+
 /**
- * The room the row needs in a form, for the type's plan: its keys at least {@link CONTROL_EDGE} px wide and high, the
- * pill row's gap between them.
+ * The room the row needs in a form, for the type's plan: its keys at least {@link CONTROL_EDGE} px wide and high and
+ * wide enough for the longest short name with the pill's padding and frame, the pill row's gap between them.
  *
  * @param form - One row, or 4 + 3.
  * @param sizes - The pill row's sizes.
  * @param spacing - One spacing unit of the theme in px.
+ * @param name - The longest short name of a day in em of the pill's font; none: not counted.
  * @returns Width and height in px.
  */
 export function weekdayKeysNeed(
     form: WeekdayKeysForm,
     sizes: PillSizes,
     spacing: number,
+    name = 0,
 ): { width: number; height: number } {
     const columns = COLUMNS[form];
     const rows = Math.ceil(7 / columns);
     const edge = keyEdge(sizes);
+    const width = Math.max(edge, name * sizes.font + 2 * (sizes.padUnits * spacing + KEY_FRAME));
     const gap = sizes.rowGapUnits * spacing;
-    return { width: columns * edge + (columns - 1) * gap, height: rows * edge + (rows - 1) * gap };
+    return { width: columns * width + (columns - 1) * gap, height: rows * edge + (rows - 1) * gap };
 }
 
 /**

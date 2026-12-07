@@ -1394,6 +1394,18 @@ describe('the KI-Leitfaden of the Wecker, the Zeitraum and the Kalender beyond t
         expect(guide).toContain('without it a tap only shows the day');
         expect(guide).toContain('exactly as the list writes it in _calName');
     });
+
+    // Spec „Größe und Anordnung“ and calendarPlan: Einfach keeps the sheet operable with the head line of the day, and
+    // shows the KW column (where set) and the first row where they fit.
+    it('Kalender: „einfach“ shows the sheet with the head line, and the calendar weeks and a first row where they fit', () => {
+        const [einfach] = sentencesNaming(guideOf('DateTimeCalendarCollectionWidget'), ['ansicht', 'einfach']);
+
+        expect(einfach).not.toContain('only the top line');
+        expect(einfach).toContain(
+            'the month sheet with the top line of the day details and, where they fit, the column of the calendar weeks if it is set and the first row of the day',
+        );
+        expect(einfach).toContain('a tap on a day still works there');
+    });
 });
 
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
