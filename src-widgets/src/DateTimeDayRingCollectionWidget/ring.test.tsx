@@ -43,15 +43,24 @@ describe('a freshly placed Tagesring', () => {
     });
 });
 
-/** The hours with 12 hours as the browser writes them, a narrow space before AM and PM. */
-const TWELVE_HOURS = { bottom: '12\u202fAM', left: '6\u202fAM', top: '12\u202fPM', right: '6\u202fPM' };
+/**
+ * The hours with 12 hours as the browser writes them in a language. What stands between number and AM or PM (a
+ * narrow or a plain space) changes with the ICU version of the runtime, so it is read from Intl.
+ */
+function twelveHours(lang: string): Record<string, string> {
+    const between =
+        new Intl.DateTimeFormat(lang, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' })
+            .formatToParts(0)
+            .find(({ type }) => type === 'literal')?.value ?? '';
+    return { bottom: `12${between}AM`, left: `6${between}AM`, top: `12${between}PM`, right: `6${between}PM` };
+}
 
 describe('the hours of the ring', () => {
     it.each<[string, Record<string, unknown>, string, Record<string, string>]>([
         ['24 hours', { stundenformat: 'h24' }, 'en', { bottom: '00', left: '06', top: '12', right: '18' }],
         ['24 hours by the language', {}, 'de', { bottom: '00', left: '06', top: '12', right: '18' }],
-        ['12 hours', { stundenformat: 'h12' }, 'de', TWELVE_HOURS],
-        ['12 hours by the language', {}, 'en', TWELVE_HOURS],
+        ['12 hours', { stundenformat: 'h12' }, 'de', twelveHours('de')],
+        ['12 hours by the language', {}, 'en', twelveHours('en')],
     ])('stand inside the band, four of them, noon at the top (%s)', async (_case, data, lang, hours) => {
         const { container } = await mountDayRing({ data, lang });
 
