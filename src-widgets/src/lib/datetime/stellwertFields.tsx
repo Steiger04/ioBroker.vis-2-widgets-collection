@@ -5,9 +5,10 @@
  * @module lib/datetime/stellwertFields
  * @remarks
  * The id field is a Hilfs-OID: its pick stores `<name>Object` with `type` and `write` and nothing at the root
- * (ADR-0096). It takes every type, so that the widget can tell a form that does not fit (ADR-0142 no. 9). The pick
- * is the family's `onChange` (as the Zeitpunkte' pick): the shared pick, then the form by the object's type alone,
- * overwriting a set one (ADR-0142 no. 5) — the shared pick itself fills only unset keys and learns no overwriting.
+ * (ADR-0096). It takes every type, so that the widget can tell a form that does not fit (ADR-0142 no. 9), and the
+ * Wochentage also an array (ADR-0132). The pick is the family's `onChange` (as the Zeitpunkte' pick): the shared
+ * pick, then the form by the object's type alone, overwriting a set one (ADR-0142 no. 5) — the shared pick itself
+ * fills only unset keys and learns no overwriting.
  * An emptied id or one without an object leaves the form. The Lese-Naht (`lib/pickedWidgetData`) reads a missing
  * object or form the same way: through the field's own pick derivation where the kind is fixed, through
  * {@link stellwertPickField} in the type's `dataPickFieldsOf` where the type decides the kind by its data (the
@@ -40,6 +41,13 @@ export type FormKindOf = FormKind | ((data: WidgetData) => FormKind | undefined)
 
 /** Every type a Stellwert's data point may have: the widget tells a type that does not fit, it refuses none. */
 const STELLWERT_TYPES: readonly AllowedType[] = ['boolean', 'number', 'string', 'mixed', 'json'];
+
+/** The Wochentage take a real array too (ADR-0132); no other Stellwert is stored as one. */
+const WOCHENTAGE_TYPES: readonly AllowedType[] = [...STELLWERT_TYPES, 'array'];
+
+/** The types the id field of a Stellwert accepts. */
+const typesOf = (name: StellwertName): readonly AllowedType[] =>
+    name === 'wochentage' ? WOCHENTAGE_TYPES : STELLWERT_TYPES;
 
 /** The labels of the id fields. */
 const LABELS: Readonly<Record<StellwertName, string>> = {
@@ -94,7 +102,7 @@ const pickStellwert =
         changeData: (newData: WidgetData) => void,
         socket: Connection,
     ): Promise<void> => {
-        await applyOidChangeAsync(socket, data, STELLWERT_TYPES, name, { inventRange: false });
+        await applyOidChangeAsync(socket, data, typesOf(name), name, { inventRange: false });
         const object = data[`${name}Object`] as { type?: unknown } | undefined;
         const formKind = kind === undefined ? undefined : kindIn(kind, data);
         if (object && formKind && holdsId(data, name)) {
@@ -113,7 +121,7 @@ const pickStellwert =
  */
 export const stellwertPickField = (name: StellwertName, kind: FormKind): OidPickField => ({
     name,
-    allowedTypes: STELLWERT_TYPES,
+    allowedTypes: typesOf(name),
     inventRange: false,
     pickDerivation: formDerivation(name, kind),
 });
@@ -128,7 +136,7 @@ export const stellwertPickField = (name: StellwertName, kind: FormKind): OidPick
  */
 export function stellwertFields(name: StellwertName, kind?: FormKindOf): RxWidgetInfoAttributesField[] {
     const idField = {
-        ...createIdField(name, STELLWERT_TYPES, {
+        ...createIdField(name, typesOf(name), {
             inventRange: false,
             ...(typeof kind === 'string' ? { pickDerivation: formDerivation(name, kind) } : {}),
         }),

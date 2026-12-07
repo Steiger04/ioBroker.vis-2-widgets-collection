@@ -203,6 +203,40 @@ describe('the Lese-Naht of a Stellwert', () => {
     });
 });
 
+describe('a Wochentage data point of type array (ADR-0132)', () => {
+    it('is picked by the Wochentage field and read through the Lese-Naht', async () => {
+        const fields = stellwertFields('wochentage');
+
+        expect((await pick(fields, 'wochentage', S.wochentage.array)).wochentageObject).toMatchObject({
+            _id: S.wochentage.array,
+            type: 'array',
+        });
+        expect(
+            (await readThroughSeam(declared(fields), { wochentage: S.wochentage.array })).wochentageObject,
+        ).toMatchObject({ type: 'array' });
+    });
+
+    it('is offered by the dialog of the Wochentage field only', () => {
+        const offered = (
+            name: Parameters<typeof stellwertFields>[0],
+            kind?: Parameters<typeof stellwertFields>[1],
+        ): string[] | undefined =>
+            (fieldOf(stellwertFields(name, kind), name) as { filter?: { common: { type: string[] } } }).filter?.common
+                .type;
+
+        expect(offered('wochentage')).toContain('array');
+        for (const [name, kind] of [
+            ['aktiv', undefined],
+            ['tageszeit', 'tageszeit'],
+            ['datum', 'kalendertag'],
+            ['von', 'zeitpunkt'],
+            ['bis', 'zeitpunkt'],
+        ] as const) {
+            expect(offered(name, kind)).not.toContain('array');
+        }
+    });
+});
+
 describe('„Nur anzeigen“', () => {
     const field = stellwertOnlyDisplayField(['tageszeit', 'wochentage', 'aktiv']) as Field & {
         hidden: (data: Data) => boolean;
