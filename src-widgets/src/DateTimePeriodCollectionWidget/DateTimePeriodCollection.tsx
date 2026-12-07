@@ -16,12 +16,13 @@ import PeriodContent from './PeriodContent';
  * The Zeitraum in its frame.
  *
  * @param props - Component props.
- * @param props.weekStart - The Wochenbeginn, 0 = Sunday; Monday (ISO) where none is handed.
+ * @param props.weekStart - The Wochenbeginn as the class read it from the system settings, 0 = Sunday; none (a body
+ *     rendered on its own): that of the language.
  * @param props.storedArt - `art` as the project stores it.
  * @returns The frame with the content.
  */
 function DateTimePeriodCollection({
-    weekStart = 1,
+    weekStart,
     storedArt,
 }: {
     readonly weekStart?: number;
