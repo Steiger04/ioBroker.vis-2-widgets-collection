@@ -5,14 +5,15 @@
  * @remarks
  * Drawn again only with a new size, theme or setting, never with the time: nothing here reads „now“. No circle at
  * the edge. The twelve hour ticks are longer and stronger than the minute ticks, all in the Neutralstufe's scale
- * tick; the numerals 1 to 12 in the theme's font and its regular weight, in the Neutralstufe's label, without
+ * tick, held at 3:1 on every card as it paints ({@link module:DateTimeDayRingCollectionWidget/dialTick}); the numerals 1 to 12 in the theme's font and its regular weight, in the Neutralstufe's label, without
  * Ziffernplätze. A 12-hour face in every language, without AM and PM.
  */
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import { layerOf } from './DialHands';
+import { dialTick } from './dialTick';
 import { DIAL_NUMERALS, type DialLine, type DialNumerals } from './dialPlan';
 import { LABEL_TEXT, TEXT_LINE } from './dayRingTexts';
 
@@ -56,7 +57,8 @@ function DialFace({
     numeralFont,
     numeralRadius,
 }: DialFaceProps): ReactElement {
-    const { tick, label } = useNeutralColors();
+    const { label } = useNeutralColors();
+    const tick = dialTick(useTheme());
     const middle = diameter / 2;
 
     return (
