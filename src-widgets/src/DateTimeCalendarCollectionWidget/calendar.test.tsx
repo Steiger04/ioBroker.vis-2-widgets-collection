@@ -9,9 +9,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { icalMonateTable, icalWocheTable, MONTHS_ID, WEEK_ID } from '../lib/testing/calendarSource';
 import { mountCalendar } from '../lib/testing/calendarScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
+import { speak } from '../lib/testing/hostLanguage';
 import { reportedStates } from '../lib/testing/reportedStates';
 
-beforeEach(() => setDeviceClock());
+/** The host's stand-in: without a catalog it writes the key and its values. */
+const HOST_T = window.visRxWidget.t;
+
+beforeEach(() => {
+    setDeviceClock();
+    window.visRxWidget.t = HOST_T;
+});
 
 /** The title of the month the sheet shows. */
 const monthOf = (container: HTMLElement): string | null | undefined =>
@@ -115,6 +122,32 @@ describe('the Tagesdetails', () => {
         expect(headOf(container)).toBe('Sonntag, 20. September · datetime_kalender_termine_other(2)');
         expect(rowsOf(container)).toEqual(['datetime_ganztaegig Gartentag']);
     });
+
+    it.each([
+        ['ru', 2],
+        ['uk', 5],
+        ['pl', 22],
+    ])(
+        'count the Termine in %s in the plural form %s asks for, from the catalog every language is synced from',
+        async (lang, count) => {
+            // The catalog of every language carries the keys of `en.json`; a missing plural form would show its key.
+            speak('en');
+            const list = JSON.stringify(
+                Array.from({ length: count }, (_, index) => ({
+                    event: `Termin ${index}`,
+                    _date: '2026-09-04T16:00:00.000Z',
+                    _end: '2026-09-04T17:00:00.000Z',
+                })),
+            );
+            const { container } = await mountCalendar({
+                lang,
+                data: { ...MONTHS, termineAnzahl: 1 },
+                values: reportedStates({ [MONTHS_ID]: list }),
+            });
+
+            expect(headOf(container)).toMatch(new RegExp(`· ${count} appointments$`));
+        },
+    );
 
     it('name the year only outside the year of today', async () => {
         const { container } = await mountCalendar();

@@ -2002,6 +2002,8 @@
     "datetime_platz_felder": "the fields From and Until",
     "datetime_platz_lage_zweiter_teil": "the second part of the status line",
     "datetime_kalender_termine_one": "%s appointment",
+    "datetime_kalender_termine_few": "%s appointments",
+    "datetime_kalender_termine_many": "%s appointments",
     "datetime_kalender_termine_other": "%s appointments",
     "datetime_kalender_reichweite": "The appointment list reaches only to %s. For a whole month set “daysPreview” in ical to at least 31, for three whole months up to 92.",
     "datetime_alarm_collection_widget": "Alarm clock",
