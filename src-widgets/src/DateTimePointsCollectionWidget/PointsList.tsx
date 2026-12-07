@@ -22,6 +22,7 @@ import type { TimeText } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
+import { mayCarryProgress } from './pointReading';
 import type { PointRow } from './pointRows';
 import PointProgress from './PointProgress';
 import {
@@ -206,11 +207,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
                           >
                               {value(row)}
                               <PointProgress
-                                  progress={
-                                      row.reading?.kind === 'moment' || row.reading?.kind === 'fertig'
-                                          ? row.reading.progress
-                                          : undefined
-                                  }
+                                  progress={mayCarryProgress(row.reading) ? row.reading.progress : undefined}
                                   scale={plan.scale}
                                   lang={lang}
                               />

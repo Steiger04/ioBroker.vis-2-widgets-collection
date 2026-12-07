@@ -11,7 +11,7 @@
 import { outageLine, valueInLine, type OutageLine } from '../lib/datetime/listOutage';
 import { translate } from '../lib/translate';
 import type { PointRow } from './pointRows';
-import type { Unreadable } from './pointReading';
+import { mayCarryProgress, type Unreadable } from './pointReading';
 
 /** What a line says of an entry that does not read for one cause. */
 interface CauseLine<Why extends Unreadable> {
@@ -78,7 +78,7 @@ function outageOf(row: PointRow): (Omit<OutageLine, 'line'> & { readonly why: st
         return unreadableLine(reading.why);
     }
     // A Restdauer that reads, whose Fortschritt cannot be drawn: its Gesamtdauer does not read.
-    if (row.progress && (reading.kind === 'moment' || reading.kind === 'fertig') && !reading.progress) {
+    if (row.progress && mayCarryProgress(reading) && !reading.progress) {
         return { key: 'gesamtdauer', why: translate('datetime_ausfall_eintrag_gesamtdauer') };
     }
     return undefined;

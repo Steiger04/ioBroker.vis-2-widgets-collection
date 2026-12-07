@@ -88,6 +88,18 @@ export type PointReading =
     /** It has no data point: set up without a source. */
     | { readonly kind: 'ohneQuelle' };
 
+/** A reading that may carry the Fortschritt of a Restdauer. */
+type ProgressReading = Extract<PointReading, { kind: 'moment' | 'fertig' }>;
+
+/**
+ * Whether a reading may carry a Fortschritt: a moment, or a Restdauer run out without one.
+ *
+ * @param reading - The reading; none while it waits or is missing.
+ * @returns Whether it may.
+ */
+export const mayCarryProgress = (reading: PointReading | null | undefined): reading is ProgressReading =>
+    reading?.kind === 'moment' || reading?.kind === 'fertig';
+
 /** The units of a Restdauer this reading knows. */
 const UNITS: readonly string[] = ['s', 'min', 'h', 'h:mm'] satisfies DurationUnit[];
 
