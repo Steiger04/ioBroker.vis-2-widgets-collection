@@ -43,6 +43,8 @@ export interface AlarmFaceProps {
     readonly hours: unknown;
     readonly textWidths: TextWidths<TimeText>;
     readonly time: AlarmTime;
+    /** The whole Uhrzeit as read aloud: the group's description; none while it loads. */
+    readonly timeSaid: string | undefined;
     /** Where the first step begins without a readable value. */
     readonly startMinutes: number;
     /** The Minutenschritt. */
@@ -57,6 +59,8 @@ export interface AlarmFaceProps {
     readonly activeHeld: boolean;
     /** What the Nächste-Zeile says. */
     readonly next: Stellmeldung | undefined;
+    /** The Nächste-Zeile's usual text as read aloud, written out. */
+    readonly nextSaid: string;
     /** What the last line says where the stage has no Nächste-Zeile: the two places ranked together. */
     readonly carried: Stellmeldung | undefined;
     readonly onStep: (minutes: number, pressed?: boolean) => void;
@@ -67,41 +71,55 @@ export interface AlarmFaceProps {
 }
 
 /**
- * A line of text in its place: kept while it says nothing.
+ * A line of text in its place: kept while it says nothing. A screen reader reads its usual text written out, a
+ * Stellmeldung as it stands; the drawn text is hidden from it and the read one lies over it (as `lib/datetime/DrawnPart`).
  *
  * @param props - Component props.
  * @param props.meldung - What it says.
+ * @param props.said - Its usual text as read aloud.
  * @param props.font - Its size in px.
  * @param props.marker - Its data attribute.
  * @returns The line.
  */
 function Line({
     meldung,
+    said,
     font,
     marker,
 }: {
     meldung: Stellmeldung | undefined;
+    said: string | undefined;
     font: number;
     marker: string;
 }): ReactElement {
     const { label } = useNeutralColors();
     const colour = useStellmeldungColour(meldung);
+    const spoken = meldung?.tone === 'usual' && said ? said : meldung?.text;
     return (
-        <Typography
-            component="div"
-            {...{ [marker]: meldung?.tone ?? '' }}
-            noWrap
-            sx={{
-                fontSize: font,
-                lineHeight: ALARM_DESIGN.textLine,
-                minHeight: `${ALARM_DESIGN.textLine}em`,
-                maxWidth: '100%',
-                color: colour ?? label,
-                textAlign: 'center',
-            }}
-        >
-            {meldung?.text ?? ''}
-        </Typography>
+        <Box sx={{ position: 'relative', maxWidth: '100%', minWidth: 0 }}>
+            <Box
+                data-said=""
+                sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 }}
+            >
+                {spoken ?? ''}
+            </Box>
+            <Typography
+                aria-hidden
+                component="div"
+                {...{ [marker]: meldung?.tone ?? '' }}
+                noWrap
+                sx={{
+                    fontSize: font,
+                    lineHeight: ALARM_DESIGN.textLine,
+                    minHeight: `${ALARM_DESIGN.textLine}em`,
+                    maxWidth: '100%',
+                    color: colour ?? label,
+                    textAlign: 'center',
+                }}
+            >
+                {meldung?.text ?? ''}
+            </Typography>
+        </Box>
     );
 }
 
@@ -170,13 +188,15 @@ function ShownTime({
  * @returns The face.
  */
 export default function AlarmFace(props: AlarmFaceProps): ReactElement {
-    const { plan, name, typeName, lang, hours, textWidths, time, startMinutes, step, timeHeld, off } = props;
-    const { days, daysHeld, weekStart, active, activeHeld, next, carried, onStep, onHoldEnd, onDays, onSwitch } = props;
+    const { plan, name, typeName, lang, hours, textWidths, time, timeSaid, startMinutes, step, timeHeld, off } = props;
+    const { days, daysHeld, weekStart, active, activeHeld, next, nextSaid, carried } = props;
+    const { onStep, onHoldEnd, onDays, onSwitch } = props;
     const { sizes, controls, lines, arrangement } = plan;
     const { label, line } = useNeutralColors();
     const werttext = useWerttext();
     const accent = useAccentColors();
     const saysId = useId();
+    const timeId = useId();
     const switched = controls && active.operable;
     const switchName = translate('datetime_wecker_aktiv', name ?? typeName);
     const shows = (line: AlarmLine): boolean => lines.includes(line);
@@ -244,7 +264,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
             </Box>
         ) : null;
     const shownTime = (
-        <Box sx={{ color: off ? label : werttext, display: 'flex', justifyContent: 'center' }}>
+        <Box sx={{ color: off ? label : werttext, display: 'flex', justifyContent: 'center', position: 'relative' }}>
             {controls && time.operable ? (
                 <TimeSetter
                     value={time.value}
@@ -265,14 +285,28 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     onHoldEnd={onHoldEnd}
                 />
             ) : (
-                <ShownTime
-                    time={time}
-                    lang={lang}
-                    hours={hours}
-                    textWidths={textWidths}
-                    font={sizes.digits}
-                    periodFont={sizes.period}
-                />
+                // The digits are drawn for the eye; the whole Uhrzeit lies over them for a screen reader.
+                <>
+                    <Box
+                        data-said=""
+                        sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 }}
+                    >
+                        {timeSaid ?? ''}
+                    </Box>
+                    <Box
+                        aria-hidden
+                        sx={{ display: 'flex' }}
+                    >
+                        <ShownTime
+                            time={time}
+                            lang={lang}
+                            hours={hours}
+                            textWidths={textWidths}
+                            font={sizes.digits}
+                            periodFont={sizes.period}
+                        />
+                    </Box>
+                </>
             )}
         </Box>
     );
@@ -281,6 +315,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
             {shows('days') ? (
                 <Line
                     meldung={shows('next') ? days.text : carried}
+                    said={days.said}
                     font={sizes.text}
                     marker="data-datetime-alarm-days"
                 />
@@ -288,6 +323,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
             {shows('next') ? (
                 <Line
                     meldung={next}
+                    said={nextSaid}
                     font={sizes.text}
                     marker="data-datetime-alarm-next"
                 />
@@ -312,6 +348,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
         <Box
             role="group"
             aria-label={name ?? typeName}
+            {...(timeSaid !== undefined && { 'aria-describedby': timeId })}
             data-datetime-alarm={controls ? 'controls' : 'shown'}
             data-datetime-alarm-arrangement={arrangement}
             data-datetime-alarm-lines={lines.join(' ')}
@@ -337,6 +374,14 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     {shownTime}
                     {rest}
                 </>
+            )}
+            {timeSaid === undefined ? null : (
+                <span
+                    id={timeId}
+                    hidden
+                >
+                    {timeSaid}
+                </span>
             )}
         </Box>
     );

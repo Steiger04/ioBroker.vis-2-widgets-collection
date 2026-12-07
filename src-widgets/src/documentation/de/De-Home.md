@@ -383,5 +383,8 @@ Die Widget Collection umfasst folgende Widgets:
 - [Tagesring](De-DateTime-Day-Ring-Widget.md) - der Tag als 24-Stunden-Ring mit Tag, Nacht und Terminen oder als analoges Zifferblatt; Palettengruppe „Widget-Sammlung · Zeit & Datum“
 - [Zeitpunkte](De-DateTime-Points-Widget.md) - wie lange etwas noch dauert oder her ist: Abfuhr, Restzeit eines Geräts, seit wann ein Fenster offen ist; Palettengruppe „Widget-Sammlung · Zeit & Datum“
 - [Weltzeit](De-DateTime-World-Clock-Widget.md) - die Uhrzeit an mehreren Orten der Welt, mit Zeitunterschied und Tag und Nacht; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Wecker](De-DateTime-Alarm-Widget.md) - stellt eine Weckzeit mit Wochentagen ein und schaltet sie ein oder aus; auslösen muss ein Skript; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Zeitraum](De-DateTime-Period-Widget.md) - ein Zeitraum von–bis als Tage, Uhrzeiten oder Zeitpunkte, zum Stellen am Widget, mit Lage und Schalter; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Kalender](De-DateTime-Calendar-Widget.md) - ein Monat mit Terminen und Feiertagen; ein Tipp zeigt einen Tag und kann ihn als Datum speichern; Palettengruppe „Widget-Sammlung · Zeit & Datum“
 - [Theme-Studio](De-Theme-Studio.md) - Collection-weiter Theme-Editor (Farben, Schrift, Form) für alle Widgets der Sammlung
 - [KI-Assistent](De-AI-Assistant.md) - Collection-Widgets mit dem KI-Assistenten von vis-2 oder einem externen MCP-Client bauen: Set nennen, Beispiel-Prompts, Vorlagen, Grenzen

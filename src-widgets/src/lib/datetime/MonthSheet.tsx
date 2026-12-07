@@ -31,7 +31,7 @@ import { CollectionContext } from '../../components/CollectionProvider';
 import { translate } from '../translate';
 import { useReducedMotion } from '../widgetFamily/motion';
 import { onBeat } from './beat';
-import { calendarDayOf, dateOf } from './calendarDay';
+import { calendarDayOf, dateOf, wholeDateText } from './calendarDay';
 import { MINUTE } from './durations';
 import { formatterOf } from './formatters';
 import { firstDayOf, homeMonthOf, monthModel, monthOf, weekdayOf, type Month, type SheetDay } from './monthModel';
@@ -171,12 +171,6 @@ const titleOf = (month: Month, lang: string): string =>
         Date.UTC(Math.floor(month / 12), month % 12, 1),
     );
 
-/** The full date of a day, „Mittwoch, 9. Dezember 2026“. */
-const dateNameOf = (day: number, lang: string): string =>
-    formatterOf(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-        dateOf(day),
-    );
-
 /** The beginning of a selection: the chosen day, a range's beginning. */
 const chosenOf = (selection: SheetSelection): number | undefined =>
     selection.kind === 'day' ? selection.day : selection.kind === 'range' ? selection.from : undefined;
@@ -268,7 +262,7 @@ function DayCell({
     }
     const knob = plan.disc + 2 * (plan.ringGap + plan.ringLine);
     const label = [
-        dateNameOf(day, lang),
+        wholeDateText(day, lang),
         today && translate('datetime_monatsblatt_heute_zusatz'),
         info?.holiday,
         ...(info?.words ?? []),

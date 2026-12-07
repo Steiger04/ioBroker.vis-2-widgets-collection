@@ -16,7 +16,7 @@
  *
  * Pure, but for the catalog.
  */
-import { calendarDayOf, dateOf } from '../lib/datetime/calendarDay';
+import { calendarDayOf, dateOf, wholeDateText } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
@@ -24,7 +24,7 @@ import type { Reported } from '../lib/datetime/missing';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import type { Now } from '../lib/datetime/now';
 import { timeText } from '../lib/datetime/timeAndDate';
-import { weekdaysText } from '../lib/datetime/weekdays';
+import { spokenWeekdaysText, weekdaysText } from '../lib/datetime/weekdays';
 import { translate } from '../lib/translate';
 import type { Art, InvalidCause, PeriodEnd, PeriodLage } from './periodLage';
 import { PERIOD_DESIGN, PERIOD_FIXED_WIDTHS, type PeriodTextWidths } from './periodPlan';
@@ -54,19 +54,32 @@ const clockText = (at: number, zone: string, settings: PeriodTextSettings): stri
  * @param end - The end.
  * @param zone - The widget's zone; none while it is not known.
  * @param settings - What the words are written by.
+ * @param spoken - As a screen reader reads it (ADR-0143 Nr. 8): a date whole, with weekday and year.
  * @returns The text; none for an end without a value, or a Zeitpunkt without the zone.
  */
-export function valueText(end: PeriodEnd, zone: string | undefined, settings: PeriodTextSettings): string | undefined {
+export function valueText(
+    end: PeriodEnd,
+    zone: string | undefined,
+    settings: PeriodTextSettings,
+    spoken = false,
+): string | undefined {
     switch (end.kind) {
         case 'day':
-            return dateFormatOf(settings.lang, 'UTC').format(dateOf(end.day));
+            return spoken
+                ? wholeDateText(end.day, settings.lang)
+                : dateFormatOf(settings.lang, 'UTC').format(dateOf(end.day));
         case 'time':
             // A Tageszeit is its clock digits: ms after midnight on no zone's clock.
             return clockText(end.time, 'UTC', settings);
-        case 'moment':
-            return zone === undefined
-                ? undefined
-                : `${dateFormatOf(settings.lang, zone).format(end.at)}, ${clockText(end.at, zone, settings)}`;
+        case 'moment': {
+            if (zone === undefined) {
+                return undefined;
+            }
+            const date = spoken
+                ? wholeDateText(calendarDayOf(end.at, zone), settings.lang)
+                : dateFormatOf(settings.lang, zone).format(end.at);
+            return `${date}, ${clockText(end.at, zone, settings)}`;
+        }
         default:
             return undefined;
     }
@@ -89,9 +102,15 @@ function formatterOfUnit(lang: string, unit: 'day' | 'week'): Intl.NumberFormat 
     return known;
 }
 
+/**
+ * How a duration is written: abbreviated for the eye; for a screen reader written out (`long`), after a framing word
+ * in the case it asks for (`framed`).
+ */
+type Voice = 'shown' | 'long' | 'framed';
+
 /** A duration under a day, in hours and minutes. */
-const shortDuration = (ms: number, lang: string, rounding: 'up' | 'down'): string =>
-    durationText(ms, { lang, smallest: 'minute', rounding });
+const shortDuration = (ms: number, lang: string, rounding: 'up' | 'down', voice: Voice = 'shown'): string =>
+    durationText(ms, { lang, smallest: 'minute', rounding, long: voice === 'long', framed: voice === 'framed' });
 
 /**
  * How long a running Zeitraum still runs: under a day in hours and minutes rounded up, else in whole days.
@@ -100,8 +119,8 @@ const shortDuration = (ms: number, lang: string, rounding: 'up' | 'down'): strin
  * @param lang - The language.
  * @returns The text.
  */
-const leftText = (ms: number, lang: string): string =>
-    ms < DAY ? shortDuration(ms, lang, 'up') : daysText(Math.floor(ms / DAY), lang);
+const leftText = (ms: number, lang: string, spoken: boolean): string =>
+    ms < DAY ? shortDuration(ms, lang, 'up', spoken ? 'long' : 'shown') : daysText(Math.floor(ms / DAY), lang);
 
 /**
  * How long a Zeitraum is: under a day in hours and minutes, else in days and what is left of the last one.
@@ -110,13 +129,14 @@ const leftText = (ms: number, lang: string): string =>
  * @param lang - The language.
  * @returns The text.
  */
-const lengthText = (ms: number, lang: string): string => {
+const lengthText = (ms: number, lang: string, spoken: boolean): string => {
+    const voice = spoken ? 'long' : 'shown';
     if (ms < DAY) {
-        return shortDuration(ms, lang, 'up');
+        return shortDuration(ms, lang, 'up', voice);
     }
     const days = Math.floor(ms / DAY);
     const rest = ms - days * DAY;
-    return rest >= MINUTE ? `${daysText(days, lang)} ${shortDuration(rest, lang, 'up')}` : daysText(days, lang);
+    return rest >= MINUTE ? `${daysText(days, lang)} ${shortDuration(rest, lang, 'up', voice)}` : daysText(days, lang);
 };
 
 /** The relative words of a day by language, each made once. */
@@ -130,10 +150,10 @@ const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
  * @param lang - The language.
  * @returns The text.
  */
-function aheadText(start: number, now: Now, lang: string): string {
+function aheadText(start: number, now: Now, lang: string, spoken: boolean): string {
     const ms = start - now.at;
     if (ms < DAY) {
-        return translate('datetime_lage_in', shortDuration(ms, lang, 'up'));
+        return translate('datetime_lage_in', shortDuration(ms, lang, 'up', spoken ? 'framed' : 'shown'));
     }
     let relative = relativeFormatters.get(lang);
     if (!relative) {
@@ -182,10 +202,28 @@ export interface LagezeileInput {
  * @param settings - What the words are written by.
  * @returns Its two parts.
  */
-export function lagezeile(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings): Lagezeile {
+export const lagezeile = (lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings): Lagezeile =>
+    worded(lage, input, settings, false);
+
+/**
+ * The Lagezeile as a screen reader reads it (ADR-0143 Nr. 8): the same parts, dates whole, units long, the Wochentage
+ * by their whole names, the parts of a line joined by a comma.
+ *
+ * @param lage - Its Lage.
+ * @param input - Von, Bis, Wochentage and „now“.
+ * @param settings - What the words are written by.
+ * @returns Its two parts, e.g. „Läuft bis Mittwoch, 24. Dezember 2026“ and „noch 3 Tage“.
+ */
+export const lagezeileSaid = (lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings): Lagezeile =>
+    worded(lage, input, settings, true);
+
+/** The Lagezeile, shown or read aloud. */
+function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings, spoken: boolean): Lagezeile {
     const { lang } = settings;
+    const between = spoken ? ', ' : ' · ';
     const { now } = input;
     const zone = now ? now.zone : undefined;
+    const value = (end: PeriodEnd): string => valueText(end, zone, settings, spoken) ?? '–';
     const plain = (first: string, firstTone: Lagezeile['firstTone'] = 'value'): Lagezeile => ({
         first,
         firstTone,
@@ -194,9 +232,9 @@ export function lagezeile(lage: PeriodLage, input: LagezeileInput, settings: Per
     /** Tageszeiten add „täglich“ or the short text of their Wochentage. */
     const withDays = (first: string): string =>
         input.art === 'tageszeiten'
-            ? `${first} · ${
+            ? `${first}${between}${
                   input.weekdays
-                      ? weekdaysText(input.weekdays, lang, settings.weekStart)
+                      ? (spoken ? spokenWeekdaysText : weekdaysText)(input.weekdays, lang, settings.weekStart)
                       : translate('datetime_wochentage_taeglich')
               }`
             : first;
@@ -215,26 +253,26 @@ export function lagezeile(lage: PeriodLage, input: LagezeileInput, settings: Per
             return plain(translate('datetime_lage_kein_tag'));
         case 'laeuft':
             return {
-                first: withDays(translate('datetime_lage_laeuft', valueText(input.bis, zone, settings) ?? '–')),
+                first: withDays(translate('datetime_lage_laeuft', value(input.bis))),
                 firstTone: 'value',
-                second: now ? translate('datetime_lage_noch', leftText(lage.end - now.at, lang)) : '',
+                second: now ? translate('datetime_lage_noch', leftText(lage.end - now.at, lang, spoken)) : '',
             };
         case 'geplant': {
             const length =
                 input.von.kind === 'day' && input.bis.kind === 'day'
                     ? daysText(input.bis.day - input.von.day + 1, lang)
-                    : lengthText(lage.end - lage.start, lang);
+                    : lengthText(lage.end - lage.start, lang, spoken);
             return {
-                first: withDays(translate('datetime_lage_geplant', valueText(input.von, zone, settings) ?? '–')),
+                first: withDays(translate('datetime_lage_geplant', value(input.von))),
                 firstTone: 'value',
-                second: now ? `${aheadText(lage.start, now, lang)} · ${length}` : '',
+                second: now ? `${aheadText(lage.start, now, lang, spoken)}${between}${length}` : '',
             };
         }
         case 'vorbei':
             return {
                 first: translate('datetime_lage_vorbei'),
                 firstTone: 'neutral',
-                second: translate('datetime_lage_endete', valueText(input.bis, zone, settings) ?? '–'),
+                second: translate('datetime_lage_endete', value(input.bis)),
             };
     }
 }

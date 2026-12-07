@@ -24,6 +24,7 @@ import type { BarGeometry } from './barGeometry';
 import PeriodBar from './PeriodBar';
 import { PERIOD_DESIGN, type PeriodPlan } from './periodPlan';
 import PeriodSwitch from './PeriodSwitch';
+import { translate } from '../lib/translate';
 
 const D = PERIOD_DESIGN;
 
@@ -32,6 +33,8 @@ export interface FieldView {
     readonly key: 'von' | 'bis';
     readonly caption: string;
     readonly text: string;
+    /** Its value as a screen reader reads it: whole, „nicht gesetzt“, „unlesbar“. */
+    readonly said: string;
     /** `neutral`: nicht gesetzt; `error`: the field at fault, in the palette's error outline. */
     readonly tone: 'value' | 'neutral' | 'error';
     /** Opens the Stellfläche from this field, the element the focus returns to; none: the field only shows. */
@@ -44,9 +47,13 @@ export interface FieldView {
 export interface PeriodView {
     readonly name: string | undefined;
     readonly first: string;
+    /** The first part as a screen reader reads it: dates whole, units long. */
+    readonly firstSaid: string;
     readonly firstColour: string | undefined;
     /** What the second part says: the Stellmeldung of its place, else its usual text. */
     readonly meldung: Stellmeldung | undefined;
+    /** The usual second part as a screen reader reads it. */
+    readonly secondSaid: string;
     readonly meldungColour: string | undefined;
     readonly fields: readonly FieldView[];
     /** The switch, only with a writable Aktiv. */
@@ -76,6 +83,8 @@ const awayMeldung = (view: PeriodView): Stellmeldung | undefined =>
  * @param props.marker - Its data attribute.
  * @param props.cut - Whether it is cut with an ellipsis where it is long (the Bezeichnung).
  * @param props.grow - Whether it takes the room of its row.
+ * @param props.said - What a screen reader reads in its place, laid over the drawn text (as `lib/datetime/DrawnPart`);
+ *   none: the text itself.
  * @returns The line.
  */
 function Line({
@@ -86,7 +95,9 @@ function Line({
     marker,
     cut = false,
     grow = false,
+    said,
 }: {
+    readonly said?: string;
     readonly text: string;
     readonly font: number;
     readonly line: number;
@@ -99,6 +110,7 @@ function Line({
         <Box
             {...{ [marker]: '' }}
             sx={{
+                ...(said !== undefined && { position: 'relative' }),
                 fontSize: font,
                 lineHeight: line,
                 minHeight: `${font * line}px`,
@@ -108,7 +120,34 @@ function Line({
             }}
             style={{ color: colour }}
         >
-            {text}
+            {said === undefined ? (
+                text
+            ) : (
+                <>
+                    <Overlay>{said}</Overlay>
+                    <span aria-hidden>{text}</span>
+                </>
+            )}
+        </Box>
+    );
+}
+
+/**
+ * What a screen reader reads in place of a drawn text: unseen, as large as its box (which is positioned for it), so
+ * who explores by touch finds it there.
+ *
+ * @param props - Component props.
+ * @param props.children - The text.
+ * @returns The overlay.
+ */
+function Overlay({ children }: { readonly children: string }): ReactElement {
+    return (
+        <Box
+            component="span"
+            data-said=""
+            sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0, whiteSpace: 'nowrap' }}
+        >
+            {children}
         </Box>
     );
 }
@@ -134,6 +173,7 @@ function LageLine({ view, plan }: { readonly view: PeriodView; readonly plan: Pe
                 line={D.lageLine}
                 colour={view.firstColour}
                 marker="data-period-lage-first"
+                said={view.firstSaid}
             />
             {plan.shows.second ? (
                 <Line
@@ -142,6 +182,7 @@ function LageLine({ view, plan }: { readonly view: PeriodView; readonly plan: Pe
                     line={D.secondLine}
                     colour={view.meldungColour}
                     marker="data-period-lage-second"
+                    said={view.meldung?.tone === 'usual' ? view.secondSaid : (view.meldung?.text ?? '')}
                 />
             ) : null}
         </Box>
@@ -214,6 +255,7 @@ function Fields({
                     <Box
                         component="span"
                         sx={{
+                            position: 'relative',
                             display: 'block',
                             fontSize: D.value * s,
                             lineHeight: D.valueLine,
@@ -224,7 +266,8 @@ function Fields({
                         }}
                         style={{ color: field.tone === 'neutral' ? label : undefined }}
                     >
-                        {field.text}
+                        <Overlay>{field.said}</Overlay>
+                        <span aria-hidden>{field.text}</span>
                     </Box>
                 </Box>
             ))}
@@ -293,6 +336,11 @@ export default function PeriodFace({ view, plan }: PeriodFaceProps): ReactElemen
                 {shows.span ? (
                     <Line
                         text={plan.meldungAt === 'span' && away ? away.text : `${von.text} – ${bis.text}`}
+                        said={
+                            plan.meldungAt === 'span' && away
+                                ? away.text
+                                : translate('datetime_vorlesen_spanne', von.said, bis.said)
+                        }
                         font={D.value * s}
                         line={D.valueLine}
                         colour={plan.meldungAt === 'span' && away ? view.meldungColour : undefined}

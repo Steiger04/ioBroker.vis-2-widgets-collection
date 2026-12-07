@@ -24,6 +24,7 @@ const BEFORE = PRUEFMOMENT - 60_000;
 /** The German wording of the Wecker's new keys, until the catalogs carry them (they are synced from `en.json`). */
 const GERMAN_PENDING: Readonly<Record<string, string>> = {
     datetime_wecker_naechste: '%s · in %s',
+    datetime_vorlesen_wecker_naechste: '%s, in %s',
     datetime_wecker_aus: 'Aus',
     datetime_wecker_tage_nicht_gesetzt: 'Tage nicht gesetzt',
     datetime_wecker_tage_unlesbar: 'Tage unlesbar',

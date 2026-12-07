@@ -95,7 +95,8 @@ export function calendarFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'display',
             label: 'datetime_group_display',
-            fields: [viewField(), contentInsetField()],
+            // „Einfach“ keeps the sheet operable, the rest is in the Mini-Dialog (spec „Größe und Anordnung“).
+            fields: [{ ...viewField(), tooltip: 'datetime_ansicht_tooltip_kalender' }, contentInsetField()],
         },
     ];
 }

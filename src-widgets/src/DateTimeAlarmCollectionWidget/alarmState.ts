@@ -15,9 +15,10 @@ import type { Stellmeldung, StellmeldungCandidates } from '../lib/datetime/stell
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import type { Stellwert } from '../lib/datetime/stellwerte';
 import { fitsDataPoint } from '../lib/datetime/stellwertForms';
+import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
 import { readActive, readTimeOfDay } from '../lib/datetime/valueForms';
-import { readWeekdays, weekdaysText } from '../lib/datetime/weekdays';
+import { readWeekdays, spokenWeekdaysText, weekdaysText } from '../lib/datetime/weekdays';
 
 /** A minute in ms. */
 const MINUTE = 60_000;
@@ -61,6 +62,31 @@ export function alarmTimeOf(tageszeit: Stellwert, stored: unknown): AlarmTime {
     return { value, form, operable };
 }
 
+/**
+ * The whole Uhrzeit as a screen reader reads it: the time by the Stundenformat („06:30“, „6:30 AM“), else „nicht
+ * gesetzt“ or „unlesbar“; nothing while it loads.
+ *
+ * @param time - The Tageszeit.
+ * @param loading - Whether its Stellwert still loads.
+ * @param format - Language and Stundenformat.
+ * @param format.lang - The language.
+ * @param format.hours - The stored `stundenformat`.
+ * @returns The text; none while it loads.
+ */
+export function alarmTimeSaid(
+    time: AlarmTime,
+    loading: boolean,
+    { lang, hours }: { readonly lang: string; readonly hours: unknown },
+): string | undefined {
+    if (loading) {
+        return undefined;
+    }
+    if (time.value.kind === 'time') {
+        return formatTimeOfDay(time.value.minutes * MINUTE, { lang, hours, zone: 'UTC' });
+    }
+    return translate(time.value.kind === 'leer' ? 'datetime_vorlesen_nicht_gesetzt' : 'datetime_vorlesen_unlesbar');
+}
+
 /** The Wochentage of the Wecker. */
 export interface AlarmDays {
     /** The days it recurs on, 0 = Sunday; none: every day (no Wochentage state); empty: no day. */
@@ -71,6 +97,8 @@ export interface AlarmDays {
     readonly operable: boolean;
     /** The short text, or the Stellmeldung of its place; none while it loads. */
     readonly text: Stellmeldung | undefined;
+    /** The short text as read aloud, written out („Montag bis Freitag“); none while there is none. */
+    readonly said: string | undefined;
     /** What its place could say: where another place's Stellmeldung joins it, the two are ranked together. */
     readonly candidates: StellmeldungCandidates;
 }
@@ -91,6 +119,7 @@ export function alarmDaysOf(wochentage: Stellwert, lang: string, start: number):
             pressed: NO_DAY,
             operable: false,
             text: { text: usual, tone: 'usual' },
+            said: spokenWeekdaysText(DAILY, lang, start),
             candidates: { usual },
         };
     }
@@ -102,7 +131,14 @@ export function alarmDaysOf(wochentage: Stellwert, lang: string, start: number):
         notSet: wochentage.status === 'notSet' && translate('datetime_wecker_tage_nicht_gesetzt'),
         ...(days && { usual: weekdaysText(days, lang, start) }),
     };
-    return { recurs: days ?? NO_DAY, pressed: days ?? NO_DAY, operable, text: stellmeldungOf(candidates), candidates };
+    return {
+        recurs: days ?? NO_DAY,
+        pressed: days ?? NO_DAY,
+        operable,
+        text: stellmeldungOf(candidates),
+        said: days && spokenWeekdaysText(days, lang, start),
+        candidates,
+    };
 }
 
 /** Aktiv of the Wecker. */

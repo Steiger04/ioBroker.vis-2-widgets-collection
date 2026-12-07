@@ -17,6 +17,16 @@ import { panelNote } from '../lib/testing/panelNote';
 import { PERIOD_TEXT_WIDTHS } from '../lib/testing/periodTextWidths';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element | null | undefined): string => {
+    if (!element) {
+        return '';
+    }
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const VON = `${P}.zeitraum.punkte.von`;
 const BIS = `${P}.zeitraum.punkte.bis`;
@@ -185,7 +195,7 @@ describe('the Stellmeldung', () => {
         });
 
         expect(stageOf(unreadable)).toBe('einfach');
-        expect(unreadable.container.querySelector('[data-period-span]')?.textContent).toBe(
+        expect(seenText(unreadable.container.querySelector('[data-period-span]'))).toBe(
             'datetime_ursache_von_unlesbar',
         );
         const font = (widget: MountedDateTimeWidget): string =>

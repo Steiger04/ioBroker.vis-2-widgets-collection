@@ -17,7 +17,9 @@ import { minuteStepOf, readAlarmData } from '../lib/datetime/alarmFields';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
+import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
@@ -26,12 +28,13 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '../types';
+import type { WidgetData } from '@iobroker/types-vis-2';
 import AlarmFace from './AlarmFace';
 import AlarmPlaceNotes from './AlarmPlaceNotes';
-import { nextLineText } from './alarmNext';
+import { nextLineSaid, nextLineText } from './alarmNext';
 import { ALARM_START, alarmLeftOut, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
-import { alarmActiveOf, alarmDaysOf, alarmTimeOf } from './alarmState';
-import { alarmDaysWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
+import { alarmActiveOf, alarmDaysOf, alarmTimeOf, alarmTimeSaid } from './alarmState';
+import { alarmDaysWords, alarmKeyWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
 
 /** A minute in ms; a day in minutes. */
 const MINUTE = 60_000;
@@ -59,6 +62,22 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const aktiv = useStellwert('aktiv', writing);
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStartOf(system, lang);
+    // What the panel says under each Stellwert (ADR-0142 no. 9).
+    useStellwertNote('tageszeit', {
+        stellwert: tageszeit,
+        kind: 'tageszeit',
+        form: data.tageszeitForm,
+        kindName: translate('datetime_stellwert_tageszeit'),
+    });
+    useStellwertNote('wochentage', { stellwert: wochentage, kind: 'wochentage' });
+    useStellwertNote('aktiv', {
+        stellwert: aktiv,
+        kind: 'aktiv',
+        operation:
+            data.beimAendernEinschalten === true &&
+            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
+            translate('datetime_ausfall_einschalten'),
+    });
 
     // The Tageszeit a press or hold of a ± has stepped to: shown at once, written once it ends (ADR-0136 no. 4).
     const [pressed, setPressed] = useState<number | undefined>(undefined);
@@ -74,6 +93,9 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const minutes = time.value.kind === 'time' ? time.value.minutes : undefined;
     const next = useNowReading(now =>
         now && minutes !== undefined && !active.off ? nextLineText(minutes, days.recurs, now, lang) : '',
+    );
+    const nextSaid = useNowReading(now =>
+        now && minutes !== undefined && !active.off ? nextLineSaid(minutes, days.recurs, now, lang) : '',
     );
     const notSaved = tageszeit.notSaved || wochentage.notSaved || aktiv.notSaved;
     const timeUnreadable = time.value.kind === 'unlesbar' && translate('datetime_wecker_uhrzeit_unlesbar');
@@ -154,6 +176,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                     days: () => alarmDaysWords(lang, start),
                     next: () => alarmNextWords(lang),
                     meldungen: alarmMeldungWords,
+                    keys: () => alarmKeyWords(lang),
                 }),
             [lang, start],
         ),
@@ -204,6 +227,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                 hours={hours}
                 textWidths={textWidths}
                 time={time}
+                timeSaid={alarmTimeSaid(time, tageszeit.status === 'loading', { lang, hours })}
                 startMinutes={startMinutes}
                 step={step}
                 timeHeld={tageszeit.held}
@@ -214,6 +238,7 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                 active={active}
                 activeHeld={aktiv.held}
                 next={nextMeldung}
+                nextSaid={nextSaid}
                 carried={carried}
                 onStep={onStep}
                 onHoldEnd={onHoldEnd}

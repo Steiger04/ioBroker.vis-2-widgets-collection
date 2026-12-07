@@ -15,6 +15,7 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { Appointment } from '../lib/datetime/appointments';
+import { wholeDateText } from '../lib/datetime/calendarDay';
 import { countedText } from '../lib/datetime/framedUnits';
 import type { Now } from '../lib/datetime/now';
 import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
@@ -23,7 +24,7 @@ import type { StageDialog } from '../lib/widgetFamily/SizeStages';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { CalendarDays } from './calendarDays';
 import type { CalendarPlan } from './calendarPlan';
-import { dayInWords, isOver, rowWhen } from './calendarTexts';
+import { dayInWords, isOver, rowWhen, rowWhenSaid } from './calendarTexts';
 
 /** Props of {@link DayDetails}. */
 interface DayDetailsProps {
@@ -49,6 +50,8 @@ interface DayDetailsProps {
 /** A row: the Zeitangabe and the title, or a quiet text alone. */
 interface Row {
     readonly when?: string;
+    /** The Zeitangabe as read aloud, written out. */
+    readonly whenSaid?: string;
     readonly title: string;
     readonly over?: boolean;
 }
@@ -92,6 +95,7 @@ export default function DayDetails({
             termine.length > 0
                 ? termine.slice(0, plan.rows).map(appointment => ({
                       when: now ? rowWhen(appointment, day, { lang, hours, zone: now.zone }) : undefined,
+                      whenSaid: now ? rowWhenSaid(appointment, day, { lang, hours, zone: now.zone }, today) : undefined,
                       title: appointment.title || translate('datetime_termin'),
                       over: now && today !== undefined ? isOver(appointment, { at: now.at, today }) : false,
                   }))
@@ -101,6 +105,13 @@ export default function DayDetails({
     const count =
         listRead && termine.length > plan.rows && countedText('datetime_kalender_termine', termine.length, lang);
     const meldungColour = useStellmeldungColour(meldung);
+    // Read whole (ADR-0143 Nr. 8): the day with its year, then what stands after it — the Stellmeldung, else the
+    // Feiertag and the count.
+    const headSaid =
+        day === undefined
+            ? undefined
+            : [wholeDateText(day, lang), ...(meldung ? [meldung.text] : [holiday, count])].filter(Boolean).join(', ');
+    const overlay = { position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 } as const;
     const beside = plan.arrangement === 'breit';
     const nowrap = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
@@ -130,38 +141,55 @@ export default function DayDetails({
             >
                 <Box
                     component="span"
-                    sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                    sx={{ position: 'relative', display: 'flex', flex: '0 1 auto', minWidth: 0 }}
                 >
-                    {dayText}
-                </Box>
-                {meldung ? (
+                    <Box
+                        data-said=""
+                        sx={overlay}
+                    >
+                        {headSaid ?? ''}
+                    </Box>
                     <Box
                         component="span"
-                        data-calendar-meldung={meldung.tone}
-                        sx={{ flex: 'none', color: meldungColour }}
+                        aria-hidden
+                        sx={{ display: 'flex', flex: '0 1 auto', minWidth: 0 }}
                     >
-                        {`\u00a0· ${meldung.text}`}
+                        <Box
+                            component="span"
+                            sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                        >
+                            {dayText}
+                        </Box>
+                        {meldung ? (
+                            <Box
+                                component="span"
+                                data-calendar-meldung={meldung.tone}
+                                sx={{ flex: 'none', color: meldungColour }}
+                            >
+                                {`\u00a0· ${meldung.text}`}
+                            </Box>
+                        ) : (
+                            <>
+                                {holiday ? (
+                                    <Box
+                                        component="span"
+                                        sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                                    >
+                                        {`\u00a0· ${holiday}`}
+                                    </Box>
+                                ) : null}
+                                {count ? (
+                                    <Box
+                                        component="span"
+                                        sx={{ flex: 'none' }}
+                                    >
+                                        {`\u00a0· ${count}`}
+                                    </Box>
+                                ) : null}
+                            </>
+                        )}
                     </Box>
-                ) : (
-                    <>
-                        {holiday ? (
-                            <Box
-                                component="span"
-                                sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
-                            >
-                                {`\u00a0· ${holiday}`}
-                            </Box>
-                        ) : null}
-                        {count ? (
-                            <Box
-                                component="span"
-                                sx={{ flex: 'none' }}
-                            >
-                                {`\u00a0· ${count}`}
-                            </Box>
-                        ) : null}
-                    </>
-                )}
+                </Box>
                 {dialog && !dialog.bySurface ? (
                     <IconButton
                         data-calendar-open=""
@@ -184,6 +212,7 @@ export default function DayDetails({
                 ) : null}
             </Box>
             <Box
+                {...(rows.length > 0 && { role: 'list', 'aria-label': translate('datetime_vorlesen_termine') })}
                 sx={{
                     display: 'grid',
                     gridTemplateColumns: 'max-content minmax(0, 1fr)',
@@ -194,9 +223,10 @@ export default function DayDetails({
                     whiteSpace: 'nowrap',
                 }}
             >
-                {rows.map(({ when, title, over }, index) => (
+                {rows.map(({ when, whenSaid, title, over }, index) => (
                     <Box
                         key={index}
+                        role="listitem"
                         data-calendar-row=""
                         data-over={over || undefined}
                         sx={{ display: 'contents', color: over ? quiet.label : undefined }}
@@ -206,9 +236,16 @@ export default function DayDetails({
                                 <Typography
                                     variant="inherit"
                                     component="span"
-                                    sx={{ fontSize: details.when, color: 'inherit' }}
+                                    sx={{ position: 'relative', fontSize: details.when, color: 'inherit' }}
                                 >
-                                    {when}
+                                    <Box
+                                        component="span"
+                                        data-said=""
+                                        sx={overlay}
+                                    >
+                                        {whenSaid ?? when}
+                                    </Box>
+                                    <span aria-hidden>{when}</span>
                                 </Typography>{' '}
                             </>
                         )}

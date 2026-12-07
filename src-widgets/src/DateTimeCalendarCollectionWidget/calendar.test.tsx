@@ -9,17 +9,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { icalMonateTable, icalWocheTable, MONTHS_ID, WEEK_ID } from '../lib/testing/calendarSource';
 import { mountCalendar } from '../lib/testing/calendarScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
+import { speak } from '../lib/testing/hostLanguage';
 import { reportedStates } from '../lib/testing/reportedStates';
 
-beforeEach(() => setDeviceClock());
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
+/** The host's stand-in: without a catalog it writes the key and its values. */
+const HOST_T = window.visRxWidget.t;
+
+beforeEach(() => {
+    setDeviceClock();
+    window.visRxWidget.t = HOST_T;
+});
 
 /** The title of the month the sheet shows. */
 const monthOf = (container: HTMLElement): string | null | undefined =>
     container.querySelector('[data-month-sheet] [role="grid"]')?.getAttribute('aria-label');
 
 /** The head line of the Tagesdetails. */
-const headOf = (container: HTMLElement): string | undefined =>
-    container.querySelector('[data-calendar-head]')?.textContent?.replace(/\s/g, ' ');
+const headOf = (container: HTMLElement): string | undefined => {
+    const head = container.querySelector('[data-calendar-head]');
+    return head ? seenText(head).replace(/\s/g, ' ') : undefined;
+};
 
 /** The list over months at the Prüfmoment, its server in Berlin. */
 const MONTHS = { termine: MONTHS_ID };
@@ -33,7 +49,7 @@ const markedDays = (container: HTMLElement): string[] =>
 
 /** The rows of the Tagesdetails: their Zeitangabe and title, or a quiet text alone. */
 const rowsOf = (container: HTMLElement): string[] =>
-    Array.from(container.querySelectorAll('[data-calendar-row]'), row => row.textContent.replace(/\s+/g, ' ').trim());
+    Array.from(container.querySelectorAll('[data-calendar-row]'), row => seenText(row).replace(/\s+/g, ' ').trim());
 
 /** Taps a day of the sheet. */
 const tap = (container: HTMLElement, iso: string): void =>
@@ -116,6 +132,32 @@ describe('the Tagesdetails', () => {
         expect(rowsOf(container)).toEqual(['datetime_ganztaegig Gartentag']);
     });
 
+    it.each([
+        ['ru', 2],
+        ['uk', 5],
+        ['pl', 22],
+    ])(
+        'count the Termine in %s in the plural form %s asks for, from the catalog every language is synced from',
+        async (lang, count) => {
+            // The catalog of every language carries the keys of `en.json`; a missing plural form would show its key.
+            speak('en');
+            const list = JSON.stringify(
+                Array.from({ length: count }, (_, index) => ({
+                    event: `Termin ${index}`,
+                    _date: '2026-09-04T16:00:00.000Z',
+                    _end: '2026-09-04T17:00:00.000Z',
+                })),
+            );
+            const { container } = await mountCalendar({
+                lang,
+                data: { ...MONTHS, termineAnzahl: 1 },
+                values: reportedStates({ [MONTHS_ID]: list }),
+            });
+
+            expect(headOf(container)).toMatch(new RegExp(`· ${count} appointments$`));
+        },
+    );
+
     it('name the year only outside the year of today', async () => {
         const { container } = await mountCalendar();
 
@@ -163,7 +205,7 @@ describe('the Zeitangabe of a row, from the Blicktag', () => {
     it('marks what is over', async () => {
         const { container } = await mountCalendar({ data: { ...MONTHS, termineAnzahl: 10 }, values, box: TALL });
         const over = Array.from(container.querySelectorAll('[data-calendar-row][data-over]'), row =>
-            row.textContent.replace(/\s+/g, ' ').trim(),
+            seenText(row).replace(/\s+/g, ' ').trim(),
         );
 
         expect(over).toEqual(['datetime_bis(06:00) Nachtschicht']);

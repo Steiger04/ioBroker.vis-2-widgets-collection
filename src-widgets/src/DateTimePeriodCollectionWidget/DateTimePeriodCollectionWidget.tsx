@@ -11,12 +11,22 @@ import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { periodFieldGroups, periodPickFieldsOf } from '../lib/datetime/periodFields';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import WidgetSources from '../lib/datetime/WidgetSources';
+import type { MissingTimeSays } from '../lib/datetime/WidgetTime';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
 import DateTimePeriodCollection from './DateTimePeriodCollection';
 import { PERIOD_START } from './periodPlan';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
+
+/**
+ * What follows here from a missing time: no Lage that needs the clock; without the zone, days of the form `tag` and
+ * Zeitpunkte can be neither shown nor set (ADR-0143 no. 6).
+ */
+const MISSING_TIME: MissingTimeSays = {
+    zone: 'datetime_ausfall_zone_zeitraum',
+    server: 'datetime_ausfall_server_ohne_zeit_zeitraum',
+};
 
 /**
  * Widget entry (vis-2 runtime). Its panel groups: `periodFields`.
@@ -59,6 +69,7 @@ class DateTimePeriodCollectionWidget extends Generic<WidgetRegistry['tplDateTime
                 stored={props.widget.data}
                 system={system}
                 edited={this.state.editMode ? props.id : undefined}
+                says={MISSING_TIME}
             >
                 <DateTimePeriodCollection
                     weekStart={weekStartOf(system, this.props.context.lang)}

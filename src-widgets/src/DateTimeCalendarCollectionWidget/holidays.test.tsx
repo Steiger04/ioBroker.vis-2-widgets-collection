@@ -23,16 +23,25 @@ import { reportedStates } from '../lib/testing/reportedStates';
 import { renderComponent } from '../lib/testing/testHarness';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
+/** The text the eye sees: without what lies over a drawing for a screen reader. */
+const seenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-said]').forEach(said => said.remove());
+    return copy.textContent ?? '';
+};
+
 beforeEach(() => setDeviceClock());
 
 const WHEN = { today: '2026-09-04', zone: 'Europe/Berlin' };
 const TABLE = icalMonateTable(WHEN);
 const LIST = { termine: MONTHS_ID, feiertagskalender: HOLIDAY_CALENDAR };
 
-const headOf = (container: HTMLElement): string | undefined =>
-    container.querySelector('[data-calendar-head]')?.textContent?.replace(/\s/g, ' ');
+const headOf = (container: HTMLElement): string | undefined => {
+    const head = container.querySelector('[data-calendar-head]');
+    return head ? seenText(head).replace(/\s/g, ' ') : undefined;
+};
 const rowsOf = (container: HTMLElement): string[] =>
-    Array.from(container.querySelectorAll('[data-calendar-row]'), row => row.textContent.replace(/\s+/g, ' ').trim());
+    Array.from(container.querySelectorAll('[data-calendar-row]'), row => seenText(row).replace(/\s+/g, ' ').trim());
 const dayOf = (container: HTMLElement, iso: string): HTMLElement =>
     container.querySelector<HTMLElement>(`[data-sheet-day="${iso}"]`)!;
 const tap = (container: HTMLElement, iso: string): void => act(() => void dayOf(container, iso).click());

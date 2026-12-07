@@ -29,7 +29,24 @@ const weekdayOf = (day: number): number => (((day + 4) % 7) + 7) % 7;
  * @param lang - The language.
  * @returns The text, e.g. „morgen · in 16 Std. 25 Min.“ or „Mo“; empty on no day.
  */
-export function nextLineText(minutes: number, days: readonly number[] | undefined, now: Now, lang: string): string {
+export const nextLineText = (minutes: number, days: readonly number[] | undefined, now: Now, lang: string): string =>
+    worded(minutes, days, now, lang, false);
+
+/**
+ * The Nächste-Zeile as a screen reader reads it (ADR-0143 Nr. 8): the whole name of the weekday, the Abstand in long
+ * units after the catalog's „in“.
+ *
+ * @param minutes - The Tageszeit in minutes after midnight.
+ * @param days - Its Wochentage, 0 = Sunday; none: every day; empty: no day.
+ * @param now - The widget's „now“ and zone.
+ * @param lang - The language.
+ * @returns The text, e.g. „morgen, in 16 Stunden 25 Minuten“ or „Montag“; empty on no day.
+ */
+export const nextLineSaid = (minutes: number, days: readonly number[] | undefined, now: Now, lang: string): string =>
+    worded(minutes, days, now, lang, true);
+
+/** The Nächste-Zeile, shown or read aloud. */
+function worded(minutes: number, days: readonly number[] | undefined, now: Now, lang: string, spoken: boolean): string {
     const minute = Math.floor(now.at / MINUTE) * MINUTE;
     const at = nextOccurrence(minutes * MINUTE, { at: minute + 1, zone: now.zone }, days);
     if (at === undefined) {
@@ -40,13 +57,15 @@ export function nextLineText(minutes: number, days: readonly number[] | undefine
     const word =
         ahead <= 1
             ? new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(ahead, 'day')
-            : weekdayName(weekdayOf(day), lang, 'kurz');
+            : weekdayName(weekdayOf(day), lang, spoken ? 'lang' : 'kurz');
     const distance = at - minute;
-    return distance < DAY
-        ? translate(
-              'datetime_wecker_naechste',
-              word,
-              durationText(distance, { lang, smallest: 'minute', rounding: 'up' }),
-          )
-        : word;
+    if (distance >= DAY) {
+        return word;
+    }
+    const format = { lang, smallest: 'minute', rounding: 'up', framed: spoken } as const;
+    return translate(
+        spoken ? 'datetime_vorlesen_wecker_naechste' : 'datetime_wecker_naechste',
+        word,
+        durationText(distance, format),
+    );
 }
