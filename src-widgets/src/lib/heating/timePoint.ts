@@ -11,8 +11,8 @@
  * Writing is the inverse, from the same grammar (ADR-0120, Nachtrag 2026-11-29; ADR-0133 no. 7): a
  * pattern writes the fields of local time through the grammar's pattern text, tokens zero-padded,
  * dropping what it does not carry (seconds, milliseconds); `iso` writes UTC ISO text, `timestamp`
- * writes milliseconds. A written value reads back as the
- * same point in time, down to the pattern's precision.
+ * writes milliseconds. A written value reads back as the same point in time, down to the pattern's
+ * precision.
  */
 import { patternText, readTimeFormat, type TimeFields } from '../widgetFamily/timeFormat';
 

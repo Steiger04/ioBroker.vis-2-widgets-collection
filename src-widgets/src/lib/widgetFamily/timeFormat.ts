@@ -49,12 +49,12 @@ const SECONDS_BELOW = 1e11;
 /**
  * Splits a pattern into its tokens and the characters between them, in order.
  *
- * @param format - The pattern, e.g. `DD.MM.YYYY HH:mm`.
+ * @param pattern - The pattern, e.g. `DD.MM.YYYY HH:mm`.
  * @returns Its pieces.
  */
-export function patternPieces(format: string): PatternPiece[] {
+export function patternPieces(pattern: string): PatternPiece[] {
     const pieces: PatternPiece[] = [];
-    let rest = format;
+    let rest = pattern;
     while (rest) {
         const token = (Object.keys(PATTERN_TOKENS) as PatternToken[]).find(name => rest.startsWith(name));
         if (token) {
