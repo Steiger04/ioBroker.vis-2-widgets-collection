@@ -7,7 +7,8 @@
  * @remarks
  * A time on the clock of a zone becomes the moment that clock shows it. Where the clocks skip it, it is the moment as
  * far after the gap as it lies in it (02:30 on the day the clocks spring forward is 03:30); where they show it twice,
- * the earlier one. A time of day is its next occurrence: today while it is not past, else tomorrow. Pure.
+ * the earlier one. A time of day is its next occurrence: today while it is not past, else the next of its Wochentage
+ * (ADR-0132), counted by the calendar day in the zone; without Wochentage tomorrow. Pure.
  */
 import { calendarDayOf } from './calendarDay';
 import { formatterOf } from './formatters';
@@ -60,15 +61,40 @@ export function momentOnClock(clock: number, zone: string): number {
     return shows.length ? Math.min(...shows) : before;
 }
 
+/** Every Wochentag, 0 = Sunday: a time of day without Wochentage recurs daily. */
+const DAILY: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
+
+/** The Wochentag of a calendar day, 0 = Sunday: 1 January 1970 was a Thursday. */
+const weekdayOf = (day: number): number => (((day + 4) % 7) + 7) % 7;
+
 /**
- * The next occurrence of a time of day: today while it is not past, else tomorrow.
+ * The next occurrence of a time of day: today while it is not past, else the next of its Wochentage (ADR-0132 no. 5),
+ * at most seven days on. The Wochentag is the calendar day in the widget's zone. Without Wochentage it recurs daily:
+ * today, else tomorrow.
  *
  * @param time - The time of day in ms after midnight on the clock.
  * @param now - The widget's „now“ and zone.
- * @returns The moment in ms.
+ * @returns The moment in ms: without Wochentage it recurs daily.
  */
-export function nextOccurrence(time: number, now: Now): number {
+export function nextOccurrence(time: number, now: Now): number;
+/**
+ * The next occurrence of a time of day on its Wochentage.
+ *
+ * @param time - The time of day in ms after midnight on the clock.
+ * @param now - The widget's „now“ and zone.
+ * @param days - Its Wochentage, 0 = Sunday; none: every day. An empty list is no day.
+ * @returns The moment in ms; none on no day.
+ */
+export function nextOccurrence(time: number, now: Now, days: readonly number[] | undefined): number | undefined;
+export function nextOccurrence(time: number, now: Now, days: readonly number[] = DAILY): number | undefined {
     const today = calendarDayOf(now.at, now.zone);
-    const todays = momentOnClock(today * DAY + time, now.zone);
-    return todays >= now.at ? todays : momentOnClock((today + 1) * DAY + time, now.zone);
+    for (let day = today; day <= today + 7; day++) {
+        if (days.includes(weekdayOf(day))) {
+            const moment = momentOnClock(day * DAY + time, now.zone);
+            if (moment >= now.at) {
+                return moment;
+            }
+        }
+    }
+    return undefined;
 }

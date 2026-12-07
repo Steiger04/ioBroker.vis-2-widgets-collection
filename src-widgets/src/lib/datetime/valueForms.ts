@@ -11,9 +11,10 @@
  * offset, read on the clock of the widget's zone, which only the shown value knows. The Leer-Regel: `null`, `''`,
  * `'null'`, `'undefined'` report nothing ({@link reportsNothing}), and so does a number of zero or less in `timestamp`
  * and `tag`. Nothing is guessed: a value that does not read in its form, a form without a pattern and AM/PM read as
- * nothing. Pure.
+ * nothing. A Tageszeit (ADR-0133) reads only in a form of its own — `minuten` or a pattern of `HH`, `mm` and
+ * optionally `ss` — and there 0 is midnight, not nothing. Pure.
  */
-import { patternPieces, readTimeFormat, type TimeFields } from '../widgetFamily/timeFormat';
+import { patternPieces, readDuration, readTimeFormat, type TimeFields } from '../widgetFamily/timeFormat';
 import { dayMeantBy } from './calendarDay';
 
 /** The texts a binding without a value reports. */
@@ -58,6 +59,9 @@ const ISO_PATTERNS = ['YYYY-MM-DDTHH:mm:ss', 'YYYY-MM-DDTHH:mm', 'YYYY-MM-DD'];
 
 /** A day in ms. */
 const DAY = 86_400_000;
+
+/** A minute in ms. */
+const MINUTE = 60_000;
 
 /** The calendar day of a date's fields, if they are one. */
 function dayOf({ year, month, day }: TimeFields): number | undefined {
@@ -164,6 +168,52 @@ const NAMED_FORMS: readonly string[] = ['timestamp', 'tag', 'iso'];
  */
 export const isKnownForm = (form: string): boolean =>
     NAMED_FORMS.includes(form) || patternPieces(form).some(piece => 'token' in piece);
+
+/** What a Tageszeit reads as: a time of day, or that the source reports nothing. */
+export type TimeOfDayReading = Extract<FormReading, { kind: 'timeOfDay' | 'leer' }>;
+
+/** The tokens of a Tageszeit pattern: `HH` and `mm` it must have, `ss` it may. */
+const TIME_OF_DAY_TOKENS: readonly string[] = ['HH', 'mm', 'ss'];
+
+/**
+ * Whether a stored form is one of a Tageszeit (ADR-0133): `minuten`, or a pattern with `HH` and `mm`, optionally
+ * `ss`, and no date token.
+ *
+ * @param form - The stored form.
+ * @returns Whether it is.
+ */
+export function isTimeOfDayForm(form: string): boolean {
+    if (form === 'minuten') {
+        return true;
+    }
+    const tokens = patternPieces(form).flatMap(piece => ('token' in piece ? [piece.token as string] : []));
+    return tokens.includes('HH') && tokens.includes('mm') && tokens.every(token => TIME_OF_DAY_TOKENS.includes(token));
+}
+
+/**
+ * Reads a Tageszeit in its stored form (ADR-0133): as the Zeitpunkte read a pattern, and `minuten` as a whole number
+ * from 0 to 1439, also as text. 0 is midnight; only the Leer-Regel's values report nothing.
+ *
+ * @param value - The reported value.
+ * @param form - The stored form.
+ * @returns What it reads as; none where it does not read in it or the form is no Tageszeit form.
+ */
+export function readTimeOfDay(value: unknown, form: string): TimeOfDayReading | undefined {
+    if (!isTimeOfDayForm(form)) {
+        return undefined;
+    }
+    if (reportsNothing(value)) {
+        return { kind: 'leer' };
+    }
+    if (form === 'minuten') {
+        const time = readDuration(value, 'min');
+        return time !== undefined && Number.isInteger(time / MINUTE) && time >= 0 && time < DAY
+            ? { kind: 'timeOfDay', time }
+            : undefined;
+    }
+    const read = readInForm(value, form);
+    return read?.kind === 'timeOfDay' ? read : undefined;
+}
 
 /**
  * Reads a value in a form that is set.
