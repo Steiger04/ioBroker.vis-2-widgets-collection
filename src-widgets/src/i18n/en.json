@@ -1635,6 +1635,7 @@
     "datetime_ausfall_feiertag": "The date of the holiday is missing or cannot be read.",
     "datetime_ausfall_zeile": "%s: %s",
     "datetime_eintrag_benannt": "Entry %s (%s)",
+    "datetime_ort_benannt": "Place %s (%s)",
     "datetime_und_weitere": "and %s more",
     "datetime_ausfall_eintrag_fehlt": "The data point is missing or has no value.",
     "datetime_ausfall_eintrag_form": "The value “%s” does not fit the form “%s”.",

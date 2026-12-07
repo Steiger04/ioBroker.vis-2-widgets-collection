@@ -9,11 +9,14 @@
 import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { useListOutageNote } from '../lib/datetime/listOutage';
+import { useTellPanel } from '../lib/datetime/panelReport';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { readWorldClockData } from '../lib/datetime/worldClockFields';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { DateTimeWorldClockCollectionContextProps } from '../types';
+import { placeOutageLines } from './placeOutage';
 import PlaceLines from './PlaceLines';
 import {
     WORLD_CLOCK_START,
@@ -49,6 +52,7 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
     const settings = useMemo<WorldClockSettings>(() => ({ data: readWorldClockData(data), lang }), [data, lang]);
     const { textWidths, probes } = useTextWidths(useMemo(() => worldClockTexts(settings), [settings]));
     const input = useMemo<WorldClockInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
+    useTellPanel('orte', useListOutageNote(useMemo(() => placeOutageLines(settings.data, stored), [settings, stored])));
 
     return (
         <>

@@ -24,6 +24,7 @@ import { clockSourceFields, hoursField, zoneFields } from './clockFields';
 import { familyListFields, type FamilyList } from './listFields';
 import { cityOfZone } from './placeName';
 import PlaceNameField from './PlaceNameField';
+import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
 import { likeTheWidget, placeZoneField, widgetZoneOf } from './zoneFields';
 import { createAiGuideField, guardWidgetData } from '../fieldFactories';
@@ -156,7 +157,7 @@ export function worldClockFieldGroups(): RxWidgetInfoGroup[] {
                     tooltip: DAY_AND_NIGHT,
                     default: true,
                 },
-                ...familyListFields(PLACES),
+                ...familyListFields(PLACES, [noteField('orte')]),
             ],
         },
         {

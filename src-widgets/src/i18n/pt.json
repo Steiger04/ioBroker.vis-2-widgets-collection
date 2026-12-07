@@ -1888,6 +1888,7 @@
     "datetime_ausfall_feiertag": "A data do feriado está em falta ou não pode ser lida.",
     "datetime_ausfall_zeile": "[TODO] %s: %s",
     "datetime_eintrag_benannt": "[TODO] Entry %s (%s)",
+    "datetime_ort_benannt": "[TODO] Place %s (%s)",
     "datetime_und_weitere": "[TODO] and %s more",
     "datetime_ausfall_eintrag_fehlt": "[TODO] The data point is missing or has no value.",
     "datetime_ausfall_eintrag_form": "[TODO] The value “%s” does not fit the form “%s”.",

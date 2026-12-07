@@ -77,12 +77,13 @@ describe('the fields of the Weltzeit', () => {
         expect(fieldsOf('clock')[1].tooltip).toBe('datetime_weltzeit_zeitzone_tooltip');
     });
 
-    it('show the list of places between the switches above it and the detail of a place', () => {
+    it('show the list of places between the switches above it and the detail of a place, its note right under it', () => {
         expect(fieldsOf('places').map(({ name }) => name)).toEqual([
             'tagesleisteZeigen',
             'unterzeileZeigen',
             'nachtsAbdunkeln',
             'ortAnzahl',
+            'hinweis:orte',
             'eintrag:bezeichnung',
             'eintrag:zeitzone',
         ]);
