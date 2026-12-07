@@ -97,14 +97,12 @@ function Line({
     const spoken = meldung?.tone === 'usual' && said ? said : meldung?.text;
     return (
         <Box sx={{ position: 'relative', maxWidth: '100%', minWidth: 0 }}>
-            {spoken ? (
-                <Box
-                    data-said=""
-                    sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 }}
-                >
-                    {spoken}
-                </Box>
-            ) : null}
+            <Box
+                data-said=""
+                sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 }}
+            >
+                {spoken ?? ''}
+            </Box>
             <Typography
                 aria-hidden
                 component="div"
@@ -286,14 +284,12 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
             ) : (
                 // The digits are drawn for the eye; the whole Uhrzeit lies over them for a screen reader.
                 <>
-                    {timeSaid === undefined ? null : (
-                        <Box
-                            data-said=""
-                            sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 }}
-                        >
-                            {timeSaid}
-                        </Box>
-                    )}
+                    <Box
+                        data-said=""
+                        sx={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 }}
+                    >
+                        {timeSaid ?? ''}
+                    </Box>
                     <Box
                         aria-hidden
                         sx={{ display: 'flex' }}

@@ -45,7 +45,8 @@ function speakIn(lang: string): void {
         try {
             return catalog(key, ...args);
         } catch (error) {
-            const pending = lang === 'de' ? GERMAN_PENDING[key] : (ENGLISH as Record<string, string>)[key];
+            const pending =
+                (lang === 'de' ? GERMAN_PENDING[key] : undefined) ?? (ENGLISH as Record<string, string>)[key];
             if (pending === undefined) {
                 throw error;
             }

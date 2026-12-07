@@ -124,7 +124,7 @@ function Line({
                 text
             ) : (
                 <>
-                    {said ? <Overlay>{said}</Overlay> : null}
+                    <Overlay>{said}</Overlay>
                     <span aria-hidden>{text}</span>
                 </>
             )}
@@ -266,7 +266,7 @@ function Fields({
                         }}
                         style={{ color: field.tone === 'neutral' ? label : undefined }}
                     >
-                        {field.said ? <Overlay>{field.said}</Overlay> : null}
+                        <Overlay>{field.said}</Overlay>
                         <span aria-hidden>{field.text}</span>
                     </Box>
                 </Box>

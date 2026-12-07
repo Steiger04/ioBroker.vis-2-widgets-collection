@@ -143,14 +143,12 @@ export default function DayDetails({
                     component="span"
                     sx={{ position: 'relative', display: 'flex', flex: '0 1 auto', minWidth: 0 }}
                 >
-                    {headSaid ? (
-                        <Box
-                            data-said=""
-                            sx={overlay}
-                        >
-                            {headSaid}
-                        </Box>
-                    ) : null}
+                    <Box
+                        data-said=""
+                        sx={overlay}
+                    >
+                        {headSaid ?? ''}
+                    </Box>
                     <Box
                         component="span"
                         aria-hidden

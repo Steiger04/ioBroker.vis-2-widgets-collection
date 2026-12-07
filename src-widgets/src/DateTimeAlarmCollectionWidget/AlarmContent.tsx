@@ -17,7 +17,9 @@ import { minuteStepOf, readAlarmData } from '../lib/datetime/alarmFields';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
+import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
@@ -26,6 +28,7 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '../types';
+import type { WidgetData } from '@iobroker/types-vis-2';
 import AlarmFace from './AlarmFace';
 import AlarmPlaceNotes from './AlarmPlaceNotes';
 import { nextLineSaid, nextLineText } from './alarmNext';
@@ -59,6 +62,22 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const aktiv = useStellwert('aktiv', writing);
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStartOf(system, lang);
+    // What the panel says under each Stellwert (ADR-0142 no. 9).
+    useStellwertNote('tageszeit', {
+        stellwert: tageszeit,
+        kind: 'tageszeit',
+        form: data.tageszeitForm,
+        kindName: translate('datetime_stellwert_tageszeit'),
+    });
+    useStellwertNote('wochentage', { stellwert: wochentage, kind: 'wochentage' });
+    useStellwertNote('aktiv', {
+        stellwert: aktiv,
+        kind: 'aktiv',
+        operation:
+            data.beimAendernEinschalten === true &&
+            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
+            translate('datetime_ausfall_einschalten'),
+    });
 
     // The Tageszeit a press or hold of a ± has stepped to: shown at once, written once it ends (ADR-0136 no. 4).
     const [pressed, setPressed] = useState<number | undefined>(undefined);
