@@ -7,7 +7,8 @@
  * A type's plan computes the Maßstab of an arrangement from the room its box gives and draws every
  * part by it; head and hint lines follow damped (Nr. 1). The bounds (Nr. 2): at most 2.0 unless the type
  * names another upper bound or none (Nachtrag 2026-12-04), at least the Maßstab at which ± keep 40 px
- * and no text falls below 11 px — below it the type takes a smaller arrangement. Sizes in px and in the
+ * — or the least control edge the type names (Nachtrag 2026-12-07) — and no text falls below 11 px;
+ * below it the type takes a smaller arrangement. Sizes in px and in the
  * theme's spacing units scale alike, so theme typography and spacing stay the basis. Pure; no component.
  */
 
@@ -45,18 +46,20 @@ export interface ScaleNeeds {
 }
 
 /**
- * The least Maßstab a design may draw at: its smallest ± keeps {@link SCALE_BOUNDS.minControl}, each
- * text — in full or damped — {@link SCALE_BOUNDS.minText}.
+ * The least Maßstab a design may draw at: its smallest ± keeps the least control edge, each text — in
+ * full or damped — {@link SCALE_BOUNDS.minText}.
  *
  * @param needs - The design's ± edges, the text sizes that follow the Maßstab in full and those that
  *   follow it damped (they reach 11 px only at a smaller Maßstab).
+ * @param minControl - The type's least control edge in px (ADR-0122 Nachtrag 2026-12-07, the types one
+ *   operates: e.g. 44 px for steps). Left out: {@link SCALE_BOUNDS.minControl}.
  * @returns The least Maßstab; above 1 only for a design that breaks the bounds itself.
  */
-export function leastScale(needs: ScaleNeeds): number {
+export function leastScale(needs: ScaleNeeds, minControl: number = SCALE_BOUNDS.minControl): number {
     const least = (sizes: readonly number[], bound: number): number => (sizes.length ? bound / Math.min(...sizes) : 0);
     const damped = least(needs.damped ?? [], SCALE_BOUNDS.minText);
     return Math.max(
-        least(needs.controls, SCALE_BOUNDS.minControl),
+        least(needs.controls, minControl),
         least(needs.texts, SCALE_BOUNDS.minText),
         // The Maßstab whose damped factor reaches the bound: the inverse of `headScale`.
         damped ** (1 / HEAD_EXPONENT),

@@ -5,7 +5,7 @@
  * @module lib/widgetFamily/scaleRule.test
  * @remarks
  * Pinned: the bounds (at most 2.0; ± keep 40 px, no text below 11 px), the least Maßstab a design
- * allows by them, the damped head (1 at the design, about 1.3 at 2.0) and design measures at a
+ * allows by them and by a least control edge a type names (Nachtrag 2026-12-07: 44 px), the damped head (1 at the design, about 1.3 at 2.0) and design measures at a
  * factor, and the largest Maßstab at which an arrangement fits its box.
  */
 import { describe, expect, it } from 'vitest';
@@ -37,6 +37,23 @@ describe('scaleRule: bounds', () => {
 
     it('never asks more than the design itself while it holds the bounds', () => {
         expect(leastScale({ controls: [40], texts: [11] })).toBe(1);
+    });
+
+    it.each([
+        // ± 52 px reach 44 px at 0.846, above the 0.769 of the shared 40 px; 19 px of text 11 px at 0.579.
+        ['the control binds', { controls: [52, 60], texts: [19] }, 44 / 52],
+        // 12 px of text reach 11 px at 0.917; ± 60 px reach 44 px at 0.733.
+        ['a text still binds', { controls: [60], texts: [12] }, 11 / 12],
+    ])('takes a least control edge of a type: 44 px, where %s', (_case, design, least) => {
+        expect(leastScale(design, 44)).toBeCloseTo(least, 6);
+    });
+
+    it('never draws a control below a least edge of 44 px', () => {
+        const design = { controls: [52, 47, 70], texts: [13], damped: [12.5] };
+        const least = leastScale(design, 44);
+
+        expect(Math.min(...design.controls) * least).toBeGreaterThanOrEqual(44 - 1e-9);
+        expect(Math.min(...design.controls) * leastScale(design)).toBeLessThan(44);
     });
 });
 

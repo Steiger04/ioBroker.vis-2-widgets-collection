@@ -105,14 +105,24 @@ class Generic<
      * Writes a value to an ioBroker state.
      *
      * @remarks
-     * This is a convenience wrapper around the vis socket connection used by widgets.
+     * This is a convenience wrapper around the vis socket connection used by widgets. It hands back the
+     * socket's answer (ADR-0144 Nr. 5): it resolves once the backend took the value and rejects on
+     * missing permission or a closed connection. A rejection is still logged, so a caller that ignores
+     * the answer behaves as before. Without an id nothing is sent and nothing is returned.
+     * @returns The socket's answer, or `undefined` when nothing was sent.
      */
-    setValue = (id: string, value: string | number | boolean | ioBroker.SettableState | null, ack = false): void => {
+    setValue = (
+        id: string,
+        value: string | number | boolean | ioBroker.SettableState | null,
+        ack = false,
+    ): Promise<void> | undefined => {
         if (!id || id === 'nothing_selected') {
-            return;
+            return undefined;
         }
 
-        this.props.context.socket.setState(id, value, ack).catch(e => console.error(`Cannot set state ${id}: ${e}`));
+        const answer = this.props.context.socket.setState(id, value, ack);
+        answer.catch(e => console.error(`Cannot set state ${id}: ${e}`));
+        return answer;
     };
 
     /**
