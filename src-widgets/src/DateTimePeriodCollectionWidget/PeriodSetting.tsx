@@ -27,7 +27,7 @@ import { stellmeldungErrorColour } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, type StellwertWriting } from '../lib/datetime/stellwerte';
 import { translate } from '../lib/translate';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
-import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
+import { useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import type { EndKey } from './periodInput';
@@ -240,8 +240,9 @@ function Setter({
     readonly captioned: boolean;
 }): ReactElement {
     const theme = useTheme();
-    const accent = useAccentColors();
     const { line, label } = useNeutralColors();
+    // The time set is a value: its digits take the Werttext, as the Wecker's do; the ± keep the Bedienakzent.
+    const werttext = useWerttext();
     const steller = (
         <TimeSetter
             value={setter.value}
@@ -267,7 +268,7 @@ function Setter({
         return (
             <Box
                 data-period-setter={setter.key}
-                sx={{ display: 'flex', justifyContent: 'center', color: accent.text }}
+                sx={{ display: 'flex', justifyContent: 'center', color: werttext }}
             >
                 {steller}
             </Box>
@@ -319,7 +320,7 @@ function Setter({
                     {notSaved}
                 </Box>
             </Box>
-            <Box sx={{ color: setter.tone === 'neutral' ? label : accent.text }}>{steller}</Box>
+            <Box sx={{ color: setter.tone === 'neutral' ? label : werttext }}>{steller}</Box>
         </Box>
     );
 }
