@@ -24,7 +24,7 @@ import { holidaysOf } from '../lib/datetime/holiday';
 import { firstDayOf, type Month } from '../lib/datetime/monthModel';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
-import { useNow } from '../lib/datetime/now';
+import { useNow, useWidgetZone } from '../lib/datetime/now';
 import { useTellsPlace } from '../lib/datetime/placeNote';
 import { countedText } from '../lib/datetime/framedUnits';
 import { useTextWidths } from '../lib/datetime/textWidths';
@@ -83,18 +83,20 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     );
     const now = useNow('minute');
     const today = now ? calendarDayOf(now.at, now.zone) : undefined;
+    // The zone alone places the Termine and a Wahl in the form `tag`: they stay while only the server is silent.
+    const zone = useWidgetZone();
     const holidayCalendar = (read.feiertagskalender ?? '').trim();
     const days = useMemo(
         () =>
             calendarDaysOf({
                 appointments: listChosen ? source.appointments : undefined,
                 stale: now ? isStale(source.written, now) : false,
-                zone: now?.zone,
+                zone: typeof zone === 'string' ? zone : undefined,
                 today,
                 holidayCalendar,
                 familyHolidays: source.holiday && now ? holidaysOf(source.holiday, now) : [],
             }),
-        [listChosen, source.appointments, source.written, source.holiday, now, today, holidayCalendar],
+        [listChosen, source.appointments, source.written, source.holiday, now, today, zone, holidayCalendar],
     );
     // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel; the same array while
     // the list says the same.
@@ -117,7 +119,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             lastShown > reach.last &&
             translate('datetime_kalender_reichweite', formatDate(reach.last, { lang, name: 'kurz' })),
     );
-    const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, now, today });
+    const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, zone, today });
     const { chosen } = choice;
     const dayInfo = (day: number): SheetDayInfo => ({
         termin: days.termine.has(day),

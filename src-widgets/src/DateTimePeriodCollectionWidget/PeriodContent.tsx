@@ -17,13 +17,15 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } f
 import { CollectionContext } from '../components/CollectionProvider';
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
-import { useNow, useNowReading } from '../lib/datetime/now';
+import { useNow, useNowReading, useWidgetZone } from '../lib/datetime/now';
 import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { DAY, MINUTE } from '../lib/datetime/durations';
-import { artAsStored, readPeriodData } from '../lib/datetime/periodFields';
+import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFields';
 import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
+import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import type { Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import { weekdayKeysNeed } from '../lib/datetime/WeekdayKeys';
@@ -37,6 +39,7 @@ import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { useTellsPlace } from '../lib/datetime/placeNote';
 import type { DateTimePeriodCollectionContextProps } from '../types';
+import type { WidgetData } from '@iobroker/types-vis-2';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
 import {
     leftOutOf,
@@ -232,7 +235,10 @@ export default function PeriodContent({
     const wochentage = useStellwert('wochentage', writing);
     const aktiv = useStellwert('aktiv', writing);
     const now = useNow('minute');
-    const zone = now ? now.zone : undefined;
+    // The zone alone: a Zeitpunkt and a Kalendertag in the form `tag` need it, not the now (ADR-0143 no. 6), so they
+    // stay while only the server is silent.
+    const zoneReading = useWidgetZone();
+    const zone = typeof zoneReading === 'string' ? zoneReading : undefined;
     const { label } = useNeutralColors();
     const { textWidths: setterWidths, probes: setterProbes } = useTextWidths(
         useMemo(
@@ -253,6 +259,21 @@ export default function PeriodContent({
             [art, lang, data.stundenformat, weekStart],
         ),
     );
+    // What the panel says under each Stellwert (ADR-0142 no. 9): Von and Bis by the Art, an Art this version does not
+    // know in both; the Wochentage only for Tageszeiten.
+    const endNote = { kind: art && ART_KINDS[art], kindName: art && translate(`datetime_zeitraum_art_${art}`) };
+    const unknownArt = art === undefined ? String(storedAs) : undefined;
+    useStellwertNote('von', { ...endNote, stellwert: von, form: data.vonForm, unknownSetting: unknownArt });
+    useStellwertNote('bis', { ...endNote, stellwert: bis, form: data.bisForm, unknownSetting: unknownArt });
+    useStellwertNote('wochentage', { stellwert: wochentage, kind: art === 'tageszeiten' ? 'wochentage' : undefined });
+    useStellwertNote('aktiv', {
+        stellwert: aktiv,
+        kind: 'aktiv',
+        operation:
+            data.beimAendernEinschalten === true &&
+            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
+            translate('datetime_ausfall_einschalten'),
+    });
     const vonEnd = readPeriodEnd(storedAs, von, data.vonForm, zone);
     const bisEnd = readPeriodEnd(storedAs, bis, data.bisForm, zone);
     const weekdays = readPeriodWeekdays(storedAs, wochentage);
@@ -264,9 +285,23 @@ export default function PeriodContent({
     const lage: PeriodLage = weekdays.loading && BY_WEEKDAYS.includes(computed.kind) ? { kind: 'laedt' } : computed;
     const settings: PeriodTextSettings = { lang, hours: data.stundenformat, weekStart };
     const line = lagezeile(lage, { art, von: vonEnd, bis: bisEnd, weekdays: weekdays.days, now }, settings);
+    /**
+     * Whether an end shows no value for want of the zone: a Zeitpunkt or a Kalendertag in the form `tag` that reads,
+     * while the zone is awaited or unknown (ADR-0143 no. 6) — empty, then „–“.
+     */
+    const awaitsZone = (key: EndKey, end: PeriodEnd): boolean =>
+        zone === undefined &&
+        (art === 'zeitpunkte' || (art === 'kalendertage' && data[`${key}Form`] === 'tag')) &&
+        (end.kind === 'day' || end.kind === 'moment' || end.kind === 'ohneZone');
+    const zoneUnknown =
+        zoneReading === null &&
+        (awaitsZone('von', vonEnd) || awaitsZone('bis', bisEnd)) &&
+        translate('datetime_stellmeldung_zeitzone_unbekannt');
     const meldung = stellmeldungOf({
         notSaved: [von, bis, wochentage, aktiv].some(stellwert => stellwert.notSaved),
-        unreadable: line.cause ?? (weekdays.unreadable && translate('datetime_stellmeldung_wochentage_unlesbar')),
+        unreadable:
+            line.cause ??
+            ((weekdays.unreadable && translate('datetime_stellmeldung_wochentage_unlesbar')) || zoneUnknown),
         usual: line.second,
     });
     const secondColour = useStellmeldungColour(meldung);
@@ -401,7 +436,7 @@ export default function PeriodContent({
     };
 
     const fieldOf = (key: 'von' | 'bis', end: PeriodEnd): FieldView => {
-        const text = fieldText(end, zone, settings);
+        const text = awaitsZone(key, end) ? (zoneReading === undefined ? '' : '–') : fieldText(end, zone, settings);
         const caption = translate(`datetime_stellwert_${key}`);
         return {
             key,

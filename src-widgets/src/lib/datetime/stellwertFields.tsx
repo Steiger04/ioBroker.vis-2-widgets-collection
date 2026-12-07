@@ -49,8 +49,8 @@ const WOCHENTAGE_TYPES: readonly AllowedType[] = [...STELLWERT_TYPES, 'array'];
 const typesOf = (name: StellwertName): readonly AllowedType[] =>
     name === 'wochentage' ? WOCHENTAGE_TYPES : STELLWERT_TYPES;
 
-/** The labels of the id fields. */
-const LABELS: Readonly<Record<StellwertName, string>> = {
+/** The labels of the id fields: the names of the Stellwerte in the panel and in their notes. */
+export const STELLWERT_LABELS: Readonly<Record<StellwertName, string>> = {
     tageszeit: 'datetime_stellwert_tageszeit',
     wochentage: 'datetime_stellwert_wochentage',
     aktiv: 'datetime_stellwert_aktiv',
@@ -140,7 +140,7 @@ export function stellwertFields(name: StellwertName, kind?: FormKindOf): RxWidge
             inventRange: false,
             ...(typeof kind === 'string' ? { pickDerivation: formDerivation(name, kind) } : {}),
         }),
-        label: LABELS[name],
+        label: STELLWERT_LABELS[name],
         onChange: pickStellwert(name, kind),
     } as RxWidgetInfoAttributesField;
     if (kind === undefined) {
@@ -179,8 +179,11 @@ export const isWritableStellwert = (data: WidgetData, name: StellwertName): bool
  * @param names - The Stellwerte of the type.
  * @returns The field, fresh per call.
  */
-export const stellwertOnlyDisplayField = (names: readonly StellwertName[]): RxWidgetInfoAttributesField =>
-    createOnlyDisplayField(data => !names.some(name => isWritableStellwert(data, name)));
+export const stellwertOnlyDisplayField = (names: readonly StellwertName[]): RxWidgetInfoAttributesField => ({
+    ...createOnlyDisplayField(data => !names.some(name => isWritableStellwert(data, name))),
+    // It locks the Mini-Dialog too (spec „Attributpanel“, Hilfetexte).
+    tooltip: 'datetime_nur_anzeigen_tooltip',
+});
 
 /** What a widget found about one Stellwert, each as the text the panel shows; `false` or none for nothing. */
 export interface StellwertNotes {
