@@ -1,6 +1,6 @@
 /**
  * The Raumthermostat's set-point controls: the ring of the dial, holding the ± buttons of the
- * Heizzone (`lib/heating/StepButton`) below its centre (stage-1 spec „Bedienen → Sollwert“).
+ * Heizzone (`lib/heating/SetpointStepButton`) below its centre (stage-1 spec „Bedienen → Sollwert“).
  *
  * @module HeatingThermostatCollectionWidget/SetpointControls
  * @remarks
@@ -9,7 +9,7 @@
  * (`onPreview`) and hands it over once on release (`onCommit`); a cancelled pointer writes nothing.
  * The ring is a slider for the keyboard: the arrow keys step like ±. While the ring is off (the
  * set-point has not reported yet) it neither reacts nor takes the focus; ± are disabled then.
- * Ring (arc, handle, track) and ± take the Bedienakzent (`lib/heating/tones`, ADR-0124 Nachtrag
+ * Ring (arc, handle, track) and ± take the Bedienakzent (`lib/widgetFamily/accentColors`, ADR-0124 Nachtrag
  * 2026-11-27): a setting, not a state, so the ring looks the same with a window open.
  *
  * The scale labels always show (ADR-0122 Nachtrag 2026-11-29 „ring numbers always“) at the plan's
@@ -22,7 +22,7 @@ import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement, type 
 
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { fractionOf, RING_START, RING_SWEEP, valueAtAngle, type SetpointScale } from '../lib/heating/setpointScale';
-import { accentColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import { DIAL_LABELS } from './thermostatStages';

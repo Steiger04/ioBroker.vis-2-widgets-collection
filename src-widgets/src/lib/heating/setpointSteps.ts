@@ -7,7 +7,7 @@
  * One rule for every heating type that steps a Heizzone's set-point — the Raumthermostat and each
  * list entry of a house type, told apart only by the entry number the Heizzonen-Lesung is bound
  * to: the steps read `soll{n}` and the write goes to `soll{n}`'s data point, never to another.
- * The buttons are `StepButton`.
+ * The buttons are `SetpointStepButton`.
  *
  * - **Steps** move the reported set-point by one step of its scale (`setpointScale`: the data
  *   point's real limits, its step, else 0.5 K): locked at the limit they head for and while the

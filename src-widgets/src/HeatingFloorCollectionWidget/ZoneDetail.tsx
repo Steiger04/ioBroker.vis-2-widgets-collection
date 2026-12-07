@@ -4,7 +4,7 @@
  * @module HeatingFloorCollectionWidget/ZoneDetail
  * @remarks
  * Name, its circuits („Kreis 8 und 12“, „Kreise 1, 2, 3“; none without a circuit), the actual
- * temperature, the valve mean of its circuits, ± with the set-point (`lib/heating/StepButton`) and
+ * temperature, the valve mean of its circuits, ± with the set-point (`lib/heating/SetpointStepButton`) and
  * the open symbol of the entry dialog, in one row the plan counts (the name ends with an ellipsis
  * first). ± writes only the zone's `soll{n}` (`lib/heating/setpointSteps`), locked while it has not
  * reported; a zone without `soll{n}` shows „–“ and no ±. The open symbol opens the zone's
@@ -17,7 +17,7 @@
  *
  * Colour (ADR-0124 Nachtrag 2026-11-28, Nachtrag 2026-11-29 design review): the bar stands as the
  * Erhöhte Fläche of the first level, without a line, and names that level for its content
- * (`OnRaisedSurface`); ± in the Bedienakzent without an edge, its surface mixed over the bar (`StepButton`), name and values as Werttext stepped against the level, labels and the open symbol
+ * (`OnRaisedSurface`); ± in the Bedienakzent without an edge, its surface mixed over the bar (`SetpointStepButton`), name and values as Werttext stepped against the level, labels and the open symbol
  * in the level's label (quiet, as the tile's open symbol), its hover laid over the bar's surface. No
  * Collection surface: its corners follow the rule of the pills.
  */
@@ -28,9 +28,9 @@ import type { ReactElement, ReactNode } from 'react';
 import { formatReading, NO_VALUE, readingText } from '../lib/heating/readingFormat';
 import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
-import { StepButton } from '../lib/heating/StepButton';
+import { SetpointStepButton } from '../lib/heating/SetpointStepButton';
 import { OnRaisedSurface, useWerttext } from '../lib/widgetFamily/neutralSurface';
-import { hoverOnSurface } from '../lib/heating/tones';
+import { hoverOnSurface } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';
@@ -84,7 +84,7 @@ export default function ZoneDetail({ zone, circuits, lang, sizes, open, onOpen }
 
     const stepButton = (direction: SetpointStepKey): ReactNode =>
         steps ? (
-            <StepButton
+            <SetpointStepButton
                 direction={direction}
                 size={design.step}
                 iconSize={design.stepIcon}

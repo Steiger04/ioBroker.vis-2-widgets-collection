@@ -9,7 +9,7 @@
  *   shows that time and the share of the full circle left (a progress bar with its time as text);
  *   while Boost runs without one the circle is full and names Boost; while it does not run the track
  *   stays empty and shows the duration a start would take, else „–“.
- * - **Pills** (`lib/heating/PillRow`): the chosen one in the Bedienakzent; locked while Boost runs or
+ * - **Pills** (`lib/widgetFamily/PillRow`): the chosen one in the Bedienakzent; locked while Boost runs or
  *   a start is being written. Without pills and with a start, the note „Dauer wie am Gerät eingestellt“.
  * - **Button** „Boost starten“ / „Boost beenden“ in the Bedienakzent; none where neither may be written.
  *
@@ -19,13 +19,13 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../lib/widgetFamily/motion';
-import { useAccentColors } from '../lib/heating/toneSurface';
+import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
-import PillRow, { type Pill } from '../lib/heating/PillRow';
+import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import { durationClockText } from '../lib/widgetFamily/timeFormat';
 import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
-import type { PillSizes } from '../lib/heating/partSizes';
+import type { PillSizes } from '../lib/widgetFamily/pillSizes';
 import type { BoostSizes } from './boostHolidayStages';
 
 /** The ring: what it counts. */

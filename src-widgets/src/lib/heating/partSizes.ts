@@ -1,15 +1,17 @@
 /**
- * The design measures of the heating family's shared parts — the Kartenkopf (ADR-0123), the pill
- * row and the segment — their sizes at a factor (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“)
- * and the family's estimate of a text's width.
+ * The design measures of the heating family's shared parts — the Kartenkopf (ADR-0123) and the
+ * segment — their sizes at a factor (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“) and the family's
+ * estimate of a text's width. The pill row's measures are shared (`lib/widgetFamily/pillSizes`); the
+ * segment takes a pill's height, radius and font.
  *
  * @module lib/heating/partSizes
  * @remarks
  * A type's plan hands each part its sizes: the Kartenkopf at the damped factor of the Maßstab, the
- * pills and the segment at the Maßstab (`lib/widgetFamily/scaleRule`); the plan counts the segment's
+ * segment at the Maßstab (`lib/widgetFamily/scaleRule`); the plan counts the segment's
  * width (`segmentWidth`). The parts set no size of their own. Measures named `…Units` are in the
  * theme's spacing units, the others in px. Pure; no component.
  */
+import { PILL_DESIGN } from '../widgetFamily/pillSizes';
 import { scaled } from '../widgetFamily/scaleRule';
 
 /** The Kartenkopf's design measures. */
@@ -64,29 +66,12 @@ const GLYPH_EM = 0.6;
  */
 export const textWidth = (chars: number, font: number): number => chars * GLYPH_EM * font;
 
-/** The pill row's design measures. */
-export const PILL_DESIGN = {
-    /** A pill's height and font. */
-    height: 44,
-    font: 13.5,
-    /** Between label and detail. */
-    gap: 7,
-    /** A pill's inner padding. */
-    padUnits: 1,
-    radius: 14,
-    /** Between two pills. */
-    rowGapUnits: 1,
-} as const;
-
 /**
  * The least hit area of a Stepper-Leiste key in px (`lib/heating/StepperBar`; ADR-0124 Nachtrag
  * 2026-11-29 design review): the key takes the planned ± edge, but never less — at the Maßstäbe where
  * the edge falls below it, the key (and with it the bar) stays this large and the type's plan counts it.
  */
 export const STEPPER_KEY_MIN = 44;
-
-/** The pill row's sizes. */
-export type PillSizes = { readonly [Key in keyof typeof PILL_DESIGN]: number };
 
 /**
  * The segment's design measures (the design canvas; ADR-0124 Nachtrag 2026-11-29 design review): the
@@ -144,14 +129,6 @@ export function segmentWidth(sizes: SegmentSizes, parts: number, spacing: number
  * @returns The sizes.
  */
 export const kartenkopfSizes = (factor: number): KartenkopfSizes => scaled(KARTENKOPF_DESIGN, factor);
-
-/**
- * The pill row's sizes at a factor.
- *
- * @param factor - The Maßstab.
- * @returns The sizes.
- */
-export const pillSizes = (factor: number): PillSizes => scaled(PILL_DESIGN, factor);
 
 /**
  * The segment's sizes at a factor.

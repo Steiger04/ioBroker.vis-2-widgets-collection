@@ -14,8 +14,9 @@
  *
  * Two deviations a type may hand in (ADR-0122 Nachtrag 2026-12-04, a widget that shows everything),
  * each the shared rule without it: `tap` — the dialog exists only while the widget shows less than
- * there is to see, and then the whole surface opens it in every stage; `dialogContentHeight` — the dialog
- * leaves nothing out and scrolls (`lib/widgetFamily/DialogScroll`).
+ * there is to see, and then the whole surface opens it in every stage, or, in the stages `tap.controls`
+ * names, an open button the stage draws itself (Nachtrag 2026-12-07, the types one operates);
+ * `dialogContentHeight` — the dialog leaves nothing out and scrolls (`lib/widgetFamily/DialogScroll`).
  *
  * Hidden behind it:
  * - the measuring: the frame's Content-Box (`useContentBox`, ADR-0098); before the first measurement
@@ -33,8 +34,8 @@
  *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
  *   the dialog's own box, without the `ansicht` cap and never below Einfach, and offers no stage a
- *   dialog there (at most two levels); on closing the focus returns to the trigger — to the tile if
- *   the trigger is gone with its stage, to the widget if it has none any more (`tap`).
+ *   dialog there (at most two levels); on closing the focus returns to the trigger — to the tile or the
+ *   whole surface if the trigger is gone with its stage, to the widget if it has none any more (`tap`).
  *
  * In the editor Mini shows the tile; a locked widget opens the dialog as at runtime — there is no
  * edit path of its own (Nr. 8). The host drops its edit overlay only for a locked widget here: it
@@ -135,6 +136,11 @@ export interface StageDialog {
     readonly open: boolean;
     /** Opens it; the trigger is where the focus returns on closing. */
     readonly onOpen: (trigger: HTMLElement) => void;
+    /**
+     * The whole surface opens it here: the stage or the tile draws no trigger of its own, at most an
+     * open symbol. Left out: the stage opens it from a trigger of its own.
+     */
+    readonly bySurface?: true;
 }
 
 /**
@@ -151,6 +157,13 @@ export interface TapOpening {
     label: string;
     /** What assistive technology reads after the name; never seen. */
     description?: ReactNode;
+    /**
+     * The stages that carry controls (ADR-0122 Nachtrag 2026-12-07, the types one operates): there the
+     * whole surface never opens; the stage is handed the dialog, only while there is one, and opens it
+     * from an open button it draws itself (where that button lies is the type's). Left out: none, the
+     * whole surface opens in every stage.
+     */
+    controls?: readonly DrawnStage[];
 }
 
 /** Props of {@link SizeStages}. */
@@ -481,9 +494,16 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     const content = insideSides(box, stageSides);
     const tileContent = insideSides(box, tileSides);
     const stage = cappedStage(rule(content, data), ansicht);
-    // The widget's dialog, if there is one to open here.
-    const dialog: StageDialog | undefined =
-        tap?.opens(stage, stage === 'mini' ? tileContent : content) === false ? undefined : { open, onOpen: openFrom };
+    // With `tap` the whole surface opens the dialog, except in a stage that carries controls: that one
+    // opens it from a button of its own.
+    const surfaceTap = tap && (stage === 'mini' || !tap.controls?.includes(stage)) ? tap : undefined;
+    // The widget's dialog, if there is one to open here; the tile and a stage under `surfaceTap` open it
+    // by the whole surface.
+    const hasDialog = tap?.opens(stage, stage === 'mini' ? tileContent : content) !== false;
+    const bySurface = stage === 'mini' || surfaceTap !== undefined;
+    const dialog: StageDialog | undefined = hasDialog
+        ? { open, onOpen: openFrom, ...(bySurface ? { bySurface: true as const } : undefined) }
+        : undefined;
     const tileButton =
         dialog && !tap ? (
             <TapSurface
@@ -514,16 +534,16 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
                         boxSizing: 'border-box',
                         p: insetPadding(stageSides) ?? 0,
                         // Nothing a stage stacks lies above the button over the card.
-                        ...(tap ? { isolation: 'isolate' } : undefined),
+                        ...(surfaceTap ? { isolation: 'isolate' } : undefined),
                     }}
                 >
                     {renderStage(stage, content, dialog)}
                 </Box>
             )}
-            {dialog && tap && card ? (
+            {dialog && surfaceTap && card ? (
                 <TapSurface
-                    label={tap.label}
-                    description={tap.description}
+                    label={surfaceTap.label}
+                    description={surfaceTap.description}
                     dialog={dialog}
                     buttonRef={tapSurface}
                     card={card}

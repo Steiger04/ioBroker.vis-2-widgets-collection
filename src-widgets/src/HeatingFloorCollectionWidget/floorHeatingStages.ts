@@ -33,10 +33,10 @@ import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
-    PILL_DESIGN,
     textWidth,
     type KartenkopfSizes,
 } from '../lib/heating/partSizes';
+import { PILL_DESIGN } from '../lib/widgetFamily/pillSizes';
 import { headScale, leastScale, scaled } from '../lib/widgetFamily/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '../lib/heating/countTile';
 import type { TileArea } from '../lib/heating/HeatingSizeStages';

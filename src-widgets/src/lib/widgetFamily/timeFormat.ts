@@ -11,7 +11,8 @@
  *
  * The grammar reads a pattern into the fields it carries and stops there: it applies no zone,
  * supplies no missing date and checks no range. A family turns the fields into a point in time by
- * its own rule. The pieces of a pattern serve the writing direction as well.
+ * its own rule. The writing direction is the inverse and zone-free as well: fields → the text of a
+ * pattern (`patternText`); which fields a family writes, and in which zone, stays its own.
  *
  * A duration reads as an amount of `s`, `min` or `h`, or as `h:mm` text (`H:MM`, optionally `:SS`).
  * Reading all four does not offer them: which units a family stores is its own choice.
@@ -48,12 +49,12 @@ const SECONDS_BELOW = 1e11;
 /**
  * Splits a pattern into its tokens and the characters between them, in order.
  *
- * @param format - The pattern, e.g. `DD.MM.YYYY HH:mm`.
+ * @param pattern - The pattern, e.g. `DD.MM.YYYY HH:mm`.
  * @returns Its pieces.
  */
-export function patternPieces(format: string): PatternPiece[] {
+export function patternPieces(pattern: string): PatternPiece[] {
     const pieces: PatternPiece[] = [];
-    let rest = format;
+    let rest = pattern;
     while (rest) {
         const token = (Object.keys(PATTERN_TOKENS) as PatternToken[]).find(name => rest.startsWith(name));
         if (token) {
@@ -65,6 +66,37 @@ export function patternPieces(format: string): PatternPiece[] {
         }
     }
     return pieces;
+}
+
+/**
+ * Writes fields as the text of a pattern — the inverse of reading a pattern: every token zero-padded
+ * to its length, every other character as in the pattern; a field the pattern does not carry is
+ * left out. Zone-free: the fields are written as given, and what a missing field means is the
+ * family's.
+ *
+ * @param fields - The fields to write (month 1–12).
+ * @param pattern - The pattern, e.g. `DD.MM.YYYY HH:mm`.
+ * @returns The text; `undefined` when a token of the pattern has no field or the pattern has no
+ *   token.
+ */
+export function patternText(fields: TimeFields, pattern: string): string | undefined {
+    const pieces = patternPieces(pattern);
+    if (!pieces.some(piece => 'token' in piece)) {
+        return undefined;
+    }
+    let text = '';
+    for (const piece of pieces) {
+        if ('literal' in piece) {
+            text += piece.literal;
+            continue;
+        }
+        const value = fields[PATTERN_TOKENS[piece.token]];
+        if (value === undefined) {
+            return undefined;
+        }
+        text += String(value).padStart(piece.token.length, '0');
+    }
+    return text;
 }
 
 /** A pattern as a regular expression with the field of each group, in order. */

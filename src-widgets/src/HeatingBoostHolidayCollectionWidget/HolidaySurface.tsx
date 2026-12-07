@@ -14,7 +14,7 @@
  *   language, `lib/heating/pickerLocale`) on the surface; inside the Mini-Dialog the mobile form
  *   (`MobileDateTimePicker`, ADR-0122 Nachtrag 2026-11-29), elsewhere the responsive picker, whose
  *   mobile form opens on a touch device.
- * - **Pills** (`lib/heating/PillRow`) set BIS; the one matching BIS in the Bedienakzent.
+ * - **Pills** (`lib/widgetFamily/PillRow`) set BIS; the one matching BIS in the Bedienakzent.
  * - **Temperature** on a Stepper-Leiste (`lib/heating/StepperBar`) with bare Bedienakzent signs.
  *
  * Without fields to fill (the surface only shows), only the switch and the status line remain. Sizes
@@ -29,12 +29,12 @@ import { useContext, type ReactElement } from 'react';
 
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import { pickerLocale } from '../lib/heating/pickerLocale';
-import { useAccentColors } from '../lib/heating/toneSurface';
+import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
-import PillRow, { type Pill } from '../lib/heating/PillRow';
-import { StepButton } from '../lib/heating/StepButton';
+import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
+import { SetpointStepButton } from '../lib/heating/SetpointStepButton';
 import StepperBar from '../lib/heating/StepperBar';
-import type { PillSizes } from '../lib/heating/partSizes';
+import type { PillSizes } from '../lib/widgetFamily/pillSizes';
 import type { HolidaySizes } from './boostHolidayStages';
 
 /** One date-time field: its time, its earliest time, and its change; none to only show. */
@@ -256,7 +256,7 @@ export default function HolidaySurface({
                                 radius={sizes.stepperRadius}
                                 gapUnits={1}
                                 start={
-                                    <StepButton
+                                    <SetpointStepButton
                                         direction="down"
                                         variant="sign"
                                         disabled={!draft.temperature.down}
@@ -267,7 +267,7 @@ export default function HolidaySurface({
                                     />
                                 }
                                 end={
-                                    <StepButton
+                                    <SetpointStepButton
                                         direction="up"
                                         variant="sign"
                                         disabled={!draft.temperature.up}

@@ -25,7 +25,7 @@
  *
  * Operating (stage-1 spec „Bedienen"): what each key writes where, and whether it may, is the
  * action module's answer (`thermostatActions`): ± (dial, big set-point, tile) and the ring of the
- * dial (Voll) step the set-point on its scale, the pills of Groß (`lib/heating/PillRow`) are
+ * dial (Voll) step the set-point on its scale, the pills of Groß (`lib/widgetFamily/PillRow`) are
  * Absenk, Komfort and Aus, the operating-mode segment (`lib/heating/Segment`) Auto, Manuell and
  * Boost, each with its symbol, and the running Urlaub stands with its end in a pill row of its own. The content only draws them and hangs the write of each
  * action's target on it (`useThermostatWrites`): exactly one state per action through the write
@@ -48,13 +48,13 @@ import { entryName } from '../lib/heating/entryName';
 import { headerKeys, NEUTRAL_LABELS } from '../lib/heating/meaningCatalog';
 import { formatReading, formatUntil, NO_VALUE } from '../lib/heating/readingFormat';
 import { useReducedMotion } from '../lib/widgetFamily/motion';
-import PillRow, { type Pill } from '../lib/heating/PillRow';
+import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
 import Segment, { type SegmentPart, type SegmentSymbol } from '../lib/heating/Segment';
 import { setpointScale } from '../lib/heating/setpointScale';
 import { stepSetpoint, type SetpointStepKey } from '../lib/heating/setpointSteps';
 import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
 import { themeMeasures } from '../lib/widgetFamily/SizeStages';
-import { StepButton } from '../lib/heating/StepButton';
+import { SetpointStepButton } from '../lib/heating/SetpointStepButton';
 import { readZone } from '../lib/heating/zoneReading';
 import { dimmedSx, zoneStatus } from '../lib/heating/zoneStatus';
 import { translate } from '../lib/translate';
@@ -213,7 +213,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
         { step: size, stepIcon }: Pick<ThermostatSizes, 'step' | 'stepIcon'>,
     ): ReactNode =>
         steps ? (
-            <StepButton
+            <SetpointStepButton
                 direction={direction}
                 size={size}
                 iconSize={stepIcon}

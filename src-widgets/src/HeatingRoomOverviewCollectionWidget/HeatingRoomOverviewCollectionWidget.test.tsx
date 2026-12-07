@@ -21,7 +21,8 @@ import { contrastOrThrow } from '../lib/testing/contrastOracle';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, accentOnRaised, toneColors } from '../lib/heating/tones';
+import { toneColors } from '../lib/heating/tones';
+import { accentColors, accentOnRaised } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';
 import { numberedListPatch } from '../lib/widgetFamily/numberedList';
@@ -956,9 +957,11 @@ describe('HeatingRoomOverviewCollectionWidget: a card opens its entry in the ent
         expect(dialog.querySelector('[data-heating-head-name]')?.textContent).toBe('Office');
         expect(dialog.querySelector('[data-heating-setpoint]')?.textContent).toBe('19.0 °C');
         expect(
-            [...dialog.querySelectorAll('[data-heating-slot="pills"] [data-heating-pill][aria-pressed="true"]')].map(
-                element => element.getAttribute('data-heating-pill'),
-            ),
+            [
+                ...dialog.querySelectorAll(
+                    '[data-heating-slot="pills"] [data-widget-family-pill][aria-pressed="true"]',
+                ),
+            ].map(element => element.getAttribute('data-widget-family-pill')),
         ).toEqual(['komfort']);
         expect(dialog.querySelector('[data-heating-slot="hint"] [data-heating-hint]')?.textContent).toBe(
             'heating_hinweis_manuell',
