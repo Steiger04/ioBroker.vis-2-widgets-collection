@@ -49,7 +49,8 @@ import {
 } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
 import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
-import { PLACE_LIST } from './datetime/worldClockFields';
+import { POINT_LIST, pointFieldsOf } from './datetime/pointsFields';
+import { PLACE_FIELDS, PLACE_LIST } from './datetime/worldClockFields';
 import { aiGuideExampleOf } from './testing/aiGuideExample';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
@@ -1126,9 +1127,32 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
  * The Nummernliste of a date-and-time type: its entries' keys reach the assistant through the KI-Leitfaden alone,
  * since the panel shows them in detail hulls (`eintrag:…`), notes of the editor.
  */
-const DATETIME_LISTS: Partial<Record<(typeof datetimeWidgets)[number], NumberedList>> = {
-    DateTimeWorldClockCollectionWidget: PLACE_LIST,
+interface DateTimeList {
+    readonly list: NumberedList;
+    /** The fields of entry n, as the detail hull declares them. */
+    readonly fieldsOf: (n: number) => readonly { name?: string; options?: unknown }[];
+    /** The fields the guide names for entry 2 as well, by their key of entry 1: the numbering reads on. */
+    readonly second: readonly string[];
+}
+
+const DATETIME_LISTS: Partial<Record<(typeof datetimeWidgets)[number], DateTimeList>> = {
+    DateTimePointsCollectionWidget: {
+        list: POINT_LIST,
+        fieldsOf: pointFieldsOf,
+        second: ['bezeichnung1', 'datenpunkt1'],
+    },
+    DateTimeWorldClockCollectionWidget: {
+        list: PLACE_LIST,
+        fieldsOf: PLACE_FIELDS,
+        second: ['bezeichnung1', 'zeitzone1'],
+    },
 };
+
+/** The stored values of a choice, as the type description lists them. */
+const optionValuesOf = (field: { options?: unknown }): unknown[] =>
+    Array.isArray(field.options)
+        ? field.options.map(option => (typeof option === 'string' ? option : (option as { value: unknown }).value))
+        : [];
 
 // The type description tells the assistant a field's name, its label and, of a choice, the stored values alone:
 // what they mean it learns from the KI-Leitfaden.
@@ -1172,20 +1196,37 @@ describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name 
         const known = new Set<unknown>([
             info.visSet,
             ...described.flatMap(field => [field.name, ...(field.options ?? [])]),
-            ...(list ? Array.from({ length: list.max }, (_, index) => list.keysOf(index + 1)).flat() : []),
+            ...(list ? Array.from({ length: list.list.max }, (_, index) => list.list.keysOf(index + 1)).flat() : []),
+            ...(list ? list.fieldsOf(1).flatMap(optionValuesOf) : []),
         ]);
 
         expect(quotedOf(guide()).filter(word => !known.has(word))).toEqual([]);
         expect(guide()).toContain(`the widget set "${info.visSet}"`);
     });
 
-    it('names the keys of the first two entries of its Nummernliste', () => {
+    it('names its counter, every key of the first entry of its Nummernliste, and numbers on with the second', () => {
         const list = DATETIME_LISTS[name];
         const words = new Set(quotedOf(guide()));
+        const first = list?.list.keysOf(1) ?? [];
+        const second = (list?.second ?? []).map(key => list!.list.keysOf(2)[first.indexOf(key)]);
 
-        expect(
-            [list?.counter, ...[1, 2].flatMap(n => list?.keysOf(n) ?? [])].filter(key => key && !words.has(key)),
-        ).toEqual([]);
+        expect(second.every(Boolean)).toBe(true);
+        expect([list?.list.counter, ...first, ...second].filter(key => key && !words.has(key))).toEqual([]);
+    });
+
+    it('explains the stored values of every choice of an entry in the sentence that names it for entry 1', () => {
+        const sentences = sentencesOf(guide()).map(sentence => new Set(quotedOf(sentence)));
+        const unexplained = (DATETIME_LISTS[name]?.fieldsOf(1) ?? [])
+            .filter(field => optionValuesOf(field).length > 0)
+            .filter(
+                field =>
+                    !sentences.some(words =>
+                        [field.name, ...optionValuesOf(field)].every(word => words.has(word as string)),
+                    ),
+            )
+            .map(field => field.name);
+
+        expect(unexplained).toEqual([]);
     });
 
     // Termine are private (ADR-0130): the example is the assistant's model, so it binds none.
@@ -1199,6 +1240,63 @@ describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name 
             ids.includes('termine'),
         );
         expect(Object.keys(example).filter(key => ids.includes(key))).toEqual([]);
+    });
+});
+
+// Spec „KI“: what the KI-Leitfaden of the Zeitpunkte and of the Weltzeit says besides the fields.
+describe('the KI-Leitfaden of the Zeitpunkte and of the Weltzeit beyond their fields', () => {
+    const guideOf = (name: WidgetName): string =>
+        guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+
+    describe('Zeitpunkte', () => {
+        const guide = (): string => guideOf('DateTimePointsCollectionWidget');
+
+        it('leaves Deutung, form, comment and unit to the Lese-Naht, which derives them from the object', () => {
+            expect(guide()).toContain(
+                '"deutung1", "form1", "ausKommentar1" and "einheit1" may be left out: the widget then reads them from the object of the state as picking the state in the editor would have stored them',
+            );
+        });
+
+        it('says which clock „since“ counts from, and when to take the server', () => {
+            expect(guide()).toContain(
+                '"aenderung" and "aktualisierung" count from the clock of the process that wrote the state; set "zeitquelle" to "server" when the clock of the device may be wrong',
+            );
+        });
+
+        it('keeps the seconds for one running countdown', () => {
+            expect(guide()).toContain(
+                'Seconds show only with "aufloesung1" "sekunden", meant for one running countdown',
+            );
+        });
+
+        it('says that counting on widens the value column', () => {
+            expect(guide()).toContain('"nachAblauf1" "weiter" makes the value column wider than "fertig"');
+        });
+    });
+
+    describe('Weltzeit', () => {
+        const guide = (): string => guideOf('DateTimeWorldClockCollectionWidget');
+
+        it('needs no state ID, and a place zone is a fixed full IANA name', () => {
+            expect(guide()).toContain('It needs no state ID');
+            expect(guide()).toContain(
+                'the full IANA name of the time zone of place 2 such as Asia/Tokyo, never a state ID',
+            );
+        });
+
+        it('has no home line', () => {
+            expect(guide()).toContain('There is no home line');
+        });
+
+        it('takes day and night from the principal place of the zone, without a location', () => {
+            expect(guide()).toContain(
+                'Day and night follow the principal place of the time zone; there is no location to set',
+            );
+        });
+
+        it('shows no seconds and no date', () => {
+            expect(guide()).toContain('It shows no seconds and no date');
+        });
     });
 });
 
