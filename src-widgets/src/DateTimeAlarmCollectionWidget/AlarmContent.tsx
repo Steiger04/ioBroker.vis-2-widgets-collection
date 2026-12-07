@@ -19,7 +19,6 @@ import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
 import { writtenValue } from '../lib/datetime/stellwertForms';
 import { useTextWidths } from '../lib/datetime/textWidths';
-import { timeTexts } from '../lib/datetime/timeAndDate';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { clockAt } from '../lib/datetime/zoneClock';
@@ -28,9 +27,11 @@ import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '../types';
 import AlarmFace from './AlarmFace';
+import AlarmPlaceNotes from './AlarmPlaceNotes';
 import { nextLineText } from './alarmNext';
-import { ALARM_DESIGN, ALARM_START, alarmPlan, alarmStage, type AlarmInput } from './alarmPlan';
+import { ALARM_START, alarmLeftOut, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
 import { alarmActiveOf, alarmDaysOf, alarmTimeOf } from './alarmState';
+import { alarmDaysWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
 
 /** A minute in ms; a day in minutes. */
 const MINUTE = 60_000;
@@ -74,12 +75,24 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const next = useNowReading(now =>
         now && minutes !== undefined && !active.off ? nextLineText(minutes, days.recurs, now, lang) : '',
     );
+    const notSaved = tageszeit.notSaved || wochentage.notSaved || aktiv.notSaved;
+    const timeUnreadable = time.value.kind === 'unlesbar' && translate('datetime_wecker_uhrzeit_unlesbar');
+    const off = active.off && translate('datetime_wecker_aus');
     const nextMeldung = stellmeldungOf({
-        notSaved: tageszeit.notSaved || wochentage.notSaved || aktiv.notSaved,
-        unreadable: time.value.kind === 'unlesbar' && translate('datetime_wecker_uhrzeit_unlesbar'),
+        notSaved,
+        unreadable: timeUnreadable,
         notSet: tageszeit.status === 'notSet',
-        off: active.off && translate('datetime_wecker_aus'),
+        off,
         usual: next,
+    });
+    // The Nächste-Zeile's Stellmeldung where a stage has no Nächste-Zeile: ranked together with the short text's in
+    // the last line the stage shows (ADR-0143 no. 4).
+    const carried = stellmeldungOf({
+        notSaved,
+        unreadable: timeUnreadable || days.candidates.unreadable,
+        notSet: tageszeit.status === 'notSet' || days.candidates.notSet,
+        off,
+        usual: days.candidates.usual,
     });
 
     // „Beim Ändern einschalten“: Aktiv = on as the last step, while it is bound and off (the writing checks that).
@@ -136,8 +149,13 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     const period = has12Hours({ lang, hours });
     const { textWidths, probes } = useTextWidths(
         useMemo(
-            () => timeTexts({ data: {}, lang }, { digits: ALARM_DESIGN.digits, period: ALARM_DESIGN.period }),
-            [lang],
+            () =>
+                alarmTexts(lang, {
+                    days: () => alarmDaysWords(lang, start),
+                    next: () => alarmNextWords(lang),
+                    meldungen: alarmMeldungWords,
+                }),
+            [lang, start],
         ),
     );
     const name = typeof data.bezeichnung === 'string' && data.bezeichnung.trim() ? data.bezeichnung : undefined;
@@ -156,31 +174,53 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
     );
     const typeName = translate('datetime_alarm_collection_widget');
     const writable = time.operable || days.operable || active.operable;
+    // What cannot be written by its data point, not by the user's choice to only show (ADR-0143 no. 3).
+    const readOnly =
+        data.onlyDisplay === true
+            ? []
+            : (
+                  [
+                      [tageszeit, 'datetime_stellwert_tageszeit'],
+                      [wochentage, 'datetime_stellwert_wochentage'],
+                      [aktiv, 'datetime_stellwert_aktiv'],
+                  ] as const
+              )
+                  .filter(([stellwert]) => stellwert.bound && !stellwert.writable)
+                  .map(([, key]) => translate(key));
 
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
-        <AlarmFace
-            plan={alarmPlan(stage, box, input)}
-            name={name}
-            typeName={typeName}
-            lang={lang}
-            hours={hours}
-            textWidths={textWidths}
-            time={time}
-            startMinutes={startMinutes}
-            step={step}
-            timeHeld={tageszeit.held}
-            off={active.off}
-            days={days}
-            daysHeld={wochentage.held}
-            weekStart={start}
-            active={active}
-            activeHeld={aktiv.held}
-            next={nextMeldung}
-            onStep={onStep}
-            onHoldEnd={onHoldEnd}
-            onDays={onDays}
-            onSwitch={onSwitch}
-        />
+        <>
+            <AlarmPlaceNotes
+                stage={stage}
+                box={box}
+                input={input}
+                readOnly={readOnly}
+            />
+            <AlarmFace
+                plan={alarmPlan(stage, box, input)}
+                name={name}
+                typeName={typeName}
+                lang={lang}
+                hours={hours}
+                textWidths={textWidths}
+                time={time}
+                startMinutes={startMinutes}
+                step={step}
+                timeHeld={tageszeit.held}
+                off={active.off}
+                days={days}
+                daysHeld={wochentage.held}
+                weekStart={start}
+                active={active}
+                activeHeld={aktiv.held}
+                next={nextMeldung}
+                carried={carried}
+                onStep={onStep}
+                onHoldEnd={onHoldEnd}
+                onDays={onDays}
+                onSwitch={onSwitch}
+            />
+        </>
     );
 
     return (
@@ -195,11 +235,15 @@ export default function AlarmContent({ system }: AlarmContentProps): ReactElemen
                 inset={data.inhaltsabstand}
                 renderStage={draw}
                 renderTile={box => draw('mini', box)}
-                // Voll carries the controls; a smaller stage only shows and opens the rest, while there is
-                // something to set.
+                // Voll carries everything bound: no dialog. Einfach only shows and opens the rest while there is
+                // something to set or a line is missing; the tile always lacks the Nächste-Zeile.
                 tap={{
-                    opens: stage => stage !== 'voll' && writable,
+                    opens: (stage, box) =>
+                        stage === 'mini' ||
+                        (stage === 'einfach' && (writable || alarmLeftOut(stage, box, input).lines.length > 0)),
                     label: translate('datetime_wecker_oeffnen'),
+                    // Where only the Tageszeit stands, the name of the surface carries the Stellmeldung.
+                    description: carried && carried.tone !== 'usual' ? carried.text : undefined,
                     controls: ['voll'],
                 }}
                 name={name}

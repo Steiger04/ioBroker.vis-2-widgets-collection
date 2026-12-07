@@ -11,7 +11,7 @@
  * empty or unreadable counts as if there were none: no „Aus“. Pure, but for the catalog.
  */
 import { translate } from '../lib/translate';
-import type { Stellmeldung } from '../lib/datetime/stellmeldung';
+import type { Stellmeldung, StellmeldungCandidates } from '../lib/datetime/stellmeldung';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import type { Stellwert } from '../lib/datetime/stellwerte';
 import { fitsDataPoint } from '../lib/datetime/stellwertForms';
@@ -71,6 +71,8 @@ export interface AlarmDays {
     readonly operable: boolean;
     /** The short text, or the Stellmeldung of its place; none while it loads. */
     readonly text: Stellmeldung | undefined;
+    /** What its place could say: where another place's Stellmeldung joins it, the two are ranked together. */
+    readonly candidates: StellmeldungCandidates;
 }
 
 /**
@@ -83,27 +85,24 @@ export interface AlarmDays {
  */
 export function alarmDaysOf(wochentage: Stellwert, lang: string, start: number): AlarmDays {
     if (!wochentage.bound) {
+        const usual = weekdaysText(DAILY, lang, start);
         return {
             recurs: undefined,
             pressed: NO_DAY,
             operable: false,
-            text: { text: weekdaysText(DAILY, lang, start), tone: 'usual' },
+            text: { text: usual, tone: 'usual' },
+            candidates: { usual },
         };
     }
     const operable = wochentage.writable && fitsDataPoint('wochentage', undefined, wochentage.type);
     const read = wochentage.status === 'value' ? readWeekdays(wochentage.value) : undefined;
     const days = read?.kind === 'days' ? read.days : undefined;
-    return {
-        recurs: days ?? NO_DAY,
-        pressed: days ?? NO_DAY,
-        operable,
-        text: stellmeldungOf({
-            unreadable:
-                wochentage.status === 'value' && read === undefined && translate('datetime_wecker_tage_unlesbar'),
-            notSet: wochentage.status === 'notSet' && translate('datetime_wecker_tage_nicht_gesetzt'),
-            ...(days && { usual: weekdaysText(days, lang, start) }),
-        }),
+    const candidates: StellmeldungCandidates = {
+        unreadable: wochentage.status === 'value' && read === undefined && translate('datetime_wecker_tage_unlesbar'),
+        notSet: wochentage.status === 'notSet' && translate('datetime_wecker_tage_nicht_gesetzt'),
+        ...(days && { usual: weekdaysText(days, lang, start) }),
     };
+    return { recurs: days ?? NO_DAY, pressed: days ?? NO_DAY, operable, text: stellmeldungOf(candidates), candidates };
 }
 
 /** Aktiv of the Wecker. */
