@@ -20,8 +20,11 @@
  * their own OID semantics entirely.
  */
 
-/** Supported value type hints an OID picker may filter on. */
-export type AllowedType = 'boolean' | 'number' | 'string' | 'mixed' | 'json';
+/**
+ * Supported value type hints an OID picker may filter on. `array` only for a field that names it; none of the lists
+ * below does, so no widget with them takes an array state.
+ */
+export type AllowedType = 'boolean' | 'number' | 'string' | 'mixed' | 'json' | 'array';
 
 /** All four value types — widgets that bind any writable value (State, Select, RadioGroup, ButtonGroup). */
 export const ANY_VALUE_TYPES = ['boolean', 'number', 'string', 'mixed'] as const satisfies readonly AllowedType[];

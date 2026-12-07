@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoFieldChangeHandler, WidgetData } from '@iobroker/types-vis-2';
 
-import { ANY_VALUE_TYPES, JSON_TABLE_TYPES } from './allowedOidTypes';
+import { ANY_VALUE_TYPES, INPUT_ENTRY_TYPES, JSON_TABLE_TYPES, oidTypeFilter } from './allowedOidTypes';
 import commonObjectFields, { createIdField, oidChangeHandlerAsync, type PickedObject } from './commonObjectFields';
 
 const STATUS = 'zigbee.0.lamp.mode_status';
@@ -687,6 +687,41 @@ describe('oidChangeHandlerAsync — a pick without a usable object (ADR-0111 Nr.
         const picked = await pick('oid', { oid: PARTIAL_ID });
 
         expect(picked).toEqual({ oid: PARTIAL_ID, values_count: 0, ignoreCommonStates: false });
+    });
+});
+
+describe('oidChangeHandlerAsync — a state of type array', () => {
+    const LIST = 'zigbee.0.lamp.list';
+    const socket = {
+        getObject: (id: string): Promise<unknown> =>
+            Promise.resolve(
+                id === LIST
+                    ? {
+                          _id: LIST,
+                          type: 'state',
+                          common: { name: 'List', type: 'array', role: 'list', read: true, write: true },
+                      }
+                    : OBJECTS[id],
+            ),
+    } as unknown as Connection;
+
+    it.each([
+        ['ANY_VALUE_TYPES', ANY_VALUE_TYPES],
+        ['INPUT_ENTRY_TYPES', INPUT_ENTRY_TYPES],
+        ['JSON_TABLE_TYPES', JSON_TABLE_TYPES],
+        ['boolean', ['boolean'] as const],
+        ['number', ['number'] as const],
+    ])('is no pick for a field of %s', async (_name, types) => {
+        const picked = await pick('listOid', { listOid: LIST }, oidChangeHandlerAsync(types, 'listOid'), socket);
+
+        expect(picked.listOidObject).toBeUndefined();
+    });
+
+    it('is picked by a field that names array, and offered by its dialog', async () => {
+        const picked = await pick('listOid', { listOid: LIST }, oidChangeHandlerAsync(['array'], 'listOid'), socket);
+
+        expect(picked.listOidObject).toMatchObject({ _id: LIST, type: 'array' });
+        expect(oidTypeFilter(['string', 'array'])).toEqual({ common: { type: ['string', 'array'] } });
     });
 });
 
