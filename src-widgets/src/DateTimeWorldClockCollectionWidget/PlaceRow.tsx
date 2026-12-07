@@ -22,8 +22,9 @@ import { TIME_TEXT, spokenTime, timeParts } from '../lib/datetime/timeAndDate';
 import type { PlaceData } from '../lib/datetime/worldClockFields';
 import { deviceZone } from '../lib/datetime/zones';
 import type { ListForm } from '../lib/datetime/listPlan';
+import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { placeSubline } from './placeSubline';
+import { placeSubline, spokenPlaceSubline } from './placeSubline';
 import { keepPlaceSun } from './placeSun';
 import {
     DAY_STRIP,
@@ -40,6 +41,9 @@ import {
 
 /** An ellipsis where the name does not fit. */
 const ONE_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } as const;
+
+/** What a screen reader reads unseen, over what it stands for (`lib/datetime/DrawnPart`). */
+const UNSEEN = { position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 } as const;
 
 /** Props of {@link PlaceRow}. */
 export interface PlaceRowProps {
@@ -88,21 +92,26 @@ function zoneNamedBy(now: Reported<Now>, zone: Reported<string>, written: string
 
 /**
  * The Unterzeile of a line: empty while its time or the widget's zone loads, „–“ while either is missing — never a
- * difference that could be wrong.
+ * difference that could be wrong. A screen reader reads it written out; „–“ it does not read: without a time the
+ * line says so by its time.
  *
  * @param now - The time and zone of the line.
  * @param reference - The widget's settled zone.
  * @param lang - The language.
- * @returns The text.
+ * @returns The text, and what is read of it.
  */
-function sublineOf(now: Reported<Now>, reference: Reported<string>, lang: string): string {
+function sublineOf(now: Reported<Now>, reference: Reported<string>, lang: string): { text: string; said: string } {
     if (now === null || reference === null) {
-        return '–';
+        return { text: '–', said: '' };
     }
     if (!now || reference === undefined) {
-        return '';
+        return { text: '', said: '' };
     }
-    return placeSubline(now.at, now.zone, reference === DEVICE_ZONE ? deviceZone() : reference, lang);
+    const from = reference === DEVICE_ZONE ? deviceZone() : reference;
+    return {
+        text: placeSubline(now.at, now.zone, from, lang),
+        said: spokenPlaceSubline(now.at, now.zone, from, lang),
+    };
 }
 
 /**
@@ -133,28 +142,38 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
         </Typography>
     );
     const lying = form === 'liste';
+    const { text: sublineText, said: sublineSaid } = sublineOf(now, reference, input.lang);
     // Empty for the own time, it keeps its line.
     const subline = parts.subline && (
-        <Typography
-            variant="inherit"
-            data-datetime-subline=""
-            sx={{
-                ...ONE_LINE,
-                fontSize: SUBLINE_FONT * scale,
-                lineHeight: NAME_LINE,
-                height: `${NAME_LINE}em`,
-                maxWidth: '100%',
-                color: quiet,
-            }}
-        >
-            {sublineOf(now, reference, input.lang)}
-        </Typography>
+        <Box sx={{ position: 'relative', minWidth: 0, maxWidth: '100%' }}>
+            <DrawnPart
+                value={sublineText}
+                spoken={() => sublineSaid || false}
+                data-datetime-subline=""
+                sx={{
+                    ...ONE_LINE,
+                    fontSize: SUBLINE_FONT * scale,
+                    lineHeight: NAME_LINE,
+                    height: `${NAME_LINE}em`,
+                    maxWidth: '100%',
+                    color: quiet,
+                }}
+            >
+                {sublineText}
+            </DrawnPart>
+        </Box>
     );
+    // Day or night at the principal place, read while the Tagesleiste stands or the night dims.
+    const dayOrNight =
+        sun?.day.place && (parts.strip || input.data.nachtsAbdunkeln)
+            ? translate(sun.night ? 'datetime_vorlesen_nacht' : 'datetime_vorlesen_tag')
+            : undefined;
 
     return (
         <Box
             data-datetime-place={entry}
             sx={{
+                position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
@@ -234,15 +253,19 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                 {!lying && subline}
             </Box>
             {parts.strip && (
-                <SkyStrip
-                    day={sun?.day}
-                    passed={sun?.passed ?? 0}
-                    withoutPlace="track"
-                    height={stripHeightOf(scale)}
-                    scale={stripScaleOf(scale)}
-                    measures={DAY_STRIP}
-                />
+                <Box sx={{ position: 'relative', flex: 'none' }}>
+                    <SkyStrip
+                        day={sun?.day}
+                        passed={sun?.passed ?? 0}
+                        withoutPlace="track"
+                        height={stripHeightOf(scale)}
+                        scale={stripScaleOf(scale)}
+                        measures={DAY_STRIP}
+                    />
+                    {dayOrNight && <Box sx={UNSEEN}>{dayOrNight}</Box>}
+                </Box>
             )}
+            {!parts.strip && dayOrNight && <Box sx={UNSEEN}>{dayOrNight}</Box>}
         </Box>
     );
 }

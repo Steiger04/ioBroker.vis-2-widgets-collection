@@ -12,7 +12,9 @@ import { Box } from '@mui/material';
 import { useMemo, type ReactElement } from 'react';
 
 import { calendarDayOf } from '../lib/datetime/calendarDay';
+import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
+import { spokenTime } from '../lib/datetime/timeAndDate';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DayRingInput } from './dayRingPlan';
 import DialDate, { type DialDateProps } from './DialDate';
@@ -36,6 +38,28 @@ function TodaysDate(props: Omit<DialDateProps, 'day'>): ReactElement {
             {...props}
             day={now ? calendarDayOf(now.at, now.zone) : now}
         />
+    );
+}
+
+/**
+ * What a screen reader reads of the hands: the time in the Stundenformat, without seconds; „Keine Uhrzeit“ without
+ * one. It lies over the whole face, unseen, and reads „now“ by the minute.
+ *
+ * @param props - Component props.
+ * @param props.input - The widget's settings.
+ * @returns The time.
+ */
+function SpokenTime({ input }: { readonly input: DayRingInput }): ReactElement {
+    const now = useNow('minute');
+
+    return (
+        <DrawnPart
+            value={now}
+            spoken={moment => spokenTime(moment, input)}
+            missing={spokenTime(null, input)}
+        >
+            {null}
+        </DrawnPart>
     );
 }
 
@@ -67,6 +91,7 @@ export default function ClockFace({ box, stage, input }: ClockFaceProps): ReactE
                 data-datetime-dial=""
                 sx={{ position: 'relative', flex: 'none', width: diameter, height: diameter }}
             >
+                <SpokenTime input={input} />
                 <DialFace
                     diameter={diameter}
                     inset={plan.inset}
