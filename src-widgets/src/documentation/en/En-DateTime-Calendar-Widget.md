@@ -81,7 +81,7 @@ The form sets how the day is stored in the data point. When you pick the data po
 | Time zone `zeitzone`           | -         | Left empty, the time zone of the device applies. It decides which day is today, on which days appointments fall and which midnight the form `tag` means               |
 | Time from `zeitquelle`         | `geraet`  | `geraet` = this device, `server` = the ioBroker server, for tablets whose clock is wrong. See [Time of the server](En-DateTime-Day-View-Widget.md#time-of-the-server) |
 
-If the browser does not know the time zone, the sheet shows no today, and the head line shows "–" until a day is tapped or a stored date applies.
+If the browser does not know the time zone, the sheet shows no today, and the head line shows "–" until a day is tapped or a stored date applies. The same holds as long as the ioBroker server has not yet told the time under "Time from"; days of the form `tag` can still be chosen then. Without a today, "Lock the past" locks nothing.
 
 ## Appointments and Holidays
 

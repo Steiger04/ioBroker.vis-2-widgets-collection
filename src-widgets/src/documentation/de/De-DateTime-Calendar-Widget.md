@@ -81,7 +81,7 @@ Die Form legt fest, wie der Tag im Datenpunkt steht. Wählst du den Datenpunkt a
 | Zeitzone `zeitzone`                | -         | Leer gilt die Zeitzone des Geräts. Sie bestimmt, welcher Tag heute ist, auf welche Tage Termine fallen und welche Mitternacht die Form `tag` meint                           |
 | Uhrzeit von `zeitquelle`           | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server, für Tablets, deren Uhr falsch geht. Siehe [Uhrzeit des Servers](De-DateTime-Day-View-Widget.md#uhrzeit-des-servers) |
 
-Kennt der Browser die Zeitzone nicht, zeigt das Blatt kein Heute, und die Kopfzeile zeigt „–“, bis ein Tag angetippt wird oder ein gespeichertes Datum gilt.
+Kennt der Browser die Zeitzone nicht, zeigt das Blatt kein Heute, und die Kopfzeile zeigt „–“, bis ein Tag angetippt wird oder ein gespeichertes Datum gilt. Ebenso, solange bei „Uhrzeit von“ der ioBroker-Server noch keine Uhrzeit genannt hat; Tage der Form `tag` bleiben dann wählbar. Ohne Heute sperrt „Vergangenheit sperren“ nichts.
 
 ## Termine und Feiertage
 
