@@ -88,10 +88,12 @@ export interface WorldClockInput extends WorldClockSettings {
     readonly textWidths: TextWidths<WorldClockText>;
 }
 
-/** What a line shows besides its name, its time and its Tagesleiste, which it never leaves out. */
+/** What a line shows besides its name and its time, which it never leaves out. */
 export interface LineParts {
     /** The Unterzeile: time difference and word of the day. */
     readonly subline: boolean;
+    /** The Tagesleiste: the day and night of the Ort. */
+    readonly strip: boolean;
 }
 
 /**
@@ -124,23 +126,40 @@ const LEAST = leastScale({ controls: [], texts: [NAME_FONT] });
 /** The least Maßstab of a line with its Unterzeile: that keeps 11 px, too. */
 const LEAST_WITH_SUBLINE = leastScale({ controls: [], texts: [NAME_FONT, SUBLINE_FONT] });
 
-/** The Kernzeile: name and time. */
-const CORE = { parts: { subline: false }, least: LEAST } as const;
+/**
+ * The rungs of a line, the fullest first: what is switched on of Tagesleiste and Unterzeile, then without the
+ * Tagesleiste (the end of Voll), then the Kernzeile of name and time.
+ *
+ * @param data - The settings.
+ * @param data.tagesleisteZeigen - Whether the Tagesleiste is on.
+ * @param data.unterzeileZeigen - Whether the Unterzeile is on.
+ * @returns The rungs; each but the first leaves out something counted.
+ */
+function ladderOf({ tagesleisteZeigen, unterzeileZeigen }: WorldClockData): PlannedList<LineParts>['ladder'] {
+    const strip = Boolean(tagesleisteZeigen);
+    const subline = Boolean(unterzeileZeigen);
+    const rungOf = (parts: LineParts, leavesOut: boolean): PlannedList<LineParts>['ladder'][number] => ({
+        parts,
+        least: parts.subline ? LEAST_WITH_SUBLINE : LEAST,
+        leavesOut,
+    });
+    const rungs = [
+        { strip, subline },
+        ...(strip && subline ? [{ strip: false, subline }] : []),
+        ...(strip || subline ? [{ strip: false, subline: false }] : []),
+    ];
+    return [rungOf(rungs[0], false), ...rungs.slice(1).map(parts => rungOf(parts, true))];
+}
 
 /**
  * The list the plan rule lays out.
  *
  * @param input - The settings and the widths.
- * @returns The list: the rungs (the Unterzeile where it is on, then the Kernzeile), the Orte set up, the need of a line.
+ * @returns The list: the rungs ({@link ladderOf}), the Orte set up, the need of a line.
  */
 function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
     return {
-        ladder: input.data.unterzeileZeigen
-            ? [
-                  { parts: { subline: true }, least: LEAST_WITH_SUBLINE, leavesOut: false },
-                  { ...CORE, leavesOut: true },
-              ]
-            : [{ ...CORE, leavesOut: false }],
+        ladder: ladderOf(input.data),
         count: numberedListCountOf(PLACE_LIST, input.data),
         nameFont: NAME_FONT,
         coreOnly: input.data.ansicht === 'einfach',
@@ -152,7 +171,7 @@ function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
                 height: NAME_FONT * scale * NAME_LINE + subline * NAME_LINE,
             };
             const time = { width: timeWidthOf(input, valueFont), height: valueFont * TIME_LINE };
-            const strip = input.data.tagesleisteZeigen ? DAY_STRIP.gap * scale + stripHeightOf(scale) : 0;
+            const strip = parts.strip ? DAY_STRIP.gap * scale + stripHeightOf(scale) : 0;
             return form === 'liste'
                 ? {
                       width: name.width + NAME_GAP * scale + time.width,
