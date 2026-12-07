@@ -12,14 +12,11 @@ import { useContext, type ReactElement } from 'react';
 
 import ListPlaceNotes from '../lib/datetime/ListPlaceNotes';
 import { DEVICE_ZONE, ZoneContext } from '../lib/datetime/now';
-import { cityOfZone } from '../lib/datetime/placeName';
-import { PLACE_LIST, readPlace } from '../lib/datetime/worldClockFields';
-import { settleZone } from '../lib/datetime/zoneSetting';
 import { deviceZone } from '../lib/datetime/zones';
 import { translate } from '../lib/translate';
-import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { principalPlaceOf } from './principalPlaces';
+import { placeNamedIn, settledPlaces } from './settledPlaces';
 import { plannedListOf, type LineParts, type WorldClockInput } from './worldClockPlan';
 
 /** Props of {@link PlaceNotes}. */
@@ -53,15 +50,12 @@ export default function PlaceNotes({ stage, box, input, stored }: PlaceNotesProp
     const { data } = input;
     const followsSun = !!data.tagesleisteZeigen || !!data.nachtsAbdunkeln;
     const withoutSun = followsSun
-        ? Array.from({ length: numberedListCountOf(PLACE_LIST, data) }, (_place, index) => index + 1).flatMap(entry => {
-              const place = readPlace(data, entry);
-              const zone = settleZone(place.zeitzone, stored[`zeitzone${entry}`], widgetZone);
-              if (typeof zone !== 'string') {
+        ? settledPlaces(data, stored, widgetZone).flatMap(settled => {
+              if (typeof settled.zone !== 'string') {
                   return [];
               }
-              const shown = zone === DEVICE_ZONE ? deviceZone() : zone;
-              const name = String(place.bezeichnung ?? '') || cityOfZone(shown);
-              return principalPlaceOf(shown) ? [] : [translate('datetime_ort_benannt', String(entry), name)];
+              const shown = settled.zone === DEVICE_ZONE ? deviceZone() : settled.zone;
+              return principalPlaceOf(shown) ? [] : [placeNamedIn(settled, shown)];
           })
         : [];
 
