@@ -8,7 +8,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
-import { pointsFieldGroups } from '../lib/datetime/pointsFields';
+import { pointsFieldGroups, pointsPickFieldsOf } from '../lib/datetime/pointsFields';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
@@ -24,6 +24,12 @@ import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 class DateTimePointsCollectionWidget extends Generic<WidgetRegistry['tplDateTimePointsCollectionWidget']> {
     /** The Start-Anordnung ({@link POINTS_START}): start size and Mini-Dialog size follow from it. */
     static startArrangement = POINTS_START;
+
+    /**
+     * The Lese-Naht of the entries: an entry that misses Deutung, form or unit (inserted by the assistant) reads
+     * them from the object of its data point as its pick would have stored them; nothing is written.
+     */
+    static dataPickFieldsOf = pointsPickFieldsOf;
 
     static getWidgetInfo(): RxWidgetInfo {
         return {

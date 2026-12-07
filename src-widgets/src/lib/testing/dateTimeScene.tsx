@@ -42,6 +42,8 @@ export interface DateTimeScene {
     system?: { latitude?: unknown; longitude?: unknown };
     /** Whether it stands on the canvas of the editor, where it tells its panel what holds. */
     editMode?: boolean;
+    /** The host's `getObject`: the objects ioBroker holds; none by default. */
+    objects?: (id: string) => Promise<unknown>;
 }
 
 /** A widget of the family on the page. */
@@ -54,13 +56,18 @@ export interface MountedDateTimeWidget {
 /** The Standort of the Prüfmoment: Berlin. */
 const PRUEFSTANDORT = { latitude: 52.52, longitude: 13.405 };
 
-/** The host's connection: no object, no state, and nothing a widget of the family may write. */
-const socket = {
+/**
+ * The host's connection: no state, and nothing a widget of the family may write; the objects of the scene.
+ *
+ * @param objectOf - The objects of the scene as they stand.
+ * @returns The connection.
+ */
+const socketOf = (objectOf: () => DateTimeScene['objects']): object => ({
     getState: (): Promise<null> => Promise.resolve(null),
     subscribeState: (): Promise<void> => Promise.resolve(),
     unsubscribeState: (): void => undefined,
-    getObject: (): Promise<null> => Promise.resolve(null),
-};
+    getObject: (id: string): Promise<unknown> => objectOf()?.(id) ?? Promise.resolve(null),
+});
 
 /** The class of a widget type of the family, as it is exported. */
 export type DateTimeWidgetType = new (props: never) => object;
@@ -83,6 +90,8 @@ export async function mountDateTimeWidget(
     document.body.appendChild(container);
     const root = createTestRoot(container);
     let current: DateTimeScene = {};
+    // One connection per widget on the page, as the host has one.
+    const socket = socketOf(() => current.objects);
 
     const update = async (changed: DateTimeScene): Promise<void> => {
         current = { ...current, ...changed };
