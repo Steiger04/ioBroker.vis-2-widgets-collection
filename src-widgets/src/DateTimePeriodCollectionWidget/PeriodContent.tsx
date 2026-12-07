@@ -34,8 +34,6 @@ import { isWritableStellwert, STELLWERT_LABELS } from '../lib/datetime/stellwert
 import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import type { Pill } from '../lib/widgetFamily/PillRow';
-import { pillSizes } from '../lib/widgetFamily/pillSizes';
-import { weekdayKeysNeed } from '../lib/datetime/WeekdayKeys';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import { translate } from '../lib/translate';
@@ -49,19 +47,10 @@ import { minuteStepOf } from '../lib/datetime/minuteStep';
 import type { DateTimePeriodCollectionContextProps } from '../types';
 import type { WidgetData } from '@iobroker/types-vis-2';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
-import {
-    leftOutOf,
-    PERIOD_START,
-    periodPlan,
-    periodStage,
-    SETTING_DESIGN,
-    settingArrangementOn,
-    settingSize,
-    type PeriodInput,
-    type SettingParts,
-} from './periodPlan';
+import { leftOutOf, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN, type PeriodInput } from './periodPlan';
 import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
 import PeriodPlaceNotes from './PeriodPlaceNotes';
+import { stellflaecheSizeOf, useScreen } from './stellflaecheSize';
 import {
     CALENDAR_DAYS,
     END_KEYS,
@@ -899,7 +888,7 @@ export default function PeriodContent({
                 onClose={closeSetting}
                 title={name ?? typeName}
                 label={name ?? typeName}
-                size={dialogSizeOf(setting, inset, screen, themeSpacingPx(theme, 1))}
+                size={stellflaecheSizeOf(setting, inset, screen, themeSpacingPx(theme, 1))}
                 inset={inset}
             >
                 {setting && stell ? (
@@ -919,63 +908,4 @@ export default function PeriodContent({
             </MiniDialog>
         </Box>
     );
-}
-
-/**
- * The height of the Wochentag keys in the Stellfläche: in one row where it fits its width, else 4 + 3 — as it draws
- * them.
- *
- * @param spacing - One spacing unit of the theme in px.
- * @param name - The longest short name of a day in em of the pill's font.
- * @returns The height in px.
- */
-const weekdaysHeight = (spacing: number, name: number): number => {
-    const sizes = pillSizes(1);
-    const row = weekdayKeysNeed('row', sizes, spacing, name);
-    return row.width <= SETTING_DESIGN.width ? row.height : weekdayKeysNeed('split', sizes, spacing, name).height;
-};
-
-/** The room the screen leaves a dialog's content: less its margin and the title line. */
-function useScreen(): MeasuredBox {
-    const read = (): MeasuredBox => ({ width: window.innerWidth - 32, height: window.innerHeight - 32 - 56 });
-    const [screen, setScreen] = useState(read);
-    useEffect(() => {
-        const onResize = (): void => setScreen(read());
-        window.addEventListener('resize', onResize);
-        return () => window.removeEventListener('resize', onResize);
-    }, []);
-    return screen;
-}
-
-/**
- * The size of the Stellfläche's dialog: its content at Maßstab 1 in the arrangement the screen gives it, and the
- * hull's spacing; the hull keeps it within the screen.
- *
- * @param setting - What the Stellfläche shows; none while it is closed.
- * @param inset - The Inhaltsabstand in px.
- * @param screen - The room the screen leaves.
- * @param spacing - One spacing unit of the theme in px.
- * @returns The size.
- */
-function dialogSizeOf(
-    setting:
-        | {
-              readonly sheet?: unknown;
-              readonly setters: readonly unknown[];
-              readonly weekdays?: { readonly name: number };
-              readonly pills?: unknown;
-          }
-        | undefined,
-    inset: number,
-    screen: MeasuredBox,
-    spacing: number,
-): MeasuredBox {
-    const parts: SettingParts = {
-        sheet: setting?.sheet !== undefined,
-        setter: setting?.sheet !== undefined && (setting?.setters.length ?? 0) > 0,
-        weekdays: setting?.weekdays ? weekdaysHeight(spacing, setting.weekdays.name) : 0,
-        pills: setting?.pills !== undefined,
-    };
-    const content = settingSize(parts, settingArrangementOn(parts, screen));
-    return { width: content.width + 2 * inset, height: content.height + inset };
 }
