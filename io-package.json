@@ -183,7 +183,9 @@
           "DateTimeDayRingCollectionWidget",
           "DateTimePointsCollectionWidget",
           "DateTimeWorldClockCollectionWidget",
-          "DateTimeCalendarCollectionWidget"
+          "DateTimeCalendarCollectionWidget",
+          "DateTimeAlarmCollectionWidget",
+          "DateTimePeriodCollectionWidget"
         ]
       }
     },

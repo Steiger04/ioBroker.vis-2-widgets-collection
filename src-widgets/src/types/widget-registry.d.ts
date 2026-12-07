@@ -256,6 +256,22 @@ export interface WidgetFieldMappings {
     tplDateTimeCalendarCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeCalendar'];
 
     /**
+     * Wecker - sets one Tageszeit with Wochentage and Aktiv (ADR-0127, ADR-0136)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its Stellwerte are id fields of their own (Hilfs-OIDs).
+     */
+    tplDateTimeAlarmCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeAlarm'];
+
+    /**
+     * Zeitraum - Von and Bis as Kalendertage, Tageszeiten or Zeitpunkte, its Lage and Aktiv (ADR-0137, ADR-0138)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its Stellwerte are id fields of their own.
+     */
+    tplDateTimePeriodCollectionWidget: ['base', 'common', 'commonObject', 'dateTimePeriod'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

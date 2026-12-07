@@ -1,0 +1,211 @@
+/**
+ * The content of the Wecker (ADR-0136): its Stellwerte read and written, through the size stages of the family.
+ *
+ * @module DateTimeAlarmCollectionWidget/AlarmContent
+ * @remarks
+ * The writing and the Stellwerte live here, above the stages (`lib/datetime/stellwerte`): a stage change or the
+ * Mini-Dialog loses no waiting value. The Wecker writes only from the handler of a user action — a step of the ±, a
+ * tap on a Wochentag key (both after the Schreibkette's rest), the switch (at once) —, never on mount, by a timer or
+ * an effect (ADR-0134). Its start value — now in its zone, rounded down to the Minutenschritt, 00:00 without a now —
+ * is where the first step begins and is never written by itself. The Nächste-Zeile is read on the family's beat and
+ * draws again only when its text changes (ADR-0129).
+ */
+import { useContext, useMemo, useRef, useState, type ReactElement } from 'react';
+
+import { CollectionContext } from '../components/CollectionProvider';
+import { minuteStepOf, readAlarmData } from '../lib/datetime/alarmFields';
+import { useNowReading } from '../lib/datetime/now';
+import { stellmeldungOf } from '../lib/datetime/stellmeldung';
+import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import { writtenValue } from '../lib/datetime/stellwertForms';
+import { useTextWidths } from '../lib/datetime/textWidths';
+import { timeTexts } from '../lib/datetime/timeAndDate';
+import { has12Hours } from '../lib/datetime/timeOfDay';
+import { weekStartOf } from '../lib/datetime/weekdays';
+import { clockAt } from '../lib/datetime/zoneClock';
+import { translate } from '../lib/translate';
+import SizeStages from '../lib/widgetFamily/SizeStages';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
+import type { DateTimeAlarmCollectionContextProps } from '../types';
+import AlarmFace from './AlarmFace';
+import { nextLineText } from './alarmNext';
+import { ALARM_DESIGN, ALARM_START, alarmPlan, alarmStage, type AlarmInput } from './alarmPlan';
+import { alarmActiveOf, alarmDaysOf, alarmTimeOf } from './alarmState';
+
+/** A minute in ms; a day in minutes. */
+const MINUTE = 60_000;
+const DAY_MINUTES = 1440;
+
+/** Props of {@link AlarmContent}. */
+export interface AlarmContentProps {
+    /** ioBroker's system settings: the Wochenbeginn; none: the language's. */
+    readonly system?: { readonly firstDayOfWeek?: unknown };
+}
+
+/**
+ * The content of the Wecker.
+ *
+ * @param props - See {@link AlarmContentProps}.
+ * @param props.system - The system settings.
+ * @returns The content (empty before the first measurement).
+ */
+export default function AlarmContent({ system }: AlarmContentProps): ReactElement {
+    const { widget, lang } = useContext(CollectionContext) as DateTimeAlarmCollectionContextProps;
+    const data = useMemo(() => readAlarmData(widget.data), [widget.data]);
+    const writing = useStellwertWriting();
+    const tageszeit = useStellwert('tageszeit', writing);
+    const wochentage = useStellwert('wochentage', writing);
+    const aktiv = useStellwert('aktiv', writing);
+    const step = minuteStepOf(data.minutenschritt);
+    const start = weekStartOf(system, lang);
+
+    // The Tageszeit a press or hold of a ± has stepped to: shown at once, written once it ends (ADR-0136 no. 4).
+    const [pressed, setPressed] = useState<number | undefined>(undefined);
+    const pressedRef = useRef<number | undefined>(undefined);
+    const read = alarmTimeOf(tageszeit, data.tageszeitForm);
+    const time = pressed === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: pressed } };
+    const days = alarmDaysOf(wochentage, lang, start);
+    const active = alarmActiveOf(aktiv);
+    // Where the first step begins without a readable value: now in the widget's zone, down to the step.
+    const startMinutes = useNowReading(now =>
+        now ? Math.floor((Math.floor(clockAt(now.at, now.zone) / MINUTE) % DAY_MINUTES) / step) * step : 0,
+    );
+    const minutes = time.value.kind === 'time' ? time.value.minutes : undefined;
+    const next = useNowReading(now =>
+        now && minutes !== undefined && !active.off ? nextLineText(minutes, days.recurs, now, lang) : '',
+    );
+    const nextMeldung = stellmeldungOf({
+        notSaved: tageszeit.notSaved || wochentage.notSaved || aktiv.notSaved,
+        unreadable: time.value.kind === 'unlesbar' && translate('datetime_wecker_uhrzeit_unlesbar'),
+        notSet: tageszeit.status === 'notSet',
+        off: active.off && translate('datetime_wecker_aus'),
+        usual: next,
+    });
+
+    // „Beim Ändern einschalten“: Aktiv = on as the last step, while it is bound and off (the writing checks that).
+    const activate: StellwertStep | undefined =
+        data.beimAendernEinschalten === true && aktiv.bound
+            ? { stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: true }, { type: aktiv.type }) }
+            : undefined;
+    const writeTime = (to: number): void =>
+        writing.write(
+            [
+                {
+                    stellwert: tageszeit,
+                    value: writtenValue(
+                        { kind: 'tageszeit', time: to * MINUTE },
+                        { form: time.form, type: tageszeit.type },
+                    ),
+                },
+            ],
+            { kind: 'stepping', activate },
+        );
+    const onStep = (to: number, byPress?: boolean): void => {
+        if (byPress) {
+            pressedRef.current = to;
+            setPressed(to);
+            return;
+        }
+        writeTime(to);
+    };
+    const onHoldEnd = (): void => {
+        const to = pressedRef.current;
+        pressedRef.current = undefined;
+        setPressed(undefined);
+        if (to !== undefined) {
+            writeTime(to);
+        }
+    };
+    const onDays = (chosen: number[]): void =>
+        writing.write(
+            [
+                {
+                    stellwert: wochentage,
+                    value: writtenValue({ kind: 'wochentage', days: chosen }, { type: wochentage.type }),
+                },
+            ],
+            { kind: 'stepping', activate },
+        );
+    const onSwitch = (): void =>
+        writing.write(
+            [{ stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: !active.on }, { type: aktiv.type }) }],
+            { kind: 'discrete' },
+        );
+
+    const hours = data.stundenformat;
+    const period = has12Hours({ lang, hours });
+    const { textWidths, probes } = useTextWidths(
+        useMemo(
+            () => timeTexts({ data: {}, lang }, { digits: ALARM_DESIGN.digits, period: ALARM_DESIGN.period }),
+            [lang],
+        ),
+    );
+    const name = typeof data.bezeichnung === 'string' && data.bezeichnung.trim() ? data.bezeichnung : undefined;
+    const input: AlarmInput = useMemo(
+        () => ({
+            content: {
+                named: name !== undefined,
+                switched: active.operable,
+                keyed: days.operable,
+                stepped: time.operable,
+                period,
+            },
+            textWidths,
+        }),
+        [name, active.operable, days.operable, time.operable, period, textWidths],
+    );
+    const typeName = translate('datetime_alarm_collection_widget');
+    const writable = time.operable || days.operable || active.operable;
+
+    const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
+        <AlarmFace
+            plan={alarmPlan(stage, box, input)}
+            name={name}
+            typeName={typeName}
+            lang={lang}
+            hours={hours}
+            textWidths={textWidths}
+            time={time}
+            startMinutes={startMinutes}
+            step={step}
+            timeHeld={tageszeit.held}
+            off={active.off}
+            days={days}
+            daysHeld={wochentage.held}
+            weekStart={start}
+            active={active}
+            activeHeld={aktiv.held}
+            next={nextMeldung}
+            onStep={onStep}
+            onHoldEnd={onHoldEnd}
+            onDays={onDays}
+            onSwitch={onSwitch}
+        />
+    );
+
+    return (
+        <>
+            {probes}
+            {/* One per widget, above the stages: the Mini-Dialog draws the face again, not the region. */}
+            <StellwertLiveRegion writing={writing} />
+            <SizeStages
+                rule={alarmStage}
+                data={input}
+                ansicht={data.ansicht}
+                inset={data.inhaltsabstand}
+                renderStage={draw}
+                renderTile={box => draw('mini', box)}
+                // Voll carries the controls; a smaller stage only shows and opens the rest, while there is
+                // something to set.
+                tap={{
+                    opens: stage => stage !== 'voll' && writable,
+                    label: translate('datetime_wecker_oeffnen'),
+                    controls: ['voll'],
+                }}
+                name={name}
+                typeName={typeName}
+                dialogSize={ALARM_START.dialogSize}
+            />
+        </>
+    );
+}

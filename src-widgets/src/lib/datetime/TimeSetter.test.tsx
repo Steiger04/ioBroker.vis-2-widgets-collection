@@ -58,6 +58,8 @@ interface Mounted {
     readonly minute: HTMLElement;
     readonly key: (field: 'hour' | 'minute', direction: 'down' | 'up') => HTMLButtonElement;
     readonly steps: number[];
+    /** Per step, whether a pointer press or hold made it. */
+    readonly pressedSteps: boolean[];
     readonly holdEnds: () => number;
     readonly text: () => string;
     readonly container: HTMLElement;
@@ -73,6 +75,7 @@ interface Mounted {
  */
 function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {}): Mounted {
     const steps: number[] = [];
+    const pressedSteps: boolean[] = [];
     let holdEnds = 0;
     let update: (props: Partial<TimeSetterProps>) => void = () => {};
     const Body = (): ReactElement => {
@@ -88,8 +91,9 @@ function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {
                 lang="de"
                 sizes={SIZES}
                 textWidths={WIDTHS}
-                onStep={minutes => {
+                onStep={(minutes, pressed) => {
                     steps.push(minutes);
+                    pressedSteps.push(pressed === true);
                     setShown({ kind: 'time', minutes });
                 }}
                 onHoldEnd={() => {
@@ -108,6 +112,7 @@ function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {
         key: (field, direction) =>
             container.querySelector<HTMLButtonElement>(`[data-datetime-step-${field}="${direction}"]`)!,
         steps,
+        pressedSteps,
         holdEnds: () => holdEnds,
         text: () => container.querySelector('[data-datetime-time-setter]')!.textContent ?? '',
         container,
@@ -295,6 +300,24 @@ describe('TimeSetter', () => {
         expect(setter.steps).toHaveLength(5);
         expect(setter.holdEnds()).toBe(1);
         expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('says of each step whether a pointer press or hold made it: those end with the hold, the others do not', () => {
+        vi.useFakeTimers();
+        const setter = mountSetter({ kind: 'time', minutes: at(6, 0) });
+        const plus = setter.key('minute', 'up');
+        act(() => void plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })));
+        act(() => void vi.advanceTimersByTime(500));
+        act(() => {
+            plus.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+            plus.click();
+        });
+        // A click without a press (a screen reader) and a key step by themselves.
+        act(() => void plus.click());
+        press(setter.minute, 'ArrowUp');
+
+        expect(setter.steps).toEqual([at(6, 5), at(6, 10), at(6, 15), at(6, 20)]);
+        expect(setter.pressedSteps).toEqual([true, true, false, false]);
     });
 
     it('ends a hold when the pointer leaves or is cancelled, and when the Steller goes', () => {
