@@ -1633,6 +1633,8 @@
     "datetime_stellwert_von": "From",
     "datetime_stellwert_bis": "Until",
     "datetime_stellwert_datum": "Date",
+    "datetime_stellmeldung_nicht_gespeichert": "Not saved",
+    "datetime_stellmeldung_nicht_gesetzt": "Not set",
     "datetime_einheit": "Unit",
     "datetime_gesamtdauer": "Total duration",
     "datetime_aufloesung": "Resolution",

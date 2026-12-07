@@ -13,10 +13,14 @@
  * decides which pills exist — only those with a writable target — and what a tap writes; a pill without an action only
  * shows a state (disabled, still lit) — and the row's sizes (`lib/widgetFamily/pillSizes`, from the
  * type's plan). An empty row draws nothing. Its test markers carry no family name.
+ *
+ * On request (each optional; without them the row stays as it was): a pill's own accessible name beside its label,
+ * one tab stop for the whole row moved by the arrows, and a set number of columns with a least width, where more
+ * pills wrap.
  * Under `prefers-reduced-motion` there is no ripple and no transition.
  */
 import { Box, ButtonBase } from '@mui/material';
-import type { ReactElement } from 'react';
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement } from 'react';
 
 import { useAccentColors } from './accentSurface';
 import { useReducedMotion } from './motion';
@@ -29,6 +33,8 @@ export interface Pill {
     readonly key: string;
     /** The translated name of the action. */
     readonly label: string;
+    /** Its accessible name where the label alone says too little (e.g. a short name); none: the label names it. */
+    readonly name?: string;
     /** A detail beside the name, e.g. the value the pill writes. */
     readonly detail?: string;
     /** The reported state equals what the pill sets. */
@@ -52,7 +58,24 @@ export interface PillRowProps {
     readonly locked?: boolean;
     /** Frames the lit pill in the Bedienakzent's line, beside its tint; without it the lit pill has no line. */
     readonly framedLit?: boolean;
+    /**
+     * One tab stop for the row instead of one per pill: it starts on the first lit pill (else the first), follows the
+     * focus, the left and right arrows wander round the pills with an action, Home and End go to their ends.
+     */
+    readonly roving?: boolean;
+    /** The columns of its grid; more pills wrap into the next line. None: one column per pill. */
+    readonly columns?: number;
+    /** The least width of a column in px; none: a column may shrink to nothing. */
+    readonly columnMin?: number;
 }
+
+/** The keys that move the one tab stop: from a place among the stops to the next, of so many. */
+const MOVES: Readonly<Record<string, (place: number, count: number) => number>> = {
+    ArrowRight: (place, count) => (place + 1) % count,
+    ArrowLeft: (place, count) => (place + count - 1) % count,
+    Home: () => 0,
+    End: (_place, count) => count - 1,
+};
 
 /**
  * The row of pills.
@@ -63,6 +86,9 @@ export interface PillRowProps {
  * @param props.sizes - Its sizes.
  * @param props.locked - Locked for a while, keeping the focus.
  * @param props.framedLit - Frames the lit pill in the Bedienakzent.
+ * @param props.roving - One tab stop for the row, moved by the arrows.
+ * @param props.columns - The columns of its grid.
+ * @param props.columnMin - The least width of a column.
  * @returns The row; `null` without a pill.
  */
 export default function PillRow({
@@ -71,8 +97,13 @@ export default function PillRow({
     sizes,
     locked = false,
     framedLit = false,
+    roving = false,
+    columns,
+    columnMin,
 }: PillRowProps): ReactElement | null {
     const reducedMotion = useReducedMotion();
+    const [focused, setFocused] = useState<number | undefined>(undefined);
+    const buttons = useRef<(HTMLButtonElement | null)[]>([]);
     // Where it lies: on the widget's card, or on a level of the Erhöhte Fläche (the accent mixed over
     // that level, the label stepped against it).
     const lit = useAccentColors();
@@ -81,17 +112,44 @@ export default function PillRow({
         return null;
     }
 
+    // The least width of a column (on request); the plain row lets a column shrink to nothing.
+    const least = columnMin === undefined ? '0' : `${columnMin}px`;
+
+    // The one tab stop (on request): only a pill with an action can take the focus.
+    const stops = pills.flatMap((pill, index) => (pill.onClick ? [index] : []));
+    const firstLit = stops.find(index => pills[index].active);
+    const tabStop = focused !== undefined && stops.includes(focused) ? focused : (firstLit ?? stops[0]);
+    const indexOf = (target: EventTarget): number => buttons.current.indexOf(target as HTMLButtonElement);
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+        const move = MOVES[event.key];
+        const place = stops.indexOf(indexOf(event.target));
+        if (!move || place < 0) {
+            return;
+        }
+        event.preventDefault();
+        const next = stops[move(place, stops.length)];
+        setFocused(next);
+        buttons.current[next]?.focus();
+    };
+    const onFocus = (event: FocusEvent<HTMLDivElement>): void => {
+        const index = indexOf(event.target);
+        if (index >= 0) {
+            setFocused(index);
+        }
+    };
+
     return (
         <Box
             data-widget-family-pills=""
             {...(label ? { role: 'group', 'aria-label': label } : {})}
+            {...(roving ? { onKeyDown, onFocus } : {})}
             sx={{
                 display: 'grid',
-                gridTemplateColumns: `repeat(${pills.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${columns ?? pills.length}, minmax(${least}, 1fr))`,
                 gap: sizes.rowGapUnits,
             }}
         >
-            {pills.map(pill => {
+            {pills.map((pill, index) => {
                 // The lit pill keeps its tint under the pointer; a locked one rests as it is.
                 const line = pill.active ? (framedLit ? lit.line : 'transparent') : quiet.line;
                 const restingHover = locked ? quiet.surface : quiet.hover;
@@ -99,6 +157,15 @@ export default function PillRow({
                     <ButtonBase
                         key={pill.key}
                         data-widget-family-pill={pill.key}
+                        {...(roving
+                            ? {
+                                  ref: (button: HTMLButtonElement | null) => {
+                                      buttons.current[index] = button;
+                                  },
+                                  tabIndex: index === tabStop ? 0 : -1,
+                              }
+                            : {})}
+                        {...(pill.name ? { 'aria-label': pill.name } : {})}
                         aria-pressed={pill.active}
                         disableRipple={reducedMotion || (locked && Boolean(pill.onClick))}
                         disabled={!pill.onClick}
