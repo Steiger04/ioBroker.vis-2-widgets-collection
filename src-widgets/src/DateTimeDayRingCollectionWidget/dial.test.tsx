@@ -177,3 +177,19 @@ describe('the face of the clock', () => {
         expect(container.querySelector<HTMLElement>('[data-datetime-date]')?.style.visibility).toBe('hidden');
     });
 });
+
+describe('the clock face in a small box', () => {
+    it('keeps its hands, its twelve hour ticks and its centre, without numerals and minute ticks', async () => {
+        const { container } = await mountDayRing({
+            data: { ...DIAL, ziffern: 'alle' },
+            box: { width: 84, height: 84 },
+        });
+        const ticks = [...container.querySelectorAll('[data-datetime-tick]')];
+
+        expect(ticks.map(tick => tick.getAttribute('data-datetime-tick'))).toEqual(Array(12).fill('hour'));
+        expect(numeralsOf(container)).toEqual([]);
+        expect(handOf(container, 'hour')).not.toBeNull();
+        expect(handOf(container, 'minute')).not.toBeNull();
+        expect(container.querySelector('[data-datetime-centre]')).not.toBeNull();
+    });
+});

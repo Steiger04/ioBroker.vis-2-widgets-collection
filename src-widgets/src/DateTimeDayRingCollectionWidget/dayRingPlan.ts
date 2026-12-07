@@ -17,13 +17,14 @@
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { hasPeriod, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
-import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { readDayRingData, type DayRingData } from '../lib/datetime/dayRingFields';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
+import { isWorthDialog, legendLinesOf, ringLeftOutOf, type RingLeftOut } from './dayRingLeftOut';
 import {
     LEGEND_WHEN,
+    OPEN_SIGN,
     RING_FONTS,
     SUN_LINE,
     TEXT_LINE,
@@ -76,7 +77,7 @@ export type RingArrangement = 'hoch' | 'breit' | 'quer';
 export interface DayRingSettings extends TimeAndDateSettings {
     readonly data: DayRingData;
     /**
-     * Whether a Standort holds, at the widget or in ioBroker: only then the sun line counts. It holds while one set
+     * Whether a Standort is set, at the widget or in ioBroker: only then the sun line has room. It is set while one
      * at the widget is awaited or cannot be used, so the size never follows the place.
      */
     readonly hasPlace: boolean;
@@ -87,6 +88,11 @@ export interface DayRingSettings extends TimeAndDateSettings {
 /** What the plan reads: the settings and the widths of the texts in em. */
 export interface DayRingInput extends DayRingSettings {
     readonly textWidths: TextWidths<DayRingText>;
+    /**
+     * Whether the Standort holds: it has come and can be used. Only then sunrise and sunset count for the
+     * Mini-Dialog; it never changes what the ring shows.
+     */
+    readonly placeHolds: boolean;
 }
 
 /** How the date is shown: in full, in its short form, or not. */
@@ -103,6 +109,8 @@ export interface RingShown {
     /** The Terminbögen on their lane. */
     readonly arcs: boolean;
     readonly seconds: boolean;
+    /** The open symbol beside the date: there while a tap opens the Mini-Dialog, gone with the date. */
+    readonly open: boolean;
 }
 
 /** Where time and lines stand inside the ring: the tops of the time and of the first line, from the ring's middle, in px. */
@@ -139,6 +147,10 @@ export interface DayRingPlan {
     /** The Maßstab of the legend. */
     readonly legendScale: number;
     readonly shown: RingShown;
+    /** What is set up and has no room. */
+    readonly leftOut: RingLeftOut;
+    /** Whether there is more to see than it shows: then a tap opens the rest. */
+    readonly opens: boolean;
 }
 
 /** What one try of the plan shows, with the stage it belongs to. */
@@ -149,7 +161,10 @@ interface Content extends Omit<RingShown, 'hours'> {
 }
 
 /** The ring's measures, its centre, and how large its time is: what decides between two arrangements. */
-type Ring = Omit<DayRingPlan, 'arrangement' | 'stage' | 'shown'> & { readonly hours: boolean };
+type Ring = Omit<DayRingPlan, 'arrangement' | 'stage' | 'shown' | 'leftOut' | 'opens'> & { readonly hours: boolean };
+
+/** The plan before it knows what it leaves out. */
+type BarePlan = Omit<DayRingPlan, 'leftOut' | 'opens'>;
 
 /**
  * The width of the time in em of its size: hours and minutes in Ziffernplätze, beside them smaller the seconds and
@@ -167,8 +182,8 @@ function timeWidthOf(input: DayRingInput, seconds: boolean): number {
 }
 
 /**
- * The widths of the lines below the time in em of their size: the date, then two times with their arrows or the
- * name of a polar day.
+ * The widths of the lines below the time in em of their size: the date (with the open symbol beside it, if it
+ * stands), then two times with their arrows or the name of a polar day.
  *
  * @param input - The settings and the widths.
  * @param content - What it shows.
@@ -177,7 +192,12 @@ function timeWidthOf(input: DayRingInput, seconds: boolean): number {
 function linesOf(input: DayRingInput, content: Content): number[] {
     const { textWidths } = input;
     return [
-        ...(content.date ? [textWidths[content.date === 'long' ? 'date' : 'dateShort']] : []),
+        ...(content.date
+            ? [
+                  textWidths[content.date === 'long' ? 'date' : 'dateShort'] +
+                      (content.open ? OPEN_SIGN.gap + OPEN_SIGN.size : 0),
+              ]
+            : []),
         ...(content.sun
             ? [Math.max(2 * (SUN_LINE.arrow + textWidths.sunTime) + SUN_LINE.gap, textWidths.polarDay)]
             : []),
@@ -471,13 +491,14 @@ const ARRANGEMENTS: readonly [RingArrangement, typeof hochOf][] = [
  * What the ring tries to show, the fullest first, in the order the spec leaves parts out, each with its stage.
  *
  * @param input - The settings.
+ * @param open - Whether the open symbol stands beside the date.
  * @returns The tries.
  */
-function triesOf(input: DayRingInput): Content[] {
+function triesOf(input: DayRingInput, open: boolean): Content[] {
     const { data, hasAppointments, hasPlace } = input;
     const date: DateForm = data.datumZeigen ? 'long' : false;
     const sun = hasPlace && data.sonnenzeitenZeigen;
-    const lines = hasAppointments && data.legendeZeigen ? appointmentCountOf(data.termineAnzahl) : 0;
+    const lines = legendLinesOf(input);
     const first = Math.min(lines, 1);
     const full: Content = {
         stage: 'voll',
@@ -487,6 +508,7 @@ function triesOf(input: DayRingInput): Content[] {
         sun,
         arcs: hasAppointments,
         seconds: data.sekundenZeigen,
+        open,
     };
     const voll = Array.from({ length: Math.max(lines, 1) }, (_line, index) => ({ ...full, legend: lines - index }));
     const withoutHours: Content = { ...full, stage: 'einfach', legend: first, hours: false };
@@ -506,15 +528,16 @@ function triesOf(input: DayRingInput): Content[] {
 }
 
 /**
- * The ring in a box.
+ * The ring in a box, before it knows what it leaves out.
  *
  * @param box - The box the ring stands in.
  * @param input - The settings and the widths.
- * @param stage - The stage it is drawn in: Einfach (also by `ansicht`) shortens the legend to one line.
+ * @param stage - The stage it is drawn in.
+ * @param open - Whether the open symbol stands beside the date and takes room.
  * @returns The plan.
  */
-export function dayRingPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeStage): DayRingPlan {
-    const tries = triesOf(input).filter(content => stage !== 'einfach' || content.legend <= 1);
+function barePlanOf(box: MeasuredBox, input: DayRingInput, stage: SizeStage | undefined, open: boolean): BarePlan {
+    const tries = triesOf(input, open).filter(content => stage !== 'einfach' || content.legend <= 1);
     for (const content of tries) {
         let best: { arrangement: RingArrangement; ring: Ring } | undefined;
         for (const [arrangement, ringIn] of ARRANGEMENTS) {
@@ -530,7 +553,8 @@ export function dayRingPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeS
         }
         if (best) {
             const { hours, ...ring } = best.ring;
-            return { arrangement: best.arrangement, stage: content.stage, ...ring, shown: { ...content, hours } };
+            const shown = { ...content, hours, open: content.open && !!content.date };
+            return { arrangement: best.arrangement, stage: content.stage, ...ring, shown };
         }
     }
     // The time never goes: as large as the room inside the band allows.
@@ -548,8 +572,62 @@ export function dayRingPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeS
         centre: { time: (-time * TIME_LINE) / 2, lines: (time * TIME_LINE) / 2 },
         beside: LEGEND.beside * legendScaleOf(outer),
         legendScale: legendScaleOf(outer),
-        shown: { ...content, arcs: false },
+        shown: { ...content, arcs: false, open: false },
     };
+}
+
+/** Whether two plans show the same, the open symbol aside. */
+const showSame = (one: BarePlan, other: BarePlan): boolean =>
+    one.arrangement === other.arrangement &&
+    (['legend', 'hours', 'date', 'sun', 'arcs', 'seconds'] as const).every(
+        part => one.shown[part] === other.shown[part],
+    );
+
+/**
+ * The ring in a box. Where it leaves out something of the Zählliste, a tap opens the Mini-Dialog, and the open
+ * symbol stands beside the date where it costs nothing the ring shows: without room for it the surface opens all the
+ * same. It hangs on the box and the settings, never on the day.
+ *
+ * @param box - The box the ring stands in.
+ * @param input - The settings and the widths.
+ * @param stage - The stage it is drawn in: Einfach (also by `ansicht`) shortens the legend to one line.
+ * @param inDialog - Whether it is drawn in its Mini-Dialog, which opens nothing.
+ * @returns The plan.
+ */
+export function dayRingPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeStage, inDialog = false): DayRingPlan {
+    const bare = barePlanOf(box, input, stage, false);
+    const leftOut = ringLeftOutOf(bare.shown, input);
+    if (inDialog || !isWorthDialog(leftOut)) {
+        return { ...bare, leftOut, opens: false };
+    }
+    const signed = barePlanOf(box, input, stage, true);
+    return { ...(showSame(signed, bare) ? signed : bare), leftOut, opens: true };
+}
+
+/**
+ * The height everything set up needs in the Mini-Dialog's area: the least in which the ring at the area's width shows
+ * all of its Zählliste. Where the width keeps it from that, the area's.
+ *
+ * @param area - The dialog's area.
+ * @param input - The settings and the widths.
+ * @returns The height in px.
+ */
+export function dayRingDialogHeight(area: MeasuredBox, input: DayRingInput): number {
+    const showsAll = (height: number): boolean =>
+        !isWorthDialog(dayRingPlan({ width: area.width, height }, input, 'voll', true).leftOut);
+    let [low, high] = [area.height, Math.max(area.height, 4096)];
+    if (showsAll(low) || !showsAll(high)) {
+        return area.height;
+    }
+    while (high - low > 1) {
+        const middle = (low + high) / 2;
+        if (showsAll(middle)) {
+            high = middle;
+        } else {
+            low = middle;
+        }
+    }
+    return Math.ceil(high);
 }
 
 /**
@@ -574,7 +652,11 @@ const START_SETTINGS: DayRingSettings = {
 };
 
 /** With fixed widths: nothing can be measured while the widget types load. */
-const START: DayRingInput = { ...START_SETTINGS, textWidths: fixedTextWidths(dayRingTexts(START_SETTINGS)) };
+const START: DayRingInput = {
+    ...START_SETTINGS,
+    textWidths: fixedTextWidths(dayRingTexts(START_SETTINGS)),
+    placeHolds: true,
+};
 
 /**
  * Whether a box shows the Start-Anordnung: Hoch in Voll, with every line of the legend, the Terminbögen, the hours,
@@ -588,7 +670,7 @@ function showsStart(box: MeasuredBox): boolean {
     return (
         arrangement === 'hoch' &&
         stage === 'voll' &&
-        shown.legend === appointmentCountOf(START.data.termineAnzahl) &&
+        shown.legend === legendLinesOf(START) &&
         shown.arcs &&
         shown.hours &&
         shown.sun &&
@@ -603,7 +685,7 @@ function showsStart(box: MeasuredBox): boolean {
  * @returns The box.
  */
 function hochBoxOf(outer: number): MeasuredBox {
-    const lines = appointmentCountOf(START.data.termineAnzahl);
+    const lines = legendLinesOf(START);
     const legendScale = legendScaleOf(outer);
     return {
         width: Math.max(outer, legendWidthOf(START) * legendScale),
