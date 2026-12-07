@@ -78,7 +78,8 @@ export function useCalendarChoice({ form, lockPast, zone: zoneReading, today }: 
     });
     const fits = datum.bound && fitsDataPoint('kalendertag', stored, datum.type);
     const reading = fits && datum.status === 'value' ? readCalendarDay(datum.value, stored!) : undefined;
-    const unreadable = datum.status === 'value' && reading?.kind !== 'day';
+    // An empty value — the Leer-Regel, a `tag` of zero or less — has no Stellmeldung (spec „Wenn etwas fehlt“).
+    const unreadable = datum.status === 'value' && reading === undefined;
     const zone = typeof zoneReading === 'string' ? zoneReading : undefined;
     // A day in the form `tag` needs the zone, not the now (ADR-0143 no. 6): without it no Wahl is shown — „–“ — and,
     // where it is written, its days are locked for a while.

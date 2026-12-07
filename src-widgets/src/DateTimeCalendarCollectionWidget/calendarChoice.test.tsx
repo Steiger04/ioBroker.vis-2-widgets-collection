@@ -208,6 +208,16 @@ describe('the Wahl as it is reported', () => {
         expect([discs(widget, 'chosen'), headOf(widget)]).toEqual([[], 'Freitag, 4. September']);
     });
 
+    it('empty in the form `tag` — zero or less —: no filled day, the head line without a message', async () => {
+        for (const value of [0, -1]) {
+            const widget = await mountCalendar(bound(value, { id: TAG, form: 'tag', type: 'number' }));
+            await pass(0);
+
+            expect([discs(widget, 'chosen'), headOf(widget)]).toEqual([[], 'Freitag, 4. September']);
+            document.body.innerHTML = '';
+        }
+    });
+
     it('unreadable: „Wahl unlesbar“ in the error colour after the day, never overwritten; a tap repairs it', async () => {
         const widget = await mountCalendar(bound('bald'));
 
