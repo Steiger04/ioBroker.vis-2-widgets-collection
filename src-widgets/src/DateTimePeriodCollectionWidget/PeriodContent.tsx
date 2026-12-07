@@ -20,10 +20,12 @@ import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNow, useNowReading, useWidgetZone } from '../lib/datetime/now';
 import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { DAY, MINUTE } from '../lib/datetime/durations';
-import { artAsStored, readPeriodData } from '../lib/datetime/periodFields';
+import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFields';
 import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
+import { isWritableStellwert } from '../lib/datetime/stellwertFields';
 import { writtenValue } from '../lib/datetime/stellwertForms';
+import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import type { Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import { weekdayKeysNeed } from '../lib/datetime/WeekdayKeys';
@@ -36,6 +38,7 @@ import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { useTellsPlace } from '../lib/datetime/placeNote';
 import type { DateTimePeriodCollectionContextProps } from '../types';
+import type { WidgetData } from '@iobroker/types-vis-2';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
 import {
     leftOutOf,
@@ -253,6 +256,21 @@ export default function PeriodContent({
             [art, lang, data.stundenformat, weekStart],
         ),
     );
+    // What the panel says under each Stellwert (ADR-0142 no. 9): Von and Bis by the Art, an Art this version does not
+    // know in both; the Wochentage only for Tageszeiten.
+    const endNote = { kind: art && ART_KINDS[art], kindName: art && translate(`datetime_zeitraum_art_${art}`) };
+    const unknownArt = art === undefined ? String(storedAs) : undefined;
+    useStellwertNote('von', { ...endNote, stellwert: von, form: data.vonForm, unknownSetting: unknownArt });
+    useStellwertNote('bis', { ...endNote, stellwert: bis, form: data.bisForm, unknownSetting: unknownArt });
+    useStellwertNote('wochentage', { stellwert: wochentage, kind: art === 'tageszeiten' ? 'wochentage' : undefined });
+    useStellwertNote('aktiv', {
+        stellwert: aktiv,
+        kind: 'aktiv',
+        operation:
+            data.beimAendernEinschalten === true &&
+            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
+            translate('datetime_ausfall_einschalten'),
+    });
     const vonEnd = readPeriodEnd(storedAs, von, data.vonForm, zone);
     const bisEnd = readPeriodEnd(storedAs, bis, data.bisForm, zone);
     const weekdays = readPeriodWeekdays(storedAs, wochentage);

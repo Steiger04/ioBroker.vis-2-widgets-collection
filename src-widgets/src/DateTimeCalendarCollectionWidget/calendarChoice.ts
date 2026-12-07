@@ -17,6 +17,7 @@ import type { SheetSelection } from '../lib/datetime/MonthSheet';
 import type { Reported } from '../lib/datetime/missing';
 import { stellmeldungOf, type Stellmeldung } from '../lib/datetime/stellmeldung';
 import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
+import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import { useStellwert, useStellwertWriting, type Stellwert, type StellwertWriting } from '../lib/datetime/stellwerte';
 import { readCalendarDay } from '../lib/datetime/valueForms';
 import { translate } from '../lib/translate';
@@ -68,6 +69,13 @@ export function useCalendarChoice({ form, lockPast, zone: zoneReading, today }: 
     const writing = useStellwertWriting();
     const datum = useStellwert('datum', writing);
     const stored = typeof form === 'string' ? form : undefined;
+    // What the panel says under the date (ADR-0142 no. 9).
+    useStellwertNote('datum', {
+        stellwert: datum,
+        kind: 'kalendertag',
+        form,
+        kindName: translate('datetime_stellwert_datum'),
+    });
     const fits = datum.bound && fitsDataPoint('kalendertag', stored, datum.type);
     const reading = fits && datum.status === 'value' ? readCalendarDay(datum.value, stored!) : undefined;
     const unreadable = datum.status === 'value' && reading?.kind !== 'day';
