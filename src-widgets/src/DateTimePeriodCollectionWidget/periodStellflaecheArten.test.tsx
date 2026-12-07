@@ -201,6 +201,9 @@ describe('Zeitpunkte: the time of the pressed end by steps', () => {
 
         await click(fieldOf(widget, 'von'));
         expect(keyOf('minute', 'up')?.getAttribute('aria-disabled')).toBe('true');
+        // The zone counts as awaited for the family's five seconds, then as unknown.
+        expect(hintOf()).toBe('');
+        await pass(5000);
         expect(hintOf()).toBe('Time zone unknown');
         await tap(keyOf('minute', 'up'));
         await pass(1000);

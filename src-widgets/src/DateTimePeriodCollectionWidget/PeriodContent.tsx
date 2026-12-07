@@ -760,7 +760,8 @@ export default function PeriodContent({
                 tone: 'usual',
                 actions: [discardAction],
             };
-        } else if (withoutZone) {
+        } else if (withoutZone && zoneReading === null) {
+            // Only once the zone is unknown: while it loads the days are locked and the line stays empty.
             hint = { text: translate('datetime_stellmeldung_zeitzone_unbekannt'), tone: 'error', actions: [] };
         }
         const pickedPills = pillsFor(shown.von, shown.bis, target =>

@@ -12,6 +12,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
+import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { panelNote } from '../lib/testing/panelNote';
 import { setWebServer } from '../lib/testing/webServer';
 
@@ -37,6 +38,9 @@ const VON = `${P}.zeitraum.von`;
 const BIS = `${P}.zeitraum.bis`;
 const AKTIV = `${P}.zeitraum.aktiv`;
 const SECOND = 1000;
+
+// The Stellfläche's content area at its size of Maßstab 1.
+installDialogBoxObserver({ box: () => ({ width: 348, height: 600 }) });
 
 /** A zone the browser does not know. */
 const UNKNOWN = 'Mars/Olympus_Mons';
@@ -239,6 +243,20 @@ describe('the Zeitraum while its bound zone loads', { timeout: 20_000 }, () => {
             expect(lageOf(widget)).toEqual(['–', 'datetime_stellmeldung_zeitzone_unbekannt']);
             document.body.innerHTML = '';
         }
+    });
+
+    it('leaves the hint line of the Stellfläche empty while the zone loads, then says „Zeitzone unbekannt“', async () => {
+        const widget = await mount(loading(POINTS));
+        await act(async () => {
+            widget.container.querySelector<HTMLElement>('[data-period-field="von"]')!.click();
+            await Promise.resolve();
+        });
+        const hint = (): string => document.querySelector('[data-period-hint-text]')?.textContent ?? '';
+
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(hint()).toBe('');
+        await pass(5_000);
+        expect(hint()).toBe('datetime_stellmeldung_zeitzone_unbekannt');
     });
 
     it('takes the zone once it arrives', async () => {

@@ -511,6 +511,9 @@ describe('the form `tag` without a known zone', () => {
 
         await click(fieldOf(widget, 'bis'));
         expect(dayOf('2026-09-10')?.getAttribute('aria-disabled')).toBe('true');
+        // The zone counts as awaited for the family's five seconds, then as unknown.
+        expect(hintOf()).toBe('');
+        await pass(5000);
         expect(hintOf()).toBe('Time zone unknown');
         await click(dayOf('2026-09-10'));
         await pass(6000);
