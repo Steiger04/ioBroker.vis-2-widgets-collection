@@ -1,113 +1,171 @@
 /**
- * The value of a Zeitpunkte row: the Abstand to its Bezugspunkt, the quiet word in the Neutralstufe while its source
- * reports nothing, „fertig“ for a Restdauer run out without a moment, or „–“.
+ * The value of a Zeitpunkte row: the Abstand to its Bezugspunkt in its resolution, the word once it is over, the quiet
+ * word while its source reports nothing, „fertig“ for a Restdauer run out without a moment, or „–“ — in the colour of
+ * its state ({@link module:DateTimePointsCollectionWidget/pointCourse}).
  *
  * @module DateTimePointsCollectionWidget/PointValue
  * @remarks
- * Only a value with a moment hears the beat of the family, by the minute (ADR-0129); a row without one, and a row
- * not drawn, hears none. Every digit stands in a Ziffernplatz ({@link module:lib/datetime/Digits}).
+ * Only a value with a Bezugspunkt hears the beat of the family (ADR-0129), and it draws again only when its text
+ * changes: by the second while it shows seconds, else by the minute; once only its word stands, never. A row without
+ * one, and a row not drawn, hears none. Every digit stands in a Ziffernplatz ({@link module:lib/datetime/Digits}).
  */
-import { useTheme } from '@mui/material';
-import type { ReactElement } from 'react';
+import { Box, useTheme } from '@mui/material';
+import type { ReactElement, ReactNode } from 'react';
 
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
-import { useNow } from '../lib/datetime/now';
+import { useNowReading } from '../lib/datetime/now';
 import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
-import { translate } from '../lib/translate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
+import { useRaisedLevel } from '../lib/widgetFamily/neutralSurface';
+import { tintedSurface } from '../lib/widgetFamily/tintedSurface';
+import WarningTriangle from '../lib/widgetFamily/WarningTriangle';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
-import { dayDistanceText, distanceText } from './pointDistance';
+import { DASH, shownAt, type PointSettings, type Shown } from './pointCourse';
 import type { PointReading } from './pointReading';
-import { hasReference, referenceOf, type Reference } from './pointReference';
-import { POINT_FONTS } from './pointsPlan';
-
-/** What a row shows where it has no value. */
-const DASH = '–';
-
-/**
- * The text of a reading that needs no „now“.
- *
- * @param reading - What the entry has to show, without a Bezugspunkt and not empty.
- * @returns The text; `undefined` while its state loads.
- */
-const restingText = (reading: Reported<PointReading>): string | undefined =>
-    reading === undefined ? undefined : reading?.kind === 'fertig' ? translate('datetime_fertig') : DASH;
+import { hasReference } from './pointReference';
+import { capsuleSizes, POINT_FONTS } from './pointsPlan';
 
 /** Props of {@link PointValue}. */
 export interface PointValueProps {
     /** What the entry has to show; `undefined` while its state loads, `null` once it is missing. */
     readonly reading: Reported<PointReading>;
+    /** The settings of its entry. */
+    readonly settings: PointSettings;
     /** The size of the value in px. */
     readonly font: number;
     readonly lang: string;
     readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
+    /** Whether the value holds the room of the Warnkapsel: its entry has a Warnschwelle. */
+    readonly capsule?: boolean;
 }
 
 /** Props of {@link ShownValue}. */
-type ShownValueProps = Omit<PointValueProps, 'reading' | 'lang'> & {
-    readonly text: Reported<string>;
-    /** Its colour; the Werttext by default. */
-    readonly color?: string;
-};
+type ShownValueProps = Pick<PointValueProps, 'font' | 'textWidths' | 'capsule'> & { readonly shown: Shown };
+
+/**
+ * The Warnkapsel around a value: tinted in the Meldungsfarbe (`palette.error`) with the triangle, its text 4.5:1 on
+ * the tint, never filled (ADR-0124 Nachtrag 2026-12-05). Its room stays while it does not warn, so the value never
+ * moves.
+ *
+ * @param props - Component props.
+ * @param props.warn - Whether it warns.
+ * @param props.font - The size of the value in px.
+ * @param props.children - The value.
+ * @returns The capsule.
+ */
+function Capsule({
+    warn,
+    font,
+    children,
+}: {
+    readonly warn: boolean;
+    readonly font: number;
+    readonly children: ReactNode;
+}): ReactElement {
+    const theme = useTheme();
+    const { surface, text } = tintedSurface(theme, theme.palette.error?.main, useRaisedLevel());
+    const { padX, padY, sign, gap } = capsuleSizes(font);
+    return (
+        <Box
+            component="span"
+            data-datetime-warning={warn ? '' : undefined}
+            sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: `${gap}px`,
+                px: `${padX}px`,
+                py: `${padY}px`,
+                borderRadius: 999,
+                bgcolor: warn ? surface : 'transparent',
+                color: warn ? text : undefined,
+            }}
+        >
+            <Box
+                component="span"
+                sx={{ display: 'inline-flex', visibility: warn ? undefined : 'hidden' }}
+            >
+                <WarningTriangle
+                    width={sign}
+                    height={sign}
+                    color="currentColor"
+                    data-datetime-warning-sign=""
+                />
+            </Box>
+            {children}
+        </Box>
+    );
+}
 
 /**
  * A value as it is drawn: its room empty while there is nothing to show yet.
  *
  * @param props - See {@link ShownValueProps}.
- * @param props.text - The text; `undefined` keeps the room empty.
+ * @param props.shown - The text and its colour.
+ * @param props.shown.text - The text; `undefined` keeps the room empty.
+ * @param props.shown.quiet - Whether it stands in the Neutralstufe.
+ * @param props.shown.warn - Whether it warns.
  * @param props.font - The size in px.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
- * @param props.color - Its colour.
+ * @param props.capsule - Whether it holds the room of the Warnkapsel.
  * @returns The value.
  */
-function ShownValue({ text, font, textWidths, color }: ShownValueProps): ReactElement {
+function ShownValue({ shown: { text, quiet, warn }, font, textWidths, capsule }: ShownValueProps): ReactElement {
+    const { label } = neutralColors(useTheme());
+    const digits = (
+        <Digits
+            text={text ?? DASH}
+            font={font}
+            line={POINT_FONTS.valueLine}
+            textWidths={textWidths}
+        />
+    );
     return (
         <DrawnPart
             value={text}
-            spoken={shown => shown}
+            spoken={said => said}
             data-datetime-value=""
-            sx={{ ...TIME_TEXT, whiteSpace: 'nowrap', lineHeight: POINT_FONTS.valueLine, color }}
+            data-datetime-quiet={quiet ? '' : undefined}
+            sx={{
+                ...TIME_TEXT,
+                whiteSpace: 'nowrap',
+                lineHeight: POINT_FONTS.valueLine,
+                color: quiet ? label : undefined,
+            }}
         >
-            <Digits
-                text={text ?? DASH}
-                font={font}
-                line={POINT_FONTS.valueLine}
-                textWidths={textWidths}
-            />
+            {capsule ? (
+                <Capsule
+                    warn={!!warn}
+                    font={font}
+                >
+                    {digits}
+                </Capsule>
+            ) : (
+                digits
+            )}
         </DrawnPart>
     );
 }
 
+/** Whether two readings show the same. */
+const sameShown = (a: Shown, b: Shown): boolean => a.text === b.text && a.quiet === b.quiet && a.warn === b.warn;
+
 /**
- * The Abstand to a Bezugspunkt, by the minute; empty while the widget has no time yet, „–“ once it has none.
+ * The value of a row with a Bezugspunkt: read anew on every beat, drawn again only when it changes.
  *
  * @param props - See {@link PointValueProps}.
- * @param props.reference - The Bezugspunkt.
+ * @param props.reading - What the entry has to show.
+ * @param props.settings - Its settings.
  * @param props.lang - The language.
  * @returns The value.
  */
-function DistanceValue({
-    reference,
-    lang,
-    ...shown
-}: Omit<PointValueProps, 'reading'> & { readonly reference: Reference }): ReactElement {
-    const now = useNow('minute');
-    let text: Reported<string>;
-    if (!now) {
-        text = now === undefined ? undefined : DASH;
-    } else {
-        const counted = referenceOf(reference, now);
-        text =
-            'day' in counted
-                ? dayDistanceText(counted.day, now, lang)
-                : distanceText(counted.at, now, lang, reference.kind === 'moment' ? reference.behind : undefined);
-    }
+function CountedValue({ reading, settings, lang, ...drawn }: PointValueProps): ReactElement {
+    const shown = useNowReading(now => shownAt(reading, settings, now, lang), sameShown);
     return (
         <ShownValue
-            {...shown}
-            text={text}
+            {...drawn}
+            shown={shown}
         />
     );
 }
@@ -116,32 +174,17 @@ function DistanceValue({
  * The value of a row.
  *
  * @param props - See {@link PointValueProps}.
- * @param props.reading - What the entry has to show.
  * @returns The value.
  */
-export default function PointValue({ reading, ...shown }: PointValueProps): ReactElement {
-    const { label } = neutralColors(useTheme());
-    if (reading?.kind === 'leer') {
-        return (
-            <ShownValue
-                {...shown}
-                text={translate('datetime_leer')}
-                color={label}
-            />
-        );
-    }
+export default function PointValue(props: PointValueProps): ReactElement {
+    const { reading, settings, lang, ...drawn } = props;
     if (reading && hasReference(reading)) {
-        return (
-            <DistanceValue
-                {...shown}
-                reference={reading}
-            />
-        );
+        return <CountedValue {...props} />;
     }
     return (
         <ShownValue
-            {...shown}
-            text={restingText(reading)}
+            {...drawn}
+            shown={shownAt(reading, settings, undefined, lang)}
         />
     );
 }

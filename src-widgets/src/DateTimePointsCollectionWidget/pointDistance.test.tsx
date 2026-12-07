@@ -163,3 +163,25 @@ describe.each(LANGUAGES)('the Abstand in %s', lang => {
         }
     });
 });
+
+describe('the samples of the widest values by the settings', () => {
+    it('measure the clock form and the Abstand with seconds once an entry counts seconds', () => {
+        const samples = distanceSamples('de', ['vor', 'fertig'], { seconds: true });
+
+        expect(samples).toEqual(
+            expect.arrayContaining([
+                '23:59:59',
+                'datetime_abstand_vor(59 Min. 59 Sek.)',
+                'datetime_fertig_seit(59 Min. 59 Sek.)',
+            ]),
+        );
+        expect(distanceSamples('de', ['vor'])).not.toContain('23:59:59');
+    });
+
+    it('measure the words of the end once an entry shows only its word', () => {
+        expect(distanceSamples('de', ['vor'], { words: true })).toEqual(
+            expect.arrayContaining(['datetime_vorbei', 'datetime_fertig']),
+        );
+        expect(distanceSamples('de', ['vor'])).not.toContain('datetime_vorbei');
+    });
+});

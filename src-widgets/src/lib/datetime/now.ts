@@ -4,7 +4,7 @@
  *
  * @module lib/datetime/now
  */
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext, useRef, useSyncExternalStore } from 'react';
 
 import { onBeat } from './beat';
 import { MINUTE, SECOND } from './durations';
@@ -47,6 +47,39 @@ function currentDeviceZone(): string {
         device = { zone: deviceZone(), second };
     }
     return device.zone;
+}
+
+/**
+ * What a part reads from the widget's time and zone, read anew on every beat: the part draws again only when what it
+ * reads changes, so a value that shows seconds only for a while hears the second only then (ADR-0129).
+ *
+ * @param read - What the part makes of the time, at the start of its second, and the zone; `undefined` while the
+ *   widget has no time yet, `null` once it has none.
+ * @param same - Whether two readings are the same, so the earlier one stays; `Object.is` by default.
+ * @returns What it read.
+ */
+export function useNowReading<T>(read: (now: Reported<Now>) => T, same: (a: T, b: T) => boolean = Object.is): T {
+    const chosen = useContext(ZoneContext);
+    const difference = useContext(ClockDifferenceContext);
+    const last = useRef<{ readonly value: T }>(undefined);
+    return useSyncExternalStore(onBeat, () => {
+        let value: T;
+        if (difference === null || chosen === null) {
+            value = read(null);
+        } else {
+            const zone = chosen === DEVICE_ZONE ? currentDeviceZone() : chosen;
+            value =
+                difference === undefined || !zone
+                    ? read(undefined)
+                    : read({ at: Math.floor((Date.now() + difference) / SECOND) * SECOND, zone });
+        }
+        // The earlier reading where it is the same: the store compares by identity.
+        if (last.current && same(last.current.value, value)) {
+            return last.current.value;
+        }
+        last.current = { value };
+        return value;
+    });
 }
 
 /**

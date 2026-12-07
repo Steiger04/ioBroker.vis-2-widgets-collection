@@ -11,9 +11,11 @@
  */
 import { useMemo } from 'react';
 
+import { DAY, HOUR, MINUTE } from '../lib/datetime/durations';
 import { useReportedEach, type Reported } from '../lib/datetime/missing';
 import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from '../lib/datetime/pointsFields';
 import { translate } from '../lib/translate';
+import type { PointSettings } from './pointCourse';
 import { readPoint, type PointReading, type PointState } from './pointReading';
 
 /** A row as it is shown. */
@@ -26,6 +28,12 @@ export interface PointRow {
     readonly reading: Reported<PointReading>;
     /** Whether it has a place for a Fortschritt: a Restdauer with a Gesamtdauer set up, readable or not. */
     readonly progress: boolean;
+    /** The settings that decide how it shows. */
+    readonly settings: PointSettings;
+    /** Its Symbol; none while none is chosen. */
+    readonly symbol?: string;
+    /** Whether its condition holds (`bedingung`, only for „seit …“): else it hides. */
+    readonly met: boolean;
 }
 
 /**
@@ -35,6 +43,55 @@ export interface PointRow {
  * @returns Whether it is a Restdauer with a Gesamtdauer set up.
  */
 export const hasProgress = (entry: PointEntry): boolean => entry.deutung === 'restdauer' && !!entry.gesamtdauer;
+
+/** The Deutungen of „seit …“: only they have a condition. */
+const SINCE: readonly string[] = ['aenderung', 'aktualisierung'];
+
+/**
+ * Whether a value is true for a condition: `true`, `'true'` or a number other than 0.
+ *
+ * @param value - The reported value.
+ * @returns Whether it is.
+ */
+const isTrue = (value: unknown): boolean =>
+    value === true || value === 'true' || (typeof value === 'number' && !Number.isNaN(value) && value !== 0);
+
+/**
+ * Whether the condition of an entry holds for its state: always without one, and for every Deutung but „seit …“;
+ * while its state loads or is missing, too, so the row keeps showing that.
+ *
+ * @param entry - The entry.
+ * @param state - Its state, if it has come.
+ * @returns Whether it holds.
+ */
+function conditionHolds(entry: PointEntry, state: PointState | null | undefined): boolean {
+    if (entry.bedingung === 'immer' || !SINCE.includes(entry.deutung) || !state) {
+        return true;
+    }
+    return isTrue(state.val) === (entry.bedingung === 'wahr');
+}
+
+/** A unit of the Warnschwelle in ms. */
+const THRESHOLD_UNITS: Readonly<Record<PointEntry['warnschwelleEinheit'], number>> = {
+    min: MINUTE,
+    h: HOUR,
+    d: DAY,
+};
+
+/**
+ * The Warnschwelle of an entry: its amount in its unit; above zero, else it is off — so is no number.
+ *
+ * @param entry - The entry.
+ * @param entry.warnschwelle - Its amount.
+ * @param entry.warnschwelleEinheit - Its unit.
+ * @returns The Warnschwelle in ms; none while it is off.
+ */
+function warningOf({ warnschwelle, warnschwelleEinheit }: PointEntry): number | undefined {
+    const amount = typeof warnschwelle === 'string' && warnschwelle.trim() ? Number(warnschwelle) : warnschwelle;
+    return typeof amount === 'number' && Number.isFinite(amount) && amount > 0
+        ? amount * THRESHOLD_UNITS[warnschwelleEinheit]
+        : undefined;
+}
 
 /** The fields of a state an entry may read. */
 const STATE_FIELDS = ['val', 'ts', 'lc', 'c'] as const;
@@ -81,12 +138,27 @@ export function usePointRows(data: PointsData, values: object): PointRow[] {
             const name = entry.bezeichnung?.trim()
                 ? entry.bezeichnung
                 : translate('datetime_eintrag_n', String(index + 1));
-            const progress = hasProgress(entry);
+            const shown = {
+                entry: index + 1,
+                name,
+                progress: hasProgress(entry),
+                settings: {
+                    deutung: entry.deutung,
+                    aufloesung: entry.aufloesung,
+                    nachAblauf: entry.nachAblauf,
+                    warning: warningOf(entry),
+                },
+                symbol: typeof entry.symbol === 'string' && entry.symbol.trim() ? entry.symbol : undefined,
+            };
             if (!entry.datenpunkt) {
-                return { entry: index + 1, name, reading: { kind: 'ohneQuelle' }, progress };
+                return { ...shown, reading: { kind: 'ohneQuelle' }, met: true };
             }
             const state = reported[awaited++];
-            return { entry: index + 1, name, reading: state && readPoint(entry, state, totals[index]), progress };
+            return {
+                ...shown,
+                reading: state && readPoint(entry, state, totals[index]),
+                met: conditionHolds(entry, state),
+            };
         });
         // `key` stands for what `reported` and `totals` hold.
         // eslint-disable-next-line react-hooks/exhaustive-deps

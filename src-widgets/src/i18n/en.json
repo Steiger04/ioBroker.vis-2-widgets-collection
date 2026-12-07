@@ -1613,6 +1613,8 @@
     "datetime_fertig_seit": "done %s ago",
     "datetime_leer": "none",
     "datetime_keine_eintraege": "No entries",
+    "datetime_zurzeit_nichts": "Nothing right now",
+    "datetime_vorbei": "over",
     "datetime_termine": "List of appointments",
     "datetime_termine_anzahl": "At most this many appointments",
     "datetime_feiertag_name": "Next holiday: name",

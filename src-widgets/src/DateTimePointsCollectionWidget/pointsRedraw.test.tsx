@@ -7,10 +7,23 @@
 import { act, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as DigitsModule from '../lib/datetime/Digits';
 import type * as PointsListModule from './PointsList';
 
-/** How often the rows were drawn. */
-const drawn = vi.hoisted(() => ({ list: 0 }));
+/** How often the rows were drawn, and the digits of a value. */
+const drawn = vi.hoisted(() => ({ list: 0, digits: 0 }));
+
+vi.mock('../lib/datetime/Digits', async importOriginal => {
+    const original = await importOriginal<typeof DigitsModule>();
+    const Inner = original.default;
+    return {
+        ...original,
+        default: (props: Parameters<typeof Inner>[0]): ReactNode => {
+            drawn.digits += 1;
+            return Inner(props);
+        },
+    };
+});
 
 vi.mock('./PointsList', async importOriginal => {
     const original = await importOriginal<typeof PointsListModule>();
@@ -62,5 +75,61 @@ describe('the beat in the Zeitpunkte', () => {
 
         expect(valuesOf(container)).toEqual(['40 Min.', '–']);
         expect(drawn.list).toBe(before);
+    });
+
+    /** One entry on `p.1` with more settings, its value at a distance from the Prüfmoment. */
+    const one = (
+        distance: number,
+        more: Record<string, unknown> = {},
+    ): { data: Record<string, unknown>; values: Record<string, unknown> } => ({
+        data: { eintragAnzahl: 1, datenpunkt1: 'p.1', form1: 'timestamp', ...more },
+        values: reportedState('p.1', { val: PRUEFMOMENT + distance }),
+    });
+
+    it.each([
+        ['by the minute', 0, one(10 * MINUTE)],
+        ['counting seconds ahead under 24 hours', 10, one(10 * MINUTE, { aufloesung1: 'sekunden' })],
+        ['counting seconds, but a day ahead', 0, one(30 * 60 * MINUTE, { aufloesung1: 'sekunden' })],
+        [
+            'counting seconds, but over with only its word',
+            0,
+            one(-MINUTE, { aufloesung1: 'sekunden', nachAblauf1: 'fertig' }),
+        ],
+    ])('steps each row by itself: a row %s draws its value %i times in ten seconds', async (_case, times, scene) => {
+        await mountPoints(scene);
+        pass(10_000);
+        const before = drawn.digits;
+
+        // Second by second: one act would gather the beats into one drawing.
+        for (let second = 0; second < 10; second++) {
+            pass(1_000);
+        }
+
+        expect(drawn.digits - before).toBe(times);
+    });
+
+    it('draws the rows by time only when their order changes', async () => {
+        await mountPoints({
+            data: {
+                eintragAnzahl: 2,
+                reihenfolge: 'zeit',
+                datenpunkt1: 'p.1',
+                form1: 'timestamp',
+                datenpunkt2: 'p.2',
+                form2: 'timestamp',
+            },
+            values: {
+                ...reportedState('p.1', { val: PRUEFMOMENT + 42 * MINUTE }),
+                ...reportedState('p.2', { val: PRUEFMOMENT + 12 * MINUTE }),
+            },
+        });
+        pass(10_000);
+        const before = drawn.list;
+
+        pass(2 * MINUTE);
+        expect(drawn.list).toBe(before);
+
+        pass(10 * MINUTE);
+        expect(drawn.list).toBe(before + 1);
     });
 });

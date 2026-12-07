@@ -9,7 +9,7 @@ import { pointsList } from './pointsPlan';
 
 describe('a row of the Zeitpunkte with a Fortschritt set up', () => {
     const need = (progress: boolean, scale: number): { width: number; height: number } =>
-        pointsList(1, false, 9, progress).rowNeed('raster', {}, scale, 24);
+        pointsList(1, false, 9, { progress }).rowNeed('raster', {}, scale, 24);
 
     it('holds 4 px of track and a gap of 4 px under the value at Maßstab 1', () => {
         expect(need(true, 1).height - need(false, 1).height).toBeCloseTo(8);
