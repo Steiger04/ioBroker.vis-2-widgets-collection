@@ -27,6 +27,7 @@ import { writtenValue } from '../lib/datetime/stellwertForms';
 import type { Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import { weekdayKeysNeed } from '../lib/datetime/WeekdayKeys';
+import { weekStartOf } from '../lib/datetime/weekdays';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
@@ -210,18 +211,20 @@ function causeOf(validity: ReturnType<typeof periodValidity>): string | undefine
  * The content of the Zeitraum.
  *
  * @param props - Component props.
- * @param props.weekStart - The Wochenbeginn, 0 = Sunday.
+ * @param props.weekStart - The Wochenbeginn (ADR-0132 no. 6) as the class read it from the system settings, 0 = Sunday;
+ *     without them (a body rendered on its own) that of the language.
  * @param props.storedArt - `art` as the project stores it.
  * @returns The content (empty before the first measurement).
  */
 export default function PeriodContent({
-    weekStart,
+    weekStart: handedWeekStart,
     storedArt,
 }: {
-    readonly weekStart: number;
+    readonly weekStart?: number;
     readonly storedArt: unknown;
 }): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimePeriodCollectionContextProps;
+    const weekStart = handedWeekStart ?? weekStartOf(undefined, lang);
     const data = useMemo(() => readPeriodData(widget.data), [widget.data]);
     const writing = useStellwertWriting();
     const von = useStellwert('von', writing);
