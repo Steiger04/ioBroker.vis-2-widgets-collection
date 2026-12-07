@@ -21,11 +21,13 @@ import { durationText } from '../lib/datetime/durationText';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 import type { Reported } from '../lib/datetime/missing';
+import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import type { Now } from '../lib/datetime/now';
 import { timeText } from '../lib/datetime/timeAndDate';
 import { weekdaysText } from '../lib/datetime/weekdays';
 import { translate } from '../lib/translate';
 import type { Art, InvalidCause, PeriodEnd, PeriodLage } from './periodLage';
+import { PERIOD_DESIGN, PERIOD_FIXED_WIDTHS, type PeriodTextWidths } from './periodPlan';
 
 import type { DateTimeClockFieldsRxData } from '../types/field-definitions/date-time-fields';
 
@@ -236,3 +238,148 @@ export function lagezeile(lage: PeriodLage, input: LagezeileInput, settings: Per
             };
     }
 }
+
+/** The texts of the Zeitraum the plan counts, by the names their widths are measured under. */
+export type PeriodTextName =
+    'lageFirstLaeuft' | 'lageFirstGeplant' | 'lageFirstWords' | 'secondEndete' | 'secondWords' | 'value' | 'meldung';
+
+/** A template's text before and after its value. */
+const aroundValue = (key: string): [string, string] => {
+    const [before = '', after = ''] = translate(key, '\u0000').split('\u0000');
+    return [before, after];
+};
+
+/** The days the longest date is looked for on: a week in every month, so every weekday with every month. */
+const SAMPLE_DATES = Array.from({ length: 12 * 7 }, (_value, index) =>
+    Date.UTC(2026, Math.floor(index / 7), 10 + (index % 7)),
+);
+
+/** The times the longest time is looked for at: every hour at its last minute. */
+const SAMPLE_TIMES = Array.from({ length: 24 }, (_value, hour) => (hour * 60 + 59) * MINUTE);
+
+/** The durations the longest is looked for among: under a day in hours and minutes, else whole days. */
+const SAMPLE_SHORT = [59 * MINUTE, (9 * 60 + 59) * MINUTE, (23 * 60 + 59) * MINUTE];
+const SAMPLE_DAYS = [1, 2, 9, 99];
+
+/** Every choice of Wochentage, by its bits. */
+const ALL_CHOICES = Array.from({ length: 127 }, (_value, index) =>
+    [0, 1, 2, 3, 4, 5, 6].filter(day => ((index + 1) >> day) & 1),
+);
+
+/** The words of the Stellmeldungen of the second part (ADR-0143 Nr. 4). */
+const MELDUNGEN = [
+    ...Object.values(CAUSES),
+    'datetime_stellmeldung_wochentage_unlesbar',
+    'datetime_stellmeldung_zeitzone_unbekannt',
+    'datetime_stellmeldung_nicht_gespeichert',
+    'datetime_stellmeldung_nicht_gesetzt',
+];
+
+/**
+ * The texts of the Zeitraum the plan counts, as the widget measures them (`lib/datetime/textWidths`): the first part
+ * of the Lagezeile of its Art, in parts where a value stands in it (the widest of each part counts), its second
+ * part, the value of a field and the Stellmeldungen. Durations count up to 99 days, the longest Abstand the
+ * widget names in words.
+ *
+ * @param art - The Art; none for one this version does not know (its ends read as unlesbar).
+ * @param settings - What the words are written by.
+ * @returns The texts.
+ */
+export function periodMeasuredTexts(art: Art | undefined, settings: PeriodTextSettings): MeasuredTexts<PeriodTextName> {
+    const { lang } = settings;
+    const dates = (): string[] => SAMPLE_DATES.map(at => dateFormatOf(lang, 'UTC').format(at));
+    const times = (): string[] => SAMPLE_TIMES.map(at => clockText(at, 'UTC', settings));
+    /** The parts of a value of the Art. */
+    const valueParts = (): string[][] => {
+        if (art === 'tageszeiten') {
+            return [times()];
+        }
+        return art === 'zeitpunkte' ? [dates(), [', '], times()] : [dates()];
+    };
+    /** The parts of the Wochentage added to Tageszeiten. */
+    const daysParts = (): string[][] =>
+        art === 'tageszeiten'
+            ? [
+                  [' · '],
+                  [
+                      ...new Set([
+                          translate('datetime_wochentage_taeglich'),
+                          ...ALL_CHOICES.map(days => weekdaysText(days, lang, settings.weekStart)),
+                      ]),
+                  ],
+              ]
+            : [];
+    /** A template with the value of the Art in it, in parts. */
+    const templated = (key: string, withDays: boolean): string[][] => {
+        const [before, after] = aroundValue(key);
+        return [[before], ...valueParts(), [after], ...(withDays ? daysParts() : [])];
+    };
+    const shorts = (): string[] => SAMPLE_SHORT.map(ms => shortDuration(ms, lang, 'up'));
+    const days = (): string[] => SAMPLE_DAYS.map(count => daysText(count, lang));
+    const fixed = PERIOD_FIXED_WIDTHS;
+    return {
+        lageFirstLaeuft: {
+            texts: () => templated('datetime_lage_laeuft', true),
+            font: PERIOD_DESIGN.lage,
+            fixed: fixed.lageFirst,
+        },
+        lageFirstGeplant: {
+            texts: () => templated('datetime_lage_geplant', true),
+            font: PERIOD_DESIGN.lage,
+            fixed: fixed.lageFirst,
+        },
+        lageFirstWords: {
+            texts: () => [
+                ...[
+                    'datetime_lage_vorbei',
+                    'datetime_lage_kein_tag',
+                    'datetime_lage_aus',
+                    'datetime_lage_ungueltig',
+                ].map(key => translate(key)),
+                '–',
+                ...MELDUNGEN.map(key => translate(key)),
+            ],
+            font: PERIOD_DESIGN.lage,
+            fixed: fixed.meldung,
+        },
+        secondEndete: {
+            texts: () => templated('datetime_lage_endete', false),
+            font: PERIOD_DESIGN.second,
+            fixed: fixed.lageSecond,
+        },
+        secondWords: {
+            texts: () => {
+                const relative = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+                const aheads = [
+                    ...shorts().map(short => translate('datetime_lage_in', short)),
+                    ...SAMPLE_DAYS.map(count => relative.format(count, 'day')),
+                ];
+                const lengths = [...shorts(), ...days(), ...days().map(day => `${day} ${shorts().at(-1)}`)];
+                return [
+                    ...new Set([
+                        ...[...shorts(), ...days()].map(left => translate('datetime_lage_noch', left)),
+                        ...aheads.flatMap(ahead => lengths.map(length => `${ahead} · ${length}`)),
+                        ...MELDUNGEN.map(key => translate(key)),
+                    ]),
+                ];
+            },
+            font: PERIOD_DESIGN.second,
+            fixed: fixed.lageSecond,
+        },
+        value: { texts: valueParts, font: PERIOD_DESIGN.value, fixed: fixed.value },
+        meldung: { texts: () => MELDUNGEN.map(key => translate(key)), font: PERIOD_DESIGN.value, fixed: fixed.meldung },
+    };
+}
+
+/**
+ * The widths the plan counts, from the measured ones.
+ *
+ * @param widths - The measured widths in em, by text.
+ * @returns The widths of the plan.
+ */
+export const periodTextWidthsOf = (widths: Readonly<Record<PeriodTextName, number>>): PeriodTextWidths => ({
+    lageFirst: Math.max(widths.lageFirstLaeuft, widths.lageFirstGeplant, widths.lageFirstWords),
+    lageSecond: Math.max(widths.secondEndete, widths.secondWords),
+    value: widths.value,
+    meldung: widths.meldung,
+});

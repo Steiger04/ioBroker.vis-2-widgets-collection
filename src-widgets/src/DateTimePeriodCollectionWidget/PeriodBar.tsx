@@ -21,6 +21,8 @@ const BAR = { room: 16, track: 6, mark: 2 } as const;
 /** Props of {@link PeriodBar}. */
 export interface PeriodBarProps {
     readonly geometry: BarGeometry;
+    /** The Maßstab of the plan; 1 when left out. */
+    readonly scale?: number;
 }
 
 /** A share as a CSS percentage. */
@@ -38,22 +40,24 @@ const partStyle = ({ from, to }: BarPart, colour: string): React.CSSProperties =
  *
  * @param props - Component props.
  * @param props.geometry - Where its parts lie.
+ * @param props.scale - The Maßstab of the plan.
  * @returns The bar.
  */
-function PeriodBar({ geometry }: PeriodBarProps): ReactElement {
+function PeriodBar({ geometry, scale = 1 }: PeriodBarProps): ReactElement {
     const accent = useAccentColors();
     const quiet = useNeutralColors();
+    const room = BAR.room * scale;
     const track = {
         position: 'absolute',
-        top: (BAR.room - BAR.track) / 2,
-        height: BAR.track,
+        top: (room - BAR.track * scale) / 2,
+        height: BAR.track * scale,
         borderRadius: 1,
     } as const;
     return (
         <Box
             data-period-bar
             aria-hidden="true"
-            sx={{ position: 'relative', height: BAR.room }}
+            sx={{ position: 'relative', height: room }}
         >
             <Box
                 sx={{ ...track, left: 0, right: 0 }}
@@ -83,7 +87,7 @@ function PeriodBar({ geometry }: PeriodBarProps): ReactElement {
                         position: 'absolute',
                         top: 0,
                         width: BAR.mark,
-                        height: BAR.room,
+                        height: room,
                         marginLeft: `${-BAR.mark / 2}px`,
                     }}
                     style={{

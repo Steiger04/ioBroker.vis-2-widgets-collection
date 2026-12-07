@@ -31,7 +31,9 @@ import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import type { EndKey } from './periodInput';
-import { SETTER_HEIGHT, SETTING_DESIGN } from './periodPlan';
+import { SETTING_DESIGN, SETTING_SHEET, settingRest, type SettingArrangement, type SettingParts } from './periodPlan';
+import DialogScroll from '../lib/widgetFamily/DialogScroll';
+import { measuredBoxOf, type MeasuredBox } from '../lib/widgetFamily/stageRule';
 
 const S = SETTING_DESIGN;
 
@@ -126,6 +128,10 @@ export interface PeriodSettingProps {
     readonly hint: HintView | undefined;
     /** The widget's writing, whose live region the hint line carries. */
     readonly writing: StellwertWriting;
+    /** The dialog's name: the scrolling area's too. */
+    readonly label: string;
+    /** The spacing the dialog keeps beside its area, in px. */
+    readonly inset: number;
 }
 
 /** The sizes of the pill row at Maßstab 1. */
@@ -373,19 +379,37 @@ function HintLine({
 }
 
 /**
- * The Stellfläche.
+ * The Stellfläche: below each other, or — in a box wider than tall — the sheet left and heads, Steller, pills and
+ * hint line right (ADR-0122 Nachtrag „the types one operates“ Nr. 6). The sheet takes the room the rest leaves, down
+ * to its lower bound; below it the content scrolls.
  *
  * @param props - Component props, see {@link PeriodSettingProps}.
  * @returns Its content, sized by the dialog's content box.
  */
 export default function PeriodSetting(props: PeriodSettingProps): ReactElement | null {
-    const { sheet, setters, setterSettings, weekdays, weekStart, pills, hint, writing } = props;
+    const { sheet, setters, setterSettings, weekdays, weekStart, pills, hint, writing, label, inset } = props;
     const theme = useTheme();
-    const { width, height } = useContentBox();
-    if (!width || !height) {
+    const area = measuredBoxOf(useContentBox());
+    if (!area) {
         return null;
     }
     const spacing = themeSpacingPx(theme, 1);
+    const form = weekdayKeysNeed('row', PILL_SIZES, spacing).width <= area.width ? 'row' : 'split';
+    const parts: SettingParts = {
+        sheet: sheet !== undefined,
+        setter: sheet !== undefined && setters.length > 0,
+        weekdays: weekdays ? weekdayKeysNeed(form, PILL_SIZES, spacing).height : 0,
+        pills: pills !== undefined,
+    };
+    // The sheet left only where it keeps its least width beside the column.
+    const arrangement: SettingArrangement =
+        sheet && area.width > area.height && area.width >= SETTING_SHEET.least.width + S.gap + S.column
+            ? 'beside'
+            : 'stacked';
+    const rest = settingRest(parts);
+    const least = SETTING_SHEET.least.height;
+    const heightIn = (): number =>
+        arrangement === 'beside' ? Math.max(rest - S.gap, least) : rest + (sheet ? least : 0);
     const pillRow = pills ? (
         <PillRow
             pills={pills.pills}
@@ -394,46 +418,74 @@ export default function PeriodSetting(props: PeriodSettingProps): ReactElement |
             locked={pills.locked}
         />
     ) : null;
-    const below = (pills ? PILL_SIZES.height + S.gap : 0) + S.hint + S.gap;
-    let body: ReactElement;
-    if (sheet) {
-        const setterHeight = setters.length ? SETTER_HEIGHT + S.gap : 0;
-        const sheetHeight = Math.max(0, height - S.head - S.gap - setterHeight - below);
-        body = (
-            <>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: `${S.gap}px`, flex: 'none' }}>
-                    {sheet.heads.map(head => (
-                        <Head
-                            key={head.key}
-                            head={head}
-                            onPress={sheet.onPress}
-                        />
-                    ))}
-                </Box>
-                <MonthSheet
-                    width={width}
-                    height={sheetHeight}
-                    weekStart={weekStart}
-                    selection={sheet.selection}
-                    home={sheet.home}
-                    dayInfo={sheet.dayInfo}
-                    onDay={sheet.onDay}
-                    onPaged={sheet.onPaged}
+    const hintLine = (
+        <HintLine
+            hint={hint}
+            writing={writing}
+        />
+    );
+    const heads = sheet ? (
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: `${S.gap}px`, flex: 'none' }}>
+            {sheet.heads.map(head => (
+                <Head
+                    key={head.key}
+                    head={head}
+                    onPress={sheet.onPress}
                 />
-                {setters.map(setter => (
-                    <Setter
-                        key={setter.key}
-                        setter={setter}
-                        settings={setterSettings}
-                        captioned={false}
-                    />
-                ))}
-            </>
-        );
-    } else {
-        const form = weekdayKeysNeed('row', PILL_SIZES, spacing).width <= width ? 'row' : 'split';
-        body = (
-            <>
+            ))}
+        </Box>
+    ) : null;
+    const pressedSetter = setters.map(setter => (
+        <Setter
+            key={setter.key}
+            setter={setter}
+            settings={setterSettings}
+            captioned={false}
+        />
+    ));
+    const monthSheet = (box: MeasuredBox): ReactElement | null =>
+        sheet ? (
+            <MonthSheet
+                width={box.width}
+                height={box.height}
+                weekStart={weekStart}
+                selection={sheet.selection}
+                home={sheet.home}
+                dayInfo={sheet.dayInfo}
+                onDay={sheet.onDay}
+                onPaged={sheet.onPaged}
+            />
+        ) : null;
+    const column = { display: 'flex', flexDirection: 'column', gap: `${S.gap}px`, minWidth: 0 } as const;
+    const layout = ({ width, height }: MeasuredBox): ReactElement => {
+        if (arrangement === 'beside') {
+            const sheetWidth = Math.max(0, width - S.gap - S.column);
+            return (
+                <Box sx={{ width, height, display: 'flex', gap: `${S.gap}px` }}>
+                    {monthSheet({ width: sheetWidth, height })}
+                    <Box sx={{ ...column, width: S.column, flex: 'none' }}>
+                        {heads}
+                        {pressedSetter}
+                        <Box sx={{ flex: '1 1 0' }} />
+                        {pillRow}
+                        {hintLine}
+                    </Box>
+                </Box>
+            );
+        }
+        if (sheet) {
+            return (
+                <Box sx={{ ...column, width, height }}>
+                    {heads}
+                    {monthSheet({ width, height: Math.max(0, height - rest) })}
+                    {pressedSetter}
+                    {pillRow}
+                    {hintLine}
+                </Box>
+            );
+        }
+        return (
+            <Box sx={{ ...column, width, height }}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: `${S.gap}px`, flex: 'none' }}>
                     {setters.map(setter => (
                         <Setter
@@ -456,28 +508,25 @@ export default function PeriodSetting(props: PeriodSettingProps): ReactElement |
                     />
                 ) : null}
                 <Box sx={{ flex: '1 1 0' }} />
-            </>
+                {pillRow}
+                {hintLine}
+            </Box>
         );
-    }
+    };
     return (
         <Box
-            data-period-setting=""
+            data-period-setting={arrangement}
             // The dialog lies in a portal outside the card: the theme's font, not the page's.
-            sx={{
-                width,
-                height,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: `${S.gap}px`,
-                fontFamily: theme.typography.fontFamily,
-            }}
+            sx={{ height: '100%', fontFamily: theme.typography.fontFamily }}
         >
-            {body}
-            {pillRow}
-            <HintLine
-                hint={hint}
-                writing={writing}
-            />
+            <DialogScroll
+                area={area}
+                heightIn={heightIn}
+                spacing={inset}
+                label={label}
+            >
+                {layout}
+            </DialogScroll>
         </Box>
     );
 }

@@ -3,11 +3,14 @@
  *
  * @module DateTimePeriodCollectionWidget/PeriodContent
  * @remarks
- * The writing and the Stellwerte live here, above the size stages, so a stage change or the Mini-Dialog keeps them
- * (spec „Zustände über den Stufen“). The face shows only reported values; the Lage is computed from them and the
- * widget's „now“, which draws again on the shared change of the minute and never between two minutes.
+ * The writing, the Stellwerte and the open Stellfläche with its Offene Eingabe live here, above the size stages, so a
+ * stage change or the Mini-Dialog keeps them (spec „Zustände über den Stufen“); closing the Stellfläche returns the
+ * focus to its field, else to the tile's button, else to the widget. The face shows only reported values; the Lage is
+ * computed from them and the widget's „now“, which draws again on the shared change of the minute and never between
+ * two minutes. The plan (`periodPlan`) counts the content and the longest texts in the language, measured once
+ * (`periodTexts`), never a value: Voll carries the controls, a smaller stage only shows and opens the Mini-Dialog.
  */
-import { Box, ButtonBase } from '@mui/material';
+import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
@@ -18,20 +21,35 @@ import { useNow, useNowReading } from '../lib/datetime/now';
 import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import { artAsStored, readPeriodData } from '../lib/datetime/periodFields';
-import { stellmeldungErrorColour, stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
+import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
 import { writtenValue } from '../lib/datetime/stellwertForms';
-import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
+import type { Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
+import { weekdayKeysNeed } from '../lib/datetime/WeekdayKeys';
+import { themeSpacingPx } from '../lib/theme/themeSpacing';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import MiniDialog from '../lib/widgetFamily/MiniDialog';
+import useCardElement from '../hooks/useCardElement';
 import SizeStages, { contentInsetPx } from '../lib/widgetFamily/SizeStages';
-import { useAccentColors } from '../lib/widgetFamily/accentSurface';
-import type { DrawnStage, MeasuredBox } from '../lib/widgetFamily/stageRule';
+import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
+import { useTellsPlace } from '../lib/datetime/placeNote';
 import type { DateTimePeriodCollectionContextProps } from '../types';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
-import { fieldsBeside, PERIOD_DESIGN, PERIOD_START, periodStage, SETTING_BOX, SETTING_DESIGN } from './periodPlan';
+import {
+    leftOutOf,
+    PERIOD_START,
+    periodPlan,
+    periodStage,
+    SETTING_DESIGN,
+    settingArrangementOn,
+    settingSize,
+    type PeriodInput,
+    type SettingParts,
+} from './periodPlan';
+import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
+import PeriodPlaceNotes from './PeriodPlaceNotes';
 import {
     CALENDAR_DAYS,
     END_KEYS,
@@ -59,53 +77,12 @@ import { useTextWidths } from '../lib/datetime/textWidths';
 import { timeTexts } from '../lib/datetime/timeAndDate';
 import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
-import { lagezeile, valueText, type PeriodTextSettings } from './periodTexts';
+import { lagezeile, periodMeasuredTexts, periodTextWidthsOf, valueText, type PeriodTextSettings } from './periodTexts';
 import { bisAfter, DURATIONS, durationLabel, sameEnd, setValueOf } from './periodDurations';
-import PeriodSwitch from './PeriodSwitch';
-import PeriodBar from './PeriodBar';
-import { barGeometry, type BarGeometry } from './barGeometry';
-
-const D = PERIOD_DESIGN;
+import { barGeometry } from './barGeometry';
 
 /** The Lagen that need the Wochentage: while they load, the Lagezeile waits. */
 const BY_WEEKDAYS: readonly PeriodLage['kind'][] = ['laeuft', 'geplant', 'keinTag'];
-
-/** One of the fields Von and Bis as the face shows it. */
-interface FieldView {
-    readonly key: 'von' | 'bis';
-    readonly caption: string;
-    readonly text: string;
-    /** `neutral`: nicht gesetzt; `error`: the field at fault, in the palette's error outline. */
-    readonly tone: 'value' | 'neutral' | 'error';
-    /** Opens the Stellfläche from this field, the element the focus returns to; none: the field only shows. */
-    readonly onOpen?: (field: HTMLElement) => void;
-    /** Its accessible name as a button. */
-    readonly name: string;
-}
-
-/** What every stage of the face shows. */
-interface PeriodView {
-    readonly name: string | undefined;
-    readonly first: string;
-    readonly firstColour: string | undefined;
-    readonly second: string;
-    readonly secondColour: string | undefined;
-    readonly fields: readonly FieldView[];
-    /** The switch, only with a writable Aktiv. */
-    readonly toggle?: {
-        readonly on: boolean;
-        readonly locked: boolean;
-        readonly name: string;
-        readonly onToggle: () => void;
-    };
-    /** The bar. */
-    readonly bar: BarGeometry;
-    /** The Dauer-Pillen, only while shown and with a writable Bis. */
-    readonly pills?: { readonly pills: readonly Pill[]; readonly locked: boolean; readonly label: string };
-}
-
-/** The sizes of the pill row at Maßstab 1. */
-const PILL_SIZES = pillSizes(1);
 
 /**
  * The text of a field: its value, „Nicht gesetzt“, nothing while it loads, else „–“.
@@ -125,174 +102,6 @@ const fieldText = (end: PeriodEnd, zone: string | undefined, settings: PeriodTex
     }
     return end.kind === 'laedt' ? '' : '–';
 };
-
-/** Props of {@link PeriodFace}. */
-interface PeriodFaceProps {
-    readonly view: PeriodView;
-    readonly stage: DrawnStage;
-    readonly box: MeasuredBox;
-}
-
-/**
- * The Lagezeile: the first part, the Hauptanzeige, and the second, the place of the Stellmeldung.
- *
- * @param props - Component props.
- * @param props.view - What the face shows.
- * @returns The line.
- */
-function LageLine({ view }: { readonly view: PeriodView }): ReactElement {
-    return (
-        <Box data-period-lage>
-            <Box
-                sx={{ fontSize: D.lage, lineHeight: D.lageLine, minHeight: `${D.lage * D.lageLine}px` }}
-                style={{ color: view.firstColour }}
-            >
-                {view.first}
-            </Box>
-            <Box
-                sx={{ fontSize: D.second, lineHeight: D.secondLine, minHeight: `${D.second * D.secondLine}px` }}
-                style={{ color: view.secondColour }}
-            >
-                {view.second}
-            </Box>
-        </Box>
-    );
-}
-
-/**
- * The name line: the Bezeichnung, cut short where it is long.
- *
- * @param props - Component props.
- * @param props.name - The Bezeichnung.
- * @returns The line; none without a name.
- */
-function NameLine({ name }: { readonly name: string | undefined }): ReactElement | null {
-    if (!name) {
-        return null;
-    }
-    return (
-        <Box
-            data-period-name
-            sx={{
-                flex: 1,
-                minWidth: 64,
-                fontSize: D.name,
-                lineHeight: D.nameLine,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-            }}
-        >
-            {name}
-        </Box>
-    );
-}
-
-/**
- * The face of a stage.
- *
- * @param props - Component props.
- * @param props.view - What it shows.
- * @param props.stage - Voll or Einfach.
- * @param props.box - Its box.
- * @returns The face.
- */
-function PeriodFace({ view, stage, box }: PeriodFaceProps): ReactElement {
-    const theme = useTheme();
-    const { line, label } = useNeutralColors();
-    const accentLine = useAccentColors().line;
-    const error = stellmeldungErrorColour(theme);
-    if (stage === 'einfach') {
-        const [von, bis] = view.fields;
-        return (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: `${D.gap}px` }}>
-                <NameLine name={view.name} />
-                <LageLine view={view} />
-                <Box
-                    data-period-span
-                    sx={{ fontSize: D.value, lineHeight: D.valueLine }}
-                >
-                    {`${von.text} – ${bis.text}`}
-                </Box>
-            </Box>
-        );
-    }
-    return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: `${D.gap}px` }}>
-            {view.name || view.toggle ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: `${D.gap}px` }}>
-                    <NameLine name={view.name} />
-                    {view.toggle ? <PeriodSwitch {...view.toggle} /> : null}
-                </Box>
-            ) : null}
-            <LageLine view={view} />
-            <PeriodBar geometry={view.bar} />
-            <Box
-                sx={{
-                    display: 'grid',
-                    gridTemplateColumns: fieldsBeside(box) ? '1fr 1fr' : '1fr',
-                    gap: `${D.gap}px`,
-                }}
-            >
-                {view.fields.map(field => (
-                    <Box
-                        key={field.key}
-                        data-period-field={field.key}
-                        {...(field.onOpen && {
-                            component: ButtonBase,
-                            'aria-label': field.name,
-                            onClick: (event: { currentTarget: HTMLElement }) => field.onOpen?.(event.currentTarget),
-                        })}
-                        sx={{
-                            display: 'block',
-                            textAlign: 'left',
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            '&.Mui-focusVisible': { outline: '2px solid', outlineColor: accentLine, outlineOffset: 2 },
-                            padding: `${D.fieldPad}px`,
-                            borderRadius: 1,
-                            border: '1px solid',
-                            borderStyle: 'solid',
-                            minWidth: 0,
-                        }}
-                        style={{ borderColor: field.tone === 'error' ? error : line }}
-                    >
-                        <Box
-                            component="span"
-                            sx={{ display: 'block', fontSize: D.caption, lineHeight: D.captionLine }}
-                            style={{ color: label }}
-                        >
-                            {field.caption}
-                        </Box>
-                        <Box
-                            component="span"
-                            sx={{
-                                display: 'block',
-                                fontSize: D.value,
-                                lineHeight: D.valueLine,
-                                minHeight: `${D.value * D.valueLine}px`,
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                            }}
-                            style={{ color: field.tone === 'neutral' ? label : undefined }}
-                        >
-                            {field.text}
-                        </Box>
-                    </Box>
-                ))}
-            </Box>
-            {view.pills ? (
-                <PillRow
-                    pills={view.pills.pills}
-                    label={view.pills.label}
-                    sizes={PILL_SIZES}
-                    locked={view.pills.locked}
-                />
-            ) : null}
-        </Box>
-    );
-}
 
 /** The Stellfläche while open: its pressed head, the Offene Eingabe, and its opening (a new object per opening). */
 interface SettingState {
@@ -398,17 +207,6 @@ function causeOf(validity: ReturnType<typeof periodValidity>): string | undefine
 }
 
 /**
- * The size of the Stellfläche's dialog: its content at Maßstab 1 and the hull's spacing.
- *
- * @param inset - The Inhaltsabstand in px.
- * @returns The size.
- */
-const settingSize = (inset: number): MeasuredBox => ({
-    width: SETTING_BOX.width + 2 * inset,
-    height: SETTING_BOX.height + inset,
-});
-
-/**
  * The content of the Zeitraum.
  *
  * @param props - Component props.
@@ -446,6 +244,12 @@ export default function PeriodContent({
 
     const storedAs = artAsStored(storedArt, data.art);
     const art = isArt(storedAs) ? storedAs : undefined;
+    const { textWidths: measuredWidths, probes: textProbes } = useTextWidths(
+        useMemo(
+            () => periodMeasuredTexts(art, { lang, hours: data.stundenformat, weekStart }),
+            [art, lang, data.stundenformat, weekStart],
+        ),
+    );
     const vonEnd = readPeriodEnd(storedAs, von, data.vonForm, zone);
     const bisEnd = readPeriodEnd(storedAs, bis, data.bisForm, zone);
     const weekdays = readPeriodWeekdays(storedAs, wochentage);
@@ -481,13 +285,19 @@ export default function PeriodContent({
     const [trigger, setTrigger] = useState<HTMLElement | null>(null);
     /** The `ts` each end reports now. */
     const ts: Record<EndKey, unknown> = { von: von.ts, bis: bis.ts };
+    /** The widget's own box: where the focus goes when neither the field nor the tile is there any more. */
+    const [root, setRoot] = useState<HTMLElement | null>(null);
+    const card = useCardElement();
+    const screen = useScreen();
     const wasOpen = useRef(false);
     useEffect(() => {
-        if (wasOpen.current && !stell && trigger?.isConnected) {
-            trigger.focus();
+        if (wasOpen.current && !stell) {
+            // To the field, else to the tile's (or the whole surface's) button, else to the widget.
+            const tile = (card ?? root)?.querySelector<HTMLElement>('[aria-haspopup="dialog"]');
+            (trigger?.isConnected ? trigger : (tile ?? root))?.focus();
         }
         wasOpen.current = stell !== undefined;
-    }, [stell, trigger]);
+    }, [stell, trigger, root, card]);
 
     const settingArt = art;
     // Where a step or a tapped day of Zeitpunkte begins without a time of its end: now in the zone, down to the step.
@@ -653,8 +463,8 @@ export default function PeriodContent({
         name,
         first: line.first,
         firstColour: line.firstTone === 'neutral' ? label : undefined,
-        second: meldung?.text ?? '',
-        secondColour,
+        meldung,
+        meldungColour: secondColour,
         fields: [fieldOf('von', vonEnd), fieldOf('bis', bisEnd)],
         toggle,
         bar,
@@ -873,37 +683,86 @@ export default function PeriodContent({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- said once per conflict
     }, [conflictKey]);
 
+    // The size of the face never follows a value or a state: the plan counts the content and the longest texts.
+    const switched = toggle !== undefined;
+    const pillsShown = pills !== undefined;
+    const input: PeriodInput = useMemo(
+        () => ({
+            content: { named: name !== undefined, switched, pills: pillsShown },
+            textWidths: periodTextWidthsOf(measuredWidths),
+        }),
+        [name, switched, pillsShown, measuredWidths],
+    );
+    const writable = [von, bis, wochentage, aktiv].some(stellwert => stellwert.writable);
+    /** The Stellwerte whose data point says it cannot be written (not those chosen to be only shown). */
+    const readOnly = (['von', 'bis', 'wochentage', 'aktiv'] as const).filter(
+        key =>
+            (({ von, bis, wochentage, aktiv }) as const)[key].bound &&
+            (data as unknown as Record<string, { write?: unknown } | undefined>)[`${key}Object`]?.write === false,
+    );
+    const drawStage = (stage: SizeStage, box: MeasuredBox, tells: boolean): ReactElement => {
+        const plan = periodPlan(box, input, stage === 'mini' ? 'mini' : stage);
+        const ruled = periodStage(box, input);
+        return (
+            <>
+                {tells ? (
+                    <PeriodPlaceNotes
+                        leftOut={leftOutOf(plan, input.content)}
+                        bySize={leftOutOf(periodPlan(box, input, ruled), input.content)}
+                        stage={stage}
+                        readOnly={readOnly}
+                    />
+                ) : null}
+                {stage === 'mini' ? (
+                    <PeriodTile
+                        view={view}
+                        plan={plan}
+                    />
+                ) : (
+                    <PeriodFace
+                        view={view}
+                        plan={plan}
+                    />
+                )}
+            </>
+        );
+    };
+    /** Whether a stage shows less than Voll: then there is a dialog. A Zeitraum that can be set always has one there. */
+    const opens = (stage: SizeStage, box: MeasuredBox): boolean => {
+        if (stage === 'voll') {
+            return false;
+        }
+        if (writable || stage === 'mini') {
+            return true;
+        }
+        const gone = leftOutOf(periodPlan(box, input, stage), input.content);
+        return gone.name || gone.second;
+    };
+    const away = meldung && meldung.tone !== 'usual' ? meldung.text : undefined;
+    const inset = contentInsetPx(theme, data.inhaltsabstand);
+
     return (
-        <>
+        <Box
+            ref={setRoot}
+            tabIndex={-1}
+            sx={{ width: '100%', height: '100%', outline: 'none' }}
+        >
             {setterProbes}
+            {textProbes}
             {stell ? null : <StellwertLiveRegion writing={writing} />}
             <SizeStages
                 rule={periodStage}
-                data={undefined}
+                data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
-                renderStage={(stage, box) => (
-                    <PeriodFace
-                        view={view}
-                        stage={stage}
-                        box={box}
-                    />
-                )}
-                renderTile={() => (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                        <NameLine name={name} />
-                        <Box
-                            sx={{ fontSize: D.second, lineHeight: D.secondLine }}
-                            style={{ color: view.firstColour }}
-                        >
-                            {view.first}
-                        </Box>
-                    </Box>
-                )}
-                // Voll shows everything; a smaller stage shows less, and the whole surface opens the rest.
+                renderStage={(stage, box) => <Stage draw={tells => drawStage(stage, box, tells)} />}
+                renderTile={box => <Stage draw={tells => drawStage('mini', box, tells)} />}
+                // Voll carries the controls and shows everything; a smaller stage only shows, and the whole surface
+                // opens the rest.
                 tap={{
-                    opens: stage => stage !== 'voll',
+                    opens,
                     label: translate('datetime_zeitraum_oeffnen'),
+                    description: [view.first, away].filter(Boolean).join(', '),
                     controls: ['voll'],
                 }}
                 name={name}
@@ -916,8 +775,8 @@ export default function PeriodContent({
                 onClose={closeSetting}
                 title={name ?? typeName}
                 label={name ?? typeName}
-                size={settingSize(contentInsetPx(theme, data.inhaltsabstand))}
-                inset={contentInsetPx(theme, data.inhaltsabstand)}
+                size={dialogSizeOf(setting, inset, screen, themeSpacingPx(theme, 1))}
+                inset={inset}
             >
                 {setting && stell ? (
                     <PeriodSetting
@@ -929,9 +788,80 @@ export default function PeriodContent({
                         pills={setting.pills}
                         hint={setting.hint}
                         writing={writing}
+                        label={name ?? typeName}
+                        inset={inset}
                     />
                 ) : null}
             </MiniDialog>
-        </>
+        </Box>
     );
+}
+
+/**
+ * Where a stage or the tile is drawn: in the widget, where it may tell its panel, or in its Mini-Dialog.
+ *
+ * @param props - What draws it.
+ * @param props.draw - Draws it, knowing whether it tells the panel.
+ * @returns What it draws.
+ */
+function Stage({ draw }: { readonly draw: (tells: boolean) => ReactElement }): ReactElement {
+    return draw(useTellsPlace());
+}
+
+/**
+ * The height of the Wochentag keys in the Stellfläche: in one row where it fits its width, else 4 + 3 — as it draws
+ * them.
+ *
+ * @param spacing - One spacing unit of the theme in px.
+ * @returns The height in px.
+ */
+const weekdaysHeight = (spacing: number): number => {
+    const sizes = pillSizes(1);
+    const row = weekdayKeysNeed('row', sizes, spacing);
+    return row.width <= SETTING_DESIGN.width ? row.height : weekdayKeysNeed('split', sizes, spacing).height;
+};
+
+/** The room the screen leaves a dialog's content: less its margin and the title line. */
+function useScreen(): MeasuredBox {
+    const read = (): MeasuredBox => ({ width: window.innerWidth - 32, height: window.innerHeight - 32 - 56 });
+    const [screen, setScreen] = useState(read);
+    useEffect(() => {
+        const onResize = (): void => setScreen(read());
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+    return screen;
+}
+
+/**
+ * The size of the Stellfläche's dialog: its content at Maßstab 1 in the arrangement the screen gives it, and the
+ * hull's spacing; the hull keeps it within the screen.
+ *
+ * @param setting - What the Stellfläche shows; none while it is closed.
+ * @param inset - The Inhaltsabstand in px.
+ * @param screen - The room the screen leaves.
+ * @param spacing - One spacing unit of the theme in px.
+ * @returns The size.
+ */
+function dialogSizeOf(
+    setting:
+        | {
+              readonly sheet?: unknown;
+              readonly setters: readonly unknown[];
+              readonly weekdays?: unknown;
+              readonly pills?: unknown;
+          }
+        | undefined,
+    inset: number,
+    screen: MeasuredBox,
+    spacing: number,
+): MeasuredBox {
+    const parts: SettingParts = {
+        sheet: setting?.sheet !== undefined,
+        setter: setting?.sheet !== undefined && (setting?.setters.length ?? 0) > 0,
+        weekdays: setting?.weekdays ? weekdaysHeight(spacing) : 0,
+        pills: setting?.pills !== undefined,
+    };
+    const content = settingSize(parts, settingArrangementOn(parts, screen));
+    return { width: content.width + 2 * inset, height: content.height + inset };
 }
