@@ -50,6 +50,8 @@ import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type Perio
 import { leftOutOf, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN, type PeriodInput } from './periodPlan';
 import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
 import PeriodPlaceNotes from './PeriodPlaceNotes';
+import { causeOf, fieldSaid, fieldText, setterValueOf } from './periodShown';
+import { useHeld } from './useHeld';
 import { stellflaecheSizeOf, useScreen } from './stellflaecheSize';
 import {
     CALENDAR_DAYS,
@@ -76,14 +78,12 @@ import PeriodSetting, {
 } from './PeriodSetting';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { timeTexts } from '../lib/datetime/timeAndDate';
-import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
 import {
     lagezeile,
     lagezeileSaid,
     periodMeasuredTexts,
     periodTextWidthsOf,
-    valueText,
     type PeriodTextSettings,
 } from './periodTexts';
 import { bisAfter, DURATIONS, durationLabel, sameEnd, setValueOf } from './periodDurations';
@@ -91,51 +91,6 @@ import { barGeometry } from './barGeometry';
 
 /** The Lagen that need the Wochentage: while they load, the Lagezeile waits. */
 const BY_WEEKDAYS: readonly PeriodLage['kind'][] = ['laeuft', 'geplant', 'keinTag'];
-
-/**
- * The text of a field: its value, „Nicht gesetzt“, nothing while it loads, else „–“.
- *
- * @param end - The end.
- * @param zone - The widget's zone.
- * @param settings - What the words are written by.
- * @returns The text.
- */
-const fieldText = (end: PeriodEnd, zone: string | undefined, settings: PeriodTextSettings): string => {
-    const value = valueText(end, zone, settings);
-    if (value !== undefined) {
-        return value;
-    }
-    if (end.kind === 'leer') {
-        return translate('datetime_stellmeldung_nicht_gesetzt');
-    }
-    return end.kind === 'laedt' ? '' : '–';
-};
-
-/** What a screen reader hears of an end for each kind without a value; nothing while it loads. */
-const MISSING_SAID: Readonly<Partial<Record<PeriodEnd['kind'], string>>> = {
-    leer: 'datetime_vorlesen_nicht_gesetzt',
-    unlesbar: 'datetime_vorlesen_unlesbar',
-    ohneZone: 'datetime_vorlesen_unbekannt',
-};
-
-/**
- * The value of a field as a screen reader reads it (ADR-0143 Nr. 8): whole, else „nicht gesetzt“, „unlesbar“ or
- * „unbekannt“ (a Zeitpunkt without the zone), nothing while it loads.
- *
- * @param end - The end.
- * @param zone - The widget's zone.
- * @param settings - What the words are written by.
- * @param framed - Read after a framing word: its weekday in the case the word asks for.
- * @returns The text.
- */
-const fieldSaid = (end: PeriodEnd, zone: string | undefined, settings: PeriodTextSettings, framed = false): string => {
-    const value = valueText(end, zone, settings, true, framed);
-    if (value !== undefined) {
-        return value;
-    }
-    const key = MISSING_SAID[end.kind];
-    return key ? translate(key) : '';
-};
 
 /** The Stellfläche while open: its pressed head, the Offene Eingabe, and its opening (a new object per opening). */
 interface SettingState {
@@ -164,81 +119,11 @@ interface SettingView {
     readonly conflictText: string | undefined;
 }
 
-/**
- * What an Uhrzeit-Steller shows of an end: the time of a Tageszeit, or of a Zeitpunkt on the zone's clock.
- *
- * @param end - The end.
- * @param zone - The widget's zone, for a Zeitpunkt.
- * @returns What the Steller shows.
- */
-function setterValueOf(end: PeriodEnd, zone: string | undefined): TimeSetterValue {
-    if (end.kind === 'time') {
-        return { kind: 'time', minutes: Math.floor(end.time / MINUTE) };
-    }
-    if (end.kind === 'moment' && zone !== undefined) {
-        const clock = clockAt(end.at, zone);
-        return { kind: 'time', minutes: Math.floor((clock - calendarDayOf(end.at, zone) * DAY) / MINUTE) };
-    }
-    return end.kind === 'unlesbar' ? { kind: 'unlesbar' } : { kind: 'leer' };
-}
-
-/** A value a handler holds for a later handler of the same gesture, between two renders. */
-interface Held<T> {
-    readonly hold: (value: T) => void;
-    readonly peek: () => T | undefined;
-    /** The value, and it is let go. */
-    readonly take: () => T | undefined;
-}
-
-/**
- * A value a press of a ± holds until its end: the press and its release may come before the next render.
- *
- * @returns The holder, the same over the renders.
- */
-function useHeld<T>(): Held<T> {
-    const held = useRef<T | undefined>(undefined);
-    return useMemo(
-        () => ({
-            hold: (value: T) => {
-                held.current = value;
-            },
-            peek: () => held.current,
-            take: () => {
-                const value = held.current;
-                held.current = undefined;
-                return value;
-            },
-        }),
-        [],
-    );
-}
-
 /** Zeitpunkte without a known zone: no end lies on a day, and the days are locked. */
 const NO_DAYS: EndDays = {
     dayOf: () => undefined,
     endOn: () => ({ kind: 'ohneZone' }),
 };
-
-/** The words of each cause of ungültig. */
-const CAUSE_KEYS = {
-    bisVorVon: 'datetime_ursache_bis_vor_von',
-    gleich: 'datetime_ursache_gleich',
-    vonUnlesbar: 'datetime_ursache_von_unlesbar',
-    bisUnlesbar: 'datetime_ursache_bis_unlesbar',
-} as const;
-
-/**
- * The cause of an Offene Eingabe in the words of the hint line.
- *
- * @param validity - The Gültigkeit of the shown ends.
- * @returns The words; none while nothing is wrong.
- */
-function causeOf(validity: ReturnType<typeof periodValidity>): string | undefined {
-    if (validity.kind === 'ungueltig') {
-        return translate(CAUSE_KEYS[validity.cause]);
-    }
-    return undefined;
-}
 
 /**
  * The content of the Zeitraum.
