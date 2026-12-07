@@ -1,5 +1,5 @@
 /**
- * Name, time and Unterzeile of one Ort, in the zone its line stands around it.
+ * Name, time, Unterzeile and Tagesleiste of one Ort, in the zone its line stands around it.
  *
  * @module DateTimeWorldClockCollectionWidget/PlaceRow
  * @remarks
@@ -50,7 +50,7 @@ export interface PlaceRowProps {
     readonly widgetZone: string;
     /** Lying (name beside time) or standing (name above time). */
     readonly form: ListForm;
-    /** What the line shows besides name, time and Tagesleiste. */
+    /** What the line shows besides name and time. */
     readonly parts: LineParts;
     /** The size of the name in px. */
     readonly nameFont: number;
@@ -219,7 +219,7 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                 </Box>
                 {!lying && subline}
             </Box>
-            {input.data.tagesleisteZeigen && (
+            {parts.strip && (
                 <SkyStrip
                     day={sun?.day}
                     passed={sun?.passed ?? 0}
