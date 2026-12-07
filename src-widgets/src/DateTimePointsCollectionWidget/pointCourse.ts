@@ -17,7 +17,14 @@ import type { Reported } from '../lib/datetime/missing';
 import type { Moment, Now } from '../lib/datetime/now';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { translate } from '../lib/translate';
-import { countsDays, dayDistanceText, distanceText, showsSeconds } from './pointDistance';
+import {
+    countsDays,
+    dayDistanceText,
+    distanceText,
+    showsSeconds,
+    spokenDayDistanceText,
+    spokenDistanceText,
+} from './pointDistance';
 import type { PointReading } from './pointReading';
 import { hasReference, momentOnClock, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
 
@@ -94,10 +101,12 @@ export function courseAt(reference: Reference, settings: PointSettings, moment: 
     return reference.kind === 'moment' ? courseOf(reference, settings, { at, zone: UNREAD_ZONE }) : zone;
 }
 
-/** What a row shows: its text, whether it stands in the Neutralstufe, and whether it warns. */
+/** What a row shows: its text, what a screen reader reads of it, whether it stands in the Neutralstufe, and whether it warns. */
 export interface Shown {
     /** The text; `undefined` keeps its room empty. */
     readonly text: Reported<string>;
+    /** The text written out (`pointDistance`); „unbekannt“ for „–“, a word as it stands. */
+    readonly said?: string;
     /** Over, run out or empty: in the Neutralstufe; else in the Werttext. */
     readonly quiet: boolean;
     /** Its Warnschwelle is reached: the value stands in the Warnkapsel. */
@@ -135,6 +144,15 @@ function warns(course: Course, settings: PointSettings): boolean {
 /** What a row shows where it has no value. */
 export const DASH = '–';
 
+/** What a row shows where it has no value, and what is read of it. */
+const unknown = (): Shown => ({ text: DASH, said: translate('datetime_vorlesen_unbekannt'), quiet: false });
+
+/** A word that stands for itself, read as it stands. */
+const word = (key: string): Shown => {
+    const text = translate(key);
+    return { text, said: text, quiet: true };
+};
+
 /**
  * What a row shows at a „now“.
  *
@@ -156,44 +174,42 @@ export function shownAt(
         return { text: undefined, quiet: false };
     }
     if (reading?.kind === 'leer') {
-        return { text: translate('datetime_leer'), quiet: true };
+        return word('datetime_leer');
     }
     if (reading?.kind === 'fertig') {
-        return { text: translate('datetime_fertig'), quiet: true };
+        return word('datetime_fertig');
     }
     if (!reading || !hasReference(reading)) {
-        return { text: DASH, quiet: false };
+        return unknown();
     }
     if (!now) {
-        return { text: now === undefined ? undefined : DASH, quiet: false };
+        return now === undefined ? { text: undefined, quiet: false } : unknown();
     }
     const course = courseAt(reading, settings, now);
     if (!course) {
-        return { text: course === undefined ? undefined : DASH, quiet: false };
+        return course === undefined ? { text: undefined, quiet: false } : unknown();
     }
     if (course.over && settings.nachAblauf === 'fertig') {
-        return {
-            text: translate(settings.deutung === 'restdauer' ? 'datetime_fertig' : 'datetime_vorbei'),
-            quiet: true,
-        };
+        return word(settings.deutung === 'restdauer' ? 'datetime_fertig' : 'datetime_vorbei');
     }
     if (typeof now.zone !== 'string' && 'at' in course.counted) {
         // Days are the zone's: an Abstand that counts them has none without it.
         if (countsDays(course.counted.at - course.now.at, settings.aufloesung)) {
-            return { text: now.zone === undefined ? undefined : DASH, quiet: false };
+            return now.zone === undefined ? { text: undefined, quiet: false } : unknown();
         }
     }
-    const text =
+    const behind = reading.kind === 'moment' ? reading.behind : undefined;
+    const [text, said] =
         'day' in course.counted
-            ? dayDistanceText(course.counted.day, course.now, lang)
-            : distanceText(
-                  course.counted.at,
-                  course.now,
-                  lang,
-                  reading.kind === 'moment' ? reading.behind : undefined,
-                  settings.aufloesung,
-              );
-    return { text, quiet: course.over, warn: warns(course, settings) };
+            ? [
+                  dayDistanceText(course.counted.day, course.now, lang),
+                  spokenDayDistanceText(course.counted.day, course.now, lang),
+              ]
+            : [
+                  distanceText(course.counted.at, course.now, lang, behind, settings.aufloesung),
+                  spokenDistanceText(course.counted.at, course.now, lang, behind, settings.aufloesung),
+              ];
+    return { text, said, quiet: course.over, warn: warns(course, settings) };
 }
 
 /**

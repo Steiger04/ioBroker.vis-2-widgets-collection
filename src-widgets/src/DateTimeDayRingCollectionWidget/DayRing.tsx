@@ -19,6 +19,7 @@ import { LEGEND, RING, dayRingPlan, type DayRingInput, type DayRingPlan } from '
 import NowMark from './NowMark';
 import RingDate from './RingDate';
 import RingFace, { faceOf } from './RingFace';
+import RingArcList from './RingArcList';
 import RingLegend from './RingLegend';
 import RingSky from './RingSky';
 import RingSun from './RingSun';
@@ -169,6 +170,7 @@ export default function DayRing({ box, stage, input, hourTexts }: DayRingProps):
     // In its Mini-Dialog it shows everything and opens nothing.
     const plan = dayRingPlan(box, input, stage, useContext(InMiniDialogContext));
     const { arrangement, fonts, beside, legendScale, shown } = plan;
+    const arcs = !!plan.lane && shown.arcs;
     const lines = arrangement === 'quer' ? linesOf(plan, input) : [];
     const legend = shown.legend > 0 && (
         <Box
@@ -178,6 +180,7 @@ export default function DayRing({ box, stage, input, hourTexts }: DayRingProps):
             <RingLegend
                 lines={shown.legend}
                 scale={legendScale}
+                arcs={arcs}
                 input={input}
             />
         </Box>
@@ -215,6 +218,8 @@ export default function DayRing({ box, stage, input, hourTexts }: DayRingProps):
                 </>
             )}
             {legend}
+            {/* Without a legend the arcs are read after time, date and sun. */}
+            {!legend && arcs && <RingArcList input={input} />}
         </Box>
     );
 }

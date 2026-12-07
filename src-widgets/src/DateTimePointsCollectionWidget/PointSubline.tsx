@@ -21,8 +21,19 @@ import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { PointReading } from './pointReading';
 import { hasReference } from './pointReference';
 import { POINT_FONTS } from './pointsPlan';
-import { sublineText } from './pointSublineText';
+import { spokenSublineText, sublineText } from './pointSublineText';
 import { DASH } from './pointCourse';
+import { translate } from '../lib/translate';
+
+/** The Unterzeile as it stands and as a screen reader reads it. */
+interface Subline {
+    readonly text: string;
+    readonly said: string;
+}
+
+/** Whether two Unterzeilen are the same. */
+const sameSubline = (a: Subline | undefined, b: Subline | undefined): boolean =>
+    a?.text === b?.text && a?.said === b?.said;
 
 /** Props of {@link PointSubline}. */
 export interface PointSublineProps {
@@ -47,16 +58,21 @@ export interface PointSublineProps {
  */
 export default function PointSubline({ reading, lang, hours, font }: PointSublineProps): ReactElement {
     const { label } = useNeutralColors();
-    const text = useMomentReading(now => {
+    const subline = useMomentReading((now): Subline | undefined => {
         if (!now || !reading || !hasReference(reading)) {
             return undefined;
         }
         const { at, zone } = now;
         if (typeof zone !== 'string') {
-            return zone === null ? DASH : undefined;
+            return zone === null ? { text: DASH, said: translate('datetime_vorlesen_unbekannt') } : undefined;
         }
-        return sublineText(reading, { at: Math.floor(at / MINUTE) * MINUTE, zone }, lang, hours);
-    });
+        const minute = { at: Math.floor(at / MINUTE) * MINUTE, zone };
+        return {
+            text: sublineText(reading, minute, lang, hours),
+            said: spokenSublineText(reading, minute, lang, hours),
+        };
+    }, sameSubline);
+    const text = subline?.text;
     return (
         <Box
             data-datetime-subline=""
@@ -64,7 +80,7 @@ export default function PointSubline({ reading, lang, hours, font }: PointSublin
         >
             <DrawnPart
                 value={text}
-                spoken={said => said}
+                spoken={() => subline?.said}
                 sx={{
                     ...TIME_TEXT,
                     fontSize: font,

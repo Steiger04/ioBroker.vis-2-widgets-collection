@@ -52,6 +52,7 @@ export default function PlaceLines({ stage, box, input, stored }: PlaceLinesProp
     return (
         <ListGrid
             name="places"
+            label={translate('datetime_vorlesen_orte')}
             plan={plan}
             fields={
                 isEmpty

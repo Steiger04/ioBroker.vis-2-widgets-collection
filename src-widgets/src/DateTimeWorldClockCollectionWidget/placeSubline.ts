@@ -5,12 +5,16 @@
  * @remarks
  * Both come from the zones' offsets at the one „now“, so the day the clocks change is right in the minute it changes.
  * The difference goes to the minute in the family's duration („+8 Std.“, „+4 Std. 30 Min.“, nothing at zero), the word
- * of the day from `Intl.RelativeTimeFormat` („morgen“, „übermorgen“); never a weekday or a date. Pure.
+ * of the day from `Intl.RelativeTimeFormat` („morgen“, „übermorgen“); never a weekday or a date.
+ *
+ * Read aloud ({@link spokenPlaceSubline}) the difference is written out after its direction („8 Stunden später“,
+ * „5 Stunden 30 Minuten früher“), the word of the day after it. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
 import { HOUR, MINUTE } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
+import { translate } from '../lib/translate';
 
 /** Between the difference and the word of the day. */
 const BETWEEN = ' · ';
@@ -50,6 +54,33 @@ function wallClockOf(at: number, zone: string): number {
     return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'));
 }
 
+/** How far the clock of a zone is ahead of the reference's at a time, to the minute; negative behind. */
+function differenceOf(at: number, zone: string, reference: string): number {
+    const minute = Math.floor(at / MINUTE) * MINUTE;
+    return wallClockOf(minute, zone) - wallClockOf(minute, reference);
+}
+
+/**
+ * The Unterzeile of an Ort at a time, as a screen reader reads it.
+ *
+ * @param at - The time in ms.
+ * @param zone - The Ort's zone.
+ * @param reference - The widget's zone.
+ * @param lang - The language.
+ * @returns The text, e.g. „8 Stunden später, morgen“; empty for the own time.
+ */
+export function spokenPlaceSubline(at: number, zone: string, reference: string, lang: string): string {
+    const ahead = differenceOf(at, zone, reference);
+    const amount = durationText(ahead, { lang, smallest: 'minute', rounding: 'down', long: true });
+    const days = calendarDayOf(at, zone) - calendarDayOf(at, reference);
+    return [
+        amount && translate(ahead > 0 ? 'datetime_vorlesen_spaeter' : 'datetime_vorlesen_frueher', amount),
+        days ? dayWordOf(days, lang) : '',
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
+
 /**
  * The Unterzeile of an Ort at a time.
  *
@@ -60,8 +91,7 @@ function wallClockOf(at: number, zone: string): number {
  * @returns The text, e.g. „+8 Std. · morgen“ or „−6 Std.“; empty for the own time.
  */
 export function placeSubline(at: number, zone: string, reference: string, lang: string): string {
-    const minute = Math.floor(at / MINUTE) * MINUTE;
-    const difference = durationText(wallClockOf(minute, zone) - wallClockOf(minute, reference), {
+    const difference = durationText(differenceOf(at, zone, reference), {
         lang,
         smallest: 'minute',
         rounding: 'down',

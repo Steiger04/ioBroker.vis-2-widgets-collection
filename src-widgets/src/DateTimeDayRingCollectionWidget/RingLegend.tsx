@@ -21,12 +21,11 @@ import { translate } from '../lib/translate';
 import { LEGEND, type DayRingInput } from './dayRingPlan';
 import { LABEL_TEXT } from './dayRingTexts';
 import { ringAppointmentsOf } from './ringAppointments';
+import { spokenAppointments } from './ringSpoken';
 
 /** A line: the Zeitangabe and the title, or a short text alone. */
 interface Line {
     readonly when?: string;
-    /** The Zeitangabe as it is read aloud. */
-    readonly spokenWhen?: string;
     readonly title: string;
 }
 
@@ -36,6 +35,8 @@ export interface RingLegendProps {
     readonly lines: number;
     /** Its Maßstab. */
     readonly scale: number;
+    /** Whether the Terminbögen stand: then each arc is read, the ones beyond the lines by their span. */
+    readonly arcs: boolean;
     readonly input: DayRingInput;
 }
 
@@ -45,10 +46,11 @@ export interface RingLegendProps {
  * @param props - See {@link RingLegendProps}.
  * @param props.lines - How many lines it has room for.
  * @param props.scale - Its Maßstab.
+ * @param props.arcs - Whether the Terminbögen stand.
  * @param props.input - The widget's settings.
  * @returns The legend in the room of its lines.
  */
-export default function RingLegend({ lines: room, scale, input }: RingLegendProps): ReactElement {
+export default function RingLegend({ lines: room, scale, arcs, input }: RingLegendProps): ReactElement {
     const now = useNow('minute');
     const source = useAppointments();
     const shown = now && ringAppointmentsOf(source, now, appointmentCountOf(input.data.termineAnzahl));
@@ -59,27 +61,29 @@ export default function RingLegend({ lines: room, scale, input }: RingLegendProp
             : 'appointments' in shown
               ? shown.appointments.slice(0, room).map(appointment => ({
                     when: whenText(appointment, now, format),
-                    spokenWhen: whenText(appointment, now, { ...format, spoken: true }),
                     title: appointment.title || translate('datetime_termin'),
                 }))
               : [{ title: translate('unknown' in shown ? 'datetime_termine_unbekannt' : 'datetime_nichts_geplant') }];
 
+    // Each arc that stands is read: by its line where it has one, else by its span.
+    const items = now && shown ? spokenAppointments(shown, now, format, { lines: lines.length, arcs }) : [];
+
     return (
         <DrawnPart
             value={lines}
-            spoken={shownLines =>
-                shownLines.length > 0 && (
+            spoken={() =>
+                items.length > 0 && (
                     <div
                         role="list"
                         aria-label={translate('datetime_vorlesen_termine')}
                         style={{ lineHeight: `${LEGEND.line * scale}px`, whiteSpace: 'nowrap' }}
                     >
-                        {shownLines.map(({ spokenWhen, title }, index) => (
+                        {items.map((item, index) => (
                             <div
                                 key={index}
                                 role="listitem"
                             >
-                                {[spokenWhen, title].filter(Boolean).join(', ')}
+                                {item}
                             </div>
                         ))}
                     </div>

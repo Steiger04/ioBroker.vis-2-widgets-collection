@@ -1,5 +1,6 @@
 /**
- * A duration in words: at most two units, each written by `Intl.NumberFormat` (`unit`, `short`).
+ * A duration in words: at most two units, each written by `Intl.NumberFormat` (`unit`, `short`; `long` for what is read
+ * aloud).
  *
  * @module lib/datetime/durationText
  * @remarks
@@ -17,6 +18,8 @@ export interface DurationFormat {
     readonly rounding: 'up' | 'down';
     /** Whether a sign stands before it: `+`, or `−` (U+2212, as typesetting writes it); without one the amount alone. */
     readonly signed?: boolean;
+    /** Whether the units are written out (`long`), as a screen reader reads them; abbreviated (`short`) by default. */
+    readonly long?: boolean;
 }
 
 /** The units, the largest first. */
@@ -61,12 +64,13 @@ function amountsOf(ms: number, format: DurationFormat): [(typeof UNITS)[number],
 /** The formatters of the units, each made once: a list may write a duration every second in every row. */
 const formatters = new Map<string, Intl.NumberFormat>();
 
-/** The formatter of a unit in a language. */
-function unitFormatterOf(lang: string, unit: string): Intl.NumberFormat {
-    const key = `${lang} ${unit}`;
+/** The formatter of a unit in a language, abbreviated or written out. */
+function unitFormatterOf(lang: string, unit: string, long = false): Intl.NumberFormat {
+    const unitDisplay = long ? 'long' : 'short';
+    const key = `${lang} ${unit} ${unitDisplay}`;
     let formatter = formatters.get(key);
     if (!formatter) {
-        formatter = new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'short' });
+        formatter = new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay });
         formatters.set(key, formatter);
     }
     return formatter;
@@ -82,7 +86,9 @@ function unitFormatterOf(lang: string, unit: string): Intl.NumberFormat {
  */
 export function durationParts(ms: number, format: DurationFormat): Intl.NumberFormatPart[] {
     const amounts = amountsOf(Math.abs(ms), format);
-    const units = amounts.map(([{ unit }, amount]) => unitFormatterOf(format.lang, unit).formatToParts(amount));
+    const units = amounts.map(([{ unit }, amount]) =>
+        unitFormatterOf(format.lang, unit, format.long).formatToParts(amount),
+    );
     const sign: Intl.NumberFormatPart[] =
         !format.signed || amounts.length === 0
             ? []

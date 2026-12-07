@@ -8,6 +8,9 @@
  * with the type. The Haarlinie stands in the middle of the gap, 1 px in the Neutralstufe, across between two rows and
  * down between two columns; it runs on over the gap where a field stands beyond it, so the lines of neighbouring fields
  * meet. Around a single field there is none.
+ *
+ * With a label it is a list for a screen reader, each field an item of it (Spec „Was ein Vorleseprogramm bekommt“):
+ * only the fields that stand are read, the Haarlinie is empty and silent.
  */
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -26,6 +29,8 @@ export interface ListGridProps {
     readonly fields: readonly ReactElement[];
     /** A name for the grid, as `data-datetime-<name>`. */
     readonly name: string;
+    /** What a screen reader calls the list („Zeitpunkte“, „Orte“); without one the grid is no list. */
+    readonly label?: string;
 }
 
 /**
@@ -35,9 +40,10 @@ export interface ListGridProps {
  * @param props.plan - How they are laid out.
  * @param props.fields - What each shows.
  * @param props.name - The grid's name.
+ * @param props.label - What a screen reader calls the list.
  * @returns The grid.
  */
-export default function ListGrid({ plan, fields, name }: ListGridProps): ReactElement {
+export default function ListGrid({ plan, fields, name, label }: ListGridProps): ReactElement {
     const { hairline } = useNeutralColors();
     const { columns, field, gap, form } = plan;
     const middle = gap / 2 + LIST_HAIRLINE / 2;
@@ -48,6 +54,8 @@ export default function ListGrid({ plan, fields, name }: ListGridProps): ReactEl
         <Box
             {...{ [`data-datetime-${name}`]: '' }}
             data-datetime-form={form}
+            role={label === undefined ? undefined : 'list'}
+            aria-label={label}
             sx={{
                 display: 'grid',
                 gridTemplateColumns: `repeat(${columns}, ${field.width}px)`,
@@ -65,6 +73,7 @@ export default function ListGrid({ plan, fields, name }: ListGridProps): ReactEl
                 return (
                     <Box
                         key={content.key ?? index}
+                        role={label === undefined ? undefined : 'listitem'}
                         sx={{ position: 'relative', minWidth: 0, minHeight: 0, display: 'flex' }}
                     >
                         {content}

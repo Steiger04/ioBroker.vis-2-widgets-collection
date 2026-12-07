@@ -26,6 +26,7 @@ import { DASH, shownAt, type PointSettings, type Shown } from './pointCourse';
 import type { PointReading } from './pointReading';
 import { hasReference } from './pointReference';
 import { capsuleSizes, POINT_FONTS } from './pointsPlan';
+import { translate } from '../lib/translate';
 
 /** Props of {@link PointValue}. */
 export interface PointValueProps {
@@ -104,6 +105,8 @@ function Capsule({
  * @param props - See {@link ShownValueProps}.
  * @param props.shown - The text and its colour.
  * @param props.shown.text - The text; `undefined` keeps the room empty.
+ * @param props.shown.said - The text written out, as a screen reader reads it; after it „Warnschwelle erreicht“ while
+ *   it warns.
  * @param props.shown.quiet - Whether it stands in the Neutralstufe.
  * @param props.shown.warn - Whether it warns.
  * @param props.font - The size in px.
@@ -111,7 +114,7 @@ function Capsule({
  * @param props.capsule - Whether it holds the room of the Warnkapsel.
  * @returns The value.
  */
-function ShownValue({ shown: { text, quiet, warn }, font, textWidths, capsule }: ShownValueProps): ReactElement {
+function ShownValue({ shown: { text, said, quiet, warn }, font, textWidths, capsule }: ShownValueProps): ReactElement {
     const { label } = neutralColors(useTheme());
     const digits = (
         <Digits
@@ -124,7 +127,9 @@ function ShownValue({ shown: { text, quiet, warn }, font, textWidths, capsule }:
     return (
         <DrawnPart
             value={text}
-            spoken={said => said}
+            spoken={shown =>
+                [said ?? shown, warn && translate('datetime_vorlesen_warnschwelle_erreicht')].filter(Boolean).join(', ')
+            }
             data-datetime-value=""
             data-datetime-quiet={quiet ? '' : undefined}
             sx={{
@@ -149,7 +154,8 @@ function ShownValue({ shown: { text, quiet, warn }, font, textWidths, capsule }:
 }
 
 /** Whether two readings show the same. */
-const sameShown = (a: Shown, b: Shown): boolean => a.text === b.text && a.quiet === b.quiet && a.warn === b.warn;
+const sameShown = (a: Shown, b: Shown): boolean =>
+    a.text === b.text && a.said === b.said && a.quiet === b.quiet && a.warn === b.warn;
 
 /**
  * The value of a row with a Bezugspunkt: read anew on every beat, drawn again only when it changes.
