@@ -12,14 +12,28 @@
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import { Box, Button, IconButton, useTheme } from '@mui/material';
-import { useContext, useMemo, useState, type ReactElement } from 'react';
+import { keyframes } from '@mui/material/styles';
+import {
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+    type KeyboardEvent,
+    type PointerEvent,
+    type ReactElement,
+} from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import { translate } from '../translate';
 import { useReducedMotion } from '../widgetFamily/motion';
+import { onBeat } from './beat';
 import { calendarDayOf, dateOf } from './calendarDay';
+import { MINUTE } from './durations';
 import { formatterOf } from './formatters';
-import { homeMonthOf, monthModel, monthOf, type Month, type SheetDay } from './monthModel';
+import { firstDayOf, homeMonthOf, monthModel, monthOf, weekdayOf, type Month, type SheetDay } from './monthModel';
 import { monthSheetColors, type MonthSheetColors } from './monthSheetColors';
 import { monthSheetPlan, type MonthSheetPlan } from './monthSheetPlan';
 import { useNowReading } from './now';
@@ -66,6 +80,71 @@ export interface MonthSheetProps {
     readonly home?: number;
     /** A day of the shown month was tapped (or chosen with Enter or Space); never a foreign or locked one. */
     readonly onDay: (day: number) => void;
+    /**
+     * The sheet shows another month after the user paged (arrows, „Heute“, swipe, keyboard): its title, for the
+     * type's live region. Never for the silent way back or for following today.
+     */
+    readonly onPaged?: (title: string) => void;
+    /** A count the type raises to bring the sheet back to its home month, as when its Mini-Dialog closes. */
+    readonly backHome?: number;
+}
+
+/** Without input for this long, a sheet paged away comes back to its home month (a start value). */
+const BACK_HOME_AFTER = 2 * MINUTE;
+
+/** A swipe pages from this far, in px, and only where it is more horizontal than vertical. */
+const SWIPE_FROM = 40;
+
+/** Pointers that swipe: a finger or a pen, never the mouse. */
+const SWIPING_POINTERS: readonly string[] = ['touch', 'pen'];
+
+/** No beat: a sheet that shows its home month waits for no minute. */
+const NO_BEAT = (): (() => void) => () => undefined;
+
+/** The slide of the weeks when paged, from the side the new month comes from. */
+const SLIDES = {
+    forward: keyframes`from { transform: translateX(24%); opacity: 0; } to { transform: none; opacity: 1; }`,
+    back: keyframes`from { transform: translateX(-24%); opacity: 0; } to { transform: none; opacity: 1; }`,
+} as const;
+
+/** The days in a month. */
+const lengthOf = (month: Month): number => firstDayOf(month + 1) - firstDayOf(month);
+
+/**
+ * The day a key moves the focus to, after the WAI-ARIA date grid: a day and a week with the arrows, the week's
+ * start and end with Home and End, a month with PageUp and PageDown (a year with Shift), the day kept where the
+ * month has it.
+ *
+ * @param event - The key and Shift.
+ * @param event.key - The key.
+ * @param event.shiftKey - Whether Shift is held.
+ * @param from - The focused day.
+ * @param weekStart - The Wochenbeginn.
+ * @returns The day; none for a key that moves nothing.
+ */
+function movedBy(
+    { key, shiftKey }: { readonly key: string; readonly shiftKey: boolean },
+    from: number,
+    weekStart: number,
+): number | undefined {
+    const intoWeek = (weekdayOf(from) - weekStart + 7) % 7;
+    const steps: Readonly<Record<string, number>> = {
+        ArrowLeft: -1,
+        ArrowRight: 1,
+        ArrowUp: -7,
+        ArrowDown: 7,
+        Home: -intoWeek,
+        End: 6 - intoWeek,
+    };
+    if (key in steps) {
+        return from + steps[key];
+    }
+    if (key !== 'PageUp' && key !== 'PageDown') {
+        return undefined;
+    }
+    const month = monthOf(from) + (key === 'PageUp' ? -1 : 1) * (shiftKey ? 12 : 1);
+    const date = from - firstDayOf(monthOf(from)) + 1;
+    return firstDayOf(month) + Math.min(date, lengthOf(month)) - 1;
 }
 
 const NONE: SheetSelection = { kind: 'none' };
@@ -129,6 +208,7 @@ interface DayCellProps {
     readonly colors: MonthSheetColors;
     readonly lang: string;
     readonly onDay: (day: number) => void;
+    readonly onFocus: (day: number) => void;
 }
 
 /**
@@ -144,6 +224,7 @@ interface DayCellProps {
  * @param props.colors - The tones.
  * @param props.lang - The language.
  * @param props.onDay - Tells the type of a tap.
+ * @param props.onFocus - Moves the grid's tab stop to the day.
  * @returns The cell.
  */
 function DayCell({
@@ -156,6 +237,7 @@ function DayCell({
     colors,
     lang,
     onDay,
+    onFocus,
 }: DayCellProps): ReactElement {
     const theme = useTheme();
     const { day, date, foreign, weekend, today } = sheetDay;
@@ -221,6 +303,7 @@ function DayCell({
                 aria-disabled={inactive || undefined}
                 tabIndex={focused && !foreign ? 0 : -1}
                 onClick={inactive ? undefined : () => onDay(day)}
+                onFocus={foreign ? undefined : () => onFocus(day)}
                 sx={{
                     position: 'relative',
                     width: knob,
@@ -328,6 +411,8 @@ function DayCell({
  * @param props.viewed - The viewed day.
  * @param props.home - A day of the home month.
  * @param props.onDay - Tells the type of a tap.
+ * @param props.onPaged - Tells the type the new month after own paging.
+ * @param props.backHome - Raised by the type to bring the sheet back.
  * @returns The sheet: head, weekday row and six weeks.
  */
 export default function MonthSheet({
@@ -340,6 +425,8 @@ export default function MonthSheet({
     viewed,
     home,
     onDay,
+    onPaged,
+    backHome,
 }: MonthSheetProps): ReactElement {
     const { lang } = useContext(CollectionContext);
     const theme = useTheme();
@@ -354,6 +441,16 @@ export default function MonthSheet({
     });
     const [paged, setPaged] = useState<Month | undefined>(undefined);
     const shown = paged ?? homeMonth;
+    /** The day the keyboard or a tap moved the grid's tab stop to. */
+    const [focus, setFocus] = useState<number | undefined>(undefined);
+    /** The side the shown month came from when the user paged; none after the silent way back. */
+    const [slide, setSlide] = useState<keyof typeof SLIDES | undefined>(undefined);
+    /** When the user last did something on the sheet, by the device's clock. */
+    const lastInput = useRef(0);
+    /** Whether the keyboard moved the focus, so it follows into the drawn day. */
+    const focusMoved = useRef(false);
+    const swipeStart = useRef<{ readonly x: number; readonly y: number } | undefined>(undefined);
+    const sheet = useRef<HTMLDivElement>(null);
 
     const measured = useMemo<MeasuredTexts<'weekdayShort' | 'heute'>>(
         () => ({
@@ -369,18 +466,104 @@ export default function MonthSheet({
 
     const chosen = chosenOf(selection);
     const inShown = (day: number | undefined): day is number => day !== undefined && monthOf(day) === shown;
-    const focusDay = inShown(chosen)
-        ? chosen
-        : inShown(today)
-          ? today
-          : model.days.find(({ foreign }) => !foreign)!.day;
+    let focusDay = model.days.find(({ foreign }) => !foreign)!.day;
+    if (inShown(focus)) {
+        focusDay = focus;
+    } else if (inShown(chosen)) {
+        focusDay = chosen;
+    } else if (inShown(today)) {
+        focusDay = today;
+    }
 
-    /** Shows a month: the home month is no page of its own, the sheet follows it again. */
-    const show = (month: Month): void => setPaged(month === homeMonth ? undefined : month);
+    /** Back to the home month, silently: no slide, nothing told. */
+    const backToHome = (): void => {
+        setPaged(undefined);
+        setFocus(undefined);
+        setSlide(undefined);
+    };
+
+    /**
+     * Shows a month the user paged to and tells the type; the home month is no page of its own, the sheet follows
+     * it again.
+     */
+    const page = (month: Month): void => {
+        lastInput.current = Date.now();
+        if (month === shown) {
+            return;
+        }
+        setPaged(month === homeMonth ? undefined : month);
+        setSlide(month > shown ? 'forward' : 'back');
+        onPaged?.(titleOf(month, lang));
+    };
     const todayMonth = today === undefined ? undefined : monthOf(today);
     const goHeute = (): void => {
         if (todayMonth !== undefined) {
-            show(todayMonth !== shown ? todayMonth : homeMonth);
+            page(todayMonth !== shown ? todayMonth : homeMonth);
+        }
+    };
+
+    // Kein Takt außer dem gemeinsamen: at each change of the minute of the family's beat, while paged away, two
+    // minutes without input bring the sheet back (two to three minutes after the last input).
+    const minute = useSyncExternalStore(paged === undefined ? NO_BEAT : onBeat, () => Math.floor(Date.now() / MINUTE));
+    useEffect(() => {
+        if (paged !== undefined && Date.now() - lastInput.current >= BACK_HOME_AFTER) {
+            backToHome();
+        }
+    }, [minute, paged]);
+
+    // The type closes the sheet's Mini-Dialog, or else asks it back.
+    const askedBack = useRef(backHome);
+    useEffect(() => {
+        if (askedBack.current !== backHome) {
+            askedBack.current = backHome;
+            backToHome();
+        }
+    }, [backHome]);
+
+    // The keyboard's focus follows into the day it moved to, also across the edge of a month.
+    useLayoutEffect(() => {
+        if (focusMoved.current) {
+            focusMoved.current = false;
+            sheet.current?.querySelector<HTMLElement>(`[data-sheet-day="${isoOf(focusDay)}"]`)?.focus();
+        }
+    });
+
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+        if (!(event.target as HTMLElement).dataset.sheetDay) {
+            return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+            // As a tap; the native click of the button stays out, so it counts once.
+            event.preventDefault();
+            if (!(event.target as HTMLElement).hasAttribute('aria-disabled')) {
+                onDay(focusDay);
+            }
+            return;
+        }
+        const target = movedBy(event, focusDay, weekStart);
+        if (target === undefined) {
+            return;
+        }
+        event.preventDefault();
+        focusMoved.current = true;
+        setFocus(target);
+        page(monthOf(target));
+    };
+
+    const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
+        swipeStart.current = SWIPING_POINTERS.includes(event.pointerType)
+            ? { x: event.clientX, y: event.clientY }
+            : undefined;
+    };
+    const onPointerUp = (event: PointerEvent<HTMLDivElement>): void => {
+        const start = swipeStart.current;
+        swipeStart.current = undefined;
+        if (!start || !SWIPING_POINTERS.includes(event.pointerType)) {
+            return;
+        }
+        const dx = event.clientX - start.x;
+        if (Math.abs(dx) >= SWIPE_FROM && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
+            page(shown + (dx < 0 ? 1 : -1));
         }
     };
 
@@ -389,7 +572,14 @@ export default function MonthSheet({
     const columnSx = { flex: '1 1 0', minWidth: 0, textAlign: 'center' as const };
     return (
         <Box
+            ref={sheet}
             data-month-sheet=""
+            onPointerDownCapture={() => {
+                lastInput.current = Date.now();
+            }}
+            onKeyDownCapture={() => {
+                lastInput.current = Date.now();
+            }}
             sx={{ width, height, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}
         >
             {probes}
@@ -398,7 +588,7 @@ export default function MonthSheet({
                     data-sheet-page="back"
                     aria-label={translate('datetime_monatsblatt_zurueck')}
                     disableRipple={reducedMotion}
-                    onClick={() => show(shown - 1)}
+                    onClick={() => page(shown - 1)}
                     sx={arrowSx}
                 >
                     <ChevronLeft sx={iconSx} />
@@ -420,7 +610,7 @@ export default function MonthSheet({
                     data-sheet-page="forward"
                     aria-label={translate('datetime_monatsblatt_vor')}
                     disableRipple={reducedMotion}
-                    onClick={() => show(shown + 1)}
+                    onClick={() => page(shown + 1)}
                     sx={arrowSx}
                 >
                     <ChevronRight sx={iconSx} />
@@ -450,7 +640,13 @@ export default function MonthSheet({
             <Box
                 role="grid"
                 aria-label={title}
-                sx={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}
+                onKeyDown={onKeyDown}
+                onPointerDown={onPointerDown}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => {
+                    swipeStart.current = undefined;
+                }}
+                sx={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', minHeight: 0, touchAction: 'pan-y' }}
             >
                 <Box
                     role="row"
@@ -483,7 +679,16 @@ export default function MonthSheet({
                 </Box>
                 <Box
                     key={shown}
-                    sx={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}
+                    data-sheet-weeks=""
+                    sx={{
+                        flex: '1 1 auto',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        animation:
+                            slide && !reducedMotion
+                                ? `${SLIDES[slide]} ${theme.transitions.duration.short}ms ${theme.transitions.easing.easeOut}`
+                                : 'none',
+                    }}
                 >
                     {model.weeks.map((week, row) => (
                         <Box
@@ -518,6 +723,7 @@ export default function MonthSheet({
                                     colors={colors}
                                     lang={lang}
                                     onDay={onDay}
+                                    onFocus={setFocus}
                                 />
                             ))}
                         </Box>
