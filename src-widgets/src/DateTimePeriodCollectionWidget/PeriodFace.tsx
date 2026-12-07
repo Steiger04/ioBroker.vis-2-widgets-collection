@@ -63,6 +63,8 @@ export interface PeriodView {
         readonly on: boolean;
         readonly locked: boolean;
         readonly name: string;
+        /** What it says beside its state: Aktiv empty or unreadable. */
+        readonly says?: string;
         readonly onToggle: () => void;
     };
     readonly bar: BarGeometry;

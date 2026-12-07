@@ -23,6 +23,7 @@ import { DAY, MINUTE } from '../lib/datetime/durations';
 import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFields';
 import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import {
+    activeSaysOf,
     StellwertDialogLiveRegion,
     StellwertLiveRegion,
     useStellwert,
@@ -531,6 +532,7 @@ export default function PeriodContent({
               on,
               locked: aktiv.held || (!on && !valid),
               name: translate('datetime_zeitraum_aktiv_name', name ?? typeName),
+              says: activeSaysOf(aktiv),
               onToggle: () => void writing.write([aktivStep(!on)], { kind: 'discrete' }),
           }
         : undefined;

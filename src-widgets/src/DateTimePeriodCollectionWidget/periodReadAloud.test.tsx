@@ -413,3 +413,28 @@ describe('a weekday after its framing words', () => {
         expect(readAloud(face).map(spaced).at(-1)).toBe(span);
     });
 });
+
+describe('the switch', () => {
+    /** What the switch says beside its state. */
+    const switchSays = (widget: MountedDateTimeWidget): string | undefined => {
+        const id = widget.container.querySelector('[role="switch"]')?.getAttribute('aria-describedby');
+        return id ? (document.getElementById(id)?.textContent ?? '') : undefined;
+    };
+
+    it('describes itself with „Wert unlesbar“ or „nicht gesetzt“ for an empty or unreadable Aktiv', async () => {
+        const unreadable = await mount({
+            ...DAYS,
+            values: reported({ [VON]: '2026-09-03', [BIS]: '2026-09-05', [AKTIV]: 'vielleicht' }),
+        });
+        expect(switchSays(unreadable)).toBe('Wert unlesbar');
+
+        const empty = await mount({
+            ...DAYS,
+            values: reported({ [VON]: '2026-09-03', [BIS]: '2026-09-05', [AKTIV]: null }),
+        });
+        expect(switchSays(empty)).toBe('nicht gesetzt');
+
+        const readable = await mount(DAYS);
+        expect(switchSays(readable)).toBeUndefined();
+    });
+});

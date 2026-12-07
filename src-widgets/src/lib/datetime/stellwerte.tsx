@@ -349,3 +349,18 @@ export function StellwertLiveRegion({ writing }: { writing: StellwertWriting }):
 export function StellwertDialogLiveRegion({ writing }: { writing: StellwertWriting }): ReactElement | null {
     return useContext(InMiniDialogContext) ? <StellwertLiveRegion writing={writing} /> : null;
 }
+
+/**
+ * What a switch of Aktiv says beside its state (spec „Aktiv leer oder unlesbar“): „nicht gesetzt“ for an empty one,
+ * „Wert unlesbar“ for one that does not read; nothing while it reads or loads.
+ *
+ * @param aktiv - The Stellwert of Aktiv.
+ * @returns The words; none where there is nothing to say.
+ */
+export function activeSaysOf(aktiv: Pick<Stellwert, 'status' | 'value'>): string | undefined {
+    const read = aktiv.status === 'value' ? readActive(aktiv.value) : undefined;
+    if (aktiv.status === 'notSet' || read?.kind === 'leer') {
+        return translate('datetime_vorlesen_nicht_gesetzt');
+    }
+    return aktiv.status === 'value' && read === undefined ? translate('datetime_vorlesen_wert_unlesbar') : undefined;
+}
