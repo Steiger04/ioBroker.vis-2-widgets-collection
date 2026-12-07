@@ -10,25 +10,49 @@ import { dateOf } from '../lib/datetime/calendarDay';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
 import { formatTimeOfDay, type TimeOfDayFormat } from '../lib/datetime/timeOfDay';
+import { countedText } from '../lib/datetime/framedUnits';
+import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
+
+/** The widths of the Kalender's texts in em that its plan counts with (`calendarPlan`). */
+export interface CalendarTextWidths {
+    /** The longest day in words in full, with a year: „Donnerstag, 30. September 2027“. */
+    readonly dayLong: number;
+    /** The longest day in words short, with a year: „Do., 30. Sept. 2027“. */
+    readonly dayShort: number;
+    /** What follows the day in the head line at its longest: „ · “ and the longest Stellmeldung or count. */
+    readonly after: number;
+    /** The longest Zeitangabe of a row: „bis Do., 10. Dez.“. */
+    readonly when: number;
+}
+
+/** The widths while nothing is measured, and for the start size: wide enough for every language. */
+export const CALENDAR_FIXED_WIDTHS: CalendarTextWidths = { dayLong: 16, dayShort: 10, after: 10, when: 9 };
 
 /** From so many days on, „bis“ names the date: a weekday would be the Blicktag's or lie behind it. */
 const WEEK = 7;
 
 /**
- * A day in words, „Mittwoch, 9. Dezember“; the year only outside the year of today.
+ * A day in words, „Mittwoch, 9. Dezember“ or short „Mi., 9. Dez.“; the year only outside the year of today.
  *
  * @param day - The calendar day.
  * @param lang - The language.
  * @param today - Today in the zone of the widget; none while it is not known: then the year stands.
+ * @param form - In full or short, as the plan has room for.
  * @returns The text.
  */
-export function dayInWords(day: number, lang: string, today: number | undefined): string {
+export function dayInWords(
+    day: number,
+    lang: string,
+    today: number | undefined,
+    form: 'lang' | 'kurz' = 'lang',
+): string {
     const year = today === undefined || dateOf(today).getUTCFullYear() !== dateOf(day).getUTCFullYear();
+    const name = form === 'lang' ? 'long' : 'short';
     return formatterOf(lang, {
-        weekday: 'long',
+        weekday: name,
         day: 'numeric',
-        month: 'long',
+        month: name,
         ...(year && { year: 'numeric' }),
         timeZone: 'UTC',
     }).format(dateOf(day));
@@ -75,3 +99,63 @@ export function rowWhen(appointment: Appointment, day: number, format: TimeOfDay
  */
 export const isOver = (appointment: Appointment, now: { readonly at: number; readonly today: number }): boolean =>
     'start' in appointment ? appointment.end <= now.at : appointment.lastDay < now.today;
+
+/** A day of every month on every weekday, with a two-digit day: from 22 to 28 of each month of 2027. */
+const EVERY_DAY_NAME: readonly number[] = Array.from({ length: 12 * 7 }, (_, index) =>
+    Math.floor(Date.UTC(2027, Math.floor(index / 7), 22 + (index % 7)) / 86_400_000),
+);
+
+/** The counts of Termine whose words are measured: every plural form of the languages. */
+const COUNTS: readonly number[] = [2, 3, 5, 10, 21, 22, 25];
+
+/** The Stellmeldungen of the Kalender (ADR-0143 no. 4). */
+const MELDUNGEN: readonly string[] = [
+    'datetime_stellmeldung_nicht_gespeichert',
+    'datetime_stellmeldung_wahl_unlesbar',
+    'datetime_stellmeldung_zeitzone_unbekannt',
+];
+
+/**
+ * The texts of the Kalender its plan counts with, as the widget measures them: each at its longest in the language,
+ * so the size never follows the day, the month or a state.
+ *
+ * @param lang - The language.
+ * @param hours - The Stundenformat.
+ * @returns The texts by the names of their widths.
+ */
+export function calendarTexts(lang: string, hours: unknown): MeasuredTexts<keyof CalendarTextWidths> {
+    const format: TimeOfDayFormat = { lang, hours, zone: 'UTC' };
+    return {
+        dayLong: {
+            texts: () => EVERY_DAY_NAME.map(day => dayInWords(day, lang, undefined, 'lang')),
+            font: 14,
+            fixed: CALENDAR_FIXED_WIDTHS.dayLong,
+        },
+        dayShort: {
+            texts: () => EVERY_DAY_NAME.map(day => dayInWords(day, lang, undefined, 'kurz')),
+            font: 14,
+            fixed: CALENDAR_FIXED_WIDTHS.dayShort,
+        },
+        after: {
+            texts: () => [
+                ...MELDUNGEN.map(key => `\u00a0· ${translate(key)}`),
+                ...COUNTS.map(count => `\u00a0· ${countedText('datetime_kalender_termine', count, lang)}`),
+            ],
+            font: 14,
+            fixed: CALENDAR_FIXED_WIDTHS.after,
+        },
+        when: {
+            texts: () => [
+                translate('datetime_ganztaegig'),
+                translate('datetime_bis', formatTimeOfDay(Date.UTC(2027, 0, 1, 23, 59), format)),
+                formatTimeOfDay(Date.UTC(2027, 0, 1, 23, 59), format),
+                ...EVERY_DAY_NAME.map(day => translate('datetime_bis', formatDate(day, { lang, name: 'kurz' }))),
+                ...EVERY_DAY_NAME.slice(0, 7).map(day =>
+                    translate('datetime_bis', formatDate(day, { lang, name: 'muster', pattern: 'ddd' })),
+                ),
+            ],
+            font: 13,
+            fixed: CALENDAR_FIXED_WIDTHS.when,
+        },
+    };
+}

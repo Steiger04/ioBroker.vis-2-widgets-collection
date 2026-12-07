@@ -1,0 +1,125 @@
+/**
+ * The plan of the Kalender through its size stages (spec „Größe und Anordnung“, ADR-0122 Nachtrag „the types one
+ * operates“): Voll with sheet, KW and Tagesdetails in the arrangements Hoch and Breit, its ladder, Einfach with the
+ * sheet and the head line, and below the sheet's least box the tile.
+ *
+ * @module DateTimeCalendarCollectionWidget/calendarPlan.test
+ */
+import { describe, expect, it } from 'vitest';
+
+import { readCalendarData } from '../lib/datetime/calendarFields';
+import { CALENDAR_TEXT_WIDTHS } from '../lib/testing/calendarTextWidths';
+import { ruleBoxOf } from '../lib/widgetFamily/standardFrame';
+import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
+import { calendarPlan, calendarStage, type CalendarInput } from './calendarPlan';
+
+/** A Kalender with a list of three rows and the KW column, or as changed. */
+const input = (data: Record<string, unknown> = {}, listChosen = true): CalendarInput => ({
+    data: readCalendarData({ kalenderwocheZeigen: true, ...data }),
+    lang: 'de',
+    listChosen,
+    textWidths: CALENDAR_TEXT_WIDTHS,
+});
+
+/** What a box shows: its stage, its arrangement, whether the KW column stands and how many rows. */
+const shown = (box: MeasuredBox, settings: CalendarInput = input()): string => {
+    const stage = calendarStage(box, settings);
+    if (stage === 'mini') {
+        return 'mini';
+    }
+    const plan = calendarPlan(box, settings, stage);
+    return `${stage} ${plan.arrangement} ${plan.weekNumbers ? 'KW' : '-'} ${plan.rows}`;
+};
+
+/** The states a box passes through while it shrinks a pixel at a time, each once. */
+const ladder = (from: MeasuredBox, shrink: (box: MeasuredBox) => MeasuredBox, settings?: CalendarInput): string[] => {
+    const states: string[] = [];
+    for (let box = from; box.width > 0 && box.height > 0; box = shrink(box)) {
+        const state = shown(box, settings);
+        if (states.at(-1) !== state) {
+            states.push(state);
+        }
+    }
+    return states;
+};
+const lower = (box: MeasuredBox): MeasuredBox => ({ ...box, height: box.height - 1 });
+
+describe('the plan of the Kalender', () => {
+    it('reaches Voll with the KW column in the 320-px grid section at enough height', () => {
+        expect(shown(ruleBoxOf({ width: 320, height: 640 }))).toBe('voll hoch KW 3');
+    });
+
+    it('lets the rows go from the back down to one, then the KW column with the last row, then becomes the tile', () => {
+        expect(ladder({ width: 300, height: 640 }, lower)).toEqual([
+            'voll hoch KW 3',
+            'voll hoch KW 2',
+            'voll hoch KW 1',
+            'einfach hoch - 0',
+            'mini',
+        ]);
+    });
+
+    it('drops the KW column where the sheet with it would fall below its least box, before the last row', () => {
+        expect(ladder({ width: 264, height: 640 }, lower)).toEqual(['einfach hoch - 1', 'einfach hoch - 0', 'mini']);
+    });
+
+    it('without a list has the head line alone: Voll with the KW column, else Einfach without it', () => {
+        const settings = input({}, false);
+
+        expect([shown({ width: 300, height: 640 }, settings), shown({ width: 264, height: 640 }, settings)]).toEqual([
+            'voll hoch KW 0',
+            'einfach hoch - 0',
+        ]);
+    });
+
+    it('draws the Tagesdetails beside the sheet in a wide box, below it in a tall one: the larger sheet wins', () => {
+        const wide = { width: 760, height: 320 };
+        const tall = { width: 480, height: 640 };
+
+        expect([shown(wide), shown(tall)]).toEqual(['voll breit KW 3', 'voll hoch KW 3']);
+    });
+
+    it('in Einfach shows the sheet, the head line, the KW column and the first row where they fit', () => {
+        const box = { width: 480, height: 640 };
+
+        expect(calendarPlan(box, input(), 'einfach')).toMatchObject({ weekNumbers: true, rows: 1 });
+    });
+
+    it('has a dialog only while it shows less than is set', () => {
+        const opens = (box: MeasuredBox, settings = input()): boolean => {
+            const stage = calendarStage(box, settings);
+            return stage === 'mini' || calendarPlan(box, settings, stage).opens;
+        };
+
+        expect([
+            opens({ width: 480, height: 640 }),
+            opens({ width: 300, height: 330 }),
+            opens({ width: 264, height: 640 }),
+            opens({ width: 480, height: 640 }, input({ termineAnzahl: 1 })),
+        ]).toEqual([false, true, true, false]);
+        expect(calendarPlan({ width: 480, height: 640 }, input({ termineAnzahl: 1 }), 'einfach').opens).toBe(false);
+        expect(calendarPlan({ width: 480, height: 640 }, input(), 'einfach').opens).toBe(true);
+    });
+
+    it('names the day in the head line in full where it fits, else short', () => {
+        expect([
+            calendarPlan({ width: 480, height: 640 }, input(), 'voll').dayForm,
+            calendarPlan({ width: 300, height: 640 }, input(), 'voll').dayForm,
+        ]).toEqual(['lang', 'kurz']);
+    });
+
+    it('keeps room in the head line for the open button while there is a dialog', () => {
+        const box = { width: 320, height: 330 };
+        const all = calendarPlan(box, input({ termineAnzahl: 2 }), 'voll');
+        const less = calendarPlan(box, input(), 'voll');
+
+        expect([all.rows, all.opens, all.dayForm]).toEqual([2, false, 'lang']);
+        expect([less.rows, less.opens, less.dayForm]).toEqual([2, true, 'kurz']);
+    });
+
+    it('in its Mini-Dialog shows Voll with all its rows', () => {
+        const plan = calendarPlan({ width: 300, height: 300 }, input({ termineAnzahl: 10 }), 'dialog');
+
+        expect([plan.weekNumbers, plan.rows]).toEqual([true, 10]);
+    });
+});

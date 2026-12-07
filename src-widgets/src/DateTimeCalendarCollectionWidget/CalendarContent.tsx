@@ -1,14 +1,19 @@
 /**
- * The content of the Kalender: the Monatsblatt and the Tagesdetails of the Blicktag, through the size stages of the
- * family.
+ * The content of the Kalender: the Monatsblatt and the Tagesdetails of the Blicktag through the size stages of the
+ * family, and its bound date.
  *
  * @module DateTimeCalendarCollectionWidget/CalendarContent
  * @remarks
- * The Blicktag is today, or the day last tapped (ADR-0139 no. 3); a tap without a writable date only sets it. It
- * comes back to today with the sheet. The size-stage module measures the box and keeps the Inhaltsabstand.
+ * The Blicktag is the day last tapped, else the Wahl, else today (ADR-0139 no. 3, 4); a new Wahl — tapped or from
+ * outside — is the Blicktag, and it comes back with the sheet. A tap writes the day where the date is writable
+ * (`calendarChoice`). Voll and Einfach carry the operable sheet and open the Mini-Dialog from the button in the head
+ * line of the Tagesdetails while they show less than is set; the tile opens it from the whole surface (ADR-0122
+ * Nachtrag „the types one operates“). The size-stage module measures the box and keeps the Inhaltsabstand.
  */
 import { Box } from '@mui/material';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
+
+import { StellwertLiveRegion } from '../lib/datetime/stellwerte';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
@@ -20,15 +25,30 @@ import { firstDayOf, type Month } from '../lib/datetime/monthModel';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNow } from '../lib/datetime/now';
+import { useTellsPlace } from '../lib/datetime/placeNote';
+import { countedText } from '../lib/datetime/framedUnits';
+import { useTextWidths } from '../lib/datetime/textWidths';
 import { isStale } from '../lib/datetime/upcoming';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { translate } from '../lib/translate';
-import SizeStages from '../lib/widgetFamily/SizeStages';
-import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
+import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
+import SizeStages, { type StageDialog } from '../lib/widgetFamily/SizeStages';
+import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeCalendarCollectionContextProps } from '../types';
+import { useCalendarChoice } from './calendarChoice';
 import { calendarDaysOf } from './calendarDays';
-import CalendarTile from './CalendarTile';
-import { CALENDAR_START, calendarPlan, calendarStage, type CalendarInput } from './calendarPlan';
+import CalendarPlaceNotes, { type CalendarLeftOut } from './CalendarPlaceNotes';
+import CalendarTile, { tileLinesOf } from './CalendarTile';
+import {
+    CALENDAR_START,
+    calendarDialogHeight,
+    calendarPlan,
+    calendarSettings,
+    calendarStage,
+    type CalendarInput,
+    type CalendarPlan,
+} from './calendarPlan';
+import { calendarTexts, dayInWords } from './calendarTexts';
 import DayDetails from './DayDetails';
 
 /** What the host knows and the widget's data does not. */
@@ -51,24 +71,30 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     const weekStart = host.weekStart ?? weekStartOf(undefined, lang);
     const { data } = widget;
     const source = useAppointments();
-    const { chosen } = source;
+    const { chosen: listChosen } = source;
     const read = useMemo(() => readCalendarData(data), [data]);
-    // The same over the beats while the settings are: the plan never follows the time (ADR-0122).
-    const input = useMemo<CalendarInput>(() => ({ data: read, lang, listChosen: chosen }), [read, lang, chosen]);
+    const { textWidths, probes } = useTextWidths(
+        useMemo(() => calendarTexts(lang, read.stundenformat), [lang, read.stundenformat]),
+    );
+    // The same over the beats while settings and widths are: the plan never follows the time (ADR-0122).
+    const input = useMemo<CalendarInput>(
+        () => ({ data: read, lang, listChosen, textWidths }),
+        [read, lang, listChosen, textWidths],
+    );
     const now = useNow('minute');
     const today = now ? calendarDayOf(now.at, now.zone) : undefined;
     const holidayCalendar = (read.feiertagskalender ?? '').trim();
     const days = useMemo(
         () =>
             calendarDaysOf({
-                appointments: chosen ? source.appointments : undefined,
+                appointments: listChosen ? source.appointments : undefined,
                 stale: now ? isStale(source.written, now) : false,
                 zone: now?.zone,
                 today,
                 holidayCalendar,
                 familyHolidays: source.holiday && now ? holidaysOf(source.holiday, now) : [],
             }),
-        [chosen, source.appointments, source.written, source.holiday, now, today, holidayCalendar],
+        [listChosen, source.appointments, source.written, source.holiday, now, today, holidayCalendar],
     );
     // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel; the same array while
     // the list says the same.
@@ -91,25 +117,85 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             lastShown > reach.last &&
             translate('datetime_kalender_reichweite', formatDate(reach.last, { lang, name: 'kurz' })),
     );
-    const dayInfo = (day: number): SheetDayInfo => ({ termin: days.termine.has(day), holiday: days.holidays.get(day) });
-    /** The day last tapped; none: the Blicktag is today. */
+    const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, now, today });
+    const { chosen } = choice;
+    const dayInfo = (day: number): SheetDayInfo => ({
+        termin: days.termine.has(day),
+        holiday: days.holidays.get(day),
+        locked: choice.locked(day),
+    });
+    /** The day last tapped; none: the Blicktag is the Wahl, else today. */
     const [tapped, setTapped] = useState<number | undefined>(undefined);
-    const viewed = tapped ?? today;
+    // A new Wahl — from a tap or from outside — is the Blicktag (ADR-0139 no. 4).
+    const [seenChosen, setSeenChosen] = useState(chosen);
+    if (seenChosen !== chosen) {
+        setSeenChosen(chosen);
+        setTapped(undefined);
+    }
+    const viewed = tapped ?? chosen ?? today;
+    const onDay = (day: number): void => {
+        choice.tap(day);
+        setTapped(day);
+    };
 
-    const draw = (box: MeasuredBox): ReactElement => {
-        const plan = calendarPlan(box, input);
+    const listRead = listChosen && source.appointments !== undefined;
+    const holidaySet = source.holidayChosen || holidayCalendar !== '';
+    const datumObject = (data as { datumObject?: { write?: unknown } }).datumObject;
+    const readOnly = choice.datum.bound && datumObject?.write === false;
+    /** The words of a day's count of Termine; none for none or unknown. */
+    const countOf = (day: number | undefined): string | undefined => {
+        const count = day === undefined || !listRead ? 0 : (days.termine.get(day)?.length ?? 0);
+        return count > 0 ? countedText('datetime_kalender_termine', count, lang) : undefined;
+    };
+    const tileDay = chosen ?? today;
+    const tileHoliday = tileDay === undefined ? undefined : days.holidays.get(tileDay);
+    const settings = calendarSettings(input);
+    /** What a plan leaves out of the settings. */
+    const leftOutOf = (plan: CalendarPlan): CalendarLeftOut => ({ sheet: false, ...plan.leftOut });
+
+    const drawStage = (
+        stage: DrawnStage,
+        box: MeasuredBox,
+        dialog: StageDialog | undefined,
+        inDialog: boolean,
+        tells: boolean,
+    ): ReactElement => {
+        const plan = calendarPlan(box, input, inDialog ? 'dialog' : stage);
+        const ruled = calendarStage(box, input);
         return (
-            <Box sx={{ width: box.width, height: box.height, display: 'flex', flexDirection: 'column' }}>
+            <Box
+                data-calendar-arrangement={plan.arrangement}
+                sx={{
+                    width: box.width,
+                    height: box.height,
+                    display: 'flex',
+                    flexDirection: plan.arrangement === 'breit' ? 'row' : 'column',
+                }}
+            >
+                {tells ? (
+                    <CalendarPlaceNotes
+                        leftOut={leftOutOf(plan)}
+                        bySize={
+                            ruled === 'mini' ? { sheet: true, ...settings } : leftOutOf(calendarPlan(box, input, ruled))
+                        }
+                        rows={settings.rows}
+                        stage={stage}
+                        readOnly={readOnly}
+                    />
+                ) : null}
                 <MonthSheet
                     width={plan.sheet.width}
                     height={plan.sheet.height}
                     weekStart={weekStart}
-                    weekNumbers={read.kalenderwocheZeigen}
+                    weekNumbers={plan.weekNumbers}
                     dayInfo={dayInfo}
+                    selection={choice.selection}
                     viewed={viewed}
-                    onDay={setTapped}
+                    home={today === undefined ? chosen : undefined}
+                    onDay={onDay}
                     held={tapped !== undefined}
                     onMonth={setShown}
+                    onPaged={choice.writing.acted}
                     onBack={() => setTapped(undefined)}
                 />
                 <DayDetails
@@ -117,25 +203,84 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     now={now}
                     today={today}
                     days={days}
-                    listRead={chosen && source.appointments !== undefined}
+                    listRead={listRead}
                     hours={read.stundenformat}
+                    meldung={choice.meldung}
                     plan={plan}
+                    dialog={dialog}
                 />
             </Box>
         );
     };
 
-    return (
-        <SizeStages
-            rule={calendarStage}
-            data={input}
-            ansicht={read.ansicht}
-            inset={read.inhaltsabstand}
-            renderStage={(_stage, box) => draw(box)}
-            renderTile={() => <CalendarTile day={viewed} />}
-            name={undefined}
-            typeName={translate('datetime_calendar_collection_widget')}
-            dialogSize={CALENDAR_START.dialogSize}
-        />
+    const drawTile = (box: MeasuredBox, tells: boolean): ReactElement => (
+        <>
+            {tells ? (
+                <CalendarPlaceNotes
+                    leftOut={{ sheet: true, ...settings }}
+                    bySize={{ sheet: true, ...settings }}
+                    rows={settings.rows}
+                    stage="mini"
+                    readOnly={readOnly}
+                />
+            ) : null}
+            <CalendarTile
+                box={box}
+                day={tileDay}
+                lines={tileLinesOf(box, { holidays: holidaySet, list: listChosen })}
+                holiday={tileHoliday}
+                count={countOf(tileDay)}
+                meldung={choice.meldung}
+            />
+        </>
     );
+
+    const typeName = translate('datetime_calendar_collection_widget');
+    return (
+        <>
+            {probes}
+            <StellwertLiveRegion writing={choice.writing} />
+            <SizeStages
+                rule={calendarStage}
+                data={input}
+                ansicht={read.ansicht}
+                inset={read.inhaltsabstand}
+                renderStage={(stage, box, dialog) => (
+                    <Stage draw={(inDialog, tells) => drawStage(stage, box, dialog, inDialog, tells)} />
+                )}
+                renderTile={box => <Stage draw={(_inDialog, tells) => drawTile(box, tells)} />}
+                tap={{
+                    opens: (stage: SizeStage, box: MeasuredBox) =>
+                        stage === 'mini' || calendarPlan(box, input, stage).opens,
+                    label: translate('datetime_kalender_oeffnen'),
+                    description: [
+                        tileDay === undefined ? undefined : dayInWords(tileDay, lang, today),
+                        tileHoliday,
+                        countOf(tileDay),
+                        choice.meldung?.text,
+                    ]
+                        .filter(Boolean)
+                        .join(', '),
+                    controls: ['voll', 'einfach'],
+                }}
+                name={undefined}
+                typeName={typeName}
+                dialogSize={CALENDAR_START.dialogSize}
+                dialogContentHeight={area => calendarDialogHeight(area, input)}
+            />
+        </>
+    );
+}
+
+/**
+ * Where a stage or the tile is drawn: in the widget, where it may tell its panel, or in its Mini-Dialog.
+ *
+ * @param props - What draws it.
+ * @param props.draw - Draws it, knowing whether it stands in the Mini-Dialog and tells the panel.
+ * @returns What it draws.
+ */
+function Stage({ draw }: { draw: (inDialog: boolean, tells: boolean) => ReactElement }): ReactElement {
+    const inDialog = useContext(InMiniDialogContext);
+    const tells = useTellsPlace();
+    return draw(inDialog, tells);
 }
