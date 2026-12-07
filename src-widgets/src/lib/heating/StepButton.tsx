@@ -20,9 +20,9 @@ import { IconButton, useTheme, type Theme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../widgetFamily/motion';
-import { useAccentColors } from './toneSurface';
+import { useAccentColors } from './../widgetFamily/accentSurface';
 import { neutralColors } from '../widgetFamily/neutralColors';
-import { accentOnRaised, hoverOnSurface } from './tones';
+import { accentOnRaised, hoverOnSurface } from './../widgetFamily/accentColors';
 import { translate } from '../translate';
 
 /** Props of {@link StepButton}. */

@@ -21,7 +21,8 @@ import { contrastOrThrow } from '../lib/testing/contrastOracle';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, toneColors } from '../lib/heating/tones';
+import { toneColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '../lib/testing/collectionScene';

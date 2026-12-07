@@ -26,7 +26,8 @@ import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '../theme/themeTypes';
 import { neutralColors } from '../widgetFamily/neutralColors';
 import { werttextOn } from '../widgetFamily/werttext';
-import { accentColors, accentOnRaised, HEATING_TONES, stackedTint, toneColors } from './tones';
+import { HEATING_TONES, stackedTint, toneColors } from './tones';
+import { accentColors, accentOnRaised } from './../widgetFamily/accentColors';
 
 /** WCAG AA for normal text. */
 const AA = 4.5;

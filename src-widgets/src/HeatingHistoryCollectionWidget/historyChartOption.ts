@@ -15,7 +15,7 @@
  */
 import type { Theme } from '@mui/material/styles';
 
-import { accentColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { rangeWindow, type HistoryPoint, type HistoryRange, type RangeWindow } from './historySeries';
 

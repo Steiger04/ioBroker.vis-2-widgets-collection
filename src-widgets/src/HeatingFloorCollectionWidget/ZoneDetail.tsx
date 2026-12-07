@@ -30,7 +30,7 @@ import { setpointSteps, stepSetpoint, useSetpointWrite, type SetpointStepKey } f
 import { useReducedMotion } from '../lib/widgetFamily/motion';
 import { StepButton } from '../lib/heating/StepButton';
 import { OnRaisedSurface, useWerttext } from '../lib/widgetFamily/neutralSurface';
-import { hoverOnSurface } from '../lib/heating/tones';
+import { hoverOnSurface } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { translate } from '../lib/translate';
 import type { HouseEntry } from '../lib/heating/houseEntries';

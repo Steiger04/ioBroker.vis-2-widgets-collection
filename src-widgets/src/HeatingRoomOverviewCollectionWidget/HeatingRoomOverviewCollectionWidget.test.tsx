@@ -21,7 +21,8 @@ import { contrastOrThrow } from '../lib/testing/contrastOracle';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { accentColors, accentOnRaised, toneColors } from '../lib/heating/tones';
+import { toneColors } from '../lib/heating/tones';
+import { accentColors, accentOnRaised } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';
 import { numberedListPatch } from '../lib/widgetFamily/numberedList';

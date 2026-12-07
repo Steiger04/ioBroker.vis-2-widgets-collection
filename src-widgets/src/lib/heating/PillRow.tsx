@@ -22,7 +22,7 @@ import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../widgetFamily/motion';
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
-import { useAccentColors } from './toneSurface';
+import { useAccentColors } from './../widgetFamily/accentSurface';
 import type { PillSizes } from './partSizes';
 
 /** One pill of the row. */

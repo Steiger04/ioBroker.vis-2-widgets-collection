@@ -22,7 +22,7 @@ import { Theme } from '@iobroker/gui-components';
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { formatUntil } from '../lib/heating/readingFormat';
 import { frameContentBoxOf } from '../lib/widgetFamily/standardFrame';
-import { accentColors } from '../lib/heating/tones';
+import { accentColors } from '../lib/widgetFamily/accentColors';
 import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';

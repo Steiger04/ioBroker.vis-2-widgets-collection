@@ -13,7 +13,7 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useReducedMotion } from '../lib/widgetFamily/motion';
-import { useAccentColors } from '../lib/heating/toneSurface';
+import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import type { RowSizes } from './boostHolidayStages';
 

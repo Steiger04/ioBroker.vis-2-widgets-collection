@@ -20,7 +20,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useReducedMotion } from '../widgetFamily/motion';
 import type { SegmentSizes } from './partSizes';
 import { neutralColors } from '../widgetFamily/neutralColors';
-import { accentColors, hoverOnSurface } from './tones';
+import { accentColors, hoverOnSurface } from './../widgetFamily/accentColors';
 
 /** One part of the segment. */
 export interface SegmentPart {
