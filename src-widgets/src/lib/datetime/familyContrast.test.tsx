@@ -11,17 +11,23 @@
  * tint over the glass drawn over black and over white (darkened under dark glass). Without a Collection-Theme the
  * Werttext is vis-2's own colour: its texts stay at about 4:1 and are not measured (spec „Ohne Collection-Theme“).
  */
-import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { Theme } from '@mui/material/styles';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Theme as HostTheme } from '@iobroker/gui-components';
 
 import { channelsOf } from '../helper/colorDerivation';
-import { readGradient } from '../helper/gradientReading';
 import { APPOINTMENTS_ID, icalTable } from '../testing/calendarSource';
 import { contrastOrThrow } from '../testing/contrastOracle';
+import {
+    THEMES,
+    cardsOf,
+    graphicGrounds,
+    groundsUnder,
+    shortOf,
+    showOnCanvas,
+    textGrounds,
+    type Ground,
+} from '../testing/contrastGrounds';
 import { mountDayRing } from '../testing/dayRingScene';
 import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
 import { mountPoints } from '../testing/pointsScene';
@@ -29,13 +35,7 @@ import { reportedState } from '../testing/reportedState';
 import { reportedStates } from '../testing/reportedStates';
 import { mountWorldClock } from '../testing/worldClockScene';
 import { createChromeTheme } from '../theme/chromeTheme';
-import { GLASS_BACKDROPS, glassMix, solidMix } from '../theme/contrast';
-import { setDraftTheme } from '../theme/draftThemeStore';
-import { THEME_PRESETS } from '../theme/presets';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
-import { surfacePaintOf } from '../theme/surfaceGradient';
-import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
-import type { UserTheme } from '../theme/themeTypes';
 import { MIN_GRAPHIC_CONTRAST } from '../widgetFamily/colorStepping';
 import { neutralColors } from '../widgetFamily/neutralColors';
 import { tintedSurface } from '../widgetFamily/tintedSurface';
@@ -45,62 +45,6 @@ import { NOW_MARK, skyAt } from './sky';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-
-/** MUI's strongest white overlay on a dark elevated card (elevation 24). */
-const STRONGEST_OVERLAY = 0.16;
-
-/** Where a colour stands and what it must hold there. */
-interface Ground {
-    readonly surface: string;
-    readonly minimum: number;
-}
-
-/** Every card of a theme as it paints, opaque: on glass the worst cases besides. */
-function cardsOf(theme: Theme): { opaque: string[]; glass: string[] } {
-    const paint = surfacePaintOf(theme, 'paper');
-    const stops = /gradient/.test(paint)
-        ? (readGradient(paint)?.points ?? []).map(({ r, g, b }) => `rgb(${r}, ${g}, ${b})`)
-        : [solidMix(paint, '#000', 1) ?? paint];
-    const opaque =
-        theme.palette.mode === 'dark'
-            ? stops.flatMap(stop => [stop, solidMix('#ffffff', stop, STRONGEST_OVERLAY) ?? stop])
-            : stops;
-    const material = surfaceMaterialOf(theme);
-    if (!material) {
-        return { opaque, glass: [] };
-    }
-    const { color, alpha } = GLASS_INNER_TINT[theme.palette.mode];
-    const glass = stops.flatMap(stop =>
-        GLASS_BACKDROPS.map(backdrop => {
-            const behind = material.brightness !== undefined && backdrop === '#ffffff' ? '#999999' : backdrop;
-            return solidMix(color, glassMix(stop, material.opacity, behind) ?? '', alpha) ?? '';
-        }),
-    );
-    return { opaque, glass };
-}
-
-/** A graphic: 3:1 on every card. */
-const graphicGrounds = (theme: Theme): Ground[] => {
-    const { opaque, glass } = cardsOf(theme);
-    return [...opaque, ...glass].map(surface => ({ surface, minimum: 3 }));
-};
-
-/** A text: 4.5:1 on every opaque card, 3:1 on a glass card at its worst. */
-const textGrounds = (theme: Theme): Ground[] => {
-    const { opaque, glass } = cardsOf(theme);
-    return [...opaque.map(surface => ({ surface, minimum: 4.5 })), ...glass.map(surface => ({ surface, minimum: 3 }))];
-};
-
-/** `over` drawn over each ground, keeping its minimum. */
-const groundsUnder = (grounds: readonly Ground[], over: string): Ground[] =>
-    grounds.map(({ surface, minimum }) => ({ surface: solidMix(over, surface, 1) ?? surface, minimum }));
-
-/** Where a colour falls short of a ground, as a line to read. */
-const shortOf = (part: string, color: string, grounds: readonly Ground[]): string[] =>
-    grounds.flatMap(({ surface, minimum }) => {
-        const ratio = contrastOrThrow(color, surface);
-        return ratio < minimum ? [`${part}: ${color} on ${surface} ${ratio.toFixed(2)} < ${minimum}`] : [];
-    });
 
 /** Where the better of the Jetzt-Marke's two tones falls short of 3:1 on a ground. */
 const markShortOf = (part: string, tones: readonly string[], grounds: readonly Ground[]): string[] =>
@@ -146,18 +90,6 @@ const skyOf = (container: HTMLElement, selector: string): string[] =>
     partsOf(container, selector)
         .flatMap(sky => [...(sky as HTMLElement).style.backgroundImage.matchAll(/rgba?\([^)]*\)/g)])
         .map(([color]) => color);
-
-/** Lets the Theme Studio's draft reach the canvas. */
-function showOnCanvas(user: UserTheme | null): void {
-    setDraftTheme(user);
-    act(() => void vi.advanceTimersByTime(20));
-}
-
-/** vis-2's light theme alone, and under every Vorlage — as the canvas shows it while the Theme Studio has it open. */
-const THEMES: [string, UserTheme | null][] = [
-    ['no Collection-Theme', null],
-    ...THEME_PRESETS.map(({ id, theme }): [string, UserTheme] => [id, theme]),
-];
 
 /** The mounted types the oracle reads. */
 interface MountedTypes {
