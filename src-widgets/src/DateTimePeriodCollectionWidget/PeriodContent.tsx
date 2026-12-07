@@ -24,7 +24,7 @@ import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFi
 import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting, type StellwertStep } from '../lib/datetime/stellwerte';
 import { isWritableStellwert } from '../lib/datetime/stellwertFields';
-import { writtenValue } from '../lib/datetime/stellwertForms';
+import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
 import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import type { Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
@@ -348,6 +348,26 @@ export default function PeriodContent({
     const stellwertOf = { von, bis } as const;
     const formOf = { von: data.vonForm, bis: data.bisForm } as const;
     const reportedEnds: Ends = { von: vonEnd, bis: bisEnd };
+    /**
+     * Whether a Stellwert has its controls: writable, and — for Von and Bis — a form of the Art that fits its data
+     * point. A form that does not fit is never written (spec „Unbekannte gespeicherte Werte“), so it has no controls,
+     * as one that cannot be written (spec „Sperre je Stellwert“).
+     */
+    const endOperable = (key: EndKey): boolean => {
+        const form = formOf[key];
+        return (
+            stellwertOf[key].writable &&
+            art !== undefined &&
+            typeof form === 'string' &&
+            fitsDataPoint(ART_KINDS[art], form, stellwertOf[key].type)
+        );
+    };
+    const operable = {
+        von: endOperable('von'),
+        bis: endOperable('bis'),
+        wochentage: wochentage.writable && fitsDataPoint('wochentage', undefined, wochentage.type),
+        aktiv: aktiv.writable && fitsDataPoint('aktiv', undefined, aktiv.type),
+    } as const;
 
     // The Stellfläche: open or not, its pressed head and the Offene Eingabe — above the stages, so a change of the
     // stage keeps them; only closing discards the Offene Eingabe (ADR-0134 Nr. 5).
@@ -389,7 +409,7 @@ export default function PeriodContent({
         stellwert: aktiv,
         value: writtenValue({ kind: 'aktiv', on: value }, { type: aktiv.type }),
     });
-    const activate = data.beimAendernEinschalten && aktiv.writable ? aktivStep(true) : undefined;
+    const activate = data.beimAendernEinschalten && operable.aktiv ? aktivStep(true) : undefined;
     const nextWords = (key: EndKey): string => translate(`datetime_zeitraum_${key}_waehlen`);
 
     /**
@@ -489,7 +509,7 @@ export default function PeriodContent({
             framedSaid: saidAs(true),
             tone: faulty === key ? 'error' : end.kind === 'leer' ? 'neutral' : 'value',
             name: [translate('datetime_zeitraum_einstellen', caption), said].filter(Boolean).join(', '),
-            onOpen: settingArt && stellwertOf[key].writable ? field => openSetting(key, field) : undefined,
+            onOpen: settingArt && operable[key] ? field => openSetting(key, field) : undefined,
         };
     };
     // The same object while where its parts lie stays: the bar draws again on the change of the minute at most.
@@ -500,7 +520,7 @@ export default function PeriodContent({
     const valid = periodValidity(art ?? 'kalendertage', vonEnd, bisEnd).kind === 'gueltig';
     const on = active === true;
     // Switching on waits for a valid Zeitraum; switching off works always and never clears Von or Bis.
-    const toggle = aktiv.writable
+    const toggle = operable.aktiv
         ? {
               on,
               locked: aktiv.held || (!on && !valid),
@@ -520,7 +540,7 @@ export default function PeriodContent({
         bisShown: PeriodEnd,
         pick: (target: PeriodEnd, value: StellwertStep['value']) => void,
     ): PillsView | undefined =>
-        art !== undefined && data.dauerPillenZeigen && bis.writable
+        art !== undefined && data.dauerPillenZeigen && operable.bis
             ? {
                   label: translate('datetime_dauer_pillen'),
                   locked: von.held || bis.held,
@@ -602,7 +622,7 @@ export default function PeriodContent({
                     caption: translate(`datetime_stellwert_${key}`),
                     value: setterValueOf(end, undefined),
                     start: startMinutes,
-                    locked: stellwertOf[key].held || !stellwertOf[key].writable,
+                    locked: stellwertOf[key].held || !operable[key],
                     open: open?.[key] !== undefined,
                     tone: toneOf(key),
                     onStep: (minutes, byPress) => stepped(key, { kind: 'time', time: minutes * MINUTE }, byPress),
@@ -618,7 +638,7 @@ export default function PeriodContent({
                 pressed: pressed === key,
                 open: open?.[key] !== undefined,
                 tone: toneOf(key),
-                locked: !stellwertOf[key].writable,
+                locked: !operable[key],
             }));
             const selection = sheetSelectionOf(settingKind, shown, endDays);
             const range = selection.kind === 'range' ? selection : undefined;
@@ -666,7 +686,7 @@ export default function PeriodContent({
                         ? { min: day < today ? 1440 : Math.floor((clockAt(now.at, now.zone) - today * DAY) / MINUTE) }
                         : undefined),
                     locked:
-                        withoutZone || day === undefined || stellwertOf[pressed].held || !stellwertOf[pressed].writable,
+                        withoutZone || day === undefined || stellwertOf[pressed].held || !operable[pressed],
                     open: false,
                     tone: toneOf(pressed),
                     onStep: (minutes, byPress) => {
@@ -680,7 +700,7 @@ export default function PeriodContent({
             }
         }
         const weekdaysView: WeekdaysView | undefined =
-            settingKind === 'tageszeiten' && wochentage.writable
+            settingKind === 'tageszeiten' && operable.wochentage
                 ? {
                       days: weekdays.days ?? [],
                       locked: wochentage.held,
@@ -779,7 +799,7 @@ export default function PeriodContent({
         }),
         [name, switched, pillsShown, measuredWidths],
     );
-    const writable = [von, bis, wochentage, aktiv].some(stellwert => stellwert.writable);
+    const writable = Object.values(operable).some(Boolean);
     /** The Stellwerte whose data point says it cannot be written (not those chosen to be only shown). */
     const readOnly = (['von', 'bis', 'wochentage', 'aktiv'] as const).filter(
         key =>

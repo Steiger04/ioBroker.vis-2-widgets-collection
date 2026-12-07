@@ -517,3 +517,41 @@ describe('the form `tag` without a known zone', () => {
         expect(widget.writes).toEqual([]);
     });
 });
+
+describe('a Stellwert whose form does not fit its data point', () => {
+    // A form that does not fit is never written (spec „Unbekannte gespeicherte Werte“): it loses its controls, as one
+    // that cannot be written (spec „Sperre je Stellwert“), so no sequence writes Bis alone.
+    const UNFIT_VON: Record<string, unknown> = { ...DAYS, vonForm: 'tag' };
+
+    it('does not open from Von, and its head stays locked when opened from Bis', async () => {
+        const widget = await mount({ data: UNFIT_VON, values: AROUND });
+
+        await click(fieldOf(widget, 'von'));
+        expect(stellflaeche()).toBeNull();
+
+        await click(fieldOf(widget, 'bis'));
+        expect(headOf('von')?.getAttribute('aria-disabled')).toBe('true');
+        await click(headOf('von'));
+        expect(headOf('von')?.getAttribute('aria-pressed')).toBe('false');
+        await click(dayOf('2026-09-01'));
+        await click(dayOf('2026-09-08'));
+        await pass(6000);
+        expect(widget.writes).toEqual([]);
+    });
+
+    it('leaves out the Dauer-Pillen for a Bis, and the switch for an Aktiv, whose type does not fit', async () => {
+        const widget = await mount({
+            data: {
+                ...DAYS,
+                bisForm: 'tag',
+                aktivObject: { _id: AKTIV, type: 'number', write: true },
+            },
+            values: reported({ [VON]: '2026-09-03', [BIS]: '2026-09-05', [AKTIV]: 1 }),
+        });
+
+        expect(widget.container.querySelector('[data-widget-family-pill]')).toBeNull();
+        expect(widget.container.querySelector('[role="switch"]')).toBeNull();
+        await click(fieldOf(widget, 'bis'));
+        expect(stellflaeche()).toBeNull();
+    });
+});
