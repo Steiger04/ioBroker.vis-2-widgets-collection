@@ -97,7 +97,7 @@ export default function PillRow({
                     key={pill.key}
                     data-widget-family-pill={pill.key}
                     aria-pressed={pill.active}
-                    disableRipple={reducedMotion}
+                    disableRipple={reducedMotion || (locked && Boolean(pill.onClick))}
                     disabled={!pill.onClick}
                     {...(locked && pill.onClick ? { 'aria-disabled': true } : { onClick: pill.onClick })}
                     sx={{

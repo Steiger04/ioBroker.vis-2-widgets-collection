@@ -124,4 +124,21 @@ describe('StepButton', () => {
         const locked = getComputedStyle(button);
         expect([locked.color, locked.backgroundColor]).toEqual([disabled.color, disabled.backgroundColor]);
     });
+
+    it('draws no ripple while locked, as MUI locks it, and shows its keyboard focus with a ring instead', () => {
+        // MUI mounts the ripple on its first use: press, then look.
+        const rippleOnPress = (key: HTMLButtonElement): Element | null => {
+            act(() => {
+                key.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            });
+            return key.querySelector('.MuiTouchRipple-root');
+        };
+        expect(rippleOnPress(mountKey())).not.toBeNull();
+
+        const button = mountKey({ locked: true });
+        expect(rippleOnPress(button)).toBeNull();
+        act(() => button.focus());
+        expect(ruleValue(button, 'outline-style')).toBe('solid');
+    });
+
 });

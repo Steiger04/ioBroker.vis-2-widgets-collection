@@ -10,7 +10,7 @@
  * Two forms (ADR-0124 Nachtrag 2026-11-29 design review): **round** — a key on the accent surface;
  * **sign** — a bare sign in the Bedienakzent on the second level of the Erhöhte Fläche, no surface of
  * its own at rest, under the pointer that level's hover as an area around the sign. A locked key of
- * either form takes MUI's disabled look: no surface, a grey symbol. A round key on a level of the
+ * either form takes MUI's disabled look: no surface, a grey symbol, no ripple. A round key on a level of the
  * Erhöhte Fläche mixes its accent surface over that level, not against the paper (`useAccentColors`).
  *
  * Without the optional inputs the key is a tab stop, answers a click and locks as MUI's `disabled`
@@ -125,7 +125,7 @@ export function StepButton({
             {...(marker ? { [marker]: direction } : {})}
             aria-label={label}
             disabled={disabled}
-            disableRipple={reducedMotion}
+            disableRipple={reducedMotion || locked}
             tabIndex={tabStop ? undefined : -1}
             {...(locked ? { 'aria-disabled': true } : { onClick, ...pointer })}
             sx={{
@@ -138,9 +138,9 @@ export function StepButton({
                 color: accent.text,
                 transition: reducedMotion ? 'none' : undefined,
                 '&:hover': { bgcolor: accent.hover },
-                // The ripple is the key's only sign of the keyboard focus; without it, a ring in the
-                // sign's colour, which reads on the key.
-                ...(reducedMotion && {
+                // The ripple is the key's only sign of the keyboard focus; without it (reduced motion, or
+                // locked as MUI locks it), a ring in the sign's colour, which reads on the key.
+                ...((reducedMotion || locked) && {
                     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'currentColor', outlineOffset: -2 },
                 }),
                 ...(variant === 'sign' ? signSx(theme, radius) : undefined),

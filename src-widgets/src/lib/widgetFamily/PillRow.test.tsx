@@ -75,4 +75,16 @@ describe('PillRow', () => {
         act(() => pill.click());
         expect(onClick).not.toHaveBeenCalled();
     });
+
+    it('draws no ripple on a locked pill, as on a pill without an action', () => {
+        // MUI mounts the ripple on its first use: press, then look.
+        const rippleOnPress = (pill: HTMLButtonElement): Element | null => {
+            act(() => {
+                pill.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            });
+            return pill.querySelector('.MuiTouchRipple-root');
+        };
+        expect(rippleOnPress(mountRow().pills[1])).not.toBeNull();
+        expect(rippleOnPress(mountRow({ locked: true }).pills[1])).toBeNull();
+    });
 });
