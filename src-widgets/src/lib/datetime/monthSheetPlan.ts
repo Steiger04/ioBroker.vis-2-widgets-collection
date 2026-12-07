@@ -126,6 +126,21 @@ function heightAt(scale: number): number {
     return head + weekdayRow + ROWS * MONTH_SHEET_DESIGN.cell * scale;
 }
 
+/** The least Maßstab of the sheet: below it the box does not hold it. */
+export const MONTH_SHEET_LEAST_SCALE = LEAST_SCALE;
+
+/**
+ * What the sheet needs at a Maßstab, for a type that lays it out beside other parts.
+ *
+ * @param scale - The Maßstab of the grid.
+ * @param weekNumbers - Whether it shows the KW column.
+ * @returns Width and height in px.
+ */
+export const monthSheetNeed = (scale: number, weekNumbers: boolean): { width: number; height: number } => ({
+    width: (DAYS + (weekNumbers ? 1 : 0)) * MONTH_SHEET_DESIGN.cell * scale,
+    height: heightAt(scale),
+});
+
 /**
  * The plan of the sheet in its box.
  *

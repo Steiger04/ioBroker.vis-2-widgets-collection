@@ -258,6 +258,33 @@ describe('the Monatsblatt, back to its home month', () => {
         expect(onPaged).toHaveBeenCalledTimes(1);
     });
 
+    it('comes back also from its home month while the type holds something, counted from the hold, and says so', async () => {
+        at('2026-09-04T12:05:30Z');
+        const onBack = vi.fn();
+        const { hand } = await mountMonthSheet({ onBack }, { system: MONDAY });
+        pass(5 * MINUTE);
+        expect(onBack).not.toHaveBeenCalled();
+
+        await hand({ held: true });
+        pass(2 * MINUTE - 1000);
+        expect(onBack).not.toHaveBeenCalled();
+        pass(MINUTE);
+        expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when it comes back on the type’s word, and tells every month it shows', async () => {
+        at('2026-09-04T12:05:30Z');
+        const onBack = vi.fn();
+        const onMonth = vi.fn();
+        const { container, hand } = await mountMonthSheet({ onBack, onMonth, backHome: 0 }, { system: MONDAY });
+        click(pageButton(container, 'forward'));
+
+        await hand({ backHome: 1 });
+        expect(onBack).toHaveBeenCalledTimes(1);
+        // September 2026, October, September again: a month as year * 12 + month.
+        expect(onMonth.mock.calls.map(([month]) => month)).toEqual([2026 * 12 + 8, 2026 * 12 + 9, 2026 * 12 + 8]);
+    });
+
     it("follows today over the change of the month and of the year while it shows today's month", async () => {
         at('2026-09-30T21:59:30Z');
         const onPaged = vi.fn();
