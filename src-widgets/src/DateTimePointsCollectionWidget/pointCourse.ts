@@ -14,10 +14,10 @@
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import type { Reported } from '../lib/datetime/missing';
-import type { Now } from '../lib/datetime/now';
+import type { Moment, Now } from '../lib/datetime/now';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { translate } from '../lib/translate';
-import { dayDistanceText, distanceText, showsSeconds } from './pointDistance';
+import { countsDays, dayDistanceText, distanceText, showsSeconds } from './pointDistance';
 import type { PointReading } from './pointReading';
 import { hasReference, momentOnClock, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
 
@@ -74,6 +74,26 @@ export function courseOf(reference: Reference, settings: PointSettings, now: Now
     return { now: counting, counted, at: counted.at, ahead, over: ends && !ahead };
 }
 
+/** The zone a moment is counted in where the widget's zone is missing: nothing on that way reads it. */
+const UNREAD_ZONE = 'UTC';
+
+/**
+ * Where an entry stands at a moment whose zone may be missing (ADR-0129, Nachtrag „the Zeitpunkte, too“): without the
+ * zone only a moment has a place in time — a calendar day, a time on the clock and a time of day are the zone's.
+ *
+ * @param reference - What it reads.
+ * @param settings - Its settings.
+ * @param moment - The widget's time at the start of its second, and its zone.
+ * @returns Where it stands; `undefined` while the zone it needs is awaited, `null` once that is unknown.
+ */
+export function courseAt(reference: Reference, settings: PointSettings, moment: Moment): Reported<Course> {
+    const { at, zone } = moment;
+    if (typeof zone === 'string') {
+        return courseOf(reference, settings, { at, zone });
+    }
+    return reference.kind === 'moment' ? courseOf(reference, settings, { at, zone: UNREAD_ZONE }) : zone;
+}
+
 /** What a row shows: its text, whether it stands in the Neutralstufe, and whether it warns. */
 export interface Shown {
     /** The text; `undefined` keeps its room empty. */
@@ -120,14 +140,16 @@ export const DASH = '–';
  *
  * @param reading - What its entry reads; `undefined` while its state loads, `null` once it is missing.
  * @param settings - Its settings.
- * @param now - The widget's „now“ at the start of its second; `undefined` while it has no time, `null` once it has none.
+ * @param now - The widget's time at the start of its second and its zone; `undefined` while it has no time, `null`
+ *   once it has none. Without the zone only an Abstand between two moments under 24 hours shows; the rest waits with
+ *   the zone, or shows „–“ once it is unknown.
  * @param lang - The language.
  * @returns Its text and colour.
  */
 export function shownAt(
     reading: Reported<PointReading>,
     settings: PointSettings,
-    now: Reported<Now>,
+    now: Reported<Moment>,
     lang: string,
 ): Shown {
     if (reading === undefined) {
@@ -145,12 +167,21 @@ export function shownAt(
     if (!now) {
         return { text: now === undefined ? undefined : DASH, quiet: false };
     }
-    const course = courseOf(reading, settings, now);
+    const course = courseAt(reading, settings, now);
+    if (!course) {
+        return { text: course === undefined ? undefined : DASH, quiet: false };
+    }
     if (course.over && settings.nachAblauf === 'fertig') {
         return {
             text: translate(settings.deutung === 'restdauer' ? 'datetime_fertig' : 'datetime_vorbei'),
             quiet: true,
         };
+    }
+    if (typeof now.zone !== 'string' && 'at' in course.counted) {
+        // Days are the zone's: an Abstand that counts them has none without it.
+        if (countsDays(course.counted.at - course.now.at, settings.aufloesung)) {
+            return { text: now.zone === undefined ? undefined : DASH, quiet: false };
+        }
     }
     const text =
         'day' in course.counted
@@ -170,15 +201,15 @@ export function shownAt(
  *
  * @param reading - What its entry reads.
  * @param settings - Its settings.
- * @param now - The widget's „now“ at the start of its second.
+ * @param now - The widget's time at the start of its second and its zone.
  * @returns Whether it hides.
  */
-export function hidesAt(reading: Reported<PointReading>, settings: PointSettings, now: Reported<Now>): boolean {
+export function hidesAt(reading: Reported<PointReading>, settings: PointSettings, now: Reported<Moment>): boolean {
     if (settings.nachAblauf !== 'ausblenden' || !reading) {
         return false;
     }
     if (reading.kind === 'leer' || reading.kind === 'fertig') {
         return true;
     }
-    return !!now && hasReference(reading) && courseOf(reading, settings, now).over;
+    return !!now && hasReference(reading) && !!courseAt(reading, settings, now)?.over;
 }

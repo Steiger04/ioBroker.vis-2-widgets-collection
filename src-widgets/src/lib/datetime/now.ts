@@ -50,6 +50,35 @@ function currentDeviceZone(): string {
 }
 
 /**
+ * What a part reads, read anew on every beat from the widget's zone and clock difference: the part draws again only
+ * when what it reads changes.
+ *
+ * @param read - What the part makes of the zone and the clock difference.
+ * @param same - Whether two readings are the same, so the earlier one stays.
+ * @returns What it read.
+ */
+function useBeatReading<T>(
+    read: (chosen: Reported<string>, difference: Reported<number>) => T,
+    same: (a: T, b: T) => boolean,
+): T {
+    const chosen = useContext(ZoneContext);
+    const difference = useContext(ClockDifferenceContext);
+    const last = useRef<{ readonly value: T }>(undefined);
+    return useSyncExternalStore(onBeat, () => {
+        const value = read(chosen, difference);
+        // The earlier reading where it is the same: the store compares by identity.
+        if (last.current && same(last.current.value, value)) {
+            return last.current.value;
+        }
+        last.current = { value };
+        return value;
+    });
+}
+
+/** The time in ms at the start of its second, by the clock the widget goes by. */
+const secondOf = (difference: number): number => Math.floor((Date.now() + difference) / SECOND) * SECOND;
+
+/**
  * What a part reads from the widget's time and zone, read anew on every beat: the part draws again only when what it
  * reads changes, so a value that shows seconds only for a while hears the second only then (ADR-0129).
  *
@@ -59,27 +88,44 @@ function currentDeviceZone(): string {
  * @returns What it read.
  */
 export function useNowReading<T>(read: (now: Reported<Now>) => T, same: (a: T, b: T) => boolean = Object.is): T {
-    const chosen = useContext(ZoneContext);
-    const difference = useContext(ClockDifferenceContext);
-    const last = useRef<{ readonly value: T }>(undefined);
-    return useSyncExternalStore(onBeat, () => {
-        let value: T;
+    return useBeatReading((chosen, difference) => {
         if (difference === null || chosen === null) {
-            value = read(null);
-        } else {
-            const zone = chosen === DEVICE_ZONE ? currentDeviceZone() : chosen;
-            value =
-                difference === undefined || !zone
-                    ? read(undefined)
-                    : read({ at: Math.floor((Date.now() + difference) / SECOND) * SECOND, zone });
+            return read(null);
         }
-        // The earlier reading where it is the same: the store compares by identity.
-        if (last.current && same(last.current.value, value)) {
-            return last.current.value;
+        const zone = chosen === DEVICE_ZONE ? currentDeviceZone() : chosen;
+        return difference === undefined || !zone ? read(undefined) : read({ at: secondOf(difference), zone });
+    }, same);
+}
+
+/** The widget's time where its zone may be missing: what a part can still tell without the zone. */
+export interface Moment {
+    /** The time in ms, at the start of its second. */
+    readonly at: number;
+    /** The IANA name of the zone; `undefined` while it is awaited, `null` once it is unknown. */
+    readonly zone: Reported<string>;
+}
+
+/**
+ * What a part reads from the widget's time, with its zone where there is one, read anew on every beat: for a part
+ * that shows what needs no zone even where the zone is missing — an Abstand between two moments is right in every
+ * zone (ADR-0129, Nachtrag „the Zeitpunkte, too“). A {@link Now} is such a moment.
+ *
+ * @param read - What the part makes of the time, at the start of its second, and the zone; `undefined` while the
+ *   widget has no time yet, `null` once it has none (the server has not answered).
+ * @param same - Whether two readings are the same, so the earlier one stays; `Object.is` by default.
+ * @returns What it read.
+ */
+export function useMomentReading<T>(
+    read: (moment: Reported<Moment>) => T,
+    same: (a: T, b: T) => boolean = Object.is,
+): T {
+    return useBeatReading((chosen, difference) => {
+        if (difference === null || difference === undefined) {
+            return read(difference);
         }
-        last.current = { value };
-        return value;
-    });
+        const zone = chosen === DEVICE_ZONE ? currentDeviceZone() : chosen;
+        return read({ at: secondOf(difference), zone: zone === null ? null : zone || undefined });
+    }, same);
 }
 
 /**

@@ -12,7 +12,8 @@
  *    list with its edits (`lib/datetime/ListField`). The group must own a data key, so vis-2 renders its body;
  * 2. per data field of entry n a hull named `eintrag:<field>` — no data key, so under a
  *    multi-selection vis-2 keeps it — rendering that field of the selected entry through vis-2's
- *    `Editor` (`lib/widgetFamily/EntryDetailField`); hidden without entries. A custom field that
+ *    `Editor` (`lib/datetime/ListDetailHull` around `lib/widgetFamily/EntryDetailField`); hidden without entries,
+ *    its row out of the panel while its field acts in none of the selected widgets. A custom field that
  *    stores a value (it declares `storedValue`, as the zone of an Ort) is a data field with a hull
  *    of its own; a custom field that stores nothing (a note) stands in the hull before it.
  *
@@ -26,8 +27,8 @@
 import { guardWidgetData } from '../fieldFactories';
 import { isUnset } from '../fieldDefaults';
 import { isUsableValue } from '../usableWidgetData';
-import EntryDetailField from '../widgetFamily/EntryDetailField';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
+import ListDetailHull from './ListDetailHull';
 import ListField from './ListField';
 
 import type { EntryFieldsOf } from '../widgetFamily/EntryDetailField';
@@ -208,11 +209,10 @@ export function familyListFields(
             noBinding: true,
             hidden: noEntries,
             component: guardWidgetData((_field: unknown, data, _onDataChange, props) => (
-                <EntryDetailField
+                <ListDetailHull
                     list={list}
                     // The hull's own fields alone: the detail groups them as one.
                     fieldsOf={hull}
-                    group={0}
                     {...asWidget(data, props)}
                 />
             )),

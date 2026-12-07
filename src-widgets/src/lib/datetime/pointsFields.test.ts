@@ -36,11 +36,8 @@ describe('the fields of the Zeitpunkte', () => {
     it('put the note on the entries right under the list, before the detail of an entry', () => {
         const names = fieldsOf('entries').map(({ name }) => name);
 
-        expect(names.slice(names.indexOf('eintragAnzahl'), names.indexOf('eintragAnzahl') + 3)).toEqual([
-            'eintragAnzahl',
-            'hinweis:eintraege',
-            'eintrag:bezeichnung',
-        ]);
+        expect(names.indexOf('hinweis:eintraege')).toBe(names.indexOf('eintragAnzahl') + 1);
+        expect(names.indexOf('hinweis:eintraege')).toBeLessThan(names.indexOf('eintrag:bezeichnung'));
     });
 
     it('lead `common` with the KI-Leitfaden', () => {
@@ -181,5 +178,102 @@ describe('the data points of the entries', () => {
 
         expect(fields.find(({ name }) => name === 'datenpunkt4')?.type).toBe('id');
         expect(fields.find(({ name }) => name === 'gesamtdauer4')?.type).toBe('id');
+    });
+});
+
+describe('the fields of an entry in the panel', () => {
+    type Raw = Record<string, unknown>;
+    /** Whether a field of entry 2 is hidden for a widget with these raw data. */
+    const hiddenFor = (field: string, data: Raw): boolean => {
+        const found = pointFieldsOf(2).find(({ name }) => name === field) as Field;
+        return typeof found.hidden === 'function' && !!(found.hidden as (data: Raw) => unknown)(data);
+    };
+    /** The fields of entry 2 shown for these raw data. */
+    const shown = (data: Raw): string[] =>
+        pointFieldsOf(2)
+            .map(({ name }) => name)
+            .filter(name => !hiddenFor(name, data));
+    const BOUND = '{x.0.deutung}';
+
+    it('show name, symbol, data point, Deutung and Warnschwelle always', () => {
+        for (const deutung2 of [undefined, 'zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung', 'spaeter', BOUND]) {
+            expect(shown({ deutung2 })).toEqual(
+                expect.arrayContaining(['bezeichnung2', 'symbol2', 'datenpunkt2', 'deutung2', 'warnschwelle2']),
+            );
+        }
+    });
+
+    it.each<[string, Raw, string[]]>([
+        ['an unset Deutung as zeitpunkt', {}, ['ausKommentar2', 'form2', 'aufloesung2', 'nachAblauf2']],
+        [
+            'zeitpunkt',
+            { deutung2: 'zeitpunkt', form2: 'iso' },
+            ['ausKommentar2', 'form2', 'aufloesung2', 'nachAblauf2'],
+        ],
+        [
+            'zeitpunkt from the comment',
+            { deutung2: 'zeitpunkt', ausKommentar2: true, form2: 'HH:mm:ss' },
+            ['ausKommentar2', 'aufloesung2', 'nachAblauf2'],
+        ],
+        ['a calendar day by tag', { form2: 'tag' }, ['ausKommentar2', 'form2', 'nachAblauf2']],
+        [
+            'a calendar day by a pattern without a time',
+            { form2: 'DD.MM.YYYY' },
+            ['ausKommentar2', 'form2', 'nachAblauf2'],
+        ],
+        ['a time of day', { form2: 'HH:mm' }, ['ausKommentar2', 'form2', 'aufloesung2']],
+        [
+            'a pattern with date and time',
+            { form2: 'DD.MM.YYYY HH:mm' },
+            ['ausKommentar2', 'form2', 'aufloesung2', 'nachAblauf2'],
+        ],
+        [
+            'restdauer',
+            { deutung2: 'restdauer', form2: 'tag' },
+            ['einheit2', 'gesamtdauer2', 'aufloesung2', 'nachAblauf2'],
+        ],
+        ['aenderung', { deutung2: 'aenderung' }, ['aufloesung2', 'bedingung2']],
+        ['aktualisierung', { deutung2: 'aktualisierung', form2: 'HH:mm' }, ['aufloesung2', 'bedingung2']],
+        ['a Deutung this version does not know', { deutung2: 'spaeter' }, ['aufloesung2']],
+        [
+            'a bound Deutung: all that depends on it',
+            { deutung2: BOUND, form2: 'tag' },
+            ['ausKommentar2', 'form2', 'einheit2', 'gesamtdauer2', 'aufloesung2', 'nachAblauf2', 'bedingung2'],
+        ],
+        [
+            'a bound comment',
+            { ausKommentar2: '{x.0.c}', form2: 'tag' },
+            ['ausKommentar2', 'form2', 'aufloesung2', 'nachAblauf2'],
+        ],
+        ['a bound form', { form2: '{x.0.form}' }, ['ausKommentar2', 'form2', 'aufloesung2', 'nachAblauf2']],
+    ])('show for %s the fields that act', (_case, data, acting) => {
+        const always = ['bezeichnung2', 'symbol2', 'datenpunkt2', 'deutung2', 'warnschwelle2'];
+        expect(shown(data).filter(name => !always.includes(name))).toEqual(acting);
+    });
+
+    it('read only entry 2: entry 1 decides nothing', () => {
+        expect(hiddenFor('einheit2', { deutung1: 'restdauer' })).toBe(true);
+    });
+
+    it('show the unit of the Warnschwelle once it is set', () => {
+        expect(hiddenFor('warnschwelle2Einheit', {})).toBe(true);
+        expect(hiddenFor('warnschwelle2Einheit', { warnschwelle2: '' })).toBe(true);
+        expect(hiddenFor('warnschwelle2Einheit', { warnschwelle2: 10 })).toBe(false);
+        expect(hiddenFor('warnschwelle2Einheit', { warnschwelle2: 0 })).toBe(false);
+        expect(hiddenFor('warnschwelle2Einheit', { warnschwelle2: '{x.0.w}' })).toBe(false);
+    });
+});
+
+describe('the options of an entry', () => {
+    it('carry the set’s prefix: the host’s catalog prefixes only declared fields, an entry’s reach its Editor as they are', () => {
+        const labels = pointFieldsOf(1).flatMap(
+            field =>
+                ((field as { options?: unknown }).options as { label?: string }[] | undefined)?.flatMap(option =>
+                    typeof option === 'object' && option.label ? [option.label] : [],
+                ) ?? [],
+        );
+
+        expect(labels.length).toBeGreaterThan(0);
+        expect(labels.filter(label => !label.startsWith('vis_2_widgets_collection_datetime_'))).toEqual([]);
     });
 });

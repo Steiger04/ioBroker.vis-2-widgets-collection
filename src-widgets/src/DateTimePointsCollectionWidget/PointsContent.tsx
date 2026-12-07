@@ -14,7 +14,7 @@ import { useListOutageNote } from '../lib/datetime/listOutage';
 import { listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
-import { useNowReading } from '../lib/datetime/now';
+import { useMomentReading } from '../lib/datetime/now';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -41,7 +41,7 @@ export default function PointsContent(): ReactElement {
     useTellPanel('eintraege', useListOutageNote(useMemo(() => pointOutageLines(rows), [rows])));
     const count = pointsCountOf(data);
     // Which rows show, in which order: read on every beat, the list draws again only when that changes.
-    const shownKey = useNowReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));
+    const shownKey = useMomentReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));
     const shown = useMemo(() => {
         const byEntry = new Map(rows.map(row => [row.entry, row]));
         return shownKey ? shownKey.split(' ').map(entry => byEntry.get(Number(entry))!) : [];

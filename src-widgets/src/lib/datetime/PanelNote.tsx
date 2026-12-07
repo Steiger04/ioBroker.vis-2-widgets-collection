@@ -49,6 +49,21 @@ export const displayField = (
 /** The row of the host that holds nothing but a silent note. */
 const SILENT_ROW = { 'tr:has([data-datetime-silent])': { display: 'none' } };
 
+/**
+ * Takes the host's row it stands in out of the panel: for a field that has nothing to show, which the host cannot
+ * hide (it decides only when it draws the panel).
+ *
+ * @returns The marker of the row.
+ */
+export function SilentRow(): ReactElement {
+    return (
+        <>
+            <GlobalStyles styles={SILENT_ROW} />
+            <span data-datetime-silent="" />
+        </>
+    );
+}
+
 /** Props of {@link PanelText}. */
 interface PanelTextProps {
     readonly text: string;
@@ -126,10 +141,7 @@ function PanelNote({ about, tone, props }: PanelNoteProps): ReactElement {
             props={props}
         />
     ) : (
-        <>
-            <GlobalStyles styles={SILENT_ROW} />
-            <span data-datetime-silent="" />
-        </>
+        <SilentRow />
     );
 }
 

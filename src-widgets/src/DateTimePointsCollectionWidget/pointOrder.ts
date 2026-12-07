@@ -7,14 +7,15 @@
  * move up, its place stays at the end (the plan counts every entry set up). By time (`zeit`) the rows ahead of now
  * stand first, the next on top — a calendar day at the start of its day, ahead until it has ended —, then those behind
  * now, the latest on top, a Restdauer run out without a moment last among them; last of all the rows without a
- * Bezugspunkt (empty, unreadable, missing, loading, without a data point), in the order of the list. A tie keeps the
+ * Bezugspunkt (empty, unreadable, missing, loading, without a data point, or without the zone it needs), in the order
+ * of the list. A tie keeps the
  * order of the list. The order reads „now“ by the minute. Pure.
  */
 import { MINUTE } from '../lib/datetime/durations';
 import type { Reported } from '../lib/datetime/missing';
-import type { Now } from '../lib/datetime/now';
+import type { Moment } from '../lib/datetime/now';
 import type { PointsData } from '../lib/datetime/pointsFields';
-import { courseOf, hidesAt } from './pointCourse';
+import { courseAt, hidesAt } from './pointCourse';
 import { hasReference } from './pointReference';
 import type { PointRow } from './pointRows';
 
@@ -27,18 +28,21 @@ type Place = readonly [group: number, key: number];
  * @param row - The row.
  * @param row.reading - What its entry reads.
  * @param row.settings - Its settings.
- * @param now - The widget's „now“ at the start of its minute.
+ * @param now - The widget's time at the start of its minute and its zone.
  * @returns Its group and place.
  */
-function placeOf({ reading, settings }: PointRow, now: Reported<Now>): Place {
+function placeOf({ reading, settings }: PointRow, now: Reported<Moment>): Place {
     if (reading?.kind === 'fertig') {
         return [1, Infinity];
     }
     if (!now || !reading || !hasReference(reading)) {
         return [2, 0];
     }
-    const { ahead, at } = courseOf(reading, { ...settings, aufloesung: 'auto' }, now);
-    return ahead ? [0, at] : [1, -at];
+    const course = courseAt(reading, { ...settings, aufloesung: 'auto' }, now);
+    if (!course) {
+        return [2, 0];
+    }
+    return course.ahead ? [0, course.at] : [1, -course.at];
 }
 
 /**
@@ -46,13 +50,13 @@ function placeOf({ reading, settings }: PointRow, now: Reported<Now>): Place {
  *
  * @param rows - The rows in the order of the editor.
  * @param order - The order of the widget.
- * @param now - The widget's „now“ at the start of its second.
+ * @param now - The widget's time at the start of its second and its zone.
  * @returns Their numbers.
  */
 export function shownEntries(
     rows: readonly PointRow[],
     order: PointsData['reihenfolge'],
-    now: Reported<Now>,
+    now: Reported<Moment>,
 ): number[] {
     const shown = rows.filter(row => row.met && !hidesAt(row.reading, row.settings, now));
     if (order === 'zeit') {
