@@ -912,6 +912,22 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         await expect(ticket?.taken).resolves.toBe(true);
     });
 
+    it('counts a value the context does not send as neither taken nor saved, and takes it back', async () => {
+        const box = reportedBox();
+        box.setValue.mockImplementation(() => undefined);
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(0);
+        mounted.rerender();
+
+        await expect(ticket?.taken).resolves.toBe(false);
+        await expect(ticket?.outcome).resolves.toBe('notSaved');
+        expect(mounted.captured.current?.value).toBe(5);
+        mounted.unmount();
+    });
+
     it('changes nothing without the request: no outcome, no ticket, a rejected value stays', async () => {
         const box = reportedBox();
         box.setValue.mockImplementation(() => Promise.reject(new Error('permissionError')));

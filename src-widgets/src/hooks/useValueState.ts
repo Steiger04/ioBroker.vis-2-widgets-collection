@@ -536,13 +536,25 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
     /** Sends one value of a confirmed write and follows it to its outcome. */
     const sendConfirmed = useCallback(
         (id: string, value: string | number | boolean, write: PendingWrite): void => {
+            const answer = setValue(id, value);
             if (!mountedRef.current) {
                 // The debounce sends its waiting value at the unmount: it goes out and its taken follows the
                 // answer, but its outcome stays open — no render sees an echo any more, nothing is taken back.
-                Promise.resolve(setValue(id, value)).then(
-                    () => write.resolveTaken(true),
-                    () => write.resolveTaken(false),
-                );
+                if (answer) {
+                    answer.then(
+                        () => write.resolveTaken(true),
+                        () => write.resolveTaken(false),
+                    );
+                } else {
+                    write.resolveTaken(false);
+                }
+                return;
+            }
+            if (!answer) {
+                // Nothing went out (the context had no id to write): not taken, and not saved — the value
+                // goes back like a rejected one (ADR-0144 Nr. 4).
+                write.resolveTaken(false);
+                decide(write, 'notSaved');
                 return;
             }
             pendingRef.current.set(write.token, write);
@@ -558,7 +570,7 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
                 }
                 decide(write, 'notSaved');
             }, deadline);
-            Promise.resolve(setValue(id, value)).then(
+            answer.then(
                 () => {
                     if (write.decided) {
                         return;
