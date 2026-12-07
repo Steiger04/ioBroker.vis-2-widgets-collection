@@ -12,7 +12,7 @@ Freshly inserted it needs no settings and shows the current month. It shows appo
 
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
-- **Start size:** 360 × 472 px. It has room for the sheet with calendar weeks, the holiday and three rows of appointments.
+- **Start size:** 360 × 488 px. It has room for the sheet with calendar weeks, the holiday and three rows of appointments.
 - **For appointments:** an adapter such as ical or a script of your own, for holidays the feiertage adapter or a holiday calendar in ical.
 - **To store a date:** a writable data point, for example below `0_userdata.0` or one that a script reads.
 
@@ -182,7 +182,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - `feiertagskalender` is the calendar name exactly as the list writes it in `_calName`. If you want holidays from the feiertage adapter, it sets all three holiday fields.
 - If the clock of the device is wrong, it sets `zeitquelle` `server`.
 - `ansicht` `einfach` shows the month sheet with the head line of the day details, plus the calendar weeks if they are set and the first row where they fit; a tap on a day still works there, and the Mini dialog opens the whole calendar.
-- It inserts it at its start size of 360 × 472 px. It sets header and footer, content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
+- It inserts it at its start size of 360 × 488 px. It sets header and footer, content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
 
 Example prompts:
 

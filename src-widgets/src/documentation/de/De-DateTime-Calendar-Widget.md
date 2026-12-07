@@ -12,7 +12,7 @@ Frisch eingefügt braucht es keine Einstellung und zeigt den heutigen Monat. Ter
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
-- **Startgröße:** 360 × 472 px. Darin ist Platz für das Blatt mit Kalenderwochen, den Feiertag und drei Terminzeilen.
+- **Startgröße:** 360 × 488 px. Darin ist Platz für das Blatt mit Kalenderwochen, den Feiertag und drei Terminzeilen.
 - **Für Termine:** ein Adapter wie ical oder ein eigenes Skript, für Feiertage der Adapter feiertage oder ein Feiertagskalender in ical.
 - **Zum Speichern:** ein beschreibbarer Datenpunkt, etwa unter `0_userdata.0` oder einer, den ein Skript liest.
 
@@ -182,7 +182,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - `feiertagskalender` ist der Kalendername genau so, wie die Liste ihn in `_calName` schreibt. Wünschst du Feiertage aus dem Adapter feiertage, setzt er alle drei Feiertagsfelder.
 - Geht die Uhr des Geräts falsch, setzt er `zeitquelle` `server`.
 - `ansicht` `einfach` zeigt das Monatsblatt mit der Kopfzeile der Tagesdetails, dazu die Kalenderwochen, wenn eingestellt, und die erste Zeile, wo sie passen; ein Tipp auf einen Tag wirkt dort weiter, und den ganzen Kalender öffnet der Mini-Dialog.
-- Er fügt ihn in der Startgröße 360 × 472 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
+- Er fügt ihn in der Startgröße 360 × 488 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
 
 Beispiel-Prompts:
 
