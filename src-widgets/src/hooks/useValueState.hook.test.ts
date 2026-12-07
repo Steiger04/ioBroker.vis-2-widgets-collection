@@ -892,6 +892,26 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         mounted.unmount();
     });
 
+    it('sends a value still waiting at the unmount and leaves its outcome open: no deadline, no take-back', async () => {
+        const box = reportedBox();
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6); // waits in the debounce
+        let outcome: string | undefined;
+        void ticket?.outcome.then(result => {
+            outcome = result;
+        });
+        mounted.unmount();
+        expect(box.setValue.mock.calls).toEqual([[OID, 6]]);
+        const patches = box.setState.mock.calls.length;
+        await flushWrites(6000);
+
+        expect(outcome).toBeUndefined();
+        expect(box.setState.mock.calls.length).toBe(patches);
+        await expect(ticket?.taken).resolves.toBe(true);
+    });
+
     it('changes nothing without the request: no outcome, no ticket, a rejected value stays', async () => {
         const box = reportedBox();
         box.setValue.mockImplementation(() => Promise.reject(new Error('permissionError')));

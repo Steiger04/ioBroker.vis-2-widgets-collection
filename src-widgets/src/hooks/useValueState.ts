@@ -464,9 +464,16 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
             reportedRef.current = { val: currentValue, lc: currentLc };
         }
     }, [confirming, currentTs, currentLc, currentValue]);
+    // Whether the hook is mounted. Declared before the debounce, so its cleanup runs before the debounce
+    // sends a waiting value at the unmount.
+    const mountedRef = useRef(false);
     useEffect(() => {
+        mountedRef.current = true;
         const pending = pendingRef.current;
-        return () => pending.forEach(write => clearTimeout(write.timer));
+        return () => {
+            mountedRef.current = false;
+            pending.forEach(write => clearTimeout(write.timer));
+        };
     }, []);
 
     /** Shows the outcome of the last value given; an older value's outcome is not shown. */
@@ -529,6 +536,15 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
     /** Sends one value of a confirmed write and follows it to its outcome. */
     const sendConfirmed = useCallback(
         (id: string, value: string | number | boolean, write: PendingWrite): void => {
+            if (!mountedRef.current) {
+                // The debounce sends its waiting value at the unmount: it goes out and its taken follows the
+                // answer, but its outcome stays open — no render sees an echo any more, nothing is taken back.
+                Promise.resolve(setValue(id, value)).then(
+                    () => write.resolveTaken(true),
+                    () => write.resolveTaken(false),
+                );
+                return;
+            }
             pendingRef.current.set(write.token, write);
             setAwaiting(prev => [...prev, { token: write.token, ts: seenTsRef.current }]);
             showOutcome(write, 'sent');
