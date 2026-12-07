@@ -9,14 +9,17 @@
  * label colour of the Neutralstufe. An empty day says „Nichts geplant“ within the Reichweite of the list and „Termine
  * unbekannt“ beyond it; without a Terminquelle there are no rows and no quiet text.
  */
-import { Box, Typography, useTheme } from '@mui/material';
+import OpenInFull from '@mui/icons-material/OpenInFull';
+import { Box, IconButton, Typography, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { Appointment } from '../lib/datetime/appointments';
 import { countedText } from '../lib/datetime/framedUnits';
 import type { Now } from '../lib/datetime/now';
+import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
 import { translate } from '../lib/translate';
+import type { StageDialog } from '../lib/widgetFamily/SizeStages';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { CalendarDays } from './calendarDays';
 import type { CalendarPlan } from './calendarPlan';
@@ -36,7 +39,11 @@ interface DayDetailsProps {
     readonly listRead: boolean;
     /** The Stundenformat. */
     readonly hours: unknown;
+    /** The Stellmeldung of the bound date: it takes the place of the head line's usual text after the day. */
+    readonly meldung?: Stellmeldung;
     readonly plan: CalendarPlan;
+    /** The widget's Mini-Dialog where the stage opens it from its own button; none: no button. */
+    readonly dialog?: StageDialog;
 }
 
 /** A row: the Zeitangabe and the title, or a quiet text alone. */
@@ -56,10 +63,22 @@ interface Row {
  * @param props.days - What the Kalender knows of its days.
  * @param props.listRead - Whether a chosen list has been read.
  * @param props.hours - The Stundenformat.
+ * @param props.meldung - The Stellmeldung of the bound date.
  * @param props.plan - The plan of the Kalender.
+ * @param props.dialog - The widget's Mini-Dialog where the stage opens it from its own button.
  * @returns The head line and the rows, in the height of the plan.
  */
-export default function DayDetails({ day, now, today, days, listRead, hours, plan }: DayDetailsProps): ReactElement {
+export default function DayDetails({
+    day,
+    now,
+    today,
+    days,
+    listRead,
+    hours,
+    meldung,
+    plan,
+    dialog,
+}: DayDetailsProps): ReactElement {
     const { lang } = useContext(CollectionContext);
     const quiet = neutralColors(useTheme());
     const { details } = plan;
@@ -78,30 +97,91 @@ export default function DayDetails({ day, now, today, days, listRead, hours, pla
                   }))
                 : [{ title: translate(known ? 'datetime_nichts_geplant_tag' : 'datetime_termine_unbekannt') }];
     }
-    const head = [
-        day === undefined ? '–' : dayInWords(day, lang, today),
-        holiday,
-        listRead && termine.length > plan.rows && countedText('datetime_kalender_termine', termine.length, lang),
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    const dayText = day === undefined ? '–' : dayInWords(day, lang, today, plan.dayForm);
+    const count =
+        listRead && termine.length > plan.rows && countedText('datetime_kalender_termine', termine.length, lang);
+    const meldungColour = useStellmeldungColour(meldung);
+    const beside = plan.arrangement === 'breit';
+    const nowrap = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
     return (
         <Box
             data-calendar-details=""
-            sx={{ height: details.height, flex: 'none', boxSizing: 'border-box', pt: `${details.gap}px` }}
+            sx={{
+                width: details.width,
+                height: details.height,
+                flex: 'none',
+                minWidth: 0,
+                boxSizing: 'border-box',
+                ...(beside ? { pl: `${details.gap}px` } : { pt: `${details.gap}px` }),
+            }}
         >
             <Box
                 data-calendar-head=""
                 sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    height: details.line,
                     fontSize: details.head,
                     lineHeight: `${details.line}px`,
                     whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    minWidth: 0,
                 }}
             >
-                {head}
+                <Box
+                    component="span"
+                    sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                >
+                    {dayText}
+                </Box>
+                {meldung ? (
+                    <Box
+                        component="span"
+                        data-calendar-meldung={meldung.tone}
+                        sx={{ flex: 'none', color: meldungColour }}
+                    >
+                        {`\u00a0· ${meldung.text}`}
+                    </Box>
+                ) : (
+                    <>
+                        {holiday ? (
+                            <Box
+                                component="span"
+                                sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                            >
+                                {`\u00a0· ${holiday}`}
+                            </Box>
+                        ) : null}
+                        {count ? (
+                            <Box
+                                component="span"
+                                sx={{ flex: 'none' }}
+                            >
+                                {`\u00a0· ${count}`}
+                            </Box>
+                        ) : null}
+                    </>
+                )}
+                {dialog && !dialog.bySurface ? (
+                    <IconButton
+                        data-calendar-open=""
+                        aria-label={translate('datetime_kalender_oeffnen')}
+                        aria-haspopup="dialog"
+                        aria-expanded={dialog.open}
+                        onClick={event => dialog.onOpen(event.currentTarget)}
+                        sx={{
+                            flex: 'none',
+                            ml: 'auto',
+                            width: details.open,
+                            height: details.line,
+                            p: 0,
+                            borderRadius: 1,
+                            color: quiet.label,
+                        }}
+                    >
+                        <OpenInFull sx={{ fontSize: details.head }} />
+                    </IconButton>
+                ) : null}
             </Box>
             <Box
                 sx={{

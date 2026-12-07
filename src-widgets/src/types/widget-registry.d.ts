@@ -264,6 +264,14 @@ export interface WidgetFieldMappings {
     tplDateTimeAlarmCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeAlarm'];
 
     /**
+     * Zeitraum - Von and Bis as Kalendertage, Tageszeiten or Zeitpunkte, its Lage and Aktiv (ADR-0137, ADR-0138)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its Stellwerte are id fields of their own.
+     */
+    tplDateTimePeriodCollectionWidget: ['base', 'common', 'commonObject', 'dateTimePeriod'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

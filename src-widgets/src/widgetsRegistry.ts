@@ -57,6 +57,7 @@ export const datetimeWidgets = [
     'DateTimeWorldClockCollectionWidget',
     'DateTimeCalendarCollectionWidget',
     'DateTimeAlarmCollectionWidget',
+    'DateTimePeriodCollectionWidget',
 ] as const;
 
 // Modules of every widget family (ADR-0122): each family is a palette set of its own beside the

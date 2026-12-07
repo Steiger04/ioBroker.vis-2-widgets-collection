@@ -184,7 +184,8 @@
           "DateTimePointsCollectionWidget",
           "DateTimeWorldClockCollectionWidget",
           "DateTimeCalendarCollectionWidget",
-          "DateTimeAlarmCollectionWidget"
+          "DateTimeAlarmCollectionWidget",
+          "DateTimePeriodCollectionWidget"
         ]
       }
     },

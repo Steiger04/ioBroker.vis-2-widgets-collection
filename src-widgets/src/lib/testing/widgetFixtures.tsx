@@ -21,6 +21,7 @@ import DateTimePointsCollection from '../../DateTimePointsCollectionWidget/DateT
 import DateTimeWorldClockCollection from '../../DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollection';
 import DateTimeCalendarCollection from '../../DateTimeCalendarCollectionWidget/DateTimeCalendarCollection';
 import DateTimeAlarmCollection from '../../DateTimeAlarmCollectionWidget/DateTimeAlarmCollection';
+import DateTimePeriodCollection from '../../DateTimePeriodCollectionWidget/DateTimePeriodCollection';
 import DialogCollection from '../../DialogCollectionWidget/DialogCollection';
 import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
 import GaugeCollection from '../../GaugeCollectionWidget/GaugeCollection';
@@ -295,6 +296,12 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
     },
     DateTimeAlarmCollectionWidget: {
         body: DateTimeAlarmCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    DateTimePeriodCollectionWidget: {
+        body: DateTimePeriodCollection,
         extraContext: { lang: 'en' },
         data: CHROME,
         values: {},

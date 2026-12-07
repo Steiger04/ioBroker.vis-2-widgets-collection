@@ -869,6 +869,13 @@ export type DateTimeAlarmCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Zeitraum (date-and-time family).
+ */
+export type DateTimePeriodCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimePeriodCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -910,7 +917,8 @@ export type AllCollectionContextProps =
     | DateTimePointsCollectionContextProps
     | DateTimeWorldClockCollectionContextProps
     | DateTimeCalendarCollectionContextProps
-    | DateTimeAlarmCollectionContextProps;
+    | DateTimeAlarmCollectionContextProps
+    | DateTimePeriodCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

@@ -30,6 +30,7 @@ import type { DateTimePointsFieldsRxData } from './date-time-points-fields';
 import type { DateTimeWorldClockFieldsRxData } from './date-time-world-clock-fields';
 import type { DateTimeCalendarFieldsRxData } from './date-time-calendar-fields';
 import type { DateTimeAlarmFieldsRxData } from './date-time-alarm-fields';
+import type { DateTimePeriodFieldsRxData } from './date-time-period-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -184,6 +185,8 @@ export interface FieldDefinitions {
 
     /** Wecker field types (Stellwerte, options, clock) */
     dateTimeAlarm: DateTimeAlarmFieldsRxData;
+    /** Zeitraum field types (Art, Von, Bis, Wochentage, Aktiv, operating options, clock) */
+    dateTimePeriod: DateTimePeriodFieldsRxData;
 }
 
 /**
