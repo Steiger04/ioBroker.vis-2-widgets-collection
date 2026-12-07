@@ -86,6 +86,12 @@ describe('the note on the entries', () => {
             'datetime_ausfall_eintrag_unbekannt(tage)',
         ],
         [
+            'this version does not know the form',
+            { form1: 'unix' },
+            { val: PRUEFMOMENT },
+            'datetime_ausfall_eintrag_unbekannt(unix)',
+        ],
+        [
             'this version does not know the Deutung',
             { deutung1: 'dauer', form1: 'timestamp' },
             { val: PRUEFMOMENT },

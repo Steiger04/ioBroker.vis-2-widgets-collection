@@ -13,7 +13,7 @@
  */
 import { dayMeantBy } from '../lib/datetime/calendarDay';
 import type { PointEntry } from '../lib/datetime/pointsFields';
-import { readTimeFormat, type TimeFields } from '../lib/widgetFamily/timeFormat';
+import { patternPieces, readTimeFormat, type TimeFields } from '../lib/widgetFamily/timeFormat';
 import { reportsNothing } from './emptyValue';
 import { unreadable, type PointReading, type PointState } from './pointReading';
 
@@ -128,6 +128,19 @@ function readNumber(value: unknown, form: 'timestamp' | 'tag'): Read {
     return form === 'tag' ? { kind: 'day', day: dayMeantBy(read.moment) } : { kind: 'moment', at: read.moment };
 }
 
+/** The forms with a name of their own; any other is a pattern. */
+const NAMED_FORMS: readonly string[] = ['timestamp', 'tag', 'iso'];
+
+/**
+ * Whether this version knows a stored form: one of its named forms, or a pattern with at least one token. A form
+ * of a later version (`unix`, say) is neither, and is named as such, not as a value that does not fit it.
+ *
+ * @param form - The stored form.
+ * @returns Whether it does.
+ */
+const isKnownForm = (form: string): boolean =>
+    NAMED_FORMS.includes(form) || patternPieces(form).some(piece => 'token' in piece);
+
 /**
  * The Bezugspunkt of an entry with the Deutung `zeitpunkt`.
  *
@@ -142,6 +155,9 @@ export function readMoment(entry: PointEntry, state: PointState): PointReading {
     const { form } = entry;
     if (!form) {
         return unreadable({ cause: 'ohneForm' });
+    }
+    if (!isKnownForm(form)) {
+        return unreadable({ cause: 'unbekannt', setting: form });
     }
     if (reportsNothing(state.val)) {
         return EMPTY;

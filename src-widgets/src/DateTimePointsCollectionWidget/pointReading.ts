@@ -46,7 +46,7 @@ export type Unreadable =
     | { readonly cause: 'ohneForm' }
     /** A Restdauer without a unit. */
     | { readonly cause: 'ohneEinheit' }
-    /** A stored Deutung or unit this version does not know. */
+    /** A stored Deutung, unit or form this version does not know. */
     | { readonly cause: 'unbekannt'; readonly setting: string }
     /** „aus dem Kommentar“, but the comment is missing or no ISO text. */
     | { readonly cause: 'kommentar' }
