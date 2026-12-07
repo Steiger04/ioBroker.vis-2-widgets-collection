@@ -30,7 +30,7 @@ import { createAiGuideField } from '../fieldFactories';
 import { I18N_PREFIX, translate } from '../translate';
 import { fieldRulesOf, isBinding, usableWidgetData } from '../usableWidgetData';
 import { familyCommonFields } from '../widgetFamily/familyCommonFields';
-import { numberedListCountOf } from '../widgetFamily/numberedList';
+import { numberedListCountOf, type NumberedList } from '../widgetFamily/numberedList';
 import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 import { PATTERN_TOKENS, patternPieces } from '../widgetFamily/timeFormat';
 
@@ -256,9 +256,16 @@ export const pointFieldsOf = (n?: number): (RxWidgetInfoAttributesField & { name
     ];
 };
 
-/** The list of entries: counted by `eintragAnzahl`, at most 99 (the host's digit rule takes two digits). */
+/** The entries: counted by `eintragAnzahl`, at most 99 (the host's digit rule takes two digits). */
+export const POINT_LIST: NumberedList = {
+    counter: 'eintragAnzahl',
+    max: 99,
+    keysOf: n => pointFieldsOf(n).map(({ name }) => name),
+};
+
+/** The list of entries in the panel: the name above, the data point below. */
 const POINTS_LIST: FamilyList = {
-    list: { counter: 'eintragAnzahl', max: 99, keysOf: n => pointFieldsOf(n).map(({ name }) => name) },
+    list: POINT_LIST,
     counter: { label: 'datetime_eintraege', default: 0 },
     rowText: (entry, data) => {
         const name = String(data[`bezeichnung${entry}`] ?? '');
