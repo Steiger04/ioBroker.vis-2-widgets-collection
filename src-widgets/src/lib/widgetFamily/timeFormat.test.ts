@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { durationClockText, durationMs, patternPieces, readDuration, readTimeFormat } from './timeFormat';
+import { durationClockText, durationMs, patternPieces, patternText, readDuration, readTimeFormat } from './timeFormat';
 
 describe('timeFormat: the grammar of a point in time', () => {
     it.each([
@@ -78,6 +78,32 @@ describe('timeFormat: the pieces of a pattern', () => {
             { literal: ' ' },
             { token: 'HH' },
         ]);
+    });
+});
+
+describe('timeFormat: a pattern written from fields', () => {
+    it('pads every token with zeros to its length and keeps the characters between them', () => {
+        expect(
+            patternText({ year: 2026, month: 3, day: 5, hour: 7, minute: 4, second: 9 }, 'DD.MM.YYYY HH:mm:ss'),
+        ).toBe('05.03.2026 07:04:09');
+    });
+
+    it('writes nothing when a token of the pattern has no field', () => {
+        expect(patternText({ hour: 7, minute: 4 }, 'YYYY_MM_DD HH:mm')).toBeUndefined();
+    });
+
+    it.each([
+        ['a word', 'never'],
+        ['lower-case letters only', 'hh:nn'],
+        ['empty text', ''],
+    ])('writes nothing for a pattern without a token: %s', (_case, pattern) => {
+        expect(patternText({ year: 2026, month: 3, day: 5, hour: 7, minute: 4, second: 9 }, pattern)).toBeUndefined();
+    });
+
+    it('leaves out the fields the pattern does not carry', () => {
+        expect(patternText({ year: 2026, month: 3, day: 5, hour: 7, minute: 4, second: 9 }, 'HH:mm Uhr')).toBe(
+            '07:04 Uhr',
+        );
     });
 });
 
