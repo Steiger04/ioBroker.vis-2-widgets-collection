@@ -2054,6 +2054,5 @@
     "datetime_zeitraum_beginn": "start",
     "datetime_zeitraum_ende": "end",
     "datetime_zeitraum_im_zeitraum": "in the period",
-    "datetime_stellmeldung_zeitzone_unbekannt": "Time zone unknown",
     "datetime_dauer_pillen": "Duration"
 }
