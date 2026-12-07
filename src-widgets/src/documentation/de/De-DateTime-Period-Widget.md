@@ -23,21 +23,21 @@ Eigene Einstellungen stehen in drei Gruppen: „Zeitraum“, „Uhrzeit“ und �
 
 ## Zeitraum
 
-| Feld                                             | Standard       | Beschreibung                                                                                                         |
-| ------------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Bezeichnung `bezeichnung`                        | -              | Oberste Zeile des Widgets, leer keine. Das Auswählen eines Datenpunkts schreibt keinen Namen hinein                  |
-| Art `art`                                        | `kalendertage` | `kalendertage` = Tage; `tageszeiten` = Uhrzeiten; `zeitpunkte` = Zeitpunkte, siehe [Die drei Arten](#die-drei-arten) |
-| Von `von`                                        | -              | Datenpunkt des Beginns                                                                                               |
-| Form `vonForm`                                   | vorbelegt      | Wie Von gespeichert ist, siehe [Formen](#formen); erscheint mit einem Datenpunkt                                     |
-| Bis `bis`                                        | -              | Datenpunkt des Endes                                                                                                 |
-| Form `bisForm`                                   | vorbelegt      | Wie Bis gespeichert ist; erscheint mit einem Datenpunkt                                                              |
-| Wochentage `wochentage`                          | -              | Nur bei `tageszeiten`: Datenpunkt mit den Wochentagen, an denen der Zeitraum beginnt                                 |
-| Aktiv `aktiv`                                    | -              | Datenpunkt, der den Zeitraum ein- und ausschaltet                                                                    |
-| Minutenschritt `minutenschritt`                  | `5`            | Nicht bei `kalendertage`: Schritt der Minuten beim Stellen, `1`, `5`, `10`, `15` oder `30`                           |
-| Dauer-Pillen zeigen `dauerPillenZeigen`          | an             | Zeigt die Dauer-Pillen auf dem Widget und in der Stellfläche                                                         |
-| Vergangenheit sperren `vergangenheitSperren`     | aus            | Nicht bei `tageszeiten`: Tage vor heute bzw. Zeitpunkte vor jetzt sind nicht wählbar                                 |
-| Beim Ändern einschalten `beimAendernEinschalten` | aus            | Erscheint mit Aktiv: schaltet Aktiv ein, sobald jemand den Zeitraum ändert                                           |
-| Nur Anzeige `onlyDisplay`                        | aus            | Zeigt den Zeitraum ohne Bedienung, siehe [Nur anzeigen](#nur-anzeigen)                                               |
+| Feld                                             | Standard       | Beschreibung                                                                                                                            |
+| ------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Bezeichnung `bezeichnung`                        | -              | Oberste Zeile des Widgets, leer keine. Das Auswählen eines Datenpunkts schreibt keinen Namen hinein                                     |
+| Art `art`                                        | `kalendertage` | `kalendertage` = Tage; `tageszeiten` = Uhrzeiten; `zeitpunkte` = Zeitpunkte, siehe [Die drei Arten](#die-drei-arten)                    |
+| Von `von`                                        | -              | Datenpunkt des Beginns                                                                                                                  |
+| Form `vonForm`                                   | vorbelegt      | Wie Von gespeichert ist, siehe [Formen](#formen); erscheint mit einem Datenpunkt                                                        |
+| Bis `bis`                                        | -              | Datenpunkt des Endes                                                                                                                    |
+| Form `bisForm`                                   | vorbelegt      | Wie Bis gespeichert ist; erscheint mit einem Datenpunkt                                                                                 |
+| Wochentage `wochentage`                          | -              | Nur bei `tageszeiten`: Datenpunkt mit den Wochentagen, an denen der Zeitraum beginnt                                                    |
+| Aktiv `aktiv`                                    | -              | Datenpunkt, der den Zeitraum ein- und ausschaltet                                                                                       |
+| Minutenschritt `minutenschritt`                  | `5`            | Nicht bei `kalendertage`: Schritt der Minuten beim Stellen, `1`, `5`, `10`, `15` oder `30`                                              |
+| Dauer-Pillen zeigen `dauerPillenZeigen`          | an             | Zeigt die Dauer-Pillen auf dem Widget und in der Stellfläche                                                                            |
+| Vergangenheit sperren `vergangenheitSperren`     | aus            | Nicht bei `tageszeiten`: Tage vor heute bzw. Zeitpunkte vor jetzt sind nicht wählbar                                                    |
+| Beim Ändern einschalten `beimAendernEinschalten` | aus            | Erscheint mit Aktiv: schaltet Aktiv ein, sobald jemand den Zeitraum ändert. Ist Aktiv nicht beschreibbar, sagt es die Zeile unter Aktiv |
+| Nur Anzeige `onlyDisplay`                        | aus            | Zeigt den Zeitraum ohne Bedienung, siehe [Nur anzeigen](#nur-anzeigen)                                                                  |
 
 Ausgeblendet wird nur, was nichts bewirkt; ausgeblendete Felder behalten ihren Wert. Ist `art` gebunden, bleiben alle Felder sichtbar.
 
@@ -150,15 +150,15 @@ Das Widget schreibt, sobald Von und Bis zusammen gültig sind, als Folge Von →
 
 ## Wenn ein Wert fehlt
 
-| Lage                                  | Widget                                                 | Zeile unter dem Feld                                                               |
-| ------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Datenpunkt lädt                       | leer, höchstens 5 s; Schalter und Pillen kurz gesperrt | -                                                                                  |
-| leer                                  | „Nicht gesetzt“                                        | -                                                                                  |
-| Datenpunkt fehlt nach 5 s             | „Nicht gesetzt“                                        | Der Datenpunkt fehlt oder hat noch keinen Wert; die erste Bedienung schreibt einen |
-| Wert passt nicht zur Form             | „Ungültig“ mit „Von unlesbar“ bzw. „Bis unlesbar“      | Der Wert passt nicht zur Form                                                      |
-| Wochentage unlesbar                   | „An keinem Tag“ mit „Wochentage unlesbar“              | keine Liste von Wochentagen                                                        |
-| Aktiv leer oder unlesbar              | Schalter in Aus-Stellung, die Lage ohne „Aus“          | weder wahr noch falsch                                                             |
-| Form passt nicht zum Typ oder zur Art | wie unlesbar                                           | Es wird nichts geschrieben                                                         |
+| Lage                                  | Widget                                                 | Zeile unter dem Feld                                                                  |
+| ------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Datenpunkt lädt                       | leer, höchstens 5 s; Schalter und Pillen kurz gesperrt | -                                                                                     |
+| leer                                  | „Nicht gesetzt“                                        | -                                                                                     |
+| Datenpunkt fehlt nach 5 s             | „Nicht gesetzt“                                        | „Der Datenpunkt fehlt oder hat noch keinen Wert. Die erste Bedienung schreibt einen.“ |
+| Wert passt nicht zur Form             | „Ungültig“ mit „Von unlesbar“ bzw. „Bis unlesbar“      | „Der Wert „…“ passt nicht zur Form „…“.“                                              |
+| Wochentage unlesbar                   | „An keinem Tag“ mit „Wochentage unlesbar“              | „Der Wert „…“ ist keine Liste von Wochentagen.“                                       |
+| Aktiv leer oder unlesbar              | Schalter in Aus-Stellung, die Lage ohne „Aus“          | „Der Wert „…“ ist weder wahr noch falsch.“                                            |
+| Form passt nicht zum Typ oder zur Art | wie unlesbar                                           | „Die Form „…“ passt nicht zu …. Es wird nichts geschrieben.“                          |
 
 - **Ein Wort, ein Platz:** Am Widget steht nur das Wort, im zweiten Teil der Lagezeile; den Grund nennt die Zeile unter dem Feld. Es steht genau eine Meldung da: nicht gespeichert vor ungültig, das vor nicht gesetzt und aus.
 - **Kein Platz für den zweiten Teil:** Dann steht die Meldung an der Stelle des Von–Bis-Texts, sonst der Bezeichnung, auf der Kachel an der Stelle der Lagezeile. Die Größe bleibt gleich.

@@ -23,21 +23,21 @@ Its own settings are in three groups: "Period", "Time" and "Appearance". A field
 
 ## Period
 
-| Field                                           | Default        | Description                                                                                                                 |
-| ----------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Name `bezeichnung`                              | -              | Top line of the widget, none when empty. Picking a data point writes no name into it                                        |
-| Kind `art`                                      | `kalendertage` | `kalendertage` = Days; `tageszeiten` = Times of day; `zeitpunkte` = Points in time, see [The Three Kinds](#the-three-kinds) |
-| From `von`                                      | -              | Data point of the beginning                                                                                                 |
-| Form `vonForm`                                  | prefilled      | How From is stored, see [Forms](#forms); appears with a data point                                                          |
-| Until `bis`                                     | -              | Data point of the end                                                                                                       |
-| Form `bisForm`                                  | prefilled      | How Until is stored; appears with a data point                                                                              |
-| Weekdays `wochentage`                           | -              | Only with `tageszeiten`: data point with the weekdays on which the period begins                                            |
-| Active `aktiv`                                  | -              | Data point that switches the period on and off                                                                              |
-| Minute step `minutenschritt`                    | `5`            | Not with `kalendertage`: step of the minutes when setting, `1`, `5`, `10`, `15` or `30`                                     |
-| Show duration pills `dauerPillenZeigen`         | on             | Shows the duration pills on the widget and in the setting panel                                                             |
-| Lock the past `vergangenheitSperren`            | off            | Not with `tageszeiten`: days before today or points in time before now cannot be chosen                                     |
-| Switch on when changed `beimAendernEinschalten` | off            | Appears with Active: switches Active on as soon as someone changes the period                                               |
-| Only display `onlyDisplay`                      | off            | Shows the period without operation, see [Only Display](#only-display)                                                       |
+| Field                                           | Default        | Description                                                                                                                               |
+| ----------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Name `bezeichnung`                              | -              | Top line of the widget, none when empty. Picking a data point writes no name into it                                                      |
+| Kind `art`                                      | `kalendertage` | `kalendertage` = Days; `tageszeiten` = Times of day; `zeitpunkte` = Points in time, see [The Three Kinds](#the-three-kinds)               |
+| From `von`                                      | -              | Data point of the beginning                                                                                                               |
+| Form `vonForm`                                  | prefilled      | How From is stored, see [Forms](#forms); appears with a data point                                                                        |
+| Until `bis`                                     | -              | Data point of the end                                                                                                                     |
+| Form `bisForm`                                  | prefilled      | How Until is stored; appears with a data point                                                                                            |
+| Weekdays `wochentage`                           | -              | Only with `tageszeiten`: data point with the weekdays on which the period begins                                                          |
+| Active `aktiv`                                  | -              | Data point that switches the period on and off                                                                                            |
+| Minute step `minutenschritt`                    | `5`            | Not with `kalendertage`: step of the minutes when setting, `1`, `5`, `10`, `15` or `30`                                                   |
+| Show duration pills `dauerPillenZeigen`         | on             | Shows the duration pills on the widget and in the setting panel                                                                           |
+| Lock the past `vergangenheitSperren`            | off            | Not with `tageszeiten`: days before today or points in time before now cannot be chosen                                                   |
+| Switch on when changed `beimAendernEinschalten` | off            | Appears with Active: switches Active on as soon as someone changes the period. If Active cannot be written, the line below Active says so |
+| Only display `onlyDisplay`                      | off            | Shows the period without operation, see [Only Display](#only-display)                                                                     |
 
 Only what has no effect is hidden; hidden fields keep their value. If `art` is bound, all fields stay visible.
 
@@ -150,15 +150,15 @@ The widget writes as soon as From and Until are valid together, as the sequence 
 
 ## When a Value Is Missing
 
-| Situation                                | Widget                                                   | Line below the field                                                          |
-| ---------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| data point loading                       | empty, at most 5 s; switch and pills locked for a moment | -                                                                             |
-| empty                                    | "Not set"                                                | -                                                                             |
-| data point missing after 5 s             | "Not set"                                                | The data point is missing or has no value yet; the first operation writes one |
-| value does not match the form            | "Invalid" with "From unreadable" or "Until unreadable"   | The value does not match the form                                             |
-| weekdays unreadable                      | "On no day" with "Weekdays unreadable"                   | not a list of weekdays                                                        |
-| Active empty or unreadable               | switch in the off position, the status without "Off"     | neither true nor false                                                        |
-| form does not match the type or the kind | like unreadable                                          | Nothing is written                                                            |
+| Situation                                | Widget                                                   | Line below the field                                                             |
+| ---------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| data point loading                       | empty, at most 5 s; switch and pills locked for a moment | -                                                                                |
+| empty                                    | "Not set"                                                | -                                                                                |
+| data point missing after 5 s             | "Not set"                                                | "The data point is missing or has no value yet. The first operation writes one." |
+| value does not match the form            | "Invalid" with "From unreadable" or "Until unreadable"   | "The value "…" does not fit the form "…"."                                       |
+| weekdays unreadable                      | "On no day" with "Weekdays unreadable"                   | "The value "…" is not a list of weekdays."                                       |
+| Active empty or unreadable               | switch in the off position, the status without "Off"     | "The value "…" is neither true nor false."                                       |
+| form does not match the type or the kind | like unreadable                                          | "The form "…" does not fit …. Nothing is written."                               |
 
 - **One word, one place:** on the widget stands only the word, in the second part of the status line; the line below the field names the reason. Exactly one message stands there: not saved before invalid, that before not set and off.
 - **No room for the second part:** then the message stands in place of the From–Until text, otherwise of the name, on the tile in place of the status line. The size stays the same.
