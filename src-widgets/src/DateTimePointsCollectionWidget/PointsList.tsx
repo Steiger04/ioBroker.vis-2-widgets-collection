@@ -24,8 +24,10 @@ import PointValue from './PointValue';
 /** Props of {@link PointsList}. */
 export interface PointsListProps {
     readonly plan: ListPlan<PointParts>;
-    /** The rows in the order they are shown. */
+    /** The rows that show, in the order they stand. */
     readonly rows: readonly PointRow[];
+    /** The entries set up: none is a list without entries, else the rows left are hidden. */
+    readonly count: number;
     readonly lang: string;
     readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
     /** The width of the widest value in em of its size, as the plan counts it. */
@@ -38,12 +40,13 @@ export interface PointsListProps {
  * @param props - See {@link PointsListProps}.
  * @param props.plan - How they are laid out.
  * @param props.rows - The rows.
+ * @param props.count - The entries set up.
  * @param props.lang - The language.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
  * @param props.valueWidth - The width of the widest value in em of its size.
  * @returns The rows.
  */
-function PointsList({ plan, rows, lang, textWidths, valueWidth }: PointsListProps): ReactElement {
+function PointsList({ plan, rows, count, lang, textWidths, valueWidth }: PointsListProps): ReactElement {
     const { label } = neutralColors(useTheme());
     const nameFont = POINT_FONTS.name * plan.scale;
     const lying = plan.form === 'liste';
@@ -68,6 +71,7 @@ function PointsList({ plan, rows, lang, textWidths, valueWidth }: PointsListProp
     const value = (row: PointRow): ReactElement => (
         <PointValue
             reading={row.reading}
+            settings={row.settings}
             font={plan.valueFont}
             lang={lang}
             textWidths={textWidths}
@@ -92,7 +96,7 @@ function PointsList({ plan, rows, lang, textWidths, valueWidth }: PointsListProp
                     data-datetime-rest=""
                     sx={{ fontSize: nameFont, lineHeight: POINT_FONTS.nameLine, color: label }}
                 >
-                    {translate('datetime_keine_eintraege')}
+                    {translate(count === 0 ? 'datetime_keine_eintraege' : 'datetime_zurzeit_nichts')}
                 </Typography>
             ) : (
                 rows.slice(0, plan.places).map(row => (

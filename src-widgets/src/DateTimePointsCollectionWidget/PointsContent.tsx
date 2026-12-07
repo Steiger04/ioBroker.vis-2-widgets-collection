@@ -12,6 +12,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 import { CollectionContext } from '../components/CollectionProvider';
 import { listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
+import { useNowReading } from '../lib/datetime/now';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -20,6 +21,7 @@ import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DateTimePointsCollectionContextProps } from '../types';
 import { distanceSamples, type Behind } from './pointDistance';
 import { behindOf } from './pointReading';
+import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
 import PointsList from './PointsList';
 import { POINT_FONTS, POINTS_START, pointsList, VALUE_WIDTH } from './pointsPlan';
@@ -34,17 +36,25 @@ export default function PointsContent(): ReactElement {
     const data = useMemo(() => readPointsData(widget.data), [widget.data]);
     const rows = usePointRows(data, values);
     const count = pointsCountOf(data);
+    // Which rows show, in which order: read on every beat, the list draws again only when that changes.
+    const shownKey = useNowReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));
+    const shown = useMemo(() => {
+        const byEntry = new Map(rows.map(row => [row.entry, row]));
+        return shownKey ? shownKey.split(' ').map(entry => byEntry.get(Number(entry))!) : [];
+    }, [rows, shownKey]);
+    const entries = Array.from({ length: count }, (_entry, index) => pointEntryOf(data, index + 1));
     // The words behind now the entries use, by their settings: the widest value is measured after each of them
     // („vor …“ while there are none).
     const behinds = [
         ...new Set(
-            Array.from({ length: count }, (_entry, index) => behindOf(pointEntryOf(data, index + 1).deutung)).filter(
-                (behind): behind is Behind => behind !== undefined,
-            ),
+            entries.map(({ deutung }) => behindOf(deutung)).filter((behind): behind is Behind => behind !== undefined),
         ),
     ]
         .sort()
         .join(' ');
+    // What else the entries show by their settings: seconds, the words of the end.
+    const seconds = entries.some(({ aufloesung }) => aufloesung === 'sekunden');
+    const words = entries.some(({ nachAblauf }) => nachAblauf === 'fertig');
     // The digits of a value and its widest text: measured once per language and font, never with the time.
     const { textWidths, probes } = useTextWidths(
         useMemo(
@@ -52,7 +62,10 @@ export default function PointsContent(): ReactElement {
                 ...timeTexts({ data: {}, lang }, { digits: POINT_FONTS.name, period: POINT_FONTS.name }),
                 value: {
                     texts: () => [
-                        ...distanceSamples(lang, behinds ? (behinds.split(' ') as Behind[]) : undefined),
+                        ...distanceSamples(lang, behinds ? (behinds.split(' ') as Behind[]) : undefined, {
+                            seconds,
+                            words,
+                        }),
                         translate('datetime_leer'),
                     ],
                     font: POINT_FONTS.name * VALUE_OVER_NAME.least,
@@ -60,7 +73,7 @@ export default function PointsContent(): ReactElement {
                     fixed: VALUE_WIDTH,
                 },
             }),
-            [lang, behinds],
+            [lang, behinds, seconds, words],
         ),
     );
     const progress = rows.some(row => row.progress);
@@ -71,7 +84,8 @@ export default function PointsContent(): ReactElement {
     const draw = (box: MeasuredBox, plan = listPlan('voll', box, list)): ReactElement => (
         <PointsList
             plan={plan}
-            rows={rows}
+            rows={shown}
+            count={count}
             lang={lang}
             textWidths={textWidths}
             valueWidth={textWidths.value}

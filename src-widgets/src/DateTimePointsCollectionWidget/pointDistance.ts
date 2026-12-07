@@ -15,12 +15,18 @@
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { durationText } from '../lib/datetime/durationText';
-import { DAY, MINUTE, SECOND } from '../lib/datetime/durations';
+import { DAY, HOUR, MINUTE, SECOND } from '../lib/datetime/durations';
 import type { Now } from '../lib/datetime/now';
 import { translate } from '../lib/translate';
 
 /** How an Abstand behind now is worded: „vor …“ (a moment, an update), „seit …“ (a change), „fertig seit …“ (a Restdauer run out). */
 export type Behind = 'vor' | 'seit' | 'fertig';
+
+/**
+ * How finely an Abstand counts: `auto` minutes, hours and minutes, then days; `tage` always days; `sekunden` ahead
+ * the clock form `m:ss` / `h:mm:ss`, behind with seconds under an hour, then as `auto`.
+ */
+export type Resolution = 'auto' | 'tage' | 'sekunden';
 
 /** The framing word of an Abstand behind now, by how it is worded. */
 const BEHIND_WORDS: Readonly<Record<Behind, string>> = {
@@ -101,27 +107,65 @@ function daysText(days: number, lang: string, behind: Behind = 'vor'): string {
 export const dayDistanceText = (day: number, now: Now, lang: string): string =>
     daysText(day - calendarDayOf(now.at, now.zone), lang);
 
+/** Two digits. */
+const twoDigits = (amount: number): string => String(amount).padStart(2, '0');
+
 /**
- * The Abstand from now to a Bezugspunkt, in the resolution `auto`.
+ * A duration ahead in the clock form: `m:ss`, from an hour on `h:mm:ss`, rounded up to the second. Latin digits,
+ * so each can stand in a Ziffernplatz.
  *
- * @param at - The Bezugspunkt in ms.
- * @param now - The widget's „now“: at the start of its minute, in its zone.
- * @param lang - The language.
- * @param behind - How it is worded behind now; „vor …“ by default.
+ * @param ms - The duration in ms, above zero.
  * @returns The text.
  */
-export function distanceText(at: number, now: Now, lang: string, behind: Behind = 'vor'): string {
+function clockForm(ms: number): string {
+    const seconds = Math.ceil(ms / SECOND);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const rest = twoDigits(seconds % 60);
+    return hours > 0 ? `${hours}:${twoDigits(minutes)}:${rest}` : `${minutes}:${rest}`;
+}
+
+/**
+ * The Abstand from now to a Bezugspunkt in a resolution.
+ *
+ * @param at - The Bezugspunkt in ms.
+ * @param now - The widget's „now“ in its zone: at the start of its second while the Abstand shows seconds, else of
+ *   its minute.
+ * @param lang - The language.
+ * @param behind - How it is worded behind now; „vor …“ by default.
+ * @param resolution - How finely it counts; `auto` by default.
+ * @returns The text.
+ */
+export function distanceText(
+    at: number,
+    now: Now,
+    lang: string,
+    behind: Behind = 'vor',
+    resolution: Resolution = 'auto',
+): string {
     const ahead = at - now.at;
-    if (Math.abs(ahead) >= DAY) {
+    if (resolution === 'tage' || Math.abs(ahead) >= DAY) {
         return daysText(calendarDayOf(at, now.zone) - calendarDayOf(now.at, now.zone), lang, behind);
     }
+    const seconds = resolution === 'sekunden';
     if (ahead > 0) {
-        return durationText(ahead, { lang, smallest: 'minute', rounding: 'up' });
+        return seconds ? clockForm(ahead) : durationText(ahead, { lang, smallest: 'minute', rounding: 'up' });
     }
+    const smallest = seconds && -ahead < HOUR ? 'second' : 'minute';
     return -ahead < MINUTE
         ? translate('datetime_gerade_eben')
-        : translate(BEHIND_WORDS[behind], durationText(-ahead, { lang, smallest: 'minute', rounding: 'down' }));
+        : translate(BEHIND_WORDS[behind], durationText(-ahead, { lang, smallest, rounding: 'down' }));
 }
+
+/**
+ * Whether an Abstand shows seconds in a resolution: `sekunden` ahead under 24 hours, behind under an hour.
+ *
+ * @param ahead - How far the Bezugspunkt lies ahead of now in ms; negative behind.
+ * @param resolution - How finely it counts.
+ * @returns Whether it does.
+ */
+export const showsSeconds = (ahead: number, resolution: Resolution): boolean =>
+    resolution === 'sekunden' && ahead < DAY && -ahead < HOUR;
 
 /** A „now“ the samples count from: any will do, they ask only for the longest words. */
 const SAMPLE_NOW: Now = { at: Date.UTC(2026, 0, 15, 12), zone: 'UTC' };
@@ -132,21 +176,46 @@ const SAMPLES_AHEAD = [DAY - MINUTE, DAY, 88 * DAY, 1000 * DAY];
 /** The distances of the samples behind in ms: the longest duration, under a minute, a day, two-digit days and „999+“. */
 const SAMPLES_BEHIND = [MINUTE - DAY, -SECOND, -DAY, -88 * DAY, -1000 * DAY];
 
+/** What else the entries show by their settings, beside the Abstände in the resolution `auto`. */
+export interface SampledSettings {
+    /** An entry counts seconds (`sekunden`). */
+    readonly seconds?: boolean;
+    /** An entry shows only its word once it is over (`fertig`). */
+    readonly words?: boolean;
+}
+
+/** The longest clock form ahead and the longest Abstand with seconds behind, in ms from now. */
+const SAMPLES_SECONDS = { ahead: DAY - SECOND, behind: SECOND - HOUR } as const;
+
 /**
- * The widest Abstände a language writes in the resolution `auto`, for the width a value needs: the plan counts with
- * the widest of them as the browser measures it. Behind now after each word the entries use, so the width follows
- * the settings, never the day.
+ * The widest Abstände a language writes by the settings of the entries, for the width a value needs: the plan counts
+ * with the widest of them as the browser measures it. Behind now after each word the entries use, with seconds and
+ * the words of the end where an entry shows them, so the width follows the settings, never the day.
  *
  * @param lang - The language.
  * @param behinds - The words behind now the entries use; „vor …“ by default.
+ * @param settings - What else the entries show.
  * @returns The texts.
  */
-export const distanceSamples = (lang: string, behinds: readonly Behind[] = ['vor']): string[] => [
+export const distanceSamples = (
+    lang: string,
+    behinds: readonly Behind[] = ['vor'],
+    settings: SampledSettings = {},
+): string[] => [
     // Each text once: „gerade eben“ and „gestern“ stand alone after every word, and the texts are measured by their text.
     ...new Set([
         ...SAMPLES_AHEAD.map(distance => distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang)),
         ...behinds.flatMap(behind =>
             SAMPLES_BEHIND.map(distance => distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang, behind)),
         ),
+        ...(settings.seconds
+            ? [
+                  distanceText(SAMPLE_NOW.at + SAMPLES_SECONDS.ahead, SAMPLE_NOW, lang, 'vor', 'sekunden'),
+                  ...behinds.map(behind =>
+                      distanceText(SAMPLE_NOW.at + SAMPLES_SECONDS.behind, SAMPLE_NOW, lang, behind, 'sekunden'),
+                  ),
+              ]
+            : []),
+        ...(settings.words ? [translate('datetime_vorbei'), translate('datetime_fertig')] : []),
     ]),
 ];

@@ -1,0 +1,151 @@
+/**
+ * Where an entry of the Zeitpunkte stands at a „now“, and what its row shows then: its Abstand in its resolution, the
+ * word once it is over, the quiet word, „fertig“ or „–“, each in the colour of its state (ADR-0131).
+ *
+ * @module DateTimePointsCollectionWidget/pointCourse
+ * @remarks
+ * A row counts from the widget's „now“ at the start of its minute; while it shows seconds (`sekunden`, ahead under
+ * 24 hours, behind under an hour), at the start of its second. A Zeitpunkt and a Restdauer are over once their
+ * Bezugspunkt lies behind now, a calendar day once it has ended; a time of day and „seit …“ never are. Over, a row
+ * goes on counting (`weiter`), shows only its word (`fertig`: „fertig“ for a Restdauer, else „vorbei“) or hides
+ * (`ausblenden`, also while it is empty). Ahead and „seit …“ stand in the Werttext; over, run out and empty in the
+ * Neutralstufe. Pure.
+ */
+import { calendarDayOf } from '../lib/datetime/calendarDay';
+import { DAY, MINUTE } from '../lib/datetime/durations';
+import type { Reported } from '../lib/datetime/missing';
+import type { Now } from '../lib/datetime/now';
+import type { PointEntry } from '../lib/datetime/pointsFields';
+import { translate } from '../lib/translate';
+import { dayDistanceText, distanceText, showsSeconds } from './pointDistance';
+import type { PointReading } from './pointReading';
+import { hasReference, momentOnClock, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
+
+/** The settings of an entry that decide how its row shows. */
+export type PointSettings = Pick<PointEntry, 'deutung' | 'aufloesung' | 'nachAblauf'>;
+
+/** Where an entry with a Bezugspunkt stands at a „now“. */
+export interface Course {
+    /** The „now“ its row counts from: at the start of its second while it shows seconds, else of its minute. */
+    readonly now: Now;
+    /** Its Bezugspunkt. */
+    readonly counted: Bezugspunkt;
+    /** Its place in time in ms: the moment, or the start of the calendar day in the widget's zone. */
+    readonly at: number;
+    /** Whether it lies ahead of now; a calendar day until it has ended. */
+    readonly ahead: boolean;
+    /** Whether it is over: a Zeitpunkt or a Restdauer behind now; a time of day and „seit …“ never. */
+    readonly over: boolean;
+}
+
+/** The Deutungen whose Bezugspunkt can be over. */
+const ENDING: readonly string[] = ['zeitpunkt', 'restdauer'];
+
+/** A „now“ at the start of its step. */
+const startOf = (now: Now, step: number): Now => ({ at: Math.floor(now.at / step) * step, zone: now.zone });
+
+/**
+ * Where an entry stands at a „now“.
+ *
+ * @param reference - What it reads.
+ * @param settings - Its settings.
+ * @param now - The widget's „now“ at the start of its second.
+ * @returns Where it stands.
+ */
+export function courseOf(reference: Reference, settings: PointSettings, now: Now): Course {
+    let counting = startOf(now, MINUTE);
+    if (settings.aufloesung === 'sekunden' && reference.kind !== 'day') {
+        const exact = referenceOf(reference, now);
+        if ('at' in exact && showsSeconds(exact.at - now.at, 'sekunden')) {
+            counting = now;
+        }
+    }
+    const counted = referenceOf(reference, counting);
+    const ends = ENDING.includes(settings.deutung) && reference.kind !== 'timeOfDay';
+    if ('day' in counted) {
+        const ahead = counted.day >= calendarDayOf(counting.at, counting.zone);
+        const at = momentOnClock(counted.day * DAY, counting.zone);
+        return { now: counting, counted, at, ahead, over: ends && !ahead };
+    }
+    const ahead = counted.at > counting.at;
+    return { now: counting, counted, at: counted.at, ahead, over: ends && !ahead };
+}
+
+/** What a row shows: its text, and whether it stands in the Neutralstufe. */
+export interface Shown {
+    /** The text; `undefined` keeps its room empty. */
+    readonly text: Reported<string>;
+    /** Over, run out or empty: in the Neutralstufe; else in the Werttext. */
+    readonly quiet: boolean;
+}
+
+/** What a row shows where it has no value. */
+export const DASH = '–';
+
+/**
+ * What a row shows at a „now“.
+ *
+ * @param reading - What its entry reads; `undefined` while its state loads, `null` once it is missing.
+ * @param settings - Its settings.
+ * @param now - The widget's „now“ at the start of its second; `undefined` while it has no time, `null` once it has none.
+ * @param lang - The language.
+ * @returns Its text and colour.
+ */
+export function shownAt(
+    reading: Reported<PointReading>,
+    settings: PointSettings,
+    now: Reported<Now>,
+    lang: string,
+): Shown {
+    if (reading === undefined) {
+        return { text: undefined, quiet: false };
+    }
+    if (reading?.kind === 'leer') {
+        return { text: translate('datetime_leer'), quiet: true };
+    }
+    if (reading?.kind === 'fertig') {
+        return { text: translate('datetime_fertig'), quiet: true };
+    }
+    if (!reading || !hasReference(reading)) {
+        return { text: DASH, quiet: false };
+    }
+    if (!now) {
+        return { text: now === undefined ? undefined : DASH, quiet: false };
+    }
+    const course = courseOf(reading, settings, now);
+    if (course.over && settings.nachAblauf === 'fertig') {
+        return {
+            text: translate(settings.deutung === 'restdauer' ? 'datetime_fertig' : 'datetime_vorbei'),
+            quiet: true,
+        };
+    }
+    const text =
+        'day' in course.counted
+            ? dayDistanceText(course.counted.day, course.now, lang)
+            : distanceText(
+                  course.counted.at,
+                  course.now,
+                  lang,
+                  reading.kind === 'moment' ? reading.behind : undefined,
+                  settings.aufloesung,
+              );
+    return { text, quiet: course.over };
+}
+
+/**
+ * Whether a row hides at a „now“: with `ausblenden` once it is over, has run out or while it is empty.
+ *
+ * @param reading - What its entry reads.
+ * @param settings - Its settings.
+ * @param now - The widget's „now“ at the start of its second.
+ * @returns Whether it hides.
+ */
+export function hidesAt(reading: Reported<PointReading>, settings: PointSettings, now: Reported<Now>): boolean {
+    if (settings.nachAblauf !== 'ausblenden' || !reading) {
+        return false;
+    }
+    if (reading.kind === 'leer' || reading.kind === 'fertig') {
+        return true;
+    }
+    return !!now && hasReference(reading) && courseOf(reading, settings, now).over;
+}
