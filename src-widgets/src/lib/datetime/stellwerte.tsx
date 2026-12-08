@@ -31,13 +31,13 @@ import { useCallback, useContext, useEffect, useRef, useState, type CSSPropertie
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import { InMiniDialogContext } from '../widgetFamily/MiniDialog';
-import readsAsOn from '../helper/readsAsOn';
+import isOidReadOnly from '../helper/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '../../hooks/useValueState';
 import writeSequence from '../../hooks/writeSequence';
 import { translate } from '../translate';
 import { PATIENCE, isWithoutValue, useReported } from './missing';
 import { useWidgetZone } from './now';
-import { isWritableStellwert, STELLWERT_LABELS, type StellwertName } from './stellwertFields';
+import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
 import { fitsDataPoint, writtenValue, type SetValue, type StellwertKind, type Written } from './stellwertForms';
 import { useStellwertNote } from './stellwertNote';
 import {
@@ -51,8 +51,6 @@ import {
     type TimeOfDayReading,
 } from './valueForms';
 import { readWeekdays, type WeekdaysReading } from './weekdays';
-
-import type { WidgetData } from '@iobroker/types-vis-2';
 
 /** How long a written value may take to come back as a reported update: the family's patience (ADR-0134 Nr. 8). */
 export const STELLWERT_DEADLINE = PATIENCE;
@@ -413,7 +411,11 @@ export function useStellwert<A extends StellwertArt>(
     const read = (fits && status === 'value' ? readByArt(art, value, form ?? '', zone) : undefined) as
         StellwertReadings[A] | undefined;
     const unreadable = status === 'value' && read === undefined;
-    const writable = bound && !chain.locked;
+    // Writable, told apart once with the Sperre's reading (ADR-0142 Nachtrag 2026-12-08 no. 3): the data point forbids
+    // it, or the user chose „Nur anzeigen“ — together the chain's lock.
+    const pointForbids = bound && isOidReadOnly({ write: object?.write as boolean | undefined });
+    const displayOnly = isOidReadOnly({ onlyDisplay: data.onlyDisplay as boolean | string | undefined });
+    const writable = bound && !pointForbids && !displayOnly;
     const ts = bound ? values[`${id}.ts`] : undefined;
     const marks = (writing as WritingWithInside)[INSIDE] ?? NO_MARKS;
     const mark = marks.notSaved[name];
@@ -428,7 +430,7 @@ export function useStellwert<A extends StellwertArt>(
         operation:
             name === 'aktiv' &&
             data.beimAendernEinschalten === true &&
-            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
+            (!bound || pointForbids) &&
             translate('datetime_ausfall_einschalten'),
     });
     const active = art === 'aktiv' ? (read as ActiveReading | undefined) : undefined;
@@ -442,7 +444,7 @@ export function useStellwert<A extends StellwertArt>(
         fits,
         needsZone: art !== undefined && (art === 'zeitpunkt' || form === 'tag'),
         operable: writable && fits,
-        readOnly: bound && object?.write === false && !readsAsOn(data.onlyDisplay),
+        readOnly: pointForbids && !displayOnly,
         held: loading || inSequence,
         inSequence,
         notSaved: mark !== undefined && mark.action === marks.action && Object.is(mark.ts, ts),
