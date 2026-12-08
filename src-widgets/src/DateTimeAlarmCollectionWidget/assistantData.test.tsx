@@ -11,13 +11,11 @@ import { mountAlarm } from '../lib/testing/alarmScene';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
-
-import { paletteInsertData } from '../lib/testing/aiSeams';
 import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
 import type { MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { speak } from '../lib/testing/hostLanguage';
+import { fromPanel } from '../lib/testing/panelSettings';
 import {
     SIMULATED_STELLWERT_IDS as S,
     simulatedStellwertObject,
@@ -26,13 +24,6 @@ import {
 import DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 
 type Data = Record<string, unknown>;
-
-/** A field as vis-2 calls it. */
-type Field = RxWidgetInfoAttributesField & {
-    onChange?: (field: unknown, data: Data, changeData: (data: Data) => void, socket: unknown) => Promise<void>;
-};
-
-const INFO = DateTimeAlarmCollectionWidget.getWidgetInfo();
 
 /** What the host holds of the Nachgebildete Stellwerte at the Prüfmoment. */
 const VALUES = simulatedStellwertValues({ at: PRUEFMOMENT, zone: 'Europe/Berlin' });
@@ -48,27 +39,6 @@ const pass = (ms: number): Promise<void> =>
     act(async () => {
         await vi.advanceTimersByTimeAsync(ms);
     });
-
-/**
- * The same settings made in the panel of a widget from the palette: each data point picked in its field.
- *
- * @param chosen - What the user set besides the data points.
- * @param picks - The data points, by their field.
- * @returns What the widget stores.
- */
-async function fromPanel(chosen: Data, picks: Readonly<Record<string, string>>): Promise<Data> {
-    setDeviceClock();
-    let stored = paletteInsertData(INFO.visAttrs, chosen);
-    for (const [name, id] of Object.entries(picks)) {
-        const field = INFO.visAttrs.flatMap(group => group.fields ?? []).find(each => each.name === name) as Field;
-        stored = { ...stored, [name]: id };
-        await field.onChange?.(field, { ...stored }, changed => (stored = changed), {
-            getObject: simulatedStellwertObject,
-        });
-        await vi.advanceTimersByTimeAsync(0);
-    }
-    return stored;
-}
 
 /** A Wecker at the Prüfmoment, its data points and objects read in. */
 async function mounted(data: Data): Promise<MountedDateTimeWidget> {
@@ -154,7 +124,7 @@ const CASES: Case[] = [
 
 describe('a Wecker from the data of the assistant, without objects and forms', () => {
     it.each(CASES)('looks like one set up in the panel: %s', async (_case, picks, assistant, chosen) => {
-        const panel = await fromPanel(chosen, picks);
+        const panel = await fromPanel(DateTimeAlarmCollectionWidget, chosen, picks);
 
         expect(await drawn({ ...picks, ...assistant, bindings: [] })).toBe(await drawn(panel));
     });
@@ -162,7 +132,7 @@ describe('a Wecker from the data of the assistant, without objects and forms', (
     it.each(CASES.filter(([, picks]) => picks.tageszeit && picks.tageszeit !== S.wecker.nurLesen))(
         'writes like one set up in the panel: %s',
         async (_case, picks, assistant, chosen) => {
-            const panel = await fromPanel(chosen, picks);
+            const panel = await fromPanel(DateTimeAlarmCollectionWidget, chosen, picks);
             const fromAssistant = await written({ ...picks, ...assistant, bindings: [] });
 
             expect(fromAssistant).not.toEqual([]);

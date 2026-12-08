@@ -23,7 +23,13 @@ import type { LeavingOut } from '../lib/datetime/leftOutReasons';
 import { leastMonthSheetBox, monthSheetNeed } from '../lib/datetime/monthSheetPlan';
 import { PILL_DESIGN } from '../lib/widgetFamily/pillSizes';
 import { SCALE_BOUNDS, fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
-import type { DrawnStage, MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
+import {
+    boxHolds,
+    type DrawnStage,
+    type MeasuredBox,
+    type SizeRule,
+    type SizeStage,
+} from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
 /** The sizes of the face at Maßstab 1 (Startwerte). */
@@ -258,9 +264,6 @@ function einfachNeed(step: EinfachStep, s: number, l: number, { widths }: Counti
     return stacked(parts, D.gap * s);
 }
 
-/** Whether a need fits a box. */
-const fits = (box: MeasuredBox, need: Need): boolean => need.width <= box.width && need.height <= box.height;
-
 /** A layout's Maßstäbe in a box: the parts' and the Lagezeile's; none if it holds not. */
 interface Scales {
     readonly scale: number;
@@ -279,16 +282,17 @@ interface Scales {
  * @returns The Maßstäbe; none where the layout holds not.
  */
 function scalesIn(box: MeasuredBox, need: (s: number, l: number) => Need, leastParts: number): Scales | undefined {
-    const lageAtLeast = fittingScale(l => fits(box, need(leastParts, l)), Infinity);
+    const fits = boxHolds(box);
+    const lageAtLeast = fittingScale(l => fits(need(leastParts, l)), Infinity);
     if (lageAtLeast < LEAST_LAGE) {
         return undefined;
     }
     const floor = Math.min(lageAtLeast, 1);
-    const scale = fittingScale(s => fits(box, need(s, Math.max(floor, s))));
+    const scale = fittingScale(s => fits(need(s, Math.max(floor, s))));
     if (scale < leastParts) {
         return { scale: leastParts, lageScale: lageAtLeast };
     }
-    return { scale, lageScale: fittingScale(l => fits(box, need(scale, l)), Infinity) };
+    return { scale, lageScale: fittingScale(l => fits(need(scale, l)), Infinity) };
 }
 
 /** The layouts of Voll by the optional parts, the fullest first: the pills go first, then the bar. */
