@@ -22,6 +22,7 @@
  * the Platzhinweis asks (the editor).
  */
 import type { MeasuredBox, SizeRule, SizeStage } from '../widgetFamily/stageRule';
+import { SHORT_DATE } from './dateFormat';
 
 /** What a stage leaves out, part by part: whether a part is gone, or how many of it. */
 export type LeftOutParts<Parts> = { readonly [Part in keyof Parts]: boolean | number };
@@ -44,6 +45,28 @@ export interface LeavingOut<Input, Parts extends LeftOutParts<Parts>> {
     readonly withShortPattern?: (input: Input) => Input;
     /** The settings without the Ansicht, where they carry it (a list keeping to its Kernzeilen); none: they do not. */
     readonly withoutAnsicht?: (input: Input) => Input;
+}
+
+/**
+ * Settings with a Datumsmuster no longer than a short date ({@link LeavingOut.withShortPattern}): the widths of the
+ * date texts named at most {@link SHORT_DATE}; another format stays as it is.
+ *
+ * @param input - The settings and the widths of the texts.
+ * @param dates - The texts of the date whose width the pattern decides.
+ * @returns The settings with a short pattern.
+ */
+export function withShortDate<
+    Key extends string,
+    Input extends {
+        readonly data: { readonly datumsformat?: unknown };
+        readonly textWidths: { readonly [Text in Key]: number };
+    },
+>(input: Input, dates: readonly Key[]): Input {
+    if (input.data.datumsformat !== 'muster') {
+        return input;
+    }
+    const shortened = Object.fromEntries(dates.map(date => [date, Math.min(input.textWidths[date], SHORT_DATE)]));
+    return { ...input, textWidths: { ...input.textWidths, ...shortened } };
 }
 
 /** Why something is left out. */
