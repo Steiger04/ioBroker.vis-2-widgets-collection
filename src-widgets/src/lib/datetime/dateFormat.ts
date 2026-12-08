@@ -20,6 +20,12 @@ const NAMED = {
 /** The pattern of a date without one. */
 const NO_PATTERN = 'DD.MM.YYYY';
 
+/**
+ * The width of a short date in em, while nothing is measured: a Datumsmuster no longer than that is never the reason
+ * a widget leaves something out (`lib/datetime/leftOutReasons`).
+ */
+export const SHORT_DATE = 9.6;
+
 /** How a date is written. */
 export interface DateFormat {
     /** The language of the widget. */

@@ -4,21 +4,20 @@
  *
  * @module DateTimeAlarmCollectionWidget/alarmState
  * @remarks
- * Read from the Stellwerte as they stand — the reported value, while being stepped the one given last — and from the
- * stored form. A form that is not one of a Tageszeit, or does not fit its data point, reads nothing and writes
+ * Read from the Stellwerte as their handles read them by their Art — the reported value, while being stepped the one
+ * given last, in the stored form. A form that is not one of a Tageszeit, or does not fit its data point, reads nothing and writes
  * nothing (spec „Unbekannte gespeicherte Werte“): the Tageszeit shows as unreadable and loses its ±. Wochentage that
  * are empty or do not read recur on no day, never daily; without a Wochentage state the Wecker recurs daily. Aktiv
- * empty or unreadable counts as if there were none: no „Aus“. Pure, but for the catalog.
+ * empty, unreadable or on a data point that takes no truth value counts as if there were none: no „Aus“. Pure, but
+ * for the catalog.
  */
 import { translate } from '../lib/translate';
 import type { Stellmeldung, StellmeldungCandidates } from '../lib/datetime/stellmeldung';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
 import { activeSaysOf, type Stellwert } from '../lib/datetime/stellwerte';
-import { fitsDataPoint } from '../lib/datetime/stellwertForms';
 import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import type { TimeSetterValue } from '../lib/datetime/TimeSetter';
-import { readActive, readTimeOfDay } from '../lib/datetime/valueForms';
-import { readWeekdays, spokenWeekdaysText, weekdaysText } from '../lib/datetime/weekdays';
+import { spokenWeekdaysText, weekdaysText } from '../lib/datetime/weekdays';
 
 /** A minute in ms. */
 const MINUTE = 60_000;
@@ -33,8 +32,6 @@ const NO_DAY: readonly number[] = [];
 export interface AlarmTime {
     /** What the Steller and the Hauptanzeige show. */
     readonly value: TimeSetterValue;
-    /** Its stored form, when it is one of a Tageszeit and fits the data point; none: nothing is read or written. */
-    readonly form: string | undefined;
     /** Whether it has its ±: writable, and a form that fits. */
     readonly operable: boolean;
 }
@@ -43,23 +40,20 @@ export interface AlarmTime {
  * The Tageszeit.
  *
  * @param tageszeit - Its Stellwert.
- * @param stored - The stored `tageszeitForm`.
  * @returns What the Wecker shows of it.
  */
-export function alarmTimeOf(tageszeit: Stellwert, stored: unknown): AlarmTime {
-    const form = typeof stored === 'string' && fitsDataPoint('tageszeit', stored, tageszeit.type) ? stored : undefined;
-    const operable = tageszeit.writable && form !== undefined;
+export function alarmTimeOf(tageszeit: Stellwert<'tageszeit'>): AlarmTime {
+    const { operable, read } = tageszeit;
     if (tageszeit.status !== 'value') {
-        return { value: { kind: 'leer' }, form, operable };
+        return { value: { kind: 'leer' }, operable };
     }
-    const read = form === undefined ? undefined : readTimeOfDay(tageszeit.value, form);
     const value: TimeSetterValue =
         read?.kind === 'timeOfDay'
             ? { kind: 'time', minutes: Math.round(read.time / MINUTE) }
             : read?.kind === 'leer'
               ? { kind: 'leer' }
               : { kind: 'unlesbar' };
-    return { value, form, operable };
+    return { value, operable };
 }
 
 /**
@@ -111,7 +105,7 @@ export interface AlarmDays {
  * @param start - The Wochenbeginn, 0 = Sunday.
  * @returns What the Wecker shows of them.
  */
-export function alarmDaysOf(wochentage: Stellwert, lang: string, start: number): AlarmDays {
+export function alarmDaysOf(wochentage: Stellwert<'wochentage'>, lang: string, start: number): AlarmDays {
     if (!wochentage.bound) {
         const usual = weekdaysText(DAILY, lang, start);
         return {
@@ -123,11 +117,11 @@ export function alarmDaysOf(wochentage: Stellwert, lang: string, start: number):
             candidates: { usual },
         };
     }
-    const operable = wochentage.writable && fitsDataPoint('wochentage', undefined, wochentage.type);
-    const read = wochentage.status === 'value' ? readWeekdays(wochentage.value) : undefined;
+    // A state that takes no list (`number`) is no Wochentage state: what it reports does not read (ADR-0132 no. 1–2).
+    const { operable, read } = wochentage;
     const days = read?.kind === 'days' ? read.days : undefined;
     const candidates: StellmeldungCandidates = {
-        unreadable: wochentage.status === 'value' && read === undefined && translate('datetime_wecker_tage_unlesbar'),
+        unreadable: wochentage.unreadable && translate('datetime_wecker_tage_unlesbar'),
         notSet: wochentage.status === 'notSet' && translate('datetime_wecker_tage_nicht_gesetzt'),
         ...(days && { usual: weekdaysText(days, lang, start) }),
     };
@@ -159,12 +153,13 @@ export interface AlarmActive {
  * @param aktiv - Its Stellwert.
  * @returns What the Wecker shows of it.
  */
-export function alarmActiveOf(aktiv: Stellwert): AlarmActive {
-    const read = aktiv.status === 'value' ? readActive(aktiv.value) : undefined;
+export function alarmActiveOf(aktiv: Stellwert<'aktiv'>): AlarmActive {
+    // A data point that takes no truth value counts as if there were none (ADR-0136 no. 2): never „Aus“.
+    const { read } = aktiv;
     const on = read?.kind === 'aktiv' && read.on;
     const says = activeSaysOf(aktiv);
     return {
-        operable: aktiv.writable && fitsDataPoint('aktiv', undefined, aktiv.type),
+        operable: aktiv.operable,
         on,
         off: read?.kind === 'aktiv' && !read.on,
         says,

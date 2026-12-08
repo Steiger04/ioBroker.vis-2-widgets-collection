@@ -1645,3 +1645,16 @@ describe('Startspanne im Raster: each widget fits its rows in the standard confi
         });
     });
 });
+
+// ADR-0139 Nachtrag 2026-12-08: the Tagesblick takes the Feiertagskalender as the Kalender does.
+describe('the KI-Leitfaden of the Tagesblick on its Feiertagskalender', () => {
+    it('names the exact _calName and where its entries stand', () => {
+        const guide =
+            guideFieldsOf(describedFields(infos.get('DateTimeDayViewCollectionWidget')!, I18N_PREFIX))[0]?.label ?? '';
+
+        expect(guide).toContain(
+            '"feiertagskalender" is the calendar name in that list whose entries are holidays here, exactly as the list writes it in _calName',
+        );
+        expect(guide).toContain('they then stand in the holiday line instead of among the appointments');
+    });
+});

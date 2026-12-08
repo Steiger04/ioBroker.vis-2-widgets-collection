@@ -6,10 +6,11 @@
  * Every Termin the list holds lies on every calendar day it covers — a timed one in the zone of the widget, an
  * all-day one by ADR-0130 —, also what is over: the widget lets nothing expire by itself (no. 1). Entries of the
  * Feiertagskalender are no Termine here: they name their days as Feiertage (no. 8), merged with the family's fields,
- * one name a day. The Reichweite reaches from today (or the list's earliest day) to the last day an entry lies on,
+ * one name a day (`lib/datetime/holidayDays`, shared with the Tagesblick). The Reichweite reaches from today (or the list's earliest day) to the last day an entry lies on,
  * the Feiertagskalender's included (no. 7). Pure.
  */
 import { daysOf, type AllDayAppointment, type Appointment } from '../lib/datetime/appointments';
+import { holidayDaysOf } from '../lib/datetime/holidayDays';
 
 /** A stretch of calendar days, both ends included. */
 export interface DayStretch {
@@ -64,31 +65,24 @@ const orderOf = (appointment: Appointment): number => ('start' in appointment ? 
 export function calendarDaysOf(sources: CalendarDaySources): CalendarDays {
     const { appointments, stale, zone, today, holidayCalendar, familyHolidays } = sources;
     const termine = new Map<number, Appointment[]>();
-    const holidays = new Map<number, string>();
-    const nameDay = (day: number, name: string): void => {
-        if (name && !holidays.has(day)) {
-            holidays.set(day, name);
-        }
-    };
-    for (const holiday of familyHolidays) {
-        nameDay(holiday.firstDay, holiday.title);
-    }
+    const split = holidayDaysOf({ appointments, holidayCalendar, familyHolidays, zone });
     let reach: DayStretch | undefined;
+    // The Feiertagskalender's entries count for the Reichweite too.
     for (const appointment of appointments ?? []) {
+        const stretch = stretchOf(appointment, zone);
+        if (stretch) {
+            reach = reach
+                ? { first: Math.min(reach.first, stretch.first), last: Math.max(reach.last, stretch.last) }
+                : stretch;
+        }
+    }
+    for (const appointment of split.termine ?? []) {
         const stretch = stretchOf(appointment, zone);
         if (!stretch) {
             continue;
         }
-        reach = reach
-            ? { first: Math.min(reach.first, stretch.first), last: Math.max(reach.last, stretch.last) }
-            : stretch;
-        const isHoliday = holidayCalendar !== '' && appointment.calendar === holidayCalendar;
         for (let day = stretch.first; day <= stretch.last; day++) {
-            if (isHoliday) {
-                nameDay(day, appointment.title);
-            } else {
-                termine.set(day, [...(termine.get(day) ?? []), appointment]);
-            }
+            termine.set(day, [...(termine.get(day) ?? []), appointment]);
         }
     }
     for (const [day, ofDay] of termine) {
@@ -102,5 +96,5 @@ export function calendarDaysOf(sources: CalendarDaySources): CalendarDays {
         today === undefined
             ? reach
             : { first: Math.min(reach?.first ?? today, today), last: Math.max(reach?.last ?? today, today) };
-    return { termine, holidays, reach: known ? withToday : undefined };
+    return { termine, holidays: split.holidays, reach: known ? withToday : undefined };
 }

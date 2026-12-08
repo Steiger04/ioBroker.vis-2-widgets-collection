@@ -4,37 +4,24 @@
  *
  * @module DateTimeCalendarCollectionWidget/CalendarPlaceNotes
  * @remarks
- * `platzMonat` ends the group „Monatsblatt“, `platzTermine` the group „Termine und Feiertage“. „Nicht beschreibbar,
- * nur angezeigt“ stands for a date whose data point says `write: false`, not for one the user chose to be only
- * shown (ADR-0143 no. 3).
+ * `platzMonat` ends the group „Monatsblatt“, `platzTermine` the group „Termine und Feiertage“. Why something is left out
+ * the family says (`lib/datetime/leftOutReasons`). „Nicht beschreibbar, nur angezeigt“ stands for a date whose data
+ * point says `write: false`, not for one the user chose to be only shown (ADR-0143 no. 3).
  */
 import type { ReactElement } from 'react';
 
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf, reasonsOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
+import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
-import type { SizeStage } from '../lib/widgetFamily/stageRule';
-
-/** What a stage leaves out of the settings. */
-export interface CalendarLeftOut {
-    /** The Monatsblatt itself: on the tile. */
-    readonly sheet: boolean;
-    readonly weekNumbers: boolean;
-    /** How many rows. */
-    readonly rows: number;
-}
+import { calendarSettings, type CalendarInput, type CalendarLeftOut } from './calendarPlan';
 
 /** Props of {@link CalendarPlaceNotes}. */
 interface CalendarPlaceNotesProps {
-    /** What the drawn stage leaves out. */
-    readonly leftOut: CalendarLeftOut;
-    /** What the box would leave out without the Ansicht. */
-    readonly bySize: CalendarLeftOut;
-    /** The rows set. */
-    readonly rows: number;
-    /** The stage it is drawn in. */
-    readonly stage: SizeStage;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<CalendarLeftOut>;
+    readonly input: CalendarInput;
     /** Whether the bound date's data point cannot be written. */
     readonly readOnly: boolean;
 }
@@ -43,22 +30,18 @@ interface CalendarPlaceNotesProps {
  * Tells the panel.
  *
  * @param props - See {@link CalendarPlaceNotesProps}.
- * @param props.leftOut - What the drawn stage leaves out.
- * @param props.bySize - What the box would leave out without the Ansicht.
- * @param props.rows - The rows set.
- * @param props.stage - The stage it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
+ * @param props.input - The settings and the widths of the texts.
  * @param props.readOnly - Whether the bound date cannot be written.
  * @returns Nothing to see.
  */
-function Notes({ leftOut, bySize, rows, stage, readOnly }: CalendarPlaceNotesProps): null {
-    const { ansicht, size } = reasonsOf(leftOut, bySize, stage);
-    /** The sentences of a group: each reason with what it costs. */
-    const sentencesOf = (namesOf: (gone: CalendarLeftOut) => string): (string | false)[] =>
-        reasonSentences(namesOf(ansicht), namesOf(size));
+function Notes({ reasons: reasonsOf, input, readOnly }: CalendarPlaceNotesProps): null {
+    const reasons = reasonsOf();
+    const { rows } = calendarSettings(input);
     useTellPanel(
         'platzMonat',
         noteOf(
-            ...sentencesOf(gone =>
+            ...reasonSentences(reasons, gone =>
                 listed(
                     gone.sheet && translate('datetime_group_month'),
                     gone.weekNumbers && translate('datetime_kalenderwoche'),
@@ -70,7 +53,7 @@ function Notes({ leftOut, bySize, rows, stage, readOnly }: CalendarPlaceNotesPro
     useTellPanel(
         'platzTermine',
         noteOf(
-            ...sentencesOf(gone =>
+            ...reasonSentences(reasons, gone =>
                 gone.rows > 0 ? translate('datetime_platz_termine', String(gone.rows), String(rows)) : '',
             ),
         ),

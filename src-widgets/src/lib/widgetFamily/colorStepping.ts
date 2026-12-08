@@ -6,7 +6,8 @@
  * @remarks
  * The arithmetic beneath the Neutralstufe (`lib/widgetFamily/neutralColors`), the Werttext
  * (`lib/widgetFamily/werttext`) and whatever colours a family builds on them: what a theme's surfaces
- * are ({@link groundOf}), how a translucent colour lies over them ({@link drawnOver}) and how a text, a
+ * are ({@link groundOf}; the cards as they paint — Theme-Verlauf stops, the Mini-Dialog's paper — for
+ * the Neutralstufe's line and tick and the Bedienakzent's line, ADR-0124 Nachtrag 2026-12-08), how a translucent colour lies over them ({@link drawnOver}) and how a text, a
  * line or a raised surface is stepped until it stands off them. Which colour is stepped to which
  * contrast, the caller names.
  *
@@ -18,10 +19,11 @@
  * Pure and component-free; never throws on an unreadable theme colour.
  */
 
-import { darken, lighten } from '@mui/material/styles';
+import { darken, getOverlayAlpha, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
 import { channelsOf, solidOf } from '../helper/colorDerivation';
+import { readGradient } from '../helper/gradientReading';
 import { TEXT_ON_GLASS, glassMixes, solidLuminance, solidMix, solidRatio } from '../theme/contrast';
 import { surfacePaintOf } from '../theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
@@ -35,8 +37,16 @@ export const MIN_GRAPHIC_CONTRAST = 3;
 /** Step of the lighten/darken coefficient on the way to AA. */
 export const CONTRAST_STEP = 0.02;
 
-/** The strongest white overlay MUI lays on a dark elevated card (elevation 24). */
-const MAX_CARD_OVERLAY = 0.16;
+/**
+ * The white overlay counted on a dark elevated card: 0.16, a little below what MUI lays on at elevation 24
+ * (`getOverlayAlpha(24)` = 0.165). Labels, levels and tints step against the card under this overlay.
+ * The Neutralstufe's line and tick and the Bedienakzent's line also hold on the Mini-Dialog's paper,
+ * which counts MUI's own overlay ({@link DIALOG_ELEVATION}), and with it on a card at elevation 24.
+ */
+const CARD_OVERLAY = 0.16;
+
+/** The elevation of MUI's dialog paper, the Mini-Dialog's (`lib/widgetFamily/MiniDialog`). */
+const DIALOG_ELEVATION = 24;
 
 /** Step of the alpha of a raised surface's tint ({@link raisedTint}), small to land close to the threshold. */
 const RAISED_ALPHA_STEP = 0.005;
@@ -92,11 +102,32 @@ export function drawnOver(under: string, tint: string, opacity = 1): string {
 
 /**
  * Every card a widget may stand on, opaque: the paper, and in dark mode also the paper under
- * MUI's strongest elevation overlay.
+ * counted card overlay ({@link CARD_OVERLAY}).
  */
 function cardsOf(mode: 'dark' | 'light', base: string): string[] {
     const paper = drawnOver(base, base);
-    return mode === 'dark' ? [paper, drawnOver(base, '#ffffff', MAX_CARD_OVERLAY)] : [paper];
+    return mode === 'dark' ? [paper, drawnOver(base, '#ffffff', CARD_OVERLAY)] : [paper];
+}
+
+/**
+ * Every opaque card a part may lie on as it paints (ADR-0124 Nachtrag 2026-12-08): the cards
+ * ({@link cardsOf}), every stop of a Theme-Verlauf on the Widget-Fläche (in dark mode also under the
+ * counted card overlay) and the paper of a Mini-Dialog, which stays opaque under Glas and in dark mode
+ * lies under MUI's overlay of a dialog. A translucent or transparent stop shows what lies beneath the
+ * card, so it has no opaque colour to count; it drops only itself, the opaque stops still count.
+ */
+function paintedCardsOf(theme: Theme, mode: 'dark' | 'light', base: string, cards: readonly string[]): string[] {
+    const stops = (readGradient(surfacePaintOf(theme, 'paper'))?.stops ?? []).flatMap(({ channels }) =>
+        channels && channels.alpha >= 1 ? [`rgb(${channels.r}, ${channels.g}, ${channels.b})`] : [],
+    );
+    if (mode === 'light') {
+        return [...cards, ...stops, base];
+    }
+    return [
+        ...cards,
+        ...stops.flatMap(stop => [stop, drawnOver(stop, '#ffffff', CARD_OVERLAY)]),
+        drawnOver(base, '#ffffff', getOverlayAlpha(DIALOG_ELEVATION)),
+    ];
 }
 
 /**
@@ -157,6 +188,12 @@ interface Ground {
     /** Every card a widget may stand on ({@link cardsOf}); the first is the plain paper. */
     cards: string[];
     /**
+     * Every opaque card a part may lie on as it paints ({@link paintedCardsOf}): the cards, the stops of a
+     * Theme-Verlauf and the Mini-Dialog's paper; the first is the plain paper. What the Neutralstufe's
+     * line and tick and the Bedienakzent's line hold their contrast on (ADR-0124 Nachtrag 2026-12-08).
+     */
+    painted: string[];
+    /**
      * What a text stands on and must hold there ({@link TextGround}): every card at 4.5:1, and under Glas
      * also the glass cards at their worst at 3:1 ({@link glassCardsOf}).
      */
@@ -173,7 +210,7 @@ export function groundOf(theme: Theme): Ground {
         ...cards.map(surface => ({ surface, minimum: MIN_CONTRAST })),
         ...glassCardsOf(theme, mode).map(surface => ({ surface, minimum: TEXT_ON_GLASS })),
     ];
-    return { mode, fallback, base, cards, textCards };
+    return { mode, fallback, base, cards, painted: paintedCardsOf(theme, mode, base, cards), textCards };
 }
 
 /**

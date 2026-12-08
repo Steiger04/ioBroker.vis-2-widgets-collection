@@ -10,10 +10,11 @@
  * is where the first step begins and is never written by itself. The Nächste-Zeile is read on the family's beat and
  * draws again only when its text changes (ADR-0129).
  */
-import { useContext, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { readAlarmData } from '../lib/datetime/alarmFields';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
@@ -24,11 +25,10 @@ import {
     useStellwertWriting,
     type StellwertStep,
 } from '../lib/datetime/stellwerte';
-import { isWritableStellwert, STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
-import { writtenValue } from '../lib/datetime/stellwertForms';
-import { useStellwertNote } from '../lib/datetime/stellwertNote';
+import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { useTextWidths } from '../lib/datetime/textWidths';
+import { useTimeHold } from '../lib/datetime/TimeSetter';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { clockAt } from '../lib/datetime/zoneClock';
@@ -36,11 +36,10 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '../types';
-import type { WidgetData } from '@iobroker/types-vis-2';
 import AlarmFace from './AlarmFace';
 import AlarmPlaceNotes from './AlarmPlaceNotes';
 import { nextLineSaid, nextLineText } from './alarmNext';
-import { ALARM_START, alarmLeftOut, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
+import { ALARM_LEFT_OUT, ALARM_START, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
 import { alarmActiveOf, alarmDaysOf, alarmTimeOf, alarmTimeSaid } from './alarmState';
 import { alarmDaysWords, alarmKeyWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
 
@@ -68,33 +67,17 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const { widget, lang } = useContext(CollectionContext) as DateTimeAlarmCollectionContextProps;
     const data = useMemo(() => readAlarmData(widget.data), [widget.data]);
     const writing = useStellwertWriting();
-    const tageszeit = useStellwert('tageszeit', writing);
-    const wochentage = useStellwert('wochentage', writing);
-    const aktiv = useStellwert('aktiv', writing);
+    // Each Stellwert by its Art; its handle tells the panel its note (ADR-0142 no. 9).
+    const tageszeit = useStellwert('tageszeit', writing, { art: 'tageszeit' });
+    const wochentage = useStellwert('wochentage', writing, { art: 'wochentage' });
+    const aktiv = useStellwert('aktiv', writing, { art: 'aktiv' });
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStart ?? weekStartOf(undefined, lang);
-    // What the panel says under each Stellwert (ADR-0142 no. 9).
-    useStellwertNote('tageszeit', {
-        stellwert: tageszeit,
-        kind: 'tageszeit',
-        form: data.tageszeitForm,
-        kindName: translate(STELLWERT_LABELS.tageszeit),
-    });
-    useStellwertNote('wochentage', { stellwert: wochentage, kind: 'wochentage' });
-    useStellwertNote('aktiv', {
-        stellwert: aktiv,
-        kind: 'aktiv',
-        operation:
-            data.beimAendernEinschalten === true &&
-            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
-            translate('datetime_ausfall_einschalten'),
-    });
 
-    // The Tageszeit a press or hold of a ± has stepped to: shown at once, written once it ends (ADR-0136 no. 4).
-    const [pressed, setPressed] = useState<number | undefined>(undefined);
-    const pressedRef = useRef<number | undefined>(undefined);
-    const read = alarmTimeOf(tageszeit, data.tageszeitForm);
-    const time = pressed === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: pressed } };
+    // What a press or hold of a ± has stepped to is the Uhrzeit-Steller's; the Wecker shows it at once (ADR-0136 no. 4).
+    const timeHold = useTimeHold();
+    const read = alarmTimeOf(tageszeit);
+    const time = timeHold.at === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: timeHold.at } };
     const days = alarmDaysOf(wochentage, lang, start);
     const active = alarmActiveOf(aktiv);
     // Where the first step begins without a readable value: now in the widget's zone, down to the step.
@@ -128,55 +111,17 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
         usual: days.candidates.usual,
     });
 
-    // „Beim Ändern einschalten“: Aktiv = on as the last step, while it is bound and off (the writing checks that).
+    // „Beim Ändern einschalten“: Aktiv = on as the last step, while it has controls and reads off (the writing checks
+    // that), as in the Zeitraum.
     const activate: StellwertStep | undefined =
-        data.beimAendernEinschalten === true && aktiv.bound
-            ? { stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: true }, { type: aktiv.type }) }
-            : undefined;
-    const writeTime = (to: number): void =>
-        void writing.write(
-            [
-                {
-                    stellwert: tageszeit,
-                    value: writtenValue(
-                        { kind: 'tageszeit', time: to * MINUTE },
-                        { form: time.form, type: tageszeit.type },
-                    ),
-                },
-            ],
-            { kind: 'stepping', activate },
-        );
-    const onStep = (to: number, byPress?: boolean): void => {
-        if (byPress) {
-            pressedRef.current = to;
-            setPressed(to);
-            return;
-        }
-        writeTime(to);
-    };
-    const onHoldEnd = (): void => {
-        const to = pressedRef.current;
-        pressedRef.current = undefined;
-        setPressed(undefined);
-        if (to !== undefined) {
-            writeTime(to);
-        }
-    };
+        data.beimAendernEinschalten === true && aktiv.operable ? aktiv.step({ kind: 'aktiv', on: true }) : undefined;
+    // The Uhrzeit-Steller holds a press or hold itself and sets the final value once (ADR-0136 no. 4).
+    const onSet = (to: number): void =>
+        void writing.write([tageszeit.step({ kind: 'tageszeit', time: to * MINUTE })], { kind: 'stepping', activate });
     const onDays = (chosen: number[]): void =>
-        void writing.write(
-            [
-                {
-                    stellwert: wochentage,
-                    value: writtenValue({ kind: 'wochentage', days: chosen }, { type: wochentage.type }),
-                },
-            ],
-            { kind: 'stepping', activate },
-        );
+        void writing.write([wochentage.step({ kind: 'wochentage', days: chosen })], { kind: 'stepping', activate });
     const onSwitch = (): void =>
-        void writing.write(
-            [{ stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: !active.on }, { type: aktiv.type }) }],
-            { kind: 'discrete' },
-        );
+        void writing.write([aktiv.step({ kind: 'aktiv', on: !active.on })], { kind: 'discrete' });
 
     const hours = data.stundenformat;
     const period = has12Hours({ lang, hours });
@@ -209,20 +154,13 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const typeName = translate('datetime_alarm_collection_widget');
     const writable = time.operable || days.operable || active.operable;
     // What cannot be written by its data point, not by the user's choice to only show (ADR-0143 no. 3).
-    const readOnly =
-        data.onlyDisplay === true
-            ? []
-            : (
-                  [
-                      [tageszeit, STELLWERT_LABELS.tageszeit],
-                      [wochentage, STELLWERT_LABELS.wochentage],
-                      [aktiv, STELLWERT_LABELS.aktiv],
-                  ] as const
-              )
-                  .filter(([stellwert]) => stellwert.bound && !stellwert.writable)
-                  .map(([, key]) => translate(key));
+    const readOnly = [tageszeit, wochentage, aktiv]
+        .filter(stellwert => stellwert.readOnly)
+        .map(({ name: stellwert }) => translate(STELLWERT_LABELS[stellwert]));
 
     const meldungLine = useMeldungLine();
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
+    const leftOutAt = leftOutPer(ALARM_LEFT_OUT, input, writable);
     /** Whether a line of a plan shows the Stellmeldung: the Nächste-Zeile, the short text, or the Bezeichnung's line. */
     const carriesMeldung = (plan: ReturnType<typeof alarmPlan>): boolean =>
         plan.lines.some(line => line !== 'name') ||
@@ -232,9 +170,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
             <StellwertDialogLiveRegion writing={writing} />
             {meldungLine.tell(carriesMeldung(alarmPlan(stage, box, input)))}
             <AlarmPlaceNotes
-                stage={stage}
-                box={box}
-                input={input}
+                reasons={() => leftOutAt(stage, box).reasons()}
                 readOnly={readOnly}
             />
             <AlarmFace
@@ -258,8 +194,8 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 next={nextMeldung}
                 nextSaid={nextSaid}
                 carried={carried}
-                onStep={onStep}
-                onHoldEnd={onHoldEnd}
+                onSet={onSet}
+                timeHold={timeHold}
                 onDays={onDays}
                 onSwitch={onSwitch}
             />
@@ -281,9 +217,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 // Voll carries everything bound: no dialog. Einfach only shows and opens the rest while there is
                 // something to set or a line is missing; the tile always lacks the Nächste-Zeile.
                 tap={{
-                    opens: (stage, box) =>
-                        stage === 'mini' ||
-                        (stage === 'einfach' && (writable || alarmLeftOut(stage, box, input).lines.length > 0)),
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_wecker_oeffnen'),
                     // Where only the Tageszeit stands, the name of the surface carries the Stellmeldung.
                     description: !meldungLine.shown && carried && carried.tone !== 'usual' ? carried.text : undefined,

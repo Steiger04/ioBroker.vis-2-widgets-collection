@@ -9,24 +9,20 @@ import { CollectionContext } from '../components/CollectionProvider';
 import useCardSurface, { type CardSurface } from '../hooks/useCardSurface';
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf } from '../lib/datetime/placeNote';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
+import { listed, noteOf, reasonSentences } from '../lib/datetime/placeNote';
 import { translate, translateFieldLabel } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { appointmentCount } from './appointmentsNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';
-import { leftOutReasons, type LeftOutCounts } from './leftOutReasons';
 import { SUN_VIEWS } from '../lib/datetime/dayViewSunFields';
 import { sunViewName } from './sunViews';
 
 /** Props of {@link PlaceNotes}. */
 interface PlaceNotesProps {
-    /** The stage and the box it is drawn in. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<LeftOut>;
     readonly input: DayViewInput;
-    /** What is set up and has no room. */
-    readonly leftOut: LeftOut;
     /** The sky there is for the card. */
     readonly sky: CardSurface | undefined;
 }
@@ -35,14 +31,12 @@ interface PlaceNotesProps {
  * Tells the panel; stands in the widget, not in its Mini-Dialog.
  *
  * @param props - See {@link PlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.input - The settings and the widths of the texts.
- * @param props.leftOut - What is set up and has no room.
  * @param props.sky - The sky there is for the card.
  * @returns Nothing to see.
  */
-export default function PlaceNotes({ stage, box, input, leftOut, sky }: PlaceNotesProps): null {
+export default function PlaceNotes({ reasons: leftOutReasons, input, sky }: PlaceNotesProps): null {
     const { wrappedContent } = useContext(CollectionContext);
     const surface = useCardSurface();
     const { source, isMissed } = useLocation();
@@ -51,14 +45,9 @@ export default function PlaceNotes({ stage, box, input, leftOut, sky }: PlaceNot
     const sunName = translateFieldLabel(SUN_VIEWS.find(({ value }) => value === wantedSun)?.label ?? '');
 
     const times = translate('datetime_sonnenzeiten');
-    const { ansicht, muster, groesse } = leftOutReasons(leftOut, stage, box, input);
+    const reasons = leftOutReasons();
     /** What a group says of its parts, each reason with the parts it costs. */
-    const reasonsOf = (namesOf: (gone: LeftOutCounts) => string): (string | false)[] => [
-        !!namesOf(ansicht) &&
-            translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), namesOf(ansicht)),
-        !!namesOf(muster) && translate('datetime_platz_muster', namesOf(muster)),
-        !!namesOf(groesse) && translate('datetime_platz_groesse', namesOf(groesse)),
-    ];
+    const reasonsOf = (namesOf: (gone: LeftOut) => string): (string | false)[] => reasonSentences(reasons, namesOf);
 
     useTellPanel(
         'platzUhr',

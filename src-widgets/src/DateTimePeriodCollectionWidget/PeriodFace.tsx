@@ -20,8 +20,7 @@ import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';
 import { pillSizes } from '../lib/widgetFamily/pillSizes';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import type { BarGeometry } from './barGeometry';
-import PeriodBar from './PeriodBar';
+import { LageSecond, MinuteBar, type MinuteInput } from './PeriodMinute';
 import { PERIOD_DESIGN, type PeriodPlan } from './periodPlan';
 import ActiveSwitch from '../lib/datetime/ActiveSwitch';
 import { translate } from '../lib/translate';
@@ -52,10 +51,11 @@ export interface PeriodView {
     /** The first part as a screen reader reads it: dates whole, units long. */
     readonly firstSaid: string;
     readonly firstColour: string | undefined;
-    /** What the second part says: the Stellmeldung of its place, else its usual text. */
+    /**
+     * What the second part says: the Stellmeldung of its place, else (`usual`) its usual text, which its own part
+     * writes from {@link PeriodView.minute}.
+     */
     readonly meldung: Stellmeldung | undefined;
-    /** The usual second part as a screen reader reads it. */
-    readonly secondSaid: string;
     readonly meldungColour: string | undefined;
     readonly fields: readonly FieldView[];
     /** The switch, only with a writable Aktiv. */
@@ -67,7 +67,8 @@ export interface PeriodView {
         readonly says?: string;
         readonly onToggle: () => void;
     };
-    readonly bar: BarGeometry;
+    /** What the parts that read the minute are drawn from: the usual second part and the bar. */
+    readonly minute: MinuteInput;
     /** The Dauer-Pillen, only while shown and with a writable Bis. */
     readonly pills?: { readonly pills: readonly Pill[]; readonly locked: boolean; readonly label: string };
 }
@@ -166,6 +167,17 @@ function Overlay({ children }: { readonly children: string }): ReactElement {
  * @returns The line.
  */
 function LageLine({ view, plan }: { readonly view: PeriodView; readonly plan: PeriodPlan }): ReactElement {
+    /** The second part: the usual text of the minute, or the Stellmeldung. */
+    const second = (text: string, said: string): ReactElement => (
+        <Line
+            text={text}
+            font={D.second * plan.scale}
+            line={D.secondLine}
+            colour={view.meldungColour}
+            marker="data-period-lage-second"
+            said={said}
+        />
+    );
     return (
         <Box
             data-period-lage
@@ -180,14 +192,11 @@ function LageLine({ view, plan }: { readonly view: PeriodView; readonly plan: Pe
                 said={view.firstSaid}
             />
             {plan.shows.second ? (
-                <Line
-                    text={view.meldung?.text ?? ''}
-                    font={D.second * plan.scale}
-                    line={D.secondLine}
-                    colour={view.meldungColour}
-                    marker="data-period-lage-second"
-                    said={view.meldung?.tone === 'usual' ? view.secondSaid : (view.meldung?.text ?? '')}
-                />
+                view.meldung?.tone === 'usual' ? (
+                    <LageSecond input={view.minute}>{second}</LageSecond>
+                ) : (
+                    second(view.meldung?.text ?? '', view.meldung?.text ?? '')
+                )
             ) : null}
         </Box>
     );
@@ -314,8 +323,8 @@ export default function PeriodFace({ view, plan }: PeriodFaceProps): ReactElemen
         />
     ) : null;
     const bar = shows.bar ? (
-        <PeriodBar
-            geometry={view.bar}
+        <MinuteBar
+            input={view.minute}
             scale={s}
         />
     ) : null;

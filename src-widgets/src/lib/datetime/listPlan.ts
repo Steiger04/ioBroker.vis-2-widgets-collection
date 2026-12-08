@@ -11,7 +11,9 @@
  * The choice goes by content first, then by the largest value; on a tie the Liste goes before the Raster, then fewer
  * columns before more (Nr. 4). The content comes from the type's ladder of row parts, the fullest first; its last rung
  * are the Kernzeilen, and only there places go, from the end, down to one. A rung that leaves out something counted,
- * and fewer places than set up, make Einfach and „less than set up“ (the Mini-Dialog); what fits nowhere is Mini.
+ * and fewer places than set up, make Einfach; what fits nowhere is Mini. Whether that shows less than is set up (the
+ * Mini-Dialog) is the family's (`lib/datetime/leftOutReasons`); the plan asks it itself only for the open symbol of the
+ * tile, before its name is placed.
  *
  * The type hands in its ladder, the number of rows set up and the need of a row per form at a Maßstab and a value's
  * size; how a row looks and what it says stay with the type. Built on the shared stage choice
@@ -101,8 +103,6 @@ export interface ListPlan<Parts> {
     readonly field: MeasuredBox;
     /** The gap between two fields in px, across and down. */
     readonly gap: number;
-    /** Whether it shows less than is set up: then a tap opens the rest. Never without a row set up. */
-    readonly less: boolean;
     /** Whether the rows show their names: everywhere but on a tile too small for 11 px of a name. */
     readonly named: boolean;
     /** Whether the open symbol stands beside the name: only on the tile, while it opens the rest. */
@@ -214,10 +214,6 @@ function fillingValue<Parts>(
     return Math.max(1, factor) * least;
 }
 
-/** Whether a list shows less than is set up in a content: never without a row set up, there is nothing to open. */
-const showsLess = <Parts>(list: PlannedList<Parts>, content: Content<Parts>): boolean =>
-    list.count > 0 && isLess(list, content);
-
 /**
  * The arrangements of the contents a stage may show, in ranks: the fullest content first. Voll leaves out nothing that
  * counts; Einfach is the rest, or all of the Kernzeilen where they are shown alone.
@@ -286,8 +282,9 @@ function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<P
     const fits = boxHolds(box);
     const rung = coreOf(list);
     const content = { rung, places: 1 };
-    // Places or parts it leaves out whatever its name does: then it opens the rest, and the symbol says so.
-    const lessAnyway = showsLess(list, content);
+    // Places or parts it leaves out whatever its name does: then it opens the rest, and the symbol says so. Never
+    // without a row set up: there is nothing to open.
+    const opensAnyway = list.count > 0 && isLess(list, content);
     /** The standing row with its name and something beside it, at the tile's least Maßstab and above. */
     const named = (aside: number): Candidate<Parts> => ({
         form: 'raster',
@@ -305,7 +302,7 @@ function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<P
             ),
     });
     const openAside = TILE_OPEN.size + TILE_OPEN.gap;
-    const tried = (lessAnyway ? [openAside, 0] : [0]).map(aside => ({ aside, tile: named(aside) }));
+    const tried = (opensAnyway ? [openAside, 0] : [0]).map(aside => ({ aside, tile: named(aside) }));
     const held = tried.find(({ tile }) => arrangementHolds(tile, box));
     const of = (
         tile: Candidate<Parts>,
@@ -323,7 +320,6 @@ function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<P
         valueFont,
         field: fieldOf(tile, scale, box),
         gap: gapAt(scale),
-        less: lessAnyway || (list.count > 0 && !withName),
         named: withName,
         open,
     });
@@ -377,7 +373,6 @@ export function listPlan<Parts>(
         valueFont: fillingValue(list, arrangement, scale, box),
         field: fieldOf(arrangement, scale, box),
         gap: gapAt(scale),
-        less: showsLess(list, arrangement),
         named: true,
         open: false,
     };

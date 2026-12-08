@@ -40,7 +40,7 @@ import { MIN_GRAPHIC_CONTRAST } from '../widgetFamily/colorStepping';
 import { neutralColors } from '../widgetFamily/neutralColors';
 import { tintedSurface } from '../widgetFamily/tintedSurface';
 import { werttextOn } from '../widgetFamily/werttext';
-import { dialTick } from '../../DateTimeDayRingCollectionWidget/dialTick';
+import { familyTick } from './familyTones';
 import { NOW_MARK, skyAt } from './sky';
 
 const MINUTE = 60_000;
@@ -250,7 +250,7 @@ describe('in vis-2 dark without a Collection-Theme', () => {
     it('keeps the Neutralstufe 4.5:1 for texts and the ticks 3:1', () => {
         expect([
             ...shortOf('Neutralstufe', quiet.label, textGrounds(theme)),
-            ...shortOf('Strich', dialTick(theme), graphicGrounds(theme)),
+            ...shortOf('Strich', familyTick(theme), graphicGrounds(theme)),
         ]).toEqual([]);
     });
 
@@ -313,7 +313,7 @@ describe('the colour sources of the three types', () => {
                 quiet.hover,
                 quiet.hairline,
                 ...levels,
-                dialTick(theme),
+                familyTick(theme),
                 werttextOn(theme, undefined, 'first', MIN_GRAPHIC_CONTRAST),
                 NOW_MARK.core,
                 NOW_MARK.edge,

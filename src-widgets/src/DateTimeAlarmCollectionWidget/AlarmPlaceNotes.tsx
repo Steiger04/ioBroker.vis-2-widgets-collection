@@ -9,64 +9,44 @@
  */
 import type { ReactElement } from 'react';
 
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { alarmLeftOut, alarmStage, type AlarmInput, type AlarmLine } from './alarmPlan';
-
-/** The words of the lines, in the order they stand. */
-const LINE_NAMES: readonly (readonly [AlarmLine, string])[] = [
-    ['name', 'datetime_bezeichnung'],
-    ['days', 'datetime_wecker_teil_kurztext'],
-    ['next', 'datetime_wecker_teil_naechste'],
-];
+import type { AlarmLeftOut } from './alarmPlan';
 
 /** Props of {@link AlarmPlaceNotes}. */
 interface AlarmPlaceNotesProps {
-    /** The stage and the box it is drawn in. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
-    readonly input: AlarmInput;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<AlarmLeftOut>;
     /** The words of the Stellwerte that cannot be written. */
     readonly readOnly: readonly string[];
 }
 
-/** What is left out, by name. */
-type LeftOut = ReturnType<typeof alarmLeftOut>;
-
-/** The names of what one leaves out beyond another. */
-const namesBeyond = (one: LeftOut, other: LeftOut | undefined): string =>
+/** The names of what is left out, the lines in the order they stand. */
+const namesOf = (gone: AlarmLeftOut): string =>
     listed(
-        one.switched && !other?.switched && translate('datetime_wecker_teil_schalter'),
-        one.stepped && !other?.stepped && translate('datetime_wecker_teil_steller'),
-        one.keyed && !other?.keyed && translate('datetime_wecker_teil_knopfreihe'),
-        ...LINE_NAMES.filter(([line]) => one.lines.includes(line) && !other?.lines.includes(line)).map(([, key]) =>
-            translate(key),
-        ),
+        gone.switched && translate('datetime_wecker_teil_schalter'),
+        gone.stepped && translate('datetime_wecker_teil_steller'),
+        gone.keyed && translate('datetime_wecker_teil_knopfreihe'),
+        gone.name && translate('datetime_bezeichnung'),
+        gone.days && translate('datetime_wecker_teil_kurztext'),
+        gone.next && translate('datetime_wecker_teil_naechste'),
     );
 
 /**
  * Tells the panel.
  *
  * @param props - See {@link AlarmPlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
- * @param props.input - The content and the widths.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.readOnly - The Stellwerte that cannot be written.
  * @returns Nothing to see.
  */
-function Notes({ stage, box, input, readOnly }: AlarmPlaceNotesProps): null {
-    const bySize = alarmStage(box, input);
-    const sized = alarmLeftOut(bySize, box, input);
-    const drawn = alarmLeftOut(stage, box, input);
-    const view = namesBeyond(drawn, sized);
-    const size = namesBeyond(sized, undefined);
-
+function Notes({ reasons, readOnly }: AlarmPlaceNotesProps): null {
     useTellPanel(
         'platzWecker',
         noteOf(
-            ...reasonSentences(view, size),
+            ...reasonSentences(reasons(), namesOf),
             readOnly.length > 0 && translate('datetime_platz_nur_angezeigt', listed(...readOnly)),
         ),
     );

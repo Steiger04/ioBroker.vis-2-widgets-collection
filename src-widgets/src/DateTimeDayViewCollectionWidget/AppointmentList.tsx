@@ -2,6 +2,9 @@
  * The next appointments in the Tagesblick, and below them the holiday.
  *
  * @module DateTimeDayViewCollectionWidget/AppointmentList
+ * @remarks
+ * The holiday is today's, else the next one of the family's fields and of the Feiertagskalender, whose entries are no
+ * appointments here (`lib/datetime/holidayDays`, ADR-0139 Nachtrag 2026-12-08).
  */
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -9,7 +12,9 @@ import type { ReactElement } from 'react';
 import type { Appointment } from '../lib/datetime/appointments';
 import { useAppointments, type AppointmentSource } from '../lib/datetime/appointmentSource';
 import DrawnPart from '../lib/datetime/DrawnPart';
-import { holidayOf } from '../lib/datetime/holiday';
+import { calendarDayOf } from '../lib/datetime/calendarDay';
+import { holidaysOf } from '../lib/datetime/holiday';
+import { holidayDaysOf, holidayFrom } from '../lib/datetime/holidayDays';
 import { useNow, type Now } from '../lib/datetime/now';
 import { timeFormatOf } from '../lib/datetime/timeAndDate';
 import { isStale, upcomingAppointments } from '../lib/datetime/upcoming';
@@ -29,7 +34,13 @@ interface Line {
 
 /** The lines of the list; none while the appointments are awaited: the holiday would move when they arrive. */
 function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings): readonly Line[] {
-    const { chosen, appointments, written, holidayChosen, holiday } = source;
+    const { chosen, written, holidayChosen, holiday } = source;
+    const { termine: appointments, holidays } = holidayDaysOf({
+        appointments: source.appointments,
+        holidayCalendar: settings.data.feiertagskalender,
+        familyHolidays: holiday ? holidaysOf(holiday, now) : [],
+        zone: now.zone,
+    });
     if (chosen && appointments === undefined) {
         return [];
     }
@@ -39,7 +50,7 @@ function linesOf(source: AppointmentSource, now: Now, settings: DayViewSettings)
         spokenWhen: whenText(appointment, now, { ...format, spoken: true }),
         title: appointment.title || translate('datetime_termin'),
     });
-    const nextHoliday = holiday && holidayOf(holiday, now);
+    const nextHoliday = holidayFrom(holidays, calendarDayOf(now.at, now.zone));
     const lastLine = nextHoliday ? [lineOf(nextHoliday)] : [];
     const upcoming = upcomingAppointments(appointments ?? [], now).slice(0, appointmentCount(settings));
     if (upcoming.length || !chosen) {

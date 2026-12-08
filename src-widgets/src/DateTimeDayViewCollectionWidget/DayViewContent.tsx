@@ -13,7 +13,10 @@ import { Fragment, useContext, useMemo, type ComponentType, type ReactElement } 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
+import { calendarNamesOf } from '../lib/datetime/holidayDays';
+import { leftOutPer, type LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { useLocation } from '../lib/datetime/location';
+import { useTellPanel } from '../lib/datetime/panelReport';
 import { useTellsPlace } from '../lib/datetime/placeNote';
 import TapDescription from '../lib/datetime/TapDescription';
 import { useTextWidths } from '../lib/datetime/textWidths';
@@ -27,8 +30,9 @@ import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
+import type { LeftOut } from './dayViewLeftOut';
 import { readDayViewData } from '../lib/datetime/dayViewFields';
-import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
+import { DAY_VIEW_LEFT_OUT, DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';
 import { dayViewTexts } from './dayViewTexts';
@@ -51,6 +55,8 @@ interface ArrangedProps {
     readonly input: DayViewInput;
     /** The sky there is for the card. */
     readonly sky: CardSurface | undefined;
+    /** What it leaves out by each Weglassgrund, for the Platzhinweis. */
+    readonly reasons: () => LeftOutByReason<LeftOut>;
 }
 
 /**
@@ -61,13 +67,16 @@ interface ArrangedProps {
  * @param props.box - The measured box.
  * @param props.input - The settings and the widths of the texts.
  * @param props.sky - The sky there is for the card.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @returns The columns.
  */
-function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
+function Arranged({ stage, box, input, sky, reasons }: ArrangedProps): ReactElement {
     const isInDialog = useContext(InMiniDialogContext);
     const isTelling = useTellsPlace();
     const plan = dayViewPlan(isInDialog ? 'dialog' : stage, box, input);
-    const { columns, scale, shown } = plan;
+    const { columns, scale } = plan;
+    // What the parts draw: the content with its sign at the end of the date line.
+    const shown = { ...plan.shown, ...plan.signs };
     const line = useRuleColor();
 
     return (
@@ -77,10 +86,8 @@ function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
         >
             {isTelling && (
                 <PlaceNotes
-                    stage={stage}
-                    box={box}
+                    reasons={reasons}
                     input={input}
-                    leftOut={plan.leftOut}
                     sky={sky}
                 />
             )}
@@ -151,30 +158,39 @@ interface DayViewContentProps extends DayViewHost {
 export default function DayViewContent({ systemDate, sky, textColor }: DayViewContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeDayViewCollectionContextProps;
     const { data } = widget;
-    const { chosen, holidayChosen } = useAppointments();
+    const { chosen, holidayChosen, appointments } = useAppointments();
     const hasPlace = useLocation().source !== 'none';
     // The same over the beats while settings and widths are: the plan never follows the time (ADR-0122).
-    const settings = useMemo<DayViewSettings>(
-        () => ({
-            data: readDayViewData(data),
+    const settings = useMemo<DayViewSettings>(() => {
+        const read = readDayViewData(data);
+        return {
+            data: read,
             lang,
             systemDate,
             hasPlace,
             hasAppointments: chosen,
-            hasHoliday: holidayChosen,
-        }),
-        [data, lang, systemDate, hasPlace, chosen, holidayChosen],
+            // A Feiertagskalender of the chosen list fills the holiday line as the fields do (ADR-0139 Nachtrag 2026-12-08).
+            hasHoliday: holidayChosen || (chosen && read.feiertagskalender.trim() !== ''),
+        };
+    }, [data, lang, systemDate, hasPlace, chosen, holidayChosen]);
+    // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel.
+    useTellPanel(
+        'kalendernamen',
+        useMemo(() => calendarNamesOf(appointments), [appointments]),
     );
     const { textWidths, probes } = useTextWidths(useMemo(() => dayViewTexts(settings), [settings]));
     const input = useMemo<DayViewInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
     useTellTextColor(textColor);
     const typeName = translate('datetime_day_view_collection_widget');
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweise.
+    const leftOutAt = leftOutPer(DAY_VIEW_LEFT_OUT, input, false);
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
         <Arranged
             stage={stage}
             box={box}
             input={input}
             sky={sky}
+            reasons={() => leftOutAt(stage, box).reasons()}
         />
     );
 
@@ -189,7 +205,7 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
                 renderStage={draw}
                 renderTile={box => draw('mini', box)}
                 tap={{
-                    opens: (stage, box) => dayViewPlan(stage, box, input).opens,
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_tagesblick_oeffnen'),
                     description: <TapDescription settings={settings} />,
                 }}

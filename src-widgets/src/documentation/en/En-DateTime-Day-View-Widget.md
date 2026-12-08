@@ -13,7 +13,7 @@ Freshly inserted it needs no settings. It shows appointments only once you choos
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 400 × 416 px. It has room for everything, including three appointments and the holiday.
-- **For appointments:** an adapter such as ical or a script of your own, for holidays the feiertage adapter.
+- **For appointments:** an adapter such as ical or a script of your own, for holidays the feiertage adapter or a holiday calendar in ical.
 
 ## Settings Hierarchy
 
@@ -88,13 +88,14 @@ The field searches all time zones the browser knows and can be bound. A chosen t
 
 ## Appointments and Holiday
 
-| Field                                          | Default | Description                                        |
-| ---------------------------------------------- | ------- | -------------------------------------------------- |
-| List of appointments `termine`                 | -       | Data point with the list, e.g. `ical.0.data.table` |
-| At most this many appointments `termineAnzahl` | 3       | 1 to 10                                            |
-| Next holiday: name `feiertagName`              | -       | Data point, e.g. `feiertage.0.next.name`           |
-| Next holiday: date `feiertagDatum`             | -       | Data point, e.g. `feiertage.0.next.date`           |
-| Today's holiday `feiertagHeute`                | -       | Data point, e.g. `feiertage.0.today.name`          |
+| Field                                          | Default | Description                                                                                                     |
+| ---------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| List of appointments `termine`                 | -       | Data point with the list, e.g. `ical.0.data.table`                                                              |
+| At most this many appointments `termineAnzahl` | 3       | 1 to 10                                                                                                         |
+| Holiday calendar `feiertagskalender`           | -       | Calendar name (`_calName`) in the list of appointments whose entries are holidays here. See [Holiday](#holiday) |
+| Next holiday: name `feiertagName`              | -       | Data point, e.g. `feiertage.0.next.name`                                                                        |
+| Next holiday: date `feiertagDatum`             | -       | Data point, e.g. `feiertage.0.next.date`                                                                        |
+| Today's holiday `feiertagHeute`                | -       | Data point, e.g. `feiertage.0.today.name`                                                                       |
 
 ### What the List Shows
 
@@ -142,7 +143,13 @@ schedule('0 */6 * * *', write);
 
 ### Holiday
 
-Choose the data point `feiertage.0.next.name` under "Next holiday: name". The editor then fills in the other two fields as far as they are empty. The holiday is the last row of the list, on the day itself with "today". A holiday calendar in ical works as well; its holidays then stand among the appointments.
+Choose the data point `feiertage.0.next.name` under "Next holiday: name". The editor then fills in the other two fields as far as they are empty. The holiday is the last row of the list, on the day itself with "today".
+
+If you subscribed to a holiday calendar in ical, enter its name under "Holiday calendar", exactly as it is written in the list in the field `_calName`. The field appears once a list of appointments is chosen and suggests the calendar names of the list, but not with several widgets selected.
+
+- **Its entries** then no longer stand among the appointments but in the holiday row. It shows today's, else the next holiday from the holiday calendar and the holiday fields. A day carries one name; if both name it, the one from the holiday fields applies.
+- **Empty**, the field does nothing: every entry of the list is an appointment.
+- **Renaming:** if you rename the calendar in ical, its entries become appointments again. No notice appears for this; enter the new name.
 
 The feiertage adapter knows names only in German, English and Russian. With another system language of ioBroker it delivers no usable names.
 

@@ -1,6 +1,6 @@
 /**
  * The switch of Aktiv in the family — the Wecker's and the Zeitraum's (ADR-0136, ADR-0138 Nr. 1, 10): on or off, in the
- * Bedienakzent; on, its thumb holds 3:1 on the track's tint (`lib/datetime/familyTones`), off it takes the
+ * Bedienakzent; on, its thumb takes the Bedienakzent's line, which holds 3:1 on the track's tint, off it takes the
  * Neutralstufe's label. Aktiv empty or unreadable: it stands off and says so beside its state (spec „Aktiv leer oder
  * unlesbar“).
  *
@@ -11,11 +11,9 @@
  * HTML `disabled`, so the focus stays (ADR-0143 Nr. 3). Under `prefers-reduced-motion` the thumb does not glide.
  */
 import { Box, ButtonBase } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import { useId, type ReactElement } from 'react';
 
 import { CONTROL_EDGE } from './controlEdge';
-import { accentLineOnTint } from './familyTones';
 import { useAccentColors } from '../widgetFamily/accentSurface';
 import { useReducedMotion } from '../widgetFamily/motion';
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
@@ -52,8 +50,6 @@ export default function ActiveSwitch({ on, locked, name, says, onToggle }: Activ
     const saysId = useId();
     const accent = useAccentColors();
     const quiet = useNeutralColors();
-    // On, the thumb lies on the track's tint: the line holds 3:1 there too.
-    const thumbOn = accentLineOnTint(useTheme());
     const reducedMotion = useReducedMotion();
     const inset = (SWITCH.trackHeight - SWITCH.thumb) / 2 - 1;
     return (
@@ -104,7 +100,8 @@ export default function ActiveSwitch({ on, locked, name, says, onToggle }: Activ
                         }}
                         style={{
                             left: on ? SWITCH.track - SWITCH.thumb - inset - 2 : inset,
-                            background: on ? thumbOn : quiet.label,
+                            // On, the thumb lies on the track's tint: the line holds 3:1 there (ADR-0124 Nachtrag 2026-12-08).
+                            background: on ? accent.line : quiet.label,
                         }}
                     />
                 </Box>

@@ -10,6 +10,7 @@
  * box and the settings, never on the day. Pure.
  */
 import { appointmentCountOf } from '../lib/datetime/appointmentFields';
+import { showsLess } from '../lib/datetime/leftOutReasons';
 import type { DateForm, DayRingInput, DayRingSettings } from './dayRingPlan';
 
 /** What is left out of the Zählliste; nothing that is switched off. */
@@ -43,14 +44,22 @@ export interface CountedShown {
 export const legendLinesOf = ({ data, hasAppointments }: DayRingSettings): number =>
     hasAppointments && data.legendeZeigen ? appointmentCountOf(data.termineAnzahl) : 0;
 
+/** The parts of the Zählliste: each counts for the Mini-Dialog. */
+export const RING_PARTS = {
+    legend: 'content',
+    arcs: 'content',
+    sun: 'content',
+    date: 'content',
+    seconds: 'content',
+} as const;
+
 /**
- * Whether anything is left out: then the whole surface opens the Mini-Dialog.
+ * Whether anything is left out: then the whole surface opens the Mini-Dialog (`lib/datetime/leftOutReasons`).
  *
  * @param leftOut - What is left out.
  * @returns Whether there is more to see.
  */
-export const isWorthDialog = (leftOut: RingLeftOut): boolean =>
-    leftOut.legend > 0 || leftOut.arcs || leftOut.sun || leftOut.date || leftOut.seconds;
+export const isWorthDialog = (leftOut: RingLeftOut): boolean => showsLess(RING_PARTS, leftOut, false);
 
 /**
  * What the ring leaves out of what is set up.

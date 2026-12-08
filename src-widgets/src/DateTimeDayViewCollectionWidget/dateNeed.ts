@@ -5,7 +5,8 @@
  * @remarks
  * Counted with the longest date of the format, not with the day it is: form and size never follow the day.
  */
-import { longestDate } from '../lib/datetime/dateFormat';
+import { longestDate, SHORT_DATE } from '../lib/datetime/dateFormat';
+import { withShortDate } from '../lib/datetime/leftOutReasons';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { dateFormatOf } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
@@ -32,14 +33,8 @@ export const DATE_HEIGHT = 1.3;
 /** The widths the line consists of. */
 export type DateText = 'date' | 'dateShort' | 'week';
 
-/** The width of a short date while nothing is measured, in em. */
-const SHORT_DATE = 9.6;
-
 /** The settings with a pattern no longer than a short date; another format stays as it is. */
-export const withShortPattern = (input: DayViewInput): DayViewInput =>
-    input.data.datumsformat === 'muster'
-        ? { ...input, textWidths: { ...input.textWidths, date: Math.min(input.textWidths.date, SHORT_DATE) } }
-        : input;
+export const withShortPattern = (input: DayViewInput): DayViewInput => withShortDate(input, ['date']);
 
 /** How the line writes its week. */
 export const weekText = (week: number | string): string => translate('datetime_kw', String(week));

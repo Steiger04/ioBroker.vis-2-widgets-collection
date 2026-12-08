@@ -11,27 +11,16 @@
 import type { ReactElement } from 'react';
 
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf, reasonsOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
+import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { STELLWERT_LABELS, type StellwertName } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
-import type { SizeStage } from '../lib/widgetFamily/stageRule';
-
-/** What a stage leaves out of Voll. */
-export interface PeriodLeftOut {
-    readonly name: boolean;
-    readonly switch: boolean;
-    readonly fields: boolean;
-    readonly second: boolean;
-}
+import type { PeriodLeftOut } from './periodPlan';
 
 /** Props of {@link PeriodPlaceNotes}. */
 interface PeriodPlaceNotesProps {
-    /** What the drawn stage leaves out. */
-    readonly leftOut: PeriodLeftOut;
-    /** What the box would leave out without the Ansicht. */
-    readonly bySize: PeriodLeftOut;
-    /** The stage it is drawn in. */
-    readonly stage: SizeStage;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<PeriodLeftOut>;
     /** The Stellwerte whose data point cannot be written, by their names. */
     readonly readOnly: readonly StellwertName[];
 }
@@ -49,18 +38,15 @@ const namesOf = (gone: PeriodLeftOut): string =>
  * Tells the panel.
  *
  * @param props - See {@link PeriodPlaceNotesProps}.
- * @param props.leftOut - What the drawn stage leaves out.
- * @param props.bySize - What the box would leave out without the Ansicht.
- * @param props.stage - The stage it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.readOnly - The Stellwerte that cannot be written.
  * @returns Nothing to see.
  */
-function Notes({ leftOut, bySize, stage, readOnly }: PeriodPlaceNotesProps): null {
-    const { ansicht, size } = reasonsOf(leftOut, bySize, stage);
+function Notes({ reasons, readOnly }: PeriodPlaceNotesProps): null {
     useTellPanel(
         'platzZeitraum',
         noteOf(
-            ...reasonSentences(namesOf(ansicht), namesOf(size)),
+            ...reasonSentences(reasons(), namesOf),
             readOnly.length > 0 &&
                 translate(
                     'datetime_platz_nur_angezeigt',

@@ -239,6 +239,20 @@ describe('the Platzhinweise', () => {
         expect(chosen()).toBeUndefined();
     });
 
+    it.each<[string, unknown, Record<string, unknown>]>([
+        ['set', true, {}],
+        ['bound, as the text the host hands', 'true', { onlyDisplay: '{0_userdata.0.anzeige}' }],
+    ])(
+        'name no date that cannot be written while „Nur anzeigen“ is %s (ADR-0143 no. 3)',
+        async (_case, onlyDisplay, stored) => {
+            const note = panelNote(DateTimeCalendarCollectionWidget, 'platzMonat');
+            const scene = datum('2026-09-06', false);
+            await mountCalendar({ ...scene, data: { ...scene.data, onlyDisplay }, stored, editMode: true });
+
+            expect(note()).toBeUndefined();
+        },
+    );
+
     it('name everything on the tile', async () => {
         const termine = panelNote(DateTimeCalendarCollectionWidget, 'platzTermine');
         const monat = panelNote(DateTimeCalendarCollectionWidget, 'platzMonat');

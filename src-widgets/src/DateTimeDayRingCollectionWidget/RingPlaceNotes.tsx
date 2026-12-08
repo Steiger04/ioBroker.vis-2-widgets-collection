@@ -10,18 +10,16 @@ import type { ReactElement } from 'react';
 
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf, useTellsPlace } from '../lib/datetime/placeNote';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
+import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { legendLinesOf } from './dayRingLeftOut';
+import { legendLinesOf, type RingLeftOut } from './dayRingLeftOut';
 import type { DayRingInput } from './dayRingPlan';
-import { ringLeftOutReasons, type RingLeftOutCounts } from './ringLeftOutReasons';
 
 /** Props of {@link RingPlaceNotes}. */
 interface RingPlaceNotesProps {
-    /** The stage and the box it is drawn in. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<RingLeftOut>;
     readonly input: DayRingInput;
 }
 
@@ -29,23 +27,17 @@ interface RingPlaceNotesProps {
  * Tells the panel.
  *
  * @param props - See {@link RingPlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.input - The settings and the widths of the texts.
  * @returns Nothing to see.
  */
-function Notes({ stage, box, input }: RingPlaceNotesProps): null {
+function Notes({ reasons: leftOutReasons, input }: RingPlaceNotesProps): null {
     const { isMissed } = useLocation();
     const { data } = input;
     const isRing = data.darstellung !== 'zifferblatt';
-    const { ansicht, muster, groesse } = ringLeftOutReasons(stage, box, input);
+    const reasons = leftOutReasons();
     /** What a group says of its parts, each reason with the parts it costs. */
-    const reasonsOf = (namesOf: (gone: RingLeftOutCounts) => string): (string | false)[] => [
-        !!namesOf(ansicht) &&
-            translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), namesOf(ansicht)),
-        !!namesOf(muster) && translate('datetime_platz_muster', namesOf(muster)),
-        !!namesOf(groesse) && translate('datetime_platz_groesse', namesOf(groesse)),
-    ];
+    const reasonsOf = (namesOf: (gone: RingLeftOut) => string): (string | false)[] => reasonSentences(reasons, namesOf);
     const times = translate('datetime_sonnenzeiten');
 
     useTellPanel(

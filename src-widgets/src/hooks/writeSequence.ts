@@ -9,7 +9,7 @@
  * chain's rest; each further step goes at once as soon as the step before is taken (the socket
  * answered), never waiting for `ack` or the echo. A step that is not taken — rejected, dropped, past
  * its deadline without an answer, or stopped by the chain's guards — ends the sequence; the steps
- * before it stay written. Each step reports its outcome through its chain and its ticket. Locking the
+ * before it stay written. Each step reports its outcome through its ticket. Locking the
  * controls while a sequence runs is the caller's (ADR-0134 Nr. 5).
  */
 import type { UpdateValueOptions, UseValueStateReturn, WriteTicket } from './useValueState';

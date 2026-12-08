@@ -18,14 +18,17 @@ import { useMeldungLine } from '../lib/datetime/meldungLine';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
+import type { AllDayAppointment } from '../lib/datetime/appointments';
 import { calendarDayOf, wholeDateText } from '../lib/datetime/calendarDay';
 import { readCalendarData } from '../lib/datetime/calendarFields';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { holidaysOf } from '../lib/datetime/holiday';
+import { calendarNamesOf } from '../lib/datetime/holidayDays';
 import { firstDayOf, type Month } from '../lib/datetime/monthModel';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
-import { useNow, useWidgetZone } from '../lib/datetime/now';
+import { useNowReading, useWidgetZone } from '../lib/datetime/now';
 import { countedText } from '../lib/datetime/framedUnits';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { isStale } from '../lib/datetime/upcoming';
@@ -37,19 +40,29 @@ import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/sta
 import type { DateTimeCalendarCollectionContextProps } from '../types';
 import { useCalendarChoice } from './calendarChoice';
 import { calendarDaysOf } from './calendarDays';
-import CalendarPlaceNotes, { type CalendarLeftOut } from './CalendarPlaceNotes';
+import CalendarPlaceNotes from './CalendarPlaceNotes';
 import CalendarTile, { tileLinesOf } from './CalendarTile';
 import {
+    CALENDAR_LEFT_OUT,
     CALENDAR_START,
     calendarDialogHeight,
     calendarPlan,
-    calendarSettings,
     calendarStage,
     type CalendarInput,
-    type CalendarPlan,
 } from './calendarPlan';
 import { calendarTexts } from './calendarTexts';
 import DayDetails from './DayDetails';
+
+/** No Feiertage from the family's fields. */
+const NO_HOLIDAYS: readonly AllDayAppointment[] = [];
+
+/** Whether two readings of the family's Feiertage name the same days, so the days of the Kalender stay. */
+const sameHolidays = (a: readonly AllDayAppointment[], b: readonly AllDayAppointment[]): boolean =>
+    a.length === b.length &&
+    a.every(
+        (holiday, i) =>
+            holiday.title === b[i].title && holiday.firstDay === b[i].firstDay && holiday.lastDay === b[i].lastDay,
+    );
 
 /** What the host knows and the widget's data does not. */
 export interface CalendarHost {
@@ -81,8 +94,14 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         () => ({ data: read, lang, listChosen, textWidths }),
         [read, lang, listChosen, textWidths],
     );
-    const now = useNow('minute');
-    const today = now ? calendarDayOf(now.at, now.zone) : undefined;
+    // Above the parts only what changes with the day or at a threshold, each read so it stays the same until then
+    // (ADR-0129, Nachtrag 2026-12-08 no. 1): a new minute draws neither the sheet nor the Tagesdetails.
+    const today = useNowReading(now => (now ? calendarDayOf(now.at, now.zone) : undefined));
+    const stale = useNowReading(now => (now ? isStale(source.written, now) : false));
+    const familyHolidays = useNowReading(
+        now => (source.holiday && now ? holidaysOf(source.holiday, now) : NO_HOLIDAYS),
+        sameHolidays,
+    );
     // The zone alone places the Termine and a Wahl in the form `tag`: they stay while only the server is silent.
     const zone = useWidgetZone();
     const holidayCalendar = (read.feiertagskalender ?? '').trim();
@@ -90,23 +109,17 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         () =>
             calendarDaysOf({
                 appointments: listChosen ? source.appointments : undefined,
-                stale: now ? isStale(source.written, now) : false,
+                stale,
                 zone: typeof zone === 'string' ? zone : undefined,
                 today,
                 holidayCalendar,
-                familyHolidays: source.holiday && now ? holidaysOf(source.holiday, now) : [],
+                familyHolidays,
             }),
-        [listChosen, source.appointments, source.written, source.holiday, now, today, zone, holidayCalendar],
+        [listChosen, source.appointments, stale, familyHolidays, today, zone, holidayCalendar],
     );
     // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel; the same array while
     // the list says the same.
-    const calendarNames = useMemo(
-        () =>
-            [...new Set((source.appointments ?? []).flatMap(({ calendar }) => (calendar ? [calendar] : [])))].sort(
-                (a, b) => a.localeCompare(b),
-            ),
-        [source.appointments],
-    );
+    const calendarNames = useMemo(() => calendarNamesOf(source.appointments), [source.appointments]);
     useTellPanel('kalendernamen', calendarNames);
     /** The month the sheet shows. */
     const [shown, setShown] = useState<Month | undefined>(undefined);
@@ -119,7 +132,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             lastShown > reach.last &&
             translate('datetime_kalender_reichweite', formatDate(reach.last, { lang, name: 'kurz' })),
     );
-    const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, zone, today });
+    const choice = useCalendarChoice({ lockPast: read.vergangenheitSperren, zone, today });
     const { chosen } = choice;
     /** The day last tapped; none: the Blicktag is the Wahl, else today. */
     const [tapped, setTapped] = useState<number | undefined>(undefined);
@@ -137,8 +150,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
 
     const listRead = listChosen && source.appointments !== undefined;
     const holidaySet = source.holidayChosen || holidayCalendar !== '';
-    const datumObject = (data as { datumObject?: { write?: unknown } }).datumObject;
-    const readOnly = choice.datum.bound && datumObject?.write === false;
+    // What its data point cannot take, not what the user chose only to show (ADR-0143 no. 3).
+    const { readOnly } = choice.datum;
     /** The words of a day's count of Termine; none for none or unknown. */
     const countOf = (day: number | undefined): string | undefined => {
         const count = day === undefined || !listRead ? 0 : (days.termine.get(day)?.length ?? 0);
@@ -156,11 +169,10 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     };
     const tileDay = chosen ?? today;
     const tileHoliday = tileDay === undefined ? undefined : days.holidays.get(tileDay);
-    const settings = calendarSettings(input);
-    /** What a plan leaves out of the settings. */
-    const leftOutOf = (plan: CalendarPlan): CalendarLeftOut => ({ sheet: false, ...plan.leftOut });
 
     const meldungLine = useMeldungLine();
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweise.
+    const leftOutAt = leftOutPer(CALENDAR_LEFT_OUT, input, choice.datum.operable);
     const drawStage = (
         stage: DrawnStage,
         box: MeasuredBox,
@@ -168,7 +180,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         inDialog: boolean,
     ): ReactElement => {
         const plan = calendarPlan(box, input, inDialog ? 'dialog' : stage);
-        const ruled = calendarStage(box, input);
         return (
             <Box
                 data-calendar-arrangement={plan.arrangement}
@@ -182,12 +193,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 {/* The head line shows the Stellmeldung in every stage. */}
                 {meldungLine.tell(true)}
                 <CalendarPlaceNotes
-                    leftOut={leftOutOf(plan)}
-                    bySize={
-                        ruled === 'mini' ? { sheet: true, ...settings } : leftOutOf(calendarPlan(box, input, ruled))
-                    }
-                    rows={settings.rows}
-                    stage={stage}
+                    reasons={() => leftOutAt(stage, box).reasons()}
+                    input={input}
                     readOnly={readOnly}
                 />
                 <MonthSheet
@@ -211,7 +218,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 />
                 <DayDetails
                     day={viewed}
-                    now={now}
                     today={today}
                     days={days}
                     listRead={listRead}
@@ -231,10 +237,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 {/* The tile shows it in the line of the count, else of the weekday. */}
                 {meldungLine.tell(lines.frame || lines.count)}
                 <CalendarPlaceNotes
-                    leftOut={{ sheet: true, ...settings }}
-                    bySize={{ sheet: true, ...settings }}
-                    rows={settings.rows}
-                    stage="mini"
+                    reasons={() => leftOutAt('mini', box).reasons()}
+                    input={input}
                     readOnly={readOnly}
                 />
                 <CalendarTile
@@ -267,8 +271,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 )}
                 renderTile={box => drawTile(box)}
                 tap={{
-                    opens: (stage: SizeStage, box: MeasuredBox) =>
-                        stage === 'mini' || calendarPlan(box, input, stage).opens,
+                    opens: (stage: SizeStage, box: MeasuredBox) => leftOutAt(stage, box).opens,
                     label: translate('datetime_kalender_oeffnen'),
                     description: [
                         tileDay === undefined ? undefined : wholeDateText(tileDay, lang),

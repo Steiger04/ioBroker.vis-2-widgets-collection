@@ -1,7 +1,8 @@
 /**
  * Writing the Stellwerte (ADR-0134 with its Nachtrag, ADR-0144, ADR-0143): only on a user action, through the
  * Schreibkette with `ack: false`, each confirmed within the family's five seconds; the Stellmeldung on the face and
- * one polite live region per widget. At the widget seam, with a stand-in type that writes as the types do.
+ * one polite live region per widget. At the widget seam, with a stand-in type that reads and writes through the handles
+ * as the types do.
  *
  * @module lib/datetime/stellwerte.test
  */
@@ -22,59 +23,65 @@ import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const MINUTEN = `${P}.wecker.minuten`;
 const AKTIV = `${P}.wecker.aktiv`;
-const VON = `${P}.zeitraum.punkte.von`;
-const BIS = `${P}.zeitraum.punkte.bis`;
+const VON = `${P}.zeitraum.minuten.von`;
+const BIS = `${P}.zeitraum.minuten.bis`;
+const MINUTE = 60_000;
 const BEFORE = PRUEFMOMENT - 60_000;
 
 /** The stand-in type's body: a ± that steps the minutes, a switch for Aktiv, a span Von → Bis → Aktiv, the Stellmeldung and the live region. */
 function StandInBody(): ReactElement {
     const { widget } = useContext(CollectionContext);
     const writing = useStellwertWriting();
-    const minuten = useStellwert('tageszeit', writing);
-    const aktiv = useStellwert('aktiv', writing);
-    const von = useStellwert('von', writing);
-    const bis = useStellwert('bis', writing);
+    const minuten = useStellwert('tageszeit', writing, { art: 'tageszeit' });
+    const aktiv = useStellwert('aktiv', writing, { art: 'aktiv' });
+    const von = useStellwert('von', writing, { art: 'tageszeit' });
+    const bis = useStellwert('bis', writing, { art: 'tageszeit' });
     // The start value of a Stellwert without one: 00:00.
-    const shown = typeof minuten.value === 'number' ? minuten.value : 0;
-    const on = aktiv.value === true;
+    const shown = minuten.read?.kind === 'timeOfDay' ? minuten.read.time / MINUTE : 0;
+    const on = aktiv.read?.kind === 'aktiv' && aktiv.read.on;
     const meldung = stellmeldungOf({
         notSaved: [minuten, aktiv, von, bis].some(stellwert => stellwert.notSaved),
-        unreadable: minuten.status === 'value' && typeof minuten.value !== 'number' && 'Time unreadable',
+        unreadable: minuten.unreadable && 'Time unreadable',
         notSet: minuten.status === 'notSet',
         off: aktiv.bound && !on && 'Off',
         usual: String(shown),
     });
     const colour = useStellmeldungColour(meldung);
-    const activate = (widget.data as { switchOn?: boolean }).switchOn ? { stellwert: aktiv, value: true } : undefined;
+    const activate = (widget.data as { switchOn?: boolean }).switchOn
+        ? aktiv.step({ kind: 'aktiv', on: true })
+        : undefined;
     return (
         <div>
-            {minuten.writable ? (
+            {minuten.operable ? (
                 <button
                     type="button"
                     aria-label="later"
                     aria-disabled={minuten.held}
                     onClick={() =>
                         !minuten.held &&
-                        writing.write([{ stellwert: minuten, value: shown + 1 }], { kind: 'stepping', activate })
+                        writing.write([minuten.step({ kind: 'tageszeit', time: (shown + 1) * MINUTE })], {
+                            kind: 'stepping',
+                            activate,
+                        })
                     }
                 >
                     +
                 </button>
             ) : null}
-            {aktiv.writable ? (
+            {aktiv.operable ? (
                 <button
                     type="button"
                     role="switch"
                     aria-checked={on}
                     aria-disabled={aktiv.held}
                     onClick={() =>
-                        !aktiv.held && writing.write([{ stellwert: aktiv, value: !on }], { kind: 'discrete' })
+                        !aktiv.held && writing.write([aktiv.step({ kind: 'aktiv', on: !on })], { kind: 'discrete' })
                     }
                 >
                     Aktiv
                 </button>
             ) : null}
-            {von.writable ? (
+            {von.operable ? (
                 <button
                     type="button"
                     aria-label="span"
@@ -82,9 +89,9 @@ function StandInBody(): ReactElement {
                     onClick={() =>
                         writing.write(
                             [
-                                { stellwert: von, value: 1 },
-                                { stellwert: bis, value: 2 },
-                                { stellwert: aktiv, value: true },
+                                von.step({ kind: 'tageszeit', time: MINUTE }),
+                                bis.step({ kind: 'tageszeit', time: 2 * MINUTE }),
+                                aktiv.step({ kind: 'aktiv', on: true }),
                             ],
                             { kind: 'discrete' },
                         )
@@ -122,8 +129,8 @@ class StandIn extends Generic<Record<string, unknown>> {
                     fields: [
                         ...stellwertFields('tageszeit', 'tageszeit'),
                         ...stellwertFields('aktiv'),
-                        ...stellwertFields('von', 'zeitpunkt'),
-                        ...stellwertFields('bis', 'zeitpunkt'),
+                        ...stellwertFields('von', 'tageszeit'),
+                        ...stellwertFields('bis', 'tageszeit'),
                     ],
                 },
             ],
@@ -157,10 +164,10 @@ const BOUND: DateTimeScene = {
         aktivObject: { _id: AKTIV, type: 'boolean', write: true },
         von: VON,
         vonObject: { _id: VON, type: 'number', write: true },
-        vonForm: 'timestamp',
+        vonForm: 'minuten',
         bis: BIS,
         bisObject: { _id: BIS, type: 'number', write: true },
-        bisForm: 'timestamp',
+        bisForm: 'minuten',
     },
     values: reportedAt(BEFORE, { [MINUTEN]: 390, [AKTIV]: false, [VON]: 0, [BIS]: 0 }),
 };

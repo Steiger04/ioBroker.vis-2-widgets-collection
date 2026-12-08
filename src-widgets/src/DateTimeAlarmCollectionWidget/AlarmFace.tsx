@@ -18,7 +18,7 @@ import { useId, type ReactElement } from 'react';
 import ActiveSwitch from '../lib/datetime/ActiveSwitch';
 import Digits from '../lib/datetime/Digits';
 import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
-import TimeSetter from '../lib/datetime/TimeSetter';
+import TimeSetter, { type TimeHold } from '../lib/datetime/TimeSetter';
 import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
 import { timeOfDayParts } from '../lib/datetime/timeOfDay';
 import WeekdayKeys from '../lib/datetime/WeekdayKeys';
@@ -63,9 +63,10 @@ export interface AlarmFaceProps {
     readonly nextSaid: string;
     /** What the last line says where the stage has no Nächste-Zeile: the two places ranked together. */
     readonly carried: Stellmeldung | undefined;
-    readonly onStep: (minutes: number, pressed?: boolean) => void;
-    /** A press or hold of a ± ended: what it stepped to is written now. */
-    readonly onHoldEnd: () => void;
+    /** The Tageszeit set to a final value by the Uhrzeit-Steller. */
+    readonly onSet: (minutes: number) => void;
+    /** Where the Uhrzeit-Steller keeps a press or hold, read by the content above the stages. */
+    readonly timeHold: TimeHold;
     readonly onDays: (days: number[]) => void;
     readonly onSwitch: () => void;
 }
@@ -190,7 +191,7 @@ function ShownTime({
 export default function AlarmFace(props: AlarmFaceProps): ReactElement {
     const { plan, name, typeName, lang, hours, textWidths, time, timeSaid, startMinutes, step, timeHeld, off } = props;
     const { days, daysHeld, weekStart, active, activeHeld, next, nextSaid, carried } = props;
-    const { onStep, onHoldEnd, onDays, onSwitch } = props;
+    const { onSet, timeHold, onDays, onSwitch } = props;
     const { sizes, controls, lines, arrangement } = plan;
     const { label } = useNeutralColors();
     const werttext = useWerttext();
@@ -251,8 +252,8 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     }}
                     textWidths={textWidths}
                     locked={timeHeld}
-                    onStep={onStep}
-                    onHoldEnd={onHoldEnd}
+                    onSet={onSet}
+                    hold={timeHold}
                 />
             ) : (
                 // The digits are drawn for the eye; the whole Uhrzeit lies over them for a screen reader.

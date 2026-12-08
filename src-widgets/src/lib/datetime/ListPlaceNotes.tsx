@@ -9,24 +9,22 @@
  */
 import type { ReactElement } from 'react';
 
-import { translate } from '../translate';
-import type { MeasuredBox, SizeStage } from '../widgetFamily/stageRule';
-import { listLeftOutReasons, type ListLeftOut } from './listLeftOut';
+import type { LeftOutByReason } from './leftOutReasons';
+import type { ListLeftOut } from './listLeftOut';
 import type { PlannedList } from './listPlan';
 import { useTellPanel, type NoteTopic } from './panelReport';
-import { listed, noteOf, useTellsPlace } from './placeNote';
+import { listed, noteOf, reasonSentences, useTellsPlace } from './placeNote';
 
 /** Props of {@link ListPlaceNotes}. */
 export interface ListPlaceNotesProps<Parts> {
     /** What the note is about: the group of the rows. */
     readonly topic: Extract<NoteTopic, 'platzEintraege' | 'platzOrte'>;
-    /** The stage and the box it is drawn in. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
     readonly list: PlannedList<Parts>;
+    /** What the list leaves out (`listLeftOut`) by each Weglassgrund, in the stage and box it is drawn in. */
+    readonly reasons: () => LeftOutByReason<ListLeftOut<Parts>>;
     /** How the places left out are named: `gone` of `count`. */
     readonly placesText: (gone: number, count: number) => string;
-    /** The parts that are named, in the order they are, each with its name. */
+    /** The parts that are named, in the order they are, each with its name: those that count. */
     readonly partNames: readonly (readonly [keyof Parts, string])[];
     /** A sentence of the type's own, after the reasons; `false` for none. */
     readonly after?: string | false;
@@ -37,33 +35,22 @@ export interface ListPlaceNotesProps<Parts> {
  *
  * @param props - See {@link ListPlaceNotesProps}.
  * @param props.topic - What the note is about.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
  * @param props.list - The list.
+ * @param props.reasons - What the list leaves out by each Weglassgrund.
  * @param props.placesText - How the places left out are named.
  * @param props.partNames - The parts that are named.
  * @param props.after - A sentence of the type's own.
  * @returns Nothing to see.
  */
-function Notes<Parts>({ topic, stage, box, list, placesText, partNames, after }: ListPlaceNotesProps<Parts>): null {
-    const { ansicht, groesse } = listLeftOutReasons(stage, box, list);
+function Notes<Parts>({ topic, list, reasons, placesText, partNames, after }: ListPlaceNotesProps<Parts>): null {
     /** The names of what is left out, one after the other. */
-    const namesOf = ({ places, parts }: ListLeftOut<Parts>): string =>
+    const namesOf = (gone: ListLeftOut<Parts>): string =>
         listed(
-            places > 0 && placesText(places, list.count),
-            ...partNames.filter(([part]) => parts.includes(part)).map(([, name]) => name),
+            gone.places > 0 && placesText(gone.places, list.count),
+            ...partNames.filter(([part]) => gone[part]).map(([, name]) => name),
         );
-    const view = namesOf(ansicht);
-    const size = namesOf(groesse);
 
-    useTellPanel(
-        topic,
-        noteOf(
-            !!view && translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), view),
-            !!size && translate('datetime_platz_groesse', size),
-            after,
-        ),
-    );
+    useTellPanel(topic, noteOf(...reasonSentences(reasons(), namesOf), after));
     return null;
 }
 

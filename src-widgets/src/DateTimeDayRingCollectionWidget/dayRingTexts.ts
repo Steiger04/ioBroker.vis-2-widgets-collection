@@ -5,7 +5,7 @@
  * @remarks
  * Counted with the widest of each, never with the time or the day it is: the size never follows the clock.
  */
-import { longestDate } from '../lib/datetime/dateFormat';
+import { longestDate, SHORT_DATE } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
 import { polarNames } from '../lib/datetime/sunTimes';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
@@ -87,7 +87,7 @@ export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRi
         texts: () => longestDate(dateFormatOf(settings, true)),
         font: RING_FONTS.date,
         sx: LABEL_TEXT,
-        fixed: 9.6,
+        fixed: SHORT_DATE,
     },
     hours: {
         texts: () => RING_HOURS.map(hour => hourText(hour, settings)),

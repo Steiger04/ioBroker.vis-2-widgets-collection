@@ -258,6 +258,14 @@ describe('the Wochentage', () => {
         expect(keysOf(widget)).toEqual([]);
         expect(shortText(widget)).toBe('Days unreadable');
     });
+
+    it('read no list on a number state, even one that looks like it: unreadable, on no day (ADR-0132 no. 1–2)', async () => {
+        const widget = await mountAlarm(alarm({ days: '[1,2,3,4,5]', daysType: 'number' }));
+
+        expect(shortText(widget)).toBe('Days unreadable');
+        expect(shortTone(widget)).toBe('error');
+        expect(nextLine(widget)).toBe('');
+    });
 });
 
 describe('the switch', () => {
@@ -296,6 +304,13 @@ describe('the switch', () => {
         const widget = await mountAlarm(alarm({ active: 1, activeType: 'number' }));
 
         expect(switchOf(widget)).toBeNull();
+    });
+
+    it('counts Aktiv on a text state as if there were none: no switch and no „Off“ (ADR-0136 no. 2)', async () => {
+        const widget = await mountAlarm(alarm({ active: 'false', activeType: 'string' }));
+
+        expect(switchOf(widget)).toBeNull();
+        expect(nextLine(widget)).toMatch(/^tomorrow · in /);
     });
 });
 

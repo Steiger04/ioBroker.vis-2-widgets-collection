@@ -10,6 +10,7 @@
  * time of day. It is drawn at the largest Maßstab the box holds — there is no upper end —, and the time fills what
  * is left.
  */
+import { showsLess, type LeavingOut } from '../lib/datetime/leftOutReasons';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import {
     arrangementHolds,
@@ -37,7 +38,7 @@ import {
     type PlacedColumn,
 } from './dayViewArrangements';
 import { TIME_ALONE, contentsOf, dialogFormsOf, everythingOf, formsOf, wholeOf } from './dayViewContents';
-import { isWorthDialog, leftOutOf, type LeftOut } from './dayViewLeftOut';
+import { DAY_VIEW_PARTS, leftOutOf, type LeftOut } from './dayViewLeftOut';
 import type { Area, Content, DayViewInput, DayViewSettings, PartNeed } from './dayViewPart';
 import { dayViewTexts } from './dayViewTexts';
 import { dateNeed, withShortPattern } from './dateNeed';
@@ -150,9 +151,14 @@ export interface ColumnPlan {
 export interface DayViewPlan {
     readonly arrangement: ArrangementName;
     readonly columns: readonly ColumnPlan[];
-    /** What stands beside the time of day. */
+    /** What stands beside the time of day: the content chosen, without the signs. */
     readonly shown: Content;
-    /** What is set up and has no room. */
+    /**
+     * The sign at the end of the date line, placed once the content is chosen: the moon, or the open symbol in its
+     * place while there is a dialog; neither where the date leaves no room for it.
+     */
+    readonly signs: { readonly moon: boolean; readonly open: boolean };
+    /** What is set up and has no room; the moon also where it gave way to the open symbol or to the date. */
     readonly leftOut: LeftOut;
     /** Whether there is more to see than it shows: then a tap opens the rest. */
     readonly opens: boolean;
@@ -174,7 +180,9 @@ function planOf(arranged: ArrangedContent, scale: number, box: MeasuredBox): Day
     const widths = columnWidths(name, columns, scale, box.width);
     const texts: Area[] = [];
     let sky: Area | undefined;
-    const opens = isWorthDialog(leftOutOf(shown, arranged.input));
+    // First what the content leaves out and whether that opens a dialog, then the sign: it never counts.
+    const leftOut = leftOutOf(shown, arranged.input);
+    const opens = showsLess(DAY_VIEW_PARTS, leftOut, false);
     const signed = { ...shown, moon: shown.moon && !opens, open: opens };
     let hasSign = true;
     let left = 0;
@@ -199,9 +207,19 @@ function planOf(arranged: ArrangedContent, scale: number, box: MeasuredBox): Day
         }
         return { width, parts };
     });
-    const seen = hasSign ? signed : { ...signed, moon: false, open: false };
-    const leftOut = leftOutOf(seen, arranged.input);
-    return { arrangement: name, columns: drawn, shown: seen, leftOut, opens, scale, timeFont, texts, sky };
+    const signs = hasSign ? { moon: signed.moon, open: opens } : { moon: false, open: false };
+    return {
+        arrangement: name,
+        columns: drawn,
+        shown,
+        signs,
+        leftOut: { ...leftOut, moon: leftOut.moon || (shown.moon && !signs.moon) },
+        opens,
+        scale,
+        timeFont,
+        texts,
+        sky,
+    };
 }
 
 /**
@@ -256,3 +274,14 @@ export const DAY_VIEW_START = startArrangementOf({
     stage: box => dayViewStage(box, START),
     shows: box => [START, PLACED].every(input => showsInColumn(box, input)),
 });
+
+/**
+ * What the Tagesblick hands the family to say why it leaves something out and whether its Mini-Dialog exists
+ * (`lib/datetime/leftOutReasons`): what its plan leaves out, its stage rule and a short Datumsmuster.
+ */
+export const DAY_VIEW_LEFT_OUT: LeavingOut<DayViewInput, LeftOut> = {
+    stage: dayViewStage,
+    leftOut: (stage, box, input) => dayViewPlan(stage, box, input).leftOut,
+    parts: DAY_VIEW_PARTS,
+    withShortPattern,
+};

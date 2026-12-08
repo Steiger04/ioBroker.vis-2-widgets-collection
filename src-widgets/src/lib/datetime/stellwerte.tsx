@@ -5,8 +5,13 @@
  * @module lib/datetime/stellwerte
  * @remarks
  * A type asks once per widget for the writing ({@link useStellwertWriting}) and once per Stellwert for its handle
- * ({@link useStellwert}). Nothing here writes by itself: a type writes only from the handler of a user action
- * ({@link StellwertWriting.write}), never on mount, by a timer or an effect, and never retries.
+ * ({@link useStellwert}), naming the Stellwert's Art (ADR-0142 Nachtrag 2026-12-08). The handle knows the stored form,
+ * the data point's type and the widget's zone: it reads the value by its Art (the readers of
+ * `lib/datetime/valueForms` and `lib/datetime/weekdays`), tells whether it is operable and whether its data point
+ * forbids writing, takes a value by its meaning into the stored form ({@link Stellwert.step}), and tells the panel the
+ * Stellwert's note from the same reading (`lib/datetime/stellwertNote`). A type keeps only meaning and drawing. Nothing
+ * here writes by itself: a type writes only from the handler of a user action ({@link StellwertWriting.write}), never
+ * on mount, by a timer or an effect, and never retries.
  *
  * - **Way:** each Stellwert through its Schreibkette with `ack: false`, confirmed within the family's five seconds
  *   (ADR-0144); several Stellwerte of one action as one sequence on the chain (`hooks/writeSequence`), each further
@@ -18,7 +23,7 @@
  *   {@link Stellwert.notSaved} until the next action at the widget or a new reported value of it (ADR-0143 Nr. 5).
  * - **Spoken:** one polite live region per widget ({@link StellwertLiveRegion}) says once what the user's own action
  *   changes; never a Fremdänderung, an echo or the Lage (ADR-0143 Nr. 7).
- * - **Locks:** a Stellwert that cannot be written has no controls ({@link Stellwert.writable}); a loading one and the
+ * - **Locks:** a Stellwert that cannot be written has no controls ({@link Stellwert.operable}); a loading one and the
  *   Stellwerte of a running sequence are locked for a while ({@link Stellwert.held}), with `aria-disabled`, so the
  *   focus stays (Nr. 3).
  */
@@ -26,12 +31,26 @@ import { useCallback, useContext, useEffect, useRef, useState, type CSSPropertie
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import { InMiniDialogContext } from '../widgetFamily/MiniDialog';
+import isOidReadOnly from '../helper/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '../../hooks/useValueState';
 import writeSequence from '../../hooks/writeSequence';
 import { translate } from '../translate';
 import { PATIENCE, isWithoutValue, useReported } from './missing';
-import { readActive } from './valueForms';
-import type { StellwertName } from './stellwertFields';
+import { useWidgetZone } from './now';
+import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
+import { fitsDataPoint, writtenValue, type SetValue, type StellwertArt, type Written } from './stellwertForms';
+import { useStellwertNote } from './stellwertNote';
+import {
+    readActive,
+    readCalendarDay,
+    readMoment,
+    readTimeOfDay,
+    type ActiveReading,
+    type CalendarDayReading,
+    type MomentReading,
+    type TimeOfDayReading,
+} from './valueForms';
+import { readWeekdays, type WeekdaysReading } from './weekdays';
 
 /** How long a written value may take to come back as a reported update: the family's patience (ADR-0134 Nr. 8). */
 export const STELLWERT_DEADLINE = PATIENCE;
@@ -42,38 +61,72 @@ export const STELLWERT_DEADLINE = PATIENCE;
  */
 export type StellwertStatus = 'unbound' | 'loading' | 'notSet' | 'value';
 
-/** One Stellwert of a widget, as the type shows and writes it. */
-export interface Stellwert {
+/** What a value reads as, per Art. */
+export interface StellwertReadings {
+    readonly tageszeit: TimeOfDayReading;
+    readonly kalendertag: CalendarDayReading;
+    /** `ohneZone`: a time on the clock of a zone not known yet; it reads once the zone is known. */
+    readonly zeitpunkt: MomentReading | { readonly kind: 'ohneZone' };
+    readonly wochentage: WeekdaysReading;
+    readonly aktiv: ActiveReading;
+}
+
+/** A value of an Art by its meaning, as a user sets it. */
+export type StellwertSet<A extends StellwertArt> = Extract<SetValue, { kind: A }>;
+
+/** One Stellwert an action writes: its value in the stored form; none, it is not written. Made by {@link Stellwert.step}. */
+export interface StellwertStep {
+    readonly name: StellwertName;
+    readonly value: Written | undefined;
+}
+
+/** One Stellwert of a widget, as the type shows and writes it, read by its Art. */
+export interface Stellwert<A extends StellwertArt = StellwertArt> {
     readonly name: StellwertName;
     /** Whether a data point is bound. */
     readonly bound: boolean;
-    /** The value it shows: the reported one; while being stepped, the value given last. */
-    readonly value: unknown;
     readonly status: StellwertStatus;
-    /** Bound, and no state arrived within the five seconds: the only case of a mild Ausfallhinweis. */
-    readonly missing: boolean;
-    /** The `common.type` of the bound data point, as picked. */
-    readonly type: unknown;
-    /** Bound, and neither the data point nor the widget forbids writing: only then has it controls. */
-    readonly writable: boolean;
-    /** Its value is loading: the controls whose result depends on it are locked for a while. */
-    readonly loading: boolean;
+    /**
+     * Its value — the reported one; while being stepped, the value given last — read by its Art in its stored form.
+     * None while it reports none, and where it is not read: no Art, a form or a data point's type that does not fit the
+     * Art, or a value that does not read in the form.
+     */
+    readonly read: StellwertReadings[A] | undefined;
+    /** It reports a value, and that is not read ({@link Stellwert.read}). */
+    readonly unreadable: boolean;
+    /** Bound, with an Art, and its stored form and its data point's type fit the Art: only then is it read and written. */
+    readonly fits: boolean;
+    /** Its value is read and written on the widget's zone: a Zeitpunkt, or a form `tag` (ADR-0137, ADR-0143 no. 6). */
+    readonly needsZone: boolean;
+    /** It fits, and neither its data point nor the widget („Nur anzeigen“) forbids writing: only then has it controls. */
+    readonly operable: boolean;
+    /**
+     * Bound, and its data point says it cannot be written, while the user did not choose „Nur anzeigen“ (read as the
+     * Sperre reads it): what a Platzhinweis names (ADR-0143 no. 3).
+     */
+    readonly readOnly: boolean;
+    /** Locked for a while — its value loads, or a sequence that writes it runs: `aria-disabled`, never `disabled`. */
+    readonly held: boolean;
     /** A sequence that writes it is running: its controls are locked for a while. */
     readonly inSequence: boolean;
-    /** Locked for a while ({@link Stellwert.loading} or {@link Stellwert.inSequence}): `aria-disabled`, never `disabled`. */
-    readonly held: boolean;
     /** The user's last action did not save it, and nothing newer of it was reported. */
     readonly notSaved: boolean;
-    /** Internal, for the writing: its Schreibkette. */
-    readonly chain: UseValueStateReturn<true>;
-    /** Internal, for the writing: the `ts` reported last. */
+    /** The `ts` reported last: it changes with every reported value, a Fremdänderung among them. */
     readonly ts: unknown;
+    /** A value by its meaning, in the stored form, as the step an action writes; its value none where nothing is written. */
+    readonly step: (set: StellwertSet<A>) => StellwertStep;
 }
 
-/** One Stellwert an action writes, and its value in the stored form; none: it is not written. */
-export interface StellwertStep {
-    readonly stellwert: Stellwert;
-    readonly value: string | number | boolean | undefined;
+/** How a type reads a Stellwert. */
+export interface StellwertHow<A extends StellwertArt> {
+    /** Its Art; none: nothing of its value is read (an Art of the type this version does not know). */
+    readonly art: A | undefined;
+    /** What its form has to fit, in words, for its note; by default the name of the Stellwert. */
+    readonly artName?: string;
+    /** A stored setting that decides how it reads and that this version does not know, as stored, for its note. */
+    readonly unknownSetting?: string;
+    /** Its note tells only a missing data point: a Stellwert the type's settings do not use. */
+    readonly quiet?: boolean;
 }
 
 /** How an action writes. */
@@ -81,8 +134,8 @@ export interface WriteHow {
     /** `discrete` (switch, tap on a day, duration pill): at once; `stepping` (±, weekday toggles): after the rest. */
     readonly kind: 'discrete' | 'stepping';
     /**
-     * „Switch on when changed“: the Aktiv Stellwert and its value for on, added as the last step while Aktiv is bound,
-     * writable and reads off.
+     * „Switch on when changed“: the step of Aktiv to on, added as the last step while Aktiv is bound, writable and reads
+     * off.
      */
     readonly activate?: StellwertStep;
 }
@@ -123,26 +176,35 @@ export interface StellwertWriting {
     readonly announce: (text: string) => void;
     /** What the live region says. */
     readonly announcement: Announcement | undefined;
-    /** Internal, for the writing: the number of the last action. */
+}
+
+/** What only the writing needs of a step: the Stellwert's Schreibkette, its `ts`, and whether it is writable and off. */
+interface StepInside {
+    readonly chain: UseValueStateReturn<true>;
+    readonly ts: unknown;
+    readonly writable: boolean;
+    /** Aktiv reads off: writable, a value that reads, and off. Empty or unreadable is no „off“ (ADR-0143). */
+    readonly off: boolean;
+}
+
+/** What only the handles need of the writing: the last action, the „nicht gespeichert“ and the running sequence. */
+interface WritingInside {
     readonly action: number;
-    /** Internal, for the writing: the „nicht gespeichert“ per Stellwert. */
     readonly notSaved: Readonly<Partial<Record<StellwertName, NotSavedMark>>>;
-    /** Internal, for the writing: the Stellwerte of the running sequence. */
     readonly sequence: readonly StellwertName[];
 }
 
-const NO_SEQUENCE: readonly StellwertName[] = [];
+/** Kept out of the interfaces: each step made by a handle with what only the writing needs of it. */
+const STEPS = new WeakMap<StellwertStep, StepInside>();
 
-/**
- * Whether Aktiv reads off: bound, writable, a value that reads, and off. Empty or unreadable is no „off“ (ADR-0143).
- *
- * @param aktiv - The Aktiv Stellwert.
- * @returns Whether it does.
- */
-const readsOff = (aktiv: Stellwert): boolean => {
-    const read = aktiv.writable ? readActive(aktiv.value) : undefined;
-    return read?.kind === 'aktiv' && !read.on;
-};
+/** Where a writing keeps what only the handles need, out of its interface. */
+const INSIDE = Symbol('writing inside');
+
+/** A writing as this module makes it. */
+type WritingWithInside = StellwertWriting & { readonly [INSIDE]?: WritingInside };
+
+const NO_SEQUENCE: readonly StellwertName[] = [];
+const NO_MARKS: WritingInside = { action: 0, notSaved: {}, sequence: NO_SEQUENCE };
 
 /**
  * The writing of a widget: one per widget.
@@ -181,30 +243,34 @@ export function useStellwertWriting(): StellwertWriting {
     const write = useCallback(
         (steps: readonly StellwertStep[], how: WriteHow): Promise<WriteReport> => {
             const thisAction = nextAction();
-            const written = steps.filter(
-                (step): step is StellwertStep & { value: string | number | boolean } =>
-                    step.value !== undefined && step.stellwert.writable,
-            );
+            /** A step to write: a value, and a Stellwert that can be written. */
+            type Sending = { readonly step: StellwertStep; readonly inside: StepInside; readonly value: Written };
+            const toWrite = (step: StellwertStep | undefined): Sending | undefined => {
+                const inside = step && STEPS.get(step);
+                return step?.value !== undefined && inside?.writable ? { step, inside, value: step.value } : undefined;
+            };
+            const written = steps.map(toWrite).filter((each): each is Sending => each !== undefined);
             const { activate } = how;
+            const activation = activate?.value !== undefined ? toWrite(activate) : undefined;
             if (
                 written.length &&
-                activate?.value !== undefined &&
-                !written.some(({ stellwert }) => stellwert.name === activate.stellwert.name) &&
-                readsOff(activate.stellwert)
+                activation &&
+                !written.some(({ step }) => step.name === activation.step.name) &&
+                activation.inside.off
             ) {
-                written.push(activate as StellwertStep & { value: string | number | boolean });
+                written.push(activation);
             }
             if (!written.length) {
                 return Promise.resolve({ current: true, notSaved: [] });
             }
 
             /** Follows a step to its outcome: not saved marks its Stellwert and is said once per action. */
-            const follow = (ticket: WriteTicket, { stellwert }: StellwertStep): void => {
+            const follow = (ticket: WriteTicket, { step, inside }: Sending): void => {
                 void ticket.outcome.then(result => {
                     if (result !== 'notSaved' || !mountedRef.current || thisAction !== actionRef.current) {
                         return;
                     }
-                    setNotSaved(marks => ({ ...marks, [stellwert.name]: { action: thisAction, ts: stellwert.ts } }));
+                    setNotSaved(marks => ({ ...marks, [step.name]: { action: thisAction, ts: inside.ts } }));
                     if (announcedRef.current !== thisAction) {
                         announcedRef.current = thisAction;
                         announce(translate('datetime_stellmeldung_nicht_gespeichert'));
@@ -212,7 +278,7 @@ export function useStellwertWriting(): StellwertWriting {
                 });
             };
 
-            const names = written.map(({ stellwert }) => stellwert.name);
+            const names = written.map(({ step }) => step.name);
             const isSequence = written.length > 1;
             const run = (): void => {
                 if (isSequence && mountedRef.current) {
@@ -224,13 +290,13 @@ export function useStellwertWriting(): StellwertWriting {
                 run();
             }
             return writeSequence(
-                written.map((step, index) => ({
-                    value: step.value,
+                written.map((each, index) => ({
+                    value: each.value,
                     chain: {
                         updateValue: (value, options) => {
-                            const ticket = step.stellwert.chain.updateValue(value, options);
+                            const ticket = each.inside.chain.updateValue(value, options);
                             if (ticket) {
-                                follow(ticket, step);
+                                follow(ticket, each);
                                 if (index === 0 && !discrete) {
                                     // A sequence runs once its first step has left the rest and was taken.
                                     void ticket.taken.then(taken => taken && run());
@@ -256,19 +322,69 @@ export function useStellwertWriting(): StellwertWriting {
         [announce, nextAction],
     );
 
-    return { write, acted, announce, announcement, action, notSaved, sequence };
+    const writing: WritingWithInside = {
+        write,
+        acted,
+        announce,
+        announcement,
+        [INSIDE]: { action, notSaved, sequence },
+    };
+    return writing;
+}
+
+/** `ohneZone`: read once the zone is known. */
+const WITHOUT_ZONE = { kind: 'ohneZone' } as const;
+
+/**
+ * A value read by its Art in a form that fits: a Zeitpunkt on the clock of a zone not known yet reads `ohneZone`.
+ *
+ * @param art - The Art.
+ * @param value - The value.
+ * @param form - The stored form, for a Tageszeit, a Kalendertag or a Zeitpunkt.
+ * @param zone - The widget's zone; none while it is not known.
+ * @returns What it reads as; none where it does not read.
+ */
+function readByArt(
+    art: StellwertArt,
+    value: unknown,
+    form: string,
+    zone: string | undefined,
+): StellwertReadings[StellwertArt] | undefined {
+    switch (art) {
+        case 'tageszeit':
+            return readTimeOfDay(value, form);
+        case 'kalendertag':
+            return readCalendarDay(value, form);
+        case 'zeitpunkt':
+            return (
+                readMoment(value, form, zone) ??
+                (zone === undefined && readMoment(value, form, 'UTC') ? WITHOUT_ZONE : undefined)
+            );
+        case 'wochentage':
+            return readWeekdays(value);
+        case 'aktiv':
+            return readActive(value);
+    }
 }
 
 /**
- * One Stellwert of the widget, by the name of its id field.
+ * One Stellwert of the widget, by the name of its id field and its Art. Tells the panel its note.
  *
  * @param name - The Stellwert.
  * @param writing - The widget's writing.
+ * @param how - How the type reads it: its Art, and what its note needs beyond that.
  * @returns Its handle.
  */
-export function useStellwert(name: StellwertName, writing: StellwertWriting): Stellwert {
+export function useStellwert<A extends StellwertArt>(
+    name: StellwertName,
+    writing: StellwertWriting,
+    how: StellwertHow<A>,
+): Stellwert<A> {
+    const { art } = how;
     const { widget, values } = useContext(CollectionContext);
     const chain = useValueState(name, { confirm: { deadline: STELLWERT_DEADLINE } });
+    const zoneReading = useWidgetZone();
+    const zone = typeof zoneReading === 'string' ? zoneReading : undefined;
     const data = widget.data as unknown as Record<string, unknown>;
     const id = data[name];
     const bound = typeof id === 'string' && id.trim() !== '';
@@ -284,23 +400,57 @@ export function useStellwert(name: StellwertName, writing: StellwertWriting): St
           : missing || isWithoutValue(value)
             ? 'notSet'
             : 'value';
+    const object = data[`${name}Object`] as { type?: unknown; write?: unknown } | undefined;
+    const type = object?.type;
+    const stored = data[`${name}Form`];
+    const form = typeof stored === 'string' ? stored : undefined;
+    const fits = bound && art !== undefined && fitsDataPoint(art, form, type);
+    const read = (fits && status === 'value' ? readByArt(art, value, form ?? '', zone) : undefined) as
+        StellwertReadings[A] | undefined;
+    const unreadable = status === 'value' && read === undefined;
+    // Writable, told apart once with the Sperre's reading (ADR-0142 Nachtrag 2026-12-08 no. 3): the data point forbids
+    // it, or the user chose „Nur anzeigen“ — together the chain's lock.
+    const pointForbids = bound && isOidReadOnly({ write: object?.write as boolean | undefined });
+    const displayOnly = isOidReadOnly({ onlyDisplay: data.onlyDisplay as boolean | string | undefined });
+    const writable = bound && !pointForbids && !displayOnly;
     const ts = bound ? values[`${id}.ts`] : undefined;
-    const mark = writing.notSaved[name];
-    const inSequence = writing.sequence.includes(name);
+    const marks = (writing as WritingWithInside)[INSIDE] ?? NO_MARKS;
+    const mark = marks.notSaved[name];
+    const inSequence = marks.sequence.includes(name);
+    // What the panel says under the Stellwert (ADR-0142 no. 9), from the same reading.
+    useStellwertNote(name, {
+        stellwert: { bound, status, missing, value, type, unreadable },
+        kind: how.quiet ? undefined : art,
+        form: stored,
+        kindName: how.artName ?? translate(STELLWERT_LABELS[name]),
+        unknownSetting: how.unknownSetting,
+        operation:
+            name === 'aktiv' &&
+            data.beimAendernEinschalten === true &&
+            (!bound || pointForbids) &&
+            translate('datetime_ausfall_einschalten'),
+    });
+    const active = art === 'aktiv' ? (read as ActiveReading | undefined) : undefined;
+    const inside: StepInside = { chain, ts, writable, off: writable && active?.kind === 'aktiv' && !active.on };
     return {
         name,
         bound,
-        value,
         status,
-        missing,
-        type: (data[`${name}Object`] as { type?: unknown } | undefined)?.type,
-        writable: bound && !chain.locked,
-        loading,
-        inSequence,
+        read,
+        unreadable,
+        fits,
+        needsZone: art !== undefined && (art === 'zeitpunkt' || form === 'tag'),
+        operable: writable && fits,
+        readOnly: pointForbids && !displayOnly,
         held: loading || inSequence,
-        notSaved: mark !== undefined && mark.action === writing.action && Object.is(mark.ts, ts),
-        chain,
+        inSequence,
+        notSaved: mark !== undefined && mark.action === marks.action && Object.is(mark.ts, ts),
         ts,
+        step: set => {
+            const step: StellwertStep = { name, value: writtenValue(set, { form, type, zone }) };
+            STEPS.set(step, inside);
+            return step;
+        },
     };
 }
 
@@ -357,10 +507,9 @@ export function StellwertDialogLiveRegion({ writing }: { writing: StellwertWriti
  * @param aktiv - The Stellwert of Aktiv.
  * @returns The words; none where there is nothing to say.
  */
-export function activeSaysOf(aktiv: Pick<Stellwert, 'status' | 'value'>): string | undefined {
-    const read = aktiv.status === 'value' ? readActive(aktiv.value) : undefined;
-    if (aktiv.status === 'notSet' || read?.kind === 'leer') {
+export function activeSaysOf(aktiv: Pick<Stellwert<'aktiv'>, 'status' | 'read' | 'unreadable'>): string | undefined {
+    if (aktiv.status === 'notSet' || aktiv.read?.kind === 'leer') {
         return translate('datetime_vorlesen_nicht_gesetzt');
     }
-    return aktiv.status === 'value' && read === undefined ? translate('datetime_vorlesen_wert_unlesbar') : undefined;
+    return aktiv.unreadable ? translate('datetime_vorlesen_wert_unlesbar') : undefined;
 }

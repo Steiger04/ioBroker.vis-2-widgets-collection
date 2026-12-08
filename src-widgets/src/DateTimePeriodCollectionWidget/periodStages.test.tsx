@@ -234,6 +234,19 @@ describe('the Platzhinweis', () => {
         await mount({ data: { ...points(), onlyDisplay: true }, values: VALUES, editMode: true });
         expect(chosen()).toBeUndefined();
     });
+
+    it.each<[string, unknown, Record<string, unknown>]>([
+        ['set', true, {}],
+        ['bound, as the text the host hands', 'true', { onlyDisplay: '{0_userdata.0.anzeige}' }],
+    ])(
+        'names no Stellwert that cannot be written while „Nur anzeigen“ is %s (ADR-0143 no. 3)',
+        async (_case, onlyDisplay, stored) => {
+            const note = panelNote(DateTimePeriodCollectionWidget, 'platzZeitraum');
+            await mount({ data: { ...points(false), onlyDisplay }, stored, values: VALUES, editMode: true });
+
+            expect(note()).toBeUndefined();
+        },
+    );
 });
 
 describe('the size of the Stellfläche', () => {

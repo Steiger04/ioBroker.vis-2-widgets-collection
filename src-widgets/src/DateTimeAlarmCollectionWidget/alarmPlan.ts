@@ -19,6 +19,7 @@
  * Pure; all sizes in px.
  */
 import { CONTROL_EDGE } from '../lib/datetime/controlEdge';
+import type { LeavingOut } from '../lib/datetime/leftOutReasons';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { timeTexts, type TimeText } from '../lib/datetime/timeAndDate';
@@ -388,28 +389,41 @@ export function alarmPlan(stage: SizeStage, box: MeasuredBox, input: AlarmInput)
     };
 }
 
-/**
- * What a stage leaves out of the content in a box: the controls and the lines it does not show.
- *
- * @param stage - The stage it is drawn in.
- * @param box - The box.
- * @param input - The content and the widths.
- * @returns The controls and lines left out.
- */
-export function alarmLeftOut(
-    stage: SizeStage,
-    box: MeasuredBox,
-    input: AlarmInput,
-): { readonly switched: boolean; readonly stepped: boolean; readonly keyed: boolean; readonly lines: AlarmLine[] } {
-    const { content } = input;
-    const plan = alarmPlan(stage, box, input);
-    return {
-        switched: content.switched && !plan.controls,
-        stepped: content.stepped && !plan.controls,
-        keyed: content.keyed && !plan.controls,
-        lines: fullLines(content).filter(line => !plan.lines.includes(line)),
-    };
+/** What a stage leaves out of the content: the controls, each only where it can be operated, and the lines. */
+export interface AlarmLeftOut extends Readonly<Record<AlarmLine, boolean>> {
+    readonly switched: boolean;
+    readonly stepped: boolean;
+    readonly keyed: boolean;
 }
+
+/**
+ * What the Wecker leaves out, for the reasons and the Mini-Dialog of the family (`lib/datetime/leftOutReasons`): the
+ * switch, the ± and the Wochentag keys are controls, the lines content — the tile never shows the Nächste-Zeile.
+ */
+export const ALARM_LEFT_OUT: LeavingOut<AlarmInput, AlarmLeftOut> = {
+    stage: alarmStage,
+    leftOut: (stage, box, input) => {
+        const { content } = input;
+        const plan = alarmPlan(stage, box, input);
+        const lineGone = (line: AlarmLine): boolean => fullLines(content).includes(line) && !plan.lines.includes(line);
+        return {
+            switched: content.switched && !plan.controls,
+            stepped: content.stepped && !plan.controls,
+            keyed: content.keyed && !plan.controls,
+            name: lineGone('name'),
+            days: lineGone('days'),
+            next: lineGone('next'),
+        };
+    },
+    parts: {
+        switched: 'control',
+        stepped: 'control',
+        keyed: 'control',
+        name: 'content',
+        days: 'content',
+        next: 'content',
+    },
+};
 
 /**
  * The texts of the Wecker the plan counts with, measured in the font it shows.

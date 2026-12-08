@@ -55,8 +55,8 @@ export type Written = string | number | boolean;
 /** The forms that write a number; every other form writes text. */
 const NUMBER_FORMS: readonly string[] = ['minuten', 'tag', 'timestamp'];
 
-/** The kind of a Stellwert. */
-export type StellwertKind = SetValue['kind'];
+/** The Art of a Stellwert: what its value means and how it is read (Tageszeit, Kalendertag, Zeitpunkt, Wochentage, Aktiv). */
+export type StellwertArt = SetValue['kind'];
 
 /** The kinds of Stellwert with a stored form. */
 export type FormKind = FormSet['kind'];
@@ -113,7 +113,7 @@ export const prefilledForm = (kind: FormKind, type: unknown): string =>
  * @param type - The data point's `common.type`.
  * @returns Whether it does; where it does not, nothing is written.
  */
-export function fitsDataPoint(kind: StellwertKind, form: string | undefined, type: unknown): boolean {
+export function fitsDataPoint(kind: StellwertArt, form: string | undefined, type: unknown): boolean {
     if (kind === 'aktiv') {
         return type === undefined || type === 'boolean' || type === 'mixed';
     }
