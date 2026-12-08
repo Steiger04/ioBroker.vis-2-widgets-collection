@@ -239,7 +239,8 @@ const HOLIDAY_COMMON = {
 } as const;
 
 /**
- * The states of the source.
+ * The states of the source, for the dev-server copy: no test calls them, a script outside the tests writes them into
+ * the dev-server by them.
  *
  * @param when - The day and the zone of the server.
  * @returns The states.
