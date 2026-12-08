@@ -8,9 +8,10 @@
  * Only a value with a Bezugspunkt hears the beat of the family (ADR-0129), and it draws again only when its text
  * changes: by the second while it shows seconds, else by the minute; once only its word stands, never. A row without
  * one, and a row not drawn, hears none. Every digit stands in a Ziffernplatz ({@link module:lib/datetime/Digits}).
+ * Its digits and what a screen reader reads come from one reading of the beat.
  */
 import { useTheme } from '@mui/material';
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
@@ -133,22 +134,21 @@ function ShownValue({ shown: { text, said, quiet, warn }, children }: ShownValue
 const sameShown = (a: Shown, b: Shown): boolean =>
     a.text === b.text && a.said === b.said && a.quiet === b.quiet && a.warn === b.warn;
 
+/** The text of a value with a Bezugspunkt, as its value read it on this beat: its digits draw from it. */
+const CountedText = createContext<Shown['text']>(undefined);
+
 /**
- * The digits of a row with a Bezugspunkt: read anew on every beat, drawn again only when their text changes — inside
- * the Warnkapsel, which does not draw with them.
+ * The digits of a row with a Bezugspunkt: drawn again only when the text their value read changes — inside the
+ * Warnkapsel, which does not draw with them.
  *
- * @param props - See {@link PointValueProps}.
- * @param props.reading - What the entry has to show.
- * @param props.settings - Its settings.
- * @param props.lang - The language.
+ * @param props - See {@link ValueDigitsProps}.
  * @returns The digits.
  */
-function CountedDigits({ reading, settings, lang, ...drawn }: PointValueProps): ReactElement {
-    const text = useMomentReading(now => shownAt(reading, settings, now, lang).text);
+function CountedDigits(props: Omit<ValueDigitsProps, 'text'>): ReactElement {
     return (
         <ValueDigits
-            {...drawn}
-            text={text}
+            {...props}
+            text={useContext(CountedText)}
         />
     );
 }
@@ -171,13 +171,11 @@ function CountedValue({ reading, settings, lang, font, textWidths, capsule }: Po
     const warn = !!shown.warn;
     // The Warnkapsel follows only its Warnschwelle; the digits in it tick on their own (ADR-0129, Nachtrag 2026-12-08
     // no. 2): the same drawing while it neither starts nor stops warning, so a new second leaves the capsule as it is.
+    // The digits take their text from this reading, so they never show another second than is read aloud.
     const drawing = useMemo(
         () =>
             drawingOf(
                 <CountedDigits
-                    reading={reading}
-                    settings={settings}
-                    lang={lang}
                     font={font}
                     textWidths={textWidths}
                 />,
@@ -185,9 +183,13 @@ function CountedValue({ reading, settings, lang, font, textWidths, capsule }: Po
                 font,
                 capsule,
             ),
-        [reading, settings, lang, font, textWidths, capsule, warn],
+        [font, textWidths, capsule, warn],
     );
-    return <ShownValue shown={shown}>{drawing}</ShownValue>;
+    return (
+        <ShownValue shown={shown}>
+            <CountedText.Provider value={shown.text}>{drawing}</CountedText.Provider>
+        </ShownValue>
+    );
 }
 
 /**
