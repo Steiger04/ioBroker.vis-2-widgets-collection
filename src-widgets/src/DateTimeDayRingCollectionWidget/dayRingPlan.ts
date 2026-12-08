@@ -18,7 +18,6 @@
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { hasPeriod, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
 import { readDayRingData, type DayRingData } from '../lib/datetime/dayRingFields';
-import { fittingScale } from '../lib/widgetFamily/scaleRule';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
@@ -242,17 +241,24 @@ function measuresOf(diameter: number): Pick<DayRingPlan, 'diameter' | 'band' | '
 }
 
 /**
- * The largest size of a text up to a bound at which a test holds, never below its least: the family's search for
- * the largest fitting Maßstab (`fittingScale`), against the text's size at Maßstab 1.
+ * The largest value up to which a test holds, to a tenth: the test holds from `low` on up to some value.
  *
- * @param least - Its least size; the test holds there.
- * @param most - Its upper bound.
- * @param design - Its size at Maßstab 1.
- * @param holds - Whether the text has room at a size; it holds for every smaller size once it holds for one.
- * @returns The size in px.
+ * @param low - Where it holds.
+ * @param high - Where it does not hold any more.
+ * @param holds - The test.
+ * @returns The value.
  */
-function largestSize(least: number, most: number, design: number, holds: (size: number) => boolean): number {
-    return Math.max(least, design * fittingScale(scale => holds(design * scale), most / design));
+function largestHolding(low: number, high: number, holds: (value: number) => boolean): number {
+    let [from, to] = [low, high];
+    while (to - from > 0.1) {
+        const middle = (from + to) / 2;
+        if (holds(middle)) {
+            from = middle;
+        } else {
+            to = middle;
+        }
+    }
+    return from;
 }
 
 /** The time with its date: their sizes and where they stand. */
@@ -334,9 +340,9 @@ function centreOf(
         if (!fits(LEAST_TIME, leastDate, split)) {
             return undefined;
         }
-        const time = largestSize(LEAST_TIME, 2 * radius, RING_FONTS.time, value => fits(value, leastDate, split));
+        const time = largestHolding(LEAST_TIME, 2 * radius, value => fits(value, leastDate, split));
         const date = lines.length
-            ? largestSize(leastDate, time / TIME_OVER_DATE, RING_FONTS.date, value => fits(time, value, split))
+            ? largestHolding(leastDate, time / TIME_OVER_DATE, value => fits(time, value, split))
             : 0;
         return { time, date, at: placed(time, date, split) };
     };
@@ -467,11 +473,9 @@ function querOf(box: MeasuredBox, input: DayRingInput, content: Content): Ring |
     if (!fits(LEAST_TIME, leastDate)) {
         return undefined;
     }
-    const time = largestSize(LEAST_TIME, box.height / TIME_LINE, RING_FONTS.time, value => fits(value, leastDate));
+    const time = largestHolding(LEAST_TIME, box.height / TIME_LINE + 0.1, value => fits(value, leastDate));
     const date = lines.length
-        ? largestSize(leastDate, Math.min(time / TIME_OVER_DATE, highestDate), RING_FONTS.date, value =>
-              fits(time, value),
-          )
+        ? largestHolding(leastDate, Math.min(time / TIME_OVER_DATE, highestDate), value => fits(time, value))
         : 0;
     return { ...ring, fonts: { ...ring.fonts, time, date, sun: date } };
 }
