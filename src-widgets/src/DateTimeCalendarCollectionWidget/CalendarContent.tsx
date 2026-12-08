@@ -22,6 +22,7 @@ import { calendarDayOf, wholeDateText } from '../lib/datetime/calendarDay';
 import { readCalendarData } from '../lib/datetime/calendarFields';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { holidaysOf } from '../lib/datetime/holiday';
+import { calendarNamesOf } from '../lib/datetime/holidayDays';
 import { firstDayOf, type Month } from '../lib/datetime/monthModel';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
@@ -100,13 +101,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     );
     // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel; the same array while
     // the list says the same.
-    const calendarNames = useMemo(
-        () =>
-            [...new Set((source.appointments ?? []).flatMap(({ calendar }) => (calendar ? [calendar] : [])))].sort(
-                (a, b) => a.localeCompare(b),
-            ),
-        [source.appointments],
-    );
+    const calendarNames = useMemo(() => calendarNamesOf(source.appointments), [source.appointments]);
     useTellPanel('kalendernamen', calendarNames);
     /** The month the sheet shows. */
     const [shown, setShown] = useState<Month | undefined>(undefined);
