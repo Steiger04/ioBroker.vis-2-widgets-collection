@@ -158,9 +158,9 @@ describe('the stage', () => {
         ]) {
             const box = { width, height };
             expect(planIn(width, height, none)).toEqual(planIn(width, height, one));
-            expect(hasMiniDialog(WORLD_CLOCK_LEFT_OUT, worldClockStage(box, none), box, plannedListOf(none), false)).toBe(
-                false,
-            );
+            expect(
+                hasMiniDialog(WORLD_CLOCK_LEFT_OUT, worldClockStage(box, none), box, plannedListOf(none), false),
+            ).toBe(false);
         }
     });
 });

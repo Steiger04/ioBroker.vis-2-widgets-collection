@@ -171,7 +171,9 @@ describe('the stage', () => {
         ]) {
             const box = { width, height };
             const empty = pointsList(fiveWith({ count: 0 }));
-            expect(planIn(width, height, fiveWith({ count: 0 }))).toEqual(planIn(width, height, fiveWith({ count: 1 })));
+            expect(planIn(width, height, fiveWith({ count: 0 }))).toEqual(
+                planIn(width, height, fiveWith({ count: 1 })),
+            );
             expect(hasMiniDialog(POINTS_LEFT_OUT, listStage(box, empty), box, empty, false)).toBe(false);
         }
     });
