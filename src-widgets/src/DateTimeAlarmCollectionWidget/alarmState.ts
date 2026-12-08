@@ -8,7 +8,8 @@
  * stored form. A form that is not one of a Tageszeit, or does not fit its data point, reads nothing and writes
  * nothing (spec „Unbekannte gespeicherte Werte“): the Tageszeit shows as unreadable and loses its ±. Wochentage that
  * are empty or do not read recur on no day, never daily; without a Wochentage state the Wecker recurs daily. Aktiv
- * empty or unreadable counts as if there were none: no „Aus“. Pure, but for the catalog.
+ * empty, unreadable or on a data point that takes no truth value counts as if there were none: no „Aus“. Pure, but
+ * for the catalog.
  */
 import { translate } from '../lib/translate';
 import type { Stellmeldung, StellmeldungCandidates } from '../lib/datetime/stellmeldung';
@@ -160,11 +161,13 @@ export interface AlarmActive {
  * @returns What the Wecker shows of it.
  */
 export function alarmActiveOf(aktiv: Stellwert): AlarmActive {
-    const read = aktiv.status === 'value' ? readActive(aktiv.value) : undefined;
+    // A data point that takes no truth value counts as if there were none (ADR-0136 no. 2): never „Aus“.
+    const fits = fitsDataPoint('aktiv', undefined, aktiv.type);
+    const read = aktiv.status === 'value' && fits ? readActive(aktiv.value) : undefined;
     const on = read?.kind === 'aktiv' && read.on;
     const says = activeSaysOf(aktiv);
     return {
-        operable: aktiv.writable && fitsDataPoint('aktiv', undefined, aktiv.type),
+        operable: aktiv.writable && fits,
         on,
         off: read?.kind === 'aktiv' && !read.on,
         says,

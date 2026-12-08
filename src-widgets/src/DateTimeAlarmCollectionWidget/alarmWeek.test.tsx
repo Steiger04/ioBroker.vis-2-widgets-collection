@@ -297,6 +297,13 @@ describe('the switch', () => {
 
         expect(switchOf(widget)).toBeNull();
     });
+
+    it('counts Aktiv on a text state as if there were none: no switch and no „Off“ (ADR-0136 no. 2)', async () => {
+        const widget = await mountAlarm(alarm({ active: 'false', activeType: 'string' }));
+
+        expect(switchOf(widget)).toBeNull();
+        expect(nextLine(widget)).toMatch(/^tomorrow · in /);
+    });
 });
 
 describe('„Beim Ändern einschalten“', () => {
