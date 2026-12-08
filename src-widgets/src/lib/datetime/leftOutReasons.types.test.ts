@@ -270,26 +270,35 @@ describe('every type of the family says what it leaves out, why, and whether its
         });
     });
 
-    it('a list opens exactly where its plan says it shows less, the open symbol placed by that', () => {
-        /** The boxes where the family and the list's plan disagree. */
+    it('the tile of a list shows its open symbol only where the family says the Mini-Dialog exists', () => {
+        /** The tiles with an open symbol and no Mini-Dialog, and how many tiles show the symbol at all. */
         const disagreeing = <Parts>(
             type: LeavingOut<PlannedList<Parts>, ListLeftOut<Parts>>,
             list: PlannedList<Parts>,
-        ): string[] => {
+        ): { readonly found: string[]; readonly open: number } => {
             const found: string[] = [];
+            let open = 0;
             for (let width = 40; width < 900; width += 37) {
                 for (let height = 20; height < 900; height += 41) {
                     const box = { width, height };
-                    const stage = type.stage(box, list);
-                    if (hasMiniDialog(type, stage, box, list, false) !== listPlan(stage, box, list).less) {
+                    if (!listPlan('mini', box, list).open) {
+                        continue;
+                    }
+                    open += 1;
+                    if (!hasMiniDialog(type, 'mini', box, list, false)) {
                         found.push(`${width}×${height}`);
                     }
                 }
             }
-            return found;
+            return { found, open };
         };
 
-        expect(disagreeing(POINTS_LEFT_OUT, points())).toEqual([]);
-        expect(disagreeing(WORLD_CLOCK_LEFT_OUT, worldClock())).toEqual([]);
+        const pointsTiles = disagreeing(POINTS_LEFT_OUT, points());
+        const worldClockTiles = disagreeing(WORLD_CLOCK_LEFT_OUT, worldClock());
+
+        expect(pointsTiles.found).toEqual([]);
+        expect(pointsTiles.open).toBeGreaterThan(0);
+        expect(worldClockTiles.found).toEqual([]);
+        expect(worldClockTiles.open).toBeGreaterThan(0);
     });
 });

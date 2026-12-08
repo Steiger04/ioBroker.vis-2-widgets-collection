@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import type { ListPlan } from '../lib/datetime/listPlan';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { readWorldClockData } from '../lib/datetime/worldClockFields';
@@ -17,9 +18,11 @@ import { cappedStage } from '../lib/widgetFamily/stageRule';
 import {
     DAY_STRIP,
     NAME_FONT,
+    plannedListOf,
     SUBLINE_FONT,
     stripHeightOf,
     stripScaleOf,
+    WORLD_CLOCK_LEFT_OUT,
     worldClockPlan,
     worldClockStage,
     worldClockTexts,
@@ -153,11 +156,11 @@ describe('the stage', () => {
             [240, 60],
             [110, 40],
         ]) {
-            expect({ ...planIn(width, height, none), less: true }).toEqual({
-                ...planIn(width, height, one),
-                less: true,
-            });
-            expect(planIn(width, height, none).less).toBe(false);
+            const box = { width, height };
+            expect(planIn(width, height, none)).toEqual(planIn(width, height, one));
+            expect(hasMiniDialog(WORLD_CLOCK_LEFT_OUT, worldClockStage(box, none), box, plannedListOf(none), false)).toBe(
+                false,
+            );
         }
     });
 });

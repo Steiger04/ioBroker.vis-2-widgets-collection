@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { listPlan, listStage, type ListPlan } from '../lib/datetime/listPlan';
 import { NARROW_POINTS_WIDTHS } from '../lib/testing/pointsTextWidths';
 import { ruleBoxOf } from '../lib/widgetFamily/standardFrame';
@@ -18,6 +19,7 @@ import {
     FIXED_POINT_WIDTHS,
     POINT_FONTS,
     POINT_PROGRESS,
+    POINTS_LEFT_OUT,
     POINTS_START,
     pointsList,
     sublineFont,
@@ -167,9 +169,10 @@ describe('the stage', () => {
             [240, 60],
             [110, 40],
         ]) {
-            const none = planIn(width, height, fiveWith({ count: 0 }));
-            expect({ ...none, less: true }).toEqual({ ...planIn(width, height, fiveWith({ count: 1 })), less: true });
-            expect(none.less).toBe(false);
+            const box = { width, height };
+            const empty = pointsList(fiveWith({ count: 0 }));
+            expect(planIn(width, height, fiveWith({ count: 0 }))).toEqual(planIn(width, height, fiveWith({ count: 1 })));
+            expect(hasMiniDialog(POINTS_LEFT_OUT, listStage(box, empty), box, empty, false)).toBe(false);
         }
     });
 });
