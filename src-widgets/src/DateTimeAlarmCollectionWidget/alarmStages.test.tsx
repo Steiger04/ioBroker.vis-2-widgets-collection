@@ -293,6 +293,18 @@ describe('the Platzhinweis', () => {
         );
     });
 
+    it('never blames the tile on the Ansicht, where the tile has more room than the box its stage is found in', async () => {
+        const note = noteOn();
+        // Inside the standard Inhaltsabstand the box holds only the tile; inside the tile's half of it, Einfach with
+        // the Bezeichnung and the short text.
+        const widget = await mountEdited(alarm({ width: 200, height: 54 }, { data: { inhaltsabstand: 1.5 } }));
+
+        expect(stageOf(widget)).toBe('mini');
+        expect(note()).toBe(
+            'datetime_platz_groesse(datetime_wecker_teil_schalter, datetime_wecker_teil_steller, datetime_wecker_teil_knopfreihe, datetime_bezeichnung, datetime_wecker_teil_kurztext, datetime_wecker_teil_naechste)',
+        );
+    });
+
     it('names the controls its Ansicht leaves out', async () => {
         const note = noteOn();
         await mountEdited(alarm(VOLL, { data: { ansicht: 'einfach' } }));

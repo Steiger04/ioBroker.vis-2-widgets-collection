@@ -57,7 +57,8 @@ const namesBeyond = (one: LeftOut, other: LeftOut | undefined): string =>
  * @returns Nothing to see.
  */
 function Notes({ stage, box, input, readOnly }: AlarmPlaceNotesProps): null {
-    const bySize = alarmStage(box, input);
+    // The tile has a box of its own, larger than the one its stage is found in, and no Ansicht leads to it.
+    const bySize = stage === 'mini' ? stage : alarmStage(box, input);
     const sized = alarmLeftOut(bySize, box, input);
     const drawn = alarmLeftOut(stage, box, input);
     const view = namesBeyond(drawn, sized);
