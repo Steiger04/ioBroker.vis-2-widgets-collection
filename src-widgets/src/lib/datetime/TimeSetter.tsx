@@ -44,9 +44,13 @@ export const HOLD_RATE = 150;
 export interface TimeHold {
     /** The Tageszeit stepped to in minutes after midnight; none while no ± is pressed. */
     readonly at: number | undefined;
-    /** Only the Steller sets it. */
-    readonly set: (at: number | undefined) => void;
 }
+
+/** Kept out of the interface: how the Steller sets a hold. Only the Steller sets it. */
+const SETTERS = new WeakMap<TimeHold, (at: number | undefined) => void>();
+
+/** A hold that was not made by {@link useTimeHold}: nothing sets it. */
+const NEVER_SET = (): void => undefined;
 
 /**
  * A hold for an Uhrzeit-Steller, created where the Tageszeit it steps is shown as well: hand it to the Steller as
@@ -56,7 +60,11 @@ export interface TimeHold {
  */
 export function useTimeHold(): TimeHold {
     const [at, set] = useState<number | undefined>(undefined);
-    return useMemo(() => ({ at, set }), [at]);
+    return useMemo(() => {
+        const hold: TimeHold = { at };
+        SETTERS.set(hold, set);
+        return hold;
+    }, [at]);
 }
 
 /** What the Steller shows: a Tageszeit, or that there is none to show. */
@@ -209,7 +217,10 @@ export default function TimeSetter({
 }: TimeSetterProps): ReactElement {
     // What a press or hold has stepped to, shown until it ends: in the caller's hold, else its own.
     const ownHold = useTimeHold();
-    const { at: heldAt, set: setHeldAt } = handedHold ?? ownHold;
+    const held = handedHold ?? ownHold;
+    const heldAt = held.at;
+    // Every hold comes from `useTimeHold`, which keeps how it is set.
+    const setHeldAt = SETTERS.get(held) ?? NEVER_SET;
     const base = heldAt ?? (value.kind === 'time' ? value.minutes : start);
     const with12Hours = has12Hours({ lang, hours });
     const shown = shownParts(base, lang, with12Hours);
