@@ -13,6 +13,7 @@
 import { appointmentFields } from './appointmentFields';
 import { clockSourceFields, hoursField, secondsField, zoneFields } from './clockFields';
 import { dateFields, weekAndMoonFields } from './dateFields';
+import { holidayCalendarField } from './HolidayCalendarField';
 import { holidayFields } from './holidayFields';
 import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
@@ -58,7 +59,12 @@ export function dayViewFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'events',
             label: 'datetime_group_events',
-            fields: [...appointmentFields(), ...holidayFields(), noteField('platzTermine', 'info')],
+            fields: [
+                ...appointmentFields(),
+                holidayCalendarField(),
+                ...holidayFields(),
+                noteField('platzTermine', 'info'),
+            ],
         },
         {
             name: 'display',
@@ -81,6 +87,7 @@ const PRESET = [
     'zeitquelle',
     'sonnendarstellung',
     'termineAnzahl',
+    'feiertagskalender',
     'ansicht',
     'inhaltsabstand',
 ] as const;

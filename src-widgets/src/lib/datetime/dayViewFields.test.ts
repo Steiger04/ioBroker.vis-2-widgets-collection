@@ -80,6 +80,7 @@ describe('the fields of the Tagesblick', () => {
             'zeitquelle',
             'sonnendarstellung',
             'termineAnzahl',
+            'feiertagskalender',
             'ansicht',
             'inhaltsabstand',
         ]);

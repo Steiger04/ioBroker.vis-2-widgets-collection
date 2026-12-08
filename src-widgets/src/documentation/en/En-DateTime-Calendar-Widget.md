@@ -132,7 +132,7 @@ If you subscribed to a holiday calendar in ical, enter its name under "Holiday c
 - **Its entries** look like a Sunday, carry their name in the head line and when read aloud, get no mark and do not count as appointments. A day carries one name; if the holiday fields and the holiday calendar both name it, the one from the holiday fields applies.
 - **Renaming:** if you rename the calendar in ical, the widget no longer finds the name, and its entries become appointments again. No notice appears for this; enter the new name.
 - **No match** is no fault: with seven days of ical there is often no holiday in the list.
-- **Day view and day ring** go on showing entries of a holiday calendar as appointments.
+- **Day view and day ring:** the [day view](En-DateTime-Day-View-Widget.md#holiday) has the same field. The day ring shows no all-day entries, so no holidays either.
 
 ### Holiday
 
