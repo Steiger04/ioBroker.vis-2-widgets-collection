@@ -220,22 +220,8 @@ const NO_ECHOES: readonly AwaitedEcho[] = [];
 export type WriteResult = 'saved' | 'notSaved' | 'dropped';
 
 /**
- * Where the last value given to the chain stands: `waiting` in the debounce, `sent` to the socket,
- * `taken` (the socket answered), `saved` (its echo arrived within the deadline) or `notSaved`.
- */
-export type WriteStatus = 'waiting' | 'sent' | 'taken' | 'saved' | 'notSaved';
-
-/** The outcome of the last value given to the chain, as the caller shows it. */
-export interface WriteOutcome {
-    /** The value as sent (converted to the OID type). */
-    readonly value: string | number | boolean;
-    readonly status: WriteStatus;
-    /** The socket's rejection (e.g. `permissionError`, `NOT_CONNECTED`), for `notSaved` by rejection. */
-    readonly error?: unknown;
-}
-
-/**
- * What a confirmed write hands back for one value.
+ * What a confirmed write hands back for one value — the only way the chain tells its outcome
+ * (ADR-0144 Nachtrag 2026-12-08).
  *
  * @remarks
  * A value the debounce drops has no outcome of its own (`taken` false, `outcome` `dropped`); the last
@@ -260,7 +246,6 @@ export interface UseValueStateOptions {
 /** One value on its way through a confirmed write: the hook's bookkeeping, outside of React state. */
 interface PendingWrite {
     token: number;
-    value: string | number | boolean;
     resolveTaken: (taken: boolean) => void;
     resolveOutcome: (result: WriteResult) => void;
     answered: boolean;
@@ -320,12 +305,6 @@ export interface UseValueStateReturn<Confirmed extends boolean = false> {
         value: string | number | boolean,
         options?: UpdateValueOptions,
     ) => Confirmed extends true ? WriteTicket | undefined : void;
-
-    /**
-     * Confirmed writing only ({@link UseValueStateOptions.confirm}): where the last value given to the
-     * chain stands. `undefined` before the first value and always without the request.
-     */
-    outcome: WriteOutcome | undefined;
 }
 
 /**
@@ -395,12 +374,10 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
     const currentValue = oid ? values[`${oid}.val`] : undefined;
     const currentTs = confirming && oid ? values[`${oid}.ts`] : undefined;
 
-    // Confirmed writing: the sent values waiting for their echo (oldest first), the token up to which the
-    // render recognised echoes (tokens go out in order), and the outcome of the last value given. Never set
-    // without the request.
+    // Confirmed writing: the sent values waiting for their echo (oldest first) and the token up to which the
+    // render recognised echoes (tokens go out in order). Never set without the request.
     const [awaiting, setAwaiting] = useState<readonly AwaitedEcho[]>(NO_ECHOES);
     const [echoedUpTo, setEchoedUpTo] = useState(0);
-    const [outcome, setOutcome] = useState<WriteOutcome | undefined>(undefined);
 
     // The last observed snapshot and its decision. A changed snapshot is decided while rendering;
     // without a bound OID nothing is decided and the remembered state stays.
@@ -477,16 +454,9 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
         };
     }, []);
 
-    /** Shows the outcome of the last value given; an older value's outcome is not shown. */
-    const showOutcome = useCallback((write: PendingWrite, status: WriteStatus, error?: unknown): void => {
-        if (write.token === latestTokenRef.current) {
-            setOutcome(error === undefined ? { value: write.value, status } : { value: write.value, status, error });
-        }
-    }, []);
-
     /** Settles a sent value; not saved takes the optimistic value back (ADR-0144 Nr. 4). */
     const decide = useCallback(
-        (write: PendingWrite, result: 'saved' | 'notSaved', error?: unknown): void => {
+        (write: PendingWrite, result: 'saved' | 'notSaved'): void => {
             if (write.decided) {
                 return;
             }
@@ -494,7 +464,6 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
             clearTimeout(write.timer);
             pendingRef.current.delete(write.token);
             setAwaiting(prev => prev.filter(echo => echo.token !== write.token));
-            showOutcome(write, result, error);
             write.resolveOutcome(result);
             if (result === 'notSaved' && oid && write.token === latestTokenRef.current) {
                 const reported = reportedRef.current;
@@ -518,7 +487,7 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
                 );
             }
         },
-        [oid, setState, showOutcome],
+        [oid, setState],
     );
 
     // The echoes the render recognised reach the bookkeeping here: every value still on its way up to
@@ -560,7 +529,6 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
             }
             pendingRef.current.set(write.token, write);
             setAwaiting(prev => [...prev, { token: write.token, ts: seenTsRef.current }]);
-            showOutcome(write, 'sent');
             write.timer = setTimeout(() => {
                 if (write.echoed) {
                     // The echo came in time; saved waits for the socket's answer.
@@ -580,17 +548,16 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
                     write.resolveTaken(true);
                     if (write.echoed) {
                         decide(write, 'saved');
-                    } else {
-                        showOutcome(write, 'taken');
                     }
                 },
-                (error: unknown) => {
+                () => {
+                    // The rejection itself is logged by Generic.setValue (ADR-0144 Nr. 5).
                     write.resolveTaken(false);
-                    decide(write, 'notSaved', error);
+                    decide(write, 'notSaved');
                 },
             );
         },
-        [deadline, decide, setValue, showOutcome],
+        [deadline, decide, setValue],
     );
 
     /** The debounce's way out for a confirmed write: it sends the value given last. */
@@ -688,7 +655,6 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
             latestTokenRef.current = tokenRef.current;
             const write: PendingWrite = {
                 token: tokenRef.current,
-                value: processedValue,
                 resolveTaken,
                 resolveOutcome,
                 answered: false,
@@ -703,11 +669,10 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
             }
 
             debouncedWriteRef.current = write;
-            showOutcome(write, 'waiting');
             debounce.next(processedValue);
             return ticket;
         },
-        [confirming, delay, debounce, oidObject, sendConfirmed, setState, setValue, showOutcome],
+        [confirming, delay, debounce, oidObject, sendConfirmed, setState, setValue],
     );
 
     return {
@@ -716,7 +681,6 @@ function useValueState(idName: string, options?: UseValueStateOptions): UseValue
         hasForeignChange,
         locked,
         updateValue,
-        outcome,
     };
 }
 
