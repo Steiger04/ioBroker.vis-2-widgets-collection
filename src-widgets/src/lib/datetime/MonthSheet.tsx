@@ -25,6 +25,7 @@ import {
     type KeyboardEvent,
     type PointerEvent,
     type ReactElement,
+    type RefObject,
 } from 'react';
 
 import { CollectionContext } from '../../components/CollectionProvider';
@@ -403,6 +404,43 @@ function DayCell({
 }
 
 /**
+ * The way back to the home month: kein Takt außer dem gemeinsamen — at each change of the minute of the family's beat,
+ * while the sheet is paged away or held, two minutes without input bring it back (two to three minutes after the last
+ * input). It draws nothing, so the minute it reads draws no day of the sheet (ADR-0129, Nachtrag 2026-12-08 no. 1).
+ *
+ * @param props - Component props.
+ * @param props.away - Whether the sheet is paged away or the type holds something.
+ * @param props.lastInputRef - When the user last did something on the sheet, by the device's clock.
+ * @param props.onBack - Brings the sheet back.
+ * @returns Nothing.
+ */
+function WayBack({
+    away,
+    lastInputRef,
+    onBack,
+}: {
+    readonly away: boolean;
+    readonly lastInputRef: RefObject<number>;
+    readonly onBack: () => void;
+}): null {
+    const minute = useSyncExternalStore(away ? onBeat : NO_BEAT, () => Math.floor(Date.now() / MINUTE));
+    /** Whether the sheet was away at the last check: a hold the type begins counts from its beginning. */
+    const wasAway = useRef(false);
+    useEffect(() => {
+        if (!away) {
+            wasAway.current = false;
+        } else if (!wasAway.current) {
+            wasAway.current = true;
+            lastInputRef.current = Math.max(lastInputRef.current, Date.now());
+        } else if (Date.now() - lastInputRef.current >= BACK_HOME_AFTER) {
+            onBack();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- checked on the minute and on leaving or coming home
+    }, [minute, away]);
+    return null;
+}
+
+/**
  * The Monatsblatt.
  *
  * @param props - Component props, see {@link MonthSheetProps}.
@@ -518,22 +556,7 @@ export default function MonthSheet({
         }
     };
 
-    // Kein Takt außer dem gemeinsamen: at each change of the minute of the family's beat, while paged away or held, two
-    // minutes without input bring the sheet back (two to three minutes after the last input).
     const away = paged !== undefined || held;
-    const minute = useSyncExternalStore(away ? onBeat : NO_BEAT, () => Math.floor(Date.now() / MINUTE));
-    /** Whether the sheet was away at the last check: a hold the type begins counts from its beginning. */
-    const wasAway = useRef(false);
-    useEffect(() => {
-        if (!away) {
-            wasAway.current = false;
-        } else if (!wasAway.current) {
-            wasAway.current = true;
-            lastInput.current = Math.max(lastInput.current, Date.now());
-        } else if (Date.now() - lastInput.current >= BACK_HOME_AFTER) {
-            backToHome();
-        }
-    }, [minute, away]);
 
     // The type closes the sheet's Mini-Dialog, or else asks it back.
     const askedBack = useRef(backHome);
@@ -613,6 +636,11 @@ export default function MonthSheet({
             sx={{ width, height, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}
         >
             {probes}
+            <WayBack
+                away={away}
+                lastInputRef={lastInput}
+                onBack={backToHome}
+            />
             <Box sx={{ height: plan.head, flex: 'none', display: 'flex', alignItems: 'center' }}>
                 <IconButton
                     data-sheet-page="back"

@@ -17,7 +17,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { Appointment } from '../lib/datetime/appointments';
 import { wholeDateText } from '../lib/datetime/calendarDay';
 import { countedText } from '../lib/datetime/framedUnits';
-import type { Now } from '../lib/datetime/now';
+import { useNowReading } from '../lib/datetime/now';
 import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
 import { translate } from '../lib/translate';
 import type { StageDialog } from '../lib/widgetFamily/SizeStages';
@@ -30,8 +30,6 @@ import { dayInWords, isOver, rowWhen, rowWhenSaid } from './calendarTexts';
 interface DayDetailsProps {
     /** The Blicktag; none while there is neither a today nor a tapped day. */
     readonly day: number | undefined;
-    /** The time of the widget; none while it is not known. */
-    readonly now: Now | null | undefined;
     /** Today in the zone of the widget. */
     readonly today: number | undefined;
     /** What the Kalender knows of its days. */
@@ -47,6 +45,24 @@ interface DayDetailsProps {
     readonly dialog?: StageDialog;
 }
 
+/** What the rows read of the widget's time: the zone of their Zeitangaben, and which of them is over. */
+interface RowTime {
+    readonly zone: string;
+    readonly over: readonly boolean[];
+}
+
+/** Whether two readings of the rows' time are the same, so the rows stay as they are. */
+const sameRowTime = (a: RowTime | undefined, b: RowTime | undefined): boolean =>
+    a === b ||
+    (!!a &&
+        !!b &&
+        a.zone === b.zone &&
+        a.over.length === b.over.length &&
+        a.over.every((over, i) => over === b.over[i]));
+
+/** No Termine to show. */
+const NO_TERMINE: readonly Appointment[] = [];
+
 /** A row: the Zeitangabe and the title, or a quiet text alone. */
 interface Row {
     readonly when?: string;
@@ -61,7 +77,6 @@ interface Row {
  *
  * @param props - See {@link DayDetailsProps}.
  * @param props.day - The Blicktag.
- * @param props.now - The time of the widget.
  * @param props.today - Today.
  * @param props.days - What the Kalender knows of its days.
  * @param props.listRead - Whether a chosen list has been read.
@@ -73,7 +88,6 @@ interface Row {
  */
 export default function DayDetails({
     day,
-    now,
     today,
     days,
     listRead,
@@ -88,16 +102,33 @@ export default function DayDetails({
     const termine: readonly Appointment[] = day === undefined ? [] : (days.termine.get(day) ?? []);
     const holiday = day === undefined ? undefined : days.holidays.get(day);
 
+    const shown = listRead && day !== undefined && plan.rows > 0 ? termine.slice(0, plan.rows) : NO_TERMINE;
+    // The rows read „now“ themselves, and only what stays until a Termin is over or the zone changes: a new minute
+    // draws nothing here (ADR-0129, Nachtrag 2026-12-08 no. 1).
+    const rowTime = useNowReading(
+        (now): RowTime | undefined =>
+            now
+                ? {
+                      zone: now.zone,
+                      over: shown.map(appointment =>
+                          today !== undefined ? isOver(appointment, { at: now.at, today }) : false,
+                      ),
+                  }
+                : undefined,
+        sameRowTime,
+    );
+
     let rows: readonly Row[] = [];
     if (listRead && day !== undefined && plan.rows > 0) {
         const known = days.reach && day >= days.reach.first && day <= days.reach.last;
+        const zone = rowTime?.zone;
         rows =
-            termine.length > 0
-                ? termine.slice(0, plan.rows).map(appointment => ({
-                      when: now ? rowWhen(appointment, day, { lang, hours, zone: now.zone }) : undefined,
-                      whenSaid: now ? rowWhenSaid(appointment, day, { lang, hours, zone: now.zone }, today) : undefined,
+            shown.length > 0
+                ? shown.map((appointment, index) => ({
+                      when: zone ? rowWhen(appointment, day, { lang, hours, zone }) : undefined,
+                      whenSaid: zone ? rowWhenSaid(appointment, day, { lang, hours, zone }, today) : undefined,
                       title: appointment.title || translate('datetime_termin'),
-                      over: now && today !== undefined ? isOver(appointment, { at: now.at, today }) : false,
+                      over: rowTime?.over[index] ?? false,
                   }))
                 : [{ title: translate(known ? 'datetime_nichts_geplant_tag' : 'datetime_termine_unbekannt') }];
     }

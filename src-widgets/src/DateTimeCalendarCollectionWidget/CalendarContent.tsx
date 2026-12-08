@@ -18,6 +18,7 @@ import { useMeldungLine } from '../lib/datetime/meldungLine';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
+import type { AllDayAppointment } from '../lib/datetime/appointments';
 import { calendarDayOf, wholeDateText } from '../lib/datetime/calendarDay';
 import { readCalendarData } from '../lib/datetime/calendarFields';
 import { formatDate } from '../lib/datetime/dateFormat';
@@ -27,7 +28,7 @@ import { firstDayOf, type Month } from '../lib/datetime/monthModel';
 import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
-import { useNow, useWidgetZone } from '../lib/datetime/now';
+import { useNowReading, useWidgetZone } from '../lib/datetime/now';
 import { countedText } from '../lib/datetime/framedUnits';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { isStale } from '../lib/datetime/upcoming';
@@ -51,6 +52,17 @@ import {
 } from './calendarPlan';
 import { calendarTexts } from './calendarTexts';
 import DayDetails from './DayDetails';
+
+/** No Feiertage from the family's fields. */
+const NO_HOLIDAYS: readonly AllDayAppointment[] = [];
+
+/** Whether two readings of the family's Feiertage name the same days, so the days of the Kalender stay. */
+const sameHolidays = (a: readonly AllDayAppointment[], b: readonly AllDayAppointment[]): boolean =>
+    a.length === b.length &&
+    a.every(
+        (holiday, i) =>
+            holiday.title === b[i].title && holiday.firstDay === b[i].firstDay && holiday.lastDay === b[i].lastDay,
+    );
 
 /** What the host knows and the widget's data does not. */
 export interface CalendarHost {
@@ -82,8 +94,14 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         () => ({ data: read, lang, listChosen, textWidths }),
         [read, lang, listChosen, textWidths],
     );
-    const now = useNow('minute');
-    const today = now ? calendarDayOf(now.at, now.zone) : undefined;
+    // Above the parts only what changes with the day or at a threshold, each read so it stays the same until then
+    // (ADR-0129, Nachtrag 2026-12-08 no. 1): a new minute draws neither the sheet nor the Tagesdetails.
+    const today = useNowReading(now => (now ? calendarDayOf(now.at, now.zone) : undefined));
+    const stale = useNowReading(now => (now ? isStale(source.written, now) : false));
+    const familyHolidays = useNowReading(
+        now => (source.holiday && now ? holidaysOf(source.holiday, now) : NO_HOLIDAYS),
+        sameHolidays,
+    );
     // The zone alone places the Termine and a Wahl in the form `tag`: they stay while only the server is silent.
     const zone = useWidgetZone();
     const holidayCalendar = (read.feiertagskalender ?? '').trim();
@@ -91,13 +109,13 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         () =>
             calendarDaysOf({
                 appointments: listChosen ? source.appointments : undefined,
-                stale: now ? isStale(source.written, now) : false,
+                stale,
                 zone: typeof zone === 'string' ? zone : undefined,
                 today,
                 holidayCalendar,
-                familyHolidays: source.holiday && now ? holidaysOf(source.holiday, now) : [],
+                familyHolidays,
             }),
-        [listChosen, source.appointments, source.written, source.holiday, now, today, zone, holidayCalendar],
+        [listChosen, source.appointments, stale, familyHolidays, today, zone, holidayCalendar],
     );
     // The calendar names of the list, for the suggestions of the Feiertagskalender in the panel; the same array while
     // the list says the same.
@@ -199,7 +217,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 />
                 <DayDetails
                     day={viewed}
-                    now={now}
                     today={today}
                     days={days}
                     listRead={listRead}
