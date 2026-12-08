@@ -38,7 +38,7 @@ import { translate } from '../translate';
 import { PATIENCE, isWithoutValue, useReported } from './missing';
 import { useWidgetZone } from './now';
 import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
-import { fitsDataPoint, writtenValue, type SetValue, type StellwertKind, type Written } from './stellwertForms';
+import { fitsDataPoint, writtenValue, type SetValue, type StellwertArt, type Written } from './stellwertForms';
 import { useStellwertNote } from './stellwertNote';
 import {
     readActive,
@@ -60,9 +60,6 @@ export const STELLWERT_DEADLINE = PATIENCE;
  * family's five seconds); `notSet` — none after the five seconds, or empty (ADR-0143 Nr. 1); `value` — it reports one.
  */
 export type StellwertStatus = 'unbound' | 'loading' | 'notSet' | 'value';
-
-/** The Art of a Stellwert: what its value means and how it is read (Tageszeit, Kalendertag, Zeitpunkt, Wochentage, Aktiv). */
-export type StellwertArt = StellwertKind;
 
 /** What a value reads as, per Art. */
 export interface StellwertReadings {

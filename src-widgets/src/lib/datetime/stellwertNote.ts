@@ -21,7 +21,7 @@ import { translate } from '../translate';
 import { outageLine, valueInLine } from './listOutage';
 import { useReportedEach } from './missing';
 import { STELLWERT_LABELS, useTellStellwertNote, type StellwertName, type StellwertNotes } from './stellwertFields';
-import { FORM_OFFERS, fitsDataPoint, isFormOf, type StellwertKind } from './stellwertForms';
+import { FORM_OFFERS, fitsDataPoint, isFormOf, type StellwertArt } from './stellwertForms';
 import type { StellwertStatus } from './stellwerte';
 import { isKnownForm } from './valueForms';
 
@@ -43,7 +43,7 @@ export interface NotedStellwert {
 export interface StellwertNoteSources {
     readonly stellwert: NotedStellwert;
     /** What it is read as; none: nothing can be told of its value (an Art this version does not know). */
-    readonly kind: StellwertKind | undefined;
+    readonly kind: StellwertArt | undefined;
     /** Its stored form: for a Tageszeit, a Kalendertag or a Zeitpunkt. */
     readonly form?: unknown;
     /** What a form has to fit, in words: the Art of the Zeitraum, else the Stellwert. */
