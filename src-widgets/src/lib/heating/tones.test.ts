@@ -12,9 +12,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { createTheme, decomposeColor } from '@mui/material/styles';
+import { createTheme, decomposeColor, getOverlayAlpha } from '@mui/material/styles';
 
 import { contrastOrThrow, luminanceOrThrow } from '../testing/contrastOracle';
+
+import { readGradient } from '../helper/gradientReading';
 
 import { createChromeTheme } from '../theme/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
@@ -1054,5 +1056,92 @@ describe('Neutralstufe: the quiet parts take a light primary hue (ADR-0124 Nacht
         (theme.palette.text as { secondary: string }).secondary = 'var(--host-text)';
         const neutral = neutralColors(theme);
         expect(contrastOrThrow(neutral.label, theme.palette.background.paper)).toBeGreaterThanOrEqual(AA);
+    });
+});
+
+describe('every card as it paints: the Neutralstufe and the Bedienakzent line hold on a Theme-Verlauf, in the Mini-Dialog and on their tint (ADR-0124 Nachtrag 2026-12-08)', () => {
+    /** Lines against the card. */
+    const LINE = 2;
+    /** Ticks and the Bedienakzent's line (graphical objects). */
+    const GRAPHIC = 3;
+    /** MUI's white overlay on a dark dialog paper (elevation 24): `getOverlayAlpha(24)`. */
+    const DIALOG_OVERLAY = 0.165;
+
+    it('measures the dialog overlay MUI draws', () => {
+        expect(getOverlayAlpha(24)).toBe(DIALOG_OVERLAY);
+    });
+
+    /**
+     * Every card beyond the plain paper as it paints, opaque: each stop of a Theme-Verlauf (in dark mode also
+     * under the strongest card overlay) and the Mini-Dialog's paper (in dark mode under the dialog overlay).
+     */
+    const paintedBeyond = (theme: Theme): string[] => {
+        const paint = surfacePaintOf(theme, 'paper');
+        const stops = (readGradient(paint)?.points ?? []).map(({ r, g, b }) => `rgb(${r}, ${g}, ${b})`);
+        const dark = theme.palette.mode === 'dark';
+        const paper = cards(theme)[0];
+        return [
+            ...(dark ? stops.flatMap(stop => [stop, over(stop, 'rgb(255, 255, 255)', MAX_OVERLAY)]) : stops),
+            dark ? over(paper, 'rgb(255, 255, 255)', DIALOG_OVERLAY) : paper,
+        ];
+    };
+
+    const hosts: [string, Theme][] = [
+        ['vis-2 modern dark', modern('dark')],
+        ['vis-2 modern light', modern('light')],
+        ['MUI default dark', createTheme({ palette: { mode: 'dark' } })],
+        ['MUI default light', createTheme({ palette: { mode: 'light' } })],
+    ];
+    const users: [string, UserTheme][] = [
+        ['no user theme', {}],
+        ...THEME_PRESETS.map((preset): [string, UserTheme] => [`preset ${preset.id}`, preset.theme]),
+        // vis-2's own light theme without a Collection-Theme: its primary held 3.2:1 on the paper, 2.89:1 on its tint.
+        ['the vis-2 light primary #3399CC', { palette: { mode: 'light', primary: { main: '#3399cc' } } }],
+        ['pale primary, light', { palette: { mode: 'light', primary: { main: '#e8f4ff' } } }],
+        ['deep primary, dark', { palette: { mode: 'dark', primary: { main: '#06061a' } } }],
+    ];
+    const cases = hosts.flatMap(([hostName, host]) =>
+        users.map(([userName, user]) => ({ name: `${hostName} + ${userName}`, theme: resolve(host, user) })),
+    );
+
+    it.each(cases)(
+        '$name: line ≥ 2:1 and tick ≥ 3:1 on every stop of a Theme-Verlauf and on the Mini-Dialog paper',
+        ({ theme }) => {
+            const { line, tick } = neutralColors(theme);
+            for (const card of [...cards(theme), ...paintedBeyond(theme)]) {
+                expect(contrastOrThrow(line, card), `line on ${card}`).toBeGreaterThanOrEqual(LINE);
+                expect(contrastOrThrow(tick, card), `tick on ${card}`).toBeGreaterThanOrEqual(GRAPHIC);
+            }
+        },
+    );
+
+    it.each(cases)(
+        '$name: the Bedienakzent line ≥ 3:1 on every card as it paints, on the Mini-Dialog paper and on its own tint',
+        ({ theme }) => {
+            const accent = accentColors(theme);
+            for (const card of [...cards(theme), ...paintedBeyond(theme), accent.surface]) {
+                expect(contrastOrThrow(accent.line, card), `line on ${card}`).toBeGreaterThanOrEqual(GRAPHIC);
+            }
+        },
+    );
+
+    it('keeps every colour that already held bit for bit: the light themes without a Theme-Verlauf, Perlmutt and the lines of the levels', () => {
+        // Measured before the stepping counted the cards as they paint (dev c8bd7efa).
+        const light = neutralColors(resolve(modern('light')));
+        expect([light.line, light.tick, light.raised.first.line]).toEqual([
+            'rgb(170, 184, 203)',
+            'rgb(127, 149, 177)',
+            'rgb(139, 150, 166)',
+        ]);
+        expect(accentColors(resolve(modern('light'))).line).toBe('rgb(19, 123, 248)');
+        // A level's line that held stays as well, where the line on the card moves (vis-2 modern dark).
+        const dark = neutralColors(resolve(modern('dark'))).raised;
+        expect([dark.first.line, dark.second.line]).toEqual(['rgb(119, 138, 163)', 'rgb(153, 167, 186)']);
+        const perlmutt = resolve(modern('light'), THEME_PRESETS.find(preset => preset.id === 'perlmutt')!.theme);
+        expect([neutralColors(perlmutt).line, neutralColors(perlmutt).tick, accentColors(perlmutt).line]).toEqual([
+            'rgb(172, 168, 198)',
+            'rgb(137, 132, 171)',
+            'rgb(79, 70, 229)',
+        ]);
     });
 });

@@ -7,7 +7,8 @@
  * secondary text colour on the paper with a fifth of the primary mixed in. Lines are stepped until 2:1,
  * ticks until 3:1, labels until 4.5:1, each on every card the widget may stand on (in dark mode MUI
  * lightens an elevated card by up to 0.16 white) and the labels on the resting pill surface and its
- * hover as well.
+ * hover as well; lines and ticks also on every card as it paints — each stop of a Theme-Verlauf and
+ * the Mini-Dialog's paper (ADR-0124 Nachtrag 2026-12-08).
  *
  * The **Erhöhte Fläche** and its **Haarlinie** (ADR-0124 Nachtrag 2026-11-29 design review) are two
  * more shades of the Neutralstufe, built from the same hue as a translucent tint whose alpha is
@@ -104,9 +105,9 @@ export interface RaisedLevel {
 
 /** The colours of the Neutralstufe. */
 export interface NeutralColors {
-    /** Opaque line colour (pill borders, rules), at least 2:1 on every card. */
+    /** Opaque line colour (pill borders, rules), at least 2:1 on every card as it paints (`groundOf` `painted`). */
     line: string;
-    /** Opaque colour of the scale's ticks, at least 3:1 on every card. */
+    /** Opaque colour of the scale's ticks, at least 3:1 on every card as it paints (`groundOf` `painted`). */
     tick: string;
     /**
      * Opaque label colour, at least 4.5:1 on every card and on the pill surface and its hover. A label
@@ -187,21 +188,21 @@ function backdropsOf(
  * with its opaque label), and a translucent pill surface and hover.
  */
 export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
-    const { mode, fallback, base, cards, textCards } = groundOf(theme);
+    const { mode, fallback, base, cards, painted, textCards } = groundOf(theme);
     const primary = colorOf(theme.palette.primary?.main, fallback.primary);
 
     const secondaryOnPaper = drawnOver(base, colorOf(theme.palette.text?.secondary, fallback.text));
     const hue = drawnOver(secondaryOnPaper, primary, NEUTRAL_HUE_SHARE);
 
-    /** The hue over the paper, from faint to full, until it reaches `minContrast` on every card. */
-    const quiet = (minContrast: number): string => {
+    /** The hue over the paper, from faint to full, until it reaches `minContrast` on each of `grounds`. */
+    const quiet = (minContrast: number, grounds: readonly string[] = painted): string => {
         for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
             const candidate = drawnOver(base, hue, opacity);
-            if (cards.every(card => contrastOrNone(candidate, card) >= minContrast)) {
+            if (grounds.every(card => contrastOrNone(candidate, card) >= minContrast)) {
                 return candidate;
             }
         }
-        return readableOnAll(cards, drawnOver(base, hue), minContrast);
+        return readableOnAll(grounds, drawnOver(base, hue), minContrast);
     };
 
     const primaryAlpha = Math.min(1, Math.max(0, channelsOf(primary)?.alpha ?? 1));
@@ -224,6 +225,9 @@ export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
     const lighter = mode === 'dark';
     const fullHue = drawnOver(base, hue);
     const line = quiet(MIN_LINE_CONTRAST);
+    // A level's line is stepped from the line on the cards the levels are built over, not from the line
+    // on every card as it paints: a level line that holds stays as it was (ADR-0124 Nachtrag 2026-12-08).
+    const lineOnCards = quiet(MIN_LINE_CONTRAST, cards);
     const raise = (places: readonly Place[], minContrast: number): string =>
         raisedTint(rgbOf(hue), places, minContrast, lighter);
     /** The extreme text of the mode: what reads best on a level lying lighter (dark) or darker (light). */
@@ -273,7 +277,7 @@ export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
             surface: rest,
             hover: over,
             label: readableOnGrounds(textDrawn, fullHue),
-            line: readableOnAll(drawn, line, MIN_LINE_CONTRAST),
+            line: readableOnAll(drawn, lineOnCards, MIN_LINE_CONTRAST),
         };
     };
     const first = level(cards, cards, textCards, textCards);
