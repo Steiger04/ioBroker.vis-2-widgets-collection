@@ -36,6 +36,7 @@ import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import type { Pill } from '../lib/widgetFamily/PillRow';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
+import readsAsOn from '../lib/helper/readsAsOn';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import MiniDialog from '../lib/widgetFamily/MiniDialog';
@@ -684,10 +685,15 @@ export default function PeriodContent({
         [name, switched, pillsShown, measuredWidths],
     );
     const writable = Object.values(operable).some(Boolean);
-    /** The Stellwerte whose data point says it cannot be written (not those chosen to be only shown). */
+    /**
+     * The Stellwerte whose data point says it cannot be written; none while the user chose only to show, read as the
+     * Sperre reads it (ADR-0143 no. 3).
+     */
+    const chosenToShow = readsAsOn((widget.data as unknown as { onlyDisplay?: unknown }).onlyDisplay);
     const readOnly = (['von', 'bis', 'wochentage', 'aktiv'] as const).filter(
         key =>
-            (({ von, bis, wochentage, aktiv }) as const)[key].bound &&
+            !chosenToShow &&
+            ({ von, bis, wochentage, aktiv } as const)[key].bound &&
             (data as unknown as Record<string, { write?: unknown } | undefined>)[`${key}Object`]?.write === false,
     );
     const meldungLine = useMeldungLine();

@@ -30,6 +30,7 @@ import { countedText } from '../lib/datetime/framedUnits';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { isStale } from '../lib/datetime/upcoming';
 import { weekStartOf } from '../lib/datetime/weekdays';
+import readsAsOn from '../lib/helper/readsAsOn';
 import { translate } from '../lib/translate';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import SizeStages, { type StageDialog } from '../lib/widgetFamily/SizeStages';
@@ -138,7 +139,11 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     const listRead = listChosen && source.appointments !== undefined;
     const holidaySet = source.holidayChosen || holidayCalendar !== '';
     const datumObject = (data as { datumObject?: { write?: unknown } }).datumObject;
-    const readOnly = choice.datum.bound && datumObject?.write === false;
+    // What its data point cannot take, not what the user chose only to show, read as the Sperre reads it (ADR-0143 no. 3).
+    const readOnly =
+        choice.datum.bound &&
+        datumObject?.write === false &&
+        !readsAsOn((data as { onlyDisplay?: unknown }).onlyDisplay);
     /** The words of a day's count of Termine; none for none or unknown. */
     const countOf = (day: number | undefined): string | undefined => {
         const count = day === undefined || !listRead ? 0 : (days.termine.get(day)?.length ?? 0);
