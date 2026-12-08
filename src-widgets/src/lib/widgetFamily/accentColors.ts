@@ -5,7 +5,8 @@
  * @module lib/widgetFamily/accentColors
  * @remarks
  * A setting, never a state, so it reads the same whatever a widget shows. The line takes the primary
- * itself, stepped until 3:1 on the paper (a graphical object); surfaces take its tint (on the card the
+ * itself, stepped until 3:1 on every card as it paints and on its own tint (a graphical object, ADR-0124
+ * Nachtrag 2026-12-08); surfaces take its tint (on the card the
  * shared tinted surface, `lib/widgetFamily/tintedSurface`; on a level of the Erhöhte Fläche the shared
  * tint's start values and steps, rest and hover stepped together), the hover a step stronger; a sign or
  * text on them is stepped until 4.5:1 on both. A bare sign on a level, without a surface of its own, is
@@ -88,7 +89,10 @@ export function hoverOnSurface(surface: string, hover: string): string {
 
 /** The colours of the Bedienakzent. */
 export interface AccentColors {
-    /** Opaque line colour for an arc, a handle or a frame, at least 3:1 on the paper (on a level: on the level). */
+    /**
+     * Opaque line colour for an arc, a handle or a frame, at least 3:1 on every card as it paints and on
+     * {@link AccentColors.surface} (on a level: on the level).
+     */
     line: string;
     /**
      * Tinted surface of a key, a lit toggle or a track. Opaque on the widget's card; on a level of the
@@ -130,8 +134,7 @@ function primaryOf(theme: Theme): { primary: string; primaryOnPaper: string } {
  * @returns Line, surface, hover and text colours (surface and hover translucent on a level).
  */
 export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): AccentColors => {
-    const { mode, base, cards } = groundOf(theme);
-    const paper = cards[0];
+    const { mode, base, painted } = groundOf(theme);
     const { primary, primaryOnPaper } = primaryOf(theme);
 
     if (on) {
@@ -167,7 +170,8 @@ export const accentColors = oncePerTheme((theme: Theme, on?: RaisedLevelName): A
     // A sign readable on the stronger hover tint reads on the rest tint as well; checked by test.
     const onHover = readableOn(hover, primaryOnPaper);
     const text = contrastOrNone(onHover, surface) >= MIN_CONTRAST ? onHover : readableOn(surface, onHover);
-    return { line: readableOn(paper, primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
+    // The line holds on every card as it paints and on its own tint (ADR-0124 Nachtrag 2026-12-08).
+    return { line: readableOnAll([...painted, surface], primaryOnPaper, MIN_GRAPHIC_CONTRAST), surface, hover, text };
 });
 
 /**
