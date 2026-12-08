@@ -124,8 +124,10 @@ export function alarmDaysOf(wochentage: Stellwert, lang: string, start: number):
             candidates: { usual },
         };
     }
-    const operable = wochentage.writable && fitsDataPoint('wochentage', undefined, wochentage.type);
-    const read = wochentage.status === 'value' ? readWeekdays(wochentage.value) : undefined;
+    // A state that takes no list (`number`) is no Wochentage state: what it reports does not read (ADR-0132 no. 1–2).
+    const fits = fitsDataPoint('wochentage', undefined, wochentage.type);
+    const operable = wochentage.writable && fits;
+    const read = wochentage.status === 'value' && fits ? readWeekdays(wochentage.value) : undefined;
     const days = read?.kind === 'days' ? read.days : undefined;
     const candidates: StellmeldungCandidates = {
         unreadable: wochentage.status === 'value' && read === undefined && translate('datetime_wecker_tage_unlesbar'),
