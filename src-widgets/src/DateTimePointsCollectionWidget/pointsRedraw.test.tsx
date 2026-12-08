@@ -9,9 +9,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as DigitsModule from '../lib/datetime/Digits';
 import type * as PointsListModule from './PointsList';
+import type * as WarnCapsuleModule from './WarnCapsule';
 
-/** How often the rows were drawn, and the digits of a value. */
-const drawn = vi.hoisted(() => ({ list: 0, digits: 0 }));
+/** How often the rows were drawn, the digits of a value and its Warnkapsel. */
+const drawn = vi.hoisted(() => ({ list: 0, digits: 0, capsule: 0 }));
+
+vi.mock('./WarnCapsule', async importOriginal => {
+    const original = await importOriginal<typeof WarnCapsuleModule>();
+    const Inner = original.default;
+    return {
+        ...original,
+        default: (props: Parameters<typeof Inner>[0]): ReactNode => {
+            drawn.capsule += 1;
+            return Inner(props);
+        },
+    };
+});
 
 vi.mock('../lib/datetime/Digits', async importOriginal => {
     const original = await importOriginal<typeof DigitsModule>();
@@ -106,6 +119,24 @@ describe('the beat in the Zeitpunkte', () => {
         }
 
         expect(drawn.digits - before).toBe(times);
+    });
+
+    it.each([
+        ['while it warns', 10 * MINUTE, 0],
+        ['while it does not warn yet', 20 * MINUTE, 0],
+        // 15 minutes and 15 seconds ahead: the Warnschwelle is reached in the sixth second after the ten it settles in.
+        ['once where its Warnschwelle is reached', 15 * MINUTE + 15_000, 1],
+    ])('builds the Warnkapsel of a value counting seconds %s, not every second', async (_case, distance, times) => {
+        await mountPoints(one(distance, { aufloesung1: 'sekunden', warnschwelle1: 15 }));
+        pass(10_000);
+        const before = drawn.capsule;
+
+        // Second by second: one act would gather the beats into one drawing.
+        for (let second = 0; second < 10; second++) {
+            pass(1_000);
+        }
+
+        expect(drawn.capsule - before).toBe(times);
     });
 
     it('draws the rows by time only when their order changes', async () => {
