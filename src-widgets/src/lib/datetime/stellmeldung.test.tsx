@@ -99,6 +99,32 @@ describe('the colour of the Stellmeldung', () => {
         expect(Math.min(...glass.map(surface => contrastOrThrow(colour, surface)))).toBeGreaterThanOrEqual(3);
     });
 
+    it.each(['light', 'dark'] as const)(
+        'holds 4.5:1 on the opaque stops of a Theme-Verlauf with a translucent stop, in vis-2 %s',
+        mode => {
+            const sunset = THEMES.find(([name]) => name === 'sunset')![1]!;
+            const theme = resolveCollectionTheme(HostTheme(mode), undefined, {
+                ...sunset,
+                surfaceGradient: {
+                    paper: 'linear-gradient(160deg, #5a3a34 0%, #29141c 50%, rgba(33, 18, 38, 0.5) 100%)',
+                },
+            });
+            const colour = stellmeldungErrorColour(theme);
+            // The opaque stops as written; the translucent one shows what lies beneath the card and drops only itself.
+            const stops = ['#5a3a34', '#29141c'];
+            const surfaces =
+                theme.palette.mode === 'dark'
+                    ? stops.flatMap(stop => [stop, solidMix('#ffffff', stop, 0.16) ?? stop])
+                    : stops;
+            const short = surfaces.flatMap(surface => {
+                const ratio = contrastOrThrow(colour, surface);
+                return ratio < 4.5 ? [`${colour} on ${surface} ${ratio.toFixed(2)}`] : [];
+            });
+
+            expect(short).toEqual([]);
+        },
+    );
+
     it('keeps the hue of the palette’s error colour', () => {
         const theme = createTheme({ palette: { mode: 'light', error: { main: '#ff0000' } } });
         expect(stellmeldungErrorColour(theme)).toMatch(/^rgb\(\d+, 0, 0\)$/);
