@@ -1077,7 +1077,10 @@ describe('every card as it paints: the Neutralstufe and the Bedienakzent line ho
      */
     const paintedBeyond = (theme: Theme): string[] => {
         const paint = surfacePaintOf(theme, 'paper');
-        const stops = (readGradient(paint)?.points ?? []).map(({ r, g, b }) => `rgb(${r}, ${g}, ${b})`);
+        // A translucent stop shows what lies beneath the card: only the opaque stops count.
+        const stops = (readGradient(paint)?.stops ?? []).flatMap(({ channels }) =>
+            channels?.alpha === 1 ? [`rgb(${channels.r}, ${channels.g}, ${channels.b})`] : [],
+        );
         const dark = theme.palette.mode === 'dark';
         const paper = cards(theme)[0];
         return [
@@ -1124,6 +1127,26 @@ describe('every card as it paints: the Neutralstufe and the Bedienakzent line ho
             }
         },
     );
+
+    it('counts the opaque stops of a Theme-Verlauf with a translucent stop: the translucent stop drops only itself', () => {
+        const sunset = THEME_PRESETS.find(preset => preset.id === 'sunset')!.theme;
+        const theme = resolve(modern('dark'), {
+            ...sunset,
+            surfaceGradient: { paper: 'linear-gradient(160deg, #5a3a34 0%, #29141c 50%, rgba(33, 18, 38, 0.5) 100%)' },
+        });
+        // The opaque stops as written, in dark mode also under the strongest card overlay.
+        const opaqueStops = ['rgb(90, 58, 52)', 'rgb(41, 20, 28)'].flatMap(stop => [
+            stop,
+            over(stop, 'rgb(255, 255, 255)', MAX_OVERLAY),
+        ]);
+        const { line, tick } = neutralColors(theme);
+        const accent = accentColors(theme);
+        for (const stop of opaqueStops) {
+            expect(contrastOrThrow(line, stop), `line on ${stop}`).toBeGreaterThanOrEqual(LINE);
+            expect(contrastOrThrow(tick, stop), `tick on ${stop}`).toBeGreaterThanOrEqual(GRAPHIC);
+            expect(contrastOrThrow(accent.line, stop), `accent line on ${stop}`).toBeGreaterThanOrEqual(GRAPHIC);
+        }
+    });
 
     it('keeps every colour that already held bit for bit: the light themes without a Theme-Verlauf, Perlmutt and the lines of the levels', () => {
         // Measured before the stepping counted the cards as they paint (dev c8bd7efa).

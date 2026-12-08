@@ -108,11 +108,12 @@ function cardsOf(mode: 'dark' | 'light', base: string): string[] {
  * Every opaque card a part may lie on as it paints (ADR-0124 Nachtrag 2026-12-08): the cards
  * ({@link cardsOf}), every stop of a Theme-Verlauf on the Widget-Fläche (in dark mode also under MUI's
  * strongest card overlay) and the paper of a Mini-Dialog, which stays opaque under Glas and in dark mode
- * lies under MUI's overlay of a dialog. A translucent stop has no opaque colour to count (`readGradient`).
+ * lies under MUI's overlay of a dialog. A translucent or transparent stop shows what lies beneath the card,
+ * so it has no opaque colour to count; it drops only itself, the opaque stops still count.
  */
 function paintedCardsOf(theme: Theme, mode: 'dark' | 'light', base: string, cards: readonly string[]): string[] {
-    const stops = (readGradient(surfacePaintOf(theme, 'paper'))?.points ?? []).map(
-        ({ r, g, b }) => `rgb(${r}, ${g}, ${b})`,
+    const stops = (readGradient(surfacePaintOf(theme, 'paper'))?.stops ?? []).flatMap(({ channels }) =>
+        channels && channels.alpha >= 1 ? [`rgb(${channels.r}, ${channels.g}, ${channels.b})`] : [],
     );
     if (mode === 'light') {
         return [...cards, ...stops, base];
