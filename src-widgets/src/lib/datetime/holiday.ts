@@ -65,12 +65,3 @@ export function holidaysOf(values: HolidayValues, now: Now): AllDayAppointment[]
             : []),
     ];
 }
-
-/**
- * The holiday to show.
- *
- * @param values - What the data points hold.
- * @param now - The time and the zone of the widget.
- * @returns Today's, else the next one; nothing if neither is known.
- */
-export const holidayOf = (values: HolidayValues, now: Now): AllDayAppointment | undefined => holidaysOf(values, now)[0];

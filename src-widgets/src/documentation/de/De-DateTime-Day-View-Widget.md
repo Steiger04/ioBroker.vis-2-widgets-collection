@@ -13,7 +13,7 @@ Frisch eingefügt braucht es keine Einstellung. Termine zeigt es erst, wenn du e
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 400 × 416 px. Darin ist Platz für alles, auch für drei Termine und den Feiertag.
-- **Für Termine:** ein Adapter wie ical oder ein eigenes Skript, für Feiertage der Adapter feiertage.
+- **Für Termine:** ein Adapter wie ical oder ein eigenes Skript, für Feiertage der Adapter feiertage oder ein Feiertagskalender in ical.
 
 ## Einstellungshierarchie
 
@@ -88,13 +88,14 @@ Das Feld sucht in allen Zeitzonen, die der Browser kennt, und lässt sich binden
 
 ## Termine und Feiertag
 
-| Feld                                       | Standard | Beschreibung                                        |
-| ------------------------------------------ | -------- | --------------------------------------------------- |
-| Terminliste `termine`                      | -        | Datenpunkt mit der Liste, z. B. `ical.0.data.table` |
-| Höchstens so viele Termine `termineAnzahl` | 3        | 1 bis 10                                            |
-| Nächster Feiertag: Name `feiertagName`     | -        | Datenpunkt, z. B. `feiertage.0.next.name`           |
-| Nächster Feiertag: Datum `feiertagDatum`   | -        | Datenpunkt, z. B. `feiertage.0.next.date`           |
-| Heutiger Feiertag `feiertagHeute`          | -        | Datenpunkt, z. B. `feiertage.0.today.name`          |
+| Feld                                       | Standard | Beschreibung                                                                                                   |
+| ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
+| Terminliste `termine`                      | -        | Datenpunkt mit der Liste, z. B. `ical.0.data.table`                                                            |
+| Höchstens so viele Termine `termineAnzahl` | 3        | 1 bis 10                                                                                                       |
+| Feiertagskalender `feiertagskalender`      | -        | Kalendername (`_calName`) in der Terminliste, dessen Einträge hier Feiertage sind. Siehe [Feiertag](#feiertag) |
+| Nächster Feiertag: Name `feiertagName`     | -        | Datenpunkt, z. B. `feiertage.0.next.name`                                                                      |
+| Nächster Feiertag: Datum `feiertagDatum`   | -        | Datenpunkt, z. B. `feiertage.0.next.date`                                                                      |
+| Heutiger Feiertag `feiertagHeute`          | -        | Datenpunkt, z. B. `feiertage.0.today.name`                                                                     |
 
 ### Was in der Liste steht
 
@@ -142,7 +143,13 @@ schedule('0 */6 * * *', schreiben);
 
 ### Feiertag
 
-Wähle bei „Nächster Feiertag: Name“ den Datenpunkt `feiertage.0.next.name`. Die beiden anderen Felder füllt der Editor dann aus, soweit sie leer sind. Der Feiertag steht als letzte Zeile der Liste, am Tag selbst mit „heute“. Ein Feiertagskalender in ical geht auch; seine Feiertage stehen dann zwischen den Terminen.
+Wähle bei „Nächster Feiertag: Name“ den Datenpunkt `feiertage.0.next.name`. Die beiden anderen Felder füllt der Editor dann aus, soweit sie leer sind. Der Feiertag steht als letzte Zeile der Liste, am Tag selbst mit „heute“.
+
+Hast du in ical einen Feiertagskalender abonniert, trägst du seinen Namen unter „Feiertagskalender“ ein, genau so, wie er in der Liste im Feld `_calName` steht. Das Feld erscheint, sobald eine Terminliste gewählt ist, und schlägt die Kalendernamen der Liste vor, nicht aber bei mehreren markierten Widgets.
+
+- **Seine Einträge** stehen dann nicht mehr zwischen den Terminen, sondern in der Feiertagszeile. Sie zeigt den heutigen, sonst den nächsten Feiertag aus Feiertagskalender und Feiertagsfeldern. Ein Tag trägt einen Namen; nennen ihn beide, gilt der aus den Feiertagsfeldern.
+- **Leer** bleibt das Feld ohne Wirkung: Jeder Eintrag der Liste ist ein Termin.
+- **Umbenennung:** Benennst du den Kalender in ical um, werden seine Einträge wieder Termine. Ein Hinweis erscheint dafür nicht; trag den neuen Namen ein.
 
 Der Adapter feiertage kennt Namen nur auf Deutsch, Englisch und Russisch. Bei einer anderen Systemsprache von ioBroker liefert er keine brauchbaren Namen.
 

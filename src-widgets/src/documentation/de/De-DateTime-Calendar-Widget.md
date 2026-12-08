@@ -132,7 +132,7 @@ Hast du in ical einen Feiertagskalender abonniert, trägst du seinen Namen unter
 - **Seine Einträge** sehen aus wie ein Sonntag, tragen ihren Namen in der Kopfzeile und beim Vorlesen, bekommen keine Marke und zählen nicht als Termine. Ein Tag trägt einen Namen; nennen ihn Feiertagsfelder und Feiertagskalender, gilt der aus den Feiertagsfeldern.
 - **Umbenennung:** Benennst du den Kalender in ical um, findet das Widget den Namen nicht mehr, und seine Einträge werden wieder Termine. Ein Hinweis erscheint dafür nicht; trag den neuen Namen ein.
 - **Kein Treffer** ist kein Fehler: Bei sieben Tagen ical liegt oft kein Feiertag in der Liste.
-- **Tagesblick und Tagesring** zeigen Einträge eines Feiertagskalenders weiter als Termine.
+- **Tagesblick und Tagesring:** Der [Tagesblick](De-DateTime-Day-View-Widget.md#feiertag) hat dasselbe Feld. Der Tagesring zeigt keine ganztägigen Einträge, also auch keine Feiertage.
 
 ### Feiertag
 

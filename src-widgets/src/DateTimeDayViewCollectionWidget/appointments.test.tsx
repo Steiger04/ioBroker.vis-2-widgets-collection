@@ -81,7 +81,7 @@ describe('the appointments in the Tagesblick', () => {
         expect(clockSize(container)).toBe(size);
     });
 
-    it('stay Termine when they stand in a holiday calendar: the Tagesblick has no Feiertagskalender', async () => {
+    it('stay Termine when they stand in a holiday calendar while no Feiertagskalender is set', async () => {
         const list = JSON.stringify([{ event: 'Kirchweih', _date: '2026-09-05', _calName: 'Feiertage' }]);
         const { container } = await mountDayView({ data: CHOSEN, values: reported(list) });
 
