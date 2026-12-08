@@ -412,6 +412,7 @@ export function useStellwert<A extends StellwertArt>(
     const fits = bound && art !== undefined && fitsDataPoint(art, form, type);
     const read = (fits && status === 'value' ? readByArt(art, value, form ?? '', zone) : undefined) as
         StellwertReadings[A] | undefined;
+    const unreadable = status === 'value' && read === undefined;
     const writable = bound && !chain.locked;
     const ts = bound ? values[`${id}.ts`] : undefined;
     const marks = (writing as WritingWithInside)[INSIDE] ?? NO_MARKS;
@@ -419,7 +420,7 @@ export function useStellwert<A extends StellwertArt>(
     const inSequence = marks.sequence.includes(name);
     // What the panel says under the Stellwert (ADR-0142 no. 9), from the same reading.
     useStellwertNote(name, {
-        stellwert: { bound, status, missing, value, type },
+        stellwert: { bound, status, missing, value, type, unreadable },
         kind: how.quiet ? undefined : art,
         form: stored,
         kindName: how.artName ?? translate(STELLWERT_LABELS[name]),
@@ -437,7 +438,7 @@ export function useStellwert<A extends StellwertArt>(
         bound,
         status,
         read,
-        unreadable: status === 'value' && read === undefined,
+        unreadable,
         fits,
         needsZone: art !== undefined && (art === 'zeitpunkt' || form === 'tag'),
         operable: writable && fits,

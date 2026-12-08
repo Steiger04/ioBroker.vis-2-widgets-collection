@@ -14,17 +14,16 @@
  * 3. **Missing data point**, mild: told once the Stellwert has waited its five seconds without a state.
  *
  * Empty is no statement, nor „nicht gespeichert“ (a runtime event at the widget). Each line names the Stellwert.
- * The handle of the Stellwert tells it from its own reading (`useStellwert`); what reads here only tells whether the
- * value reads in its form, and never decides what the widget shows.
+ * The handle of the Stellwert tells it from its own reading (`useStellwert`): whether its value reads is the handle's,
+ * so the panel and the widget never judge it apart (ADR-0142 Nachtrag 2026-12-08 no. 1); here only the words.
  */
 import { translate } from '../translate';
 import { outageLine, valueInLine } from './listOutage';
 import { useReportedEach } from './missing';
 import { STELLWERT_LABELS, useTellStellwertNote, type StellwertName, type StellwertNotes } from './stellwertFields';
-import { FORM_OFFERS, fitsDataPoint, isFormOf, type FormKind, type StellwertKind } from './stellwertForms';
+import { FORM_OFFERS, fitsDataPoint, isFormOf, type StellwertKind } from './stellwertForms';
 import type { StellwertStatus } from './stellwerte';
-import { isKnownForm, readActive, readCalendarDay, readMoment, readTimeOfDay } from './valueForms';
-import { readWeekdays } from './weekdays';
+import { isKnownForm } from './valueForms';
 
 /** A Stellwert as its note reads it: as bound and reported, with its data point's type. */
 export interface NotedStellwert {
@@ -34,6 +33,8 @@ export interface NotedStellwert {
     readonly missing: boolean;
     /** The value as reported; while being stepped, the value given last. */
     readonly value: unknown;
+    /** It reports a value, and the handle does not read it in its Art and form. */
+    readonly unreadable: boolean;
     /** The `common.type` of the bound data point, as picked. */
     readonly type: unknown;
 }
@@ -52,13 +53,6 @@ export interface StellwertNoteSources {
     /** A statement on its operation, the whole text; stands at once, after a form or type that does not fit. */
     readonly operation?: string | false;
 }
-
-/** Whether a value reads in a form of a kind: the zone does not matter for that, so a Zeitpunkt reads in UTC. */
-const READS: Readonly<Record<FormKind, (value: unknown, form: string) => unknown>> = {
-    tageszeit: readTimeOfDay,
-    kalendertag: readCalendarDay,
-    zeitpunkt: (value, form) => readMoment(value, form, 'UTC'),
-};
 
 /** Whether this version knows a stored form: one a Stellwert is offered (`minuten` among them), or a known one. */
 const knowsForm = (form: string): boolean =>
@@ -103,27 +97,24 @@ function misfitOf(sources: StellwertNoteSources): string | undefined {
 }
 
 /**
- * Why a reported value does not read, where its form and type fit.
+ * Why a reported value does not read, where its form and type fit: as the handle read it.
  *
  * @param sources - What the note is found from.
  * @returns The words after the Stellwert; none where it reads or reports nothing.
  */
 function unreadableOf(sources: StellwertNoteSources): string | undefined {
     const { stellwert, kind, form } = sources;
-    if (stellwert.status !== 'value' || kind === undefined) {
+    if (!stellwert.unreadable || kind === undefined) {
         return undefined;
     }
     const { value } = stellwert;
     if (kind === 'wochentage') {
-        return readWeekdays(value) ? undefined : translate('datetime_ausfall_wochentage_unlesbar', valueText(value));
+        return translate('datetime_ausfall_wochentage_unlesbar', valueText(value));
     }
     if (kind === 'aktiv') {
-        return readActive(value) ? undefined : translate('datetime_ausfall_aktiv_unlesbar', valueText(value));
+        return translate('datetime_ausfall_aktiv_unlesbar', valueText(value));
     }
-    const stored = String(form);
-    return READS[kind](value, stored)
-        ? undefined
-        : translate('datetime_ausfall_eintrag_form', valueText(value), stored);
+    return translate('datetime_ausfall_eintrag_form', valueText(value), String(form));
 }
 
 /**
