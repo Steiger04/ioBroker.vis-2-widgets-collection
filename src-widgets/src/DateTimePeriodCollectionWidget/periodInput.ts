@@ -145,21 +145,20 @@ interface Tapped {
  *
  * @param pressed - The head pressed.
  * @param day - The day tapped.
- * @param reported - The reported ends.
  * @param input - The Offene Eingabe so far.
- * @param ts - The `ts` each end reports now.
- * @param days - How the ends of the Art lie on the sheet.
- * @param vonLocked - Von cannot be set (no controls): a day before it is taken as Bis.
+ * @param context - What the Offene Eingabe reads of this moment: the reported ends, their `ts`, how the ends lie on
+ *   the sheet, and whether Von cannot be set (a day before it is then taken as Bis).
+ * @param context.reported - The reported ends.
+ * @param context.ts - The `ts` each end reports now.
+ * @param context.days - How the ends of the Art lie on the sheet.
+ * @param context.vonLocked - Von cannot be set.
  * @returns What the tap leaves.
  */
 function tapDay(
     pressed: EndKey,
     day: number,
-    reported: Ends,
     input: OpenInput | undefined,
-    ts: Readonly<Record<EndKey, unknown>>,
-    days: EndDays,
-    vonLocked: boolean,
+    { reported, ts, days, vonLocked }: OpenInputContext,
 ): Tapped {
     const shown = shownEnds(reported, input);
     const vonDay = days.dayOf(shown.von);
@@ -440,15 +439,7 @@ export function stellflaecheStep(
         case 'step':
             return commit(state, stepEnd(input, event.key, event.end, context.ts), pressed, 'stepping', context);
         case 'tap': {
-            const tapped = tapDay(
-                pressed,
-                event.day,
-                context.reported,
-                input,
-                context.ts,
-                context.days,
-                context.vonLocked,
-            );
+            const tapped = tapDay(pressed, event.day, input, context);
             return commit(state, tapped.input, tapped.pressed, 'discrete', context);
         }
         case 'pill':
