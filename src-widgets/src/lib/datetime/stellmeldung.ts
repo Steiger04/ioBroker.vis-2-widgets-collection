@@ -21,9 +21,7 @@ import {
     type TextGround,
 } from '../widgetFamily/colorStepping';
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
-import { TEXT_ON_GLASS } from '../theme/contrast';
 import { translate } from '../translate';
-import { cardsAsPainted, dialogPaperOf } from './paintedCards';
 
 /** What a place could say, each `false` or left out for nothing. */
 export interface StellmeldungCandidates {
@@ -74,25 +72,22 @@ const FALLBACK_ERROR = { dark: '#f44336', light: '#d32f2f' } as const;
 
 /**
  * The palette's error colour, stepped until it holds 4.5:1 on every surface a Stellmeldung may stand on, as it paints
- * (ADR-0143 Nr. 4; spec „Prüfpunkte“: 4.5:1 on Klarglas): every card and stop of a Theme-Verlauf, the Mini-Dialog's
- * paper and the glass cards at their worst. Where no step of it reaches 4.5:1 on a glass card (a glass the user made
- * thinner than the Vorlagen), it holds there what a text holds on glass, 3:1 (ADR-0126 addendum 2026-12-01).
+ * (ADR-0143 Nr. 4; spec „Prüfpunkte“: 4.5:1 on Klarglas): every opaque card as it paints, the stops of a Theme-Verlauf
+ * and the Mini-Dialog's paper among them (`groundOf` `painted`), and the glass cards at their worst (`textCards`).
+ * Where no step of it reaches 4.5:1 on a glass card (a glass the user made thinner than the Vorlagen), it holds there
+ * what a text holds on glass, 3:1 (ADR-0126 addendum 2026-12-01).
  *
  * @param theme - The theme.
  * @returns The colour.
  */
 export const stellmeldungErrorColour = oncePerTheme((theme: Theme): string => {
-    const error = colorOf(theme.palette.error?.main, FALLBACK_ERROR[groundOf(theme).mode]);
-    const { opaque, glass } = cardsAsPainted(theme);
-    const solid = [...opaque, dialogPaperOf(theme)].map((surface): TextGround => ({ surface, minimum: MIN_CONTRAST }));
-    const everywhere = [...solid, ...glass.map((surface): TextGround => ({ surface, minimum: MIN_CONTRAST }))];
+    const { mode, painted, textCards } = groundOf(theme);
+    const error = colorOf(theme.palette.error?.main, FALLBACK_ERROR[mode]);
+    const solid = painted.map((surface): TextGround => ({ surface, minimum: MIN_CONTRAST }));
+    // `textCards` adds the glass cards (there 3:1, a text on glass) to the cards `painted` holds already.
+    const everywhere = [...solid, ...textCards.map(({ surface }): TextGround => ({ surface, minimum: MIN_CONTRAST }))];
     const stepped = readableOnGrounds(everywhere, error);
-    return readsOn(stepped, everywhere)
-        ? stepped
-        : readableOnGrounds(
-              [...solid, ...glass.map((surface): TextGround => ({ surface, minimum: TEXT_ON_GLASS }))],
-              error,
-          );
+    return readsOn(stepped, everywhere) ? stepped : readableOnGrounds([...solid, ...textCards], error);
 });
 
 /**
