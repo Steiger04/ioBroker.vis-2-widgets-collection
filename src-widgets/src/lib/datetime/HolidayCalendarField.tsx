@@ -4,8 +4,8 @@
  *
  * @module lib/datetime/HolidayCalendarField
  * @remarks
- * The panel works nothing out: the Kalender on the canvas tells the `_calName` values of its list
- * (`kalendernamen`, `lib/datetime/panelReport`). With several widgets selected it tells nothing, so there are no
+ * The panel works nothing out: the widget on the canvas — the Kalender or the Tagesblick — tells the `_calName` values
+ * of its list (`kalendernamen`, `lib/datetime/panelReport`). With several widgets selected it tells nothing, so there are no
  * suggestions; a name the list does not hold is no fault (with seven days of ical it would mostly be a false alarm),
  * so the field never says „not found“.
  */
