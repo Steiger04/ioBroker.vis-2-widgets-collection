@@ -40,7 +40,10 @@ export interface Ground {
 export function cardsOf(theme: Theme): { opaque: string[]; glass: string[] } {
     const paint = surfacePaintOf(theme, 'paper');
     const stops = /gradient/.test(paint)
-        ? (readGradient(paint)?.points ?? []).map(({ r, g, b }) => `rgb(${r}, ${g}, ${b})`)
+        ? // A translucent stop shows what lies beneath the card: it drops only itself, the opaque stops still count.
+          (readGradient(paint)?.stops ?? []).flatMap(({ channels }) =>
+              channels?.alpha === 1 ? [`rgb(${channels.r}, ${channels.g}, ${channels.b})`] : [],
+          )
         : [solidMix(paint, '#000', 1) ?? paint];
     const opaque =
         theme.palette.mode === 'dark'
