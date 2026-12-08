@@ -167,6 +167,17 @@ function Overlay({ children }: { readonly children: string }): ReactElement {
  * @returns The line.
  */
 function LageLine({ view, plan }: { readonly view: PeriodView; readonly plan: PeriodPlan }): ReactElement {
+    /** The second part: the usual text of the minute, or the Stellmeldung. */
+    const second = (text: string, said: string): ReactElement => (
+        <Line
+            text={text}
+            font={D.second * plan.scale}
+            line={D.secondLine}
+            colour={view.meldungColour}
+            marker="data-period-lage-second"
+            said={said}
+        />
+    );
     return (
         <Box
             data-period-lage
@@ -182,27 +193,9 @@ function LageLine({ view, plan }: { readonly view: PeriodView; readonly plan: Pe
             />
             {plan.shows.second ? (
                 view.meldung?.tone === 'usual' ? (
-                    <LageSecond input={view.minute}>
-                        {(text, said) => (
-                            <Line
-                                text={text}
-                                font={D.second * plan.scale}
-                                line={D.secondLine}
-                                colour={view.meldungColour}
-                                marker="data-period-lage-second"
-                                said={said}
-                            />
-                        )}
-                    </LageSecond>
+                    <LageSecond input={view.minute}>{second}</LageSecond>
                 ) : (
-                    <Line
-                        text={view.meldung?.text ?? ''}
-                        font={D.second * plan.scale}
-                        line={D.secondLine}
-                        colour={view.meldungColour}
-                        marker="data-period-lage-second"
-                        said={view.meldung?.text ?? ''}
-                    />
+                    second(view.meldung?.text ?? '', view.meldung?.text ?? '')
                 )
             ) : null}
         </Box>
