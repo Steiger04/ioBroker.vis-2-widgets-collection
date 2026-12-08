@@ -27,12 +27,19 @@ export interface LeftOut {
 }
 
 /**
- * Whether something is left out that is worth a dialog: the moon only decorates the date.
- *
- * @param leftOut - What is left out.
- * @returns Whether there is more to see.
+ * How each part counts for the Mini-Dialog: the moon only decorates the date, the rest is content (ADR-0122 Nachtrag
+ * 2026-12-04, a widget that shows everything, no. 2).
  */
-export const isWorthDialog = (leftOut: LeftOut): boolean => Object.values({ ...leftOut, moon: false }).some(Boolean);
+export const DAY_VIEW_PARTS = {
+    seconds: 'content',
+    date: 'content',
+    week: 'content',
+    moon: 'sign',
+    drawing: 'content',
+    times: 'content',
+    appointments: 'content',
+    holiday: 'content',
+} as const;
 
 /**
  * What a content leaves out.

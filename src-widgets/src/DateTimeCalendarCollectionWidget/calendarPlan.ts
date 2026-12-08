@@ -20,6 +20,7 @@
  * missing. The Tagesdetails' texts follow the Maßstab damped and grow at most to 2.0. Pure; all sizes in px.
  */
 import { appointmentCountOf } from '../lib/datetime/appointmentFields';
+import { showsLess, type LeavingOut } from '../lib/datetime/leftOutReasons';
 import { readCalendarData, type CalendarData } from '../lib/datetime/calendarFields';
 import { MONTH_SHEET_LEAST_SCALE, monthSheetNeed } from '../lib/datetime/monthSheetPlan';
 import { SCALE_BOUNDS, fittingScale, headScale } from '../lib/widgetFamily/scaleRule';
@@ -83,8 +84,8 @@ export interface CalendarPlan {
     readonly headLines: HeadLines;
     /** Whether it shows less than is set: then there is a dialog, and Voll and Einfach draw the open button. */
     readonly opens: boolean;
-    /** What is set and does not show: the KW column, and how many rows. */
-    readonly leftOut: { readonly weekNumbers: boolean; readonly rows: number };
+    /** What is set and does not show: the KW column, and how many rows; the sheet a stage always shows. */
+    readonly leftOut: CalendarLeftOut;
     /** The room of the sheet. */
     readonly sheet: MeasuredBox;
     /** The Tagesdetails: their room, the gap to the sheet, a line, the sizes of their texts and the open button. */
@@ -144,8 +145,27 @@ function stepsOf(mode: CalendarMode, set: Step): Step[] {
     );
 }
 
-/** Whether a step shows less than is set. */
-const opensAt = (step: Step, set: Step): boolean => step.rows < set.rows || (set.weekNumbers && !step.weekNumbers);
+/** What the Kalender leaves out of the settings. */
+export interface CalendarLeftOut {
+    /** The Monatsblatt itself: on the tile. */
+    readonly sheet: boolean;
+    readonly weekNumbers: boolean;
+    /** How many rows. */
+    readonly rows: number;
+}
+
+/** Its parts: every one counts for the Mini-Dialog; the sheet is the Hauptanzeige and its control at once. */
+const CALENDAR_PARTS = { sheet: 'content', weekNumbers: 'content', rows: 'content' } as const;
+
+/** What a step leaves out of the settings. */
+const goneAt = (step: Step, set: Step): CalendarLeftOut => ({
+    sheet: false,
+    weekNumbers: set.weekNumbers && !step.weekNumbers,
+    rows: set.rows - step.rows,
+});
+
+/** Whether a step shows less than is set: then there is a dialog. */
+const opensAt = (step: Step, set: Step): boolean => showsLess(CALENDAR_PARTS, goneAt(step, set), false);
 
 /** How a step is laid out: its arrangement, how the head line names the day and on how many lines. */
 interface Form {
@@ -284,7 +304,7 @@ export function calendarPlan(box: MeasuredBox, input: CalendarInput, mode: Calen
         dayForm: layout.dayForm,
         headLines: layout.headLines,
         opens,
-        leftOut: { weekNumbers: set.weekNumbers && !step.weekNumbers, rows: set.rows - step.rows },
+        leftOut: goneAt(step, set),
         sheet: beside
             ? { width: Math.max(0, box.width - detailsWidth - gap), height: box.height }
             : { width: box.width, height: Math.max(0, box.height - detailsHeight) },
@@ -314,6 +334,17 @@ export const calendarStage: SizeRule<CalendarInput> = (box, input): SizeStage =>
         return 'voll';
     }
     return calendarPlan(box, input, 'einfach').holds ? 'einfach' : 'mini';
+};
+
+/**
+ * What the Kalender leaves out, for the reasons and the Mini-Dialog of the family (`lib/datetime/leftOutReasons`): the
+ * tile leaves out the sheet and everything set, a stage what its plan does not show.
+ */
+export const CALENDAR_LEFT_OUT: LeavingOut<CalendarInput, CalendarLeftOut> = {
+    stage: calendarStage,
+    leftOut: (stage, box, input) =>
+        stage === 'mini' ? { sheet: true, ...calendarSettings(input) } : calendarPlan(box, input, stage).leftOut,
+    parts: CALENDAR_PARTS,
 };
 
 /**

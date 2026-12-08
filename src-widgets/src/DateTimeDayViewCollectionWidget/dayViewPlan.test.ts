@@ -242,9 +242,9 @@ describe('the moon', () => {
     });
 
     it('stands where there is room beside the date, in Voll alone', () => {
-        expect(planIn(272, 400).shown.moon).toBe(true);
-        expect(planIn(210, 900).shown.moon).toBe(false);
-        expect(planIn(272, 200).shown.moon).toBe(false);
+        expect(planIn(272, 400).signs.moon).toBe(true);
+        expect(planIn(210, 900).signs.moon).toBe(false);
+        expect(planIn(272, 200).signs.moon).toBe(false);
     });
 });
 
@@ -271,9 +271,9 @@ describe('the open symbol', () => {
     });
 
     it('stands in the line of the date where there is room, in the place of the moon', () => {
-        expect(planIn(272, 280).shown).toMatchObject({ open: true, moon: false });
-        expect(planIn(272, 400).shown).toMatchObject({ open: false, moon: true });
-        expect(planIn(160, 250).shown).toMatchObject({ open: false, moon: false });
+        expect(planIn(272, 280).signs).toEqual({ open: true, moon: false });
+        expect(planIn(272, 400).signs).toEqual({ open: false, moon: true });
+        expect(planIn(160, 250).signs).toEqual({ open: false, moon: false });
     });
 });
 

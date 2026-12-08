@@ -10,6 +10,7 @@
  * name gives way with an ellipsis down to {@link NAME_LEAST} px. Counted with the Orte set up and the widest time of the
  * settings, never with the time it is: the size never follows the clock. Pure; all sizes in px.
  */
+import { listLeftOut } from '../lib/datetime/listLeftOut';
 import {
     listDialogHeight,
     listLeastBox,
@@ -190,6 +191,12 @@ export function plannedListOf(input: WorldClockInput): PlannedList<LineParts> {
         },
     };
 }
+
+/**
+ * What the Weltzeit leaves out, for the reasons and the Mini-Dialog of the family (`lib/datetime/leftOutReasons`): the
+ * Unterzeile and the Tagesleiste count.
+ */
+export const WORLD_CLOCK_LEFT_OUT = listLeftOut<LineParts>(['subline', 'strip']);
 
 /**
  * The stage of a box.

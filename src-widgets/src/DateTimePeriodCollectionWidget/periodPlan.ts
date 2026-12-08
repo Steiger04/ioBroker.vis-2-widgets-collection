@@ -19,6 +19,7 @@
  * counts the longest Stellmeldung as the text of the line that carries it then. Pure; all sizes in px.
  */
 import { CONTROL_EDGE } from '../lib/datetime/controlEdge';
+import type { LeavingOut } from '../lib/datetime/leftOutReasons';
 import { leastMonthSheetBox, monthSheetNeed } from '../lib/datetime/monthSheetPlan';
 import { PILL_DESIGN } from '../lib/widgetFamily/pillSizes';
 import { SCALE_BOUNDS, fittingScale, leastScale } from '../lib/widgetFamily/scaleRule';
@@ -421,22 +422,37 @@ export const periodStage: SizeRule<PeriodInput> = (box, input): SizeStage => {
     return einfachPlan(box, counting) ? 'einfach' : 'mini';
 };
 
+/** What a stage leaves out of what Voll shows, the bar and the pills not counted (they do not count). */
+export interface PeriodLeftOut {
+    readonly name: boolean;
+    readonly switch: boolean;
+    readonly fields: boolean;
+    readonly second: boolean;
+}
+
 /**
- * What a stage leaves out of what Voll shows, the bar and the pills not counted (they do not count).
+ * What a stage leaves out of what Voll shows.
  *
  * @param plan - The plan of the stage.
  * @param content - The content.
  * @returns What is left out.
  */
-export const leftOutOf = (
-    plan: PeriodPlan,
-    content: PeriodContentFlags,
-): { readonly switch: boolean; readonly fields: boolean; readonly second: boolean; readonly name: boolean } => ({
+const leftOutOf = (plan: PeriodPlan, content: PeriodContentFlags): PeriodLeftOut => ({
+    name: content.named && !plan.shows.name,
     switch: content.switched && !plan.shows.switch,
     fields: !plan.shows.fields,
     second: !plan.shows.second,
-    name: content.named && !plan.shows.name,
 });
+
+/**
+ * What the Zeitraum leaves out, for the reasons and the Mini-Dialog of the family (`lib/datetime/leftOutReasons`): the
+ * switch and the fields Von and Bis are controls, they count while a Stellwert can be written.
+ */
+export const PERIOD_LEFT_OUT: LeavingOut<PeriodInput, PeriodLeftOut> = {
+    stage: periodStage,
+    leftOut: (stage, box, input) => leftOutOf(periodPlan(box, input, stage), input.content),
+    parts: { name: 'content', switch: 'control', fields: 'control', second: 'content' },
+};
 
 /** The sizes of the Stellfläche at Maßstab 1 (Startwerte). */
 export const SETTING_DESIGN = {

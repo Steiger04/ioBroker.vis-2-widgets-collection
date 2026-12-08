@@ -15,6 +15,7 @@ import { useTheme } from '@mui/material/styles';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNow, useNowReading, useWidgetZone } from '../lib/datetime/now';
@@ -44,7 +45,7 @@ import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import type { DateTimePeriodCollectionContextProps } from '../types';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
-import { leftOutOf, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN, type PeriodInput } from './periodPlan';
+import { PERIOD_LEFT_OUT, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN, type PeriodInput } from './periodPlan';
 import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
 import PeriodPlaceNotes from './PeriodPlaceNotes';
 import { causeOf, fieldSaid, fieldText, setterValueOf } from './periodShown';
@@ -655,15 +656,14 @@ export default function PeriodContent({
     const meldungLine = useMeldungLine();
     const drawStage = (stage: SizeStage, box: MeasuredBox): ReactElement => {
         const plan = periodPlan(box, input, stage === 'mini' ? 'mini' : stage);
-        const ruled = periodStage(box, input);
         return (
             <>
                 {/* The tile shows it in its Lagezeile; a stage in its plan's place, if it has one. */}
                 {meldungLine.tell(stage === 'mini' || plan.meldungAt !== 'none')}
                 <PeriodPlaceNotes
-                    leftOut={leftOutOf(plan, input.content)}
-                    bySize={leftOutOf(periodPlan(box, input, ruled), input.content)}
                     stage={stage}
+                    box={box}
+                    input={input}
                     readOnly={readOnly}
                 />
                 {stage === 'mini' ? (
@@ -681,16 +681,8 @@ export default function PeriodContent({
         );
     };
     /** Whether a stage shows less than Voll: then there is a dialog. A Zeitraum that can be set always has one there. */
-    const opens = (stage: SizeStage, box: MeasuredBox): boolean => {
-        if (stage === 'voll') {
-            return false;
-        }
-        if (writable || stage === 'mini') {
-            return true;
-        }
-        const gone = leftOutOf(periodPlan(box, input, stage), input.content);
-        return gone.name || gone.second;
-    };
+    const opens = (stage: SizeStage, box: MeasuredBox): boolean =>
+        hasMiniDialog(PERIOD_LEFT_OUT, stage, box, input, writable);
     const away = meldung && meldung.tone !== 'usual' ? meldung.text : undefined;
     const inset = contentInsetPx(theme, data.inhaltsabstand);
 

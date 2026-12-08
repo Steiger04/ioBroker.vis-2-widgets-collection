@@ -9,6 +9,7 @@
  * The widest value counts as the browser measures it in the language; a fixed width holds until then and for the
  * start size. Pure.
  */
+import { listLeftOut } from '../lib/datetime/listLeftOut';
 import { listLeastBox, listPlan, listStage, type ListForm, type PlannedList } from '../lib/datetime/listPlan';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
@@ -247,6 +248,12 @@ export const pointsList = ({
     rowNeed: rowNeedOf(widths, !!parts.capsule),
     coreOnly,
 });
+
+/**
+ * What the Zeitpunkte leave out, for the reasons and the Mini-Dialog of the family (`lib/datetime/leftOutReasons`):
+ * the Unterzeile and the Fortschritt count; the Symbol does not.
+ */
+export const POINTS_LEFT_OUT = listLeftOut<PointParts>(['subline', 'progress']);
 
 /**
  * The standard content of the Start-Anordnung: five entries, one a Restdauer with Gesamtdauer and Warnschwelle, all

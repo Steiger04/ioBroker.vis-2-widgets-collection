@@ -23,6 +23,7 @@ import { readCalendarData } from '../lib/datetime/calendarFields';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { holidaysOf } from '../lib/datetime/holiday';
 import { firstDayOf, type Month } from '../lib/datetime/monthModel';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNow, useWidgetZone } from '../lib/datetime/now';
@@ -37,16 +38,15 @@ import type { DrawnStage, MeasuredBox, SizeStage } from '../lib/widgetFamily/sta
 import type { DateTimeCalendarCollectionContextProps } from '../types';
 import { useCalendarChoice } from './calendarChoice';
 import { calendarDaysOf } from './calendarDays';
-import CalendarPlaceNotes, { type CalendarLeftOut } from './CalendarPlaceNotes';
+import CalendarPlaceNotes from './CalendarPlaceNotes';
 import CalendarTile, { tileLinesOf } from './CalendarTile';
 import {
+    CALENDAR_LEFT_OUT,
     CALENDAR_START,
     calendarDialogHeight,
     calendarPlan,
-    calendarSettings,
     calendarStage,
     type CalendarInput,
-    type CalendarPlan,
 } from './calendarPlan';
 import { calendarTexts } from './calendarTexts';
 import DayDetails from './DayDetails';
@@ -156,9 +156,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     };
     const tileDay = chosen ?? today;
     const tileHoliday = tileDay === undefined ? undefined : days.holidays.get(tileDay);
-    const settings = calendarSettings(input);
-    /** What a plan leaves out of the settings. */
-    const leftOutOf = (plan: CalendarPlan): CalendarLeftOut => ({ sheet: false, ...plan.leftOut });
 
     const meldungLine = useMeldungLine();
     const drawStage = (
@@ -168,7 +165,6 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         inDialog: boolean,
     ): ReactElement => {
         const plan = calendarPlan(box, input, inDialog ? 'dialog' : stage);
-        const ruled = calendarStage(box, input);
         return (
             <Box
                 data-calendar-arrangement={plan.arrangement}
@@ -182,12 +178,9 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 {/* The head line shows the Stellmeldung in every stage. */}
                 {meldungLine.tell(true)}
                 <CalendarPlaceNotes
-                    leftOut={leftOutOf(plan)}
-                    bySize={
-                        ruled === 'mini' ? { sheet: true, ...settings } : leftOutOf(calendarPlan(box, input, ruled))
-                    }
-                    rows={settings.rows}
                     stage={stage}
+                    box={box}
+                    input={input}
                     readOnly={readOnly}
                 />
                 <MonthSheet
@@ -231,10 +224,9 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 {/* The tile shows it in the line of the count, else of the weekday. */}
                 {meldungLine.tell(lines.frame || lines.count)}
                 <CalendarPlaceNotes
-                    leftOut={{ sheet: true, ...settings }}
-                    bySize={{ sheet: true, ...settings }}
-                    rows={settings.rows}
                     stage="mini"
+                    box={box}
+                    input={input}
                     readOnly={readOnly}
                 />
                 <CalendarTile
@@ -268,7 +260,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 renderTile={box => drawTile(box)}
                 tap={{
                     opens: (stage: SizeStage, box: MeasuredBox) =>
-                        stage === 'mini' || calendarPlan(box, input, stage).opens,
+                        hasMiniDialog(CALENDAR_LEFT_OUT, stage, box, input, choice.datum.operable),
                     label: translate('datetime_kalender_oeffnen'),
                     description: [
                         tileDay === undefined ? undefined : wholeDateText(tileDay, lang),

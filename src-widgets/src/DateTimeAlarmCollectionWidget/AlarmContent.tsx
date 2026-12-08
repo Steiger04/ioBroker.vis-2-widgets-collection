@@ -14,6 +14,7 @@ import { useContext, useMemo, useRef, useState, type ReactElement } from 'react'
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { readAlarmData } from '../lib/datetime/alarmFields';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
@@ -37,7 +38,7 @@ import type { DateTimeAlarmCollectionContextProps } from '../types';
 import AlarmFace from './AlarmFace';
 import AlarmPlaceNotes from './AlarmPlaceNotes';
 import { nextLineSaid, nextLineText } from './alarmNext';
-import { ALARM_START, alarmLeftOut, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
+import { ALARM_LEFT_OUT, ALARM_START, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
 import { alarmActiveOf, alarmDaysOf, alarmTimeOf, alarmTimeSaid } from './alarmState';
 import { alarmDaysWords, alarmKeyWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
 
@@ -230,9 +231,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 // Voll carries everything bound: no dialog. Einfach only shows and opens the rest while there is
                 // something to set or a line is missing; the tile always lacks the Nächste-Zeile.
                 tap={{
-                    opens: (stage, box) =>
-                        stage === 'mini' ||
-                        (stage === 'einfach' && (writable || alarmLeftOut(stage, box, input).lines.length > 0)),
+                    opens: (stage, box) => hasMiniDialog(ALARM_LEFT_OUT, stage, box, input, writable),
                     label: translate('datetime_wecker_oeffnen'),
                     // Where only the Tageszeit stands, the name of the surface carries the Stellmeldung.
                     description: !meldungLine.shown && carried && carried.tone !== 'usual' ? carried.text : undefined,

@@ -17,7 +17,7 @@ import { translate } from '../lib/translate';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { principalPlaceOf } from './principalPlaces';
 import { placeNamedIn, settledPlaces } from './settledPlaces';
-import { plannedListOf, type LineParts, type WorldClockInput } from './worldClockPlan';
+import { plannedListOf, WORLD_CLOCK_LEFT_OUT, type LineParts, type WorldClockInput } from './worldClockPlan';
 
 /** Props of {@link PlaceNotes}. */
 export interface PlaceNotesProps {
@@ -65,6 +65,7 @@ export default function PlaceNotes({ stage, box, input, stored }: PlaceNotesProp
             stage={stage}
             box={box}
             list={plannedListOf(input)}
+            leaving={WORLD_CLOCK_LEFT_OUT}
             placesText={(gone, count) => translate('datetime_platz_orte', String(gone), String(count))}
             partNames={PART_NAMES()}
             after={withoutSun.length > 0 && translate('datetime_platz_ohne_hauptort', withoutSun.join(', '))}

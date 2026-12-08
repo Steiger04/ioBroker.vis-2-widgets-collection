@@ -9,6 +9,7 @@
 import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { useListOutageNote } from '../lib/datetime/listOutage';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { useTextWidths } from '../lib/datetime/textWidths';
@@ -21,9 +22,10 @@ import { placeOutageLines } from './placeOutage';
 import PlaceLines from './PlaceLines';
 import PlaceNotes from './PlaceNotes';
 import {
+    plannedListOf,
+    WORLD_CLOCK_LEFT_OUT,
     WORLD_CLOCK_START,
     worldClockDialogHeight,
-    worldClockPlan,
     worldClockStage,
     worldClockTexts,
     type WorldClockInput,
@@ -88,7 +90,7 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
                 // Only while it shows less than is set up, the whole surface opens the rest; no description, the lines
                 // are read anyway.
                 tap={{
-                    opens: (stage, box) => worldClockPlan(stage, box, input).less,
+                    opens: (stage, box) => hasMiniDialog(WORLD_CLOCK_LEFT_OUT, stage, box, plannedListOf(input), false),
                     label: translate('datetime_weltzeit_oeffnen'),
                 }}
                 name={undefined}

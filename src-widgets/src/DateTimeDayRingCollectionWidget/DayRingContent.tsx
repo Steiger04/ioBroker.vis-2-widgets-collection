@@ -10,6 +10,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { readDayRingData } from '../lib/datetime/dayRingFields';
 import { useLocation } from '../lib/datetime/location';
 import TapDescription from '../lib/datetime/TapDescription';
@@ -20,17 +21,10 @@ import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeDayRingCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
 import DayRing from './DayRing';
-import {
-    DAY_RING_START,
-    dayRingDialogHeight,
-    dayRingPlan,
-    dayRingStage,
-    type DayRingInput,
-    type DayRingSettings,
-} from './dayRingPlan';
+import { DAY_RING_START, dayRingDialogHeight, type DayRingInput, type DayRingSettings } from './dayRingPlan';
 import { dayRingTexts, hourText } from './dayRingTexts';
-import { dialPlan, dialStage } from './dialPlan';
 import { RING_HOURS, type RingHour } from './ringAxis';
+import { DAY_RING_LEFT_OUT } from './ringLeavingOut';
 import RingPlaceNotes from './RingPlaceNotes';
 
 /** What the host knows and the widget's data does not. */
@@ -102,7 +96,7 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
         <>
             {probes}
             <SizeStages
-                rule={showsDial ? dialStage : dayRingStage}
+                rule={DAY_RING_LEFT_OUT.stage}
                 data={input}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
@@ -110,8 +104,7 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
                 renderTile={box => draw(box, 'mini')}
                 // Only while it shows less than is set up, the whole surface opens the rest.
                 tap={{
-                    opens: (stage, box) =>
-                        showsDial ? dialPlan(box, input, stage).opens : dayRingPlan(box, input, stage).opens,
+                    opens: (stage, box) => hasMiniDialog(DAY_RING_LEFT_OUT, stage, box, input, false),
                     label: translate('datetime_tagesring_oeffnen'),
                     description: <TapDescription settings={settings} />,
                 }}

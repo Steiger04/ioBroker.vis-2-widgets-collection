@@ -10,12 +10,13 @@ import type { ReactElement } from 'react';
 
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { listed, noteOf, useTellsPlace } from '../lib/datetime/placeNote';
+import { leftOutByReason } from '../lib/datetime/leftOutReasons';
+import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { legendLinesOf } from './dayRingLeftOut';
+import { legendLinesOf, type RingLeftOut } from './dayRingLeftOut';
 import type { DayRingInput } from './dayRingPlan';
-import { ringLeftOutReasons, type RingLeftOutCounts } from './ringLeftOutReasons';
+import { DAY_RING_LEFT_OUT } from './ringLeavingOut';
 
 /** Props of {@link RingPlaceNotes}. */
 interface RingPlaceNotesProps {
@@ -38,14 +39,9 @@ function Notes({ stage, box, input }: RingPlaceNotesProps): null {
     const { isMissed } = useLocation();
     const { data } = input;
     const isRing = data.darstellung !== 'zifferblatt';
-    const { ansicht, muster, groesse } = ringLeftOutReasons(stage, box, input);
+    const reasons = leftOutByReason(DAY_RING_LEFT_OUT, stage, box, input);
     /** What a group says of its parts, each reason with the parts it costs. */
-    const reasonsOf = (namesOf: (gone: RingLeftOutCounts) => string): (string | false)[] => [
-        !!namesOf(ansicht) &&
-            translate('datetime_platz_ansicht', translate('widget_family_ansicht_einfach'), namesOf(ansicht)),
-        !!namesOf(muster) && translate('datetime_platz_muster', namesOf(muster)),
-        !!namesOf(groesse) && translate('datetime_platz_groesse', namesOf(groesse)),
-    ];
+    const reasonsOf = (namesOf: (gone: RingLeftOut) => string): (string | false)[] => reasonSentences(reasons, namesOf);
     const times = translate('datetime_sonnenzeiten');
 
     useTellPanel(

@@ -13,6 +13,7 @@ import { Fragment, useContext, useMemo, type ComponentType, type ReactElement } 
 import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { useLocation } from '../lib/datetime/location';
 import { useTellsPlace } from '../lib/datetime/placeNote';
 import TapDescription from '../lib/datetime/TapDescription';
@@ -28,7 +29,7 @@ import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
 import { readDayViewData } from '../lib/datetime/dayViewFields';
-import { DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
+import { DAY_VIEW_LEFT_OUT, DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
 import DayViewSun from './DayViewSun';
 import { dayViewTexts } from './dayViewTexts';
@@ -67,7 +68,9 @@ function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
     const isInDialog = useContext(InMiniDialogContext);
     const isTelling = useTellsPlace();
     const plan = dayViewPlan(isInDialog ? 'dialog' : stage, box, input);
-    const { columns, scale, shown } = plan;
+    const { columns, scale } = plan;
+    // What the parts draw: the content with its sign at the end of the date line.
+    const shown = { ...plan.shown, ...plan.signs };
     const line = useRuleColor();
 
     return (
@@ -80,7 +83,6 @@ function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
                     stage={stage}
                     box={box}
                     input={input}
-                    leftOut={plan.leftOut}
                     sky={sky}
                 />
             )}
@@ -189,7 +191,7 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
                 renderStage={draw}
                 renderTile={box => draw('mini', box)}
                 tap={{
-                    opens: (stage, box) => dayViewPlan(stage, box, input).opens,
+                    opens: (stage, box) => hasMiniDialog(DAY_VIEW_LEFT_OUT, stage, box, input, false),
                     label: translate('datetime_tagesblick_oeffnen'),
                     description: <TapDescription settings={settings} />,
                 }}

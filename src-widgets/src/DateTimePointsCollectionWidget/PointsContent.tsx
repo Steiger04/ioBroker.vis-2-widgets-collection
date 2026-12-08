@@ -12,6 +12,7 @@ import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useListOutageNote } from '../lib/datetime/listOutage';
+import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
@@ -28,7 +29,7 @@ import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
 import PointsList, { type PointsListProps } from './PointsList';
 import { valueSamples, type SampledEntry } from './pointSamples';
-import { FIXED_POINT_WIDTHS, POINT_FONTS, POINTS_START, pointsList } from './pointsPlan';
+import { FIXED_POINT_WIDTHS, POINT_FONTS, POINTS_LEFT_OUT, POINTS_START, pointsList } from './pointsPlan';
 import { widestSublines } from './pointSublineText';
 
 /** Props of {@link PlannedPoints}: those of the rows but their plan, the stage and box they are drawn in, the list. */
@@ -146,6 +147,7 @@ export default function PointsContent(): ReactElement {
                 stage={stage}
                 box={box}
                 list={list}
+                leaving={POINTS_LEFT_OUT}
                 placesText={(gone, all) => translate('datetime_platz_eintraege', String(gone), String(all))}
                 partNames={partNames}
             />
@@ -178,7 +180,7 @@ export default function PointsContent(): ReactElement {
                 // Only while it shows less than is set up, the whole surface opens the rest; no description, the rows
                 // are read anyway.
                 tap={{
-                    opens: (stage, box) => listPlan(stage, box, list).less,
+                    opens: (stage, box) => hasMiniDialog(POINTS_LEFT_OUT, stage, box, list, false),
                     label: translate('datetime_zeitpunkte_oeffnen'),
                 }}
                 name={undefined}
