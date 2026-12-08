@@ -61,6 +61,8 @@ const makeContext = (box: ContextBox): AllCollectionContextProps =>
 
 interface Mounted {
     captured: { current?: UseValueStateReturn<true> };
+    /** How often the hook's component rendered. */
+    renders: { count: number };
     rerender: () => void;
     unmount: () => void;
 }
@@ -68,8 +70,10 @@ interface Mounted {
 const mount = (box: ContextBox, options?: UseValueStateOptions): Mounted => {
     // Typed as confirmed: without the request `updateValue` hands back nothing, which the tests check.
     const captured: { current?: UseValueStateReturn<true> } = {};
+    const renders = { count: 0 };
 
     const Inner: FC = () => {
+        renders.count += 1;
         captured.current = useValueState('oid', options);
         return null;
     };
@@ -83,6 +87,7 @@ const mount = (box: ContextBox, options?: UseValueStateOptions): Mounted => {
 
     return {
         captured,
+        renders,
         rerender: (): void => handle.rerender({ context: makeContext(box) }),
         unmount: (): void => handle.unmount(),
     };
@@ -647,6 +652,10 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         return ticket;
     };
 
+    /** What a ticket's promise has settled to so far: its result, or `'open'` while it is undecided. */
+    const peek = <T>(promise: Promise<T> | undefined): Promise<T | 'open' | undefined> =>
+        Promise.race([promise, Promise.resolve('open' as const)]);
+
     beforeEach(() => {
         vi.useFakeTimers();
     });
@@ -663,15 +672,14 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         const ticket = send(mounted, 6, IMMEDIATE);
         await flushWrites(0);
         mounted.rerender();
-        expect(mounted.captured.current?.outcome).toEqual({ value: 6, status: 'taken' });
         await expect(ticket?.taken).resolves.toBe(true);
+        expect(await peek(ticket?.outcome)).toBe('open');
 
         await flushWrites(4900);
         report(box, 6, 5900, 5900);
         mounted.rerender();
         await flushWrites(0);
 
-        expect(mounted.captured.current?.outcome).toEqual({ value: 6, status: 'saved' });
         await expect(ticket?.outcome).resolves.toBe('saved');
         mounted.unmount();
     });
@@ -685,7 +693,7 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         await flushWrites(5100);
         mounted.rerender();
 
-        expect(mounted.captured.current?.outcome).toEqual({ value: 6, status: 'notSaved' });
+        await expect(ticket?.taken).resolves.toBe(true);
         await expect(ticket?.outcome).resolves.toBe('notSaved');
         expect(mounted.captured.current?.value).toBe(5);
         expect(mounted.captured.current?.hasForeignChange).toBe(false);
@@ -704,11 +712,6 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
 
         await expect(ticket?.taken).resolves.toBe(false);
         await expect(ticket?.outcome).resolves.toBe('notSaved');
-        expect(mounted.captured.current?.outcome).toEqual({
-            value: 6,
-            status: 'notSaved',
-            error: new Error('permissionError'),
-        });
         expect(mounted.captured.current?.value).toBe(5);
         expect(box.values[`${OID}.lc`]).toBe(1000);
         expect(mounted.captured.current?.hasForeignChange).toBe(false);
@@ -727,7 +730,7 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         const mounted = mount(box, CONFIRM);
         mounted.rerender();
 
-        send(mounted, 6, IMMEDIATE);
+        const ticket = send(mounted, 6, IMMEDIATE);
         await flushWrites(100);
         report(box, 9, 2000, 2000);
         mounted.rerender();
@@ -737,7 +740,7 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         });
         mounted.rerender();
 
-        expect(mounted.captured.current?.outcome?.status).toBe('notSaved');
+        await expect(ticket?.outcome).resolves.toBe('notSaved');
         expect(mounted.captured.current?.value).toBe(9);
         mounted.unmount();
     });
@@ -751,16 +754,22 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         mounted.rerender();
 
         let first: WriteTicket | undefined;
+        let second: WriteTicket | undefined;
         act(() => {
             first = mounted.captured.current?.updateValue(6, IMMEDIATE);
-            mounted.captured.current?.updateValue(7, IMMEDIATE);
+            second = mounted.captured.current?.updateValue(7, IMMEDIATE);
         });
         await flushWrites(0);
         mounted.rerender();
 
         await expect(first?.outcome).resolves.toBe('notSaved');
         expect(mounted.captured.current?.value).toBe(7);
-        expect(mounted.captured.current?.outcome).toEqual({ value: 7, status: 'sent' });
+        expect(box.setValue.mock.calls).toEqual([
+            [OID, 6],
+            [OID, 7],
+        ]);
+        expect(await peek(second?.taken)).toBe('open');
+        expect(await peek(second?.outcome)).toBe('open');
         mounted.unmount();
     });
 
@@ -769,7 +778,7 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         const mounted = mount(box, CONFIRM);
         mounted.rerender();
 
-        send(mounted, 6, IMMEDIATE);
+        const ticket = send(mounted, 6, IMMEDIATE);
         // The ignore window closes after 1800 ms (delay 0 counts as 300 there); the echo comes at 3 s.
         await flushWrites(3000);
         report(box, 6, 4000, 4000);
@@ -778,7 +787,7 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
 
         expect(mounted.captured.current?.hasForeignChange).toBe(false);
         expect(mounted.captured.current?.hasBackendChange).toBe(false);
-        expect(mounted.captured.current?.outcome?.status).toBe('saved');
+        await expect(ticket?.outcome).resolves.toBe('saved');
 
         // A later change by someone else is one again.
         report(box, 42, 9000, 9000);
@@ -819,7 +828,8 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         report(box, 6, 1100, 1100);
         mounted.rerender();
         await flushWrites(0);
-        expect(mounted.captured.current?.outcome?.status).toBe('sent');
+        expect(await peek(ticket?.taken)).toBe('open');
+        expect(await peek(ticket?.outcome)).toBe('open');
 
         await act(async () => {
             answer();
@@ -827,7 +837,7 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         });
         mounted.rerender();
 
-        expect(mounted.captured.current?.outcome?.status).toBe('saved');
+        await expect(ticket?.taken).resolves.toBe(true);
         await expect(ticket?.outcome).resolves.toBe('saved');
         mounted.unmount();
     });
@@ -842,8 +852,8 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         await flushWrites(0);
         mounted.rerender();
 
+        await expect(ticket?.taken).resolves.toBe(false);
         await expect(ticket?.outcome).resolves.toBe('notSaved');
-        expect(mounted.captured.current?.outcome?.error).toEqual(new Error('NOT_CONNECTED'));
         expect(mounted.captured.current?.value).toBe(5);
         mounted.unmount();
     });
@@ -857,7 +867,8 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         const dropped = send(mounted, 6);
         const sent = send(mounted, 7);
         mounted.rerender();
-        expect(mounted.captured.current?.outcome).toEqual({ value: 7, status: 'waiting' });
+        expect(box.setValue).not.toHaveBeenCalled();
+        expect(await peek(sent?.outcome)).toBe('open');
         await expect(dropped?.outcome).resolves.toBe('dropped');
         await expect(dropped?.taken).resolves.toBe(false);
 
@@ -882,7 +893,8 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         mounted.rerender();
         await flushWrites(0);
         await expect(first?.outcome).resolves.toBe('saved');
-        expect(mounted.captured.current?.outcome?.status).toBe('taken');
+        await expect(second?.taken).resolves.toBe(true);
+        expect(await peek(second?.outcome)).toBe('open');
 
         report(box, 7, 1200, 1200);
         mounted.rerender();
@@ -928,7 +940,33 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         mounted.unmount();
     });
 
-    it('changes nothing without the request: no outcome, no ticket, a rejected value stays', async () => {
+    it("tells the outcome by the ticket only: the socket's answer renders nothing", async () => {
+        const box = reportedBox();
+        let answer: () => void = () => undefined;
+        box.setValue.mockImplementation(
+            () =>
+                new Promise<void>(resolve => {
+                    answer = resolve;
+                }),
+        );
+        const mounted = mount(box, CONFIRM);
+        mounted.rerender();
+
+        const ticket = send(mounted, 6, IMMEDIATE);
+        await flushWrites(0);
+        const sent = mounted.renders.count;
+
+        await act(async () => {
+            answer();
+            await Promise.resolve();
+        });
+        await expect(ticket?.taken).resolves.toBe(true);
+        expect(mounted.renders.count).toBe(sent);
+        expect(await peek(ticket?.outcome)).toBe('open');
+        mounted.unmount();
+    });
+
+    it('changes nothing without the request: no ticket, a rejected value stays', async () => {
         const box = reportedBox();
         box.setValue.mockImplementation(() => Promise.reject(new Error('permissionError')));
         const mounted = mount(box);
@@ -939,7 +977,6 @@ describe('useValueState hook — confirmed writing on request (ADR-0144)', () =>
         mounted.rerender();
 
         expect(ticket).toBeUndefined();
-        expect(mounted.captured.current?.outcome).toBeUndefined();
         expect(mounted.captured.current?.value).toBe(6);
         mounted.unmount();
     });
