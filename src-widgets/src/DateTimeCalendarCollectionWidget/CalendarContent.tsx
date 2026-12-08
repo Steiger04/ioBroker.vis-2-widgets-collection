@@ -30,7 +30,6 @@ import { countedText } from '../lib/datetime/framedUnits';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { isStale } from '../lib/datetime/upcoming';
 import { weekStartOf } from '../lib/datetime/weekdays';
-import readsAsOn from '../lib/helper/readsAsOn';
 import { translate } from '../lib/translate';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import SizeStages, { type StageDialog } from '../lib/widgetFamily/SizeStages';
@@ -120,7 +119,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             lastShown > reach.last &&
             translate('datetime_kalender_reichweite', formatDate(reach.last, { lang, name: 'kurz' })),
     );
-    const choice = useCalendarChoice({ form: read.datumForm, lockPast: read.vergangenheitSperren, zone, today });
+    const choice = useCalendarChoice({ lockPast: read.vergangenheitSperren, zone, today });
     const { chosen } = choice;
     /** The day last tapped; none: the Blicktag is the Wahl, else today. */
     const [tapped, setTapped] = useState<number | undefined>(undefined);
@@ -138,12 +137,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
 
     const listRead = listChosen && source.appointments !== undefined;
     const holidaySet = source.holidayChosen || holidayCalendar !== '';
-    const datumObject = (data as { datumObject?: { write?: unknown } }).datumObject;
-    // What its data point cannot take, not what the user chose only to show, read as the Sperre reads it (ADR-0143 no. 3).
-    const readOnly =
-        choice.datum.bound &&
-        datumObject?.write === false &&
-        !readsAsOn((data as { onlyDisplay?: unknown }).onlyDisplay);
+    // What its data point cannot take, not what the user chose only to show (ADR-0143 no. 3).
+    const { readOnly } = choice.datum;
     /** The words of a day's count of Termine; none for none or unknown. */
     const countOf = (day: number | undefined): string | undefined => {
         const count = day === undefined || !listRead ? 0 : (days.termine.get(day)?.length ?? 0);

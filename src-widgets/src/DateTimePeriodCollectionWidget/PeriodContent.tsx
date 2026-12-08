@@ -30,13 +30,10 @@ import {
     useStellwertWriting,
     type StellwertStep,
 } from '../lib/datetime/stellwerte';
-import { isWritableStellwert, STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
-import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
-import { useStellwertNote } from '../lib/datetime/stellwertNote';
+import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import type { Pill } from '../lib/widgetFamily/PillRow';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
-import readsAsOn from '../lib/helper/readsAsOn';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import MiniDialog from '../lib/widgetFamily/MiniDialog';
@@ -46,7 +43,6 @@ import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import type { DateTimePeriodCollectionContextProps } from '../types';
-import type { WidgetData } from '@iobroker/types-vis-2';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
 import { leftOutOf, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN, type PeriodInput } from './periodPlan';
 import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
@@ -145,11 +141,21 @@ export default function PeriodContent({
     const { widget, lang } = useContext(CollectionContext) as DateTimePeriodCollectionContextProps;
     const weekStart = handedWeekStart ?? weekStartOf(undefined, lang);
     const data = useMemo(() => readPeriodData(widget.data), [widget.data]);
+    const storedAs = artAsStored(storedArt, data.art);
+    const art = isArt(storedAs) ? storedAs : undefined;
     const writing = useStellwertWriting();
-    const von = useStellwert('von', writing);
-    const bis = useStellwert('bis', writing);
-    const wochentage = useStellwert('wochentage', writing);
-    const aktiv = useStellwert('aktiv', writing);
+    // Each Stellwert by its Art, and its note from the same reading (ADR-0142 no. 9): Von and Bis by the Art of the
+    // Zeitraum, an Art this version does not know in both; the Wochentage only for Tageszeiten.
+    const endHow = {
+        art: art && ART_KINDS[art],
+        artName: art && translate(`datetime_zeitraum_art_${art}`),
+        unknownSetting: art === undefined ? String(storedAs) : undefined,
+    };
+    const von = useStellwert('von', writing, endHow);
+    const bis = useStellwert('bis', writing, endHow);
+    // Read on any data point that takes them, as the Stellfläche counts them; told only for Tageszeiten.
+    const wochentage = useStellwert('wochentage', writing, { art: 'wochentage', quiet: art !== 'tageszeiten' });
+    const aktiv = useStellwert('aktiv', writing, { art: 'aktiv' });
     const now = useNow('minute');
     // The zone alone: a Zeitpunkt and a Kalendertag in the form `tag` need it, not the now (ADR-0143 no. 6), so they
     // stay while only the server is silent.
@@ -167,31 +173,14 @@ export default function PeriodContent({
         ),
     );
 
-    const storedAs = artAsStored(storedArt, data.art);
-    const art = isArt(storedAs) ? storedAs : undefined;
     const { textWidths: measuredWidths, probes: textProbes } = useTextWidths(
         useMemo(
             () => periodMeasuredTexts(art, { lang, hours: data.stundenformat, weekStart }),
             [art, lang, data.stundenformat, weekStart],
         ),
     );
-    // What the panel says under each Stellwert (ADR-0142 no. 9): Von and Bis by the Art, an Art this version does not
-    // know in both; the Wochentage only for Tageszeiten.
-    const endNote = { kind: art && ART_KINDS[art], kindName: art && translate(`datetime_zeitraum_art_${art}`) };
-    const unknownArt = art === undefined ? String(storedAs) : undefined;
-    useStellwertNote('von', { ...endNote, stellwert: von, form: data.vonForm, unknownSetting: unknownArt });
-    useStellwertNote('bis', { ...endNote, stellwert: bis, form: data.bisForm, unknownSetting: unknownArt });
-    useStellwertNote('wochentage', { stellwert: wochentage, kind: art === 'tageszeiten' ? 'wochentage' : undefined });
-    useStellwertNote('aktiv', {
-        stellwert: aktiv,
-        kind: 'aktiv',
-        operation:
-            data.beimAendernEinschalten === true &&
-            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
-            translate('datetime_ausfall_einschalten'),
-    });
-    const vonEnd = readPeriodEnd(storedAs, von, data.vonForm, zone);
-    const bisEnd = readPeriodEnd(storedAs, bis, data.bisForm, zone);
+    const vonEnd = readPeriodEnd(von);
+    const bisEnd = readPeriodEnd(bis);
     const weekdays = readPeriodWeekdays(storedAs, wochentage);
     const active = readPeriodActive(aktiv);
     const computed = periodLage(
@@ -209,7 +198,7 @@ export default function PeriodContent({
      */
     const awaitsZone = (key: EndKey, end: PeriodEnd): boolean =>
         zone === undefined &&
-        (art === 'zeitpunkte' || (art === 'kalendertage' && data[`${key}Form`] === 'tag')) &&
+        { von, bis }[key].needsZone &&
         (end.kind === 'day' || end.kind === 'moment' || end.kind === 'ohneZone');
     const zoneUnknown =
         zoneReading === null &&
@@ -229,27 +218,17 @@ export default function PeriodContent({
     const theme = useTheme();
     const today = now ? calendarDayOf(now.at, now.zone) : undefined;
     const stellwertOf = { von, bis } as const;
-    const formOf = { von: data.vonForm, bis: data.bisForm } as const;
     const reportedEnds: Ends = { von: vonEnd, bis: bisEnd };
     /**
-     * Whether a Stellwert has its controls: writable, and — for Von and Bis — a form of the Art that fits its data
-     * point. A form that does not fit is never written (spec „Unbekannte gespeicherte Werte“), so it has no controls,
-     * as one that cannot be written (spec „Sperre je Stellwert“).
+     * Whether a Stellwert has its controls: writable, and a form of the Art that fits its data point. A form that does
+     * not fit is never written (spec „Unbekannte gespeicherte Werte“), so it has no controls, as one that cannot be
+     * written (spec „Sperre je Stellwert“).
      */
-    const endOperable = (key: EndKey): boolean => {
-        const form = formOf[key];
-        return (
-            stellwertOf[key].writable &&
-            art !== undefined &&
-            typeof form === 'string' &&
-            fitsDataPoint(ART_KINDS[art], form, stellwertOf[key].type)
-        );
-    };
     const operable = {
-        von: endOperable('von'),
-        bis: endOperable('bis'),
-        wochentage: wochentage.writable && fitsDataPoint('wochentage', undefined, wochentage.type),
-        aktiv: aktiv.writable && fitsDataPoint('aktiv', undefined, aktiv.type),
+        von: von.operable,
+        bis: bis.operable,
+        wochentage: wochentage.operable,
+        aktiv: aktiv.operable,
     } as const;
 
     // The Stellfläche: open or not, its pressed head and the Offene Eingabe — above the stages, so a change of the
@@ -284,14 +263,12 @@ export default function PeriodContent({
     // How the ends lie on the sheet: Zeitpunkte only with a known zone (their days are locked without one).
     const endDays: EndDays =
         art === 'zeitpunkte' ? (zone === undefined ? NO_DAYS : momentDays(zone, startMinutes)) : CALENDAR_DAYS;
-    const valueOfEnd = (key: EndKey, end: PeriodEnd | undefined): StellwertStep['value'] => {
+    /** The step that writes an end as set: none written for an end that sets nothing. */
+    const endStep = (key: EndKey, end: PeriodEnd | undefined): StellwertStep => {
         const set = end && setValueOf(end);
-        return set && writtenValue(set, { form: formOf[key], type: stellwertOf[key].type, zone });
+        return set ? stellwertOf[key].step(set) : { name: key, value: undefined };
     };
-    const aktivStep = (value: boolean): StellwertStep => ({
-        stellwert: aktiv,
-        value: writtenValue({ kind: 'aktiv', on: value }, { type: aktiv.type }),
-    });
+    const aktivStep = (value: boolean): StellwertStep => aktiv.step({ kind: 'aktiv', on: value });
     const activate = data.beimAendernEinschalten && operable.aktiv ? aktivStep(true) : undefined;
     const nextWords = (key: EndKey): string => translate(`datetime_zeitraum_${key}_waehlen`);
 
@@ -316,10 +293,7 @@ export default function PeriodContent({
             return;
         }
         const held = heldEnds(input);
-        const steps: StellwertStep[] = held.map(key => ({
-            stellwert: stellwertOf[key],
-            value: valueOfEnd(key, input[key]),
-        }));
+        const steps: StellwertStep[] = held.map(key => endStep(key, input[key]));
         if (input.activate) {
             steps.push(aktivStep(true));
         }
@@ -422,7 +396,7 @@ export default function PeriodContent({
     const pillsFor = (
         vonShown: PeriodEnd,
         bisShown: PeriodEnd,
-        pick: (target: PeriodEnd, value: StellwertStep['value']) => void,
+        pick: (target: PeriodEnd, step: StellwertStep) => void,
     ): PillsView | undefined =>
         art !== undefined && data.dauerPillenZeigen && operable.bis
             ? {
@@ -430,13 +404,13 @@ export default function PeriodContent({
                   locked: von.held || bis.held,
                   pills: DURATIONS[art].map((duration): Pill => {
                       const target = bisAfter(vonShown, duration, zone);
-                      const value = target && !beforeToday(target) ? valueOfEnd('bis', target) : undefined;
+                      const step = target && !beforeToday(target) ? endStep('bis', target) : undefined;
                       return {
                           key: duration.key,
                           label: durationLabel(duration, lang),
                           name: translate('datetime_zeitraum_pille_name', durationLabel(duration, lang, true)),
                           active: !!target && sameEnd(target, bisShown),
-                          onClick: value === undefined || !target ? undefined : () => pick(target, value),
+                          onClick: step?.value === undefined || !target ? undefined : () => pick(target, step),
                       };
                   }),
               }
@@ -444,7 +418,7 @@ export default function PeriodContent({
     const pills = pillsFor(
         vonEnd,
         bisEnd,
-        (_target, value) => void writing.write([{ stellwert: bis, value }], { kind: 'discrete', activate }),
+        (_target, step) => void writing.write([step], { kind: 'discrete', activate }),
     );
     const view: PeriodView = {
         name,
@@ -493,8 +467,7 @@ export default function PeriodContent({
         // A day in the form `tag` cannot be written without the zone (ADR-0137); a running sequence locks its days.
         // Zeitpunkte need the zone for every day and every step.
         const withoutZone =
-            zone === undefined &&
-            END_KEYS.some(key => stellwertOf[key].bound && (settingKind === 'zeitpunkte' || formOf[key] === 'tag'));
+            zone === undefined && END_KEYS.some(key => stellwertOf[key].bound && stellwertOf[key].needsZone);
         const running = von.inSequence || bis.inSequence;
         const setters: SetterView[] = [];
         let sheet: SheetView | undefined;
@@ -589,18 +562,10 @@ export default function PeriodContent({
                       name: measuredWidths.key,
                       locked: wochentage.held,
                       onChange: chosen =>
-                          void writing.write(
-                              [
-                                  {
-                                      stellwert: wochentage,
-                                      value: writtenValue(
-                                          { kind: 'wochentage', days: chosen },
-                                          { type: wochentage.type },
-                                      ),
-                                  },
-                              ],
-                              { kind: 'stepping', activate },
-                          ),
+                          void writing.write([wochentage.step({ kind: 'wochentage', days: chosen })], {
+                              kind: 'stepping',
+                              activate,
+                          }),
                   }
                 : undefined;
         const conflict = heldEnds(open).find(key => !Object.is(open?.base[key], stellwertOf[key].ts));
@@ -685,17 +650,8 @@ export default function PeriodContent({
         [name, switched, pillsShown, measuredWidths],
     );
     const writable = Object.values(operable).some(Boolean);
-    /**
-     * The Stellwerte whose data point says it cannot be written; none while the user chose only to show, read as the
-     * Sperre reads it (ADR-0143 no. 3).
-     */
-    const chosenToShow = readsAsOn((widget.data as unknown as { onlyDisplay?: unknown }).onlyDisplay);
-    const readOnly = (['von', 'bis', 'wochentage', 'aktiv'] as const).filter(
-        key =>
-            !chosenToShow &&
-            ({ von, bis, wochentage, aktiv } as const)[key].bound &&
-            (data as unknown as Record<string, { write?: unknown } | undefined>)[`${key}Object`]?.write === false,
-    );
+    /** The Stellwerte whose data point says it cannot be written (not those chosen to be only shown, ADR-0143 no. 3). */
+    const readOnly = [von, bis, wochentage, aktiv].filter(stellwert => stellwert.readOnly).map(({ name }) => name);
     const meldungLine = useMeldungLine();
     const drawStage = (stage: SizeStage, box: MeasuredBox): ReactElement => {
         const plan = periodPlan(box, input, stage === 'mini' ? 'mini' : stage);

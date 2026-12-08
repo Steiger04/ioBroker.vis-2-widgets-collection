@@ -313,6 +313,16 @@ describe('the Platzhinweis', () => {
         await update({ ...alarm(VOLL, { data: { onlyDisplay: true } }), editMode: true });
         expect(note()).toBeUndefined();
     });
+
+    it('names nothing while „Nur anzeigen“ is bound and the host hands its text, as the Sperre reads it', async () => {
+        const note = noteOn();
+        await mountEdited({
+            ...alarm(VOLL, { data: { onlyDisplay: 'true' } }),
+            stored: { onlyDisplay: '{0_userdata.0.anzeige}' },
+        });
+
+        expect(note()).toBeUndefined();
+    });
 });
 
 describe('in the Mini-Dialog', () => {

@@ -24,9 +24,7 @@ import {
     useStellwertWriting,
     type StellwertStep,
 } from '../lib/datetime/stellwerte';
-import { isWritableStellwert, STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
-import { writtenValue } from '../lib/datetime/stellwertForms';
-import { useStellwertNote } from '../lib/datetime/stellwertNote';
+import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { has12Hours } from '../lib/datetime/timeOfDay';
@@ -36,7 +34,6 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '../types';
-import type { WidgetData } from '@iobroker/types-vis-2';
 import AlarmFace from './AlarmFace';
 import AlarmPlaceNotes from './AlarmPlaceNotes';
 import { nextLineSaid, nextLineText } from './alarmNext';
@@ -68,32 +65,17 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const { widget, lang } = useContext(CollectionContext) as DateTimeAlarmCollectionContextProps;
     const data = useMemo(() => readAlarmData(widget.data), [widget.data]);
     const writing = useStellwertWriting();
-    const tageszeit = useStellwert('tageszeit', writing);
-    const wochentage = useStellwert('wochentage', writing);
-    const aktiv = useStellwert('aktiv', writing);
+    // Each Stellwert by its Art; its handle tells the panel its note (ADR-0142 no. 9).
+    const tageszeit = useStellwert('tageszeit', writing, { art: 'tageszeit' });
+    const wochentage = useStellwert('wochentage', writing, { art: 'wochentage' });
+    const aktiv = useStellwert('aktiv', writing, { art: 'aktiv' });
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStart ?? weekStartOf(undefined, lang);
-    // What the panel says under each Stellwert (ADR-0142 no. 9).
-    useStellwertNote('tageszeit', {
-        stellwert: tageszeit,
-        kind: 'tageszeit',
-        form: data.tageszeitForm,
-        kindName: translate(STELLWERT_LABELS.tageszeit),
-    });
-    useStellwertNote('wochentage', { stellwert: wochentage, kind: 'wochentage' });
-    useStellwertNote('aktiv', {
-        stellwert: aktiv,
-        kind: 'aktiv',
-        operation:
-            data.beimAendernEinschalten === true &&
-            !isWritableStellwert(widget.data as unknown as WidgetData, 'aktiv') &&
-            translate('datetime_ausfall_einschalten'),
-    });
 
     // The Tageszeit a press or hold of a ± has stepped to: shown at once, written once it ends (ADR-0136 no. 4).
     const [pressed, setPressed] = useState<number | undefined>(undefined);
     const pressedRef = useRef<number | undefined>(undefined);
-    const read = alarmTimeOf(tageszeit, data.tageszeitForm);
+    const read = alarmTimeOf(tageszeit);
     const time = pressed === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: pressed } };
     const days = alarmDaysOf(wochentage, lang, start);
     const active = alarmActiveOf(aktiv);
@@ -130,22 +112,9 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
 
     // „Beim Ändern einschalten“: Aktiv = on as the last step, while it is bound and off (the writing checks that).
     const activate: StellwertStep | undefined =
-        data.beimAendernEinschalten === true && aktiv.bound
-            ? { stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: true }, { type: aktiv.type }) }
-            : undefined;
+        data.beimAendernEinschalten === true && aktiv.bound ? aktiv.step({ kind: 'aktiv', on: true }) : undefined;
     const writeTime = (to: number): void =>
-        void writing.write(
-            [
-                {
-                    stellwert: tageszeit,
-                    value: writtenValue(
-                        { kind: 'tageszeit', time: to * MINUTE },
-                        { form: time.form, type: tageszeit.type },
-                    ),
-                },
-            ],
-            { kind: 'stepping', activate },
-        );
+        void writing.write([tageszeit.step({ kind: 'tageszeit', time: to * MINUTE })], { kind: 'stepping', activate });
     const onStep = (to: number, byPress?: boolean): void => {
         if (byPress) {
             pressedRef.current = to;
@@ -163,20 +132,9 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
         }
     };
     const onDays = (chosen: number[]): void =>
-        void writing.write(
-            [
-                {
-                    stellwert: wochentage,
-                    value: writtenValue({ kind: 'wochentage', days: chosen }, { type: wochentage.type }),
-                },
-            ],
-            { kind: 'stepping', activate },
-        );
+        void writing.write([wochentage.step({ kind: 'wochentage', days: chosen })], { kind: 'stepping', activate });
     const onSwitch = (): void =>
-        void writing.write(
-            [{ stellwert: aktiv, value: writtenValue({ kind: 'aktiv', on: !active.on }, { type: aktiv.type }) }],
-            { kind: 'discrete' },
-        );
+        void writing.write([aktiv.step({ kind: 'aktiv', on: !active.on })], { kind: 'discrete' });
 
     const hours = data.stundenformat;
     const period = has12Hours({ lang, hours });
@@ -209,18 +167,9 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const typeName = translate('datetime_alarm_collection_widget');
     const writable = time.operable || days.operable || active.operable;
     // What cannot be written by its data point, not by the user's choice to only show (ADR-0143 no. 3).
-    const readOnly =
-        data.onlyDisplay === true
-            ? []
-            : (
-                  [
-                      [tageszeit, STELLWERT_LABELS.tageszeit],
-                      [wochentage, STELLWERT_LABELS.wochentage],
-                      [aktiv, STELLWERT_LABELS.aktiv],
-                  ] as const
-              )
-                  .filter(([stellwert]) => stellwert.bound && !stellwert.writable)
-                  .map(([, key]) => translate(key));
+    const readOnly = [tageszeit, wochentage, aktiv]
+        .filter(stellwert => stellwert.readOnly)
+        .map(({ name: stellwert }) => translate(STELLWERT_LABELS[stellwert]));
 
     const meldungLine = useMeldungLine();
     /** Whether a line of a plan shows the Stellmeldung: the Nächste-Zeile, the short text, or the Bezeichnung's line. */

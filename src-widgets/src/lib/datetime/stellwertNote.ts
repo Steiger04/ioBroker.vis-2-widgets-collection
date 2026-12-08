@@ -14,21 +14,33 @@
  * 3. **Missing data point**, mild: told once the Stellwert has waited its five seconds without a state.
  *
  * Empty is no statement, nor „nicht gespeichert“ (a runtime event at the widget). Each line names the Stellwert.
- * The types read their values themselves; what reads here only tells whether the value reads in its form, and never
- * decides what the widget shows.
+ * The handle of the Stellwert tells it from its own reading (`useStellwert`); what reads here only tells whether the
+ * value reads in its form, and never decides what the widget shows.
  */
 import { translate } from '../translate';
 import { outageLine, valueInLine } from './listOutage';
 import { useReportedEach } from './missing';
 import { STELLWERT_LABELS, useTellStellwertNote, type StellwertName, type StellwertNotes } from './stellwertFields';
 import { FORM_OFFERS, fitsDataPoint, isFormOf, type FormKind, type StellwertKind } from './stellwertForms';
-import type { Stellwert } from './stellwerte';
+import type { StellwertStatus } from './stellwerte';
 import { isKnownForm, readActive, readCalendarDay, readMoment, readTimeOfDay } from './valueForms';
 import { readWeekdays } from './weekdays';
 
-/** What the note of a Stellwert is found from. */
+/** A Stellwert as its note reads it: as bound and reported, with its data point's type. */
+export interface NotedStellwert {
+    readonly bound: boolean;
+    readonly status: StellwertStatus;
+    /** Bound, and no state arrived within the five seconds. */
+    readonly missing: boolean;
+    /** The value as reported; while being stepped, the value given last. */
+    readonly value: unknown;
+    /** The `common.type` of the bound data point, as picked. */
+    readonly type: unknown;
+}
+
+/** What the note of a Stellwert is found from: the handle's reading (`lib/datetime/stellwerte`). */
 export interface StellwertNoteSources {
-    readonly stellwert: Stellwert;
+    readonly stellwert: NotedStellwert;
     /** What it is read as; none: nothing can be told of its value (an Art this version does not know). */
     readonly kind: StellwertKind | undefined;
     /** Its stored form: for a Tageszeit, a Kalendertag or a Zeitpunkt. */

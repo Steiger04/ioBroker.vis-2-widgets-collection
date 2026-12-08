@@ -16,18 +16,14 @@
 import type { SheetSelection } from '../lib/datetime/MonthSheet';
 import type { Reported } from '../lib/datetime/missing';
 import { stellmeldungOf, type Stellmeldung } from '../lib/datetime/stellmeldung';
-import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
-import { fitsDataPoint, writtenValue } from '../lib/datetime/stellwertForms';
-import { useStellwertNote } from '../lib/datetime/stellwertNote';
 import { useStellwert, useStellwertWriting, type Stellwert, type StellwertWriting } from '../lib/datetime/stellwerte';
-import { readCalendarDay } from '../lib/datetime/valueForms';
 import { translate } from '../lib/translate';
 
 /** The bound date as the Kalender shows and writes it. */
 export interface CalendarChoice {
     /** The widget's writing: one per widget. */
     readonly writing: StellwertWriting;
-    readonly datum: Stellwert;
+    readonly datum: Stellwert<'kalendertag'>;
     /** The stored day; none while there is none that reads. */
     readonly chosen: number | undefined;
     /** What the sheet shows as stored. */
@@ -44,8 +40,6 @@ export interface CalendarChoice {
 
 /** What the choice follows from. */
 export interface CalendarChoiceSources {
-    /** The stored form of the date. */
-    readonly form: unknown;
     /** „Vergangenheit sperren“. */
     readonly lockPast: boolean;
     /** The zone of the widget alone: `undefined` while awaited, `null` once unknown. */
@@ -60,45 +54,34 @@ const NONE: SheetSelection = { kind: 'none' };
  * The bound date of the Kalender.
  *
  * @param sources - What it follows from.
- * @param sources.form - The stored form of the date.
  * @param sources.lockPast - „Vergangenheit sperren“.
  * @param sources.zone - The zone of the widget.
  * @param sources.today - Today in the zone of the widget.
  * @returns The choice.
  */
-export function useCalendarChoice({ form, lockPast, zone: zoneReading, today }: CalendarChoiceSources): CalendarChoice {
+export function useCalendarChoice({ lockPast, zone: zoneReading, today }: CalendarChoiceSources): CalendarChoice {
     const writing = useStellwertWriting();
-    const datum = useStellwert('datum', writing);
-    const stored = typeof form === 'string' ? form : undefined;
-    // What the panel says under the date (ADR-0142 no. 9).
-    useStellwertNote('datum', {
-        stellwert: datum,
-        kind: 'kalendertag',
-        form,
-        kindName: translate(STELLWERT_LABELS.datum),
-    });
-    const fits = datum.bound && fitsDataPoint('kalendertag', stored, datum.type);
-    const reading = fits && datum.status === 'value' ? readCalendarDay(datum.value, stored!) : undefined;
+    // Its handle reads it in its form and tells the panel its note (ADR-0142 no. 9).
+    const datum = useStellwert('datum', writing, { art: 'kalendertag' });
+    const reading = datum.read;
     // An empty value — the Leer-Regel, a `tag` of zero or less — has no Stellmeldung (spec „Wenn etwas fehlt“).
-    const unreadable = datum.status === 'value' && reading === undefined;
+    const { unreadable } = datum;
     const zone = typeof zoneReading === 'string' ? zoneReading : undefined;
     // A day in the form `tag` needs the zone, not the now (ADR-0143 no. 6): without it no Wahl is shown — „–“ — and,
     // where it is written, its days are locked for a while.
-    const tagWithoutZone = fits && stored === 'tag' && zone === undefined;
+    const tagWithoutZone = datum.fits && datum.needsZone && zone === undefined;
     const chosen = reading?.kind === 'day' && !tagWithoutZone ? reading.day : undefined;
-    const writes = datum.writable && fits;
+    const writes = datum.operable;
     const withoutZone = writes && tagWithoutZone;
     const pastLocked = writes && lockPast && today !== undefined;
 
     const tap = (day: number): void => {
-        const value = writes
-            ? writtenValue({ kind: 'kalendertag', day }, { form: stored, type: datum.type, zone })
-            : undefined;
-        if (value === undefined) {
+        const step = writes ? datum.step({ kind: 'kalendertag', day }) : undefined;
+        if (step?.value === undefined) {
             writing.acted();
             return;
         }
-        void writing.write([{ stellwert: datum, value }], { kind: 'discrete' });
+        void writing.write([step], { kind: 'discrete' });
     };
 
     return {

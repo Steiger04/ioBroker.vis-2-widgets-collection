@@ -10,7 +10,8 @@
  * clock the next day. A pill is lit while Bis is what it would set. Pure.
  */
 import { DAY, HOUR, MINUTE } from '../lib/datetime/durations';
-import type { SetValue } from '../lib/datetime/stellwertForms';
+import type { FormKind } from '../lib/datetime/stellwertForms';
+import type { StellwertSet } from '../lib/datetime/stellwerte';
 import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import type { Art, PeriodEnd } from './periodLage';
 
@@ -82,7 +83,7 @@ export function bisAfter(von: PeriodEnd, duration: Duration, zone: string | unde
  * @param end - The end.
  * @returns The value set; none for an end without a value.
  */
-export function setValueOf(end: PeriodEnd): SetValue | undefined {
+export function setValueOf(end: PeriodEnd): StellwertSet<FormKind> | undefined {
     switch (end.kind) {
         case 'day':
             return { kind: 'kalendertag', day: end.day };
