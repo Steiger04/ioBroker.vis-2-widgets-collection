@@ -5,9 +5,9 @@
  * @remarks
  * It gives the quiet parts — lines, the scale, labels, the resting pills — a light primary hue: the
  * secondary text colour on the paper with a fifth of the primary mixed in. Lines are stepped until 2:1,
- * ticks until 3:1, labels until 4.5:1, each on every card the widget may stand on (in dark mode MUI
- * lightens an elevated card by up to 0.16 white) and the labels on the resting pill surface and its
- * hover as well; lines and ticks also on every card as it paints — each stop of a Theme-Verlauf and
+ * ticks until 3:1, labels until 4.5:1, each on every card the widget may stand on (in dark mode also
+ * the paper under the counted card overlay of 0.16 white, `lib/widgetFamily/colorStepping`) and the
+ * labels on the resting pill surface and its hover as well; lines and ticks also on every card as it paints — each stop of a Theme-Verlauf and
  * the Mini-Dialog's paper (ADR-0124 Nachtrag 2026-12-08).
  *
  * The **Erhöhte Fläche** and its **Haarlinie** (ADR-0124 Nachtrag 2026-11-29 design review) are two
@@ -20,7 +20,7 @@
  * beneath in dark mode, darker in light mode. Each level carries its own opaque label, 4.5:1 on its
  * surface and hover over every card. Text wins (ADR-0124 decision 3): where not even white (dark) or
  * black (light) would read 4.5:1 on a level at its full standoff — a light paper in dark mode under
- * MUI's strongest card overlay —, the level stands off only as far as that text still reads.
+ * the counted card overlay —, the level stands off only as far as that text still reads.
  *
  * Every other returned colour is opaque, so the contrast holds whatever lies beneath the surface —
  * except the pill surface and its hover (a faint translucent primary that takes on the card it lies on;
@@ -195,7 +195,7 @@ export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
     const hue = drawnOver(secondaryOnPaper, primary, NEUTRAL_HUE_SHARE);
 
     /** The hue over the paper, from faint to full, until it reaches `minContrast` on each of `grounds`. */
-    const quiet = (minContrast: number, grounds: readonly string[] = painted): string => {
+    const quiet = (minContrast: number, grounds: readonly string[]): string => {
         for (let opacity = NEUTRAL_LINE_START; opacity < 1; opacity += CONTRAST_STEP) {
             const candidate = drawnOver(base, hue, opacity);
             if (grounds.every(card => contrastOrNone(candidate, card) >= minContrast)) {
@@ -224,7 +224,7 @@ export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
     // light mode — it keeps its distance to whatever card it lies on nearly constant.
     const lighter = mode === 'dark';
     const fullHue = drawnOver(base, hue);
-    const line = quiet(MIN_LINE_CONTRAST);
+    const line = quiet(MIN_LINE_CONTRAST, painted);
     // A level's line is stepped from the line on the cards the levels are built over, not from the line
     // on every card as it paints: a level line that holds stays as it was (ADR-0124 Nachtrag 2026-12-08).
     const lineOnCards = quiet(MIN_LINE_CONTRAST, cards);
@@ -236,8 +236,8 @@ export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
      * A level over each of the opaque `unders`: its rest, its hover a step stronger, its line on
      * both; its label on both over each of `textUnders` (the unders, under Glas also over the glass
      * cards at their worst). Text wins (ADR-0124 decision 3): where not even white (dark) or black
-     * (light) reads 4.5:1 on the level at its full standoff — a light paper in dark mode under MUI's
-     * strongest card overlay —, the level gives up standoff towards what lies beneath until it does.
+     * (light) reads 4.5:1 on the level at its full standoff — a light paper in dark mode under the
+     * counted card overlay —, the level gives up standoff towards what lies beneath until it does.
      */
     const level = (
         unders: readonly string[],
@@ -291,7 +291,7 @@ export const neutralColors = oncePerTheme((theme: Theme): NeutralColors => {
 
     return {
         line,
-        tick: quiet(MIN_GRAPHIC_CONTRAST),
+        tick: quiet(MIN_GRAPHIC_CONTRAST, painted),
         label: readableOnGrounds(beneath, fullHue),
         surface,
         hover,
