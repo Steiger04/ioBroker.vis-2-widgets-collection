@@ -7,10 +7,11 @@
  * stage change or the Mini-Dialog keeps them (spec „Zustände über den Stufen“); what each event of the Stellfläche
  * makes of the Offene Eingabe and what it writes is `periodInput`'s, the content only carries it out and draws it.
  * Closing the Stellfläche returns the focus to its field, else to the tile's button, else to the widget. The face
- * shows only reported values; the Lage is
- * computed from them and the widget's „now“, which draws again on the shared change of the minute and never between
- * two minutes. The plan (`periodPlan`) counts the content and the longest texts in the language, measured once
- * (`periodTexts`), never a value: Voll carries the controls, a smaller stage only shows and opens the Mini-Dialog.
+ * shows only reported values; the Lage is computed from them and the widget's „now“ as a reading that changes only at
+ * its thresholds, and what changes every minute — what is left, how far ahead, the Jetzt-Marke — its parts read
+ * themselves (`PeriodMinute`, ADR-0129 Nachtrag 2026-12-08 no. 1). The plan (`periodPlan`) counts the content and
+ * the longest texts in the language, measured once (`periodTexts`), never a value: Voll carries the controls, a
+ * smaller stage only shows and opens the Mini-Dialog.
  */
 import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
@@ -20,7 +21,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
-import { useNow, useNowReading, useWidgetZone } from '../lib/datetime/now';
+import { useNowReading, useWidgetZone, type Now } from '../lib/datetime/now';
 import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { DAY, MINUTE } from '../lib/datetime/durations';
 import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFields';
@@ -49,6 +50,7 @@ import type { DateTimePeriodCollectionContextProps } from '../types';
 import { isArt, periodLage, periodValidity, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
 import { PERIOD_LEFT_OUT, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN, type PeriodInput } from './periodPlan';
 import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
+import { onTheMinute } from './PeriodMinute';
 import PeriodPlaceNotes from './PeriodPlaceNotes';
 import { causeOf, fieldSaid, fieldText, setterValueOf } from './periodShown';
 import { stellflaecheSizeOf, useScreen } from './stellflaecheSize';
@@ -84,10 +86,16 @@ import {
     type PeriodTextSettings,
 } from './periodTexts';
 import { bisAfter, DURATIONS, durationLabel, sameEnd, setValueOf } from './periodDurations';
-import { barGeometry } from './barGeometry';
 
 /** The Lagen that need the Wochentage: while they load, the Lagezeile waits. */
 const BY_WEEKDAYS: readonly PeriodLage['kind'][] = ['laeuft', 'geplant', 'keinTag'];
+
+/** Whether two Lagen are the same: the Lage stays until its kind or its span changes. */
+const sameLage = (a: PeriodLage, b: PeriodLage): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Whether two readings of the widget's time on its minute are the same. */
+const sameNow = (a: Now | undefined, b: Now | undefined): boolean =>
+    a === b || (!!a && !!b && a.at === b.at && a.zone === b.zone);
 
 /** The Dauer-Pillen as a row shows them. */
 interface PillsView {
@@ -149,7 +157,6 @@ export default function PeriodContent({
     // Read on any data point that takes them, as the Stellfläche counts them; told only for Tageszeiten.
     const wochentage = useStellwert('wochentage', writing, { art: 'wochentage', quiet: art !== 'tageszeiten' });
     const aktiv = useStellwert('aktiv', writing, { art: 'aktiv' });
-    const now = useNow('minute');
     // The zone alone: a Zeitpunkt and a Kalendertag in the form `tag` need it, not the now (ADR-0143 no. 6), so they
     // stay while only the server is silent.
     const zoneReading = useWidgetZone();
@@ -176,13 +183,28 @@ export default function PeriodContent({
     const bisEnd = readPeriodEnd(bis);
     const weekdays = readPeriodWeekdays(storedAs, wochentage);
     const active = readPeriodActive(aktiv);
-    const computed = periodLage(
-        { art: art ?? 'kalendertage', von: vonEnd, bis: bisEnd, weekdays: weekdays.days, off: active === false },
-        now,
-    );
+    // Above the parts only what changes at a threshold, each read so it stays the same until then (ADR-0129, Nachtrag
+    // 2026-12-08 no. 1): the Lage, today and the zone of the widget's time. What changes every minute — what is left,
+    // how far ahead, the Jetzt-Marke — its parts read themselves (`PeriodMinute`).
+    const period = {
+        art: art ?? 'kalendertage',
+        von: vonEnd,
+        bis: bisEnd,
+        weekdays: weekdays.days,
+        off: active === false,
+    } as const;
+    const computed = useNowReading(now => periodLage(period, now && onTheMinute(now)), sameLage);
+    const timeZone = useNowReading(now => (now ? now.zone : now));
+    const today = useNowReading(now => (now ? calendarDayOf(now.at, now.zone) : undefined));
     const lage: PeriodLage = weekdays.loading && BY_WEEKDAYS.includes(computed.kind) ? { kind: 'laedt' } : computed;
     const settings: PeriodTextSettings = { lang, hours: data.stundenformat, weekStart };
-    const lagezeileInput = { art, von: vonEnd, bis: bisEnd, weekdays: weekdays.days, now };
+    const lagezeileInput = {
+        art,
+        von: vonEnd,
+        bis: bisEnd,
+        weekdays: weekdays.days,
+        now: typeof timeZone === 'string' ? { zone: timeZone } : timeZone,
+    };
     const line = lagezeile(lage, lagezeileInput, settings);
     const lineSaid = lagezeileSaid(lage, lagezeileInput, settings);
     /**
@@ -202,14 +224,14 @@ export default function PeriodContent({
         unreadable:
             line.cause ??
             ((weekdays.unreadable && translate('datetime_stellmeldung_wochentage_unlesbar')) || zoneUnknown),
-        usual: line.second,
+        // The usual text reads the minute: its own part writes it (`PeriodMinute`).
+        usual: '',
     });
     const secondColour = useStellmeldungColour(meldung);
     const faulty = lage.kind === 'ungueltig' ? (lage.cause === 'vonUnlesbar' ? 'von' : 'bis') : undefined;
     const name = typeof data.bezeichnung === 'string' && data.bezeichnung.trim() ? data.bezeichnung : undefined;
     const typeName = translate('datetime_period_collection_widget');
     const theme = useTheme();
-    const today = now ? calendarDayOf(now.at, now.zone) : undefined;
     const stellwertOf = { von, bis } as const;
     const reportedEnds: Ends = { von: vonEnd, bis: bisEnd };
     /**
@@ -248,9 +270,12 @@ export default function PeriodContent({
     const settingArt = art;
     // Where a step or a tapped day of Zeitpunkte begins without a time of its end: now in the zone, down to the step.
     const step = minuteStepOf(data.minutenschritt);
-    const startMinutes = useNowReading(reading =>
-        reading ? Math.floor((Math.floor(clockAt(reading.at, reading.zone) / MINUTE) % 1440) / step) * step : 0,
-    );
+    // While the Stellfläche is open it reads the minute — the start value of its Uhrzeit-Steller, a tap's time of day,
+    // how far „Vergangenheit sperren“ reaches today —, closed nothing of it (ADR-0129, Nachtrag 2026-12-08 no. 1).
+    const openNow = useNowReading((now): Now | undefined => (stell && now ? onTheMinute(now) : undefined), sameNow);
+    const startMinutes = openNow
+        ? Math.floor((Math.floor(clockAt(openNow.at, openNow.zone) / MINUTE) % 1440) / step) * step
+        : 0;
     // How the ends lie on the sheet: Zeitpunkte only with a known zone (their days are locked without one).
     const endDays: EndDays =
         art === 'zeitpunkte' ? (zone === undefined ? NO_DAYS : momentDays(zone, startMinutes)) : CALENDAR_DAYS;
@@ -356,11 +381,6 @@ export default function PeriodContent({
             onOpen: settingArt && operable[key] ? field => openSetting(key, field) : undefined,
         };
     };
-    // The same object while where its parts lie stays: the bar draws again on the change of the minute at most.
-    const geometry = barGeometry({ art: art ?? 'kalendertage', von: vonEnd, bis: bisEnd, lage, now });
-    const geometryKey = JSON.stringify(geometry);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by its content
-    const bar = useMemo(() => geometry, [geometryKey]);
     const valid = periodValidity(art ?? 'kalendertage', vonEnd, bisEnd).kind === 'gueltig';
     const on = active === true;
     // Switching on waits for a valid Zeitraum; switching off works always and never clears Von or Bis.
@@ -374,24 +394,39 @@ export default function PeriodContent({
           }
         : undefined;
     // „Vergangenheit sperren“: no new choice before today, or now for Zeitpunkte; without a known now it locks nothing.
-    const beforeToday = (end: PeriodEnd | undefined): boolean =>
+    // `past` tells whether a moment lies before now, on its minute.
+    const beforeToday = (end: PeriodEnd | undefined, past: (at: number) => boolean): boolean =>
         !!data.vergangenheitSperren &&
-        !!now &&
         today !== undefined &&
-        ((end?.kind === 'day' && end.day < today) || (end?.kind === 'moment' && end.at < now.at));
+        ((end?.kind === 'day' && end.day < today) || (end?.kind === 'moment' && past(end.at)));
+    const pillsOffered = !!data.dauerPillenZeigen && operable.bis;
+    // Of the moments the Dauer-Pillen on the face set, the last one now has passed: the same until the next passes, so
+    // the face draws again at that threshold and not every minute.
+    const facePillMoments =
+        art !== undefined && pillsOffered
+            ? DURATIONS[art].flatMap(duration => {
+                  const target = bisAfter(vonEnd, duration, zone);
+                  return target?.kind === 'moment' ? [target.at] : [];
+              })
+            : [];
+    const lastPassed = useNowReading(now => {
+        const minute = now ? Math.floor(now.at / MINUTE) * MINUTE : undefined;
+        return Math.max(-Infinity, ...facePillMoments.filter(at => minute !== undefined && at < minute));
+    });
     /** The Dauer-Pillen for a Von and the Bis they compare with; a tap hands the Bis it sets. */
     const pillsFor = (
         vonShown: PeriodEnd,
         bisShown: PeriodEnd,
         pick: (target: PeriodEnd, step: StellwertStep) => void,
+        past: (at: number) => boolean,
     ): PillsView | undefined =>
-        art !== undefined && data.dauerPillenZeigen && operable.bis
+        art !== undefined && pillsOffered
             ? {
                   label: translate('datetime_dauer_pillen'),
                   locked: von.held || bis.held,
                   pills: DURATIONS[art].map((duration): Pill => {
                       const target = bisAfter(vonShown, duration, zone);
-                      const step = target && !beforeToday(target) ? endStep('bis', target) : undefined;
+                      const step = target && !beforeToday(target, past) ? endStep('bis', target) : undefined;
                       return {
                           key: duration.key,
                           label: durationLabel(duration, lang),
@@ -406,6 +441,7 @@ export default function PeriodContent({
         vonEnd,
         bisEnd,
         (_target, step) => void writing.write([step], { kind: 'discrete', activate }),
+        at => at <= lastPassed,
     );
     const view: PeriodView = {
         name,
@@ -413,11 +449,10 @@ export default function PeriodContent({
         firstSaid: lineSaid.first,
         firstColour: line.firstTone === 'neutral' ? label : undefined,
         meldung,
-        secondSaid: lineSaid.second,
         meldungColour: secondColour,
         fields: [fieldOf('von', vonEnd), fieldOf('bis', bisEnd)],
         toggle,
-        bar,
+        minute: { art, von: vonEnd, bis: bisEnd, weekdays: weekdays.days, lage, settings },
         pills,
     };
 
@@ -505,8 +540,13 @@ export default function PeriodContent({
                     caption: translate(STELLWERT_LABELS[pressed]),
                     value: setterValueOf(end, zone),
                     start: startMinutes,
-                    ...(data.vergangenheitSperren && now && today !== undefined && day !== undefined && day <= today
-                        ? { min: day < today ? 1440 : Math.floor((clockAt(now.at, now.zone) - today * DAY) / MINUTE) }
+                    ...(data.vergangenheitSperren && openNow && today !== undefined && day !== undefined && day <= today
+                        ? {
+                              min:
+                                  day < today
+                                      ? 1440
+                                      : Math.floor((clockAt(openNow.at, openNow.zone) - today * DAY) / MINUTE),
+                          }
                         : undefined),
                     locked: withoutZone || day === undefined || stellwertOf[pressed].held || !operable[pressed],
                     open: false,
@@ -569,7 +609,12 @@ export default function PeriodContent({
             // Only once the zone is unknown: while it loads the days are locked and the line stays empty.
             hint = { text: translate('datetime_stellmeldung_zeitzone_unbekannt'), tone: 'error', actions: [] };
         }
-        const pickedPills = pillsFor(shown.von, shown.bis, target => act({ kind: 'pill', bis: target }));
+        const pickedPills = pillsFor(
+            shown.von,
+            shown.bis,
+            target => act({ kind: 'pill', bis: target }),
+            at => openNow !== undefined && at < openNow.at,
+        );
         const { conflict } = shownView;
         setting = {
             ...(sheet && { sheet }),

@@ -173,14 +173,15 @@ const CAUSES: Readonly<Record<InvalidCause, string>> = {
     bisUnlesbar: 'datetime_ursache_bis_unlesbar',
 };
 
-/** The Lagezeile in its two parts. */
+/**
+ * The first part of the Lagezeile, the Hauptanzeige, and the cause of ungültig: they change only with the Lage, never
+ * with the minute (ADR-0129, Nachtrag 2026-12-08 no. 1).
+ */
 export interface Lagezeile {
     /** The first part, the Hauptanzeige. */
     readonly first: string;
     /** `neutral`: aus, vorbei, nicht gesetzt in the Neutralstufe; `value`: in the Werttext. */
     readonly firstTone: 'value' | 'neutral';
-    /** The usual second part; the Stellmeldung takes its place. */
-    readonly second: string;
     /** The cause of ungültig: a Stellmeldung of the second part. */
     readonly cause?: string;
 }
@@ -192,34 +193,75 @@ export interface LagezeileInput {
     readonly bis: PeriodEnd;
     /** The Wochentage of Tageszeiten; none: every day. */
     readonly weekdays?: readonly number[];
-    /** The widget's „now“: none while it is awaited, `null` once it is missing. */
-    readonly now: Reported<Now>;
+    /**
+     * The widget's zone, all the first part needs of „now“: none while the time is awaited, `null` once it is
+     * missing.
+     */
+    readonly now: Reported<Pick<Now, 'zone'>>;
 }
 
 /**
- * The Lagezeile of a Zeitraum.
+ * The first part of the Lagezeile of a Zeitraum.
  *
  * @param lage - Its Lage.
- * @param input - Von, Bis, Wochentage and „now“.
+ * @param input - Von, Bis, Wochentage and the zone.
  * @param settings - What the words are written by.
- * @returns Its two parts.
+ * @returns Its first part and the cause of ungültig.
  */
 export const lagezeile = (lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings): Lagezeile =>
     worded(lage, input, settings, false);
 
 /**
- * The Lagezeile as a screen reader reads it (ADR-0143 Nr. 8): the same parts, dates whole, units long, the Wochentage
- * by their whole names, the parts of a line joined by a comma.
+ * The first part of the Lagezeile as a screen reader reads it (ADR-0143 Nr. 8): dates whole, units long, the
+ * Wochentage by their whole names, the parts of a line joined by a comma.
  *
  * @param lage - Its Lage.
- * @param input - Von, Bis, Wochentage and „now“.
+ * @param input - Von, Bis, Wochentage and the zone.
  * @param settings - What the words are written by.
- * @returns Its two parts, e.g. „Läuft bis Mittwoch, 24. Dezember 2026“ and „noch 3 Tage“.
+ * @returns Its first part, e.g. „Läuft bis Mittwoch, 24. Dezember 2026“.
  */
 export const lagezeileSaid = (lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings): Lagezeile =>
     worded(lage, input, settings, true);
 
-/** The Lagezeile, shown or read aloud. */
+/**
+ * The usual second part of the Lagezeile, the place of the Stellmeldung: what is left, how far ahead and how long —
+ * the part that reads the minute.
+ *
+ * @param lage - Its Lage.
+ * @param input - Von, Bis and the widget's „now“, on its minute.
+ * @param settings - What the words are written by.
+ * @param spoken - As a screen reader reads it, e.g. „noch 3 Tage“.
+ * @returns The text; empty for a Lage without one.
+ */
+export function lagezeileSecond(
+    lage: PeriodLage,
+    input: Omit<LagezeileInput, 'now'> & { readonly now: Reported<Now> },
+    settings: PeriodTextSettings,
+    spoken = false,
+): string {
+    const { lang } = settings;
+    const { now } = input;
+    switch (lage.kind) {
+        case 'laeuft':
+            return now ? translate('datetime_lage_noch', leftText(lage.end - now.at, lang, spoken)) : '';
+        case 'geplant': {
+            const length =
+                input.von.kind === 'day' && input.bis.kind === 'day'
+                    ? daysText(input.bis.day - input.von.day + 1, lang)
+                    : lengthText(lage.end - lage.start, lang, spoken);
+            return now ? `${aheadText(lage.start, now, lang, spoken)}${spoken ? ', ' : ' · '}${length}` : '';
+        }
+        case 'vorbei':
+            return translate(
+                'datetime_lage_endete',
+                valueText(input.bis, now ? now.zone : undefined, settings, spoken) ?? '–',
+            );
+        default:
+            return '';
+    }
+}
+
+/** The first part of the Lagezeile, shown or read aloud. */
 function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSettings, spoken: boolean): Lagezeile {
     const { lang } = settings;
     const between = spoken ? ', ' : ' · ';
@@ -227,11 +269,7 @@ function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSet
     const zone = now ? now.zone : undefined;
     /** The value of an end; `framed` after „bis“ or „ab“, its weekday in the case the word asks for. */
     const value = (end: PeriodEnd, framed = false): string => valueText(end, zone, settings, spoken, framed) ?? '–';
-    const plain = (first: string, firstTone: Lagezeile['firstTone'] = 'value'): Lagezeile => ({
-        first,
-        firstTone,
-        second: '',
-    });
+    const plain = (first: string, firstTone: Lagezeile['firstTone'] = 'value'): Lagezeile => ({ first, firstTone });
     /** Tageszeiten add „täglich“ or the short text of their Wochentage. */
     const withDays = (first: string): string =>
         input.art === 'tageszeiten'
@@ -255,28 +293,11 @@ function worded(lage: PeriodLage, input: LagezeileInput, settings: PeriodTextSet
         case 'keinTag':
             return plain(translate('datetime_lage_kein_tag'));
         case 'laeuft':
-            return {
-                first: withDays(translate('datetime_lage_laeuft', value(input.bis, true))),
-                firstTone: 'value',
-                second: now ? translate('datetime_lage_noch', leftText(lage.end - now.at, lang, spoken)) : '',
-            };
-        case 'geplant': {
-            const length =
-                input.von.kind === 'day' && input.bis.kind === 'day'
-                    ? daysText(input.bis.day - input.von.day + 1, lang)
-                    : lengthText(lage.end - lage.start, lang, spoken);
-            return {
-                first: withDays(translate('datetime_lage_geplant', value(input.von, true))),
-                firstTone: 'value',
-                second: now ? `${aheadText(lage.start, now, lang, spoken)}${between}${length}` : '',
-            };
-        }
+            return plain(withDays(translate('datetime_lage_laeuft', value(input.bis, true))));
+        case 'geplant':
+            return plain(withDays(translate('datetime_lage_geplant', value(input.von, true))));
         case 'vorbei':
-            return {
-                first: translate('datetime_lage_vorbei'),
-                firstTone: 'neutral',
-                second: translate('datetime_lage_endete', value(input.bis)),
-            };
+            return plain(translate('datetime_lage_vorbei'), 'neutral');
     }
 }
 
