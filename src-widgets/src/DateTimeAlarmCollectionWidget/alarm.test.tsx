@@ -197,6 +197,35 @@ describe('writing the Tageszeit', () => {
         expect(writesOf(widget)).toEqual([[TAGESZEIT, '06:50', false]]);
     });
 
+    it('shows a held ± in the Nächste-Zeile at once, as if it were set, before it is let go', async () => {
+        // What the Nächste-Zeile says for 16:30 set, from a second Wecker that reports it.
+        const set = await mountAlarm(textTime('16:30'));
+        const expected = nextLine(set);
+        expect(expected).not.toBe('');
+
+        const widget = await mountAlarm(textTime('14:30'));
+        const before = nextLine(widget);
+        const plus = keyOf(widget, 'hour', 'up');
+        await act(async () => {
+            plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+            await Promise.resolve();
+        });
+        // The press steps to 15:30 at once, the first repeat to 16:30 at 500 ms.
+        await pass(600);
+
+        expect(shownTime(widget)).toBe('16:30');
+        expect(nextLine(widget)).toBe(expected);
+        expect(nextLine(widget)).not.toBe(before);
+        expect(widget.writes).toEqual([]);
+        await act(async () => {
+            plus.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+            plus.click();
+            await Promise.resolve();
+        });
+        await pass(2000);
+        expect(writesOf(widget)).toEqual([[TAGESZEIT, '16:30', false]]);
+    });
+
     it('starts the first step of an empty state from now, rounded down to the step, and writes nothing before it', async () => {
         const widget = await mountAlarm(textTime(null, { minutenschritt: '15' }));
         await pass(6000);

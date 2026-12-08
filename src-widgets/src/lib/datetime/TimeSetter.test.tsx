@@ -1,7 +1,8 @@
 /**
  * The Uhrzeit-Steller (ADR-0136 no. 4, ADR-0138 no. 6): two spinbuttons for hour and minute, ± as pointer targets
  * without a tab stop, steps with carry and to the grid, hold-to-repeat at a fixed rate, a lower bound, 12 hours with
- * AM/PM through all 24, and what a screen reader hears.
+ * AM/PM through all 24, a press or hold held by the Steller and reported once with its final value, and what a screen
+ * reader hears.
  *
  * @module lib/datetime/TimeSetter.test
  */
@@ -22,15 +23,12 @@ const at = (hour: number, minute: number): number => hour * 60 + minute;
 const WIDTHS = { digit: 0.6, digitLeft: 0, digitRight: 0, colon: 0.3, period: 1.7 };
 const SIZES = { key: 44, icon: 24, digits: 48, period: 16, line: 1.1 };
 
-/** What a mounted Steller hands out: its parts, the steps it asked for and the ends of holding it reported. */
+/** What a mounted Steller hands out: its parts and the final values it reported. */
 interface Mounted {
     readonly hour: HTMLElement;
     readonly minute: HTMLElement;
     readonly key: (field: 'hour' | 'minute', direction: 'down' | 'up') => HTMLButtonElement;
     readonly steps: number[];
-    /** Per step, whether a pointer press or hold made it. */
-    readonly pressedSteps: boolean[];
-    readonly holdEnds: () => number;
     readonly text: () => string;
     readonly container: HTMLElement;
     readonly set: (props: Partial<TimeSetterProps>) => void;
@@ -38,15 +36,13 @@ interface Mounted {
 }
 
 /**
- * Mounts a Steller whose value follows its steps, as a type's optimistic value does.
+ * Mounts a Steller whose value follows what it reports, as a type's optimistic value does.
  *
  * @param value - The first value.
  * @param props - Further inputs.
  */
 function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {}): Mounted {
     const steps: number[] = [];
-    const pressedSteps: boolean[] = [];
-    let holdEnds = 0;
     let update: (props: Partial<TimeSetterProps>) => void = () => {};
     const Body = (): ReactElement => {
         const [shown, setShown] = useState(value);
@@ -61,13 +57,9 @@ function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {
                 lang="de"
                 sizes={SIZES}
                 textWidths={WIDTHS}
-                onStep={(minutes, pressed) => {
+                onSet={minutes => {
                     steps.push(minutes);
-                    pressedSteps.push(pressed === true);
                     setShown({ kind: 'time', minutes });
-                }}
-                onHoldEnd={() => {
-                    holdEnds += 1;
                 }}
                 {...extra}
             />
@@ -82,8 +74,6 @@ function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {
         key: (field, direction) =>
             container.querySelector<HTMLButtonElement>(`[data-datetime-step-${field}="${direction}"]`)!,
         steps,
-        pressedSteps,
-        holdEnds: () => holdEnds,
         text: () => container.querySelector('[data-datetime-time-setter]')!.textContent ?? '',
         container,
         set: next => act(() => update(next)),
@@ -245,34 +235,36 @@ describe('TimeSetter', () => {
         expect(setter.key('minute', 'down').getAttribute('aria-label')).toBe('1 Minute früher');
     });
 
-    it('repeats while held, first after 500 ms, then every 150 ms, and reports the end exactly once', () => {
+    it('repeats while held, first after 500 ms, then every 150 ms, shows it and reports the final value once', () => {
         vi.useFakeTimers();
+        speak('de');
         const setter = mountSetter({ kind: 'time', minutes: at(6, 0) });
         const plus = setter.key('minute', 'up');
         act(() => void plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })));
-        expect(setter.steps).toEqual([at(6, 5)]);
+        expect(setter.text()).toContain('06:05');
         act(() => void vi.advanceTimersByTime(499));
-        expect(setter.steps).toHaveLength(1);
+        expect(setter.text()).toContain('06:05');
         act(() => void vi.advanceTimersByTime(1));
-        expect(setter.steps).toEqual([at(6, 5), at(6, 10)]);
+        expect(setter.text()).toContain('06:10');
         act(() => void vi.advanceTimersByTime(149));
-        expect(setter.steps).toHaveLength(2);
+        expect(setter.text()).toContain('06:10');
         act(() => void vi.advanceTimersByTime(1));
         act(() => void vi.advanceTimersByTime(300));
-        expect(setter.steps).toEqual([at(6, 5), at(6, 10), at(6, 15), at(6, 20), at(6, 25)]);
-        expect(setter.holdEnds()).toBe(0);
+        // The Steller holds what it stepped to itself: nothing is reported while held.
+        expect(setter.text()).toContain('06:25');
+        expect(setter.steps).toEqual([]);
 
         act(() => {
             plus.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
             plus.click();
         });
         act(() => void vi.advanceTimersByTime(1000));
-        expect(setter.steps).toHaveLength(5);
-        expect(setter.holdEnds()).toBe(1);
+        expect(setter.steps).toEqual([at(6, 25)]);
+        expect(setter.text()).toContain('06:25');
         expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('says of each step whether a pointer press or hold made it: those end with the hold, the others do not', () => {
+    it('reports a press or hold once at its end; a click without a press and a key step stand by themselves', () => {
         vi.useFakeTimers();
         const setter = mountSetter({ kind: 'time', minutes: at(6, 0) });
         const plus = setter.key('minute', 'up');
@@ -286,8 +278,7 @@ describe('TimeSetter', () => {
         act(() => void plus.click());
         press(setter.minute, 'ArrowUp');
 
-        expect(setter.steps).toEqual([at(6, 5), at(6, 10), at(6, 15), at(6, 20)]);
-        expect(setter.pressedSteps).toEqual([true, true, false, false]);
+        expect(setter.steps).toEqual([at(6, 10), at(6, 15), at(6, 20)]);
     });
 
     it('ends a hold when the pointer leaves or is cancelled, and when the Steller goes', () => {
@@ -302,8 +293,7 @@ describe('TimeSetter', () => {
             } else {
                 act(() => void minus.dispatchEvent(new PointerEvent(end, { bubbles: true })));
             }
-            expect(setter.steps).toEqual([at(5, 0), at(4, 0), at(3, 0)]);
-            expect(setter.holdEnds()).toBe(1);
+            expect(setter.steps).toEqual([at(3, 0)]);
             expect(vi.getTimerCount()).toBe(0);
         }
     });
@@ -318,8 +308,7 @@ describe('TimeSetter', () => {
                     .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })),
         );
         act(() => void vi.advanceTimersByTime(2000));
-        expect(setter.steps).toEqual([at(14, 15), at(14, 10)]);
-        expect(setter.holdEnds()).toBe(1);
+        expect(setter.steps).toEqual([at(14, 10)]);
         expect(vi.getTimerCount()).toBe(0);
     });
 
@@ -327,7 +316,6 @@ describe('TimeSetter', () => {
         const setter = mountSetter({ kind: 'time', minutes: at(6, 0) });
         act(() => setter.key('minute', 'up').click());
         expect(setter.steps).toEqual([at(6, 5)]);
-        expect(setter.holdEnds()).toBe(0);
     });
 
     it('runs no timer of its own except while held', () => {
@@ -346,8 +334,8 @@ describe('TimeSetter', () => {
         act(() => setter.minute.focus());
         setter.set({ locked: true });
         act(() => void vi.advanceTimersByTime(1000));
+        // The lock ends the hold: what it stepped to is reported once.
         expect(setter.steps).toEqual([at(6, 5)]);
-        expect(setter.holdEnds()).toBe(1);
 
         press(setter.minute, 'ArrowUp');
         tap(plus);
