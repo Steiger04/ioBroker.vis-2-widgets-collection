@@ -162,6 +162,35 @@ describe('Zeitpunkte: the time of the pressed end by steps', () => {
         expect(writesOf(widget)).toEqual([[VON, berlin('2026-09-05T11:00')]]);
     });
 
+    it('shows a held ± in the head of the pressed end at once and writes it once it is let go', async () => {
+        const widget = await mount({
+            data: POINTS,
+            values: reported({ [VON]: berlin('2026-09-05T10:00'), [BIS]: berlin('2026-09-06T18:30') }),
+        });
+
+        await click(fieldOf(widget, 'von'));
+        const head = (): string => stellflaeche()?.querySelector('[data-period-head="von"]')?.textContent ?? '';
+        expect(head()).toContain('10:00');
+        const plus = keyOf('hour', 'up')!;
+        await act(async () => {
+            plus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+            await Promise.resolve();
+        });
+        // The press steps to 11:00 at once, the first repeat to 12:00 at 500 ms.
+        await pass(600);
+        expect(shownTime()).toBe('12:00');
+        expect(head()).toContain('12:00');
+        expect(widget.writes).toEqual([]);
+
+        await act(async () => {
+            plus.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+            plus.click();
+            await Promise.resolve();
+        });
+        await pass(1000);
+        expect(writesOf(widget)).toEqual([[VON, berlin('2026-09-05T12:00')]]);
+    });
+
     it('with „Vergangenheit sperren“ refuses a step below now', async () => {
         const widget = await mount({
             data: { ...POINTS, vergangenheitSperren: true },

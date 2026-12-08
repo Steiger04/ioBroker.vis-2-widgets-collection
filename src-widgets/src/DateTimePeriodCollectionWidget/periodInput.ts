@@ -234,6 +234,11 @@ export interface OpenInputContext {
     readonly days: EndDays;
     /** Von cannot be set (no controls): a day before it is taken as Bis. */
     readonly vonLocked: boolean;
+    /**
+     * What a press or hold of an Uhrzeit-Steller has stepped an end to, until it ends: shown at once, written only by
+     * the step that ends it.
+     */
+    readonly held?: { readonly key: EndKey; readonly end: PeriodEnd };
 }
 
 /** What a write took along, for its report. */
@@ -326,6 +331,10 @@ export interface StellflaecheView {
     readonly hint?: StellflaecheHint;
 }
 
+/** The Stellfläche as it shows: with what a press or hold of an Uhrzeit-Steller has stepped to. */
+const shownState = (state: Stellflaeche, context: OpenInputContext): Stellflaeche =>
+    context.held ? { ...state, input: stepEnd(state.input, context.held.key, context.held.end, context.ts) } : state;
+
 /** The Offene Eingabe as it shows: none while a step's sequence runs (neither „nicht gespeichert“ nor a conflict). */
 const openOf = (state: Stellflaeche): OpenInput | undefined => (state.input?.writing ? undefined : state.input);
 
@@ -341,8 +350,10 @@ function commit(
 ): OpenInputOutcome {
     const ends = shownEnds(context.reported, input);
     if (!isValid(context.art, ends)) {
-        const was = shownEnds(context.reported, state.input);
-        const before = nextStep(state.input, periodValidity(context.art, was.von, was.bis));
+        // The step the user is asked for next is said when it changes from what the Stellfläche showed.
+        const shownBefore = shownState(state, context).input;
+        const was = shownEnds(context.reported, shownBefore);
+        const before = nextStep(shownBefore, periodValidity(context.art, was.von, was.bis));
         const next = nextStep(input, periodValidity(context.art, ends.von, ends.bis));
         return {
             state: { ...state, pressed, input },
@@ -457,11 +468,12 @@ export function stellflaecheStep(
 /**
  * What the open Stellfläche shows.
  *
- * @param state - The Stellfläche.
- * @param context - What it reads of this moment.
+ * @param stored - The Stellfläche.
+ * @param context - What it reads of this moment, with what a press or hold has stepped to.
  * @returns What it shows.
  */
-export function stellflaecheView(state: Stellflaeche, context: OpenInputContext): StellflaecheView {
+export function stellflaecheView(stored: Stellflaeche, context: OpenInputContext): StellflaecheView {
+    const state = shownState(stored, context);
     const shown = shownEnds(context.reported, state.input);
     const validity = periodValidity(context.art, shown.von, shown.bis);
     const faulty = validity.kind === 'ungueltig' ? (validity.cause === 'vonUnlesbar' ? 'von' : 'bis') : undefined;

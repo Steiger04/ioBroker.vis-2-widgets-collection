@@ -12,13 +12,16 @@
  * Holding a ± repeats at a fixed rate without acceleration — the first repeat after {@link HOLD_DELAY} ms, then every
  * {@link HOLD_RATE} ms. A press or hold is the Steller's own: it shows what it has stepped to and reports, once, at its
  * end (release, cancel, leave, a lock, a refused step, the Steller going), the final value — the caller sees no
- * gesture, only „set to X“ (`onSet`), as from a key step or a click without a press. That is the Steller's only
- * timer, and it runs only while held. It writes nothing: when to write is the caller's (after the Schreibkette's rest,
- * ADR-0134 no. 3). While nothing is set or the value is unreadable, the first step starts from the caller's start
- * value.
+ * gesture, only „set to X“ (`onSet`), as from a key step or a click without a press. What a press or hold has stepped
+ * to lives in a {@link TimeHold} of this module ({@link useTimeHold}): a type that shows the Tageszeit elsewhere as
+ * well (the Wecker's Nächste-Zeile, the Zeitraum's head and hint line) creates it above the Steller and reads
+ * {@link TimeHold.at} from it, so those parts follow the press at once while nothing is written. That is the
+ * Steller's only timer, and it runs only while held. It writes nothing: when to write is the caller's (after the
+ * Schreibkette's rest, ADR-0134 no. 3). While nothing is set or the value is unreadable, the first step starts from
+ * the caller's start value.
  */
 import { Box, Typography } from '@mui/material';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 
 import { translate } from '../translate';
 import type { TextWidths } from '../widgetFamily/stageChoice';
@@ -36,6 +39,25 @@ export const HOLD_DELAY = 500;
 
 /** Then a repeat every this many ms (a Startwert). */
 export const HOLD_RATE = 150;
+
+/** What a press or hold of a ± has stepped to, until it ends: the Steller's, readable where it is created. */
+export interface TimeHold {
+    /** The Tageszeit stepped to in minutes after midnight; none while no ± is pressed. */
+    readonly at: number | undefined;
+    /** Only the Steller sets it. */
+    readonly set: (at: number | undefined) => void;
+}
+
+/**
+ * A hold for an Uhrzeit-Steller, created where the Tageszeit it steps is shown as well: hand it to the Steller as
+ * `hold`, read {@link TimeHold.at}.
+ *
+ * @returns The hold.
+ */
+export function useTimeHold(): TimeHold {
+    const [at, set] = useState<number | undefined>(undefined);
+    return useMemo(() => ({ at, set }), [at]);
+}
 
 /** What the Steller shows: a Tageszeit, or that there is none to show. */
 export type TimeSetterValue =
@@ -84,6 +106,8 @@ export interface TimeSetterProps {
      * pointer press or hold of a ±, with the value it stepped to.
      */
     readonly onSet: (minutes: number) => void;
+    /** Where it keeps a press or hold, for the caller to read; by default its own. */
+    readonly hold?: TimeHold;
 }
 
 /** Minutes of an hour, in ms. */
@@ -167,6 +191,7 @@ interface Hold {
  * @param props.textWidths - The measured widths of a time.
  * @param props.locked - Locked for a while.
  * @param props.onSet - Set to a final Tageszeit.
+ * @param props.hold - Where it keeps a press or hold.
  * @returns The Steller.
  */
 export default function TimeSetter({
@@ -180,17 +205,19 @@ export default function TimeSetter({
     textWidths,
     locked = false,
     onSet,
+    hold: handedHold,
 }: TimeSetterProps): ReactElement {
-    // What a press or hold has stepped to, shown until it ends.
-    const [heldAt, setHeldAt] = useState<number | undefined>(undefined);
+    // What a press or hold has stepped to, shown until it ends: in the caller's hold, else its own.
+    const ownHold = useTimeHold();
+    const { at: heldAt, set: setHeldAt } = handedHold ?? ownHold;
     const base = heldAt ?? (value.kind === 'time' ? value.minutes : start);
     const with12Hours = has12Hours({ lang, hours });
     const shown = shownParts(base, lang, with12Hours);
 
     // What a timer or a handler acts on: the inputs of the last commit.
-    const latest = useRef({ base, step, min, locked, onSet });
+    const latest = useRef({ base, step, min, locked, onSet, setHeldAt });
     useLayoutEffect(() => {
-        latest.current = { base, step, min, locked, onSet };
+        latest.current = { base, step, min, locked, onSet, setHeldAt };
     });
     const hold = useRef<Hold | null>(null);
     // A pointer press steps at once; the click that follows its release must not step again.
@@ -208,7 +235,7 @@ export default function TimeSetter({
         clearTimeout(current.timer);
         clearInterval(current.timer);
         hold.current = null;
-        setHeldAt(undefined);
+        latest.current.setHeldAt(undefined);
         latest.current.onSet(current.at);
     };
 
@@ -218,7 +245,7 @@ export default function TimeSetter({
             current && !latest.current.locked ? stepFrom(current.at, current.field, current.direction) : undefined;
         if (current && next !== undefined) {
             current.at = next;
-            setHeldAt(next);
+            latest.current.setHeldAt(next);
         } else {
             endHold();
         }
@@ -231,7 +258,7 @@ export default function TimeSetter({
         if (at === undefined) {
             return;
         }
-        setHeldAt(at);
+        latest.current.setHeldAt(at);
         const current: Hold = { field, direction, at, timer: undefined };
         current.timer = setTimeout(() => {
             repeat();

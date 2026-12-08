@@ -207,6 +207,17 @@ describe('a step of the Uhrzeit-Steller', () => {
         expect(saved.state!.input).toBeUndefined();
     });
 
+    it('shows what a press or hold has stepped to at once, before the step that ends it writes', () => {
+        const { state } = run([{ kind: 'open', key: 'von' }], TIMES);
+        const holding = { ...TIMES, held: { key: 'von' as const, end: time(23, 0) } };
+        expect(stellflaecheView(state!, holding).shown.von).toEqual(time(23, 0));
+        expect(state!.input).toBeUndefined();
+
+        const ended = stellflaecheStep(state, { kind: 'step', key: 'von', end: time(23, 0) }, holding);
+        expect(ended.write?.ends).toEqual([{ key: 'von', end: time(23, 0) }]);
+        expect(ended.ask).toBeUndefined();
+    });
+
     it('holds a step that makes Von equal Bis as an Offene Eingabe', () => {
         const { last } = run(
             [

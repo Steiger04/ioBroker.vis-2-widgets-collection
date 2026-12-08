@@ -28,6 +28,7 @@ import {
 import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
 import { useTextWidths } from '../lib/datetime/textWidths';
+import { useTimeHold } from '../lib/datetime/TimeSetter';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import { clockAt } from '../lib/datetime/zoneClock';
@@ -73,7 +74,10 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStart ?? weekStartOf(undefined, lang);
 
-    const time = alarmTimeOf(tageszeit);
+    // What a press or hold of a ± has stepped to is the Uhrzeit-Steller's; the Wecker shows it at once (ADR-0136 no. 4).
+    const timeHold = useTimeHold();
+    const read = alarmTimeOf(tageszeit);
+    const time = timeHold.at === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: timeHold.at } };
     const days = alarmDaysOf(wochentage, lang, start);
     const active = alarmActiveOf(aktiv);
     // Where the first step begins without a readable value: now in the widget's zone, down to the step.
@@ -190,6 +194,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 nextSaid={nextSaid}
                 carried={carried}
                 onSet={onSet}
+                timeHold={timeHold}
                 onDays={onDays}
                 onSwitch={onSwitch}
             />

@@ -73,6 +73,7 @@ import PeriodSetting, {
     type WeekdaysView,
 } from './PeriodSetting';
 import { useTextWidths } from '../lib/datetime/textWidths';
+import { useTimeHold, type TimeHold } from '../lib/datetime/TimeSetter';
 import { timeTexts } from '../lib/datetime/timeAndDate';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
 import {
@@ -262,6 +263,23 @@ export default function PeriodContent({
     const activate = data.beimAendernEinschalten && operable.aktiv ? aktivStep(true) : undefined;
     const nextWords = (key: EndKey): string => translate(`datetime_zeitraum_${key}_waehlen`);
 
+    // What a press or hold of a ± has stepped an end to is its Uhrzeit-Steller's; the Stellfläche shows it at once.
+    const holds: Record<EndKey, TimeHold> = { von: useTimeHold(), bis: useTimeHold() };
+    /** The day the time of a Zeitpunkt is set on: its end's, else today; none without a known zone. */
+    const settingDay = (key: EndKey): number | undefined =>
+        endDays.dayOf(stell?.input?.[key] ?? reportedEnds[key]) ?? today;
+    /** The end an Uhrzeit-Steller sets to a Tageszeit: that time, or for Zeitpunkte that time on its day. */
+    const endAt = (key: EndKey, minutes: number): PeriodEnd | undefined => {
+        if (settingArt === 'tageszeiten') {
+            return { kind: 'time', time: minutes * MINUTE };
+        }
+        const day = settingDay(key);
+        return zone !== undefined && day !== undefined
+            ? { kind: 'moment', at: momentOnClock(day * DAY + minutes * MINUTE, zone) }
+            : undefined;
+    };
+    const heldKey = END_KEYS.find(key => holds[key].at !== undefined);
+    const heldEnd = heldKey && endAt(heldKey, holds[heldKey].at!);
     // What the Offene Eingabe reads of this moment (`periodInput`): the Fremdänderung is the `ts` an end reports.
     const openContext: OpenInputContext | undefined = settingArt && {
         art: settingArt,
@@ -269,6 +287,7 @@ export default function PeriodContent({
         ts,
         days: endDays,
         vonLocked: !operable.von,
+        ...(heldKey && heldEnd && { held: { key: heldKey, end: heldEnd } }),
     };
     /**
      * Hands an event of the Stellfläche to the Offene Eingabe and carries out what it leaves: the held ends in their
@@ -403,7 +422,12 @@ export default function PeriodContent({
     };
 
     /** An end set by the Uhrzeit-Steller, which holds a press or hold itself and sets the final value once. */
-    const stepped = (key: EndKey, end: PeriodEnd): void => act({ kind: 'step', key, end });
+    const stepped = (key: EndKey, minutes: number): void => {
+        const end = endAt(key, minutes);
+        if (end) {
+            act({ kind: 'step', key, end });
+        }
+    };
     /** What the Stellfläche shows and does, for its pressed head and Offene Eingabe. */
     let setting: SettingView | undefined;
     if (stell && openContext) {
@@ -429,7 +453,8 @@ export default function PeriodContent({
                     locked: stellwertOf[key].held || !operable[key],
                     open: shownView.open[key],
                     tone: toneOf(key),
-                    onSet: minutes => stepped(key, { kind: 'time', time: minutes * MINUTE }),
+                    onSet: minutes => stepped(key, minutes),
+                    hold: holds[key],
                 });
             }
         } else {
@@ -474,8 +499,7 @@ export default function PeriodContent({
             };
             if (settingKind === 'zeitpunkte') {
                 const end = shown[pressed];
-                // The day the time is set on: the pressed end's, else today; none without a known zone.
-                const day = endDays.dayOf(end) ?? today;
+                const day = settingDay(pressed);
                 setters.push({
                     key: pressed,
                     caption: translate(STELLWERT_LABELS[pressed]),
@@ -487,11 +511,8 @@ export default function PeriodContent({
                     locked: withoutZone || day === undefined || stellwertOf[pressed].held || !operable[pressed],
                     open: false,
                     tone: toneOf(pressed),
-                    onSet: minutes => {
-                        if (zone !== undefined && day !== undefined) {
-                            stepped(pressed, { kind: 'moment', at: momentOnClock(day * DAY + minutes * MINUTE, zone) });
-                        }
-                    },
+                    onSet: minutes => stepped(pressed, minutes),
+                    hold: holds[pressed],
                 });
             }
         }

@@ -18,7 +18,7 @@ import type { ReactElement } from 'react';
 
 import useContentBox from '../hooks/useContentBox';
 import MonthSheet, { type SheetDayInfo, type SheetSelection } from '../lib/datetime/MonthSheet';
-import TimeSetter, { type TimeSetterValue } from '../lib/datetime/TimeSetter';
+import TimeSetter, { type TimeHold, type TimeSetterValue } from '../lib/datetime/TimeSetter';
 import type { TimeText } from '../lib/datetime/timeAndDate';
 import WeekdayKeys, { weekdayKeysNeed } from '../lib/datetime/WeekdayKeys';
 import { themeSpacingPx } from '../lib/theme/themeSpacing';
@@ -98,6 +98,8 @@ export interface SetterView {
     readonly tone: 'value' | 'neutral' | 'error';
     /** The end set to a final Tageszeit by the Uhrzeit-Steller. */
     readonly onSet: (minutes: number) => void;
+    /** Where the Uhrzeit-Steller keeps a press or hold, read by the content. */
+    readonly hold: TimeHold;
 }
 
 /** The Wochentag keys of Tageszeiten, while a Wochentage state is bound and writable. */
@@ -265,6 +267,7 @@ function Setter({
             textWidths={settings.textWidths}
             locked={setter.locked}
             onSet={setter.onSet}
+            hold={setter.hold}
         />
     );
     if (!captioned) {
