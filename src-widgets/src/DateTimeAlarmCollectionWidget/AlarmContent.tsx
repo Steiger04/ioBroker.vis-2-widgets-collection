@@ -111,9 +111,10 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
         usual: days.candidates.usual,
     });
 
-    // „Beim Ändern einschalten“: Aktiv = on as the last step, while it is bound and off (the writing checks that).
+    // „Beim Ändern einschalten“: Aktiv = on as the last step, while it has controls and reads off (the writing checks
+    // that), as in the Zeitraum.
     const activate: StellwertStep | undefined =
-        data.beimAendernEinschalten === true && aktiv.bound ? aktiv.step({ kind: 'aktiv', on: true }) : undefined;
+        data.beimAendernEinschalten === true && aktiv.operable ? aktiv.step({ kind: 'aktiv', on: true }) : undefined;
     // The Uhrzeit-Steller holds a press or hold itself and sets the final value once (ADR-0136 no. 4).
     const onSet = (to: number): void =>
         void writing.write([tageszeit.step({ kind: 'tageszeit', time: to * MINUTE })], { kind: 'stepping', activate });
