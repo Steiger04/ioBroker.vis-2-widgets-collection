@@ -10,13 +10,15 @@
  * and the hour still runs through all 24; there is no AM/PM key. Every digit keeps its Ziffernplatz, the hour two.
  *
  * Holding a ± repeats at a fixed rate without acceleration — the first repeat after {@link HOLD_DELAY} ms, then every
- * {@link HOLD_RATE} ms — and reports its end once (release, cancel, leave, a lock, a refused step, the Steller going).
- * That is the Steller's only timer, and it runs only while held. It writes nothing: each step goes to `onStep`, and
- * when to write is the caller's (after the Schreibkette's rest, ADR-0134 no. 3). While nothing is set or the value is
- * unreadable, the first step starts from the caller's start value.
+ * {@link HOLD_RATE} ms. A press or hold is the Steller's own: it shows what it has stepped to and reports, once, at its
+ * end (release, cancel, leave, a lock, a refused step, the Steller going), the final value — the caller sees no
+ * gesture, only „set to X“ (`onSet`), as from a key step or a click without a press. That is the Steller's only
+ * timer, and it runs only while held. It writes nothing: when to write is the caller's (after the Schreibkette's rest,
+ * ADR-0134 no. 3). While nothing is set or the value is unreadable, the first step starts from the caller's start
+ * value.
  */
 import { Box, Typography } from '@mui/material';
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 
 import { translate } from '../translate';
 import type { TextWidths } from '../widgetFamily/stageChoice';
@@ -60,7 +62,7 @@ export interface TimeSetterSizes {
 
 /** Props of {@link TimeSetter}. */
 export interface TimeSetterProps {
-    /** What it shows: the reported or the optimistic value. */
+    /** What it shows while not pressed: the reported or the optimistic value. */
     readonly value: TimeSetterValue;
     /** Where the first step starts while nothing readable is set, minutes after midnight. */
     readonly start: number;
@@ -78,13 +80,10 @@ export interface TimeSetterProps {
     /** A lock for a while (loading, a sequence running): `aria-disabled`, the focus stays, no step. */
     readonly locked?: boolean;
     /**
-     * One step: the Tageszeit after it, and whether a pointer press or hold of a ± made it — such steps end with
-     * {@link TimeSetterProps.onHoldEnd}, so a caller that writes may wait for it; a click without a press (a screen
-     * reader) and a key step stand by themselves.
+     * Set to a final Tageszeit: by a key step, a click without a press (a screen reader), or once at the end of a
+     * pointer press or hold of a ±, with the value it stepped to.
      */
-    readonly onStep: (minutes: number, pressed?: boolean) => void;
-    /** A press or hold of a ± ended. */
-    readonly onHoldEnd?: () => void;
+    readonly onSet: (minutes: number) => void;
 }
 
 /** Minutes of an hour, in ms. */
@@ -146,7 +145,7 @@ function keyName(field: TimeField, direction: StepDirection, step: number, lang:
     );
 }
 
-/** A hold in progress: its timer and the Tageszeit it last stepped to. */
+/** A press or hold in progress: its timer and the Tageszeit it last stepped to. */
 interface Hold {
     readonly field: TimeField;
     readonly direction: StepDirection;
@@ -167,8 +166,7 @@ interface Hold {
  * @param props.sizes - Its sizes.
  * @param props.textWidths - The measured widths of a time.
  * @param props.locked - Locked for a while.
- * @param props.onStep - One step.
- * @param props.onHoldEnd - A hold ended.
+ * @param props.onSet - Set to a final Tageszeit.
  * @returns The Steller.
  */
 export default function TimeSetter({
@@ -181,30 +179,27 @@ export default function TimeSetter({
     sizes,
     textWidths,
     locked = false,
-    onStep,
-    onHoldEnd,
+    onSet,
 }: TimeSetterProps): ReactElement {
-    const base = value.kind === 'time' ? value.minutes : start;
+    // What a press or hold has stepped to, shown until it ends.
+    const [heldAt, setHeldAt] = useState<number | undefined>(undefined);
+    const base = heldAt ?? (value.kind === 'time' ? value.minutes : start);
     const with12Hours = has12Hours({ lang, hours });
     const shown = shownParts(base, lang, with12Hours);
 
     // What a timer or a handler acts on: the inputs of the last commit.
-    const latest = useRef({ base, step, min, locked, onStep, onHoldEnd });
+    const latest = useRef({ base, step, min, locked, onSet });
     useLayoutEffect(() => {
-        latest.current = { base, step, min, locked, onStep, onHoldEnd };
+        latest.current = { base, step, min, locked, onSet };
     });
     const hold = useRef<Hold | null>(null);
     // A pointer press steps at once; the click that follows its release must not step again.
     const pressed = useRef(false);
 
-    const stepFrom = (from: number, field: TimeField, direction: StepDirection, held = false): number | undefined => {
-        const next = stepTime(from, field, direction, latest.current.step, latest.current.min);
-        if (next !== undefined) {
-            latest.current.onStep(next, held);
-        }
-        return next;
-    };
+    const stepFrom = (from: number, field: TimeField, direction: StepDirection): number | undefined =>
+        stepTime(from, field, direction, latest.current.step, latest.current.min);
 
+    /** Ends a press or hold and reports the value it stepped to, once. */
     const endHold = (): void => {
         const current = hold.current;
         if (!current) {
@@ -213,17 +208,17 @@ export default function TimeSetter({
         clearTimeout(current.timer);
         clearInterval(current.timer);
         hold.current = null;
-        latest.current.onHoldEnd?.();
+        setHeldAt(undefined);
+        latest.current.onSet(current.at);
     };
 
     const repeat = (): void => {
         const current = hold.current;
         const next =
-            current && !latest.current.locked
-                ? stepFrom(current.at, current.field, current.direction, true)
-                : undefined;
+            current && !latest.current.locked ? stepFrom(current.at, current.field, current.direction) : undefined;
         if (current && next !== undefined) {
             current.at = next;
+            setHeldAt(next);
         } else {
             endHold();
         }
@@ -232,10 +227,11 @@ export default function TimeSetter({
     const startHold = (field: TimeField, direction: StepDirection): void => {
         endHold();
         pressed.current = true;
-        const at = stepFrom(latest.current.base, field, direction, true);
+        const at = stepFrom(latest.current.base, field, direction);
         if (at === undefined) {
             return;
         }
+        setHeldAt(at);
         const current: Hold = { field, direction, at, timer: undefined };
         current.timer = setTimeout(() => {
             repeat();
@@ -246,7 +242,7 @@ export default function TimeSetter({
         hold.current = current;
     };
 
-    // The Steller going ends a hold (a stage change, a dialog closing); the value it stepped to is the caller's.
+    // The Steller going ends a hold (a stage change, a dialog closing): the value it stepped to still goes out.
     useEffect(() => endHold, []);
     // A lock ends a hold at once, not only at its next repeat.
     useEffect(() => {
@@ -269,7 +265,7 @@ export default function TimeSetter({
         event.preventDefault();
         const next = locked ? undefined : target();
         if (next !== undefined) {
-            onStep(next);
+            onSet(next);
         }
     };
 
@@ -296,7 +292,10 @@ export default function TimeSetter({
                     if (pressed.current) {
                         pressed.current = false;
                     } else if (!latest.current.locked) {
-                        stepFrom(latest.current.base, field, direction);
+                        const next = stepFrom(latest.current.base, field, direction);
+                        if (next !== undefined) {
+                            latest.current.onSet(next);
+                        }
                     }
                 }}
                 pointer={{
@@ -320,7 +319,7 @@ export default function TimeSetter({
     );
 
     const { digit, digitLeft, digitRight } = textWidths;
-    const blank = value.kind !== 'time';
+    const blank = heldAt === undefined && value.kind !== 'time';
     const spin = (field: TimeField): ReactElement => {
         const hour = Math.floor(base / 60);
         const minute = base % 60;
@@ -332,7 +331,7 @@ export default function TimeSetter({
                 aria-label={translate(field === 'hour' ? 'datetime_steller_stunde' : 'datetime_steller_minute')}
                 aria-valuemin={0}
                 aria-valuemax={field === 'hour' ? 23 : 59}
-                {...(value.kind === 'time'
+                {...(value.kind === 'time' || heldAt !== undefined
                     ? {
                           'aria-valuenow': now,
                           'aria-valuetext':

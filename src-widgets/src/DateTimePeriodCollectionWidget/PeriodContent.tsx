@@ -49,7 +49,6 @@ import { PERIOD_LEFT_OUT, PERIOD_START, periodPlan, periodStage, SETTING_DESIGN,
 import PeriodFace, { PeriodTile, type FieldView, type PeriodView } from './PeriodFace';
 import PeriodPlaceNotes from './PeriodPlaceNotes';
 import { causeOf, fieldSaid, fieldText, setterValueOf } from './periodShown';
-import { useHeld } from './useHeld';
 import { stellflaecheSizeOf, useScreen } from './stellflaecheSize';
 import {
     CALENDAR_DAYS,
@@ -235,8 +234,6 @@ export default function PeriodContent({
     // The Stellfläche: open or not, its pressed head and the Offene Eingabe — above the stages, so a change of the
     // stage keeps them; only closing discards the Offene Eingabe (ADR-0134 Nr. 5).
     const [stell, setStell] = useState<SettingState | undefined>(undefined);
-    /** What a press or hold of a ± has stepped to, until it ends: written then (ADR-0136 Nr. 4). */
-    const pressedInput = useHeld<OpenInput>();
     /** The field it was opened from: the focus returns there. */
     const [trigger, setTrigger] = useState<HTMLElement | null>(null);
     /** The `ts` each end reports now. */
@@ -435,23 +432,12 @@ export default function PeriodContent({
         pills,
     };
 
-    /** The Offene Eingabe after a step of an end: written after the rest once Von and Bis fit together. */
-    const stepped = (key: EndKey, end: PeriodEnd, byPress: boolean | undefined): void => {
-        const next = stepEnd(pressedInput.peek() ?? stell?.input, key, end, ts);
-        if (byPress) {
-            // A press or hold is written once it ends.
-            pressedInput.hold(next);
-            setStell(current => current && { ...current, input: next });
-            return;
-        }
-        commit(next, stell?.pressed ?? key, 'stepping');
-    };
-    const holdEnded = (): void => {
-        const held = pressedInput.take();
-        if (held) {
-            commit(held, stell?.pressed ?? 'von', 'stepping');
-        }
-    };
+    /**
+     * The Offene Eingabe after an end was set by the Uhrzeit-Steller (which holds a press or hold itself and sets the
+     * final value once): written after the rest once Von and Bis fit together.
+     */
+    const stepped = (key: EndKey, end: PeriodEnd): void =>
+        commit(stepEnd(stell?.input, key, end, ts), stell?.pressed ?? key, 'stepping');
     /** What the Stellfläche shows and does, for its pressed head and Offene Eingabe. */
     let setting: SettingView | undefined;
     if (stell && settingArt) {
@@ -483,8 +469,7 @@ export default function PeriodContent({
                     locked: stellwertOf[key].held || !operable[key],
                     open: open?.[key] !== undefined,
                     tone: toneOf(key),
-                    onStep: (minutes, byPress) => stepped(key, { kind: 'time', time: minutes * MINUTE }, byPress),
-                    onHoldEnd: holdEnded,
+                    onSet: minutes => stepped(key, { kind: 'time', time: minutes * MINUTE }),
                 });
             }
         } else {
@@ -546,13 +531,11 @@ export default function PeriodContent({
                     locked: withoutZone || day === undefined || stellwertOf[pressed].held || !operable[pressed],
                     open: false,
                     tone: toneOf(pressed),
-                    onStep: (minutes, byPress) => {
+                    onSet: minutes => {
                         if (zone !== undefined && day !== undefined) {
-                            const at = momentOnClock(day * DAY + minutes * MINUTE, zone);
-                            stepped(pressed, { kind: 'moment', at }, byPress);
+                            stepped(pressed, { kind: 'moment', at: momentOnClock(day * DAY + minutes * MINUTE, zone) });
                         }
                     },
-                    onHoldEnd: holdEnded,
                 });
             }
         }

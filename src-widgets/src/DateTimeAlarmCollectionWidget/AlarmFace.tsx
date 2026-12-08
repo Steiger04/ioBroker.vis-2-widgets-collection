@@ -63,9 +63,8 @@ export interface AlarmFaceProps {
     readonly nextSaid: string;
     /** What the last line says where the stage has no Nächste-Zeile: the two places ranked together. */
     readonly carried: Stellmeldung | undefined;
-    readonly onStep: (minutes: number, pressed?: boolean) => void;
-    /** A press or hold of a ± ended: what it stepped to is written now. */
-    readonly onHoldEnd: () => void;
+    /** The Tageszeit set to a final value by the Uhrzeit-Steller. */
+    readonly onSet: (minutes: number) => void;
     readonly onDays: (days: number[]) => void;
     readonly onSwitch: () => void;
 }
@@ -190,7 +189,7 @@ function ShownTime({
 export default function AlarmFace(props: AlarmFaceProps): ReactElement {
     const { plan, name, typeName, lang, hours, textWidths, time, timeSaid, startMinutes, step, timeHeld, off } = props;
     const { days, daysHeld, weekStart, active, activeHeld, next, nextSaid, carried } = props;
-    const { onStep, onHoldEnd, onDays, onSwitch } = props;
+    const { onSet, onDays, onSwitch } = props;
     const { sizes, controls, lines, arrangement } = plan;
     const { label } = useNeutralColors();
     const werttext = useWerttext();
@@ -251,8 +250,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     }}
                     textWidths={textWidths}
                     locked={timeHeld}
-                    onStep={onStep}
-                    onHoldEnd={onHoldEnd}
+                    onSet={onSet}
                 />
             ) : (
                 // The digits are drawn for the eye; the whole Uhrzeit lies over them for a screen reader.

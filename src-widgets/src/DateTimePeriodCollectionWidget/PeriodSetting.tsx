@@ -96,8 +96,8 @@ export interface SetterView {
     readonly open: boolean;
     /** `error`: the end at fault. */
     readonly tone: 'value' | 'neutral' | 'error';
-    readonly onStep: (minutes: number, pressed?: boolean) => void;
-    readonly onHoldEnd: () => void;
+    /** The end set to a final Tageszeit by the Uhrzeit-Steller. */
+    readonly onSet: (minutes: number) => void;
 }
 
 /** The Wochentag keys of Tageszeiten, while a Wochentage state is bound and writable. */
@@ -264,8 +264,7 @@ function Setter({
             }}
             textWidths={settings.textWidths}
             locked={setter.locked}
-            onStep={setter.onStep}
-            onHoldEnd={setter.onHoldEnd}
+            onSet={setter.onSet}
         />
     );
     if (!captioned) {

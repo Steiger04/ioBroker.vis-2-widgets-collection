@@ -10,7 +10,7 @@
  * is where the first step begins and is never written by itself. The Nächste-Zeile is read on the family's beat and
  * draws again only when its text changes (ADR-0129).
  */
-import { useContext, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { readAlarmData } from '../lib/datetime/alarmFields';
@@ -73,11 +73,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStart ?? weekStartOf(undefined, lang);
 
-    // The Tageszeit a press or hold of a ± has stepped to: shown at once, written once it ends (ADR-0136 no. 4).
-    const [pressed, setPressed] = useState<number | undefined>(undefined);
-    const pressedRef = useRef<number | undefined>(undefined);
-    const read = alarmTimeOf(tageszeit);
-    const time = pressed === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: pressed } };
+    const time = alarmTimeOf(tageszeit);
     const days = alarmDaysOf(wochentage, lang, start);
     const active = alarmActiveOf(aktiv);
     // Where the first step begins without a readable value: now in the widget's zone, down to the step.
@@ -114,24 +110,9 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     // „Beim Ändern einschalten“: Aktiv = on as the last step, while it is bound and off (the writing checks that).
     const activate: StellwertStep | undefined =
         data.beimAendernEinschalten === true && aktiv.bound ? aktiv.step({ kind: 'aktiv', on: true }) : undefined;
-    const writeTime = (to: number): void =>
+    // The Uhrzeit-Steller holds a press or hold itself and sets the final value once (ADR-0136 no. 4).
+    const onSet = (to: number): void =>
         void writing.write([tageszeit.step({ kind: 'tageszeit', time: to * MINUTE })], { kind: 'stepping', activate });
-    const onStep = (to: number, byPress?: boolean): void => {
-        if (byPress) {
-            pressedRef.current = to;
-            setPressed(to);
-            return;
-        }
-        writeTime(to);
-    };
-    const onHoldEnd = (): void => {
-        const to = pressedRef.current;
-        pressedRef.current = undefined;
-        setPressed(undefined);
-        if (to !== undefined) {
-            writeTime(to);
-        }
-    };
     const onDays = (chosen: number[]): void =>
         void writing.write([wochentage.step({ kind: 'wochentage', days: chosen })], { kind: 'stepping', activate });
     const onSwitch = (): void =>
@@ -208,8 +189,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 next={nextMeldung}
                 nextSaid={nextSaid}
                 carried={carried}
-                onStep={onStep}
-                onHoldEnd={onHoldEnd}
+                onSet={onSet}
                 onDays={onDays}
                 onSwitch={onSwitch}
             />
