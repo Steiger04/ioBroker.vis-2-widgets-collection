@@ -9,19 +9,16 @@
  */
 import type { ReactElement } from 'react';
 
-import { leftOutByReason } from '../lib/datetime/leftOutReasons';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { ALARM_LEFT_OUT, type AlarmInput, type AlarmLeftOut } from './alarmPlan';
+import type { AlarmLeftOut } from './alarmPlan';
 
 /** Props of {@link AlarmPlaceNotes}. */
 interface AlarmPlaceNotesProps {
-    /** The stage and the box it is drawn in; of the tile its own. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
-    readonly input: AlarmInput;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<AlarmLeftOut>;
     /** The words of the Stellwerte that cannot be written. */
     readonly readOnly: readonly string[];
 }
@@ -41,17 +38,15 @@ const namesOf = (gone: AlarmLeftOut): string =>
  * Tells the panel.
  *
  * @param props - See {@link AlarmPlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
- * @param props.input - The content and the widths.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.readOnly - The Stellwerte that cannot be written.
  * @returns Nothing to see.
  */
-function Notes({ stage, box, input, readOnly }: AlarmPlaceNotesProps): null {
+function Notes({ reasons, readOnly }: AlarmPlaceNotesProps): null {
     useTellPanel(
         'platzWecker',
         noteOf(
-            ...reasonSentences(leftOutByReason(ALARM_LEFT_OUT, stage, box, input), namesOf),
+            ...reasonSentences(reasons(), namesOf),
             readOnly.length > 0 && translate('datetime_platz_nur_angezeigt', listed(...readOnly)),
         ),
     );

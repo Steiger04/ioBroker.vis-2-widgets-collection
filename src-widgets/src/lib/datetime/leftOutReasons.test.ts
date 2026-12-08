@@ -4,10 +4,10 @@
  *
  * @module lib/datetime/leftOutReasons.test
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { cappedStage, type MeasuredBox, type SizeStage } from '../widgetFamily/stageRule';
-import { hasMiniDialog, leftOutByReason, type LeavingOut, type LeftOutByReason } from './leftOutReasons';
+import { hasMiniDialog, leftOutByReason, leftOutPer, type LeavingOut, type LeftOutByReason } from './leftOutReasons';
 
 /** A stand-in: a clock with a date, a sign, a switch and rows; the box's width says what it holds. */
 interface Input {
@@ -118,5 +118,54 @@ describe('the Mini-Dialog', () => {
 
     it('does not exist where everything is shown', () => {
         expect(hasMiniDialog(STAND_IN, 'voll', box(320), { rows: 3, longPattern: true }, true)).toBe(false);
+    });
+});
+
+describe('one render of a type', () => {
+    /** The stand-in with its plan and its rule counted. */
+    const counted = (): {
+        readonly type: LeavingOut<Input, Gone>;
+        readonly plans: () => number;
+        readonly rules: () => number;
+    } => {
+        const leftOut = vi.fn(STAND_IN.leftOut);
+        const stage = vi.fn(STAND_IN.stage);
+        return {
+            type: { ...STAND_IN, leftOut, stage },
+            plans: () => leftOut.mock.calls.length,
+            rules: () => stage.mock.calls.length,
+        };
+    };
+    const input: Input = { rows: 3, longPattern: true };
+    const box = { width: 120, height: 100 };
+
+    it('asks the plan of the stage once for the Mini-Dialog question and the Platzhinweis', () => {
+        const { type, plans } = counted();
+        const leftOutAt = leftOutPer(type, input, false);
+
+        expect(leftOutAt('einfach', box).opens).toBe(true);
+        expect(leftOutAt('einfach', { ...box }).reasons()).toEqual(leftOutByReason(STAND_IN, 'einfach', box, input));
+        // The stage without the Ansicht, and with a short pattern: once each.
+        expect(plans()).toBe(3);
+        leftOutAt('einfach', box).reasons();
+        expect(plans()).toBe(3);
+    });
+
+    it('finds the reasons only when they are asked: the Mini-Dialog question alone asks one plan, no rule', () => {
+        const { type, plans, rules } = counted();
+        const leftOutAt = leftOutPer(type, input, true);
+
+        expect(leftOutAt('voll', { width: 320, height: 100 }).opens).toBe(false);
+        expect([plans(), rules()]).toEqual([1, 0]);
+    });
+
+    it('answers anew for another stage or box', () => {
+        const { type, plans } = counted();
+        const leftOutAt = leftOutPer(type, input, false);
+
+        leftOutAt('einfach', box);
+        leftOutAt('mini', box);
+        leftOutAt('mini', { width: 80, height: 100 });
+        expect(plans()).toBe(3);
     });
 });

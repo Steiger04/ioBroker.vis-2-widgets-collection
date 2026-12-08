@@ -16,6 +16,10 @@
  * The Mini-Dialog exists exactly while the widget shows less than is set up (Nachträge 2026-12-04, 2026-12-05): a part
  * of the content is left out, or a control while a Stellwert can be written (Nachtrag 2026-12-07 no. 1). A sign — the
  * Mondzeichen — never counts; a plan places such signs after this question. Pure.
+ *
+ * A type asks both questions of one render through {@link leftOutPer}: the plan of the stage drawn is asked once for
+ * the Mini-Dialog question and the Platzhinweis, the stage without the Ansicht and the plans of the reasons only when
+ * the Platzhinweis asks (the editor).
  */
 import type { MeasuredBox, SizeRule, SizeStage } from '../widgetFamily/stageRule';
 
@@ -78,13 +82,21 @@ const beyond = <Parts extends LeftOutParts<Parts>>(one: Parts, other: Parts): Pa
  * @param input - The settings and the widths of the texts.
  * @returns What each reason leaves out.
  */
-export function leftOutByReason<Input, Parts extends LeftOutParts<Parts>>(
+export const leftOutByReason = <Input, Parts extends LeftOutParts<Parts>>(
     type: LeavingOut<Input, Parts>,
     stage: SizeStage,
     box: MeasuredBox,
     input: Input,
+): LeftOutByReason<Parts> => reasonsOf(type, stage, box, input, type.leftOut(stage, box, input));
+
+/** What is left out by each Weglassgrund, where what the stage leaves out is known. */
+function reasonsOf<Input, Parts extends LeftOutParts<Parts>>(
+    type: LeavingOut<Input, Parts>,
+    stage: SizeStage,
+    box: MeasuredBox,
+    input: Input,
+    leftOut: Parts,
 ): LeftOutByReason<Parts> {
-    const leftOut = type.leftOut(stage, box, input);
     // The tile has a box of its own, and no Ansicht leads to it.
     const without = (changed: Input): Parts =>
         type.leftOut(stage === 'mini' ? stage : type.stage(box, changed), box, changed);
@@ -134,3 +146,41 @@ export const hasMiniDialog = <Input, Parts extends LeftOutParts<Parts>>(
     input: Input,
     writable: boolean,
 ): boolean => showsLess(type.parts, type.leftOut(stage, box, input), writable);
+
+/** What a type leaves out in one stage and box: the Mini-Dialog question, and the Weglassgründe once asked. */
+export interface LeftOutAt<Parts> {
+    /** Whether the Mini-Dialog exists. */
+    readonly opens: boolean;
+    /** What is left out by each Weglassgrund; found when first asked, from what the stage leaves out. */
+    readonly reasons: () => LeftOutByReason<Parts>;
+}
+
+/**
+ * What a type leaves out, for one render: per stage and box, its plan is asked once for the Mini-Dialog question and
+ * the Platzhinweis. A type makes it anew in each render, so nothing outlives the settings it was made with.
+ *
+ * @param type - What the type hands in.
+ * @param input - The settings and the widths of the texts.
+ * @param writable - Whether a Stellwert can be written.
+ * @returns What it leaves out in a stage and box; the same answer for the same stage and box.
+ */
+export function leftOutPer<Input, Parts extends LeftOutParts<Parts>>(
+    type: LeavingOut<Input, Parts>,
+    input: Input,
+    writable: boolean,
+): (stage: SizeStage, box: MeasuredBox) => LeftOutAt<Parts> {
+    let last: { readonly stage: SizeStage; readonly box: MeasuredBox; readonly at: LeftOutAt<Parts> } | undefined;
+    return (stage, box) => {
+        if (last?.stage === stage && last.box.width === box.width && last.box.height === box.height) {
+            return last.at;
+        }
+        const leftOut = type.leftOut(stage, box, input);
+        let reasons: LeftOutByReason<Parts> | undefined;
+        const at: LeftOutAt<Parts> = {
+            opens: showsLess(type.parts, leftOut, writable),
+            reasons: () => (reasons ??= reasonsOf(type, stage, box, input, leftOut)),
+        };
+        last = { stage, box, at };
+        return at;
+    };
+}

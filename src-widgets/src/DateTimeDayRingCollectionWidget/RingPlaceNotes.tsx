@@ -10,19 +10,16 @@ import type { ReactElement } from 'react';
 
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { leftOutByReason } from '../lib/datetime/leftOutReasons';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { legendLinesOf, type RingLeftOut } from './dayRingLeftOut';
 import type { DayRingInput } from './dayRingPlan';
-import { DAY_RING_LEFT_OUT } from './ringLeavingOut';
 
 /** Props of {@link RingPlaceNotes}. */
 interface RingPlaceNotesProps {
-    /** The stage and the box it is drawn in. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<RingLeftOut>;
     readonly input: DayRingInput;
 }
 
@@ -30,16 +27,15 @@ interface RingPlaceNotesProps {
  * Tells the panel.
  *
  * @param props - See {@link RingPlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.input - The settings and the widths of the texts.
  * @returns Nothing to see.
  */
-function Notes({ stage, box, input }: RingPlaceNotesProps): null {
+function Notes({ reasons: leftOutReasons, input }: RingPlaceNotesProps): null {
     const { isMissed } = useLocation();
     const { data } = input;
     const isRing = data.darstellung !== 'zifferblatt';
-    const reasons = leftOutByReason(DAY_RING_LEFT_OUT, stage, box, input);
+    const reasons = leftOutReasons();
     /** What a group says of its parts, each reason with the parts it costs. */
     const reasonsOf = (namesOf: (gone: RingLeftOut) => string): (string | false)[] => reasonSentences(reasons, namesOf);
     const times = translate('datetime_sonnenzeiten');

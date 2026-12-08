@@ -14,16 +14,16 @@ import ListPlaceNotes from '../lib/datetime/ListPlaceNotes';
 import { DEVICE_ZONE, ZoneContext } from '../lib/datetime/now';
 import { deviceZone } from '../lib/datetime/zones';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
+import type { ListLeftOut } from '../lib/datetime/listLeftOut';
 import { principalPlaceOf } from './principalPlaces';
 import { placeNamedIn, settledPlaces } from './settledPlaces';
-import { plannedListOf, WORLD_CLOCK_LEFT_OUT, type LineParts, type WorldClockInput } from './worldClockPlan';
+import { plannedListOf, type LineParts, type WorldClockInput } from './worldClockPlan';
 
 /** Props of {@link PlaceNotes}. */
 export interface PlaceNotesProps {
-    /** The stage and the box it is drawn in. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<ListLeftOut<LineParts>>;
     readonly input: WorldClockInput;
     /** The widget's data as the project stores it, its bindings unresolved. */
     readonly stored: Readonly<Record<string, unknown>>;
@@ -39,13 +39,12 @@ const PART_NAMES = (): readonly (readonly [keyof LineParts, string])[] => [
  * The Platzhinweis of the Weltzeit.
  *
  * @param props - See {@link PlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.input - The settings and the widths of the texts.
  * @param props.stored - The stored data.
  * @returns Nothing to see.
  */
-export default function PlaceNotes({ stage, box, input, stored }: PlaceNotesProps): ReactElement {
+export default function PlaceNotes({ reasons, input, stored }: PlaceNotesProps): ReactElement {
     const widgetZone = useContext(ZoneContext);
     const { data } = input;
     const followsSun = !!data.tagesleisteZeigen || !!data.nachtsAbdunkeln;
@@ -62,10 +61,8 @@ export default function PlaceNotes({ stage, box, input, stored }: PlaceNotesProp
     return (
         <ListPlaceNotes
             topic="platzOrte"
-            stage={stage}
-            box={box}
             list={plannedListOf(input)}
-            leaving={WORLD_CLOCK_LEFT_OUT}
+            reasons={reasons}
             placesText={(gone, count) => translate('datetime_platz_orte', String(gone), String(count))}
             partNames={PART_NAMES()}
             after={withoutSun.length > 0 && translate('datetime_platz_ohne_hauptort', withoutSun.join(', '))}

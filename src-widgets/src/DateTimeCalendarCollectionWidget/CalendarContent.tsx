@@ -25,7 +25,7 @@ import { formatDate } from '../lib/datetime/dateFormat';
 import { holidaysOf } from '../lib/datetime/holiday';
 import { calendarNamesOf } from '../lib/datetime/holidayDays';
 import { firstDayOf, type Month } from '../lib/datetime/monthModel';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNowReading, useWidgetZone } from '../lib/datetime/now';
@@ -171,6 +171,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
     const tileHoliday = tileDay === undefined ? undefined : days.holidays.get(tileDay);
 
     const meldungLine = useMeldungLine();
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweise.
+    const leftOutAt = leftOutPer(CALENDAR_LEFT_OUT, input, choice.datum.operable);
     const drawStage = (
         stage: DrawnStage,
         box: MeasuredBox,
@@ -191,8 +193,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 {/* The head line shows the Stellmeldung in every stage. */}
                 {meldungLine.tell(true)}
                 <CalendarPlaceNotes
-                    stage={stage}
-                    box={box}
+                    reasons={() => leftOutAt(stage, box).reasons()}
                     input={input}
                     readOnly={readOnly}
                 />
@@ -236,8 +237,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 {/* The tile shows it in the line of the count, else of the weekday. */}
                 {meldungLine.tell(lines.frame || lines.count)}
                 <CalendarPlaceNotes
-                    stage="mini"
-                    box={box}
+                    reasons={() => leftOutAt('mini', box).reasons()}
                     input={input}
                     readOnly={readOnly}
                 />
@@ -271,8 +271,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                 )}
                 renderTile={box => drawTile(box)}
                 tap={{
-                    opens: (stage: SizeStage, box: MeasuredBox) =>
-                        hasMiniDialog(CALENDAR_LEFT_OUT, stage, box, input, choice.datum.operable),
+                    opens: (stage: SizeStage, box: MeasuredBox) => leftOutAt(stage, box).opens,
                     label: translate('datetime_kalender_oeffnen'),
                     description: [
                         tileDay === undefined ? undefined : wholeDateText(tileDay, lang),

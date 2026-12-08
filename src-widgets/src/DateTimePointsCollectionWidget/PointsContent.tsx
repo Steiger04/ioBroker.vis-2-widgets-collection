@@ -12,7 +12,7 @@ import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useListOutageNote } from '../lib/datetime/listOutage';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
@@ -140,14 +140,14 @@ export default function PointsContent(): ReactElement {
         ['subline', translate('datetime_unterzeile')],
         ['progress', translate('datetime_fortschritt')],
     ] as const;
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
+    const leftOutAt = leftOutPer(POINTS_LEFT_OUT, list, false);
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
         <>
             <ListPlaceNotes
                 topic="platzEintraege"
-                stage={stage}
-                box={box}
                 list={list}
-                leaving={POINTS_LEFT_OUT}
+                reasons={() => leftOutAt(stage, box).reasons()}
                 placesText={(gone, all) => translate('datetime_platz_eintraege', String(gone), String(all))}
                 partNames={partNames}
             />
@@ -180,7 +180,7 @@ export default function PointsContent(): ReactElement {
                 // Only while it shows less than is set up, the whole surface opens the rest; no description, the rows
                 // are read anyway.
                 tap={{
-                    opens: (stage, box) => hasMiniDialog(POINTS_LEFT_OUT, stage, box, list, false),
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_zeitpunkte_oeffnen'),
                 }}
                 name={undefined}

@@ -10,7 +10,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { readDayRingData } from '../lib/datetime/dayRingFields';
 import { useLocation } from '../lib/datetime/location';
 import TapDescription from '../lib/datetime/TapDescription';
@@ -81,11 +81,12 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
             />
         );
 
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweise.
+    const leftOutAt = leftOutPer(DAY_RING_LEFT_OUT, input, false);
     const draw = (box: MeasuredBox, stage: SizeStage): ReactElement => (
         <>
             <RingPlaceNotes
-                stage={stage}
-                box={box}
+                reasons={() => leftOutAt(stage, box).reasons()}
                 input={input}
             />
             {drawing(box, stage)}
@@ -104,7 +105,7 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
                 renderTile={box => draw(box, 'mini')}
                 // Only while it shows less than is set up, the whole surface opens the rest.
                 tap={{
-                    opens: (stage, box) => hasMiniDialog(DAY_RING_LEFT_OUT, stage, box, input, false),
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_tagesring_oeffnen'),
                     description: <TapDescription settings={settings} />,
                 }}

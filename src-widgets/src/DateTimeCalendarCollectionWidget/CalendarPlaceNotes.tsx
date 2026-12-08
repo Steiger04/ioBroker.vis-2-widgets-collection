@@ -10,19 +10,17 @@
  */
 import type { ReactElement } from 'react';
 
-import { leftOutByReason } from '../lib/datetime/leftOutReasons';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { CALENDAR_LEFT_OUT, calendarSettings, type CalendarInput } from './calendarPlan';
+import { calendarSettings, type CalendarInput, type CalendarLeftOut } from './calendarPlan';
 
 /** Props of {@link CalendarPlaceNotes}. */
 interface CalendarPlaceNotesProps {
-    /** The stage and the box it is drawn in; of the tile its own. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<CalendarLeftOut>;
     readonly input: CalendarInput;
     /** Whether the bound date's data point cannot be written. */
     readonly readOnly: boolean;
@@ -32,14 +30,13 @@ interface CalendarPlaceNotesProps {
  * Tells the panel.
  *
  * @param props - See {@link CalendarPlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.input - The settings and the widths of the texts.
  * @param props.readOnly - Whether the bound date cannot be written.
  * @returns Nothing to see.
  */
-function Notes({ stage, box, input, readOnly }: CalendarPlaceNotesProps): null {
-    const reasons = leftOutByReason(CALENDAR_LEFT_OUT, stage, box, input);
+function Notes({ reasons: reasonsOf, input, readOnly }: CalendarPlaceNotesProps): null {
+    const reasons = reasonsOf();
     const { rows } = calendarSettings(input);
     useTellPanel(
         'platzMonat',

@@ -14,7 +14,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { CardSurface } from '../hooks/useCardSurface';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { calendarNamesOf } from '../lib/datetime/holidayDays';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer, type LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { useLocation } from '../lib/datetime/location';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { useTellsPlace } from '../lib/datetime/placeNote';
@@ -30,6 +30,7 @@ import AppointmentList from './AppointmentList';
 import ClockFace from './ClockFace';
 import DateLine from './DateLine';
 import { columnGap, type PartName } from './dayViewArrangements';
+import type { LeftOut } from './dayViewLeftOut';
 import { readDayViewData } from '../lib/datetime/dayViewFields';
 import { DAY_VIEW_LEFT_OUT, DAY_VIEW_START, dayViewDialogHeight, dayViewPlan, dayViewStage } from './dayViewPlan';
 import type { DayViewInput, DayViewSettings, PartProps } from './dayViewPart';
@@ -54,6 +55,8 @@ interface ArrangedProps {
     readonly input: DayViewInput;
     /** The sky there is for the card. */
     readonly sky: CardSurface | undefined;
+    /** What it leaves out by each Weglassgrund, for the Platzhinweis. */
+    readonly reasons: () => LeftOutByReason<LeftOut>;
 }
 
 /**
@@ -64,9 +67,10 @@ interface ArrangedProps {
  * @param props.box - The measured box.
  * @param props.input - The settings and the widths of the texts.
  * @param props.sky - The sky there is for the card.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @returns The columns.
  */
-function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
+function Arranged({ stage, box, input, sky, reasons }: ArrangedProps): ReactElement {
     const isInDialog = useContext(InMiniDialogContext);
     const isTelling = useTellsPlace();
     const plan = dayViewPlan(isInDialog ? 'dialog' : stage, box, input);
@@ -82,8 +86,7 @@ function Arranged({ stage, box, input, sky }: ArrangedProps): ReactElement {
         >
             {isTelling && (
                 <PlaceNotes
-                    stage={stage}
-                    box={box}
+                    reasons={reasons}
                     input={input}
                     sky={sky}
                 />
@@ -179,12 +182,15 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
     const input = useMemo<DayViewInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
     useTellTextColor(textColor);
     const typeName = translate('datetime_day_view_collection_widget');
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweise.
+    const leftOutAt = leftOutPer(DAY_VIEW_LEFT_OUT, input, false);
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
         <Arranged
             stage={stage}
             box={box}
             input={input}
             sky={sky}
+            reasons={() => leftOutAt(stage, box).reasons()}
         />
     );
 
@@ -199,7 +205,7 @@ export default function DayViewContent({ systemDate, sky, textColor }: DayViewCo
                 renderStage={draw}
                 renderTile={box => draw('mini', box)}
                 tap={{
-                    opens: (stage, box) => hasMiniDialog(DAY_VIEW_LEFT_OUT, stage, box, input, false),
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_tagesblick_oeffnen'),
                     description: <TapDescription settings={settings} />,
                 }}

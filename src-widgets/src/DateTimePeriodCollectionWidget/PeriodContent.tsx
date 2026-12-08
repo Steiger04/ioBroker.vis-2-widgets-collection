@@ -18,7 +18,7 @@ import { useTheme } from '@mui/material/styles';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNowReading, useWidgetZone, type Now } from '../lib/datetime/now';
@@ -652,6 +652,8 @@ export default function PeriodContent({
     /** The Stellwerte whose data point says it cannot be written (not those chosen to be only shown, ADR-0143 no. 3). */
     const readOnly = [von, bis, wochentage, aktiv].filter(stellwert => stellwert.readOnly).map(({ name }) => name);
     const meldungLine = useMeldungLine();
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
+    const leftOutAt = leftOutPer(PERIOD_LEFT_OUT, input, writable);
     const drawStage = (stage: SizeStage, box: MeasuredBox): ReactElement => {
         const plan = periodPlan(box, input, stage === 'mini' ? 'mini' : stage);
         return (
@@ -659,9 +661,7 @@ export default function PeriodContent({
                 {/* The tile shows it in its Lagezeile; a stage in its plan's place, if it has one. */}
                 {meldungLine.tell(stage === 'mini' || plan.meldungAt !== 'none')}
                 <PeriodPlaceNotes
-                    stage={stage}
-                    box={box}
-                    input={input}
+                    reasons={() => leftOutAt(stage, box).reasons()}
                     readOnly={readOnly}
                 />
                 {stage === 'mini' ? (
@@ -679,8 +679,7 @@ export default function PeriodContent({
         );
     };
     /** Whether a stage shows less than Voll: then there is a dialog. A Zeitraum that can be set always has one there. */
-    const opens = (stage: SizeStage, box: MeasuredBox): boolean =>
-        hasMiniDialog(PERIOD_LEFT_OUT, stage, box, input, writable);
+    const opens = (stage: SizeStage, box: MeasuredBox): boolean => leftOutAt(stage, box).opens;
     const away = meldung && meldung.tone !== 'usual' ? meldung.text : undefined;
     const inset = contentInsetPx(theme, data.inhaltsabstand);
 

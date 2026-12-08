@@ -14,7 +14,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { readAlarmData } from '../lib/datetime/alarmFields';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
@@ -158,6 +158,8 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
         .map(({ name: stellwert }) => translate(STELLWERT_LABELS[stellwert]));
 
     const meldungLine = useMeldungLine();
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
+    const leftOutAt = leftOutPer(ALARM_LEFT_OUT, input, writable);
     /** Whether a line of a plan shows the Stellmeldung: the Nächste-Zeile, the short text, or the Bezeichnung's line. */
     const carriesMeldung = (plan: ReturnType<typeof alarmPlan>): boolean =>
         plan.lines.some(line => line !== 'name') ||
@@ -167,9 +169,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
             <StellwertDialogLiveRegion writing={writing} />
             {meldungLine.tell(carriesMeldung(alarmPlan(stage, box, input)))}
             <AlarmPlaceNotes
-                stage={stage}
-                box={box}
-                input={input}
+                reasons={() => leftOutAt(stage, box).reasons()}
                 readOnly={readOnly}
             />
             <AlarmFace
@@ -216,7 +216,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 // Voll carries everything bound: no dialog. Einfach only shows and opens the rest while there is
                 // something to set or a line is missing; the tile always lacks the Nächste-Zeile.
                 tap={{
-                    opens: (stage, box) => hasMiniDialog(ALARM_LEFT_OUT, stage, box, input, writable),
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_wecker_oeffnen'),
                     // Where only the Tageszeit stands, the name of the surface carries the Stellmeldung.
                     description: !meldungLine.shown && carried && carried.tone !== 'usual' ? carried.text : undefined,

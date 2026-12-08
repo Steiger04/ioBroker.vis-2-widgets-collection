@@ -9,7 +9,7 @@
 import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
+import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { useListOutageNote } from '../lib/datetime/listOutage';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { useTextWidths } from '../lib/datetime/textWidths';
@@ -60,11 +60,12 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
     const input = useMemo<WorldClockInput>(() => ({ ...settings, textWidths }), [settings, textWidths]);
     useTellPanel('orte', useListOutageNote(useMemo(() => placeOutageLines(settings.data, stored), [settings, stored])));
 
+    // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
+    const leftOutAt = leftOutPer(WORLD_CLOCK_LEFT_OUT, plannedListOf(input), false);
     const draw = (stage: SizeStage, box: MeasuredBox): ReactElement => (
         <>
             <PlaceNotes
-                stage={stage}
-                box={box}
+                reasons={() => leftOutAt(stage, box).reasons()}
                 input={input}
                 stored={stored}
             />
@@ -90,7 +91,7 @@ export default function WorldClockContent({ stored = NOTHING_STORED }: WorldCloc
                 // Only while it shows less than is set up, the whole surface opens the rest; no description, the lines
                 // are read anyway.
                 tap={{
-                    opens: (stage, box) => hasMiniDialog(WORLD_CLOCK_LEFT_OUT, stage, box, plannedListOf(input), false),
+                    opens: (stage, box) => leftOutAt(stage, box).opens,
                     label: translate('datetime_weltzeit_oeffnen'),
                 }}
                 name={undefined}

@@ -11,19 +11,16 @@
 import type { ReactElement } from 'react';
 
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { leftOutByReason } from '../lib/datetime/leftOutReasons';
+import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { STELLWERT_LABELS, type StellwertName } from '../lib/datetime/stellwertFields';
 import { translate } from '../lib/translate';
-import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { PERIOD_LEFT_OUT, type PeriodInput, type PeriodLeftOut } from './periodPlan';
+import type { PeriodLeftOut } from './periodPlan';
 
 /** Props of {@link PeriodPlaceNotes}. */
 interface PeriodPlaceNotesProps {
-    /** The stage and the box it is drawn in; of the tile its own. */
-    readonly stage: SizeStage;
-    readonly box: MeasuredBox;
-    readonly input: PeriodInput;
+    /** What it leaves out by each Weglassgrund, in the stage and box it is drawn in; of the tile its own. */
+    readonly reasons: () => LeftOutByReason<PeriodLeftOut>;
     /** The Stellwerte whose data point cannot be written, by their names. */
     readonly readOnly: readonly StellwertName[];
 }
@@ -41,17 +38,15 @@ const namesOf = (gone: PeriodLeftOut): string =>
  * Tells the panel.
  *
  * @param props - See {@link PeriodPlaceNotesProps}.
- * @param props.stage - The stage it is drawn in.
- * @param props.box - The box it is drawn in.
- * @param props.input - The content and the widths of the texts.
+ * @param props.reasons - What it leaves out by each Weglassgrund.
  * @param props.readOnly - The Stellwerte that cannot be written.
  * @returns Nothing to see.
  */
-function Notes({ stage, box, input, readOnly }: PeriodPlaceNotesProps): null {
+function Notes({ reasons, readOnly }: PeriodPlaceNotesProps): null {
     useTellPanel(
         'platzZeitraum',
         noteOf(
-            ...reasonSentences(leftOutByReason(PERIOD_LEFT_OUT, stage, box, input), namesOf),
+            ...reasonSentences(reasons(), namesOf),
             readOnly.length > 0 &&
                 translate(
                     'datetime_platz_nur_angezeigt',
