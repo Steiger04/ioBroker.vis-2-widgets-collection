@@ -210,8 +210,16 @@ describe('a step of the Uhrzeit-Steller', () => {
     it('shows what a press or hold has stepped to at once, before the step that ends it writes', () => {
         const { state } = run([{ kind: 'open', key: 'von' }], TIMES);
         const holding = { ...TIMES, held: { key: 'von' as const, end: time(23, 0) } };
-        expect(stellflaecheView(state!, holding).shown.von).toEqual(time(23, 0));
+        const view = stellflaecheView(state!, holding);
+        expect(view.shown.von).toEqual(time(23, 0));
+        // Von and Bis fit: nothing is an Offene Eingabe while held, as after a step by key.
+        expect(view.open).toEqual({ von: false, bis: false });
+        expect(view.hint).toBeUndefined();
         expect(state!.input).toBeUndefined();
+
+        const unfit = stellflaecheView(state!, { ...TIMES, held: { key: 'von', end: time(6, 0) } });
+        expect(unfit.open).toEqual({ von: true, bis: false });
+        expect(unfit.hint).toEqual({ kind: 'open', validity: { kind: 'ungueltig', cause: 'gleich' }, next: 'bis' });
 
         const ended = stellflaecheStep(state, { kind: 'step', key: 'von', end: time(23, 0) }, holding);
         expect(ended.write?.ends).toEqual([{ key: 'von', end: time(23, 0) }]);

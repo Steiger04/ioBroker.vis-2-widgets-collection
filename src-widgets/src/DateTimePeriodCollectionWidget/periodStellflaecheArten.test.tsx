@@ -245,6 +245,23 @@ const setterOf = (key: 'von' | 'bis'): HTMLElement | null =>
 const pillsIn = (): string[] =>
     [...(stellflaeche()?.querySelectorAll('[data-widget-family-pill]') ?? [])].map(pill => pill.textContent);
 
+/** Presses a ± and keeps it pressed for a while. */
+const holdKey = async (button: HTMLButtonElement | null, ms: number): Promise<void> => {
+    await act(async () => {
+        button!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+        await Promise.resolve();
+    });
+    await pass(ms);
+};
+
+/** Lets a pressed ± go. */
+const releaseKey = (button: HTMLButtonElement | null): Promise<void> =>
+    act(async () => {
+        button!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+        button!.click();
+        await Promise.resolve();
+    });
+
 describe('Tageszeiten: Von and Bis by steps side by side', () => {
     it('show no sheet and no heads, two Steller with their captions, and the pills of the Art', async () => {
         const widget = await mount({
@@ -278,6 +295,41 @@ describe('Tageszeiten: Von and Bis by steps side by side', () => {
         expect(widget.writes).toEqual([]);
         await pass(1000);
         expect(writesOf(widget)).toEqual([[T_VON, '10:05']]);
+    });
+
+    it('mark a held ± as not saved only where Von and Bis do not fit, as a step by key does', async () => {
+        const widget = await mount({
+            data: { ...TIMES, stundenformat: 'h24' },
+            values: reported({ [T_VON]: '22:00', [T_BIS]: '06:00' }),
+        });
+
+        await click(fieldOf(widget, 'von'));
+        const plus = keyOf('minute', 'up', setterOf('von'));
+        // 22:05 at once, 22:10 at 500 ms: Von and Bis fit, so nothing is an Offene Eingabe.
+        await holdKey(plus, 600);
+        expect(shownTime(setterOf('von'))).toBe('22:10');
+        expect(setterOf('von')?.getAttribute('data-period-setter-state')).toBeNull();
+        expect(hintOf()).toBe('');
+        await releaseKey(plus);
+        await pass(1000);
+        expect(writesOf(widget)).toEqual([[T_VON, '22:10']]);
+    });
+
+    it('mark a held ± that makes Bis equal Von as not saved, while held and after', async () => {
+        const widget = await mount({
+            data: { ...TIMES, stundenformat: 'h24' },
+            values: reported({ [T_VON]: '10:00', [T_BIS]: '09:55' }),
+        });
+
+        await click(fieldOf(widget, 'bis'));
+        const plus = keyOf('minute', 'up', setterOf('bis'));
+        await holdKey(plus, 100);
+        expect(setterOf('bis')?.getAttribute('data-period-setter-state')).toBe('open');
+        expect(hintOf()).toContain('From and Until are the same');
+        await releaseKey(plus);
+        await pass(6000);
+        expect(widget.writes).toEqual([]);
+        expect(setterOf('bis')?.getAttribute('data-period-setter-state')).toBe('open');
     });
 
     it('write both held ends as one sequence, Von before Bis', async () => {

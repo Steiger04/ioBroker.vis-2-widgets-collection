@@ -331,9 +331,18 @@ export interface StellflaecheView {
     readonly hint?: StellflaecheHint;
 }
 
-/** The Stellfläche as it shows: with what a press or hold of an Uhrzeit-Steller has stepped to. */
-const shownState = (state: Stellflaeche, context: OpenInputContext): Stellflaeche =>
-    context.held ? { ...state, input: stepEnd(state.input, context.held.key, context.held.end, context.ts) } : state;
+/**
+ * The Stellfläche as it shows: with what a press or hold of an Uhrzeit-Steller has stepped to, as the step that ends
+ * it will leave it — an Offene Eingabe only while Von and Bis do not fit, else shown as being written (ADR-0134 Nr. 5).
+ */
+function shownState(state: Stellflaeche, context: OpenInputContext): Stellflaeche {
+    if (!context.held) {
+        return state;
+    }
+    const input = stepEnd(state.input, context.held.key, context.held.end, context.ts);
+    const fits = isValid(context.art, shownEnds(context.reported, input));
+    return { ...state, input: fits ? { ...input, notSaved: undefined, writing: true } : input };
+}
 
 /** The Offene Eingabe as it shows: none while a step's sequence runs (neither „nicht gespeichert“ nor a conflict). */
 const openOf = (state: Stellflaeche): OpenInput | undefined => (state.input?.writing ? undefined : state.input);
