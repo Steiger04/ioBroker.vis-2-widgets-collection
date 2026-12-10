@@ -26,7 +26,9 @@
  *   spacing units, kept all round Voll and Einfach, half of it in the tile, all of it in the
  *   Mini-Dialog; the rule reads the box without it, so a large one lowers the stage. With Theme-Ecken
  *   it counts towards the Eckeneinzug per side (ADR-0122 Nachtrag 2026-11-28): the box lies inside
- *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off;
+ *   the frame's inset already, so only what the Inhaltsabstand keeps beyond it comes off. Under
+ *   circle and ellipse the box still holds the frame's Rundungseinzug: per side the larger of it and
+ *   the Inhaltsabstand comes off, so the content plans for the rectangle inside the round clip;
  * - the tap surface: one button beside the content (keyboard by the platform) — over the tile, named by
  *   the name, else the type name, and the status in words; with `tap` over the whole card, header,
  *   footer and spacing included;
@@ -488,9 +490,14 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
     // What the Inhaltsabstand keeps beyond the box per side: the box lies inside the frame's
     // Eckeneinzug already (ADR-0125), and the two count side by side — the larger keeps the content
     // off the card's edge, they never add up (ADR-0122 addendum 2026-11-28, no. 2).
+    // Under circle and ellipse the box still holds the Rundungseinzug: the content keeps it, side by
+    // side with the Inhaltsabstand, so it plans for the rectangle inside the round clip.
     const frameInset = contentBox.cornerInset ?? 0;
-    const stageSides = sideBySide(insetPx, frameInset).beyond;
-    const tileSides = sideBySide(insetPx / 2, frameInset).beyond;
+    const { roundInset } = contentBox;
+    const keptSides = (spacing: number): Sides =>
+        roundInset ? sideBySide(spacing, roundInset).total : sideBySide(spacing, frameInset).beyond;
+    const stageSides = keptSides(insetPx);
+    const tileSides = keptSides(insetPx / 2);
     const content = insideSides(box, stageSides);
     const tileContent = insideSides(box, tileSides);
     const stage = cappedStage(rule(content, data), ansicht);

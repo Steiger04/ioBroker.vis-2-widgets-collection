@@ -299,8 +299,9 @@ function CollectionBase({
     const roundForm = !!widget.data.circle || !!widget.data.ellipse;
 
     // Content-Box: what the children read through useContentBox() instead of measuring themselves —
-    // the area inside the Eckeneinzug, published with it.
-    const contentBox = useMeasuredContentBox(contentPaper, content.inset);
+    // the area inside the Eckeneinzug, published with it; under circle and ellipse the whole clipped
+    // paper with the Rundungseinzug next to it, which a type planning rectangular content keeps.
+    const contentBox = useMeasuredContentBox(contentPaper, content.inset, roundForm);
     // The Eckeneinzug's padding, the widget's own counted towards it — only where it asks for more
     // than that padding (with Theme-Ecken above the vis-2 radius).
     const contentPadding = content.padding && insetPadding(content.padding);

@@ -637,6 +637,37 @@ describe('CollectionBase Eckeneinzug (ADR-0125)', () => {
         contentPadding(frame).forEach(side => expect(side).toBeCloseTo(INSET_96, 1));
     });
 
+    /** Asserts the published Rundungseinzug per side (one decimal). */
+    const expectRoundInset = (inset: [number, number, number, number]): void => {
+        const { top, right, bottom, left } = seen!.roundInset!;
+        [top, right, bottom, left].forEach((side, index) => expect(side).toBeCloseTo(inset[index], 1));
+    };
+
+    it.each([
+        ['circle', 200, 200, [29.3, 29.3, 29.3, 29.3]],
+        ['ellipse', 400, 200, [29.3, 58.6, 29.3, 58.6]],
+    ] as const)(
+        '%s: publishes the Rundungseinzug next to the whole box and keeps no padding of its own',
+        async (form, width, height, inset) => {
+            measureElements({ 'BASE-PAPER-1': { width, height } });
+            const frame = await mountInsetFrame({ [form]: true }, CORNERS_96_0);
+
+            // The box keeps the Rundungseinzug inside: a round content (Gauge) still fills it.
+            expect(seen).toMatchObject({ width, height });
+            expectRoundInset([...inset]);
+            expect(seen!.cornerInset).toBeUndefined();
+            contentPadding(frame).forEach(side => expect(side).toBe(0));
+        },
+    );
+
+    it('without a round form the box carries no Rundungseinzug', async () => {
+        measureElements({ 'BASE-PAPER-1': { width: 200, height: 200 } });
+        await mountInsetFrame({ square: true }, null);
+
+        expect(seen).toMatchObject({ width: 200, height: 200 });
+        expect(seen!.roundInset).toBeUndefined();
+    });
+
     it('a small surface counts the corners the browser draws: the padding stays inside the surface', async () => {
         // RadioGroup 400 × 100 in its card, padding 1 (8 px), header 20 px high, no footer: the
         // Rahmenfläche measures 392 × 92, the Inhaltsfläche 376 × 36 (BASE-BOX-1's content area).

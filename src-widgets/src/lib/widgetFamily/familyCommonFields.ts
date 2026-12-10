@@ -9,9 +9,12 @@
  * What the frame would read beyond that has no consumer:
  * - the icon block and the corner-icon switch `noHeaderIcon` — no corner icon
  *   (`CollectionBase` with `cornerIcon={false}`);
- * - alias, value and value size — the type's main value is no `oid`, so the frame shows no value text;
- * - the geometry square / ellipse / circle — the size stages measure a rectangular Content-Box, a
- *   round frame would cut off the content's first and last line.
+ * - alias, value and value size — the type's main value is no `oid`, so the frame shows no value text.
+ *
+ * The geometry square / ellipse / circle stays offered, as in every Collection widget: square hands
+ * the size stages a square Content-Box, and under circle and ellipse the frame publishes the
+ * Rundungseinzug next to the box (`useContentBox`), which the size stages keep — the content plans
+ * for the rectangle inside the round clip and loses no line to it.
  *
  * The ECharts pattern (`EchartsCollectionWidget`): hidden, not removed, so the fields stay declared
  * (all eight frame settings among them) and stored values stay in the widget data untouched; a
@@ -34,9 +37,6 @@ export const INERT_FAMILY_COMMON_FIELDS: ReadonlySet<string> = new Set([
     'alias',
     'value',
     'valueSize',
-    'square',
-    'ellipse',
-    'circle',
 ]);
 
 /** `hidden` callback of an inert core field: hidden in every widget state (vis-2 calls it with the widget data). */
