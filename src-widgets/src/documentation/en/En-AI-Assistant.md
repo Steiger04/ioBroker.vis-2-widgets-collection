@@ -82,6 +82,16 @@ The service messages number devices by the same scheme (`erreichbarkeit1`, `batt
 
 The theme of the heating widgets is that of the collection: the entry for the [theme by AI](#theme-by-ai) stays in the set `vis-2-widgets-collection`.
 
+## Date and Time Widgets
+
+The clock with the day view is in a set of its own, too: its technical name is `vis-2-widgets-collection-datetime`, in the widget palette the group is called "Widget collection · Date & time". Name the set ID literally in every request. Example prompts are on the page [Clock and Day View](En-DateTime-Day-View-Widget.md#ai-assistant).
+
+The day ring, the points in time, the world clock and the calendar are in the same set; their example prompts are on the pages [Day Ring](En-DateTime-Day-Ring-Widget.md#ai-assistant), [Points in Time](En-DateTime-Points-Widget.md#ai-assistant), [World Clock](En-DateTime-World-Clock-Widget.md#ai-assistant) and [Calendar](En-DateTime-Calendar-Widget.md#ai-assistant).
+
+The alarm clock is in this set too. It writes data points as soon as someone operates it: the assistant binds only data points you name and sets no time itself. Example prompts are on the page [Alarm Clock](En-DateTime-Alarm-Widget.md#ai-assistant).
+
+The period is in this set, too; its example prompts are on the page [Period](En-DateTime-Period-Widget.md#ai-assistant). You set From and Until at the widget, the assistant binds only the data points you name.
+
 ## Theme by AI
 
 The vis-2 assistant can change the theme of the collection: colors including surface material and theme gradient, font, shape and widget frame of all collection widgets, without you opening the [Theme Studio](En-Theme-Studio.md). It edits the same theme as the studio. The theme applies **to the whole installation**, not per project or view: a change takes effect in every project.

@@ -49,9 +49,12 @@ import {
 } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
 import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
+import { POINT_LIST, pointFieldsOf } from './datetime/pointsFields';
+import { PLACE_FIELDS, PLACE_LIST } from './datetime/worldClockFields';
 import { aiGuideExampleOf } from './testing/aiGuideExample';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
+import type { NumberedList } from './widgetFamily/numberedList';
 import type { MeasuredBox } from './widgetFamily/stageRule';
 import type { StartArrangement } from './widgetFamily/startArrangement';
 import { ROLE_TABLE } from './heating/roleTable';
@@ -72,7 +75,7 @@ import {
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from './testing/heatingTestDevices';
 import { fieldDefaultOf } from './testing/widgetReading';
 import { I18N_PREFIX } from './translate';
-import { familyWidgets, type heatingWidgets } from '../widgetsRegistry';
+import { datetimeWidgets, familyWidgets, type heatingWidgets } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -112,6 +115,13 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HeatingHistoryCollectionWidget: 'HeatingHistoryCollection',
     HeatingDeviceStatusCollectionWidget: 'HeatingDeviceStatusCollection',
     HeatingServiceMessagesCollectionWidget: 'HeatingServiceMessagesCollection',
+    DateTimeDayViewCollectionWidget: 'DateTimeDayViewCollection',
+    DateTimeDayRingCollectionWidget: 'DateTimeDayRingCollection',
+    DateTimePointsCollectionWidget: 'DateTimePointsCollection',
+    DateTimeWorldClockCollectionWidget: 'DateTimeWorldClockCollection',
+    DateTimeCalendarCollectionWidget: 'DateTimeCalendarCollection',
+    DateTimeAlarmCollectionWidget: 'DateTimeAlarmCollection',
+    DateTimePeriodCollectionWidget: 'DateTimePeriodCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -303,8 +313,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(21);
-        expect(PLACEABLE_WIDGETS).toHaveLength(20);
+        expect(PLACEABLE_TYPES).toHaveLength(28);
+        expect(PLACEABLE_WIDGETS).toHaveLength(27);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -890,6 +900,15 @@ describe('Raumthermostat: valve list and operating mode in the assistant’s vie
     });
 });
 
+/**
+ * The quoted words of a text, without the values of an example (a quoted word right after `": `): keys, and
+ * the few values a KI-Leitfaden names in prose.
+ */
+const quotedOf = (text: string): string[] =>
+    [...text.matchAll(/"([^"]*)"/g)]
+        .filter(match => !text.slice(0, match.index).endsWith('": '))
+        .map(match => match[1]);
+
 /** The heating types (the second `common.visWidgets` entry). */
 type HeatingType = Extract<WidgetName, (typeof heatingWidgets)[number]>;
 
@@ -989,14 +1008,6 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
                     .map(field => field.label ?? ''),
             ];
         };
-        /**
-         * The quoted words of a text, without the values of an example (a quoted word right after
-         * `": `): keys, and the few values the guide names in prose.
-         */
-        const quotedOf = (text: string): string[] =>
-            [...text.matchAll(/"([^"]*)"/g)]
-                .filter(match => text.slice(Math.max(0, match.index - 2), match.index) !== ': ')
-                .map(match => match[1]);
         /**
          * Whether a quoted word is a key the type stores: declared, or numbered after a declared base
          * with the number before any suffix (`soll1`, `ventil1Zone`) as its lists store it.
@@ -1114,6 +1125,288 @@ describe.each(Object.keys(GUIDE_SCHEMES) as HeatingType[])(
         });
     },
 );
+
+/**
+ * The Nummernliste of a date-and-time type: its entries' keys reach the assistant through the KI-Leitfaden alone,
+ * since the panel shows them in detail hulls (`eintrag:…`), notes of the editor.
+ */
+interface DateTimeList {
+    readonly list: NumberedList;
+    /** The fields of entry n, as the detail hull declares them. */
+    readonly fieldsOf: (n: number) => readonly { name?: string; options?: unknown }[];
+    /** The fields the guide names for entry 2 as well, by their key of entry 1: the numbering reads on. */
+    readonly second: readonly string[];
+}
+
+const DATETIME_LISTS: Partial<Record<(typeof datetimeWidgets)[number], DateTimeList>> = {
+    DateTimePointsCollectionWidget: {
+        list: POINT_LIST,
+        fieldsOf: pointFieldsOf,
+        second: ['bezeichnung1', 'datenpunkt1'],
+    },
+    DateTimeWorldClockCollectionWidget: {
+        list: PLACE_LIST,
+        fieldsOf: PLACE_FIELDS,
+        second: ['bezeichnung1', 'zeitzone1'],
+    },
+};
+
+/** The stored values of a choice, as the type description lists them. */
+const optionValuesOf = (field: { options?: unknown }): unknown[] =>
+    Array.isArray(field.options)
+        ? field.options.map(option => (typeof option === 'string' ? option : (option as { value: unknown }).value))
+        : [];
+
+// The type description tells the assistant a field's name, its label and, of a choice, the stored values alone:
+// what they mean it learns from the KI-Leitfaden.
+describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name => {
+    const guide = (): string => guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+    /** The fields of the type's own groups that store something. */
+    const ownFields = (): DescribedField[] =>
+        describedFields(
+            { ...infos.get(name)!, visAttrs: infos.get(name)!.visAttrs.filter(group => group.name !== 'common') },
+            I18N_PREFIX,
+        ).filter(field => field.name && !isUiOnlyCustomField(field.name));
+
+    it('names every field that stores something', () => {
+        const words = new Set(quotedOf(guide()));
+
+        expect(ownFields().length).toBeGreaterThan(0);
+        expect(
+            ownFields()
+                .filter(field => !words.has(field.name!))
+                .map(field => field.name),
+        ).toEqual([]);
+    });
+
+    it('explains the stored values of every choice in the sentence that names its field', () => {
+        const sentences = sentencesOf(guide()).map(sentence => new Set(quotedOf(sentence)));
+        const unexplained = ownFields()
+            .filter(field => field.options)
+            .filter(
+                field =>
+                    !sentences.some(words => [field.name, ...field.options!].every(word => words.has(word as string))),
+            )
+            .map(field => field.name);
+
+        expect(unexplained).toEqual([]);
+    });
+
+    it('names only keys the type has and values they hold', () => {
+        const info = infos.get(name)!;
+        const described = describedFields(info, I18N_PREFIX);
+        const list = DATETIME_LISTS[name];
+        const known = new Set<unknown>([
+            info.visSet,
+            ...described.flatMap(field => [field.name, ...(field.options ?? [])]),
+            ...(list ? Array.from({ length: list.list.max }, (_, index) => list.list.keysOf(index + 1)).flat() : []),
+            ...(list ? list.fieldsOf(1).flatMap(optionValuesOf) : []),
+        ]);
+
+        expect(quotedOf(guide()).filter(word => !known.has(word))).toEqual([]);
+        expect(guide()).toContain(`the widget set "${info.visSet}"`);
+    });
+
+    it('names its counter, every key of the first entry of its Nummernliste, and numbers on with the second', () => {
+        const list = DATETIME_LISTS[name];
+        const words = new Set(quotedOf(guide()));
+        const first = list?.list.keysOf(1) ?? [];
+        const second = (list?.second ?? []).map(key => list!.list.keysOf(2)[first.indexOf(key)]);
+
+        expect(second.every(Boolean)).toBe(true);
+        expect([list?.list.counter, ...first, ...second].filter(key => key && !words.has(key))).toEqual([]);
+    });
+
+    it('explains the stored values of every choice of an entry in the sentence that names it for entry 1', () => {
+        const sentences = sentencesOf(guide()).map(sentence => new Set(quotedOf(sentence)));
+        const unexplained = (DATETIME_LISTS[name]?.fieldsOf(1) ?? [])
+            .filter(field => optionValuesOf(field).length > 0)
+            .filter(
+                field =>
+                    !sentences.some(words =>
+                        [field.name, ...optionValuesOf(field)].every(word => words.has(word as string)),
+                    ),
+            )
+            .map(field => field.name);
+
+        expect(unexplained).toEqual([]);
+    });
+
+    // Termine are private (ADR-0130): the example is the assistant's model, so it binds none.
+    it('leaves the appointments empty unless the user names their source, and binds nothing in its example', () => {
+        const example = aiGuideExampleOf(`${infos.get(name)!.visWidgetLabel}_ai_guide`, key => key);
+        const ids = ownFields()
+            .filter(field => field.type === 'id')
+            .map(field => field.name!);
+        // A type without appointments has nothing to keep private.
+        expect(guide().includes('"termine" stays empty unless the user names where they come from')).toBe(
+            ids.includes('termine'),
+        );
+        expect(Object.keys(example).filter(key => ids.includes(key))).toEqual([]);
+    });
+});
+
+// Spec „KI“: what the KI-Leitfaden of the Zeitpunkte and of the Weltzeit says besides the fields.
+describe('the KI-Leitfaden of the Zeitpunkte and of the Weltzeit beyond their fields', () => {
+    const guideOf = (name: WidgetName): string =>
+        guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+
+    describe('Zeitpunkte', () => {
+        const guide = (): string => guideOf('DateTimePointsCollectionWidget');
+
+        it('leaves Deutung, form, comment and unit to the Lese-Naht, which derives them from the object', () => {
+            expect(guide()).toContain(
+                '"deutung1", "form1", "ausKommentar1" and "einheit1" may be left out: the widget then reads them from the object of the state as picking the state in the editor would have stored them',
+            );
+        });
+
+        it('says which clock „since“ counts from, and when to take the server', () => {
+            expect(guide()).toContain(
+                '"aenderung" and "aktualisierung" count from the clock of the process that wrote the state; set "zeitquelle" to "server" when the clock of the device may be wrong',
+            );
+        });
+
+        it('keeps the seconds for one running countdown', () => {
+            expect(guide()).toContain(
+                'Seconds show only with "aufloesung1" "sekunden", meant for one running countdown',
+            );
+        });
+
+        it('says that counting on widens the value column', () => {
+            expect(guide()).toContain('"nachAblauf1" "weiter" makes the value column wider than "fertig"');
+        });
+    });
+
+    describe('Weltzeit', () => {
+        const guide = (): string => guideOf('DateTimeWorldClockCollectionWidget');
+
+        it('needs no state ID, and a place zone is a fixed full IANA name', () => {
+            expect(guide()).toContain('It needs no state ID');
+            expect(guide()).toContain(
+                'the full IANA name of the time zone of place 2 such as Asia/Tokyo, never a state ID',
+            );
+        });
+
+        it('has no home line', () => {
+            expect(guide()).toContain('There is no home line');
+        });
+
+        it('takes day and night from the principal place of the zone, without a location', () => {
+            expect(guide()).toContain(
+                'Day and night follow the principal place of the time zone; there is no location to set',
+            );
+        });
+
+        it('shows no seconds and no date', () => {
+            expect(guide()).toContain('It shows no seconds and no date');
+        });
+    });
+});
+
+// Spec „KI“: what the KI-Leitfaden of the Wecker, the Zeitraum and the Kalender says besides the fields — the types
+// that write. The host's assistant only places and changes widgets; it writes no state.
+describe('the KI-Leitfaden of the Wecker, the Zeitraum and the Kalender beyond their fields', () => {
+    const guideOf = (name: WidgetName): string =>
+        guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+    /** The names of the family's Stellwerte (ADR-0142 no. 2). */
+    const STELLWERT_NAMES: readonly string[] = ['tageszeit', 'wochentage', 'aktiv', 'von', 'bis', 'datum'];
+    /** The id fields of a type that are Stellwerte. */
+    const stellwerteOf = (name: WidgetName): string[] =>
+        describedFields(infos.get(name)!, I18N_PREFIX)
+            .filter(field => field.type === 'id' && STELLWERT_NAMES.includes(field.name!))
+            .map(field => field.name!);
+    /** The sentences of a guide that name every one of the keys. */
+    const sentencesNaming = (guide: string, keys: readonly string[]): string[] =>
+        sentencesOf(guide).filter(sentence => keys.every(key => quotedOf(sentence).includes(key)));
+
+    describe.each<[WidgetName, string[]]>([
+        ['DateTimeAlarmCollectionWidget', ['tageszeit', 'wochentage', 'aktiv']],
+        ['DateTimePeriodCollectionWidget', ['von', 'bis', 'wochentage', 'aktiv']],
+        ['DateTimeCalendarCollectionWidget', ['datum']],
+    ])('%s', (name, stellwerte) => {
+        const guide = (): string => guideOf(name);
+
+        it('binds its Stellwerte only to states meant to be set, and leaves them empty unless the user names them', () => {
+            expect(stellwerteOf(name)).toEqual(stellwerte);
+            const sentence = sentencesNaming(guide(), stellwerte).find(each =>
+                each.includes('as soon as someone operates it'),
+            );
+
+            expect(sentence).toContain('unless the user names');
+            expect(sentence).toContain('only to states that are meant to be set');
+            expect(sentence).toContain('never to device states that mean something else');
+        });
+
+        it('says that the values live in the states, which the assistant cannot set', () => {
+            expect(guide()).toMatch(/lives? in the states?, not in the widget, and cannot be set from here/);
+        });
+
+        it('leaves the forms to the Lese-Naht and sets them only for a format the user names', () => {
+            const forms = describedFields(infos.get(name)!, I18N_PREFIX)
+                .map(field => field.name!)
+                .filter(key => stellwerte.some(stellwert => key === `${stellwert}Form`));
+            const sentence = sentencesNaming(guide(), forms).find(each => each.includes('may be left out'));
+
+            expect(forms.length).toBeGreaterThan(0);
+            expect(sentence).toContain('as picking the state in the editor would have stored');
+            expect(sentence).toContain('only when the user names a format');
+        });
+
+        it('says that „einfach“ shows without the controls and sets in the mini dialog', () => {
+            expect(sentencesNaming(guide(), ['ansicht', 'einfach'])[0]).toContain('mini dialog');
+            expect(sentencesNaming(guide(), ['onlyDisplay'])).not.toEqual([]);
+        });
+
+        it('types Aktiv as boolean or mixed and the Wochentage as a JSON list with 0 for Sunday', () => {
+            if (stellwerte.includes('aktiv')) {
+                expect(sentencesNaming(guide(), ['aktiv']).some(each => each.includes('boolean or mixed'))).toBe(true);
+            }
+            if (stellwerte.includes('wochentage')) {
+                expect(
+                    sentencesNaming(guide(), ['wochentage']).some(
+                        each => each.includes('string, json or array') && /0 (for|=) Sunday/.test(each),
+                    ),
+                ).toBe(true);
+            }
+        });
+    });
+
+    it('Wecker: it only sets the alarm, holidays are not skipped, and alarmclock takes exactly the default', () => {
+        const guide = guideOf('DateTimeAlarmCollectionWidget');
+
+        expect(guide).toContain(
+            'a script or an adapter has to trigger the alarm, and holidays or vacation are not skipped',
+        );
+        expect(guide).toContain('"HH:mm" (the default for a text or mixed state, exactly what alarmclock needs)');
+    });
+
+    it('Zeitraum: „art“ first, the Wochentage only with Tageszeiten, the Bis day counted in', () => {
+        const guide = guideOf('DateTimePeriodCollectionWidget');
+
+        expect(guide).toContain('Set "art" first');
+        expect(sentencesNaming(guide, ['wochentage', 'tageszeiten'])[0]).toContain('only for');
+        expect(guide).toContain('the Bis day counted in');
+    });
+
+    it('Kalender: only shows without „datum“, and its holiday calendar is the exact _calName', () => {
+        const guide = guideOf('DateTimeCalendarCollectionWidget');
+
+        expect(guide).toContain('without it a tap only shows the day');
+        expect(guide).toContain('exactly as the list writes it in _calName');
+    });
+
+    // Spec „Größe und Anordnung“ and calendarPlan: Einfach keeps the sheet operable with the head line of the day, and
+    // shows the KW column (where set) and the first row where they fit.
+    it('Kalender: „einfach“ shows the sheet with the head line, and the calendar weeks and a first row where they fit', () => {
+        const [einfach] = sentencesNaming(guideOf('DateTimeCalendarCollectionWidget'), ['ansicht', 'einfach']);
+
+        expect(einfach).not.toContain('only the top line');
+        expect(einfach).toContain(
+            'the month sheet with the top line of the day details and, where they fit, the column of the calendar weeks if it is set and the first row of the day',
+        );
+        expect(einfach).toContain('a tap on a day still works there');
+    });
+});
 
 /** The phrase of a KI-Leitfaden that names a start size: width × height in px. */
 const START_SIZE_PHRASE = /start size of (\d+) × (\d+) px/g;
@@ -1350,5 +1643,18 @@ describe('Startspanne im Raster: each widget fits its rows in the standard confi
                 expect(info.visDefaultGrid.minRows).toBeLessThanOrEqual(rows);
             }
         });
+    });
+});
+
+// ADR-0139 Nachtrag 2026-12-08: the Tagesblick takes the Feiertagskalender as the Kalender does.
+describe('the KI-Leitfaden of the Tagesblick on its Feiertagskalender', () => {
+    it('names the exact _calName and where its entries stand', () => {
+        const guide =
+            guideFieldsOf(describedFields(infos.get('DateTimeDayViewCollectionWidget')!, I18N_PREFIX))[0]?.label ?? '';
+
+        expect(guide).toContain(
+            '"feiertagskalender" is the calendar name in that list whose entries are holidays here, exactly as the list writes it in _calName',
+        );
+        expect(guide).toContain('they then stand in the holiday line instead of among the appointments');
     });
 });

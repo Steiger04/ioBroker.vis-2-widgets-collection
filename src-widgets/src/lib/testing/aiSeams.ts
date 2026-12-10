@@ -106,6 +106,26 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'servicemeldungenZentrale:ohneGeraet',
         reason: 'Gerätestatus Zusatz notice: says the Zusatz needs the bound reachability, stores nothing (ADR-0118)',
     },
+    {
+        name: 'datumsmuster:bausteine',
+        reason: 'date pattern notice: names the parts a pattern may hold, stores nothing',
+    },
+    {
+        name: 'standort:',
+        reason: 'Tagesblick: the Standort that holds, as the widget reports it, and a note on its zone, store nothing (ADR-0127)',
+    },
+    {
+        name: 'termine:quelle',
+        reason: 'Kalender: the note on the sources of appointments and holidays and on ical’s daysPreview, stores nothing (ADR-0139)',
+    },
+    {
+        name: 'feiertag:adapter',
+        reason: 'Tagesblick: the note on the adapters that deliver appointments and holidays, stores nothing (ADR-0130)',
+    },
+    {
+        name: 'hinweis:',
+        reason: 'Tagesblick: the notes of the widget on the canvas, store nothing (ADR-0127)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

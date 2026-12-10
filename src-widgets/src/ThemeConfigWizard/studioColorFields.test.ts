@@ -235,6 +235,41 @@ describe('field texts', () => {
         expect(hintOf(path)).toContain(`In the heating widgets: ${meaning}.`);
     });
 
+    // ADR-0124 Nachtrag 2026-12-04: its sky is mixed into the one and may step the other.
+    it.each(['palette.background.paper', 'palette.text.primary'])('names the day view beside %s', path => {
+        expect(hintOf(path)).toContain(`In “${en.datetime_day_view_collection_widget}”: `);
+    });
+
+    // ADR-0124 Nachtrag 2026-12-05 no. 3: an Eintrag past its Warnschwelle is tinted in it.
+    it('names the Zeitpunkte beside the heating widgets for the error colour', () => {
+        expect(hintOf('palette.error.main')).toContain(`In “${en.datetime_points_collection_widget}”: `);
+    });
+
+    // Spec „Theme und Farbe“ (stage 2): their sky lies on the one, their Werttext is the other.
+    it.each(['palette.background.paper', 'palette.text.primary'])(
+        'names the Tagesring and the Weltzeit beside the day view at %s',
+        path => {
+            expect(hintOf(path)).toContain(
+                `In “${en.datetime_day_ring_collection_widget}” and “${en.datetime_world_clock_collection_widget}”: `,
+            );
+        },
+    );
+
+    // Spec „Theme und Farbe“ (stage 3): the three writing types set in the primary colour, say in the error colour
+    // that a Stellwert needs the user, stand on the Widget-Fläche and state their values in the text colour.
+    it.each(['palette.primary.main', 'palette.error.main', 'palette.background.paper', 'palette.text.primary'])(
+        'names the Kalender, the Wecker and the Zeitraum at %s',
+        path => {
+            expect(hintOf(path)).toContain(
+                `In “${en.datetime_calendar_collection_widget}”, “${en.datetime_alarm_collection_widget}” and “${en.datetime_period_collection_widget}”: `,
+            );
+        },
+    );
+
+    it('keeps naming the heating widgets beside them for the primary colour', () => {
+        expect(hintOf('palette.primary.main')).toContain('In the heating widgets: the ring, the chosen pills and ±.');
+    });
+
     // ADR-0124 Nachtrag 2026-11-29 („the warm tone leaves the family“): the heating widgets read no warning colour.
     it('names no heating meaning for the warning colour', () => {
         expect(hintOf('palette.warning.main')).not.toMatch(/heating/i);

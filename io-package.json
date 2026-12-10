@@ -172,6 +172,21 @@
           "HeatingDeviceStatusCollectionWidget",
           "HeatingServiceMessagesCollectionWidget"
         ]
+      },
+      "vis-2-widgets-collection-datetime": {
+        "i18n": "component",
+        "name": "vis2CollectionWidget",
+        "url": "vis-2-widgets-collection/customWidgets.js",
+        "bundlerType": "module",
+        "components": [
+          "DateTimeDayViewCollectionWidget",
+          "DateTimeDayRingCollectionWidget",
+          "DateTimePointsCollectionWidget",
+          "DateTimeWorldClockCollectionWidget",
+          "DateTimeCalendarCollectionWidget",
+          "DateTimeAlarmCollectionWidget",
+          "DateTimePeriodCollectionWidget"
+        ]
       }
     },
     "dependencies": [

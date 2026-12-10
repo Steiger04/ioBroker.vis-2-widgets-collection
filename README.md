@@ -93,6 +93,12 @@ reads them from there.
 
 ## Changelog
 
+### **WORK IN PROGRESS**
+
+- (steiger04) New widget "Clock and day view" with time, date, sun, appointments and the next holiday
+- (steiger04) New widgets "Day ring" (the day as a 24-hour ring with day, night and appointments, or a clock face), "Points in time" (how long until or since something: collection days, remaining times, open windows) and "World clock" (the time at several places with time difference and day and night)
+- (steiger04) New widgets "Calendar" (a month sheet with appointments and holidays; a tap can save the day as a date), "Alarm clock" (sets an alarm time with weekdays and switches it on or off; a script triggers it) and "Period" (sets a period from–until as days, times of day or points in time and shows whether it is running)
+
 ### 3.4.0 (2026-12-02)
 
 - (steiger04) vis-2 2.20.5 or newer is required

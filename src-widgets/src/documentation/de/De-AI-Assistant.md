@@ -82,6 +82,16 @@ Die Servicemeldungen nummerieren Geräte nach demselben Schema (`erreichbarkeit1
 
 Das Theme der Heizungs-Widgets ist das der Collection: Der Eintrag für das [Theme per KI](#theme-per-ki) steht weiter im Set `vis-2-widgets-collection`.
 
+## Zeit-und-Datum-Widgets
+
+Auch die Uhr mit dem Tagesblick steht in einem eigenen Set: Sein technischer Name lautet `vis-2-widgets-collection-datetime`, in der Widget-Palette heißt die Gruppe „Widget-Sammlung · Zeit & Datum“. Nenne die Set-ID wörtlich in jeder Anfrage. Beispiel-Prompts stehen auf der Seite [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md#ki-assistent).
+
+Im selben Set stehen der Tagesring, die Zeitpunkte, die Weltzeit und der Kalender; ihre Beispiel-Prompts stehen auf den Seiten [Tagesring](De-DateTime-Day-Ring-Widget.md#ki-assistent), [Zeitpunkte](De-DateTime-Points-Widget.md#ki-assistent), [Weltzeit](De-DateTime-World-Clock-Widget.md#ki-assistent) und [Kalender](De-DateTime-Calendar-Widget.md#ki-assistent).
+
+Auch der Wecker steht in diesem Set. Er schreibt Datenpunkte, sobald jemand ihn bedient: Der Assistent bindet nur Datenpunkte, die du nennst, und stellt selbst keine Uhrzeit ein. Beispiel-Prompts stehen auf der Seite [Wecker](De-DateTime-Alarm-Widget.md#ki-assistent).
+
+Auch der Zeitraum steht in diesem Set; seine Beispiel-Prompts stehen auf der Seite [Zeitraum](De-DateTime-Period-Widget.md#ki-assistent). Von und Bis stellst du am Widget, der Assistent bindet nur die Datenpunkte, die du nennst.
+
 ## Theme per KI
 
 Der Assistent von vis-2 kann das Theme der Collection ändern: Farben samt Flächenmaterial und Theme-Verlauf, Schrift, Form und Widget-Rahmen aller Collection-Widgets, ohne dass du das [Theme-Studio](De-Theme-Studio.md) öffnest. Er bearbeitet dasselbe Theme wie das Studio. Das Theme gilt **für die ganze Installation**, nicht je Projekt oder View: Eine Änderung wirkt in jedem Projekt.

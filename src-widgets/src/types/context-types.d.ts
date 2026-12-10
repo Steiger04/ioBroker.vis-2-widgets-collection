@@ -827,6 +827,55 @@ export type HeatingServiceMessagesCollectionContextProps = CollectionContextProp
 >;
 
 /**
+ * React Context props for Uhr und Tagesblick (date-and-time family).
+ */
+export type DateTimeDayViewCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeDayViewCollectionWidget']
+>;
+
+/**
+ * React Context props for Tagesring (date-and-time family).
+ */
+export type DateTimeDayRingCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeDayRingCollectionWidget']
+>;
+
+/**
+ * React Context props for Zeitpunkte (date-and-time family).
+ */
+export type DateTimePointsCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimePointsCollectionWidget']
+>;
+
+/**
+ * React Context props for Weltzeit (date-and-time family).
+ */
+export type DateTimeWorldClockCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeWorldClockCollectionWidget']
+>;
+
+/**
+ * React Context props for Kalender (date-and-time family).
+ */
+export type DateTimeCalendarCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeCalendarCollectionWidget']
+>;
+
+/**
+ * React Context props for Wecker (date-and-time family).
+ */
+export type DateTimeAlarmCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeAlarmCollectionWidget']
+>;
+
+/**
+ * React Context props for Zeitraum (date-and-time family).
+ */
+export type DateTimePeriodCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimePeriodCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -862,7 +911,14 @@ export type AllCollectionContextProps =
     | HeatingBoostHolidayCollectionContextProps
     | HeatingHistoryCollectionContextProps
     | HeatingDeviceStatusCollectionContextProps
-    | HeatingServiceMessagesCollectionContextProps;
+    | HeatingServiceMessagesCollectionContextProps
+    | DateTimeDayViewCollectionContextProps
+    | DateTimeDayRingCollectionContextProps
+    | DateTimePointsCollectionContextProps
+    | DateTimeWorldClockCollectionContextProps
+    | DateTimeCalendarCollectionContextProps
+    | DateTimeAlarmCollectionContextProps
+    | DateTimePeriodCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

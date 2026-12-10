@@ -8,10 +8,10 @@
  * io-package.json cannot `require` TypeScript, so it remains hand-written and is
  * validated against the rosters by the test (the one unavoidable manual copy).
  *
- * One remote bundle, two palette sets (ADR-0118 addendum): the collection widgets
- * are the components of the `vis2CollectionWidget` entry, the heating widgets those
- * of a second entry keyed by the heating set id (`lib/heating/heatingSet`), with the same remote
- * `name` and URL. Both rosters are exposed alike.
+ * One remote bundle, a palette set per roster (ADR-0118 addendum): the collection widgets
+ * are the components of the `vis2CollectionWidget` entry, those of each family the components
+ * of an entry keyed by the family's set id (`lib/heating/heatingSet`, `lib/datetime/datetimeSet`),
+ * with the same remote `name` and URL. All rosters are exposed alike.
  *
  * Membership note: this is the *module* roster, not the `tpl…` type-id roster in
  * types/widget-registry.d.ts — those are different sets (e.g. Template is a tpl
@@ -49,10 +49,21 @@ export const heatingWidgets = [
     'HeatingServiceMessagesCollectionWidget',
 ] as const;
 
+// Modules exposed as vis-2 components of the date-and-time set, same path convention.
+export const datetimeWidgets = [
+    'DateTimeDayViewCollectionWidget',
+    'DateTimeDayRingCollectionWidget',
+    'DateTimePointsCollectionWidget',
+    'DateTimeWorldClockCollectionWidget',
+    'DateTimeCalendarCollectionWidget',
+    'DateTimeAlarmCollectionWidget',
+    'DateTimePeriodCollectionWidget',
+] as const;
+
 // Modules of every widget family (ADR-0122): each family is a palette set of its own beside the
 // collection set. The tests that hold for every family read their types here, so a new family's
 // roster joins this one.
-export const familyWidgets = [...heatingWidgets] as const;
+export const familyWidgets = [...heatingWidgets, ...datetimeWidgets] as const;
 
 // Every module exposed as a vis-2 component: the collection set, then the families.
 export const widgets = [...collectionWidgets, ...familyWidgets] as const;
