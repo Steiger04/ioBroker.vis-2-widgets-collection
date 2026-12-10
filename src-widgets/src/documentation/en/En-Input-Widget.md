@@ -1,6 +1,6 @@
 # Input Widget
 
-![Input Widget](../img/collection-input.png)
+<img src="../img/collection-input.png" alt="Input Widget" height="150">
 
 ## Description
 

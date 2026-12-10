@@ -1,6 +1,6 @@
 # Alarm Clock
 
-![Alarm Clock](../img/collection-datetime-alarm.png)
+<img src="../img/collection-datetime-alarm.png" alt="Alarm Clock" height="150">
 
 ## Description
 

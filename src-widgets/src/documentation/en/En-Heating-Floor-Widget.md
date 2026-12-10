@@ -1,6 +1,6 @@
 # Floor Heating
 
-![Floor Heating](../img/collection-heating-floor.png)
+<img src="../img/collection-heating-floor.png" alt="Floor Heating" height="150">
 
 ## Description
 

@@ -1,6 +1,6 @@
 ﻿# State Widget
 
-![State Widget](../img/collection-state.png)
+<img src="../img/collection-state.png" alt="State Widget" height="150">
 
 ## Beschreibung
 

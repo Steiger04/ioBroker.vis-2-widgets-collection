@@ -153,6 +153,19 @@ const scanLines = (text: string): Line[] => {
     });
 };
 
+/**
+ * The header image of a language page: line 3, shown 150 px high like the widget images of
+ * the README. Plain Markdown cannot size an image; the live wiki keeps the `height` of an
+ * `<img>` tag, so this one tag is the only HTML a page may hold.
+ */
+const HEADER_IMAGE = /^<img src="([^"]*)" alt="[^"]*" height="150">$/;
+const HEADER_LINE = 3;
+
+const isLanguagePage = (file: string): boolean => /^(?:de|en)\//.test(file);
+
+const isHeaderImage = (file: string, line: Line): boolean =>
+    isLanguagePage(file) && line.number === HEADER_LINE && HEADER_IMAGE.test(line.raw);
+
 /** Constructs the live wiki has not proven; Mermaid is a code block and stays allowed. */
 const FORBIDDEN_CONSTRUCTS: { rule: string; pattern: RegExp; message: string }[] = [
     {
@@ -176,7 +189,10 @@ const FORBIDDEN_CONSTRUCTS: { rule: string; pattern: RegExp; message: string }[]
 const constructViolations = (tree: WikiTree): Violation[] =>
     Object.entries(tree.pages).flatMap(([file, text]) =>
         scanLines(text).flatMap(line =>
-            FORBIDDEN_CONSTRUCTS.filter(({ pattern }) => pattern.test(line.prose)).map(({ rule, message }) => ({
+            FORBIDDEN_CONSTRUCTS.filter(
+                ({ rule, pattern }) =>
+                    pattern.test(line.prose) && !(rule === 'inline-html' && isHeaderImage(file, line)),
+            ).map(({ rule, message }) => ({
                 file,
                 line: line.number,
                 rule,
@@ -185,6 +201,25 @@ const constructViolations = (tree: WikiTree): Violation[] =>
         ),
     );
 
+/** Line 3 of a language page that shows an image shows it as the 150 px header image. */
+const headerImageViolations = (tree: WikiTree): Violation[] =>
+    Object.entries(tree.pages)
+        .filter(([file]) => isLanguagePage(file))
+        .flatMap(([file, text]) => {
+            const line = scanLines(text).find(({ number }) => number === HEADER_LINE);
+            return line && /^!\[[^\]]*\]\([^)]*\)$/.test(line.prose.trim())
+                ? [
+                      {
+                          file,
+                          line: HEADER_LINE,
+                          rule: 'header-image',
+                          message:
+                              'write the header image as <img src="../img/name.png" alt="Text" height="150">, so the wiki shows it 150 px high',
+                      },
+                  ]
+                : [];
+        });
+
 interface Ref {
     target: string;
     image: boolean;
@@ -192,8 +227,16 @@ interface Ref {
     column: number;
 }
 
-/** Every inline link and image of a line; brackets nest, so `[![a](b)](c)` yields both. */
+/**
+ * Every inline link and image of a line; brackets nest, so `[![a](b)](c)` yields both. A line
+ * in the header image form counts as an image wherever it stands, so the image rules check its
+ * file; off line 3 of a language page the construct rule reports it as HTML.
+ */
 const refsIn = (line: Line): Ref[] => {
+    const header = HEADER_IMAGE.exec(line.raw);
+    if (header) {
+        return [{ target: header[1], image: true, column: line.raw.indexOf('"') + 1 }];
+    }
     const refs: Ref[] = [];
     const openBrackets: number[] = [];
     for (let i = 0; i < line.prose.length; i++) {
@@ -540,8 +583,9 @@ const validTree = (): WikiTree => ({
     pages: {
         'Home.md': '# Home\n\n[Deutsch](De-Home.md)\n',
         '_Sidebar.md': '- [Deutsch](De-Home.md)\n- [English](En-Home.md)\n',
-        'de/De-Home.md': '# Start\n\n![Bild](../img/a.png)\n\nSiehe [Englisch](En-Home.md).\n',
-        'en/En-Home.md': '# Start\n\n![Image](../img/a.png)\n\nSee [German](De-Home.md).\n',
+        'de/De-Home.md':
+            '# Start\n\n<img src="../img/a.png" alt="Bild" height="150">\n\nSiehe [Englisch](En-Home.md).\n',
+        'en/En-Home.md': '# Start\n\n<img src="../img/a.png" alt="Image" height="150">\n\nSee [German](De-Home.md).\n',
     },
     folders: { de: ['De-Home.md'], en: ['En-Home.md'], img: ['a.png'] },
 });
@@ -557,6 +601,9 @@ const germanPage = (text: string): WikiTree => {
 
 /** The valid tree with `line` on line 3 of its German page. */
 const germanLine = (line: string): WikiTree => germanPage(`# Start\n\n${line}\n`);
+
+/** A header image of the valid tree's German page. */
+const HEADER = '<img src="../img/a.png" alt="Bild" height="150">';
 
 describe('wiki rules fire on sample text', () => {
     describe('file names', () => {
@@ -636,6 +683,73 @@ describe('wiki rules fire on sample text', () => {
             const tree = validTree();
             tree.pages[name] = '<br>\n';
             expect(fired(constructViolations(tree))).toEqual([`${name}:1 [inline-html]`]);
+        });
+
+        it('accepts the header image on line 3 of an English page', () => {
+            const tree = validTree();
+            tree.pages['en/En-Home.md'] = `# Start\n\n${HEADER}\n`;
+            expect(fired(constructViolations(tree))).toEqual([]);
+        });
+
+        it.each([
+            ['another height', '<img src="../img/a.png" alt="Bild" height="200">'],
+            ['a width instead of the height', '<img src="../img/a.png" alt="Bild" width="150">'],
+            ['an extra attribute', '<img src="../img/a.png" alt="Bild" height="150" style="border: 0">'],
+            ['a self-closing form', '<img src="../img/a.png" alt="Bild" height="150" />'],
+            ['text after the tag', `${HEADER} Text`],
+        ])('the header image line with %s', (_label, line) => {
+            expect(fired(constructViolations(germanLine(line)))).toEqual(['de/De-Home.md:3 [inline-html]']);
+        });
+
+        it('the header image off line 3', () => {
+            expect(fired(constructViolations(germanPage(`# Start\n\nText\n\n${HEADER}\n`)))).toEqual([
+                'de/De-Home.md:5 [inline-html]',
+            ]);
+        });
+
+        it.each(['Home.md', '_Sidebar.md'])('the header image on line 3 of %s', name => {
+            const tree = validTree();
+            tree.pages[name] = `# Start\n\n${HEADER}\n`;
+            expect(fired(constructViolations(tree))).toEqual([`${name}:3 [inline-html]`]);
+        });
+    });
+
+    describe('header image', () => {
+        it('accepts the valid tree', () => {
+            expect(fired(headerImageViolations(validTree()))).toEqual([]);
+        });
+
+        it.each([
+            ['a Markdown image', '![Bild](../img/a.png)'],
+            ['a Markdown image with a title', '![Bild](../img/a.png "Titel")'],
+        ])('line 3 holds %s', (_label, line) => {
+            expect(fired(headerImageViolations(germanLine(line)))).toEqual(['de/De-Home.md:3 [header-image]']);
+        });
+
+        it('checks English pages too', () => {
+            const tree = validTree();
+            tree.pages['en/En-Home.md'] = '# Start\n\n![Image](../img/a.png)\n';
+            expect(fired(headerImageViolations(tree))).toEqual(['en/En-Home.md:3 [header-image]']);
+        });
+
+        it.each([
+            ['text on line 3', 'Ein Satz.'],
+            ['a heading on line 3', '## Beschreibung'],
+            ['an image within a sentence', 'Siehe ![Bild](../img/a.png) oben.'],
+            ['an image wrapped in a link', '[![Bild](../img/a.png)](En-Home.md)'],
+        ])('leaves %s alone', (_label, line) => {
+            expect(fired(headerImageViolations(germanLine(line)))).toEqual([]);
+        });
+
+        it('leaves a Markdown image further down alone', () => {
+            const text = `# Start\n\n${HEADER}\n\n![Bild](../img/a.png)\n`;
+            expect(fired(headerImageViolations(germanPage(text)))).toEqual([]);
+        });
+
+        it('leaves Home.md alone', () => {
+            const tree = validTree();
+            tree.pages['Home.md'] = '# Home\n\n![Bild](../img/a.png)\n';
+            expect(fired(headerImageViolations(tree))).toEqual([]);
         });
     });
 
@@ -789,8 +903,14 @@ describe('wiki rules fire on sample text', () => {
             ['the wiki path form', '![Bild](img/a.png)', 'image-path'],
             ['a subfolder path', '![Bild](../img/sub/a.png)', 'image-path'],
             ['an external image', '![Bild](https://example.com/a.png)', 'image-path'],
+            ['a header image of a missing file', '<img src="../img/nope.png" alt="Bild" height="150">', 'image-file'],
+            ['a header image in the wiki path form', '<img src="img/a.png" alt="Bild" height="150">', 'image-path'],
         ])('%s', (_label, line, rule) => {
             expect(fired(imageViolations(germanLine(line)))).toEqual([`de/De-Home.md:3 [${rule}]`]);
+        });
+
+        it('leaves the rewritten string in the src of the header image alone', () => {
+            expect(fired(imageViolations(germanLine(HEADER)))).toEqual([]);
         });
 
         // The sync's sed rewrites `../img/` everywhere, and its dots match any character.
@@ -874,6 +994,12 @@ describe('wiki rules fire on sample text', () => {
             ['an extra line in German', 'a\nb\n', 'a\n', 'de/De-Home.md:2 [parity-lines]'],
             ['an extra line in English', 'a\n', 'a\nb\n', 'en/En-Home.md:2 [parity-lines]'],
             ['another image', '![a](../img/a.png)\n', '![a](../img/b.png)\n', 'de/De-Home.md:1 [parity-image]'],
+            [
+                'another header image',
+                '# A\n\n<img src="../img/a.png" alt="a" height="150">\n',
+                '# A\n\n<img src="../img/b.png" alt="a" height="150">\n',
+                'de/De-Home.md:3 [parity-image]',
+            ],
             ['a missing image', '![a](../img/a.png)\n', 'a\n', 'de/De-Home.md:1 [parity-image]'],
             ['another page link', '[a](De-Home.md)\n', '[a](En-Other.md)\n', 'de/De-Home.md:1 [parity-link]'],
             ['a missing link', '[a](De-Home.md)\n', 'a\n', 'de/De-Home.md:1 [parity-link]'],
@@ -971,6 +1097,10 @@ describe('wiki sources', () => {
 
     it('use only Markdown constructs the wiki has proven', () => {
         expect(report(constructViolations(tree))).toEqual([]);
+    });
+
+    it('header images are shown 150 px high', () => {
+        expect(report(headerImageViolations(tree))).toEqual([]);
     });
 
     it('page links use the .md form and lead to a page', () => {

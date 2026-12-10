@@ -1,6 +1,6 @@
 # Room Thermostat
 
-![Room Thermostat](../img/collection-heating-thermostat.png)
+<img src="../img/collection-heating-thermostat.png" alt="Room Thermostat" height="150">
 
 ## Description
 

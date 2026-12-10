@@ -1,6 +1,6 @@
 # Zeitpunkte
 
-![Zeitpunkte](../img/collection-datetime-points.png)
+<img src="../img/collection-datetime-points.png" alt="Zeitpunkte" height="150">
 
 ## Beschreibung
 

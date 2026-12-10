@@ -1,6 +1,6 @@
 ﻿# RadioGroup Widget
 
-![RadioGroup Widget](../img/collection-radio-group.png)
+<img src="../img/collection-radio-group.png" alt="RadioGroup Widget" height="150">
 
 ## Description
 

@@ -1,6 +1,6 @@
 # Wecker
 
-![Wecker](../img/collection-datetime-alarm.png)
+<img src="../img/collection-datetime-alarm.png" alt="Wecker" height="150">
 
 ## Beschreibung
 

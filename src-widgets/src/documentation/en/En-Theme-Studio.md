@@ -1,6 +1,6 @@
 # Theme Studio
 
-![Theme Studio](../img/theme-studio.png)
+<img src="../img/theme-studio.png" alt="Theme Studio" height="150">
 
 ## Description
 

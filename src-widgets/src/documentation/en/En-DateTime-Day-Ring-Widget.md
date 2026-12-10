@@ -1,6 +1,6 @@
 # Day Ring
 
-![Day Ring](../img/collection-datetime-day-ring.png)
+<img src="../img/collection-datetime-day-ring.png" alt="Day Ring" height="150">
 
 ## Description
 

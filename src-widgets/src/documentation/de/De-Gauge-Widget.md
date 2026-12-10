@@ -1,6 +1,6 @@
 ﻿# Gauge Widget
 
-![Gauge Widget](../img/collection-gauge.png)
+<img src="../img/collection-gauge.png" alt="Gauge Widget" height="150">
 
 ## Beschreibung
 

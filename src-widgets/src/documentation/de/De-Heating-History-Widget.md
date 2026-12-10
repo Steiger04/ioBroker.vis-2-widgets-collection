@@ -1,6 +1,6 @@
 # Verlauf
 
-![Verlauf](../img/collection-heating-history.png)
+<img src="../img/collection-heating-history.png" alt="Verlauf" height="150">
 
 ## Beschreibung
 

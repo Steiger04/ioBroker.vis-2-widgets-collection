@@ -1,6 +1,6 @@
 # ECharts Widget
 
-![ECharts Widget](../img/collection-echarts.png)
+<img src="../img/collection-echarts.png" alt="ECharts Widget" height="150">
 
 ## Beschreibung
 

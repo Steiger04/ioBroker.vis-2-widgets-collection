@@ -1,6 +1,6 @@
 # Weltzeit
 
-![Weltzeit](../img/collection-datetime-world-clock.png)
+<img src="../img/collection-datetime-world-clock.png" alt="Weltzeit" height="150">
 
 ## Beschreibung
 

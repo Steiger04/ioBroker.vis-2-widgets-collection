@@ -1,6 +1,6 @@
 # Fußbodenheizung
 
-![Fußbodenheizung](../img/collection-heating-floor.png)
+<img src="../img/collection-heating-floor.png" alt="Fußbodenheizung" height="150">
 
 ## Beschreibung
 

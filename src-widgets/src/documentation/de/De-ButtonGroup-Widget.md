@@ -1,6 +1,6 @@
 ﻿# ButtonGroup Widget
 
-![ButtonGroup Widget](../img/collection-button-group.png)
+<img src="../img/collection-button-group.png" alt="ButtonGroup Widget" height="150">
 
 ## Beschreibung
 

@@ -1,6 +1,6 @@
 ﻿# Dialog Widget
 
-![Dialog Widget](../img/collection-dialog.png)
+<img src="../img/collection-dialog.png" alt="Dialog Widget" height="150">
 
 ## Beschreibung
 

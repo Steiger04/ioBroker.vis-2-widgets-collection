@@ -1,6 +1,6 @@
 # Boost und Urlaub
 
-![Boost und Urlaub](../img/collection-heating-boost-holiday.png)
+<img src="../img/collection-heating-boost-holiday.png" alt="Boost und Urlaub" height="150">
 
 ## Beschreibung
 

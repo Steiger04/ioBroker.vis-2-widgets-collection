@@ -1,6 +1,6 @@
 # Tagesring
 
-![Tagesring](../img/collection-datetime-day-ring.png)
+<img src="../img/collection-datetime-day-ring.png" alt="Tagesring" height="150">
 
 ## Beschreibung
 

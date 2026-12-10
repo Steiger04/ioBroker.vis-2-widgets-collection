@@ -1,6 +1,6 @@
 # Service Messages
 
-![Service Messages](../img/collection-heating-service-messages.png)
+<img src="../img/collection-heating-service-messages.png" alt="Service Messages" height="150">
 
 ## Description
 

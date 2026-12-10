@@ -1,6 +1,6 @@
 # JSON Table Widget
 
-![JSON Table Widget](../img/collection-json-table.png)
+<img src="../img/collection-json-table.png" alt="JSON Table Widget" height="150">
 
 ## Beschreibung
 

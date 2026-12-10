@@ -1,6 +1,6 @@
 # Calendar
 
-![Calendar](../img/collection-datetime-calendar.png)
+<img src="../img/collection-datetime-calendar.png" alt="Calendar" height="150">
 
 ## Description
 

@@ -1,6 +1,6 @@
 # History
 
-![History](../img/collection-heating-history.png)
+<img src="../img/collection-heating-history.png" alt="History" height="150">
 
 ## Description
 

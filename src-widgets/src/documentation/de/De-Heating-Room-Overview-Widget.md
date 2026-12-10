@@ -1,6 +1,6 @@
 # Raumübersicht
 
-![Raumübersicht](../img/collection-heating-room-overview.png)
+<img src="../img/collection-heating-room-overview.png" alt="Raumübersicht" height="150">
 
 ## Beschreibung
 

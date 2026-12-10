@@ -1,6 +1,6 @@
 # Points in Time
 
-![Points in Time](../img/collection-datetime-points.png)
+<img src="../img/collection-datetime-points.png" alt="Points in Time" height="150">
 
 ## Description
 

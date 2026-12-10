@@ -1,6 +1,6 @@
 # Period
 
-![Period](../img/collection-datetime-period.png)
+<img src="../img/collection-datetime-period.png" alt="Period" height="150">
 
 ## Description
 

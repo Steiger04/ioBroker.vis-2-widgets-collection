@@ -1,6 +1,6 @@
 # Servicemeldungen
 
-![Servicemeldungen](../img/collection-heating-service-messages.png)
+<img src="../img/collection-heating-service-messages.png" alt="Servicemeldungen" height="150">
 
 ## Beschreibung
 

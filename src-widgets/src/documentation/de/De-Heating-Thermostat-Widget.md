@@ -1,6 +1,6 @@
 # Raumthermostat
 
-![Raumthermostat](../img/collection-heating-thermostat.png)
+<img src="../img/collection-heating-thermostat.png" alt="Raumthermostat" height="150">
 
 ## Beschreibung
 

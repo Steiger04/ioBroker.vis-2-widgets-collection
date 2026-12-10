@@ -1,6 +1,6 @@
 ﻿# Slider Widget
 
-![Slider Widget](../img/collection-slider.png)
+<img src="../img/collection-slider.png" alt="Slider Widget" height="150">
 
 ## Beschreibung
 

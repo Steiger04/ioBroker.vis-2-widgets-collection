@@ -1,6 +1,6 @@
 ﻿# Light Widget
 
-![Light Widget](../img/collection-light.png)
+<img src="../img/collection-light.png" alt="Light Widget" height="150">
 
 ## Description
 

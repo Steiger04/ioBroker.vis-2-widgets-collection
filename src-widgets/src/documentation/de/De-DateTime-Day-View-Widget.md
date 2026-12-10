@@ -1,6 +1,6 @@
 # Uhr und Tagesblick
 
-![Uhr und Tagesblick](../img/collection-datetime-day-view.png)
+<img src="../img/collection-datetime-day-view.png" alt="Uhr und Tagesblick" height="150">
 
 ## Beschreibung
 

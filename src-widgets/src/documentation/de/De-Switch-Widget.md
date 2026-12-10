@@ -1,6 +1,6 @@
 ﻿# Switch Widget
 
-![Switch Widget](../img/collection-switch.png)
+<img src="../img/collection-switch.png" alt="Switch Widget" height="150">
 
 ## Beschreibung
 

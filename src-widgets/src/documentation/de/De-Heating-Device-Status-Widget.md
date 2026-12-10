@@ -1,6 +1,6 @@
 # Gerätestatus
 
-![Gerätestatus](../img/collection-heating-device-status.png)
+<img src="../img/collection-heating-device-status.png" alt="Gerätestatus" height="150">
 
 ## Beschreibung
 

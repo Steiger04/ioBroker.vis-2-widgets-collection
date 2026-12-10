@@ -1,6 +1,6 @@
 ﻿# Select Widget
 
-![Select Widget](../img/collection-select.png)
+<img src="../img/collection-select.png" alt="Select Widget" height="150">
 
 ## Description
 

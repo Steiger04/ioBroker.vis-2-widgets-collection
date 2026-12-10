@@ -1,6 +1,6 @@
 # Clock and Day View
 
-![Clock and Day View](../img/collection-datetime-day-view.png)
+<img src="../img/collection-datetime-day-view.png" alt="Clock and Day View" height="150">
 
 ## Description
 

@@ -1,6 +1,6 @@
 ﻿# Checkbox Widget
 
-![Checkbox Widget](../img/collection-checkbox.png)
+<img src="../img/collection-checkbox.png" alt="Checkbox Widget" height="150">
 
 ## Beschreibung
 
