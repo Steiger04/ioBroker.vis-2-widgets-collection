@@ -1,0 +1,181 @@
+/**
+ * The Mondbild as pixels: lit like the phase, upside down in the south, cached per size, hemisphere and phase step.
+ *
+ * @module lib/datetime/moonPictureCore.test
+ */
+import { describe, expect, it } from 'vitest';
+
+import { mapLevelFor, moonPixels, MoonPictureCache, pictureKey, type MoonMap, type MoonMaps } from './moonPictureCore';
+
+/** A map of one grey, `w` × `w / 2` texels. */
+function flatMap(w: number, grey: number): MoonMap {
+    return { w, h: w / 2, px: new Uint8ClampedArray(w * (w / 2) * 4).fill(grey) };
+}
+
+/** A plain bright moon without relief. */
+const PLAIN: MoonMaps = { color: flatMap(128, 220), height: flatMap(128, 128) };
+
+/** How the dark side looks without earthshine: what a pixel shows that gets no light at all. */
+function darkOf(px: Uint8ClampedArray, size: number): number {
+    // The middle of a new moon is dark on every map.
+    const o = ((size / 2) * size + size / 2) * 4;
+    return px[o];
+}
+
+/** The share of the disc that is lit: pixels brighter than the dark side, however faintly (Lommel-Seeliger is dim near the terminator). */
+function litShare(phase: number, size = 96): number {
+    const dark = darkOf(moonPixels({ size, phase: 0, south: false, earthshine: false }, PLAIN), size);
+    const px = moonPixels({ size, phase, south: false, earthshine: false }, PLAIN);
+    let disc = 0;
+    let lit = 0;
+    for (let o = 0; o < px.length; o += 4) {
+        if (px[o + 3] === 255) {
+            disc += 1;
+            lit += Number(px[o] > dark + 2);
+        }
+    }
+    return lit / disc;
+}
+
+describe('the lit part of the picture', () => {
+    // The lit part of the disc is (1 − cos 2πφ) / 2.
+    it.each([
+        [0.1, 0.095],
+        [0.25, 0.5],
+        [0.4, 0.905],
+        [0.6, 0.905],
+        [0.75, 0.5],
+        [0.9, 0.095],
+    ])('at phase %f is %f of the disc', (phase, share) => {
+        expect(Math.abs(litShare(phase) - share)).toBeLessThan(0.03);
+    });
+
+    it('is nothing at the new moon and the whole disc at the full moon', () => {
+        expect(litShare(0)).toBe(0);
+        expect(litShare(0.5)).toBeGreaterThan(0.99);
+    });
+
+    it('is on the right while the moon waxes, on the left while it wanes, seen from the north', () => {
+        const size = 64;
+        const row = (phase: number): number[] => {
+            const px = moonPixels({ size, phase, south: false, earthshine: false }, PLAIN);
+            const y = size / 2;
+            return [px[(y * size + 8) * 4], px[(y * size + size - 9) * 4]];
+        };
+        const [waxingLeft, waxingRight] = row(0.25);
+        const [waningLeft, waningRight] = row(0.75);
+
+        expect(waxingRight).toBeGreaterThan(waxingLeft + 50);
+        expect(waningLeft).toBeGreaterThan(waningRight + 50);
+    });
+
+    it('lights the dark side of a crescent with earthshine, not that of a half moon', () => {
+        const size = 64;
+        // A point on the dark side, left of the middle.
+        const at = ((size / 2) * size + 12) * 4;
+        const dark = (phase: number, earthshine: boolean): number =>
+            moonPixels({ size, phase, south: false, earthshine }, PLAIN)[at];
+
+        expect(dark(0.05, true)).toBeGreaterThan(dark(0.05, false) + 3);
+        expect(dark(0.25, true)).toBe(dark(0.25, false));
+    });
+
+    it('is a disc: the corners stay transparent', () => {
+        const px = moonPixels({ size: 32, phase: 0.5, south: false, earthshine: true }, PLAIN);
+
+        expect(px[3]).toBe(0);
+        expect(px[px.length - 1]).toBe(0);
+    });
+});
+
+describe('in the southern hemisphere', () => {
+    it('is the northern picture turned by 180°', () => {
+        // A map that differs everywhere, so a turn shows.
+        const color = flatMap(128, 0);
+        const height = flatMap(128, 128);
+        for (let o = 0; o < color.px.length; o += 4) {
+            const texel = o / 4;
+            color.px[o] = (texel * 7) % 256;
+            color.px[o + 1] = (texel >> 7) * 4;
+            color.px[o + 2] = texel % 128;
+            height.px[o] = (texel * 13) % 256;
+        }
+        const size = 40;
+        const want = { size, phase: 0.3, earthshine: true };
+        const north = moonPixels({ ...want, south: false }, { color, height });
+        const south = moonPixels({ ...want, south: true }, { color, height });
+
+        for (let y = 0; y < size; y += 1) {
+            for (let x = 0; x < size; x += 1) {
+                const turned = ((size - 1 - y) * size + (size - 1 - x)) * 4;
+                expect([...south.subarray((y * size + x) * 4, (y * size + x) * 4 + 4)]).toEqual([
+                    ...north.subarray(turned, turned + 4),
+                ]);
+            }
+        }
+        // Lit on the left: in the south the waxing moon stands the other way round.
+        expect(south[((size / 2) * size + 4) * 4]).toBeGreaterThan(south[((size / 2) * size + size - 5) * 4]);
+    });
+});
+
+describe('the key of a picture', () => {
+    const base = { size: 30, south: false, phase: 0.2, earthshine: true };
+
+    it('is the same within a phase step of 1/500', () => {
+        expect(pictureKey({ ...base, phase: 0.2009 })).toBe(pictureKey(base));
+        expect(pictureKey({ ...base, phase: 0.2011 })).not.toBe(pictureKey(base));
+    });
+
+    it('wraps round at the new moon', () => {
+        expect(pictureKey({ ...base, phase: 0.9995 })).toBe(pictureKey({ ...base, phase: 0 }));
+    });
+
+    it('changes with size, hemisphere and earthshine', () => {
+        const keys = [base, { ...base, size: 31 }, { ...base, south: true }, { ...base, earthshine: false }].map(
+            pictureKey,
+        );
+
+        expect(new Set(keys).size).toBe(4);
+    });
+
+    it('draws the picture of a step at the step, not at the phase it was asked for', () => {
+        const at = (phase: number): Uint8ClampedArray =>
+            moonPixels({ size: 24, phase, south: false, earthshine: true }, PLAIN);
+
+        expect(at(0.2009)).toEqual(at(0.2));
+    });
+});
+
+describe('the cache of pictures', () => {
+    it('keeps what it got', () => {
+        const cache = new MoonPictureCache<string>(3);
+        cache.set('a', 'A');
+
+        expect(cache.get('a')).toBe('A');
+        expect(cache.has('b')).toBe(false);
+    });
+
+    it('forgets the longest unused picture beyond its bound', () => {
+        const cache = new MoonPictureCache<string>(2);
+        cache.set('a', 'A');
+        cache.set('b', 'B');
+        // Used again: now b is the oldest.
+        cache.get('a');
+        cache.set('c', 'C');
+
+        expect([cache.has('a'), cache.has('b'), cache.has('c')]).toEqual([true, false, true]);
+    });
+});
+
+describe('the map level of a size', () => {
+    it.each([
+        [8, 'tiny'],
+        [39, 'tiny'],
+        [40, 'small'],
+        [128, 'small'],
+        [129, 'large'],
+        [600, 'large'],
+    ])('%i device px come from the %s map', (size, level) => {
+        expect(mapLevelFor(size)).toBe(level);
+    });
+});
