@@ -103,10 +103,17 @@ describe('the Horizont without a usable Standort', () => {
 
 describe('what a new minute paints again', () => {
     /** Every sky painted onto a canvas; happy-dom has none, so the canvas takes the pixels and counts them. */
-    function countPaints(): { readonly count: () => number } {
+    function countPaints(): { readonly count: () => number; readonly last: () => ImageData | undefined } {
         let count = 0;
+        let last: ImageData | undefined;
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-            () => ({ putImageData: () => void (count += 1) }) as unknown as CanvasRenderingContext2D,
+            () =>
+                ({
+                    putImageData: (image: ImageData) => {
+                        count += 1;
+                        last = image;
+                    },
+                }) as unknown as CanvasRenderingContext2D,
         );
         vi.stubGlobal(
             'ImageData',
@@ -118,7 +125,7 @@ describe('what a new minute paints again', () => {
                 ) {}
             },
         );
-        return { count: () => count };
+        return { count: () => count, last: () => last };
     }
 
     /** Lets the minutes pass one by one, each drawn. */
@@ -137,6 +144,39 @@ describe('what a new minute paints again', () => {
 
         pass(5);
         expect(paints.count()).toBe(first);
+    });
+
+    it('is nothing while the sun moves on at one height, its brightness following it across', async () => {
+        // Near the pole the summer sun circles at one height: 15° on in an hour, a thousandth of a degree higher.
+        const paints = countPaints();
+        setDeviceClock(Date.parse('2026-06-21T12:00Z'));
+        const { container } = await mountHorizon({ system: { latitude: 89.9, longitude: 0 } });
+        /** Where the brightest of the painted sky stands now, as a part of the width. */
+        const brightestShown = (): number => {
+            // The canvas may hold the round of the sky more than once across.
+            const canvas = container.querySelector<HTMLElement>('[data-datetime-horizon] canvas')!;
+            const image = paints.last()!;
+            const columns = image.width / (parseFloat(canvas.style.width) / 100);
+            let brightest = 0;
+            let at = 0;
+            for (let i = 0; i < image.width * image.height; i += 1) {
+                const light = image.data[4 * i] + image.data[4 * i + 1] + image.data[4 * i + 2];
+                if (i % image.width < columns && light > brightest) {
+                    brightest = light;
+                    at = i % image.width;
+                }
+            }
+            const shift = -parseFloat(/translateX\((-?[\d.]+)%\)/.exec(canvas.style.transform)?.[1] ?? '0') / 50;
+            return ((((at + 0.5) / columns - shift) % 1) + 1) % 1;
+        };
+        const first = paints.count();
+        const before = { sky: brightestShown(), sun: across(sunOf(container)) / 100 };
+
+        pass(60);
+        expect(paints.count()).toBe(first);
+        const sunMoved = across(sunOf(container)) / 100 - before.sun;
+        expect(sunMoved).toBeGreaterThan(0.04);
+        expect(Math.abs(brightestShown() - before.sky - sunMoved)).toBeLessThan(0.001);
     });
 
     it('is nothing all night long, where the sky stays dark', async () => {

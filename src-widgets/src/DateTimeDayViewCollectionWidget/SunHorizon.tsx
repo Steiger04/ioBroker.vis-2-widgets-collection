@@ -8,7 +8,9 @@
  * it say it all. It shows the whole round of the horizon, looking south from the northern hemisphere and north from
  * the southern, east on the left or on the right; the height over the horizon goes up to the zenith at the top.
  * The sky is painted only when the sun's height has moved by a tenth of a degree (`lib/datetime/sceneSky`), the moon
- * only for a new phase step (`lib/datetime/MoonPicture`); a new minute moves only what is placed.
+ * only for a new phase step (`lib/datetime/MoonPicture`); a new minute moves only what is placed. The sky of a sun
+ * looks the same from every side of it, so the painted round is only moved across, round the 360°, after the sun's
+ * azimuth: its brightness stays with the sun while it moves on at one height.
  */
 import { Box } from '@mui/material';
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
@@ -427,8 +429,35 @@ function Hills({ sun, ahead, sky }: SceneProps): ReactElement {
     );
 }
 
-/** The Szenenhimmel, painted again only with a new sky. */
-function Sky({ sky, height }: Pick<SceneProps, 'sky' | 'height'>): ReactElement {
+/**
+ * The pixels of a sky twice side by side, so the round can be moved across and wraps round.
+ *
+ * @param pixels - RGBA, row by row.
+ * @param width - Their width in pixels.
+ * @param rows - Their height.
+ * @returns RGBA of twice the width.
+ */
+function twiceAcross(pixels: Uint8ClampedArray, width: number, rows: number): Uint8ClampedArray<ArrayBuffer> {
+    const row = width * 4;
+    const twice = new Uint8ClampedArray(2 * row * rows);
+    for (let y = 0; y < rows; y++) {
+        const one = pixels.subarray(y * row, (y + 1) * row);
+        twice.set(one, 2 * y * row);
+        twice.set(one, (2 * y + 1) * row);
+    }
+    return twice;
+}
+
+/**
+ * The Szenenhimmel, painted again only with a new sky; in between moved across after the sun's azimuth.
+ *
+ * @param props - What it is painted from.
+ * @param props.sky - The sky of the sun's height step.
+ * @param props.sun - The sun now.
+ * @param props.height - The height of the Horizont in px.
+ * @returns The canvas, twice the width of the round, its left half showing.
+ */
+function Sky({ sky, sun, height }: Pick<SceneProps, 'sky' | 'sun' | 'height'>): ReactElement {
     const canvas = useRef<HTMLCanvasElement>(null);
     const rows = Math.max(ROWS.least, Math.min(ROWS.most, Math.round((height * SKY_PART) / ROW_PX)));
 
@@ -438,20 +467,24 @@ function Sky({ sky, height }: Pick<SceneProps, 'sky' | 'height'>): ReactElement 
             return;
         }
         const pixels = sceneSkyPixels(sky.sun, COLUMNS, rows, skyDirectionOf(sky.ahead));
-        context.putImageData(new ImageData(pixels, COLUMNS, rows), 0, 0);
+        context.putImageData(new ImageData(twiceAcross(pixels, COLUMNS, rows), 2 * COLUMNS, rows), 0, 0);
     }, [sky, rows]);
+
+    // How far the sun has moved on since the sky was painted, as a part of the round: the round moves the other way.
+    const moved = ((((sky.sun.azimuth - sun.azimuth) / 360) % 1) + 1) % 1;
 
     return (
         <canvas
             ref={canvas}
-            width={COLUMNS}
+            width={2 * COLUMNS}
             height={rows}
             style={{
                 position: 'absolute',
                 left: 0,
                 top: 0,
-                width: '100%',
+                width: '200%',
                 height: `${SKY_PART * 100}%`,
+                transform: `translateX(${(-50 * moved).toFixed(3)}%)`,
                 display: 'block',
             }}
         />
