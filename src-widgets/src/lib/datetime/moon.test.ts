@@ -25,7 +25,8 @@ it.each([
     ['2040-06-09T18:03Z', 'new', 0],
 ])('at %s the moon is %s', (at, _name, phase) => {
     const ahead = ((moonPhase(Date.parse(at)) - phase + 1.5) % 1) - 0.5;
-    expect(Math.abs(ahead) * MONTH).toBeLessThan(30);
+    // To two minutes, as the main phases (ADR-0145 no. 8).
+    expect(Math.abs(ahead) * MONTH).toBeLessThan(2);
 });
 
 describe('the name of the phase', () => {

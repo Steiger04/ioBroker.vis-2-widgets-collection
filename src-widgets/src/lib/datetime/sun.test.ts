@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { calendarDayOf, startOfDay } from './calendarDay';
-import { HORIZON, daylightOf, sunHeight, type Daylight } from './sun';
+import { HORIZON, daylightOf, sunAzimuth, sunHeight, type Daylight } from './sun';
 
 const MINUTE = 60_000;
 
@@ -86,5 +86,25 @@ describe('the height of the sun', () => {
         ['Tromsø', '2026-06-21T22:46Z', 3.09],
     ] as const)('in %s at %s is USNO’s', (place, at, height) => {
         expect(sunHeight(Date.parse(at), PLACES[place])).toBeCloseTo(height, 1);
+    });
+});
+
+describe('the direction of the sun', () => {
+    // USNO, „Celestial Navigation Data“ (Zn): https://aa.usno.navy.mil/api/celnav?date=…&time=…&coords=…, read on
+    // 11 December 2026. Clockwise from north.
+    it.each([
+        ['Berlin', '2026-09-04T11:05Z', 179.85],
+        ['Berlin', '2026-03-20T07:30Z', 118.26],
+        ['Berlin', '2026-06-21T17:00Z', 283.25],
+        ['Berlin', '2026-12-11T15:00Z', 232.95],
+        ['Sydney', '2026-12-21T01:00Z', 51.46],
+        ['Sydney', '2026-06-21T23:00Z', 42.6],
+        ['Sydney', '2026-09-04T06:00Z', 292.89],
+        ['Tromsø', '2026-03-20T10:00Z', 166.27],
+        // The midnight sun, due north.
+        ['Tromsø', '2026-06-21T22:46Z', 359.98],
+    ] as const)('in %s at %s is USNO’s to half a degree', (place, at, azimuth) => {
+        const off = ((sunAzimuth(Date.parse(at), PLACES[place]) - azimuth + 540) % 360) - 180;
+        expect(Math.abs(off)).toBeLessThanOrEqual(0.5);
     });
 });

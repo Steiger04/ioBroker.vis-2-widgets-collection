@@ -3,28 +3,10 @@
  *
  * @module lib/datetime/moon
  * @remarks
- * How far the moon is ahead of the sun on the ecliptic, by the largest terms of the lunar theory in Jean Meeus,
- * „Astronomical Algorithms“: good to half an hour. Pure; it needs no place.
+ * How far the moon is ahead of the sun on the ecliptic, by the lunar theory of Jean Meeus, „Astronomical Algorithms“
+ * (`lib/datetime/moonPosition`): good to a minute. Pure; it needs no place.
  */
-import { centuriesOf, sin, sunLongitude } from './sun';
-
-/** The apparent longitude of the moon on the ecliptic, in degrees. */
-function moonLongitude(centuries: number): number {
-    const mean = 218.31645 + 481267.88124 * centuries;
-    const elongation = 297.85019 + 445267.11145 * centuries;
-    const sunAnomaly = 357.52911 + 35999.05029 * centuries;
-    const anomaly = 134.9634 + 477198.86751 * centuries;
-    const latitude = 93.27209 + 483202.01753 * centuries;
-    return (
-        mean +
-        6.288774 * sin(anomaly) +
-        1.274027 * sin(2 * elongation - anomaly) +
-        0.658314 * sin(2 * elongation) +
-        0.213618 * sin(2 * anomaly) -
-        0.185116 * sin(sunAnomaly) -
-        0.114332 * sin(2 * latitude)
-    );
-}
+import { moonLightOf } from './moonPosition';
 
 /**
  * The phase of the moon.
@@ -32,11 +14,7 @@ function moonLongitude(centuries: number): number {
  * @param at - The time in ms.
  * @returns From 0, the new moon, over 0.5, the full moon, to the next new moon, always less than 1.
  */
-export function moonPhase(at: number): number {
-    const centuries = centuriesOf(at);
-    const ahead = (moonLongitude(centuries) - sunLongitude(centuries)) / 360;
-    return ahead - Math.floor(ahead);
-}
+export const moonPhase = (at: number): number => moonLightOf(at).phase;
 
 /** The phases by name, from one new moon to the next. */
 const NAMES = [
