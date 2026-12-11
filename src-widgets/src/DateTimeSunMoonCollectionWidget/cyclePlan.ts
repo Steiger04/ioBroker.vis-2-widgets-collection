@@ -13,17 +13,12 @@
  * the size never follows the sky. Pure; all sizes in px.
  */
 import { leastScale } from '../lib/widgetFamily/scaleRule';
-import {
-    arrangementHolds,
-    boxStage,
-    chooseArrangement,
-    type Arrangement,
-    type TextWidths,
-} from '../lib/widgetFamily/stageChoice';
+import { boxStage, chooseArrangement, type Arrangement, type TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule } from '../lib/widgetFamily/stageRule';
 import { MAIN_PHASES } from './cycleFacts';
 import { CYCLE_FONTS, CYCLE_LINE, WHEN_GAP, type CycleWidthName } from './cycleTexts';
 import type { MoonSettings } from './moonPlan';
+import { dialogHeightOf } from './pictureWithLines';
 
 /**
  * The measures at Maßstab 1, in px: below the age, between the age and the phase name, above the main phases, between
@@ -249,13 +244,8 @@ export function cyclePlan(stage: 'voll' | 'einfach' | 'dialog', box: MeasuredBox
  * @param input - The settings and the widths of the texts.
  * @returns The height in px.
  */
-export function cycleDialogHeight(area: MeasuredBox, input: CycleInput): number {
-    const box = { width: area.width, height: Infinity };
-    const heights = inColumns(EVERYTHING, input)
-        .filter(one => arrangementHolds(one, box))
-        .map(one => one.need(one.least, box).height);
-    return heights.length > 0 ? Math.min(...heights) : 0;
-}
+export const cycleDialogHeight = (area: MeasuredBox, input: CycleInput): number =>
+    dialogHeightOf(inColumns(EVERYTHING, input), area.width);
 
 /** A point in the drawing, in px. */
 export interface DrawingPoint {

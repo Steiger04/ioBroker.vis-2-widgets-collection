@@ -4,25 +4,28 @@
  *
  * @module DateTimeSunMoonCollectionWidget/compassPlan
  * @remarks
- * Laid out as the Darstellung Mond lays out its picture (`moonPlan`): the diagram is the main display, never left out,
- * and takes the room the lines leave. Breit puts the lines on the left, Hoch below; of those that show the most the
- * one with the larger diagram wins, Breit on a tie. What has no room goes from the back: sunrise and sunset (the end of
- * Voll), the sides in the sun, the height and the azimuth (the end of Einfach); where the sun stands goes only in the
- * tile, which shows a small diagram beside it. Without a Standort nothing is left out: there is nothing to show but
- * the Platzhinweis. Counted with the widest texts of the settings, never with the sun of the moment: the size never
- * follows the sky. Pure; all sizes in px.
+ * Laid out as the Darstellung Mond lays out its picture (`pictureWithLines`): the diagram is the main display, never
+ * left out, and takes the room the lines leave. Breit puts the lines on the left, Hoch below; of those that show the
+ * most the one with the larger diagram wins, Breit on a tie. What has no room goes from the back: sunrise and sunset
+ * (the end of Voll), the sides in the sun, the height and the azimuth (the end of Einfach); where the sun stands goes
+ * only in the tile, which shows a small diagram beside it. Without a Standort nothing is left out: there is nothing to
+ * show but the Platzhinweis. Counted with the widest texts of the settings, never with the sun of the moment: the size
+ * never follows the sky. Pure; all sizes in px.
  */
 import { leastScale } from '../lib/widgetFamily/scaleRule';
-import {
-    arrangementHolds,
-    boxStage,
-    chooseArrangement,
-    type Arrangement,
-    type TextWidths,
-} from '../lib/widgetFamily/stageChoice';
+import { boxStage, type TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { COMPASS_FONTS, COMPASS_LINES, SUN_TIMES_LINE, type CompassWidthName } from './compassTexts';
 import type { MoonSettings } from './moonPlan';
+import {
+    choosePicture,
+    dialogHeightOf,
+    pictureRanks,
+    pictureTile,
+    type KennLine,
+    type PictureCandidate,
+    type PictureLayout,
+} from './pictureWithLines';
 
 /**
  * The measures at Maßstab 1, in px: the least diagram, the gap between diagram and lines, between where the sun stands
@@ -72,19 +75,6 @@ export interface CompassPlan {
     readonly leftOut: CompassLeftOut;
 }
 
-/** An arrangement with a content, as the shared choice takes it. */
-interface Candidate extends Arrangement {
-    readonly name: Exclude<CompassArrangement, 'kachel'>;
-    readonly shown: CompassShown;
-}
-
-/** One line: its width, its height, and the gap above it. */
-interface Line {
-    readonly width: number;
-    readonly height: number;
-    readonly gap: number;
-}
-
 /**
  * The width of the line of sunrise and sunset in em: two times with their arrows and directions, or the name of the
  * polar day or night.
@@ -99,7 +89,7 @@ function timesWidthOf(widths: TextWidths<CompassWidthName>): number {
 }
 
 /** The lines of a content at a Maßstab, from the top. */
-function linesOf(shown: CompassShown, widths: TextWidths<CompassWidthName>, scale: number): Line[] {
+function linesOf(shown: CompassShown, widths: TextWidths<CompassWidthName>, scale: number): KennLine[] {
     const where = COMPASS_FONTS.where * scale;
     const line = COMPASS_FONTS.line * scale;
     const height = line * COMPASS_LINES.line;
@@ -114,44 +104,12 @@ function linesOf(shown: CompassShown, widths: TextWidths<CompassWidthName>, scal
     return [...head, ...block];
 }
 
-/** The size of the lines together. */
-const linesBox = (lines: readonly Line[]): MeasuredBox => ({
-    width: Math.max(0, ...lines.map(line => line.width)),
-    height: lines.reduce((sum, line) => sum + line.gap + line.height, 0),
-});
-
-/** What an arrangement needs at a Maßstab with its least diagram. */
-function needOf(
-    name: Candidate['name'],
-    shown: CompassShown,
-    widths: TextWidths<CompassWidthName>,
-    scale: number,
-): MeasuredBox {
-    const lines = linesBox(linesOf(shown, widths, scale));
-    const picture = COMPASS.picture * scale;
-    const gap = lines.height > 0 ? COMPASS.gap * scale : 0;
-    return name === 'breit'
-        ? { width: lines.width + gap + picture, height: Math.max(lines.height, picture) }
-        : { width: Math.max(lines.width, picture), height: picture + gap + lines.height };
-}
-
-const candidate = (name: Candidate['name'], shown: CompassShown, input: CompassInput): Candidate => ({
-    name,
-    shown,
+/** The diagram with its lines, for the texts of the settings. */
+const layoutOf = (input: CompassInput): PictureLayout<CompassShown> => ({
+    measures: COMPASS,
     least: LEAST,
-    need: scale => needOf(name, shown, input.textWidths, scale),
+    linesOf: (shown, scale) => linesOf(shown, input.textWidths, scale),
 });
-
-/** The diagram an arrangement draws at a Maßstab in a box: as large as the lines leave room. */
-function pictureOf({ name, shown }: Candidate, scale: number, box: MeasuredBox, input: CompassInput): number {
-    const lines = linesBox(linesOf(shown, input.textWidths, scale));
-    const gap = lines.height > 0 ? COMPASS.gap * scale : 0;
-    const room =
-        name === 'breit'
-            ? Math.min(box.height, box.width - lines.width - gap)
-            : Math.min(box.width, box.height - lines.height - gap);
-    return Math.max(0, room);
-}
 
 /** Everything: where the sun stands, its height and azimuth, the sides in the sun, sunrise and sunset. */
 const EVERYTHING: CompassShown = { where: true, position: true, sides: true, sunTimes: true };
@@ -169,8 +127,8 @@ const CONTENTS: Record<'voll' | 'einfach', CompassShown[]> = {
 };
 
 /** The arrangements of the contents in ranks: both arrangements of each content. */
-const ranksOf = (contents: readonly CompassShown[], input: CompassInput): Candidate[][] =>
-    contents.map(shown => [candidate('breit', shown, input), candidate('hoch', shown, input)]);
+const ranksOf = (contents: readonly CompassShown[], input: CompassInput): PictureCandidate<CompassShown>[][] =>
+    pictureRanks(layoutOf(input), contents);
 
 /**
  * The stage of a box: Voll while it holds everything but sunrise and sunset, Einfach while it holds where the sun
@@ -201,17 +159,9 @@ export const compassLeftOutOf = (shown: CompassShown, input: CompassInput): Comp
  * @returns The plan.
  */
 function tilePlan(box: MeasuredBox, input: CompassInput): CompassPlan {
-    const text = input.textWidths.where * COMPASS_TILE.font;
-    const beside = Math.min(box.height, box.width - COMPASS_TILE.gap - text);
-    const hasWhere = beside >= COMPASS_TILE.least && box.height >= COMPASS_TILE.font * COMPASS_LINES.where;
-    const shown = hasWhere ? { ...DIAGRAM_ALONE, where: true } : DIAGRAM_ALONE;
-    return {
-        arrangement: 'kachel',
-        scale: 1,
-        picture: Math.max(0, hasWhere ? beside : Math.min(box.width, box.height)),
-        shown,
-        leftOut: compassLeftOutOf(shown, input),
-    };
+    const { hasText, picture } = pictureTile(box, COMPASS_TILE, input.textWidths.where, COMPASS_LINES.where);
+    const shown = hasText ? { ...DIAGRAM_ALONE, where: true } : DIAGRAM_ALONE;
+    return { arrangement: 'kachel', scale: 1, picture, shown, leftOut: compassLeftOutOf(shown, input) };
 }
 
 /**
@@ -227,17 +177,8 @@ export function compassPlan(stage: SizeStage | 'dialog', box: MeasuredBox, input
         return tilePlan(box, input);
     }
     const ranks = ranksOf(stage === 'dialog' ? [EVERYTHING] : CONTENTS[stage], input);
-    const floor = candidate('hoch', DIAGRAM_ALONE, input);
-    const { arrangement, scale } = chooseArrangement(ranks, box, floor, {
-        compareBy: choice => pictureOf(choice.arrangement, choice.scale, box, input),
-    });
-    return {
-        arrangement: arrangement.name,
-        scale,
-        picture: arrangement === floor ? Math.min(box.width, box.height) : pictureOf(arrangement, scale, box, input),
-        shown: arrangement.shown,
-        leftOut: compassLeftOutOf(arrangement.shown, input),
-    };
+    const { arrangement, scale, picture, shown } = choosePicture(layoutOf(input), ranks, box, DIAGRAM_ALONE);
+    return { arrangement, scale, picture, shown, leftOut: compassLeftOutOf(shown, input) };
 }
 
 /**
@@ -247,11 +188,5 @@ export function compassPlan(stage: SizeStage | 'dialog', box: MeasuredBox, input
  * @param input - The settings and the widths of the texts.
  * @returns The height in px.
  */
-export function compassDialogHeight(area: MeasuredBox, input: CompassInput): number {
-    const box = { width: area.width, height: Infinity };
-    const heights = ranksOf([EVERYTHING], input)
-        .flat()
-        .filter(one => arrangementHolds(one, box))
-        .map(one => one.need(one.least, box).height);
-    return heights.length > 0 ? Math.min(...heights) : 0;
-}
+export const compassDialogHeight = (area: MeasuredBox, input: CompassInput): number =>
+    dialogHeightOf(ranksOf([EVERYTHING], input).flat(), area.width);

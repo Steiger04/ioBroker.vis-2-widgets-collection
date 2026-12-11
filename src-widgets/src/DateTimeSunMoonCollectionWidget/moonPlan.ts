@@ -9,23 +9,27 @@
  * the most the one with the larger picture wins, Breit on a tie. What has no room goes from the back: the next full
  * and new moon, the later first (down to one: the end of Voll), moonrise and moonset, the light and the age (the end
  * of Einfach); the phase name goes only in the tile, which shows a small picture beside it. Counted with the widest
- * texts of the settings, never with the moon of the day: the size never follows the sky. Pure; all sizes in px.
+ * texts of the settings, never with the moon of the day: the size never follows the sky. The picture and its lines lie
+ * as every picture with Kennzeilen (`pictureWithLines`). Pure; all sizes in px.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import type { TimeAndDateSettings } from '../lib/datetime/timeAndDate';
 import { readSunMoonData, type SunMoonData } from '../lib/datetime/sunMoonFields';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
-import {
-    arrangementHolds,
-    arrangementLeastBox,
-    boxStage,
-    chooseArrangement,
-    type Arrangement,
-    type TextWidths,
-} from '../lib/widgetFamily/stageChoice';
+import { arrangementLeastBox, boxStage, type TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 import { MOON_FONTS, MOON_LINES, TIMES_LINE, moonTexts, type MoonText } from './moonTexts';
+import {
+    choosePicture,
+    dialogHeightOf,
+    pictureCandidate,
+    pictureRanks,
+    pictureTile,
+    type KennLine,
+    type PictureCandidate,
+    type PictureLayout,
+} from './pictureWithLines';
 
 /**
  * The measures at Maßstab 1, in px: the least picture, the gap between picture and lines, between the phase name and
@@ -98,19 +102,6 @@ export interface MoonPlan {
     readonly leftOut: MoonLeftOut;
 }
 
-/** An arrangement with a content, as the shared choice takes it. */
-interface Candidate extends Arrangement {
-    readonly name: Exclude<MoonArrangement, 'kachel'>;
-    readonly shown: MoonShown;
-}
-
-/** One line: its width, its height, and the gap above it. */
-interface Line {
-    readonly width: number;
-    readonly height: number;
-    readonly gap: number;
-}
-
 /**
  * The width of the line of moonrise and moonset in em: two times with their arrows, a time and the word for none, or
  * the words for a day it stays up or down.
@@ -132,7 +123,7 @@ function timesWidthOf(widths: TextWidths<MoonText>): number {
  * @param scale - The Maßstab.
  * @returns The lines.
  */
-function linesOf(shown: MoonShown, widths: TextWidths<MoonText>, scale: number): Line[] {
+function linesOf(shown: MoonShown, widths: TextWidths<MoonText>, scale: number): KennLine[] {
     const name = MOON_FONTS.name * scale;
     const line = MOON_FONTS.line * scale;
     const head = [
@@ -151,39 +142,12 @@ function linesOf(shown: MoonShown, widths: TextWidths<MoonText>, scale: number):
     return [...head, ...block];
 }
 
-/** The size of the lines together: the widest and all of them one below the other. */
-const linesBox = (lines: readonly Line[]): MeasuredBox => ({
-    width: Math.max(0, ...lines.map(line => line.width)),
-    height: lines.reduce((sum, line) => sum + line.gap + line.height, 0),
-});
-
-/** What an arrangement needs at a Maßstab with its least picture. */
-function needOf(name: Candidate['name'], shown: MoonShown, widths: TextWidths<MoonText>, scale: number): MeasuredBox {
-    const lines = linesBox(linesOf(shown, widths, scale));
-    const picture = MOON.picture * scale;
-    const gap = lines.height > 0 ? MOON.gap * scale : 0;
-    return name === 'breit'
-        ? { width: lines.width + gap + picture, height: Math.max(lines.height, picture) }
-        : { width: Math.max(lines.width, picture), height: picture + gap + lines.height };
-}
-
-const candidate = (name: Candidate['name'], shown: MoonShown, input: MoonInput): Candidate => ({
-    name,
-    shown,
+/** The picture with its lines, for the texts of the settings. */
+const layoutOf = (input: MoonInput): PictureLayout<MoonShown> => ({
+    measures: MOON,
     least: LEAST,
-    need: scale => needOf(name, shown, input.textWidths, scale),
+    linesOf: (shown, scale) => linesOf(shown, input.textWidths, scale),
 });
-
-/** The picture an arrangement draws at a Maßstab in a box: as large as the lines leave room. */
-function pictureOf({ name, shown }: Candidate, scale: number, box: MeasuredBox, input: MoonInput): number {
-    const lines = linesBox(linesOf(shown, input.textWidths, scale));
-    const gap = lines.height > 0 ? MOON.gap * scale : 0;
-    const room =
-        name === 'breit'
-            ? Math.min(box.height, box.width - lines.width - gap)
-            : Math.min(box.width, box.height - lines.height - gap);
-    return Math.max(0, room);
-}
 
 /**
  * Everything that is set up: the phase name, the light, moonrise and moonset where a Standort is set, the next full and
@@ -214,8 +178,8 @@ function contentsOf(input: MoonInput): Record<'voll' | 'einfach', MoonShown[]> {
 }
 
 /** The arrangements of the contents in ranks: both arrangements of each content. */
-const ranksOf = (contents: readonly MoonShown[], input: MoonInput): Candidate[][] =>
-    contents.map(shown => [candidate('breit', shown, input), candidate('hoch', shown, input)]);
+const ranksOf = (contents: readonly MoonShown[], input: MoonInput): PictureCandidate<MoonShown>[][] =>
+    pictureRanks(layoutOf(input), contents);
 
 /**
  * The stage of a box: Voll while it holds everything but the later of the next phases, Einfach while it holds the
@@ -253,18 +217,9 @@ const PICTURE_ALONE: MoonShown = { name: false, light: false, times: false, phas
  * @returns The plan.
  */
 function tilePlan(box: MeasuredBox, input: MoonInput): MoonPlan {
-    const name = input.textWidths.name * MOON_TILE.font;
-    const beside = Math.min(box.height, box.width - MOON_TILE.gap - name);
-    const hasName = beside >= MOON_TILE.least && box.height >= MOON_TILE.font * MOON_LINES.name;
-    const shown = hasName ? { ...PICTURE_ALONE, name: true } : PICTURE_ALONE;
-    return {
-        arrangement: 'kachel',
-        scale: 1,
-        picture: Math.max(0, hasName ? beside : Math.min(box.width, box.height)),
-        lines: hasName ? name : 0,
-        shown,
-        leftOut: moonLeftOutOf(shown, input),
-    };
+    const { hasText, picture, text } = pictureTile(box, MOON_TILE, input.textWidths.name, MOON_LINES.name);
+    const shown = hasText ? { ...PICTURE_ALONE, name: true } : PICTURE_ALONE;
+    return { arrangement: 'kachel', scale: 1, picture, lines: text, shown, leftOut: moonLeftOutOf(shown, input) };
 }
 
 /**
@@ -281,19 +236,8 @@ export function moonPlan(stage: SizeStage | 'dialog', box: MeasuredBox, input: M
     }
     const contents = contentsOf(input);
     const ranks = ranksOf(stage === 'dialog' ? [everythingOf(input)] : contents[stage], input);
-    const floor = candidate('hoch', PICTURE_ALONE, input);
-    const { arrangement, scale } = chooseArrangement(ranks, box, floor, {
-        compareBy: choice => pictureOf(choice.arrangement, choice.scale, box, input),
-    });
-    const lines = linesBox(linesOf(arrangement.shown, input.textWidths, scale));
-    return {
-        arrangement: arrangement.name,
-        scale,
-        picture: arrangement === floor ? Math.min(box.width, box.height) : pictureOf(arrangement, scale, box, input),
-        lines: lines.width,
-        shown: arrangement.shown,
-        leftOut: moonLeftOutOf(arrangement.shown, input),
-    };
+    const choice = choosePicture(layoutOf(input), ranks, box, PICTURE_ALONE);
+    return { ...choice, leftOut: moonLeftOutOf(choice.shown, input) };
 }
 
 /**
@@ -304,14 +248,8 @@ export function moonPlan(stage: SizeStage | 'dialog', box: MeasuredBox, input: M
  * @param input - The settings and the widths of the texts.
  * @returns The height in px.
  */
-export function moonDialogHeight({ width }: MeasuredBox, input: MoonInput): number {
-    const box = { width, height: Infinity };
-    const heights = ranksOf([everythingOf(input)], input)
-        .flat()
-        .filter(one => arrangementHolds(one, box))
-        .map(one => one.need(one.least, box).height);
-    return heights.length > 0 ? Math.min(...heights) : 0;
-}
+export const moonDialogHeight = ({ width }: MeasuredBox, input: MoonInput): number =>
+    dialogHeightOf(ranksOf([everythingOf(input)], input).flat(), width);
 
 /** The settings of the Start-Anordnung: everything, with a Standort, in the language where it is the longest. */
 const START_SETTINGS: MoonSettings = { data: readSunMoonData({}), lang: 'en', hasPlace: true };
@@ -336,7 +274,7 @@ function showsEverything(box: MeasuredBox): boolean {
 
 /** The Start-Anordnung — Breit in Voll, everything shown — with the start size and the Mini-Dialog's size. */
 export const MOON_START = startArrangementOf({
-    least: arrangementLeastBox(candidate('breit', everythingOf(START), START)),
+    least: arrangementLeastBox(pictureCandidate(layoutOf(START), 'breit', everythingOf(START))),
     stage: box => moonStage(box, START),
     shows: showsEverything,
 });
