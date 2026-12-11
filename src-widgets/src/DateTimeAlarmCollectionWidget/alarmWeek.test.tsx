@@ -14,6 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { speak } from '../lib/testing/hostLanguage';
+import { panelNote } from '../lib/testing/panelNote';
+import DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const TAGESZEIT = `${P}.wecker.tageszeit`;
@@ -237,6 +239,7 @@ describe('the Wochentage', () => {
 
     it.each<[string, unknown, string, string]>([
         ['empty', null, 'Days not set', 'neutral'],
+        ['blank', '  ', 'Days not set', 'neutral'],
         ['unreadable', 'Mo-Fr', 'Days unreadable', 'error'],
     ])('press no key while %s, say so in the short text, and write [d] for a tap', async (_case, days, text, tone) => {
         const widget = await mountAlarm(alarm({ days }));
@@ -377,4 +380,62 @@ describe('„Beim Ändern einschalten“', () => {
             expect(said).toEqual(['Nicht gespeichert']);
         },
     );
+});
+
+describe('the Wochentage as codes (ADR-0132 Nachtrag 2026-12-11)', () => {
+    /** The weekdays of an Echo alarm: read-only codes on an id ending on `.recurringDays`. */
+    const RECURRING = `${P}.echo.Alarm.werktags.recurringDays`;
+    const KUERZEL = `${P}.wochentage.kuerzel`;
+
+    /** A Wecker at 06:30 with weekdays as codes, as stored without a form or with the one given. */
+    const codesAlarm = (id: string, days: string, write: boolean, form?: string): DateTimeScene => ({
+        ...alarm({}),
+        editMode: true,
+        data: {
+            ...alarm({}).data,
+            wochentage: id,
+            wochentageObject: { _id: id, type: 'string', write },
+            ...(form && { wochentageForm: form }),
+        },
+        values: { ...alarm({}).values, ...reportedAt(BEFORE, { [id]: days }) },
+    });
+
+    it('show „Mo–Fr“ and the next ring from the codes of an Echo alarm, without a stored form', async () => {
+        speak('de');
+        const workdays = await mountAlarm({ ...codesAlarm(RECURRING, 'MO,TU,WE,TH,FR', false), lang: 'de' });
+        expect(shortText(workdays)).toBe('Mo–Fr');
+        // Friday 14:05: the next weekday is Monday.
+        expect(nextLine(workdays)).toBe('Mo');
+        document.body.innerHTML = '';
+
+        const saturday = await mountAlarm({ ...codesAlarm(RECURRING, 'sa', false), lang: 'de' });
+        expect(shortText(saturday)).toBe('Sa');
+        expect(nextLine(saturday)).toBe('morgen · in 16 Std. 25 Min.');
+    });
+
+    it('have no keys on a read-only data point, and say it is only shown', async () => {
+        const note = panelNote(DateTimeAlarmCollectionWidget, 'platzWecker');
+        const widget = await mountAlarm(codesAlarm(RECURRING, 'MO,TU,WE,TH,FR', false));
+
+        expect(keysOf(widget)).toEqual([]);
+        expect(shortText(widget)).toBe('Mon–Fri');
+        expect(note()).toBe('Not writable, only shown: Weekdays.');
+    });
+
+    it('write a tap as codes, Monday first, into a writable data point in the form kuerzel', async () => {
+        const widget = await mountAlarm(codesAlarm(KUERZEL, 'MO,WE,FR', true, 'kuerzel'));
+        expect(pressedOf(widget)).toEqual(['Monday', 'Wednesday', 'Friday']);
+
+        await click(keyNamed(widget, 'Sunday'));
+        await pass(310);
+
+        expect(writesOf(widget)).toEqual([[KUERZEL, 'MO,WE,FR,SU']]);
+    });
+
+    it('read codes as unreadable in the form liste, never as daily', async () => {
+        const widget = await mountAlarm(codesAlarm(KUERZEL, 'MO,WE,FR', true));
+
+        expect(shortText(widget)).toBe('Days unreadable');
+        expect(nextLine(widget)).toBe('');
+    });
 });

@@ -27,8 +27,10 @@ export interface DateTimePeriodFieldsRxData extends Pick<
     bis?: string;
     /** The stored form of Bis, by the Art. */
     bisForm?: string;
-    /** The state of the Wochentage of Tageszeiten: a JSON list, 0 = Sunday (ADR-0132). */
+    /** The state of the Wochentage of Tageszeiten: a JSON list, 0 = Sunday, or BYDAY codes (ADR-0132). */
     wochentage?: string;
+    /** The stored form of the Wochentage: `liste` or `kuerzel` (ADR-0132 Nachtrag 2026-12-11). */
+    wochentageForm?: string;
     /** The state of Aktiv: a truth value (ADR-0137 Nr. 6). */
     aktiv?: string;
     /**

@@ -39,6 +39,7 @@ describe('the fields of the Wecker', () => {
             'tageszeitForm',
             'hinweis:tageszeit',
             'wochentage',
+            'wochentageForm',
             'hinweis:wochentage',
             'aktiv',
             'hinweis:aktiv',

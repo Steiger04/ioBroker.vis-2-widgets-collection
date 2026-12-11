@@ -28,6 +28,11 @@ type Field = RxWidgetInfoAttributesField & {
 const EXTRA: Record<string, object> = {
     'x.0.text': { _id: 'x.0.text', type: 'state', common: { name: 'Text', type: 'string', write: true } },
     'x.0.zahl': { _id: 'x.0.zahl', type: 'state', common: { name: 'Zahl', type: 'number', write: true } },
+    // alexa2's id endings on types the hint table does not take, and on a deeper id.
+    'x.0.Alarm.a.time': { _id: 'x.0.Alarm.a.time', type: 'state', common: { name: 'Zahl', type: 'number' } },
+    'x.0.Alarm.a.b.time': { _id: 'x.0.Alarm.a.b.time', type: 'state', common: { name: 'Text', type: 'string' } },
+    'x.0.Alarms.a.time': { _id: 'x.0.Alarms.a.time', type: 'state', common: { name: 'Text', type: 'string' } },
+    'x.0.Alarm.a.timer': { _id: 'x.0.Alarm.a.timer', type: 'state', common: { name: 'Text', type: 'string' } },
 };
 
 /** The host's `getObject`. */
@@ -120,12 +125,10 @@ describe('picking the data point of a Stellwert', () => {
         expect((await pick(fields, 'von', 'x.0.zahl', { vonForm: 'HH:mm' })).vonForm).toBe('HH:mm');
     });
 
-    it('gives Wochentage and Aktiv no form', async () => {
-        for (const name of ['wochentage', 'aktiv'] as const) {
-            const fields = stellwertFields(name);
-            expect(fields.map(field => field.name)).toEqual([name, `hinweis:${name}`]);
-            expect(`${name}Form` in (await pick(fields, name, S.wochentage.werktags))).toBe(false);
-        }
+    it('gives Aktiv no form', async () => {
+        const fields = stellwertFields('aktiv');
+        expect(fields.map(field => field.name)).toEqual(['aktiv', 'hinweis:aktiv']);
+        expect('aktivForm' in (await pick(fields, 'aktiv', S.wecker.aktiv))).toBe(false);
     });
 });
 
@@ -191,7 +194,8 @@ describe('the Lese-Naht of a Stellwert', () => {
         expect(read.vonObject).toMatchObject({ _id: S.wecker.minuten, type: 'number' });
     });
 
-    it('reads the objects of Wochentage and Aktiv, which have no form', async () => {
+    // A missing form of the Wochentage the widget reads by the id alone (`useStellwert`): nothing to read here.
+    it('reads the objects of Wochentage and Aktiv, and no form for them', async () => {
         const read = await readThroughSeam(declared([...stellwertFields('wochentage'), ...stellwertFields('aktiv')]), {
             wochentage: S.wochentage.zahl,
             aktiv: S.wecker.aktiv,
@@ -333,5 +337,68 @@ describe('the form field', () => {
             'datumForm',
             'hinweis:datum',
         ]);
+    });
+});
+
+describe('the hint table of a Tageszeit (ADR-0142 Nachtrag 2026-12-11)', () => {
+    it.each<[string, string, string]>([
+        ['the time of an alexa2 alarm', S.echo.weckzeit, 'HH:mm:ss'],
+        ['the time of an alexa2 alarm in a mixed state', S.echo.weckzeitMixed, 'HH:mm:ss'],
+        ['the time of an alexa2 reminder', S.echo.erinnerung, 'HH:mm:ss'],
+        ['an alarm id on a number state: by its type', 'x.0.Alarm.a.time', 'minuten'],
+        ['an id with two segments below Alarm: by its type', 'x.0.Alarm.a.b.time', 'HH:mm'],
+        ['an id below Alarms: by its type', 'x.0.Alarms.a.time', 'HH:mm'],
+        ['an id that ends on timer: by its type', 'x.0.Alarm.a.timer', 'HH:mm'],
+    ])('prefills %s: %s', async (_case, id, form) => {
+        const fields = stellwertFields('tageszeit', 'tageszeit');
+
+        expect((await pick(fields, 'tageszeit', id)).tageszeitForm).toBe(form);
+    });
+
+    it('prefills the same for Von and Bis of a Zeitraum of Tageszeiten', async () => {
+        const fields = stellwertFields('von', (data: Data) =>
+            data.art === 'tageszeiten' ? 'tageszeit' : 'kalendertag',
+        );
+
+        expect((await pick(fields, 'von', S.echo.weckzeit, { art: 'tageszeiten' })).vonForm).toBe('HH:mm:ss');
+        expect((await pick(fields, 'von', S.echo.weckzeit, { art: 'kalendertage' })).vonForm).toBe('YYYY-MM-DD');
+    });
+
+    it('reads a missing form through the Lese-Naht the same way, and keeps a stored HH:mm', async () => {
+        const fields = declared(stellwertFields('tageszeit', 'tageszeit'));
+
+        expect((await readThroughSeam(fields, { tageszeit: S.echo.weckzeit })).tageszeitForm).toBe('HH:mm:ss');
+        expect(
+            (await readThroughSeam(fields, { tageszeit: S.echo.weckzeit, tageszeitForm: 'HH:mm' })).tageszeitForm,
+        ).toBe('HH:mm');
+    });
+});
+
+describe('the form of the Wochentage (ADR-0132 Nachtrag 2026-12-11)', () => {
+    const fields = stellwertFields('wochentage', 'wochentage');
+
+    it('stands between the id field and the note, offering liste and kuerzel, shown once an id is held', () => {
+        const form = fieldOf(fields, 'wochentageForm') as Field & { hidden: (data: Data) => boolean };
+
+        expect(fields.map(field => field.name)).toEqual(['wochentage', 'wochentageForm', 'hinweis:wochentage']);
+        expect(form).toMatchObject({ type: 'auto', options: ['liste', 'kuerzel'], noTranslation: true });
+        expect(form.hidden({})).toBe(true);
+        expect(form.hidden({ wochentage: S.wochentage.werktags })).toBe(false);
+    });
+
+    it.each<[string, string, string]>([
+        ['the weekdays of an alexa2 alarm', S.echo.wochentage, 'kuerzel'],
+        ['a JSON list', S.wochentage.werktags, 'liste'],
+        ['an array', S.wochentage.array, 'liste'],
+        ['codes on an id of another ending', S.wochentage.kuerzel, 'liste'],
+    ])('prefills on the pick of %s: %s', async (_case, id, form) => {
+        expect((await pick(fields, 'wochentage', id)).wochentageForm).toBe(form);
+    });
+
+    it('overwrites a stored form on a new pick, as the other forms', async () => {
+        const first = await pick(fields, 'wochentage', S.echo.wochentage, { wochentageForm: 'liste' });
+        expect(first.wochentageForm).toBe('kuerzel');
+
+        expect((await pick(fields, 'wochentage', S.wochentage.werktags, first)).wochentageForm).toBe('liste');
     });
 });

@@ -105,6 +105,15 @@ const CASES: Case[] = [
         {},
     ],
     ['a time that cannot be written', { tageszeit: S.wecker.nurLesen }, {}, {}],
+    // The hint table prefills HH:mm:ss (ADR-0142 Nachtrag 2026-12-11).
+    ['the time of an alexa2 alarm', { tageszeit: S.echo.weckzeit }, {}, {}],
+    // The hint table prefills the codes of the weekdays (ADR-0132 Nachtrag 2026-12-11).
+    [
+        'the time and the weekday codes of an alexa2 alarm',
+        { tageszeit: S.echo.weckzeit, wochentage: S.echo.wochentage },
+        {},
+        {},
+    ],
     [
         'a switch and weekdays of a type that does not fit',
         { tageszeit: S.wecker.tageszeit, wochentage: S.wochentage.zahl, aktiv: S.wecker.aktivZahl },
@@ -145,5 +154,6 @@ describe('a Wecker from the data of the assistant, without objects and forms', (
         expect(await drawn(TEXT)).not.toBe(await drawn({}));
         expect((await written({ tageszeit: S.wecker.minuten }))[0]).toEqual([S.wecker.minuten, 395, false]);
         expect((await written(TEXT))[0]).toEqual([S.wecker.tageszeit, '06:35', false]);
+        expect((await written({ tageszeit: S.echo.weckzeit }))[0]).toEqual([S.echo.weckzeit, '06:35:00', false]);
     });
 });

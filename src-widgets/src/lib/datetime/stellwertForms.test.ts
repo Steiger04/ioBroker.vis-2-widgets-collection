@@ -279,6 +279,29 @@ describe('Wochentage written as a JSON list', () => {
     });
 });
 
+describe('Wochentage written in the form kuerzel (ADR-0132 Nachtrag 2026-12-11)', () => {
+    it.each<[string]>([['string'], ['mixed']])('writes the codes into a %s state, read back unchanged', type => {
+        const value = writtenValue({ kind: 'wochentage', days: [5, 1, 3, 1] }, { form: 'kuerzel', type });
+
+        expect(value).toBe('MO,WE,FR');
+        expect(readWeekdays(value, 'kuerzel')).toEqual({ kind: 'days', days: [1, 3, 5] });
+    });
+
+    it("writes '' once the last day is taken off", () => {
+        expect(writtenValue({ kind: 'wochentage', days: [] }, { form: 'kuerzel', type: 'string' })).toBe('');
+    });
+
+    it.each<[string]>([['json'], ['array'], ['number'], ['boolean']])('writes nothing into a %s state', type => {
+        expect(writtenValue({ kind: 'wochentage', days: [1] }, { form: 'kuerzel', type })).toBeUndefined();
+    });
+
+    it('writes the list in the form liste and without a form, nothing in a form this version does not know', () => {
+        expect(writtenValue({ kind: 'wochentage', days: [1] }, { form: 'liste', type: 'array' })).toBe('[1]');
+        expect(writtenValue({ kind: 'wochentage', days: [1] }, { type: 'string' })).toBe('[1]');
+        expect(writtenValue({ kind: 'wochentage', days: [1] }, { form: 'bitmaske', type: 'string' })).toBeUndefined();
+    });
+});
+
 describe('a Tageszeit reads back as written', () => {
     it.each<[string, string]>([
         ['HH:mm', 'string'],
@@ -322,6 +345,12 @@ describe('whether a form fits its data point', () => {
         ['wochentage', undefined, 'array', true],
         ['wochentage', undefined, 'mixed', true],
         ['wochentage', undefined, 'number', false],
+        ['wochentage', 'liste', 'array', true],
+        ['wochentage', 'kuerzel', 'string', true],
+        ['wochentage', 'kuerzel', 'mixed', true],
+        ['wochentage', 'kuerzel', 'json', false],
+        ['wochentage', 'kuerzel', 'array', false],
+        ['wochentage', 'bitmaske', 'string', false],
         ['aktiv', undefined, 'boolean', true],
         ['aktiv', undefined, 'mixed', true],
         ['aktiv', undefined, 'number', false],

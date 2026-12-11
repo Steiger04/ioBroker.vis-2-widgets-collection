@@ -306,6 +306,10 @@ describe('not set, unreadable, loading', () => {
     it.each<[string, DateTimeScene]>([
         ['an empty text', textTime('')],
         ['null', textTime(null)],
+        // The Leer-Regel trims a text (ADR-0131): blank is as empty as ''.
+        ['a text of spaces', textTime('  ')],
+        // A placeholder text (ADR-0131 Nachtrag 2026-12-11).
+        ['a placeholder', textTime('--:--')],
     ])('says „Not set“ in the Nächste-Zeile for %s', async (_case, scene) => {
         const widget = await mountAlarm(scene);
 
