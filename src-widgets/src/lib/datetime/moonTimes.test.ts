@@ -218,11 +218,14 @@ const minutesOf = (events: readonly string[], kind: string): number[] =>
         .map(event => Number(event.slice(1, 3)) * 60 + Number(event.slice(4)));
 
 describe('moonrise and moonset', () => {
-    it.each(
-        Object.entries(USNO).flatMap(([place, days]) =>
-            days.map(day => [place as keyof typeof PLACES, ...day.split(' ')] as const),
-        ),
-    )('in %s on %s are USNO’s, each to three minutes', (place, date, ...events) => {
+    const days = Object.entries(USNO).flatMap(([place, rows]) =>
+        rows.map((row): [keyof typeof PLACES, string, string[]] => {
+            const [date, ...events] = row.split(' ');
+            return [place as keyof typeof PLACES, date, events];
+        }),
+    );
+
+    it.each(days)('in %s on %s are USNO’s, each to three minutes', (place, date, events) => {
         const { zone } = PLACES[place];
         const day = calendarDayOf(Date.parse(`2026-${date}T12:00Z`), zone);
         const start = startOfDay(day, zone);
