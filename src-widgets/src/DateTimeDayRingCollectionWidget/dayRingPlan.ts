@@ -505,7 +505,8 @@ const ARRANGEMENTS: readonly [RingArrangement, typeof hochOf][] = [
 function triesOf(input: DayRingInput, open: boolean): Content[] {
     const { data, hasAppointments, hasPlace } = input;
     const phases = showsLightPhases(input);
-    const date: DateForm = data.datumZeigen ? 'long' : false;
+    // The Ringmitte of the Lichtphasen holds the time and the phase alone.
+    const date: DateForm = data.datumZeigen && !phases ? 'long' : false;
     // In the Lichtphasen the current one, whatever `sonnenzeitenZeigen` says.
     const sun = hasPlace && (phases || data.sonnenzeitenZeigen);
     const arcs = !phases && hasAppointments;

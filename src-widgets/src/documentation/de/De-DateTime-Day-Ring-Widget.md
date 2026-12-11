@@ -19,7 +19,7 @@ Frisch eingefügt braucht es keine Einstellung: Es zeigt den Ring mit Uhrzeit un
 
 Dieses Widget nutzt die **vis-2 Einstellungen** und die **Common Einstellungen** mit dem [Widget-Rahmen](De-Home.md#widget-rahmen), siehe [Home](De-Home.md). Welche Common-Einstellungen es ausblendet, steht unter [Rahmen und ausgeblendete Felder](#rahmen-und-ausgeblendete-felder).
 
-Eigene Einstellungen stehen in fünf Gruppen: „Ring oder Zifferblatt“, „Uhr und Datum“, „Sonne“, „Termine“ und „Darstellung“. Ein Feld erscheint, sobald es etwas bewirken kann: Beim Zifferblatt verschwinden „Sonne“ und „Termine“ ganz, bei den Lichtphasen „Termine“ und die Sonnenzeiten. Fehlt ein Wert oder hat etwas keinen Platz, nennt eine Hinweisbox in der Gruppe den Grund.
+Eigene Einstellungen stehen in fünf Gruppen: „Ring oder Zifferblatt“, „Uhr und Datum“, „Sonne“, „Termine“ und „Darstellung“. Ein Feld erscheint, sobald es etwas bewirken kann: Beim Zifferblatt verschwinden „Sonne“ und „Termine“ ganz, bei den Lichtphasen „Termine“, die Sonnenzeiten und das Datum. Fehlt ein Wert oder hat etwas keinen Platz, nennt eine Hinweisbox in der Gruppe den Grund.
 
 ## Ring oder Zifferblatt
 
@@ -50,7 +50,7 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring 
 ### Die Lichtphasen
 
 - **Ring:** der Tag in sechs Lichtphasen nach der Höhe der Sonne, in festen Farben: Tag (über 6°), Goldene Stunde (6° bis −4°), Blaue Stunde (bis −6°), Nautische Dämmerung (bis −12°), Astronomische Dämmerung (bis −18°) und Nacht. Achse, Stundenzahlen und Jetzt-Marke wie beim 24-Stunden-Ring.
-- **Mitte:** Uhrzeit, Datum und die aktuelle Lichtphase mit ihrem Farbpunkt, an der Stelle der Sonnenzeiten.
+- **Mitte:** Uhrzeit und die aktuelle Lichtphase mit ihrem Farbpunkt, an der Stelle der Sonnenzeiten; kein Datum.
 - **Darunter:** die nächsten drei Wechsel mit Uhrzeit, etwa „19:02 Blaue Stunde“, auch über Mitternacht bis zum Ende des nächsten Tages. Gibt es bis dahin keinen Wechsel, steht „Kein Wechsel vor übermorgen“.
 - **Hohe Breiten:** Fehlt eine Phase, etwa die Nacht im Hochsommer, oder reicht eine über Mitternacht, zeigt der Ring das ohne falsche Wechsel.
 - **Keine Termine** und keine Sonnenzeiten; Ring, Mitte und Liste lesen dieselbe Rechnung und passen immer zusammen.
@@ -62,7 +62,7 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring 
 | ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sekunden `sekundenZeigen`          | aus       | Beim Ring Sekunden klein neben der Uhrzeit, beim Zifferblatt ein Sekundenzeiger                                                                                              |
 | 12 oder 24 Stunden `stundenformat` | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden                                  |
-| Datum `datumZeigen`                | an        | Datum in der Ringmitte bzw. unter der Mitte des Zifferblatts                                                                                                                 |
+| Datum `datumZeigen`                | an        | Datum in der Ringmitte bzw. unter der Mitte des Zifferblatts; nicht bei den Lichtphasen                                                                                      |
 | Datumsformat `datumsformat`        | `lang`    | Wie beim Tagesblick, siehe [Datumsformat](De-DateTime-Day-View-Widget.md#datumsformat). Bei wenig Platz steht die Kurzform                                                   |
 | Eigenes Muster `datumsmuster`      | -         | Nur beim Datumsformat „Eigenes Muster“, siehe [Eigenes Muster](De-DateTime-Day-View-Widget.md#eigenes-muster)                                                                |
 | Zeitzone `zeitzone`                | -         | Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](De-DateTime-Day-View-Widget.md#zeitzone)                                                                                 |

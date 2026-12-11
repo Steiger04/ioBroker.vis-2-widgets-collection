@@ -208,14 +208,14 @@ describe('the Ringmitte of the Lichtphasen', () => {
         ['in the Blaue Stunde', '20:15', 'blueHour'],
         ['in the night', '23:30', 'night'],
     ])(
-        'names the current phase %s, below the time and the date, instead of sunrise and sunset',
+        'names the current phase %s, below the time and without the date, instead of sunrise and sunset',
         async (_case, time, phase) => {
             berlinAt(time);
             const { container } = await mountDayRing({ data: LIGHT });
 
             expect(centreOf(container)).toBe(NAME[phase]);
             expect(container.querySelector('[data-datetime-ring] [data-datetime-clock]')).not.toBeNull();
-            expect(container.querySelector('[data-datetime-ring] [data-datetime-date]')).not.toBeNull();
+            expect(container.querySelector('[data-datetime-date]')).toBeNull();
             expect(container.querySelector('[data-datetime-sun]')).toBeNull();
         },
     );
@@ -322,13 +322,13 @@ describe('by size', () => {
 
     it('takes the changes from the back first, then the phase, and the panel says why', async () => {
         const said = note();
-        const { container, update } = await mountEdited({ data: LIGHT, box: { width: 210, height: 210 } });
+        const { container, update } = await mountEdited({ data: LIGHT, box: { width: 180, height: 180 } });
 
         expect(changesOf(container)).toHaveLength(1);
         expect(centreOf(container)).toBe(NAME.day);
         expect(said()).toBe('datetime_platz_groesse(datetime_platz_lichtwechsel(2|3))');
 
-        await update({ box: { width: 170, height: 170 } });
+        await update({ box: { width: 110, height: 110 } });
         expect(changesOf(container)).toBeUndefined();
         expect(centreOf(container)).toBeUndefined();
         expect(said()).toBe('datetime_platz_groesse(datetime_aktuelle_lichtphase, datetime_platz_lichtwechsel(3|3))');
@@ -345,6 +345,14 @@ describe('by size', () => {
         expect(said()).toBe('datetime_platz_ansicht(widget_family_ansicht_einfach|datetime_platz_lichtwechsel(2|3))');
     });
 
+    it('says nothing of the date, which it does not show', async () => {
+        const said = panelNote(DateTimeDayRingCollectionWidget, 'platzUhr');
+        await mountEdited({ data: LIGHT, box: { width: 110, height: 110 } });
+        pass(5000);
+
+        expect(said()).toBeUndefined();
+    });
+
     it('says nothing of Termine, whatever is left out', async () => {
         const said = panelNote(DateTimeDayRingCollectionWidget, 'platzTermine');
         await mountEdited({ data: { ...LIGHT, termine: APPOINTMENTS_ID }, box: { width: 110, height: 110 } });
@@ -354,7 +362,7 @@ describe('by size', () => {
 });
 
 describe('without a Standort', () => {
-    it('shows the neutral track, the Jetzt-Marke, time and date, and neither phase nor changes', async () => {
+    it('shows the neutral track, the Jetzt-Marke and the time, and neither phase nor changes', async () => {
         const { container } = await mountDayRing({ data: LIGHT, system: {} });
 
         expect(bandOf(container)).toBeUndefined();
@@ -397,7 +405,7 @@ describe('read aloud', () => {
         };
     }
 
-    it('reads time, date, the current phase and the next changes in this order; the drawing is silent', async () => {
+    it('reads time, the current phase and the next changes in this order; the drawing is silent', async () => {
         speak('en');
         const { texts, lists } = await heard({
             data: { ...LIGHT, stundenformat: 'h24' },
@@ -407,7 +415,6 @@ describe('read aloud', () => {
 
         expect(texts).toEqual([
             '14:05',
-            'Friday, September 4, 2026',
             'Light phase: Day',
             '19:02, Golden hour',
             '20:09, Blue hour',

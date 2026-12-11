@@ -95,7 +95,8 @@ export function ringLeftOutOf(shown: CountedShown, settings: DayRingInput): Ring
         legend: phases && !placeHolds ? 0 : Math.max(0, legendLinesOf(settings) - (shown.legend ?? 0)),
         arcs: !phases && hasAppointments && !shown.arcs,
         sun: placeHolds && (phases || data.sonnenzeitenZeigen) && !shown.sun,
-        date: data.datumZeigen && !shown.date,
+        // The Lichtphasen show no date: none is missing.
+        date: !phases && data.datumZeigen && !shown.date,
         seconds: data.sekundenZeigen && !shown.seconds,
     };
 }

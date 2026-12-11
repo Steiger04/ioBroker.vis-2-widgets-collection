@@ -161,6 +161,20 @@ describe('the panel of the Tagesring', () => {
             ),
         ],
         [
+            'the Lichtphasen: no date, no sunrise and sunset, no appointments',
+            { darstellung: 'lichtphasen', termine: 'calendar.0.data.json', datumsformat: 'muster' },
+            but(
+                'ziffern',
+                'datumZeigen',
+                'datumsformat',
+                'datumsmuster',
+                'sonnenzeitenZeigen',
+                'termine',
+                'termineAnzahl',
+                'legendeZeigen',
+            ),
+        ],
+        [
             'a bound Darstellung: everything',
             { darstellung: '{0_userdata.0.darstellung}' },
             but('datumsmuster', 'termineAnzahl', 'legendeZeigen'),

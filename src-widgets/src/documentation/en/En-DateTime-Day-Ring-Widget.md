@@ -19,7 +19,7 @@ Freshly inserted it needs no settings: it shows the ring with the time and the d
 
 This widget uses the **vis-2 Settings** and the **Common Settings** with the [widget frame](En-Home.md#widget-frame), see [Home](En-Home.md). Which common settings it hides is listed under [Frame and hidden fields](#frame-and-hidden-fields).
 
-Its own settings sit in five groups: "Ring or clock face", "Clock and date", "Sun", "Appointments" and "Appearance". A field appears as soon as it can have an effect: with the clock face, "Sun" and "Appointments" disappear completely, with the light phases "Appointments" and sunrise and sunset. If a value is missing or something has no room, a notice box in the group names the reason.
+Its own settings sit in five groups: "Ring or clock face", "Clock and date", "Sun", "Appointments" and "Appearance". A field appears as soon as it can have an effect: with the clock face, "Sun" and "Appointments" disappear completely, with the light phases "Appointments", sunrise and sunset and the date. If a value is missing or something has no room, a notice box in the group names the reason.
 
 ## Ring or Clock Face
 
@@ -50,7 +50,7 @@ You choose the display, not the size: no size turns the ring into a clock face, 
 ### The Light Phases
 
 - **Ring:** the day in six light phases by the height of the sun, in fixed colors: day (above 6°), golden hour (6° to −4°), blue hour (to −6°), nautical twilight (to −12°), astronomical twilight (to −18°) and night. Axis, hour numbers and now mark as with the 24-hour ring.
-- **Centre:** time, date and the current light phase with its color dot, in the place of sunrise and sunset.
+- **Centre:** time and the current light phase with its color dot, in the place of sunrise and sunset; no date.
 - **Below:** the next three changes with their time, such as "7:02 PM Blue hour", also past midnight up to the end of the next day. If there is no change until then, it says "No change before the day after tomorrow".
 - **High latitudes:** if a phase is missing, such as the night at midsummer, or one reaches past midnight, the ring shows it without wrong changes.
 - **No appointments** and no sunrise and sunset; ring, centre and list read the same calculation and always match.
@@ -62,7 +62,7 @@ You choose the display, not the size: no size turns the ring into a clock face, 
 | ------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Seconds `sekundenZeigen`       | off       | With the ring small seconds beside the time, with the clock face a second hand                                                                                        |
 | 12 or 24 hours `stundenformat` | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours                                         |
-| Date `datumZeigen`             | on        | Date in the centre of the ring or below the centre of the clock face                                                                                                  |
+| Date `datumZeigen`             | on        | Date in the centre of the ring or below the centre of the clock face; not with the light phases                                                                       |
 | Date format `datumsformat`     | `lang`    | As with the day view, see [Date format](En-DateTime-Day-View-Widget.md#date-format). With little room the short form appears                                          |
 | Custom pattern `datumsmuster`  | -         | Only with the date format "Custom pattern", see [Custom pattern](En-DateTime-Day-View-Widget.md#custom-pattern)                                                       |
 | Time zone `zeitzone`           | -         | Left empty, the time zone of the device applies. See [Time zone](En-DateTime-Day-View-Widget.md#time-zone)                                                            |

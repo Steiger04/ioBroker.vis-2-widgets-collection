@@ -14,8 +14,8 @@
  *
  * The family fields are those that act in it (`lib/datetime/clockFields`, `dateFields`, `locationFields`,
  * `appointmentFields`). The groups `sun` and `events` act on the ring alone: with the clock face they are hidden.
- * The Lichtphasen read the Standort but neither sunrise and sunset nor a Terminquelle: with them `events` and
- * `sonnenzeitenZeigen` are hidden. A bound `darstellung` keeps everything visible, since the panel does not know its
+ * The Lichtphasen read the Standort but neither sunrise and sunset, nor a Terminquelle, nor the date: with them
+ * `events`, `sonnenzeitenZeigen` and the fields of the date are hidden. A bound `darstellung` keeps everything visible, since the panel does not know its
  * value.
  *
  * The widget, its start size and its plan tests read the data through {@link readDayRingData}: what is unset is
@@ -85,6 +85,17 @@ const showsRing = (data: WidgetData): boolean => !showsDial(data) && !isBinding(
 const showsNoAppointments = (data: WidgetData): boolean => showsDial(data) || showsLightPhases(data);
 
 /**
+ * The fields of the date, also hidden with the Lichtphasen: their Ringmitte holds only the time and the phase.
+ *
+ * @returns The fields of the family's date.
+ */
+const ringDateFields = (): ReturnType<typeof dateFields> =>
+    dateFields().map(field => {
+        const own = field.hidden as ((data: WidgetData) => boolean) | undefined;
+        return { ...field, hidden: (data: WidgetData) => showsLightPhases(data) || !!own?.(data) };
+    });
+
+/**
  * How the Tagesring names its Standort (`lib/datetime/WidgetSources`): the ring shows day and night by it, with or
  * without sunrise and sunset; the clock face shows no sun. An unknown `darstellung` reads as the ring.
  */
@@ -140,7 +151,7 @@ export function dayRingFieldGroups(): RxWidgetInfoGroup[] {
             fields: [
                 secondsField(),
                 hoursField(),
-                ...dateFields(),
+                ...ringDateFields(),
                 ...zoneFields(),
                 ...clockSourceFields(),
                 noteField('platzUhr', 'info'),

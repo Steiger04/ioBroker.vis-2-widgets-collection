@@ -1,12 +1,12 @@
 /**
- * The current Lichtphase in the centre of the Lichtphasen ring, below the date, in place of sunrise and sunset; and
+ * The current Lichtphase in the centre of the Lichtphasen ring, below the time, in place of sunrise and sunset; and
  * the dot in the colour of a phase that stands before its name.
  *
  * @module DateTimeDayRingCollectionWidget/RingLightPhase
  * @remarks
  * The phase is the one the band shows at the time (`ringLightPhases`), so name and band never disagree. In the size of
- * the date. It reads the sun each minute. Without a time or while the Standort is awaited its room stays empty; with a
- * Standort that cannot be used it says „–“. Without any Standort it is not there at all (`dayRingPlan`).
+ * the date the 24-hour ring would show. It reads the sun each minute. Without a time or while the Standort is awaited
+ * its room stays empty; with a Standort that cannot be used it says „–“. Without any Standort it is not there at all (`dayRingPlan`).
  */
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
