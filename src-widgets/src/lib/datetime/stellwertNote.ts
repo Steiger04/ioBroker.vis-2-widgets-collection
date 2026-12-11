@@ -6,8 +6,8 @@
  * @remarks
  * In this order, the first that says something (spec „Attributpanel“):
  * 1. **Does not fit**, at once: a stored setting that decides how the Stellwert reads and that this version does not
- *    know (a form without a token, the Zeitraum's `art`); a form that is no form of the kind; a form or a Wochentage
- *    or Aktiv state whose data point's type does not take it — each time „nothing is written“. A statement on the
+ *    know (a form without a token, the Zeitraum's `art`, a Wochentage form); a form that is no form of the kind; a
+ *    form or an Aktiv state whose data point's type does not take it — each time „nothing is written“. A statement on the
  *    operation (Aktiv: „Beim Ändern einschalten“ without an Aktiv that can be written) stands here too.
  * 2. **Unreadable value**, after the family's five seconds: Tageszeit, Kalendertag and Zeitpunkt in the words of the
  *    Zeitpunkte' note (stage 2), Wochentage and Aktiv in their own.
@@ -44,7 +44,7 @@ export interface StellwertNoteSources {
     readonly stellwert: NotedStellwert;
     /** What it is read as; none: nothing can be told of its value (an Art this version does not know). */
     readonly kind: StellwertArt | undefined;
-    /** Its stored form: for a Tageszeit, a Kalendertag or a Zeitpunkt. */
+    /** Its stored form: for a Tageszeit, a Kalendertag or a Zeitpunkt; for Wochentage the one the handle reads. */
     readonly form?: unknown;
     /** What a form has to fit, in words: the Art of the Zeitraum, else the Stellwert. */
     readonly kindName?: string;
@@ -62,6 +62,26 @@ const knowsForm = (form: string): boolean =>
 const valueText = (value: unknown): string => valueInLine(typeof value === 'string' ? value : JSON.stringify(value));
 
 /**
+ * What does not fit of Wochentage: a form this version does not know, else a type that does not take the form — for
+ * the list in the words of a list, for the codes in those of a form (ADR-0132 Nachtrag 2026-12-11).
+ *
+ * @param form - The form, as the handle reads it; none: a `liste`.
+ * @param type - The data point's `common.type`.
+ * @returns The words after the Stellwert; none where it fits.
+ */
+function weekdaysMisfitOf(form: string | undefined, type: unknown): string | undefined {
+    if (form !== undefined && !isFormOf('wochentage', form)) {
+        return translate('datetime_ausfall_eintrag_unbekannt', form);
+    }
+    if (fitsDataPoint('wochentage', form, type)) {
+        return undefined;
+    }
+    return form === undefined || form === 'liste'
+        ? translate('datetime_ausfall_typ_wochentage', String(type))
+        : translate('datetime_ausfall_form_typ', form, String(type));
+}
+
+/**
  * What does not fit, told at once.
  *
  * @param sources - What the note is found from.
@@ -76,10 +96,13 @@ function misfitOf(sources: StellwertNoteSources): string | undefined {
         return undefined;
     }
     const type = String(stellwert.type);
-    if (kind === 'wochentage' || kind === 'aktiv') {
+    if (kind === 'aktiv') {
         return fitsDataPoint(kind, undefined, stellwert.type)
             ? undefined
-            : translate(`datetime_ausfall_typ_${kind}`, type);
+            : translate('datetime_ausfall_typ_aktiv', type);
+    }
+    if (kind === 'wochentage') {
+        return weekdaysMisfitOf(typeof form === 'string' ? form : undefined, stellwert.type);
     }
     const stored = typeof form === 'string' ? form : '';
     if (stored === '') {

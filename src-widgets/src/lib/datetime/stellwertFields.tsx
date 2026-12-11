@@ -13,7 +13,8 @@
  * An emptied id or one without an object leaves the form. The Lese-Naht (`lib/pickedWidgetData`) reads a missing
  * object or form the same way: through the field's own pick derivation where the kind is fixed, through
  * {@link stellwertPickField} in the type's `dataPickFieldsOf` where the type decides the kind by its data (the
- * Zeitraum by its `art`). The form field (`type: 'auto'`, the control of the Zeitpunkte' form) shows only while
+ * Zeitraum by its `art`). A missing Wochentage form, which the hint table finds by the id alone, the handle reads
+ * itself, without the object (ADR-0132 Nachtrag 2026-12-11). The form field (`type: 'auto'`, the control of the Zeitpunkte' form) shows only while
  * its id field holds an id, read from the raw data; hiding it deletes nothing. What the note says the widget tells
  * (`lib/datetime/panelReport`, {@link useTellStellwertNote}).
  */
@@ -27,7 +28,7 @@ import {
 import { createOnlyDisplayField } from '../fieldFactories';
 import { useTellPanel } from './panelReport';
 import { noteField } from './PanelNote';
-import { FORM_OFFERS, prefilledForm, type FormKind } from './stellwertForms';
+import { FORM_OFFERS, prefilledForm, type FormArt, type FormKind } from './stellwertForms';
 
 import type { AllowedType } from '../allowedOidTypes';
 import type { OidPickField } from '../pickedWidgetData';
@@ -38,7 +39,7 @@ import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vi
 export type StellwertName = 'tageszeit' | 'wochentage' | 'aktiv' | 'von' | 'bis' | 'datum';
 
 /** The kind of a Stellwert's form: fixed, or decided by the widget data (the Zeitraum's `art`); none: not known. */
-export type FormKindOf = FormKind | ((data: WidgetData) => FormKind | undefined);
+export type FormKindOf = FormArt | ((data: WidgetData) => FormKind | undefined);
 
 /** Every type a Stellwert's data point may have: the widget tells a type that does not fit, it refuses none. */
 const STELLWERT_TYPES: readonly AllowedType[] = ['boolean', 'number', 'string', 'mixed', 'json'];
@@ -79,11 +80,11 @@ export const holdsId = (data: WidgetData, name: StellwertName): boolean => {
 };
 
 /** The kind of a form for the data. */
-const kindIn = (kind: FormKindOf, data: WidgetData): FormKind | undefined =>
+const kindIn = (kind: FormKindOf, data: WidgetData): FormArt | undefined =>
     typeof kind === 'function' ? kind(data) : kind;
 
 /** The pick derivation of a Stellwert's form: the form as the pick prefills it, for the Lese-Naht. */
-const formDerivation = (name: string, kind: FormKind): PickDerivation =>
+const formDerivation = (name: string, kind: FormArt): PickDerivation =>
     Object.assign(
         ({ object }: PickedObject) => ({
             [formKey(name)]: prefilledForm(kind, { id: object._id, type: object.common.type }),
@@ -132,18 +133,20 @@ export const stellwertPickField = (name: StellwertName, kind: FormKind): OidPick
 });
 
 /**
- * The fields of a Stellwert, in the order of the own group: its id field, its form (only for a Tageszeit, a
- * Kalendertag or a Zeitpunkt) and its note.
+ * The fields of a Stellwert, in the order of the own group: its id field, its form (for a Tageszeit, a Kalendertag,
+ * a Zeitpunkt and Wochentage) and its note.
  *
  * @param name - The Stellwert.
- * @param kind - The kind of its form: fixed, or decided by the data; none for Wochentage and Aktiv.
+ * @param kind - The kind of its form: fixed, or decided by the data; none for Aktiv.
  * @returns The fields, fresh per call.
  */
 export function stellwertFields(name: StellwertName, kind?: FormKindOf): RxWidgetInfoAttributesField[] {
+    // A missing Wochentage form needs no object: the handle reads it by the id alone (`useStellwert`).
+    const derived = typeof kind === 'string' && kind !== 'wochentage';
     const idField = {
         ...createIdField(name, typesOf(name), {
             inventRange: false,
-            ...(typeof kind === 'string' ? { pickDerivation: formDerivation(name, kind) } : {}),
+            ...(derived ? { pickDerivation: formDerivation(name, kind) } : {}),
         }),
         label: STELLWERT_LABELS[name],
         onChange: pickStellwert(name, kind),

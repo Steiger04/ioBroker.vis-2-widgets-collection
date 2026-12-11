@@ -107,6 +107,13 @@ const CASES: Case[] = [
     ['a time that cannot be written', { tageszeit: S.wecker.nurLesen }, {}, {}],
     // The hint table prefills HH:mm:ss (ADR-0142 Nachtrag 2026-12-11).
     ['the time of an alexa2 alarm', { tageszeit: S.echo.weckzeit }, {}, {}],
+    // The hint table prefills the codes of the weekdays (ADR-0132 Nachtrag 2026-12-11).
+    [
+        'the time and the weekday codes of an alexa2 alarm',
+        { tageszeit: S.echo.weckzeit, wochentage: S.echo.wochentage },
+        {},
+        {},
+    ],
     [
         'a switch and weekdays of a type that does not fit',
         { tageszeit: S.wecker.tageszeit, wochentage: S.wochentage.zahl, aktiv: S.wecker.aktivZahl },

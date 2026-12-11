@@ -7,16 +7,16 @@
  * The form decides what is written, never the object's type (ADR-0133 no. 2): a Tageszeit as clock digits without a
  * zone, in 24 hours and whole minutes; a Kalendertag as its digits without a zone, or as `tag` — the midnight it
  * starts with in the widget's zone; a Zeitpunkt in whole minutes, its pattern on the clock of the widget's zone;
- * Wochentage as a normalised JSON list; Aktiv as a truth value. A `tag` and a Zeitpunkt are not written without a
- * known zone. Where the form does not fit the data point's type ({@link fitsDataPoint}), or a conversion of the
- * Schreibkette would change the value on its way, nothing is written. Each written value reads back unchanged by
- * the readers of `lib/datetime/valueForms` and `lib/datetime/weekdays`. Pure.
+ * Wochentage as a normalised JSON list or as BYDAY codes; Aktiv as a truth value. A `tag` and a Zeitpunkt are not
+ * written without a known zone. Where the form does not fit the data point's type ({@link fitsDataPoint}), or a
+ * conversion of the Schreibkette would change the value on its way, nothing is written. Each written value reads back
+ * unchanged by the readers of `lib/datetime/valueForms` and `lib/datetime/weekdays`. Pure.
  */
 import isNumber from '../helper/isNumber';
 import { patternText } from '../widgetFamily/timeFormat';
 import { dateOf, startOfDay } from './calendarDay';
 import { isCalendarDayForm, isMomentForm, isTimeOfDayForm } from './valueForms';
-import { takesWeekdays, writeWeekdays } from './weekdays';
+import { isWeekdaysForm, takesWeekdays, WEEKDAYS_FORMS, writeWeekdays } from './weekdays';
 import { clockAt } from './zoneClock';
 
 /** A minute in ms. */
@@ -58,14 +58,18 @@ const NUMBER_FORMS: readonly string[] = ['minuten', 'tag', 'timestamp'];
 /** The Art of a Stellwert: what its value means and how it is read (Tageszeit, Kalendertag, Zeitpunkt, Wochentage, Aktiv). */
 export type StellwertArt = SetValue['kind'];
 
-/** The kinds of Stellwert with a stored form. */
+/** The kinds of Stellwert with a stored form of a time: Tageszeit, Kalendertag, Zeitpunkt. */
 export type FormKind = FormSet['kind'];
 
-/** Whether a stored form is one of a kind (ADR-0133, ADR-0137). */
-const FORM_OF: Readonly<Record<FormKind, (form: string) => boolean>> = {
+/** The Arten of Stellwert with a stored form: those of a time, and Wochentage (ADR-0132 Nachtrag 2026-12-11). */
+export type FormArt = FormKind | 'wochentage';
+
+/** Whether a stored form is one of an Art (ADR-0133, ADR-0137, ADR-0132). */
+const FORM_OF: Readonly<Record<FormArt, (form: string) => boolean>> = {
     tageszeit: isTimeOfDayForm,
     kalendertag: isCalendarDayForm,
     zeitpunkt: isMomentForm,
+    wochentage: isWeekdaysForm,
 };
 
 /**
@@ -75,20 +79,23 @@ const FORM_OF: Readonly<Record<FormKind, (form: string) => boolean>> = {
  * @param form - The stored form.
  * @returns Whether it is.
  */
-export const isFormOf = (kind: FormKind, form: string): boolean => FORM_OF[kind](form);
+export const isFormOf = (kind: FormArt, form: string): boolean => FORM_OF[kind](form);
 
 /** The forms the panel offers per kind, in the order of the spec (ADR-0142 no. 4); any other text is a pattern. */
-export const FORM_OFFERS: Readonly<Record<FormKind, readonly string[]>> = {
+export const FORM_OFFERS: Readonly<Record<FormArt, readonly string[]>> = {
     tageszeit: ['HH:mm', 'HH:mm:ss', 'minuten'],
     kalendertag: ['YYYY-MM-DD', 'DD.MM.YYYY', 'tag'],
     zeitpunkt: ['iso', 'timestamp', 'YYYY-MM-DD HH:mm'],
+    wochentage: WEEKDAYS_FORMS,
 };
 
 /** The form a pick stores per kind by the type alone: for a `number` state, and for every other one. */
-const PREFILLED: Readonly<Record<FormKind, { readonly number: string; readonly other: string }>> = {
+const PREFILLED: Readonly<Record<FormArt, { readonly number: string; readonly other: string }>> = {
     tageszeit: { number: 'minuten', other: 'HH:mm' },
     kalendertag: { number: 'tag', other: 'YYYY-MM-DD' },
     zeitpunkt: { number: 'timestamp', other: 'iso' },
+    // A number state takes no Wochentage; the panel tells it.
+    wochentage: { number: 'liste', other: 'liste' },
 };
 
 /** A picked data point as far as the hint table reads it: its id and its object's `common.type`. */
@@ -99,7 +106,7 @@ export interface PickedPoint {
 
 /** A row of the hint table: the kind it is for, whether a data point is one, and the form it prefills. */
 interface FormHint {
-    readonly kind: FormKind;
+    readonly kind: FormArt;
     readonly matches: (id: string, type: unknown) => boolean;
     readonly form: string;
 }
@@ -120,6 +127,8 @@ const FORM_HINTS: readonly FormHint[] = [
         matches: (id, type) => /\.(?:Alarm|Reminder)\.[^.]+\.time$/.test(id) && TEXT_TYPES.includes(type),
         form: 'HH:mm:ss',
     },
+    // The weekdays of an alexa2 alarm: `MO,TU,WE,TH,FR`.
+    { kind: 'wochentage', matches: id => id.endsWith('.recurringDays'), form: 'kuerzel' },
 ];
 
 /**
@@ -133,19 +142,20 @@ const FORM_HINTS: readonly FormHint[] = [
  * @param point.type - Its object's `common.type`.
  * @returns The form.
  */
-export function prefilledForm(kind: FormKind, { id, type }: PickedPoint): string {
+export function prefilledForm(kind: FormArt, { id, type }: PickedPoint): string {
     const hinted = FORM_HINTS.find(hint => hint.kind === kind && typeof id === 'string' && hint.matches(id, type));
     return hinted?.form ?? (type === 'number' ? PREFILLED[kind].number : PREFILLED[kind].other);
 }
 
 /**
  * Whether a Stellwert in its form fits the type of its data point (spec „Was in den States landet“): a pattern or
- * `iso` into `string` and `mixed`, `minuten`, `tag` and `timestamp` into `number` and `mixed`, Wochentage
- * into `string`, `json`, `array` and `mixed`, Aktiv into `boolean` and `mixed`. A form that is not one of the
- * kind never fits; a type that is not known yet does not count against a form.
+ * `iso` into `string` and `mixed`, `minuten`, `tag` and `timestamp` into `number` and `mixed`, Wochentage as
+ * `liste` (also without a form) into `string`, `json`, `array` and `mixed` and as `kuerzel` into `string` and
+ * `mixed`, Aktiv into `boolean` and `mixed`. A form that is not one of the kind never fits; a type that is not known
+ * yet does not count against a form.
  *
  * @param kind - The kind of Stellwert.
- * @param form - Its stored form; Wochentage and Aktiv have none.
+ * @param form - Its stored form; Aktiv has none, Wochentage without one are a `liste`.
  * @param type - The data point's `common.type`.
  * @returns Whether it does; where it does not, nothing is written.
  */
@@ -154,7 +164,8 @@ export function fitsDataPoint(kind: StellwertArt, form: string | undefined, type
         return type === undefined || type === 'boolean' || type === 'mixed';
     }
     if (kind === 'wochentage') {
-        return type === undefined || takesWeekdays(type);
+        const weekdaysForm = form ?? 'liste';
+        return isWeekdaysForm(weekdaysForm) && (type === undefined || takesWeekdays(type, weekdaysForm));
     }
     if (form === undefined || !isFormOf(kind, form)) {
         return false;
@@ -249,7 +260,7 @@ function writtenIn(set: FormSet, form: string, zone: string | undefined): Writte
  *
  * @param set - What the user set.
  * @param target - Where it goes.
- * @param target.form - The stored form; Wochentage and Aktiv have none.
+ * @param target.form - The stored form; Aktiv has none, Wochentage without one are a `liste`.
  * @param target.type - The data point's `common.type`.
  * @param target.zone - The IANA name of the widget's zone; none while it is not known.
  * @returns The value; none where nothing is to be written.
@@ -262,7 +273,7 @@ export function writtenValue(set: SetValue, { form, type, zone }: WriteTarget): 
     if (set.kind === 'aktiv') {
         value = set.on;
     } else if (set.kind === 'wochentage') {
-        value = writeWeekdays(set.days);
+        value = writeWeekdays(set.days, form);
     } else {
         value = form === undefined ? undefined : writtenIn(set, form, zone);
     }

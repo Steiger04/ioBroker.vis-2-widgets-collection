@@ -14,8 +14,10 @@ export interface DateTimeAlarmFieldsRxData extends Pick<
     tageszeit?: string;
     /** The stored form of the Tageszeit: `HH:mm`, `HH:mm:ss`, `minuten` or an own time pattern. */
     tageszeitForm?: string;
-    /** The Wochentage's data point: a JSON list, 0 = Sunday. */
+    /** The Wochentage's data point: a JSON list, 0 = Sunday, or BYDAY codes. */
     wochentage?: string;
+    /** The stored form of the Wochentage: `liste` or `kuerzel` (ADR-0132 Nachtrag 2026-12-11). */
+    wochentageForm?: string;
     /** The Aktiv data point: a truth value. */
     aktiv?: string;
     /**

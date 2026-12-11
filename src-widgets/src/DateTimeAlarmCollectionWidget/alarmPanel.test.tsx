@@ -198,6 +198,22 @@ describe('the note under the Wochentage', () => {
         expect(note()).toBe(line('wochentage', 'datetime_ausfall_typ_wochentage(number)'));
     });
 
+    it('says at once that a json state takes no weekday codes (ADR-0132 Nachtrag 2026-12-11)', async () => {
+        const note = noteOf('wochentage');
+        await mountAlarm(
+            alarm({ time: { value: '06:30' }, days: { value: 'MO', type: 'json' } }, { wochentageForm: 'kuerzel' }),
+        );
+
+        expect(note()).toBe(line('wochentage', 'datetime_ausfall_form_typ(kuerzel|json)'));
+    });
+
+    it('says at once that it does not know a stored form of the Wochentage', async () => {
+        const note = noteOf('wochentage');
+        await mountAlarm(alarm({ time: { value: '06:30' }, days: { value: '[1]' } }, { wochentageForm: 'bitmaske' }));
+
+        expect(note()).toBe(line('wochentage', 'datetime_ausfall_eintrag_unbekannt(bitmaske)'));
+    });
+
     it('names a value that is no list of weekdays after the five seconds', async () => {
         const note = noteOf('wochentage');
         await mountAlarm(alarm({ time: { value: '06:30' }, days: { value: 'Mo-Fr' } }));

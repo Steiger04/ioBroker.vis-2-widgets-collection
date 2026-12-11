@@ -11,7 +11,8 @@
  * (alarmclock: `text` for the time, `switch.enable` for Aktiv), else `state`. Every level is a folder. The traps
  * are in it: seconds under a minute form, a time off the minute step, an empty state, Aktiv as text and as a
  * number, Wochentage as a real array, with Cron's 7 and repeats, as unreadable text and as a number. The Echo rows carry
- * the id endings of alexa2 that the pick's hint table recognises (`.Alarm.<id>.time`, `.Reminder.<id>.time`). The prefill
+ * the id endings of alexa2 that the pick's hint table recognises (`.Alarm.<id>.time`, `.Reminder.<id>.time`,
+ * `.recurringDays`); the Wochentage as codes also on an id the table does not know, writable. The prefill
  * rows of the Zeitpunkte (heatingcontrol's switching time and timer) live in the Nachgebildete Zeitangaben
  * (`lib/testing/simulatedTimes`). Imports nothing but types, so that Node runs it as it is.
  */
@@ -45,6 +46,7 @@ export const SIMULATED_STELLWERT_IDS = {
         alle: `${P}wochentage.alle`,
         unlesbar: `${P}wochentage.unlesbar`,
         zahl: `${P}wochentage.zahl`,
+        kuerzel: `${P}wochentage.kuerzel`,
     },
     zeitraum: {
         tage: { von: `${P}zeitraum.tage.von`, bis: `${P}zeitraum.tage.bis`, aktiv: `${P}zeitraum.tage.aktiv` },
@@ -62,6 +64,7 @@ export const SIMULATED_STELLWERT_IDS = {
     },
     echo: {
         weckzeit: `${P}echo.Alarm.werktags.time`,
+        wochentage: `${P}echo.Alarm.werktags.recurringDays`,
         weckzeitMixed: `${P}echo.Alarm.mixed.time`,
         erinnerung: `${P}echo.Reminder.muell.time`,
     },
@@ -107,6 +110,7 @@ const SOURCES = {
     alarmclockAktiv: 'alarmclock 0.0.6 (config.enabled)',
     liste: 'time-switch und dem javascript-Wizard (JSON-Liste, 0 = Sonntag)',
     cron: 'Cron (0–6, 7 = Sonntag)',
+    kuerzel: 'RFC 5545 BYDAY, wie alexa2 sie ablegt (Kürzel mit Komma)',
     zeitraum: 'ADR-0137 (Zeitraum; kein Adapter vergibt date.start/date.end)',
     kalender: 'ADR-0137 (Kalendertag des Kalenders)',
     koeder: 'keinem Adapter (Köder)',
@@ -225,6 +229,14 @@ export function simulatedStellwerte(when: SimulatedWhen): SimulatedTime[] {
         state(T.alle, { name: 'Alle Tage', type: 'json' }, 'liste', 'JSON-Text in json', '[0,1,2,3,4,5,6]', at),
         state(T.unlesbar, { name: 'Wochentage unlesbar', type: 'string' }, 'koeder', 'Text ohne Liste', 'Mo-Fr', at),
         state(
+            T.kuerzel,
+            { name: 'Wochentage als Kürzel', type: 'string' },
+            'kuerzel',
+            'Kürzel, beschreibbar',
+            'MO,WE,FR',
+            at,
+        ),
+        state(
             T.zahl,
             { name: 'Wochentage als Zahl', type: 'number' },
             'koeder',
@@ -340,6 +352,14 @@ export function simulatedStellwerte(when: SimulatedWhen): SimulatedTime[] {
         folder(`${P}echo.Alarm`, 'Wecker des Echo'),
         folder(`${P}echo.Alarm.werktags`, 'Echo-Wecker werktags'),
         state(E.weckzeit, time('Echo-Weckzeit'), 'alexa2', '`HH:mm:ss`', '06:30:00', at),
+        state(
+            E.wochentage,
+            { name: 'Echo-Wochentage', type: 'string', write: false },
+            'alexa2',
+            'Kürzel, nicht beschreibbar',
+            'MO,TU,WE,TH,FR',
+            at,
+        ),
         folder(`${P}echo.Alarm.mixed`, 'Echo-Wecker mixed'),
         state(
             E.weckzeitMixed,

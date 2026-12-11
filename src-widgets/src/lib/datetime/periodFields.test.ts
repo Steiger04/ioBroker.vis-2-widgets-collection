@@ -59,6 +59,7 @@ describe('the fields of the Zeitraum', () => {
             'bisForm',
             'hinweis:bis',
             'wochentage',
+            'wochentageForm',
             'hinweis:wochentage',
             'aktiv',
             'hinweis:aktiv',
@@ -134,6 +135,15 @@ describe('the visibility of the fields by the raw data', () => {
         expect(shows('wochentage', KALENDERTAGE)).toBe(false);
         expect(shows('wochentage', ZEITPUNKTE)).toBe(false);
         expect(shows('wochentage', TAGESZEITEN)).toBe(true);
+    });
+
+    it('shows the form of the Wochentage only for Tageszeiten, and only with a bound id', () => {
+        const bound = { wochentage: '0_userdata.0.tage' };
+        expect(shows('wochentageForm', { ...KALENDERTAGE, ...bound })).toBe(false);
+        expect(shows('wochentageForm', { ...ZEITPUNKTE, ...bound })).toBe(false);
+        expect(shows('wochentageForm', TAGESZEITEN)).toBe(false);
+        expect(shows('wochentageForm', { ...TAGESZEITEN, ...bound })).toBe(true);
+        expect(shows('wochentageForm', { ...BOUND_ART, ...bound })).toBe(true);
     });
 
     it('shows the Minutenschritt and the Stundenformat but for Kalendertage', () => {

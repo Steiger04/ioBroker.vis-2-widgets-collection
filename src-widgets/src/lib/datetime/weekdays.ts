@@ -1,10 +1,13 @@
 /**
- * The Wochentage of a Tageszeit (ADR-0132): read, written, ordered by the Wochenbeginn and worded.
+ * The Wochentage of a Tageszeit (ADR-0132 with its Nachtrag 2026-12-11): read and written in their stored form,
+ * ordered by the Wochenbeginn and worded.
  *
  * @module lib/datetime/weekdays
  * @remarks
  * Shared by the Wecker, the Zeitraum and the Monatsblatt. A Wochentag counts 0 = Sunday … 6 = Saturday, as
- * `Date.getDay()` does. Pure.
+ * `Date.getDay()` does. Two forms: `liste`, a JSON list of those numbers (the default), and `kuerzel`, the two-letter
+ * BYDAY codes of RFC 5545 with commas (`MO,TU,WE,TH,FR`), as alexa2 keeps them. Both read leniently and never as
+ * daily; the short text, the spoken text and the Wochenbeginn work on the days read, not on the form. Pure.
  */
 import { translate } from '../translate';
 import { framedWeekdayName } from './framedUnits';
@@ -34,16 +37,54 @@ const isCounted = (entry: unknown): entry is number =>
 /** Wochentage ascending, without repeats, 7 as 0. */
 const normalised = (days: readonly number[]): number[] => [...new Set(days.map(day => day % 7))].sort((a, b) => a - b);
 
+/** The stored forms of Wochentage, the default first. */
+export const WEEKDAYS_FORMS: readonly string[] = ['liste', 'kuerzel'];
+
+/** The form of Wochentage without a stored one. */
+const DEFAULT_FORM = 'liste';
+
 /**
- * Reads a Wochentage state leniently (ADR-0132 no. 2): the stored JSON text or a real array, 7 as Sunday (Cron),
- * repeats and any order. Anything else does not read, and never as daily.
+ * Whether a stored form is one of the Wochentage: one this version reads and writes.
+ *
+ * @param form - The stored form.
+ * @returns Whether it is.
+ */
+export const isWeekdaysForm = (form: string): boolean => WEEKDAYS_FORMS.includes(form);
+
+/** The BYDAY codes of RFC 5545, by Wochentag: `SU` is 0. */
+const CODES: readonly string[] = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+/** The order of the ISO week, Monday first: the order codes are written in. */
+const ISO_WEEK: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
+
+/** BYDAY codes as their days: any case, spaces around each, repeats and any order; one unknown or empty part reads none. */
+function codesOf(value: unknown): WeekdaysReading | undefined {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    const days = value.split(',').map(part => CODES.indexOf(part.trim().toUpperCase()));
+    return days.includes(-1) ? undefined : { kind: 'days', days: normalised(days) };
+}
+
+/**
+ * Reads a Wochentage state leniently in its stored form (ADR-0132 no. 2 with its Nachtrag 2026-12-11): `liste` the
+ * stored JSON text or a real array, 7 as Sunday (Cron); `kuerzel` the BYDAY codes in any case, with spaces; both
+ * with repeats and in any order. Anything else does not read, and never as daily; the Leer-Regel's values report
+ * nothing in either form.
  *
  * @param value - The reported value.
- * @returns Its days; none where it does not read as Wochentage.
+ * @param form - The stored form; `liste` without one.
+ * @returns Its days; none where it does not read as Wochentage in the form, or the form is none of them.
  */
-export function readWeekdays(value: unknown): WeekdaysReading | undefined {
+export function readWeekdays(value: unknown, form: string = DEFAULT_FORM): WeekdaysReading | undefined {
+    if (!isWeekdaysForm(form)) {
+        return undefined;
+    }
     if (reportsNothing(value)) {
         return { kind: 'leer' };
+    }
+    if (form === 'kuerzel') {
+        return codesOf(value);
     }
     const list = typeof value === 'string' ? listOf(value) : value;
     if (!Array.isArray(list) || !list.every(isCounted)) {
@@ -53,23 +94,39 @@ export function readWeekdays(value: unknown): WeekdaysReading | undefined {
 }
 
 /**
- * Writes Wochentage in their stored form: a JSON text, ascending, without repeats, 0 = Sunday (ADR-0132 no. 1).
+ * Writes Wochentage in their stored form: `liste` a JSON text, ascending, without repeats, 0 = Sunday (ADR-0132
+ * no. 1); `kuerzel` the BYDAY codes in the order of the ISO week, Monday first, upper case, without spaces and
+ * repeats — none chosen is `''`, which reports nothing.
  *
- * @param days - The chosen days; none chosen is `[]`.
- * @returns The text, e.g. `[1,2,3,4,5]`.
+ * @param days - The chosen days; none chosen is `[]` (`liste`) or `''` (`kuerzel`).
+ * @param form - The stored form; `liste` without one.
+ * @returns The text, e.g. `[1,2,3,4,5]` or `MO,TU,WE,TH,FR`.
  */
-export const writeWeekdays = (days: readonly number[]): string => JSON.stringify(normalised(days));
+export function writeWeekdays(days: readonly number[], form: string = DEFAULT_FORM): string {
+    const chosen = normalised(days);
+    if (form === 'kuerzel') {
+        return ISO_WEEK.filter(day => chosen.includes(day))
+            .map(day => CODES[day])
+            .join(',');
+    }
+    return JSON.stringify(chosen);
+}
 
-/** The object types a Wochentage text goes into. */
-const TAKING_TYPES: readonly unknown[] = ['string', 'json', 'array', 'mixed'];
+/** The object types Wochentage go into, per form: a list also into `json` and `array`, codes only as text. */
+const TAKING_TYPES: Readonly<Record<string, readonly unknown[]>> = {
+    liste: ['string', 'json', 'array', 'mixed'],
+    kuerzel: ['string', 'mixed'],
+};
 
 /**
- * Whether a state takes Wochentage: a `number` state is no Wochentage state.
+ * Whether a state takes Wochentage in a form: a `number` state is no Wochentage state, codes go only into text.
  *
  * @param type - Its `common.type`.
- * @returns Whether it does.
+ * @param form - The stored form; `liste` without one.
+ * @returns Whether it does; never for a form that is none of the Wochentage.
  */
-export const takesWeekdays = (type: unknown): boolean => TAKING_TYPES.includes(type);
+export const takesWeekdays = (type: unknown, form: string = DEFAULT_FORM): boolean =>
+    isWeekdaysForm(form) && TAKING_TYPES[form].includes(type);
 
 /** The Wochentag a week starts on by `firstDayOfWeek` (ADR-0132 no. 6). */
 const BY_SETTING: Readonly<Record<string, number>> = { sunday: 0, monday: 1 };
