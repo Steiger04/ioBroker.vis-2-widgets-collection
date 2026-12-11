@@ -6,11 +6,12 @@
  * @remarks
  * Everything comes from the family's sun (`lib/datetime/sun`): its height and azimuth now, the sunrises and sunsets of
  * the calendar day in the Zone des Widgets (`lib/datetime/sunCore`), and its path, sampled over that day. The sun
- * stands above the horizon while its centre is higher than 0°, as the facades take it (`facades`). Sunrise and sunset
+ * stands above the horizon while it is higher than the horizon of the sun times ({@link HORIZON}), as the facades
+ * take it (`facades`): so its place, its sides, its path and the polar day say what its times say. Sunrise and sunset
  * are written as everywhere in the family: of several the next still to come, after the last of them the last. Pure.
  */
 import type { DaySun } from '../lib/datetime/sunCore';
-import { sunAzimuth, sunHeight, type GeoPoint } from '../lib/datetime/sun';
+import { HORIZON, sunAzimuth, sunHeight, type GeoPoint } from '../lib/datetime/sun';
 import { timeText, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import { compassPointOf, facadesOf, type Facade } from './facades';
@@ -89,12 +90,12 @@ const degreesText = (degrees: number, lang: string): string =>
 /**
  * The height of the sun, written.
  *
- * @param height - In degrees; below the horizon negative.
+ * @param height - The height of its centre, in degrees; below 0° negative.
  * @param lang - The language.
- * @returns E.g. „43,2° hoch“ or „12,4° unter dem Horizont“.
+ * @returns E.g. „43,2° hoch“ or „12,4° unter dem Horizont“: under the horizon only below {@link HORIZON}.
  */
 export const highText = (height: number, lang: string): string =>
-    height > 0
+    height > HORIZON
         ? translate('datetime_kompass_hoch', degreesText(height, lang))
         : translate('datetime_kompass_darunter', degreesText(-height, lang));
 
@@ -136,7 +137,7 @@ export function compassFactsOf(daySun: DaySun, rotation: number, settings: TimeA
     const { day, now, height } = daySun;
     const { place } = day;
     const azimuth = sunAzimuth(now.at, place);
-    const up = height > 0;
+    const up = height > HORIZON;
     const facades = facadesOf(azimuth, height, rotation);
     const written = (times: readonly number[]): WrittenTurn | undefined => {
         const at = times.find(time => time > now.at) ?? times[times.length - 1];
@@ -169,7 +170,7 @@ export function compassFactsOf(daySun: DaySun, rotation: number, settings: TimeA
 
 /**
  * The path of the sun over a day where it stands above the horizon, in runs: each run ends where it meets the
- * horizon, at the horizon.
+ * horizon ({@link HORIZON}), at the horizon — where its sunrise and sunset are marked.
  *
  * @param from - When the day starts, in ms.
  * @param to - When it ends.
@@ -182,17 +183,17 @@ export function dayPathOf(from: number, to: number, place: GeoPoint): SkyPlace[]
     let last: (SkyPlace & { at: number }) | undefined;
     for (let at = from; at <= to; at += PATH_STEP) {
         const here = { at, azimuth: sunAzimuth(at, place), height: sunHeight(at, place) };
-        if (last && last.height > 0 !== here.height > 0) {
+        if (last && last.height > HORIZON !== here.height > HORIZON) {
             // Where the path meets the horizon, between the two samples.
-            const share = last.height / (last.height - here.height);
+            const share = (last.height - HORIZON) / (last.height - here.height);
             const crossing = last.at + share * (at - last.at);
             run.push({ azimuth: sunAzimuth(crossing, place), height: 0 });
-            if (here.height <= 0) {
+            if (here.height <= HORIZON) {
                 runs.push(run);
                 run = [];
             }
         }
-        if (here.height > 0) {
+        if (here.height > HORIZON) {
             run.push({ azimuth: here.azimuth, height: here.height });
         }
         last = here;

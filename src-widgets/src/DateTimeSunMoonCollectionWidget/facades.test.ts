@@ -1,11 +1,12 @@
 /**
- * The facades of the Kompass's house and which of them have sun: the sun above the horizon, less than 90° off a
- * facade's outward normal; the house turned by the Hausdrehung, the direction its front faces.
+ * The facades of the Kompass's house and which of them have sun: the sun above the horizon of the sun times, less
+ * than 90° off a facade's outward normal; the house turned by the Hausdrehung, the direction its front faces.
  *
  * @module DateTimeSunMoonCollectionWidget/facades.test
  */
 import { describe, expect, it } from 'vitest';
 
+import { HORIZON } from '../lib/datetime/sun';
 import { compassPointOf, facadesOf, isSunlit } from './facades';
 
 describe('a facade', () => {
@@ -15,8 +16,9 @@ describe('a facade', () => {
         ['exactly 90° off', 270, 30, 180, false],
         ['just over 90° off', 270.01, 30, 180, false],
         ['across north', 10, 30, 350, true],
-        ['with the sun on the horizon', 180, 0, 180, false],
-        ['with the sun just above it', 180, 0.01, 180, true],
+        ['with the sun on the horizon', 180, HORIZON, 180, false],
+        ['with the sun just above it', 180, HORIZON + 0.01, 180, true],
+        ['with its centre under 0° but its edge above the horizon', 180, -0.5, 180, true],
         ['with the sun below it', 180, -5, 180, false],
     ])('%s', (_case, azimuth, height, normal, lit) => {
         expect(isSunlit(azimuth, height, normal)).toBe(lit);

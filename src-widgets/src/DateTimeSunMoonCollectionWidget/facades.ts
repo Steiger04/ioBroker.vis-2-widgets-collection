@@ -4,9 +4,11 @@
  * @module DateTimeSunMoonCollectionWidget/facades
  * @remarks
  * The house stands square, its front facing the Hausdrehung, in degrees clockwise from north (180: south). A facade is
- * besonnt while the sun stands above the horizon — its centre higher than 0° — and less than 90° off the facade's
- * outward normal; on the horizon or exactly side-on it is not. Pure; all angles in degrees.
+ * besonnt while the sun stands above the horizon — above the horizon of the sun times (`lib/datetime/sun`), its edge
+ * lifted by the air — and less than 90° off the facade's outward normal; on the horizon or exactly side-on it is not.
+ * Pure; all angles in degrees.
  */
+import { HORIZON } from '../lib/datetime/sun';
 
 /** A facade of the house. */
 export interface Facade {
@@ -37,7 +39,7 @@ const apart = (one: number, other: number): number => 180 - Math.abs(turned(one 
  * @returns Whether it is besonnt.
  */
 export const isSunlit = (azimuth: number, height: number, normal: number): boolean =>
-    height > 0 && apart(azimuth, normal) < 90;
+    height > HORIZON && apart(azimuth, normal) < 90;
 
 /**
  * The four facades of the house: front, right, back and left, seen from inside, clockwise.

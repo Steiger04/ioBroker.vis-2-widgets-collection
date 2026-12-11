@@ -165,6 +165,54 @@ describe('near the pole', () => {
     });
 });
 
+describe('one horizon with the sun times', () => {
+    /** Where the path starts and ends, as directions clockwise from north. */
+    function pathEndsOf(container: ParentNode): number[] {
+        const horizon = container.querySelector('[data-datetime-compass-horizon]');
+        const [cx, cy] = ['cx', 'cy'].map(name => numberOf(horizon, name));
+        const points = [
+            ...(container.querySelector('[data-datetime-compass-path]')?.getAttribute('d') ?? '').matchAll(
+                /[ML](-?[\d.]+) (-?[\d.]+)/g,
+            ),
+        ].map(([, x, y]) => ((Math.atan2(Number(x) - cx, cy - Number(y)) * 180) / Math.PI + 360) % 360);
+        return [points[0], points[points.length - 1]];
+    }
+
+    it('has the sun above the horizon from the written sunrise on, with sun on its sides', async () => {
+        // Two minutes after the sunrise of 06:22: its centre still under 0°, its edge above the horizon.
+        setDeviceClock(Date.parse('2026-09-04T04:24:00Z'));
+        const { container } = await mount();
+
+        expect(sunHeight(Date.now(), BERLIN)).toBeLessThan(0);
+        expect(textOf(container, 'where')).toEqual(['datetime_kompass_sonne_im(datetime_richtung_o)']);
+        expect(textOf(container, 'position')[0]).toMatch(/^datetime_kompass_hoch\(/);
+        expect(textOf(container, 'sides')).not.toEqual(['datetime_kompass_keine_seite']);
+        expect(container.querySelector('[data-datetime-compass-sun]')?.getAttribute('fill')).not.toBe('none');
+    });
+
+    it('ends the day’s path at the marks of the sunrise and the sunset', async () => {
+        const { container } = await mount();
+        const [start, end] = pathEndsOf(container);
+        const { azimuth: rise } = polarOf(container, container.querySelector('[data-datetime-compass-rise]'));
+        const { azimuth: set } = polarOf(container, container.querySelector('[data-datetime-compass-set]'));
+
+        expect(apart(start, rise)).toBeLessThan(0.3);
+        expect(apart(end, set)).toBeLessThan(0.3);
+    });
+
+    it('has the sun above the horizon on a polar day, though its centre dips under 0°', async () => {
+        // The midnight sun on the polar circle: its centre 0.4° under 0° at the lowest, its edge never under the horizon.
+        setDeviceClock(Date.parse('2026-06-20T22:46:00Z'), 'Europe/Oslo');
+        const place = { latitude: 66.2, longitude: 18.96 };
+        const { container } = await mount({ system: place });
+
+        expect(sunHeight(Date.now(), place)).toBeLessThan(0);
+        expect(textOf(container, 'times')).toEqual(['datetime_polartag']);
+        expect(textOf(container, 'where')).toEqual(['datetime_kompass_sonne_im(datetime_richtung_n)']);
+        expect(textOf(container, 'sides')[0]).toMatch(/^datetime_kompass_sonne_auf\(.*datetime_seite_n\b/);
+    });
+});
+
 describe('without a Standort', () => {
     it('shows no diagram and no lines, and tells the panel', async () => {
         const note = panelNote(DateTimeSunMoonCollectionWidget, 'platzSonneMond');
