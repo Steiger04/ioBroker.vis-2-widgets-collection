@@ -8,7 +8,9 @@
  * outside — is the Blicktag, and it comes back with the sheet. A tap writes the day where the date is writable
  * (`calendarChoice`). Voll and Einfach carry the operable sheet and open the Mini-Dialog from the button in the head
  * line of the Tagesdetails while they show less than is set; the tile opens it from the whole surface (ADR-0122
- * Nachtrag „the types one operates“). The size-stage module measures the box and keeps the Inhaltsabstand.
+ * Nachtrag „the types one operates“). The size-stage module measures the box and keeps the Inhaltsabstand. With the
+ * Mondtage (ADR-0145 no. 5) each day of the sheet shows its moon where the plan has room, the days of a full or new
+ * moon standing out, and the Tagesdetails name the main phase of the Blicktag — both from one moment (`moonDays`).
  */
 import { Box } from '@mui/material';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
@@ -26,6 +28,8 @@ import { holidaysOf } from '../lib/datetime/holiday';
 import { calendarNamesOf } from '../lib/datetime/holidayDays';
 import { firstDayOf, type Month } from '../lib/datetime/monthModel';
 import { leftOutPer } from '../lib/datetime/leftOutReasons';
+import { useLocation } from '../lib/datetime/location';
+import { moonWord } from '../lib/datetime/moonWords';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import MonthSheet, { type SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNowReading, useWidgetZone } from '../lib/datetime/now';
@@ -52,6 +56,7 @@ import {
 } from './calendarPlan';
 import { calendarTexts } from './calendarTexts';
 import DayDetails from './DayDetails';
+import { moonDaysIn } from './moonDays';
 
 /** No Feiertage from the family's fields. */
 const NO_HOLIDAYS: readonly AllDayAppointment[] = [];
@@ -132,6 +137,13 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
             lastShown > reach.last &&
             translate('datetime_kalender_reichweite', formatDate(reach.last, { lang, name: 'kurz' })),
     );
+    // The Mondtage in the Zone des Widgets; without one there is no evening to draw them at.
+    const moonDays = useMemo(
+        () => (read.mondtageZeigen && typeof zone === 'string' ? moonDaysIn(zone) : undefined),
+        [read.mondtageZeigen, zone],
+    );
+    // Without a Standort the moons stand as in the north.
+    const south = (useLocation().point?.latitude ?? 0) < 0;
     const choice = useCalendarChoice({ lockPast: read.vergangenheitSperren, zone, today });
     const { chosen } = choice;
     /** The day last tapped; none: the Blicktag is the Wahl, else today. */
@@ -157,14 +169,22 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
         const count = day === undefined || !listRead ? 0 : (days.termine.get(day)?.length ?? 0);
         return count > 0 ? countedText('datetime_kalender_termine', count, lang) : undefined;
     };
-    /** What the sheet tells of a day: its Terminmarke, Feiertag, lock and count of Termine for a screen reader. */
-    const dayInfo = (day: number): SheetDayInfo => {
+    /**
+     * What the sheet tells of a day: its Terminmarke, Feiertag, lock and count of Termine for a screen reader; where it
+     * shows the Mondtage, its moon, and a full or new moon before the count.
+     */
+    const dayInfo = (day: number, moons: boolean): SheetDayInfo => {
         const count = countOf(day);
+        const moonDay = moons ? moonDays?.of(day) : undefined;
+        const name = moonDay?.main?.name;
+        const main = name === 'full' || name === 'new' ? name : undefined;
+        const words = [main && moonWord(main), count].filter((word): word is string => !!word);
         return {
             termin: days.termine.has(day),
             holiday: days.holidays.get(day),
             locked: choice.locked(day),
-            ...(count && { words: [count] }),
+            ...(words.length > 0 && { words }),
+            ...(moonDay && { moon: { phase: moonDay.phase, ...(main && { main }) } }),
         };
     };
     const tileDay = chosen ?? today;
@@ -202,7 +222,8 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     height={plan.sheet.height}
                     weekStart={weekStart}
                     weekNumbers={plan.weekNumbers}
-                    dayInfo={dayInfo}
+                    dayInfo={day => dayInfo(day, plan.moons)}
+                    moons={plan.moons ? { south } : undefined}
                     selection={choice.selection}
                     viewed={viewed}
                     home={today === undefined ? chosen : undefined}
@@ -225,6 +246,7 @@ export default function CalendarContent(host: CalendarHost): ReactElement {
                     meldung={choice.meldung}
                     plan={plan}
                     dialog={dialog}
+                    moonMain={viewed === undefined ? undefined : moonDays?.of(viewed).main}
                 />
             </Box>
         );

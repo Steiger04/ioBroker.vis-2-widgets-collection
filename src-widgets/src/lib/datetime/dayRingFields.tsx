@@ -7,14 +7,16 @@
  * rule of the family — `common`, the type's own content (`dial`), then the sources clock → sun → appointments, last
  * `display` — and carry a field with a default each: the host folds a group without one and drops its fields.
  * Their names are stored with every placed widget (`g_<name>`). Stored in user projects from the first release on:
- * - `darstellung` — the 24-hour ring or the clock face (ADR-0127); no box changes it;
+ * - `darstellung` — the 24-hour ring, the clock face (ADR-0127) or the Lichtphasen (ADR-0145); no box changes it;
  * - `ziffern` — the numerals of the clock face;
  * - `sonnenzeitenZeigen` — sunrise and sunset in the centre of the ring;
  * - `legendeZeigen` — the appointments of the ring as a list beside it.
  *
  * The family fields are those that act in it (`lib/datetime/clockFields`, `dateFields`, `locationFields`,
- * `appointmentFields`). The groups `sun` and `events` act on the ring alone: with the clock face they are hidden;
- * a bound `darstellung` keeps everything visible, since the panel does not know its value.
+ * `appointmentFields`). The groups `sun` and `events` act on the ring alone: with the clock face they are hidden.
+ * The Lichtphasen read the Standort but neither sunrise and sunset, nor a Terminquelle, nor the date: with them
+ * `events`, `sonnenzeitenZeigen` and the fields of the date are hidden. A bound `darstellung` keeps everything visible, since the panel does not know its
+ * value.
  *
  * The widget, its start size and its plan tests read the data through {@link readDayRingData}: what is unset is
  * the default of its field (`lib/datetime/readData`, ADR-0114), so no reading site has a fallback of its own.
@@ -39,6 +41,7 @@ import type { RxWidgetInfoAttributesField, RxWidgetInfoGroup, WidgetData } from 
 const VIEWS = [
     { value: 'ring', label: 'datetime_darstellung_ring' },
     { value: 'zifferblatt', label: 'datetime_darstellung_zifferblatt' },
+    { value: 'lichtphasen', label: 'datetime_darstellung_lichtphasen' },
 ];
 
 /** The values of `ziffern` with their label keys. */
@@ -58,12 +61,39 @@ const NUMERALS = [
 const showsDial = (data: WidgetData): boolean => data.darstellung === 'zifferblatt';
 
 /**
+ * Whether the panel knows the widget shows the Lichtphasen, by its raw data.
+ *
+ * @param data - The raw data of the widget.
+ * @returns Whether it does.
+ */
+const showsLightPhases = (data: WidgetData): boolean => data.darstellung === 'lichtphasen';
+
+/**
  * Whether the panel knows the widget shows the ring, by its raw data.
  *
  * @param data - The raw data of the widget.
  * @returns Whether it does.
  */
 const showsRing = (data: WidgetData): boolean => !showsDial(data) && !isBinding(data.darstellung);
+
+/**
+ * Whether the panel knows the widget reads no Terminquelle: the clock face and the Lichtphasen.
+ *
+ * @param data - The raw data of the widget.
+ * @returns Whether it does not.
+ */
+const showsNoAppointments = (data: WidgetData): boolean => showsDial(data) || showsLightPhases(data);
+
+/**
+ * The fields of the date, also hidden with the Lichtphasen: their Ringmitte holds only the time and the phase.
+ *
+ * @returns The fields of the family's date.
+ */
+const ringDateFields = (): ReturnType<typeof dateFields> =>
+    dateFields().map(field => {
+        const own = field.hidden as ((data: WidgetData) => boolean) | undefined;
+        return { ...field, hidden: (data: WidgetData) => showsLightPhases(data) || !!own?.(data) };
+    });
 
 /**
  * How the Tagesring names its Standort (`lib/datetime/WidgetSources`): the ring shows day and night by it, with or
@@ -121,7 +151,7 @@ export function dayRingFieldGroups(): RxWidgetInfoGroup[] {
             fields: [
                 secondsField(),
                 hoursField(),
-                ...dateFields(),
+                ...ringDateFields(),
                 ...zoneFields(),
                 ...clockSourceFields(),
                 noteField('platzUhr', 'info'),
@@ -137,6 +167,8 @@ export function dayRingFieldGroups(): RxWidgetInfoGroup[] {
                     type: 'checkbox',
                     label: 'datetime_sonnenzeiten',
                     default: true,
+                    // The Lichtphasen name the current phase in their place.
+                    hidden: showsLightPhases,
                 },
                 // The Standort stays visible without sunrise and sunset: the ring's day and night follow it.
                 ...locationFields(() => false),
@@ -146,7 +178,7 @@ export function dayRingFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'events',
             label: 'datetime_group_ring_events',
-            hidden: showsDial,
+            hidden: showsNoAppointments,
             fields: [
                 ...appointmentFields(),
                 {

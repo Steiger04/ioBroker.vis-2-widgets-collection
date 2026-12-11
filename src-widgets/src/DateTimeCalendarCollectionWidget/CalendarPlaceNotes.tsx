@@ -1,6 +1,6 @@
 /**
  * The Platzhinweise of the Kalender (spec „Attributpanel“): what its size or its Ansicht leaves out — the Monatsblatt,
- * the KW column, Termin rows —, and a date that cannot be written.
+ * the KW column, the Mondtage, Termin rows —, and a date that cannot be written.
  *
  * @module DateTimeCalendarCollectionWidget/CalendarPlaceNotes
  * @remarks
@@ -45,6 +45,7 @@ function Notes({ reasons: reasonsOf, input, readOnly }: CalendarPlaceNotesProps)
                 listed(
                     gone.sheet && translate('datetime_group_month'),
                     gone.weekNumbers && translate('datetime_kalenderwoche'),
+                    gone.moons && translate('datetime_mondtage'),
                 ),
             ),
             readOnly && translate('datetime_platz_nur_angezeigt', translate(STELLWERT_LABELS.datum)),

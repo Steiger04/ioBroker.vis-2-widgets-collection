@@ -1,5 +1,6 @@
 /**
- * Tagesring — the day as a 24-hour ring or as an analogue clock face (ADR-0127).
+ * Tagesring — the day as a 24-hour ring, as an analogue clock face (ADR-0127) or as the ring of the Lichtphasen
+ * (ADR-0145).
  *
  * @module DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget
  */
@@ -51,8 +52,8 @@ class DateTimeDayRingCollectionWidget extends Generic<WidgetRegistry['tplDateTim
                 system={this.props.context.systemConfig?.common}
                 edited={this.state.editMode ? props.id : undefined}
                 location={DAY_RING_LOCATION}
-                // The clock face reads no Terminquelle and tells the panel nothing of it.
-                appointments={readDayRingData(this.state.rxData).darstellung !== 'zifferblatt'}
+                // The clock face and the Lichtphasen read no Terminquelle and tell the panel nothing of it.
+                appointments={!['zifferblatt', 'lichtphasen'].includes(readDayRingData(this.state.rxData).darstellung)}
             >
                 <DateTimeDayRingCollection systemDate={this.props.context.dateFormat} />
             </WidgetSources>,

@@ -41,6 +41,7 @@ documentation/
 │   ├── De-DateTime-Alarm-Widget.md
 │   ├── De-DateTime-Period-Widget.md
 │   ├── De-DateTime-Calendar-Widget.md
+│   ├── De-DateTime-Sun-Moon-Widget.md
 │   └── De-Theme-Studio.md
 ├── en/              # English documentation
 │   ├── En-Home.md
@@ -73,6 +74,7 @@ documentation/
 │   ├── En-DateTime-Alarm-Widget.md
 │   ├── En-DateTime-Period-Widget.md
 │   ├── En-DateTime-Calendar-Widget.md
+│   ├── En-DateTime-Sun-Moon-Widget.md
 │   └── En-Theme-Studio.md
 └── img/             # Images shared by all languages
     ├── collection-state.png

@@ -272,6 +272,14 @@ export interface WidgetFieldMappings {
     tplDateTimePeriodCollectionWidget: ['base', 'common', 'commonObject', 'dateTimePeriod'];
 
     /**
+     * Sonne & Mond - the moon as a picture, its cycle, or the sun over the house (ADR-0145)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: it shows what it computes without any OID.
+     */
+    tplDateTimeSunMoonCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeSunMoon'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

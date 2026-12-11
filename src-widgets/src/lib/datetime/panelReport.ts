@@ -40,6 +40,7 @@ export type NoteTopic =
     | 'platzWecker'
     | 'platzZeitraum'
     | 'platzMonat'
+    | 'platzSonneMond'
     | 'reichweite';
 
 /** What there is to tell: the notes as the text to show (`lib/datetime/PanelNote`), `false` for none. */

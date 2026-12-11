@@ -1,5 +1,5 @@
 /**
- * The sun over a place: how high it stands, and when it rises and sets.
+ * The sun over a place: how high it stands, in which direction, and when it rises and sets.
  *
  * @module lib/datetime/sun
  * @remarks
@@ -21,7 +21,8 @@ export const HORIZON = -0.833;
 
 const DEGREE = Math.PI / 180;
 export const sin = (degrees: number): number => Math.sin(degrees * DEGREE);
-const cos = (degrees: number): number => Math.cos(degrees * DEGREE);
+export const cos = (degrees: number): number => Math.cos(degrees * DEGREE);
+const tan = (degrees: number): number => Math.tan(degrees * DEGREE);
 
 /** The centuries since noon of 1 January 2000, which every term below counts in. */
 export const centuriesOf = (at: number): number => (at - Date.UTC(2000, 0, 1, 12)) / (36525 * DAY);
@@ -46,14 +47,48 @@ export function sunLongitude(centuries: number): number {
  * @returns The height of its centre in degrees, below the horizon negative.
  */
 export function sunHeight(at: number, { latitude, longitude }: GeoPoint): number {
+    const { hourAngle, declination } = sunInTheSky(at, longitude);
+    return Math.asin(sin(latitude) * sin(declination) + cos(latitude) * cos(declination) * cos(hourAngle)) / DEGREE;
+}
+
+/**
+ * Where the sun stands as seen from a place: its compass direction.
+ *
+ * @param at - The time in ms.
+ * @param place - The place.
+ * @param place.latitude - Its latitude.
+ * @param place.longitude - Its longitude.
+ * @returns The azimuth of its centre in degrees, clockwise from north, 0 to less than 360.
+ */
+export function sunAzimuth(at: number, { latitude, longitude }: GeoPoint): number {
+    const { hourAngle, declination } = sunInTheSky(at, longitude);
+    return azimuthOf(hourAngle, declination, latitude);
+}
+
+/**
+ * The compass direction of a body in the sky.
+ *
+ * @param hourAngle - Its hour angle in degrees, west of the meridian positive.
+ * @param declination - Its declination in degrees.
+ * @param latitude - The latitude of the place.
+ * @returns The azimuth in degrees, clockwise from north, 0 to less than 360.
+ */
+export function azimuthOf(hourAngle: number, declination: number, latitude: number): number {
+    const south = Math.atan2(sin(hourAngle), cos(hourAngle) * sin(latitude) - tan(declination) * cos(latitude));
+    return (((south / DEGREE + 180) % 360) + 360) % 360;
+}
+
+/** Mean sidereal time at Greenwich, in degrees: the earth's turn against the stars. */
+export const siderealTimeOf = (centuries: number): number => 280.46061837 + 360.98564736629 * 36525 * centuries;
+
+/** The hour angle and the declination of the sun at a time, seen from a longitude, in degrees. */
+function sunInTheSky(at: number, longitude: number): { hourAngle: number; declination: number } {
     const centuries = centuriesOf(at);
     const sun = sunLongitude(centuries);
     const tilt = 23.4393 - 0.013 * centuries;
     const ascension = Math.atan2(cos(tilt) * sin(sun), cos(sun)) / DEGREE;
     const declination = Math.asin(sin(tilt) * sin(sun)) / DEGREE;
-    const siderealTime = 280.46061837 + 360.98564736629 * 36525 * centuries;
-    const hourAngle = siderealTime + longitude - ascension;
-    return Math.asin(sin(latitude) * sin(declination) + cos(latitude) * cos(declination) * cos(hourAngle)) / DEGREE;
+    return { hourAngle: siderealTimeOf(centuries) + longitude - ascension, declination };
 }
 
 /** The daylight of a day: when the sun rises and sets, and how long it is up. */

@@ -62,6 +62,90 @@ describe('reading Wochentage', () => {
     });
 });
 
+describe('reading Wochentage in the form kuerzel (ADR-0132 Nachtrag 2026-12-11)', () => {
+    it('reads the BYDAY codes as alexa2 keeps them, SU = 0', () => {
+        expect(readWeekdays('MO,TU,WE,TH,FR', 'kuerzel')).toEqual({ kind: 'days', days: [1, 2, 3, 4, 5] });
+        expect(readWeekdays('SU,SA', 'kuerzel')).toEqual({ kind: 'days', days: [0, 6] });
+        expect(readWeekdays('MO,TU,WE,TH,FR,SA,SU', 'kuerzel')).toEqual({ kind: 'days', days: [0, 1, 2, 3, 4, 5, 6] });
+    });
+
+    it('reads leniently: lower case, spaces, any order and repeats', () => {
+        expect(readWeekdays('mo,tu,we', 'kuerzel')).toEqual({ kind: 'days', days: [1, 2, 3] });
+        expect(readWeekdays(' Fr , mo,MO ', 'kuerzel')).toEqual({ kind: 'days', days: [1, 5] });
+        expect(readWeekdays('SU, SU', 'kuerzel')).toEqual({ kind: 'days', days: [0] });
+    });
+
+    it('reads nothing with an unknown code or an empty part, never as daily', () => {
+        for (const value of [
+            'MO,XX',
+            'MO,,TU',
+            'MO,',
+            ',MO',
+            ' , ',
+            'MON',
+            'M',
+            'MO;TU',
+            'MO TU',
+            '1,2',
+            '[1,2]',
+            ['MO'],
+            31,
+            true,
+        ]) {
+            expect(readWeekdays(value, 'kuerzel'), JSON.stringify(value)).toBeUndefined();
+        }
+    });
+
+    it('reports nothing by the Leer-Regel, as the list does', () => {
+        for (const value of [null, '', ' ', 'null', 'undefined', '--']) {
+            expect(readWeekdays(value, 'kuerzel')).toEqual({ kind: 'leer' });
+        }
+    });
+
+    it('leaves the list as it was: codes do not read as a list, a list not as codes; no form is the list', () => {
+        expect(readWeekdays('MO,TU', 'liste')).toBeUndefined();
+        expect(readWeekdays('[1,2]', 'kuerzel')).toBeUndefined();
+        expect(readWeekdays('[1,2]')).toEqual({ kind: 'days', days: [1, 2] });
+        expect(readWeekdays('[1,2]', 'liste')).toEqual({ kind: 'days', days: [1, 2] });
+    });
+
+    it('reads nothing in a form this version does not know', () => {
+        expect(readWeekdays('[1,2]', 'bitmaske')).toBeUndefined();
+        expect(readWeekdays('MO', 'bitmaske')).toBeUndefined();
+    });
+});
+
+describe('writing Wochentage in the form kuerzel', () => {
+    it('writes the codes in the order of the ISO week, Monday first, upper case, without spaces and repeats', () => {
+        expect(writeWeekdays([5, 1, 3, 2, 4], 'kuerzel')).toBe('MO,TU,WE,TH,FR');
+        expect(writeWeekdays([0, 6, 6], 'kuerzel')).toBe('SA,SU');
+        expect(writeWeekdays([0, 1, 2, 3, 4, 5, 6], 'kuerzel')).toBe('MO,TU,WE,TH,FR,SA,SU');
+    });
+
+    it("writes '' for no day: it reports nothing by the Leer-Regel", () => {
+        expect(writeWeekdays([], 'kuerzel')).toBe('');
+        expect(readWeekdays(writeWeekdays([], 'kuerzel'), 'kuerzel')).toEqual({ kind: 'leer' });
+    });
+
+    it('reads back every set of days unchanged', () => {
+        for (let mask = 1; mask < 128; mask++) {
+            const days = [0, 1, 2, 3, 4, 5, 6].filter(day => mask & (1 << day));
+            expect(readWeekdays(writeWeekdays(days, 'kuerzel'), 'kuerzel')).toEqual({ kind: 'days', days });
+        }
+    });
+
+    it('takes string and mixed states only; the list as before', () => {
+        for (const type of ['string', 'mixed']) {
+            expect(takesWeekdays(type, 'kuerzel')).toBe(true);
+        }
+        for (const type of ['json', 'array', 'number', 'boolean', undefined]) {
+            expect(takesWeekdays(type, 'kuerzel')).toBe(false);
+        }
+        expect(takesWeekdays('array', 'liste')).toBe(true);
+        expect(writeWeekdays([1, 0], 'liste')).toBe('[0,1]');
+    });
+});
+
 describe('writing Wochentage', () => {
     it('writes a JSON text, ascending, without repeats, 0 = Sunday; the empty list too', () => {
         expect(writeWeekdays([5, 1, 3, 2, 4])).toBe('[1,2,3,4,5]');

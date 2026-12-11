@@ -108,9 +108,15 @@ const CASES: Case[] = [
         { ...LIST, feiertagskalender: 'Feiertage', termineAnzahl: 5, kalenderwocheZeigen: true },
     ],
     ['a count as text', TEXT, { ...LIST, termineAnzahl: '2' }, { ...LIST, termineAnzahl: 2 }],
+    ['the moon days', TEXT, { mondtageZeigen: true }, { mondtageZeigen: true }],
     ['values no choice has', TEXT, { stundenformat: '24h', zeitquelle: 'device', ansicht: 'simple' }, {}],
     // A switch reads only a boolean (lib/usableWidgetData): unset here.
-    ['switches as text', TEXT, { kalenderwocheZeigen: 'true', vergangenheitSperren: 'true' }, {}],
+    [
+        'switches as text',
+        TEXT,
+        { kalenderwocheZeigen: 'true', vergangenheitSperren: 'true', mondtageZeigen: 'true' },
+        {},
+    ],
     ['emptied choices', TEXT, { termine: '', termineAnzahl: '', feiertagskalender: null, ansicht: '' }, {}],
 ];
 

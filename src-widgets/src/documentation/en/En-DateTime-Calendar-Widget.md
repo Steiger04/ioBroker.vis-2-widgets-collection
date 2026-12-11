@@ -31,6 +31,7 @@ Its own settings sit in four groups: "Month sheet", "Time", "Appointments and ho
 | Lock the past `vergangenheitSperren` | off     | Days before today cannot be chosen; only with a writable date                  |
 | Only display `onlyDisplay`           | off     | A tap only shows the day and writes nothing; only with a writable date         |
 | Calendar week `kalenderwocheZeigen`  | off     | Column with the ISO calendar week before each week                             |
+| Moon days `mondtageZeigen`           | off     | The moon in every day cell, see [Moon days](#moon-days)                        |
 
 ### The Sheet
 
@@ -38,6 +39,15 @@ Its own settings sit in four groups: "Month sheet", "Time", "Appointments and ho
 - **Markings:** today has a ring, the stored date a filled disc. Weekends and holidays are in the quieter text, a holiday looks like a Sunday. A short line under the number means: there are appointments on this day.
 - **Paging:** with the arrows beside the month, on touch devices also by swiping. When the sheet shows another month, "Today" leads back. After two minutes without input it returns to the current month by itself, and also when the Mini dialog closes.
 - **Keyboard:** the arrows, "Today" and the sheet are one tab stop each. On the sheet the arrow keys move one day or one week, also across the edge of the month; Home and End jump to the start and end of the week, Page Up and Page Down page one month, with Shift one year. Enter and Space act like a tap.
+
+### Moon Days
+
+- **Moon in every cell:** above the number of the day the moon stands as a small picture of the moon, in its phase at 9 pm in the time zone of the widget, as it is seen in the evening. It comes from the same map of the moon as in [Sun & Moon](En-DateTime-Sun-Moon-Widget.md#picture-and-map-of-the-moon); until the picture is calculated, a drawn crescent stands there.
+- **Full and new moon** wear a thin ring in the color of the number of the day; it makes the dark new moon visible too.
+- **Day details:** if a main phase falls on the day shown, the head line names it with its time, such as "Full moon 6:49 PM"; first and last quarter as well. In the cell, full and new moon are read aloud.
+- **Southern hemisphere:** if the location of the ioBroker system lies south of the equator, the moons stand upside down; without a location as in the north. The calendar has no location of its own.
+- **Days of other months and locked days** show their moon held back like their number.
+- **Little room:** with moon days the cells get taller. If the room is not enough, the moons go first, before rows of appointments and calendar weeks, and the panel names the reason; the Mini dialog shows them.
 
 ### Storing a Date
 
@@ -99,7 +109,7 @@ Without a list of appointments a notice box names where appointments and holiday
 ### Day Details
 
 - **Which day:** today, the day tapped last or, with a bound date, the stored one. After two minutes without input they return to today or to the stored day.
-- **Head line:** the day in words, such as "Wednesday, December 9", the year only outside the current year, and the holiday. If there are more appointments than rows, it names their number, such as "· 5 appointments". "Not saved", "Choice unreadable" and "Time zone unknown" appear here too.
+- **Head line:** the day in words, such as "Wednesday, December 9", the year only outside the current year, and the holiday and, with moon days, the main phase of the day. If there are more appointments than rows, it names their number, such as "· 5 appointments". "Not saved", "Choice unreadable" and "Time zone unknown" appear here too.
 - **Rows:** room for as many appointments as set, also on empty days; all-day ones first, then by start. What is over is in the quieter text.
 - **Without a list of appointments and a holiday** only the head line remains.
 
@@ -153,7 +163,7 @@ The widget arranges its content by its area and first shows as much as possible,
 | Simple | sheet, still tappable, with the head line of the day details; calendar weeks and one row where they fit          |
 | Mini   | tile with the day as text: month, day number and weekday, plus holiday and number of appointments where they fit |
 
-**What goes first:** the rows of appointments down to one, the calendar weeks, the last row. If the sheet no longer fits at its smallest size, the widget becomes a tile. It shows the stored day, without a date today.
+**What goes first:** the moon days, the rows of appointments down to one, the calendar weeks, the last row. If the sheet no longer fits at its smallest size, the widget becomes a tile. It shows the stored day, without a date today.
 
 ## Mini Dialog
 
@@ -163,7 +173,7 @@ In the editor vis-2 catches the clicks; there you open the dialog on a locked wi
 
 ## Colors
 
-The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. The arrows, "Today" and the disc of the stored date carry the operating accent of the theme. "Not saved", "Choice unreadable" and "Time zone unknown" are in the error color.
+The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. The arrows, "Today" and the disc of the stored date carry the operating accent of the theme. Only the picture of the moon of the moon days is fixed. "Not saved", "Choice unreadable" and "Time zone unknown" are in the error color.
 
 ## Frame and Hidden Fields
 
@@ -177,7 +187,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - `datum` is the data point the widget writes as soon as someone taps a day. It sets it only if you name that data point, and only to states that are meant to be set, such as states below `0_userdata` or of a script, never to device states that mean something else. Without `datum` a tap only shows the day.
 - The date lives in the data point, not in the widget; the assistant cannot set it. You choose a day at the widget.
 - It may leave out the form `datumForm`: the widget then reads it from the type of the data point, as picking it in the editor would have set it. It sets it only if you name a format.
-- It sets `vergangenheitSperren`, `onlyDisplay` and `kalenderwocheZeigen` only when asked; the first two only work with a writable date.
+- It sets `vergangenheitSperren`, `onlyDisplay`, `kalenderwocheZeigen` and `mondtageZeigen` only when asked; the first two only work with a writable date.
 - Appointments are private: it sets `termine` only if you say where they come from, as a data point or an adapter. Otherwise it inserts the calendar without appointments and asks which list it should show.
 - `feiertagskalender` is the calendar name exactly as the list writes it in `_calName`. If you want holidays from the feiertage adapter, it sets all three holiday fields.
 - If the clock of the device is wrong, it sets `zeitquelle` `server`.

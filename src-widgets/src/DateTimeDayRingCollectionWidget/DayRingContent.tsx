@@ -22,7 +22,8 @@ import type { DateTimeDayRingCollectionContextProps } from '../types';
 import ClockFace from './ClockFace';
 import DayRing from './DayRing';
 import { DAY_RING_START, dayRingDialogHeight, type DayRingInput, type DayRingSettings } from './dayRingPlan';
-import { dayRingTexts, hourText } from './dayRingTexts';
+import { dayRingTexts, hourText, LIGHT_PHASE_TEXT, ringTexts, type RingText } from './dayRingTexts';
+import { showsLightPhases } from './dayRingLeftOut';
 import { RING_HOURS, type RingHour } from './ringAxis';
 import { DAY_RING_LEFT_OUT } from './ringLeavingOut';
 import RingPlaceNotes from './RingPlaceNotes';
@@ -54,10 +55,15 @@ export default function DayRingContent({ systemDate }: DayRingHost): ReactElemen
         () => ({ data: readDayRingData(data), lang, systemDate, hasPlace, hasAppointments }),
         [data, lang, systemDate, hasPlace, hasAppointments],
     );
-    const { textWidths, probes } = useTextWidths(useMemo(() => dayRingTexts(settings), [settings]));
+    // The names of the Lichtphasen are measured only where they are shown: no other Darstellung draws a probe for them.
+    const showsPhases = showsLightPhases(settings);
+    const { textWidths: measured, probes } = useTextWidths<RingText>(
+        useMemo(() => (showsPhases ? dayRingTexts(settings) : ringTexts(settings)), [showsPhases, settings]),
+    );
     const input = useMemo<DayRingInput>(
-        () => ({ ...settings, textWidths, placeHolds }),
-        [settings, textWidths, placeHolds],
+        // Unmeasured, the widest Lichtphase keeps its fixed width; measured, it is among the widths.
+        () => ({ ...settings, textWidths: { lightPhase: LIGHT_PHASE_TEXT.fixed, ...measured }, placeHolds }),
+        [settings, measured, placeHolds],
     );
     const hourTexts = useMemo(
         () => Object.fromEntries(RING_HOURS.map(hour => [hour, hourText(hour, settings)])) as Record<RingHour, string>,

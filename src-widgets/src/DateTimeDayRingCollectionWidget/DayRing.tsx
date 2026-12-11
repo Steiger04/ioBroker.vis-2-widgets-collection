@@ -7,7 +7,9 @@
  * @remarks
  * Nothing here reads „now“: the Jetzt-Marke, the time, the date, the sky, the sun, the Terminbögen and the legend
  * read it themselves, so a new minute draws them alone and the face stays. The sky lies between the neutral track and
- * the Jetzt-Marke. Which arrangement is drawn stands in the DOM (`data-datetime-arrangement`).
+ * the Jetzt-Marke. Which arrangement is drawn stands in the DOM (`data-datetime-arrangement`). The Lichtphasen
+ * (ADR-0145) are drawn as the ring, by the same plan: their band in place of the sky, the current Lichtphase in place
+ * of the sun line and the next changes in place of the legend; they have no Terminbögen.
  */
 import { Box } from '@mui/material';
 import { useContext, type ReactElement, type ReactNode } from 'react';
@@ -15,12 +17,16 @@ import { useContext, type ReactElement, type ReactNode } from 'react';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import AppointmentArcs from './AppointmentArcs';
+import { showsLightPhases } from './dayRingLeftOut';
 import { LEGEND, RING, dayRingPlan, type DayRingInput, type DayRingPlan } from './dayRingPlan';
 import NowMark from './NowMark';
 import RingDate from './RingDate';
 import RingFace, { faceOf } from './RingFace';
 import RingArcList from './RingArcList';
 import RingLegend from './RingLegend';
+import RingLightBand from './RingLightBand';
+import RingLightChanges from './RingLightChanges';
+import RingLightPhase from './RingLightPhase';
 import RingSky from './RingSky';
 import RingSun from './RingSun';
 import RingTime from './RingTime';
@@ -45,7 +51,7 @@ const timeOf = ({ fonts, shown }: DayRingPlan, input: DayRingInput): ReactElemen
     />
 );
 
-/** The date and the sun line of the plan, one over the other; nothing where neither stands. */
+/** The date and the sun line (in the Lichtphasen the current one) of the plan, one over the other; nothing where neither stands. */
 function linesOf({ fonts, shown }: DayRingPlan, input: DayRingInput): ReactNode[] {
     return [
         shown.date && (
@@ -66,10 +72,14 @@ function linesOf({ fonts, shown }: DayRingPlan, input: DayRingInput): ReactNode[
                 key="sun"
                 sx={{ position: 'relative' }}
             >
-                <RingSun
-                    font={fonts.sun}
-                    input={input}
-                />
+                {showsLightPhases(input) ? (
+                    <RingLightPhase font={fonts.sun} />
+                ) : (
+                    <RingSun
+                        font={fonts.sun}
+                        input={input}
+                    />
+                )}
             </Box>
         ),
     ].filter(Boolean);
@@ -116,11 +126,19 @@ function RingWithLane({
                     {...faceOf(plan)}
                     hourTexts={hourTexts}
                 />
-                <RingSky
-                    diameter={diameter}
-                    band={band}
-                    reach={mark.reach}
-                />
+                {showsLightPhases(input) ? (
+                    <RingLightBand
+                        diameter={diameter}
+                        band={band}
+                        reach={mark.reach}
+                    />
+                ) : (
+                    <RingSky
+                        diameter={diameter}
+                        band={band}
+                        reach={mark.reach}
+                    />
+                )}
                 <NowMark
                     diameter={diameter}
                     band={band}
@@ -177,12 +195,20 @@ export default function DayRing({ box, stage, input, hourTexts }: DayRingProps):
             sx={{ position: 'relative', flex: '0 1 auto', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}
             style={arrangement === 'hoch' ? { paddingTop: LEGEND.above * legendScale } : undefined}
         >
-            <RingLegend
-                lines={shown.legend}
-                scale={legendScale}
-                arcs={arcs}
-                input={input}
-            />
+            {showsLightPhases(input) ? (
+                <RingLightChanges
+                    lines={shown.legend}
+                    scale={legendScale}
+                    input={input}
+                />
+            ) : (
+                <RingLegend
+                    lines={shown.legend}
+                    scale={legendScale}
+                    arcs={arcs}
+                    input={input}
+                />
+            )}
         </Box>
     );
 

@@ -1,7 +1,7 @@
 /**
- * The Tagesdetails of the Kalender (ADR-0139 no. 2): a head line with the Blicktag in words, its Feiertag and, where
- * the rows do not hold them, the number of its Termine; below it room for `termineAnzahl` rows, reserved on every
- * day.
+ * The Tagesdetails of the Kalender (ADR-0139 no. 2): a head line with the Blicktag in words, its Feiertag, with the
+ * Mondtage the main phase that falls on it with its time (ADR-0145 no. 5) and, where the rows do not hold them, the
+ * number of its Termine; below it room for `termineAnzahl` rows, reserved on every day.
  *
  * @module DateTimeCalendarCollectionWidget/DayDetails
  * @remarks
@@ -17,8 +17,11 @@ import { CollectionContext } from '../components/CollectionProvider';
 import type { Appointment } from '../lib/datetime/appointments';
 import { wholeDateText } from '../lib/datetime/calendarDay';
 import { countedText } from '../lib/datetime/framedUnits';
+import type { MainPhase } from '../lib/datetime/moonPhases';
+import { moonWord } from '../lib/datetime/moonWords';
 import { useNowReading } from '../lib/datetime/now';
 import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
+import { formatTimeOfDay } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 import type { StageDialog } from '../lib/widgetFamily/SizeStages';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
@@ -43,6 +46,8 @@ interface DayDetailsProps {
     readonly plan: CalendarPlan;
     /** The widget's Mini-Dialog where the stage opens it from its own button; none: no button. */
     readonly dialog?: StageDialog;
+    /** With the Mondtage: the main phase that falls on the Blicktag in the Zone des Widgets. */
+    readonly moonMain?: MainPhase;
 }
 
 /** What the rows read of the widget's time: the zone of their Zeitangaben, and which of them is over. */
@@ -84,6 +89,7 @@ interface Row {
  * @param props.meldung - The Stellmeldung of the bound date.
  * @param props.plan - The plan of the Kalender.
  * @param props.dialog - The widget's Mini-Dialog where the stage opens it from its own button.
+ * @param props.moonMain - The main phase of the Blicktag, with the Mondtage.
  * @returns The head line and the rows, in the height of the plan.
  */
 export default function DayDetails({
@@ -95,6 +101,7 @@ export default function DayDetails({
     meldung,
     plan,
     dialog,
+    moonMain,
 }: DayDetailsProps): ReactElement {
     const { lang } = useContext(CollectionContext);
     const quiet = neutralColors(useTheme());
@@ -135,13 +142,21 @@ export default function DayDetails({
     const dayText = day === undefined ? '–' : dayInWords(day, lang, today, plan.dayForm);
     const count =
         listRead && termine.length > plan.rows && countedText('datetime_kalender_termine', termine.length, lang);
+    // As the Darstellung Mondzyklus writes a main phase: its name and its time in the Zone des Widgets.
+    const moonZone = rowTime?.zone;
+    const phase =
+        moonMain && moonZone
+            ? `${moonWord(moonMain.name)} ${formatTimeOfDay(moonMain.at, { lang, hours, zone: moonZone })}`
+            : undefined;
     const meldungColour = useStellmeldungColour(meldung);
     // Read whole (ADR-0143 Nr. 8): the day with its year, then what stands after it — the Stellmeldung, else the
     // Feiertag and the count.
     const headSaid =
         day === undefined
             ? undefined
-            : [wholeDateText(day, lang), ...(meldung ? [meldung.text] : [holiday, count])].filter(Boolean).join(', ');
+            : [wholeDateText(day, lang), ...(meldung ? [meldung.text] : [holiday, phase, count])]
+                  .filter(Boolean)
+                  .join(', ');
     const overlay = { position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0 } as const;
     const beside = plan.arrangement === 'breit';
     const nowrap = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
@@ -222,12 +237,21 @@ export default function DayDetails({
                                             {first(holiday)}
                                         </Box>
                                     ) : null}
+                                    {phase ? (
+                                        <Box
+                                            component="span"
+                                            data-calendar-moon=""
+                                            sx={{ flex: '0 1 auto', minWidth: 0, ...nowrap }}
+                                        >
+                                            {holiday ? `\u00a0· ${phase}` : first(phase)}
+                                        </Box>
+                                    ) : null}
                                     {count ? (
                                         <Box
                                             component="span"
                                             sx={{ flex: 'none' }}
                                         >
-                                            {holiday ? `\u00a0· ${count}` : first(count)}
+                                            {holiday || phase ? `\u00a0· ${count}` : first(count)}
                                         </Box>
                                     ) : null}
                                 </>

@@ -8,8 +8,8 @@
  * group `alarm` with the Stellwerte and the options, the clock, last `display` — and carry a field with a default
  * each: the host folds a group without one and drops its fields. Stored in user projects from the first release on:
  * - `bezeichnung` — the name of the Wecker, its top line;
- * - the Stellwerte `tageszeit` (with `tageszeitForm`), `wochentage` and `aktiv`, each a Hilfs-OID
- *   (`lib/datetime/stellwertFields`);
+ * - the Stellwerte `tageszeit` (with `tageszeitForm`), `wochentage` (with `wochentageForm`) and `aktiv`, each a
+ *   Hilfs-OID (`lib/datetime/stellwertFields`);
  * - `beimAendernEinschalten` — a change of Tageszeit or Wochentage switches Aktiv on (ADR-0136 no. 7);
  * - `minutenschritt` — the step of the minute: `1`, `5`, `10`, `15`, `30`; an unknown one reads as the default;
  * - `onlyDisplay` — the core's „Nur anzeigen“, with the family's lock.
@@ -51,7 +51,7 @@ export function alarmFieldGroups(): RxWidgetInfoGroup[] {
             fields: [
                 { name: 'bezeichnung', type: 'text', label: 'datetime_bezeichnung' },
                 ...stellwertFields('tageszeit', 'tageszeit'),
-                ...stellwertFields('wochentage'),
+                ...stellwertFields('wochentage', 'wochentage'),
                 ...stellwertFields('aktiv'),
                 {
                     name: 'beimAendernEinschalten',

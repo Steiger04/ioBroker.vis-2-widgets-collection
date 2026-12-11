@@ -8,7 +8,8 @@
  * without bound; the head (arrows, title, „Heute“) and the weekday names grow up to 2.0, the texts there damped. The
  * lower bound: day numbers of 11 px and cells of 34 px (a day is a control, Nachtrag 2026-12-07 of ADR-0122), arrows
  * never below 40 px. Below its smallest box the sheet does not hold and the type takes a smaller arrangement. The
- * size follows only the box, never the month: six rows always. Pure.
+ * size follows only the box, never the month: six rows always. With the Mondtage (ADR-0145 no. 5) a day's cell is
+ * taller by the room of its moon above the disc; the columns stay. Pure.
  */
 import { SCALE_BOUNDS, fittingScale, headScale, leastScale, scaled } from '../widgetFamily/scaleRule';
 
@@ -29,6 +30,9 @@ export const MONTH_SHEET_DESIGN = {
     ringLine: 2,
     ringGap: 1,
 } as const;
+
+/** The room of a Mondtag's moon above the disc at Maßstab 1, in px: the cell is taller by it. */
+const MOON = 14;
 
 /** The head and the weekday row at Maßstab 1, in px; they grow up to 2.0. */
 const HEAD_DESIGN = { head: 44, arrow: 44, title: 15, heute: 13, weekday: 12, weekdayRow: 20 } as const;
@@ -64,6 +68,8 @@ export interface MonthSheetBox {
     readonly height: number;
     /** Whether it shows the KW column. */
     readonly weekNumbers: boolean;
+    /** Whether every day shows its moon (the Mondtage). */
+    readonly moons?: boolean;
     readonly textWidths?: MonthSheetTextWidths;
 }
 
@@ -83,6 +89,8 @@ export interface MonthSheetPlan {
     readonly markDrop: number;
     readonly ringLine: number;
     readonly ringGap: number;
+    /** With the Mondtage: the edge of a day's moon, the room above its disc. */
+    readonly moon?: number;
     readonly head: number;
     readonly arrow: number;
     readonly title: number;
@@ -120,10 +128,13 @@ function headAt(scale: number): HeadMeasures {
     };
 }
 
+/** The height of a row at Maßstab 1: a cell, with the Mondtage and its moon. */
+const rowOf = (moons: boolean): number => MONTH_SHEET_DESIGN.cell + (moons ? MOON : 0);
+
 /** The height of the sheet at a Maßstab. */
-function heightAt(scale: number): number {
+function heightAt(scale: number, moons = false): number {
     const { head, weekdayRow } = headAt(scale);
-    return head + weekdayRow + ROWS * MONTH_SHEET_DESIGN.cell * scale;
+    return head + weekdayRow + ROWS * rowOf(moons) * scale;
 }
 
 /** The least Maßstab of the sheet: below it the box does not hold it. */
@@ -134,11 +145,16 @@ export const MONTH_SHEET_LEAST_SCALE = LEAST_SCALE;
  *
  * @param scale - The Maßstab of the grid.
  * @param weekNumbers - Whether it shows the KW column.
+ * @param moons - Whether every day shows its moon.
  * @returns Width and height in px.
  */
-export const monthSheetNeed = (scale: number, weekNumbers: boolean): { width: number; height: number } => ({
+export const monthSheetNeed = (
+    scale: number,
+    weekNumbers: boolean,
+    moons = false,
+): { width: number; height: number } => ({
     width: (DAYS + (weekNumbers ? 1 : 0)) * MONTH_SHEET_DESIGN.cell * scale,
-    height: heightAt(scale),
+    height: heightAt(scale, moons),
 });
 
 /**
@@ -148,20 +164,27 @@ export const monthSheetNeed = (scale: number, weekNumbers: boolean): { width: nu
  * @param box.width - Its width in px.
  * @param box.height - Its height in px.
  * @param box.weekNumbers - Whether it shows the KW column.
+ * @param box.moons - Whether every day shows its moon.
  * @param box.textWidths - The measured text widths; fixed ones where left out.
  * @returns Its measures; drawn at the lower bound where the box is smaller (`holds` false).
  */
-export function monthSheetPlan({ width, height, weekNumbers, textWidths = {} }: MonthSheetBox): MonthSheetPlan {
+export function monthSheetPlan({
+    width,
+    height,
+    weekNumbers,
+    moons = false,
+    textWidths = {},
+}: MonthSheetBox): MonthSheetPlan {
     const columns = DAYS + (weekNumbers ? 1 : 0);
     const fitting = fittingScale(
-        scale => columns * MONTH_SHEET_DESIGN.cell * scale <= width && heightAt(scale) <= height,
+        scale => columns * MONTH_SHEET_DESIGN.cell * scale <= width && heightAt(scale, moons) <= height,
         Infinity,
     );
     const holds = fitting >= LEAST_SCALE;
     const scale = holds ? fitting : LEAST_SCALE;
     const head = headAt(scale);
     const cellWidth = Math.max(width / columns, MONTH_SHEET_DESIGN.cell * scale);
-    const cellHeight = Math.max((height - head.head - head.weekdayRow) / ROWS, MONTH_SHEET_DESIGN.cell * scale);
+    const cellHeight = Math.max((height - head.head - head.weekdayRow) / ROWS, rowOf(moons) * scale);
     const weekdayShort = textWidths.weekdayShort ?? FIXED_WIDTHS.weekdayShort;
     return {
         scale,
@@ -170,6 +193,7 @@ export function monthSheetPlan({ width, height, weekNumbers, textWidths = {} }: 
         cellWidth,
         cellHeight,
         ...scaled(MONTH_SHEET_DESIGN, scale),
+        ...(moons && { moon: MOON * scale }),
         ...head,
         heuteWidth: ((textWidths.heute ?? FIXED_WIDTHS.heute) + BUTTON_PADDING) * head.heute,
         narrowWeekdays: (weekdayShort + NAME_PADDING) * head.weekday > cellWidth,

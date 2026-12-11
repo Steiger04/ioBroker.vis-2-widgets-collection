@@ -169,16 +169,16 @@ With `zeit` the entries ahead of now come first, the nearest at the top, then th
 
 ### When a Value Is Missing
 
-| Situation                                                                        | Value in the line     |
-| -------------------------------------------------------------------------------- | --------------------- |
-| no data point chosen                                                             | "–", without a notice |
-| value not there yet                                                              | empty, at most 5 s    |
-| data point missing after 5 s                                                     | "–"                   |
-| `null`, empty text, `"null"`, `"undefined"`, a point-in-time number of 0 or less | "none"                |
-| value does not fit the form, no form, no unit                                    | "–"                   |
-| remaining time 0 without the moment of the last change                           | "done"                |
+| Situation                                                                                                       | Value in the line     |
+| --------------------------------------------------------------------------------------------------------------- | --------------------- |
+| no data point chosen                                                                                            | "–", without a notice |
+| value not there yet                                                                                             | empty, at most 5 s    |
+| data point missing after 5 s                                                                                    | "–"                   |
+| `null`, empty text, `"null"`, `"undefined"`, a placeholder such as `--:--`, a point-in-time number of 0 or less | "none"                |
+| value does not fit the form, no form, no unit                                                                   | "–"                   |
+| remaining time 0 without the moment of the last change                                                          | "done"                |
 
-The widget does not read the quality (`q`), and there is no age limit. "No entries" appears with an empty list, "Nothing right now" when all entries are hidden.
+A placeholder is made only of dashes, colons, dots, slashes and spaces and has at least one dash: `--:--`, `-`, `--.--.----`. open-meteo-weather, for one, reports a day without a moonrise this way; the entry then shows "none" instead of "–". A text with a digit or a letter never is a placeholder and stays unreadable if it does not fit the form. The widget does not read the quality (`q`), and there is no age limit. "No entries" appears with an empty list, "Nothing right now" when all entries are hidden.
 
 ## Time
 

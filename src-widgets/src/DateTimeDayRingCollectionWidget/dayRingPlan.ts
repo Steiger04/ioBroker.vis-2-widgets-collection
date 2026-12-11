@@ -13,7 +13,9 @@
  * 11 px), sunrise and sunset, the last line of the legend, the date, its short form first (the end of Einfach), the
  * Terminbögen, the seconds. The ring, its Jetzt-Marke, the time and AM or PM never go. Of the arrangements that show
  * the most the one with the largest ring wins, then the one with the larger time. Counted with the widest texts of
- * the settings, never with the time or the day it is: the size never follows the clock. Pure; all sizes in px.
+ * the settings, never with the time or the day it is: the size never follows the clock. The Lichtphasen (ADR-0145)
+ * are planned as the ring: the current Lichtphase stands and goes where sunrise and sunset do, the next changes where
+ * the legend's lines do; they have no Terminbögen. Pure; all sizes in px.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { hasPeriod, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
@@ -21,10 +23,11 @@ import { readDayRingData, type DayRingData } from '../lib/datetime/dayRingFields
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
-import { isWorthDialog, legendLinesOf, ringLeftOutOf, type RingLeftOut } from './dayRingLeftOut';
+import { isWorthDialog, legendLinesOf, ringLeftOutOf, showsLightPhases, type RingLeftOut } from './dayRingLeftOut';
 import {
     LEGEND_WHEN,
     OPEN_SIGN,
+    PHASE_LINE,
     RING_FONTS,
     SUN_LINE,
     TEXT_LINE,
@@ -104,7 +107,7 @@ export interface RingShown {
     readonly legend: number;
     readonly hours: boolean;
     readonly date: DateForm;
-    /** Sunrise and sunset below the date. */
+    /** Sunrise and sunset below the date; in the Lichtphasen the current Lichtphase. */
     readonly sun: boolean;
     /** The Terminbögen on their lane. */
     readonly arcs: boolean;
@@ -183,7 +186,8 @@ function timeWidthOf(input: DayRingInput, seconds: boolean): number {
 
 /**
  * The widths of the lines below the time in em of their size: the date (with the open symbol beside it, if it
- * stands), then two times with their arrows or the name of a polar day.
+ * stands), then two times with their arrows or the name of a polar day; in the Lichtphasen the widest Lichtphase
+ * behind its dot.
  *
  * @param input - The settings and the widths.
  * @param content - What it shows.
@@ -199,14 +203,18 @@ function linesOf(input: DayRingInput, content: Content): number[] {
               ]
             : []),
         ...(content.sun
-            ? [Math.max(2 * (SUN_LINE.arrow + textWidths.sunTime) + SUN_LINE.gap, textWidths.polarDay)]
+            ? [
+                  showsLightPhases(input)
+                      ? PHASE_LINE.dot + PHASE_LINE.gap + textWidths.lightPhase
+                      : Math.max(2 * (SUN_LINE.arrow + textWidths.sunTime) + SUN_LINE.gap, textWidths.polarDay),
+              ]
             : []),
     ];
 }
 
-/** The width of the legend at Maßstab 1: the widest Zeitangabe and the least title. */
+/** The width of the legend at Maßstab 1: the widest Zeitangabe (in the Lichtphasen a time) and the least title. */
 const legendWidthOf = (input: DayRingInput): number =>
-    input.textWidths.legendWhen * LEGEND.when + LEGEND.gap + LEGEND.leastTitle;
+    input.textWidths[showsLightPhases(input) ? 'sunTime' : 'legendWhen'] * LEGEND.when + LEGEND.gap + LEGEND.leastTitle;
 
 /** The Maßstab of the legend beside a ring with its lane: that of the ring, but its texts never below 11 px. */
 const legendScaleOf = (outer: number): number => Math.max(outer / RING_DESIGN, LEAST_TEXT / LEGEND.when);
@@ -496,8 +504,12 @@ const ARRANGEMENTS: readonly [RingArrangement, typeof hochOf][] = [
  */
 function triesOf(input: DayRingInput, open: boolean): Content[] {
     const { data, hasAppointments, hasPlace } = input;
-    const date: DateForm = data.datumZeigen ? 'long' : false;
-    const sun = hasPlace && data.sonnenzeitenZeigen;
+    const phases = showsLightPhases(input);
+    // The Ringmitte of the Lichtphasen holds the time and the phase alone.
+    const date: DateForm = data.datumZeigen && !phases ? 'long' : false;
+    // In the Lichtphasen the current one, whatever `sonnenzeitenZeigen` says.
+    const sun = hasPlace && (phases || data.sonnenzeitenZeigen);
+    const arcs = !phases && hasAppointments;
     const lines = legendLinesOf(input);
     const first = Math.min(lines, 1);
     const full: Content = {
@@ -506,7 +518,7 @@ function triesOf(input: DayRingInput, open: boolean): Content[] {
         hours: true,
         date,
         sun,
-        arcs: hasAppointments,
+        arcs,
         seconds: data.sekundenZeigen,
         open,
     };
@@ -522,7 +534,7 @@ function triesOf(input: DayRingInput, open: boolean): Content[] {
         ...(sun ? [withoutSun] : []),
         ...(first ? [withoutLegend] : []),
         ...(date ? [{ ...withoutLegend, date: 'short' as const }, withoutDate] : []),
-        ...(hasAppointments ? [withoutArcs] : []),
+        ...(arcs ? [withoutArcs] : []),
         ...(data.sekundenZeigen ? [{ ...withoutArcs, seconds: false }] : []),
     ];
 }

@@ -4,7 +4,7 @@
 
 ## Description
 
-The widget shows the day as a 24-hour ring: day and night in the colors of the sky, a mark for now, your appointments of today as arcs, and in its centre the time, the date and sunrise and sunset. If you would rather have an analogue clock, switch it to the clock face. It fits into a small tile as well as onto a whole wall tablet.
+The widget shows the day as a 24-hour ring: day and night in the colors of the sky, a mark for now, your appointments of today as arcs, and in its centre the time, the date and sunrise and sunset. If you would rather have an analogue clock, switch it to the clock face; if you plan light for scenes or photos, to the light phases. It fits into a small tile as well as onto a whole wall tablet.
 
 Freshly inserted it needs no settings: it shows the ring with the time and the date of the device, day and night by the location from ioBroker. It shows appointments only once you choose a list of appointments. It only reads data points and never writes any.
 
@@ -19,16 +19,16 @@ Freshly inserted it needs no settings: it shows the ring with the time and the d
 
 This widget uses the **vis-2 Settings** and the **Common Settings** with the [widget frame](En-Home.md#widget-frame), see [Home](En-Home.md). Which common settings it hides is listed under [Frame and hidden fields](#frame-and-hidden-fields).
 
-Its own settings sit in five groups: "Ring or clock face", "Clock and date", "Sun", "Appointments" and "Appearance". A field appears as soon as it can have an effect: with the clock face, "Sun" and "Appointments" disappear completely. If a value is missing or something has no room, a notice box in the group names the reason.
+Its own settings sit in five groups: "Ring or clock face", "Clock and date", "Sun", "Appointments" and "Appearance". A field appears as soon as it can have an effect: with the clock face, "Sun" and "Appointments" disappear completely, with the light phases "Appointments", sunrise and sunset and the date. If a value is missing or something has no room, a notice box in the group names the reason.
 
 ## Ring or Clock Face
 
-| Field                 | Default | Description                                                                     |
-| --------------------- | ------- | ------------------------------------------------------------------------------- |
-| Display `darstellung` | `ring`  | `ring` = 24-hour ring; `zifferblatt` = Clock face, an analogue clock with hands |
-| Numerals `ziffern`    | `vier`  | Only with the clock face. `keine` = None; `vier` = 12, 3, 6, 9; `alle` = All    |
+| Field                 | Default | Description                                                                                                                                              |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display `darstellung` | `ring`  | `ring` = 24-hour ring; `zifferblatt` = Clock face, an analogue clock with hands; `lichtphasen` = Light phases, see [The light phases](#the-light-phases) |
+| Numerals `ziffern`    | `vier`  | Only with the clock face. `keine` = None; `vier` = 12, 3, 6, 9; `alle` = All                                                                             |
 
-You choose the display, not the size: no size turns the ring into a clock face or the other way round, not even a small tile.
+You choose the display, not the size: no size turns the ring into a clock face, light phases or the other way round, not even a small tile.
 
 ### The 24-Hour Ring
 
@@ -47,13 +47,22 @@ You choose the display, not the size: no size turns the ring into a clock face o
 - **Date:** small below the centre, can be switched off. There is no digital time.
 - **Nothing of the day:** the clock face shows no sky, no appointments, no legend, no sunrise and sunset and no now mark. It reads neither the location nor the list of appointments. If you want to see the day, choose the ring.
 
+### The Light Phases
+
+- **Ring:** the day in six light phases by the height of the sun, in fixed colors: day (above 6°), golden hour (6° to −4°), blue hour (to −6°), nautical twilight (to −12°), astronomical twilight (to −18°) and night. Axis, hour numbers and now mark as with the 24-hour ring.
+- **Centre:** time and the current light phase with its color dot, in the place of sunrise and sunset; no date.
+- **Below:** the next three changes with their time, such as "7:02 PM Blue hour", also past midnight up to the end of the next day. If there is no change until then, it says "No change before the day after tomorrow".
+- **High latitudes:** if a phase is missing, such as the night at midsummer, or one reaches past midnight, the ring shows it without wrong changes.
+- **No appointments** and no sunrise and sunset; ring, centre and list read the same calculation and always match.
+- **Without a location** the phases are missing on the ring, and the panel says "Not visible without a location: Light phases on the ring."
+
 ## Clock and Date
 
 | Field                          | Default   | Description                                                                                                                                                           |
 | ------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Seconds `sekundenZeigen`       | off       | With the ring small seconds beside the time, with the clock face a second hand                                                                                        |
 | 12 or 24 hours `stundenformat` | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours                                         |
-| Date `datumZeigen`             | on        | Date in the centre of the ring or below the centre of the clock face                                                                                                  |
+| Date `datumZeigen`             | on        | Date in the centre of the ring or below the centre of the clock face; not with the light phases                                                                       |
 | Date format `datumsformat`     | `lang`    | As with the day view, see [Date format](En-DateTime-Day-View-Widget.md#date-format). With little room the short form appears                                          |
 | Custom pattern `datumsmuster`  | -         | Only with the date format "Custom pattern", see [Custom pattern](En-DateTime-Day-View-Widget.md#custom-pattern)                                                       |
 | Time zone `zeitzone`           | -         | Left empty, the time zone of the device applies. See [Time zone](En-DateTime-Day-View-Widget.md#time-zone)                                                            |
@@ -63,7 +72,7 @@ If the browser does not know the time zone or the time of the server has not com
 
 ## Sun
 
-Only with the ring.
+Only with the ring and the light phases; sunrise and sunset only with the ring.
 
 | Field                                   | Default | Description                                                                           |
 | --------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
@@ -106,6 +115,7 @@ The widget arranges its content by its area and first shows as much as possible,
 
 - **Ring:** upright with the legend below, wide with the legend to the right, in a flat strip a small ring with the time, date, sunrise and sunset and the legend beside it.
 - **Clock face:** always centred.
+- **Light phases:** like the ring; the current light phase takes the place of sunrise and sunset, the next changes take the place of the legend lines and go like them.
 
 | Stage  | Ring                                                                          | Clock face               |
 | ------ | ----------------------------------------------------------------------------- | ------------------------ |
@@ -125,7 +135,7 @@ In the editor vis-2 catches the clicks; there you open the dialog on a locked wi
 
 ## Colors
 
-The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Only the colors of the sky on the ring are fixed. No text lies on the sky: centre, hour numbers and arcs stand on the card.
+The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Only the colors of the sky on the ring and the colors of the light phases are fixed; in the centre and in the list a color dot stands before every name of a phase. No text lies on the sky: centre, hour numbers and arcs stand on the card.
 
 ## Frame and Hidden Fields
 
@@ -137,7 +147,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 
 - The widget needs no data point. Without any details it shows the ring with the time and the date of the device. It sets only what you ask for.
 - If you want an analogue clock, you get the clock face (`darstellung` `zifferblatt`). The numerals count only with the clock face; seconds are digits with the ring and a second hand with the clock face.
-- The sun, the location and the appointments belong to the ring alone; the clock face shows nothing of the day. A ring for another place needs the time zone and both coordinates, because the time does not follow the coordinates.
+- The sun, the location and the appointments belong to the ring alone; the clock face shows nothing of the day. The light phases (`darstellung` `lichtphasen`) show the day in six named phases with the next changes, without appointments, and need a location. A ring for another place needs the time zone and both coordinates, because the time does not follow the coordinates.
 - `zeitquelle` `server` is for a tablet whose clock is wrong.
 - Appointments are private: it chooses a list of appointments only if you say where they come from, as a data point or an adapter. Otherwise it inserts the widget without appointments and asks.
 - It inserts it at the start size of 352 × 472 px. It sets header and footer, the content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".

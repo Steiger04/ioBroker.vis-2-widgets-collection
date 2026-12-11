@@ -169,16 +169,16 @@ Mit `zeit` stehen erst die Einträge vor jetzt, das Nächste oben, dann die hint
 
 ### Wenn ein Wert fehlt
 
-| Lage                                                                        | Wert in der Zeile   |
-| --------------------------------------------------------------------------- | ------------------- |
-| kein Datenpunkt gewählt                                                     | „–“, ohne Hinweis   |
-| Wert noch nicht da                                                          | leer, höchstens 5 s |
-| Datenpunkt fehlt nach 5 s                                                   | „–“                 |
-| `null`, leerer Text, `"null"`, `"undefined"`, Zeitpunkt-Zahl 0 oder kleiner | „nichts“            |
-| Wert passt nicht zur Form, keine Form, keine Einheit                        | „–“                 |
-| Restdauer 0 ohne Zeitpunkt der letzten Änderung                             | „fertig“            |
+| Lage                                                                                                     | Wert in der Zeile   |
+| -------------------------------------------------------------------------------------------------------- | ------------------- |
+| kein Datenpunkt gewählt                                                                                  | „–“, ohne Hinweis   |
+| Wert noch nicht da                                                                                       | leer, höchstens 5 s |
+| Datenpunkt fehlt nach 5 s                                                                                | „–“                 |
+| `null`, leerer Text, `"null"`, `"undefined"`, ein Platzhalter wie `--:--`, Zeitpunkt-Zahl 0 oder kleiner | „nichts“            |
+| Wert passt nicht zur Form, keine Form, keine Einheit                                                     | „–“                 |
+| Restdauer 0 ohne Zeitpunkt der letzten Änderung                                                          | „fertig“            |
 
-Die Qualität (`q`) liest das Widget nicht, und es gibt keine Altersgrenze. „Keine Einträge“ steht bei leerer Liste, „Zurzeit nichts“, wenn alle Einträge ausgeblendet sind.
+Ein Platzhalter besteht nur aus Strichen, Doppelpunkten, Punkten, Schrägstrichen und Leerzeichen und hat mindestens einen Strich: `--:--`, `-`, `--.--.----`. So meldet etwa open-meteo-weather einen Tag ohne Mondaufgang; der Eintrag zeigt dann „nichts“ statt „–“. Ein Text mit Ziffer oder Buchstabe ist nie ein Platzhalter und bleibt unlesbar, wenn er nicht zur Form passt. Die Qualität (`q`) liest das Widget nicht, und es gibt keine Altersgrenze. „Keine Einträge“ steht bei leerer Liste, „Zurzeit nichts“, wenn alle Einträge ausgeblendet sind.
 
 ## Uhrzeit
 

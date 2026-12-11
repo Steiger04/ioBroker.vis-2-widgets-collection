@@ -876,6 +876,13 @@ export type DateTimePeriodCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Sonne & Mond (date-and-time family).
+ */
+export type DateTimeSunMoonCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplDateTimeSunMoonCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -918,7 +925,8 @@ export type AllCollectionContextProps =
     | DateTimeWorldClockCollectionContextProps
     | DateTimeCalendarCollectionContextProps
     | DateTimeAlarmCollectionContextProps
-    | DateTimePeriodCollectionContextProps;
+    | DateTimePeriodCollectionContextProps
+    | DateTimeSunMoonCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

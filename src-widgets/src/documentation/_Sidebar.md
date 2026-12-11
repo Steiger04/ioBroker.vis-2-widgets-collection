@@ -36,6 +36,7 @@
 - [Wecker](De-DateTime-Alarm-Widget.md)
 - [Zeitraum](De-DateTime-Period-Widget.md)
 - [Kalender](De-DateTime-Calendar-Widget.md)
+- [Sonne & Mond](De-DateTime-Sun-Moon-Widget.md)
 - [Theme-Studio](De-Theme-Studio.md)
 - [KI-Assistent](De-AI-Assistant.md)
 
@@ -72,5 +73,6 @@
 - [Alarm Clock](En-DateTime-Alarm-Widget.md)
 - [Period](En-DateTime-Period-Widget.md)
 - [Calendar](En-DateTime-Calendar-Widget.md)
+- [Sun & Moon](En-DateTime-Sun-Moon-Widget.md)
 - [Theme Studio](En-Theme-Studio.md)
 - [AI Assistant](En-AI-Assistant.md)

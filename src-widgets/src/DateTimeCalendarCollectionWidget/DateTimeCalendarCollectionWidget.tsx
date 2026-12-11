@@ -10,6 +10,7 @@ import Generic from '../Generic';
 import { calendarFieldGroups } from '../lib/datetime/calendarFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { weekStartOf } from '../lib/datetime/weekdays';
+import type { LocationNaming } from '../lib/datetime/WidgetLocation';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import type { MissingTimeSays } from '../lib/datetime/WidgetTime';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
@@ -27,6 +28,12 @@ const MISSING_TIME: MissingTimeSays = {
     zone: 'datetime_ausfall_zone_kalender',
     server: 'datetime_ausfall_server_ohne_zeit_kalender',
 };
+
+/**
+ * The Standort of the Mondtage: ioBroker's, only to turn the moons round south of the equator (ADR-0145 no. 5). The
+ * Kalender has no fields for one, and a missing one is never told: its moons then stand as in the north.
+ */
+const MOON_PLACE: LocationNaming = { showsSun: () => false };
 
 /**
  * Widget entry (vis-2 runtime). Its panel groups: `calendarFields`.
@@ -64,6 +71,7 @@ class DateTimeCalendarCollectionWidget extends Generic<WidgetRegistry['tplDateTi
                 system={system}
                 edited={this.state.editMode ? props.id : undefined}
                 appointments
+                location={props.widget.data.mondtageZeigen === true ? MOON_PLACE : undefined}
                 says={MISSING_TIME}
             >
                 <DateTimeCalendarCollection weekStart={weekStartOf(system, this.props.context.lang)} />

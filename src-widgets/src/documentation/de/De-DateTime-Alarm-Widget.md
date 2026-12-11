@@ -23,18 +23,19 @@ Eigene Einstellungen stehen in drei Gruppen: „Wecker“, „Uhrzeit“ und „
 
 ## Wecker
 
-| Feld                                             | Standard | Beschreibung                                                                                                         |
-| ------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| Name `bezeichnung`                               | -        | Die oberste Zeile des Widgets. Das Auswählen eines Datenpunkts schreibt keinen Namen hinein                          |
-| Tageszeit `tageszeit`                            | -        | Der Datenpunkt der Weckzeit. Ohne ihn zeigt das Widget „––:––“ und lässt sich nicht stellen                          |
-| Form `tageszeitForm`                             | -        | Wie die Weckzeit im Datenpunkt steht, siehe [Formen](#formen). Beim Auswählen nach dem Typ des Datenpunkts vorbelegt |
-| Wochentage `wochentage`                          | -        | Der Datenpunkt der Wochentage als JSON-Liste, 0 = Sonntag. Ohne ihn gilt der Wecker täglich und zeigt keine Knöpfe   |
-| Aktiv `aktiv`                                    | -        | Der Datenpunkt des Schalters, Wahrheitswert. Ohne ihn ist der Wecker immer an und hat keinen Schalter                |
-| Beim Ändern einschalten `beimAendernEinschalten` | aus      | Nur mit Aktiv: Wer Weckzeit oder Wochentage ändert, schaltet einen ausgeschalteten Wecker damit ein                  |
-| Minutenschritt `minutenschritt`                  | `5`      | `1`, `5`, `10`, `15` oder `30`: der Schritt der Minuten-±                                                            |
-| Nur Anzeige `onlyDisplay`                        | aus      | Zeigt die Werte ohne Bedienelemente. Erscheint, sobald ein gebundener Datenpunkt beschreibbar ist                    |
+| Feld                                             | Standard | Beschreibung                                                                                                       |
+| ------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| Name `bezeichnung`                               | -        | Die oberste Zeile des Widgets. Das Auswählen eines Datenpunkts schreibt keinen Namen hinein                        |
+| Tageszeit `tageszeit`                            | -        | Der Datenpunkt der Weckzeit. Ohne ihn zeigt das Widget „––:––“ und lässt sich nicht stellen                        |
+| Form `tageszeitForm`                             | -        | Wie die Weckzeit im Datenpunkt steht, siehe [Formen](#formen). Beim Auswählen vorbelegt                            |
+| Wochentage `wochentage`                          | -        | Der Datenpunkt der Wochentage. Ohne ihn gilt der Wecker täglich und zeigt keine Knöpfe                             |
+| Form `wochentageForm`                            | `liste`  | Wie die Wochentage im Datenpunkt stehen: `liste` oder `kuerzel`, siehe [Formen](#formen). Beim Auswählen vorbelegt |
+| Aktiv `aktiv`                                    | -        | Der Datenpunkt des Schalters, Wahrheitswert. Ohne ihn ist der Wecker immer an und hat keinen Schalter              |
+| Beim Ändern einschalten `beimAendernEinschalten` | aus      | Nur mit Aktiv: Wer Weckzeit oder Wochentage ändert, schaltet einen ausgeschalteten Wecker damit ein                |
+| Minutenschritt `minutenschritt`                  | `5`      | `1`, `5`, `10`, `15` oder `30`: der Schritt der Minuten-±                                                          |
+| Nur Anzeige `onlyDisplay`                        | aus      | Zeigt die Werte ohne Bedienelemente. Erscheint, sobald ein gebundener Datenpunkt beschreibbar ist                  |
 
-Unter dem Feld der Tageszeit, der Wochentage und des Schalters steht je eine Hinweiszeile, am Ende der Gruppe der Platzhinweis. Wochentage und Aktiv haben keine Form.
+Unter dem Feld der Tageszeit, der Wochentage und des Schalters steht je eine Hinweiszeile, am Ende der Gruppe der Platzhinweis. Aktiv hat keine Form.
 
 ### Formen
 
@@ -45,19 +46,27 @@ Unter dem Feld der Tageszeit, der Wochentage und des Schalters steht je eine Hin
 | `minuten`      | Zahl der Minuten nach Mitternacht, 0 bis 1439, Vorgabe für Zahlen   | `number`, `mixed` |
 | eigenes Muster | Text mit `HH` und `mm`, `ss` nach Wunsch, ohne Datum, z. B. `HH.mm` | `string`, `mixed` |
 
-- **Vorbelegung:** Wählst du einen Datenpunkt, stellt das Widget die Form nach seinem Typ ein: `number` → `minuten`, sonst `HH:mm`. Das überschreibt eine schon gewählte Form. Fehlt die Form, etwa nach dem KI-Assistenten, liest das Widget den Datenpunkt genauso, ohne etwas zu speichern.
-- **Passt die Form nicht zum Typ**, etwa ein Muster auf einer Zahl oder `minuten` auf einem Text, schreibt das Widget nichts, und die Hinweiszeile sagt es. Wochentage passen nicht in `number`, Aktiv nur in `boolean` und `mixed`.
+Die Wochentage haben zwei Formen:
+
+| Form      | im Datenpunkt                                                                                  | passt zu                           |
+| --------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `liste`   | JSON-Liste, 0 = Sonntag, z. B. `[1,2,3,4,5]`; Vorgabe                                          | `string`, `json`, `array`, `mixed` |
+| `kuerzel` | Kürzel mit Komma, wie ein Echo-Wecker von alexa2 sie ablegt: `MO,TU,WE,TH,FR` (`SU` = Sonntag) | `string`, `mixed`                  |
+
+- **Vorbelegung:** Wählst du einen Datenpunkt, stellt das Widget die Form ein. Zuerst prüft eine Hinweistabelle das Objekt: Endet die ID auf `.Alarm.<id>.time` oder `.Reminder.<id>.time` und ist der Typ `string` oder `mixed` (die Weckzeit eines Echo-Weckers oder einer Erinnerung von alexa2), wird es `HH:mm:ss`; endet die ID der Wochentage auf `.recurringDays`, wird es `kuerzel`. Sonst gilt der Typ: `number` → `minuten`, sonst `HH:mm`; Wochentage `liste`. Das überschreibt eine schon gewählte Form. Fehlt die Form, etwa nach dem KI-Assistenten oder in einem älteren Widget, liest das Widget den Datenpunkt genauso, ohne etwas zu speichern. Eine gespeicherte Form bleibt.
+- **Passt die Form nicht zum Typ**, etwa ein Muster auf einer Zahl, `minuten` auf einem Text oder `kuerzel` auf `json`, schreibt das Widget nichts, und die Hinweiszeile sagt es. Wochentage passen nicht in `number`, Aktiv nur in `boolean` und `mixed`.
 - **alarmclock** verlangt genau `HH:mm`, die Vorgabe für Text-Datenpunkte. `HH:mm` lesen auch `scheduleById`, `compareTime` und der Zeitplan-Assistent des javascript-Adapters ohne Umrechnung.
+- **alexa2:** Weckzeit (`…Alarm.<id>.time`) und Wochentage (`…Alarm.<id>.recurringDays`) eines Echo-Weckers bindest du ohne Umstellen. Der Wecker zeigt dann etwa „06:30 · Mo–Fr“ und das richtige nächste Wecken. `recurringDays` ist nicht beschreibbar: Das Widget zeigt die Tage, hat keine Wochentag-Knöpfe, und der Platzhinweis sagt „nur angezeigt“. Ein einmaliger Echo-Wecker hat leere Wochentage und damit hier kein nächstes Wecken; seinen Zeitpunkt zeigen die [Zeitpunkte](De-DateTime-Points-Widget.md) mit `nextTriggerDate`.
 
 ### Was in den Datenpunkten steht
 
-| Datenpunkt | das Widget schreibt                                                                                                    | das Widget liest                                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Tageszeit  | in der Form, 24 Stunden, jede Stelle mit Null aufgefüllt, ganze Minuten: `06:30`, `06:30:00` oder `390`; ohne Zeitzone | `6:30` auch unter `HH:mm`; unlesbar sind `06:30:15` unter `HH:mm`, `24:00`, Brüche und `1440`. `0` ist Mitternacht, nicht leer |
-| Wochentage | JSON-Text, aufsteigend, ohne Doppelte, 0 = Sonntag: `[1,2,3,4,5]`; `[]`, wenn der letzte Tag abgewählt wird            | auch ein echtes Array, 7 als Sonntag, Doppelte und jede Reihenfolge; alles andere ist unlesbar, nie „täglich“                  |
-| Aktiv      | `true` oder `false`                                                                                                    | `true`, `false` und die Texte `"true"`, `"false"`; alles andere ist unlesbar                                                   |
+| Datenpunkt | das Widget schreibt                                                                                                                                                                                                                              | das Widget liest                                                                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tageszeit  | in der Form, 24 Stunden, jede Stelle mit Null aufgefüllt, ganze Minuten: `06:30`, `06:30:00` oder `390`; ohne Zeitzone                                                                                                                           | `6:30` auch unter `HH:mm`; unlesbar sind `06:30:15` unter `HH:mm`, `24:00`, Brüche und `1440`. `0` ist Mitternacht, nicht leer                                                                                                                       |
+| Wochentage | `liste`: JSON-Text, aufsteigend, ohne Doppelte, 0 = Sonntag: `[1,2,3,4,5]`; `[]`, wenn der letzte Tag abgewählt wird. `kuerzel`: Kürzel ab Montag, groß, ohne Leerzeichen: `MO,TU,WE,TH,FR`; ein leerer Text, wenn der letzte Tag abgewählt wird | `liste`: auch ein echtes Array, 7 als Sonntag, Doppelte und jede Reihenfolge. `kuerzel`: auch klein, mit Leerzeichen, Doppelte und jede Reihenfolge; ein unbekanntes Kürzel oder ein leerer Teil macht den Wert unlesbar. Unlesbar ist nie „täglich“ |
+| Aktiv      | `true` oder `false`                                                                                                                                                                                                                              | `true`, `false` und die Texte `"true"`, `"false"`; alles andere ist unlesbar                                                                                                                                                                         |
 
-Leer sind `null`, ein leerer Text, `"null"` und `"undefined"`. Die Weckzeit hat keine Zeitzone: Im Datenpunkt stehen die eingestellten Ziffern, auch mit 12 Stunden immer in 24 Stunden.
+Leer sind `null`, ein leerer Text, `"null"`, `"undefined"` und ein Platzhalter nur aus Strichen, Doppelpunkten, Punkten, Schrägstrichen und Leerzeichen mit mindestens einem Strich, etwa `--:--`. `[]` ist kein Platzhalter, sondern „an keinem Tag“; ein Text mit Ziffer oder Buchstabe ist nie einer. Die Weckzeit hat keine Zeitzone: Im Datenpunkt stehen die eingestellten Ziffern, auch mit 12 Stunden immer in 24 Stunden.
 
 ## Wann das Widget schreibt
 
@@ -201,8 +210,8 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - Er setzt nur, was du verlangst. Felder mit einem Doppelpunkt im Namen sind Notizen des Editors und speichern nichts.
 - `tageszeit`, `wochentage` und `aktiv` sind Datenpunkte, die das Widget schreibt, sobald jemand es bedient. Er lässt sie leer, solange du keine nennst, und bindet nur Datenpunkte, die gestellt werden sollen, etwa unter `0_userdata` oder die eines Skripts, nie Geräte-Datenpunkte, die etwas anderes bedeuten.
 - Weckzeit, Wochentage und Schalter liegen in den Datenpunkten, und er kann sie nicht stellen. Nennst du eine Uhrzeit oder Wochentage, fügt er das Widget ein und sagt dir, dass du sie am Widget stellst, sobald seine Datenpunkte gebunden sind; ohne genannte Datenpunkte fragt er, welche es stellen soll.
-- `tageszeitForm` darf er weglassen: Das Widget liest den Datenpunkt dann nach seinem Typ, wie das Auswählen im Editor die Form eingestellt hätte. Er setzt sie nur, wenn du ein Format nennst; alarmclock verlangt genau `HH:mm`, die Vorgabe.
-- `wochentage` ist ein Datenpunkt vom Typ `string`, `json` oder `array` mit einer JSON-Liste, 0 = Sonntag, `[]` heißt an keinem Tag; `aktiv` ist `boolean` oder `mixed`. Ohne Wochentage gilt der Wecker täglich, ohne Aktiv ist er immer an.
+- `tageszeitForm` und `wochentageForm` darf er weglassen: Das Widget liest den Datenpunkt dann so, wie das Auswählen im Editor die Form eingestellt hätte. Er setzt sie nur, wenn du ein Format nennst; alarmclock verlangt genau `HH:mm`, die Vorgabe, ein Echo-Wecker `HH:mm:ss` und `kuerzel`.
+- `wochentage` ist ein Datenpunkt vom Typ `string`, `json` oder `array` mit einer JSON-Liste, 0 = Sonntag, `[]` heißt an keinem Tag, oder mit Kürzeln wie `MO,TU,WE,TH,FR`; `aktiv` ist `boolean` oder `mixed`. Ohne Wochentage gilt der Wecker täglich, ohne Aktiv ist er immer an.
 - Geht die Uhr des Tablets falsch, setzt er `zeitquelle` `server`.
 - `ansicht` `einfach` zeigt den Wecker ohne Bedienelemente, gestellt wird im Mini-Dialog; `onlyDisplay` zeigt nur an.
 - Er fügt es in der Startgröße 464 × 424 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
@@ -215,7 +224,7 @@ Beispiel-Prompts:
 - „Setz einen Wecker aus dem Widget-Set `vis-2-widgets-collection-datetime` an 0_userdata.0.collection-test-states.zeit-datum.wecker.tageszeit auf die View, in Viertelstunden-Schritten und mit 24 Stunden. Das Tablet geht falsch, nimm die Uhrzeit vom Server.“
 - „Setz einen schlichten Wecker aus dem Widget-Set `vis-2-widgets-collection-datetime` an 0_userdata.0.collection-test-states.zeit-datum.wecker.tageszeit auf die View, nur die Anzeige, gestellt wird im Dialog. Den Rahmen lass so, wie er im Theme steht.“
 
-Beim ersten Prompt fügt der Assistent den Wecker ohne Datenpunkte ein und fragt nach ihnen; 6:30 und die Werktage stellst du danach am Widget. Nenne Datenpunkte mit ihrer vollen ID. Die Form stellt er nicht ein; das Widget liest sie aus dem Typ des Datenpunkts.
+Beim ersten Prompt fügt der Assistent den Wecker ohne Datenpunkte ein und fragt nach ihnen; 6:30 und die Werktage stellst du danach am Widget. Nenne Datenpunkte mit ihrer vollen ID. Die Form stellt er nicht ein; das Widget liest sie aus dem Datenpunkt.
 
 ## Bekannte Grenzen
 
@@ -223,7 +232,7 @@ Beim ersten Prompt fügt der Assistent den Wecker ohne Datenpunkte ein und fragt
 - **Uhrwechsel:** Was `scheduleById`, Cron und andere Auslöser in den Nächten des Uhrwechsels mit 02:30 tun, ist nicht geprüft, siehe [Die Nacht des Uhrwechsels](#die-nacht-des-uhrwechsels).
 - **Echo:** Schreibt jemand anderes binnen 5 Sekunden in denselben Datenpunkt, zählt das als Bestätigung; die Anzeige zeigt ohnehin seinen Wert. Ginge nach einem Wiederverbinden das Abo verloren, hieße ein Schreiben „Nicht gespeichert“; ob vis-2 die Werte dann neu liest, ist nicht geprüft.
 - **Halten:** Verzögerung und Takt beim Halten der ± (500 ms, dann alle 150 ms) sind Startwerte, am echten Gerät nicht erprobt.
-- **Werte der Adapter:** Was alarmclock und der javascript-Adapter lesen und schreiben, stammt aus ihrem Quelltext, nicht aus echten Installationen.
+- **Werte der Adapter:** Was alarmclock, alexa2 und der javascript-Adapter lesen und schreiben, stammt aus ihrem Quelltext, nicht aus echten Installationen.
 - **Wochentag-Namen** kommen aus dem Browser und können sich je Browser unterscheiden.
 - **Ohne Collection-Theme** erreicht Text nur rund 4:1 Kontrast, wie bei allen Widgets der Sammlung. Im [Theme-Studio](De-Theme-Studio.md) wählst du kräftigere Farben.
 

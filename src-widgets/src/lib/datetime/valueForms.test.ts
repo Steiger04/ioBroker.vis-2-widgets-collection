@@ -1,12 +1,14 @@
 /**
  * A Tageszeit read in its stored form (ADR-0133): a pattern with `HH` and `mm`, optionally `ss`, and no date token,
- * or `minuten`; read strictly, as the Zeitpunkte read a pattern. 0 is midnight, not nothing.
+ * or `minuten`; read strictly, as the Zeitpunkte read a pattern. 0 is midnight, not nothing. The Leer-Regel's
+ * placeholders (ADR-0131 Nachtrag 2026-12-11) in every reader of the family.
  *
  * @module lib/datetime/valueForms.test
  */
 import { describe, expect, it } from 'vitest';
 
-import { readTimeOfDay } from './valueForms';
+import { readActive, readCalendarDay, readMoment, readTimeOfDay } from './valueForms';
+import { readWeekdays } from './weekdays';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -44,6 +46,41 @@ describe('what a Tageszeit reads as besides', () => {
         expect(readTimeOfDay(390, 'timestamp')).toBeUndefined();
         expect(readTimeOfDay('06:30', 'unix')).toBeUndefined();
         expect(readTimeOfDay(null, 'unix')).toBeUndefined();
+    });
+});
+
+describe('a placeholder text in the Leer-Regel (ADR-0131 Nachtrag 2026-12-11)', () => {
+    /** Texts of dashes, colons, dots, slashes and spaces, with at least one dash. */
+    const PLACEHOLDERS = ['--:--', '-', '--.--.----', '--/--/----', ' -- : -- ', '–', '—:—', '--:--:--'];
+
+    /** Texts that are no placeholder: no dash, a digit or a letter, a bracket. */
+    const NO_PLACEHOLDERS = [':', '.', '/', ' : ', '--:--a', '-1', '--:-0', 'n/a', 'k.A.', '[]', '{}', '[-]'];
+
+    it('reports nothing in every reader of the family', () => {
+        for (const value of PLACEHOLDERS) {
+            expect(readTimeOfDay(value, 'HH:mm'), value).toEqual({ kind: 'leer' });
+            expect(readTimeOfDay(value, 'minuten'), value).toEqual({ kind: 'leer' });
+            expect(readCalendarDay(value, 'DD.MM.YYYY'), value).toEqual({ kind: 'leer' });
+            expect(readCalendarDay(value, 'tag'), value).toEqual({ kind: 'leer' });
+            expect(readMoment(value, 'iso', 'Europe/Berlin'), value).toEqual({ kind: 'leer' });
+            expect(readActive(value), value).toEqual({ kind: 'leer' });
+            expect(readWeekdays(value), value).toEqual({ kind: 'leer' });
+        }
+    });
+
+    it('leaves every other text what it was: unreadable where it does not read', () => {
+        for (const value of NO_PLACEHOLDERS) {
+            expect(readTimeOfDay(value, 'HH:mm'), value).toBeUndefined();
+            expect(readMoment(value, 'iso', 'Europe/Berlin'), value).toBeUndefined();
+            expect(readActive(value), value).toBeUndefined();
+        }
+    });
+
+    it('keeps [] as no day and 0 in minuten as midnight', () => {
+        expect(readWeekdays('[]')).toEqual({ kind: 'days', days: [] });
+        expect(readWeekdays('{}')).toBeUndefined();
+        expect(readTimeOfDay(0, 'minuten')).toEqual({ kind: 'timeOfDay', time: 0 });
+        expect(readTimeOfDay('-0', 'minuten')).not.toEqual({ kind: 'leer' });
     });
 });
 

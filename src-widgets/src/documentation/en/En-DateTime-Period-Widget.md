@@ -32,6 +32,7 @@ Its own settings are in three groups: "Period", "Time" and "Appearance". A field
 | Until `bis`                                     | -              | Data point of the end                                                                                                                     |
 | Form `bisForm`                                  | prefilled      | How Until is stored; appears with a data point                                                                                            |
 | Weekdays `wochentage`                           | -              | Only with `tageszeiten`: data point with the weekdays on which the period begins                                                          |
+| Form `wochentageForm`                           | prefilled      | How the weekdays are stored: `liste` or `kuerzel`, see [Forms](#forms); appears with a data point                                         |
 | Active `aktiv`                                  | -              | Data point that switches the period on and off                                                                                            |
 | Minute step `minutenschritt`                    | `5`            | Not with `kalendertage`: step of the minutes when setting, `1`, `5`, `10`, `15` or `30`                                                   |
 | Show duration pills `dauerPillenZeigen`         | on             | Shows the duration pills on the widget and in the setting panel                                                                           |
@@ -57,33 +58,36 @@ Only what has no effect is hidden; hidden fields keep their value. If `art` is b
 
 ## Forms
 
-The form says how From and Until stand in the data point. When you pick a data point, the widget sets the form by its type and overwrites one already there. You type a pattern of your own into the form field.
+The form says how From and Until stand in the data point. When you pick a data point, the widget sets the form and overwrites one already there: first by a hint table that checks the object, otherwise by its type. You type a pattern of your own into the form field.
 
-| Kind           | Forms                                    | own pattern                                      | prefilled                                 |
-| -------------- | ---------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
-| `kalendertage` | `YYYY-MM-DD` · `DD.MM.YYYY` · `tag`      | with `YYYY`, `MM`, `DD`, without a time          | type number `tag`, otherwise `YYYY-MM-DD` |
-| `tageszeiten`  | `HH:mm` · `HH:mm:ss` · `minuten`         | with `HH` and `mm`, `ss` allowed, without a date | type number `minuten`, otherwise `HH:mm`  |
-| `zeitpunkte`   | `iso` · `timestamp` · `YYYY-MM-DD HH:mm` | with date and time                               | type number `timestamp`, otherwise `iso`  |
+| Kind           | Forms                                    | own pattern                                      | prefilled                                                                                                                                                                                     |
+| -------------- | ---------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kalendertage` | `YYYY-MM-DD` · `DD.MM.YYYY` · `tag`      | with `YYYY`, `MM`, `DD`, without a time          | type number `tag`, otherwise `YYYY-MM-DD`                                                                                                                                                     |
+| `tageszeiten`  | `HH:mm` · `HH:mm:ss` · `minuten`         | with `HH` and `mm`, `ss` allowed, without a date | type number `minuten`, otherwise `HH:mm`; `HH:mm:ss` for the time of an Echo alarm or reminder of alexa2 (the ID ends on `.Alarm.<id>.time` or `.Reminder.<id>.time`, type string or `mixed`) |
+| `zeitpunkte`   | `iso` · `timestamp` · `YYYY-MM-DD HH:mm` | with date and time                               | type number `timestamp`, otherwise `iso`                                                                                                                                                      |
 
-If a form is missing, for example after the AI assistant, the widget reads and writes the data point as picking it would have set the form, without storing anything. Weekdays and Active have no form.
+The weekdays have the forms `liste`, a JSON list with 0 = Sunday (the default), and `kuerzel`, codes with commas such as `MO,TU,WE,TH,FR` (`SU` = Sunday), as an Echo alarm of alexa2 keeps them. If the ID ends on `.recurringDays`, `kuerzel` is prefilled, otherwise `liste`.
+
+If a form is missing, for example after the AI assistant or in an older widget, the widget reads and writes the data point as picking it would have set the form, without storing anything. A stored form stays. Active has no form.
 
 ### What Ends Up in the Data Point
 
-| Form         | written                                                               |
-| ------------ | --------------------------------------------------------------------- |
-| date pattern | text without a time zone, e.g. `2026-12-25`                           |
-| `tag`        | midnight of the day in the time zone of the widget, as a number in ms |
-| time pattern | text with leading zeros in 24 hours, seconds always `00`: `06:30`     |
-| `minuten`    | minutes since midnight, 0 to 1439; 0 is midnight                      |
-| `iso`        | ISO text in UTC: `2026-09-03T16:00:00.000Z`                           |
-| `timestamp`  | milliseconds                                                          |
-| Weekdays     | JSON text, 0 = Sunday, ascending: `[1,2,3,4,5]`; `[]` = on no day     |
-| Active       | `true` or `false`                                                     |
+| Form               | written                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| date pattern       | text without a time zone, e.g. `2026-12-25`                                                  |
+| `tag`              | midnight of the day in the time zone of the widget, as a number in ms                        |
+| time pattern       | text with leading zeros in 24 hours, seconds always `00`: `06:30`                            |
+| `minuten`          | minutes since midnight, 0 to 1439; 0 is midnight                                             |
+| `iso`              | ISO text in UTC: `2026-09-03T16:00:00.000Z`                                                  |
+| `timestamp`        | milliseconds                                                                                 |
+| Weekdays `liste`   | JSON text, 0 = Sunday, ascending: `[1,2,3,4,5]`; `[]` = on no day                            |
+| Weekdays `kuerzel` | codes from Monday on, upper case, without spaces: `MO,TU,WE,TH,FR`; an empty text for no day |
+| Active             | `true` or `false`                                                                            |
 
 - **Whole minutes:** the widget writes points in time and times of day without seconds.
-- **Matching types:** patterns and weekdays need a data point of type string or `mixed` (weekdays also `json` or `array`), `tag`, `minuten` and `timestamp` one of type number or `mixed`, Active one of type `boolean` or `mixed`. If the form does not match the type, the widget writes nothing, and the line below the field says so.
-- **Reading** is more generous: `6:30` under `HH:mm`, weekdays as a real array, with 7 for Sunday, twice or unordered, Active also as the text `"true"`.
-- **Empty** is a data point with `null`, empty text, `"null"` or `"undefined"`, with `tag` and `timestamp` also with a number of 0 or less.
+- **Matching types:** patterns and weekdays need a data point of type string or `mixed` (weekdays as `liste` also `json` or `array`), `tag`, `minuten` and `timestamp` one of type number or `mixed`, Active one of type `boolean` or `mixed`. If the form does not match the type, the widget writes nothing, and the line below the field says so.
+- **Reading** is more generous: `6:30` under `HH:mm`, weekdays as a real array, with 7 for Sunday, twice or unordered, codes also in lower case and with spaces, Active also as the text `"true"`. An unknown code or an empty part makes the weekdays unreadable, never "every day".
+- **Empty** is a data point with `null`, empty text, `"null"` or `"undefined"` or a placeholder made only of dashes, colons, dots, slashes and spaces with at least one dash, such as `--:--`; with `tag` and `timestamp` also with a number of 0 or less. `[]` is no placeholder, a text with a digit or a letter never is one.
 
 ## What the Widget Shows
 
@@ -246,8 +250,8 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - It sets `art` first: `kalendertage` (default) for whole days, the Until day counted in, `tageszeiten` for times of day, also over midnight, `zeitpunkte` for date and time.
 - `von`, `bis`, `wochentage` and `aktiv` are data points the widget writes as soon as someone operates it. It leaves them empty unless you name some, and binds only data points that are meant to be set, such as under `0_userdata` or of a script, never data points of a device that mean something else.
 - Beginning, end, weekdays and switch live in the data points, not in the widget, and it cannot set them. If you name a period, it inserts the widget, tells you to set it at the widget, and asks for the data points if you named none.
-- It may leave out `vonForm` and `bisForm`: the widget then reads them from the type of the data point, as picking it would have set them. It sets them only if you name a format.
-- `wochentage` is a data point of type string, `json` or `array` with a JSON list, 0 = Sunday, only for `tageszeiten`; the weekday counts for the beginning. `aktiv` is a data point of type `boolean` or `mixed`.
+- It may leave out `vonForm`, `bisForm` and `wochentageForm`: the widget then reads them from the data point, as picking it would have set them. It sets them only if you name a format.
+- `wochentage` is a data point of type string, `json` or `array` with a JSON list, 0 = Sunday, or with codes such as `MO,TU,WE,TH,FR`, only for `tageszeiten`; the weekday counts for the beginning. `aktiv` is a data point of type `boolean` or `mixed`.
 - It takes `zeitquelle` `server` for a tablet whose clock is wrong. `onlyDisplay` shows the period without operation; `ansicht` `einfach` shows it without controls, it is set in the mini dialog then.
 - It inserts it at the start size of 448 × 344 px. It sets header and footer, the content inset and the frame fields only if you explicitly ask for them on this widget; otherwise the frame follows the theme. If you mean the frame of all widgets, say "in the theme".
 

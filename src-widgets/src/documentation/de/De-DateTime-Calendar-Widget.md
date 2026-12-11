@@ -31,6 +31,7 @@ Eigene Einstellungen stehen in vier Gruppen: „Monatsblatt“, „Uhrzeit“, �
 | Vergangenheit sperren `vergangenheitSperren` | aus      | Tage vor heute sind nicht wählbar; nur mit beschreibbarem Datum                                 |
 | Nur Anzeige `onlyDisplay`                    | aus      | Ein Tipp zeigt den Tag nur an und schreibt nichts; nur mit beschreibbarem Datum                 |
 | Kalenderwoche `kalenderwocheZeigen`          | aus      | Spalte mit der Kalenderwoche nach ISO vor jeder Woche                                           |
+| Mondtage `mondtageZeigen`                    | aus      | Der Mond in jeder Tageszelle, siehe [Mondtage](#mondtage)                                       |
 
 ### Das Blatt
 
@@ -38,6 +39,15 @@ Eigene Einstellungen stehen in vier Gruppen: „Monatsblatt“, „Uhrzeit“, �
 - **Markierungen:** Heute trägt einen Ring, das gespeicherte Datum eine gefüllte Scheibe. Wochenende und Feiertage stehen in der ruhigeren Schrift, ein Feiertag sieht aus wie ein Sonntag. Ein kurzer Strich unter der Zahl heißt: An diesem Tag liegen Termine.
 - **Blättern:** mit den Pfeilen neben dem Monat, auf Touch-Geräten auch durch Wischen. Zeigt das Blatt einen anderen Monat, führt „Heute“ zurück. Nach zwei Minuten ohne Eingabe kehrt es von selbst zum heutigen Monat zurück, ebenso beim Schließen des Mini-Dialogs.
 - **Tastatur:** Die Pfeile, „Heute“ und das Blatt sind je ein Tabulator-Stopp. Im Blatt gehen die Pfeiltasten einen Tag oder eine Woche weiter, auch über den Monatsrand; Pos1 und Ende springen zum Anfang und Ende der Woche, Bild auf und Bild ab blättern einen Monat, mit Umschalt ein Jahr. Enter und Leertaste wirken wie ein Tipp.
+
+### Mondtage
+
+- **Mond in jeder Zelle:** Über der Tageszahl steht der Mond als kleines Mondbild, in seiner Phase um 21 Uhr in der Zeitzone des Widgets, so wie er am Abend zu sehen ist. Er kommt aus derselben Mondkarte wie bei [Sonne & Mond](De-DateTime-Sun-Moon-Widget.md#mondbild-und-mondkarte); bis das Bild gerechnet ist, steht eine gezeichnete Sichel.
+- **Voll- und Neumond** tragen einen dünnen Ring in der Farbe der Tageszahl; er macht auch den dunklen Neumond sichtbar.
+- **Tagesdetails:** Fällt eine Hauptphase auf den gezeigten Tag, nennt die Kopfzeile sie mit Uhrzeit, etwa „Vollmond 18:49“; auch zunehmender und abnehmender Halbmond. Vorgelesen werden in der Zelle Voll- und Neumond.
+- **Südhalbkugel:** Liegt der Standort des ioBroker-Systems südlich des Äquators, stehen die Monde auf dem Kopf; ohne Standort wie im Norden. Einen eigenen Standort hat der Kalender nicht.
+- **Fremde und gesperrte Tage** zeigen ihren Mond zurückgenommen wie ihre Zahl.
+- **Wenig Platz:** Die Zellen werden mit Mondtagen höher. Reicht der Platz nicht, entfallen die Monde zuerst, vor Terminzeilen und Kalenderwochen, und das Panel nennt den Grund; der Mini-Dialog zeigt sie.
 
 ### Ein Datum speichern
 
@@ -99,7 +109,7 @@ Ohne Terminliste nennt eine Hinweisbox, woher Termine und Feiertage kommen. Die 
 ### Tagesdetails
 
 - **Welcher Tag:** heute, der zuletzt angetippte Tag oder, mit gebundenem Datum, der gespeicherte. Nach zwei Minuten ohne Eingabe kehren sie zu heute bzw. zum gespeicherten Tag zurück.
-- **Kopfzeile:** der Tag in Worten, etwa „Mittwoch, 9. Dezember“, das Jahr nur außerhalb des laufenden Jahres, dazu der Feiertag. Gibt es mehr Termine als Zeilen, nennt sie die Anzahl, etwa „· 5 Termine“. Hier stehen auch „Nicht gespeichert“, „Wahl unlesbar“ und „Zeitzone unbekannt“.
+- **Kopfzeile:** der Tag in Worten, etwa „Mittwoch, 9. Dezember“, das Jahr nur außerhalb des laufenden Jahres, dazu der Feiertag und, mit Mondtagen, die Hauptphase des Tages. Gibt es mehr Termine als Zeilen, nennt sie die Anzahl, etwa „· 5 Termine“. Hier stehen auch „Nicht gespeichert“, „Wahl unlesbar“ und „Zeitzone unbekannt“.
 - **Zeilen:** Platz für so viele Termine wie eingestellt, auch an leeren Tagen; ganztägige zuerst, dann nach Beginn. Was vorbei ist, steht in der ruhigeren Schrift.
 - **Ohne Terminliste und Feiertag** bleibt nur die Kopfzeile.
 
@@ -153,7 +163,7 @@ Das Widget ordnet seinen Inhalt nach seiner Fläche an und zeigt erst möglichst
 | Einfach | Blatt, weiter antippbar, mit der Kopfzeile der Tagesdetails; Kalenderwochen und eine Zeile, wo sie passen        |
 | Mini    | Kachel mit dem Tag als Text: Monat, Tageszahl und Wochentag, dazu Feiertag und Anzahl der Termine, wo sie passen |
 
-**Was zuerst entfällt:** die Terminzeilen bis auf eine, die Kalenderwochen, die letzte Terminzeile. Passt das Blatt in seiner kleinsten Größe nicht mehr, wird das Widget zur Kachel. Sie zeigt den gespeicherten Tag, ohne Datum heute.
+**Was zuerst entfällt:** die Mondtage, die Terminzeilen bis auf eine, die Kalenderwochen, die letzte Terminzeile. Passt das Blatt in seiner kleinsten Größe nicht mehr, wird das Widget zur Kachel. Sie zeigt den gespeicherten Tag, ohne Datum heute.
 
 ## Mini-Dialog
 
@@ -163,7 +173,7 @@ Im Editor fängt vis-2 die Klicks ab; dort öffnest du den Dialog an einem gespe
 
 ## Farben
 
-Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Pfeile, „Heute“ und die Scheibe des gespeicherten Datums tragen den Bedienakzent des Themes. „Nicht gespeichert“, „Wahl unlesbar“ und „Zeitzone unbekannt“ stehen in der Fehlerfarbe.
+Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Pfeile, „Heute“ und die Scheibe des gespeicherten Datums tragen den Bedienakzent des Themes. Fest ist nur das Mondbild der Mondtage. „Nicht gespeichert“, „Wahl unlesbar“ und „Zeitzone unbekannt“ stehen in der Fehlerfarbe.
 
 ## Rahmen und ausgeblendete Felder
 
@@ -177,7 +187,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - `datum` ist der Datenpunkt, den das Widget schreibt, sobald jemand einen Tag antippt. Er setzt ihn nur, wenn du diesen Datenpunkt nennst, und nur an States, die gestellt werden sollen, etwa unter `0_userdata` oder von einem Skript, nie an Geräte-States, die etwas anderes bedeuten. Ohne `datum` zeigt ein Tipp den Tag nur an.
 - Das Datum steht im Datenpunkt, nicht im Widget; einstellen kann der Assistent es nicht. Einen Tag wählst du am Widget.
 - Die Form `datumForm` darf er weglassen: Das Widget liest sie dann aus dem Typ des Datenpunkts, wie das Auswählen im Editor sie eingestellt hätte. Er setzt sie nur, wenn du ein Format nennst.
-- `vergangenheitSperren`, `onlyDisplay` und `kalenderwocheZeigen` setzt er nur auf Wunsch; die ersten beiden wirken nur mit beschreibbarem Datum.
+- `vergangenheitSperren`, `onlyDisplay`, `kalenderwocheZeigen` und `mondtageZeigen` setzt er nur auf Wunsch; die ersten beiden wirken nur mit beschreibbarem Datum.
 - Termine sind privat: `termine` setzt er nur, wenn du sagst, woher sie kommen, als Datenpunkt oder Adapter. Sonst fügt er den Kalender ohne Termine ein und fragt, welche Liste er zeigen soll.
 - `feiertagskalender` ist der Kalendername genau so, wie die Liste ihn in `_calName` schreibt. Wünschst du Feiertage aus dem Adapter feiertage, setzt er alle drei Feiertagsfelder.
 - Geht die Uhr des Geräts falsch, setzt er `zeitquelle` `server`.

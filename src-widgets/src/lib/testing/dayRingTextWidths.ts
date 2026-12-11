@@ -16,4 +16,6 @@ export const NARROW_RING_WIDTHS = {
     sunTime: 3,
     polarDay: 5,
     legendWhen: 4,
+    // The widest Lichtphase, „Astronomische Dämmerung“.
+    lightPhase: 8.6,
 } as const;

@@ -35,16 +35,24 @@ import isOidReadOnly from '../helper/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '../../hooks/useValueState';
 import writeSequence from '../../hooks/writeSequence';
 import { translate } from '../translate';
-import { PATIENCE, isWithoutValue, useReported } from './missing';
+import { PATIENCE, useReported } from './missing';
 import { useWidgetZone } from './now';
 import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
-import { fitsDataPoint, writtenValue, type SetValue, type StellwertArt, type Written } from './stellwertForms';
+import {
+    fitsDataPoint,
+    prefilledForm,
+    writtenValue,
+    type SetValue,
+    type StellwertArt,
+    type Written,
+} from './stellwertForms';
 import { useStellwertNote } from './stellwertNote';
 import {
     readActive,
     readCalendarDay,
     readMoment,
     readTimeOfDay,
+    reportsNothing,
     type ActiveReading,
     type CalendarDayReading,
     type MomentReading,
@@ -340,7 +348,7 @@ const WITHOUT_ZONE = { kind: 'ohneZone' } as const;
  *
  * @param art - The Art.
  * @param value - The value.
- * @param form - The stored form, for a Tageszeit, a Kalendertag or a Zeitpunkt.
+ * @param form - The stored form, for a Tageszeit, a Kalendertag, a Zeitpunkt or Wochentage.
  * @param zone - The widget's zone; none while it is not known.
  * @returns What it reads as; none where it does not read.
  */
@@ -361,7 +369,7 @@ function readByArt(
                 (zone === undefined && readMoment(value, form, 'UTC') ? WITHOUT_ZONE : undefined)
             );
         case 'wochentage':
-            return readWeekdays(value);
+            return readWeekdays(value, form);
         case 'aktiv':
             return readActive(value);
     }
@@ -393,17 +401,24 @@ export function useStellwert<A extends StellwertArt>(
     const reported = useReported(bound && value === undefined ? undefined : { value });
     const loading = bound && reported === undefined;
     const missing = bound && reported === null;
+    // Empty by the Leer-Regel of the readers (ADR-0131), so that a value the reader calls empty is never a value here.
     const status: StellwertStatus = !bound
         ? 'unbound'
         : loading
           ? 'loading'
-          : missing || isWithoutValue(value)
+          : missing || reportsNothing(value)
             ? 'notSet'
             : 'value';
     const object = data[`${name}Object`] as { type?: unknown; write?: unknown } | undefined;
     const type = object?.type;
     const stored = data[`${name}Form`];
-    const form = typeof stored === 'string' ? stored : undefined;
+    // A Wochentage form not stored reads as the pick prefills it, by the id alone (ADR-0132 Nachtrag 2026-12-11).
+    const form =
+        typeof stored === 'string'
+            ? stored
+            : art === 'wochentage' && bound
+              ? prefilledForm('wochentage', { id, type })
+              : undefined;
     const fits = bound && art !== undefined && fitsDataPoint(art, form, type);
     const read = (fits && status === 'value' ? readByArt(art, value, form ?? '', zone) : undefined) as
         StellwertReadings[A] | undefined;
@@ -421,7 +436,7 @@ export function useStellwert<A extends StellwertArt>(
     useStellwertNote(name, {
         stellwert: { bound, status, missing, value, type, unreadable },
         kind: how.quiet ? undefined : art,
-        form: stored,
+        form: form ?? stored,
         kindName: how.artName ?? translate(STELLWERT_LABELS[name]),
         unknownSetting: how.unknownSetting,
         operation:

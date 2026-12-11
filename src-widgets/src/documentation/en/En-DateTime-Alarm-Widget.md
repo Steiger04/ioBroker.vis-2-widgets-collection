@@ -23,18 +23,19 @@ Its own settings sit in three groups: "Alarm clock", "Time" and "Appearance". A 
 
 ## Alarm Clock Settings
 
-| Field                                           | Default | Description                                                                                                                  |
-| ----------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Name `bezeichnung`                              | -       | The top line of the widget. Picking a data point writes no name into it                                                      |
-| Time of day `tageszeit`                         | -       | The data point of the alarm time. Without it the widget shows "––:––" and cannot be set                                      |
-| Form `tageszeitForm`                            | -       | How the alarm time is stored in the data point, see [Forms](#forms). Prefilled by the type of the data point when picking it |
-| Weekdays `wochentage`                           | -       | The data point of the weekdays as a JSON list, 0 = Sunday. Without it the alarm holds every day and shows no keys            |
-| Active `aktiv`                                  | -       | The data point of the switch, a truth value. Without it the alarm is always on and has no switch                             |
-| Switch on when changed `beimAendernEinschalten` | off     | Only with Active: whoever changes the alarm time or the weekdays switches an alarm that is off on with it                    |
-| Minute step `minutenschritt`                    | `5`     | `1`, `5`, `10`, `15` or `30`: the step of the minute ±                                                                       |
-| Only display `onlyDisplay`                      | off     | Shows the values without controls. Appears as soon as a bound data point is writable                                         |
+| Field                                           | Default | Description                                                                                                         |
+| ----------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Name `bezeichnung`                              | -       | The top line of the widget. Picking a data point writes no name into it                                             |
+| Time of day `tageszeit`                         | -       | The data point of the alarm time. Without it the widget shows "––:––" and cannot be set                             |
+| Form `tageszeitForm`                            | -       | How the alarm time is stored in the data point, see [Forms](#forms). Prefilled when picking it                      |
+| Weekdays `wochentage`                           | -       | The data point of the weekdays. Without it the alarm holds every day and shows no keys                              |
+| Form `wochentageForm`                           | `liste` | How the weekdays are stored in the data point: `liste` or `kuerzel`, see [Forms](#forms). Prefilled when picking it |
+| Active `aktiv`                                  | -       | The data point of the switch, a truth value. Without it the alarm is always on and has no switch                    |
+| Switch on when changed `beimAendernEinschalten` | off     | Only with Active: whoever changes the alarm time or the weekdays switches an alarm that is off on with it           |
+| Minute step `minutenschritt`                    | `5`     | `1`, `5`, `10`, `15` or `30`: the step of the minute ±                                                              |
+| Only display `onlyDisplay`                      | off     | Shows the values without controls. Appears as soon as a bound data point is writable                                |
 
-Below the field of the time of day, the weekdays and the switch stands a notice line each, at the end of the group the room notice. Weekdays and Active have no form.
+Below the field of the time of day, the weekdays and the switch stands a notice line each, at the end of the group the room notice. Active has no form.
 
 ### Forms
 
@@ -45,19 +46,27 @@ Below the field of the time of day, the weekdays and the switch stands a notice 
 | `minuten`   | number of minutes after midnight, 0 to 1439, the default for numbers    | `number`, `mixed` |
 | own pattern | text with `HH` and `mm`, `ss` if you like, without a date, e.g. `HH.mm` | `string`, `mixed` |
 
-- **Prefill:** when you pick a data point, the widget sets the form by its type: `number` → `minuten`, else `HH:mm`. This overwrites a form already chosen. If the form is missing, say after the AI assistant, the widget reads the data point the same way without storing anything.
-- **If the form does not fit the type**, such as a pattern on a number or `minuten` on a text, the widget writes nothing, and the notice line says so. Weekdays do not fit `number`, Active fits only `boolean` and `mixed`.
+The weekdays have two forms:
+
+| Form      | in the data point                                                                          | fits                               |
+| --------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `liste`   | JSON list, 0 = Sunday, e.g. `[1,2,3,4,5]`; the default                                     | `string`, `json`, `array`, `mixed` |
+| `kuerzel` | codes with commas, as an Echo alarm of alexa2 keeps them: `MO,TU,WE,TH,FR` (`SU` = Sunday) | `string`, `mixed`                  |
+
+- **Prefill:** when you pick a data point, the widget sets the form. First a hint table checks the object: if the ID ends on `.Alarm.<id>.time` or `.Reminder.<id>.time` and the type is `string` or `mixed` (the time of an Echo alarm or reminder of alexa2), it becomes `HH:mm:ss`; if the ID of the weekdays ends on `.recurringDays`, it becomes `kuerzel`. Otherwise the type decides: `number` → `minuten`, else `HH:mm`; weekdays `liste`. This overwrites a form already chosen. If the form is missing, say after the AI assistant or in an older widget, the widget reads the data point the same way without storing anything. A stored form stays.
+- **If the form does not fit the type**, such as a pattern on a number, `minuten` on a text or `kuerzel` on `json`, the widget writes nothing, and the notice line says so. Weekdays do not fit `number`, Active fits only `boolean` and `mixed`.
 - **alarmclock** needs exactly `HH:mm`, the default for text data points. `scheduleById`, `compareTime` and the schedule wizard of the javascript adapter read `HH:mm` without conversion too.
+- **alexa2:** you bind the time (`…Alarm.<id>.time`) and the weekdays (`…Alarm.<id>.recurringDays`) of an Echo alarm without changing anything. The alarm then shows, say, "06:30 · Mon–Fri" and the right next ring. `recurringDays` cannot be written: the widget shows the days, has no weekday keys, and the room notice says "only shown". A one-time Echo alarm has empty weekdays and so no next ring here; the [Points in Time](En-DateTime-Points-Widget.md) show its moment with `nextTriggerDate`.
 
 ### What the Data Points Hold
 
-| Data point  | the widget writes                                                                                                    | the widget reads                                                                                                             |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Time of day | in the form, 24 hours, each place padded with zero, whole minutes: `06:30`, `06:30:00` or `390`; without a time zone | `6:30` under `HH:mm` too; unreadable are `06:30:15` under `HH:mm`, `24:00`, fractions and `1440`. `0` is midnight, not empty |
-| Weekdays    | JSON text, ascending, without duplicates, 0 = Sunday: `[1,2,3,4,5]`; `[]` when the last day is deselected            | a real array too, 7 as Sunday, duplicates and any order; anything else is unreadable, never "every day"                      |
-| Active      | `true` or `false`                                                                                                    | `true`, `false` and the texts `"true"`, `"false"`; anything else is unreadable                                               |
+| Data point  | the widget writes                                                                                                                                                                                                                                | the widget reads                                                                                                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time of day | in the form, 24 hours, each place padded with zero, whole minutes: `06:30`, `06:30:00` or `390`; without a time zone                                                                                                                             | `6:30` under `HH:mm` too; unreadable are `06:30:15` under `HH:mm`, `24:00`, fractions and `1440`. `0` is midnight, not empty                                                                                                     |
+| Weekdays    | `liste`: JSON text, ascending, without duplicates, 0 = Sunday: `[1,2,3,4,5]`; `[]` when the last day is deselected. `kuerzel`: codes from Monday on, upper case, without spaces: `MO,TU,WE,TH,FR`; an empty text when the last day is deselected | `liste`: a real array too, 7 as Sunday, duplicates and any order. `kuerzel`: lower case too, with spaces, duplicates and any order; an unknown code or an empty part makes the value unreadable. Unreadable is never "every day" |
+| Active      | `true` or `false`                                                                                                                                                                                                                                | `true`, `false` and the texts `"true"`, `"false"`; anything else is unreadable                                                                                                                                                   |
 
-Empty are `null`, an empty text, `"null"` and `"undefined"`. The alarm time has no time zone: the data point holds the digits that were set, always in 24 hours, also with 12 hours.
+Empty are `null`, an empty text, `"null"`, `"undefined"` and a placeholder made only of dashes, colons, dots, slashes and spaces with at least one dash, such as `--:--`. `[]` is no placeholder but "no day"; a text with a digit or a letter never is one. The alarm time has no time zone: the data point holds the digits that were set, always in 24 hours, also with 12 hours.
 
 ## When the Widget Writes
 
@@ -201,8 +210,8 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - It sets only what you ask for. Fields with a colon in their name are notes of the editor and store nothing.
 - `tageszeit`, `wochentage` and `aktiv` are data points the widget writes as soon as someone operates it. It leaves them empty unless you name some, and binds only data points meant to be set, such as below `0_userdata` or those of a script, never device data points that mean something else.
 - Alarm time, weekdays and switch live in the data points, and it cannot set them. If you name a time or weekdays, it inserts the widget and tells you to set them at the widget once its data points are bound; without named data points it asks which ones it should set.
-- It may leave out `tageszeitForm`: the widget then reads the data point by its type, as picking it in the editor would have set the form. It sets it only when you name a format; alarmclock needs exactly `HH:mm`, the default.
-- `wochentage` is a data point of type `string`, `json` or `array` with a JSON list, 0 = Sunday, `[]` means on no day; `aktiv` is `boolean` or `mixed`. Without weekdays the alarm holds every day, without Active it is always on.
+- It may leave out `tageszeitForm` and `wochentageForm`: the widget then reads the data point as picking it in the editor would have set the form. It sets them only when you name a format; alarmclock needs exactly `HH:mm`, the default, an Echo alarm `HH:mm:ss` and `kuerzel`.
+- `wochentage` is a data point of type `string`, `json` or `array` with a JSON list, 0 = Sunday, `[]` means on no day, or with codes such as `MO,TU,WE,TH,FR`; `aktiv` is `boolean` or `mixed`. Without weekdays the alarm holds every day, without Active it is always on.
 - If the clock of the tablet is wrong, it sets `zeitquelle` `server`.
 - `ansicht` `einfach` shows the alarm without controls, it is set in the mini dialog; `onlyDisplay` only shows.
 - It inserts it at the start size 464 × 424 px. Header and footer, content inset and the frame fields it sets only when you explicitly ask for them on this widget; otherwise the frame follows the theme. Whoever means the frame of all widgets says "in the theme".
@@ -215,7 +224,7 @@ Example prompts:
 - "Put an alarm clock from the widget set `vis-2-widgets-collection-datetime` for 0_userdata.0.collection-test-states.zeit-datum.wecker.tageszeit on the view, in quarter-hour steps and with 24 hours. The tablet's clock is wrong, take the time from the server."
 - "Put a plain alarm clock from the widget set `vis-2-widgets-collection-datetime` for 0_userdata.0.collection-test-states.zeit-datum.wecker.tageszeit on the view, display only, it is set in its dialog. Leave its frame as the theme sets it."
 
-With the first prompt the assistant inserts the alarm without data points and asks for them; you set 6:30 and the weekdays at the widget afterwards. Name data points with their full ID. It does not set the form; the widget reads it from the type of the data point.
+With the first prompt the assistant inserts the alarm without data points and asks for them; you set 6:30 and the weekdays at the widget afterwards. Name data points with their full ID. It does not set the form; the widget reads it from the data point.
 
 ## Known Limits
 
@@ -223,7 +232,7 @@ With the first prompt the assistant inserts the alarm without data points and as
 - **Clock change:** what `scheduleById`, cron and other triggers do with 02:30 in the nights the clocks change is not checked, see [The night the clocks change](#the-night-the-clocks-change).
 - **Echo:** if someone else writes the same data point within 5 seconds, that counts as the confirmation; the display shows its value anyway. If the subscription were lost after a reconnect, a write would say "Not saved"; whether vis-2 reads the values again then is not checked.
 - **Holding:** delay and rate when holding the ± (500 ms, then every 150 ms) are start values, not tried on a real device.
-- **Adapter values:** what alarmclock and the javascript adapter read and write comes from their source code, not from real installations.
+- **Adapter values:** what alarmclock, alexa2 and the javascript adapter read and write comes from their source code, not from real installations.
 - **Weekday names** come from the browser and can differ between browsers.
 - **Without a collection theme** text only reaches a contrast of about 4:1, as with all widgets of the collection. In the [Theme Studio](En-Theme-Studio.md) you can choose stronger colors.
 
