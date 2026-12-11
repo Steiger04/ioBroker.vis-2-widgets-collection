@@ -98,7 +98,8 @@ const ENDS = ['von', 'bis'] as const;
 
 /**
  * The `onChange` of the Art: prefills `vonForm` and `bisForm` anew from the stored objects, as the pick does
- * (`prefilledForm`), and drops a form without one (ADR-0142 Nr. 6). A bound Art or one this version does not know leaves them.
+ * (`prefilledForm`), and drops a form without one (ADR-0142 Nr. 6). A bound Art or one this version does not know
+ * leaves them.
  *
  * @param _field - The field.
  * @param data - The widget data with the new Art.

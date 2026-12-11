@@ -14,9 +14,9 @@
  * object or form the same way: through the field's own pick derivation where the kind is fixed, through
  * {@link stellwertPickField} in the type's `dataPickFieldsOf` where the type decides the kind by its data (the
  * Zeitraum by its `art`). A missing Wochentage form, which the hint table finds by the id alone, the handle reads
- * itself, without the object (ADR-0132 Nachtrag 2026-12-11). The form field (`type: 'auto'`, the control of the Zeitpunkte' form) shows only while
- * its id field holds an id, read from the raw data; hiding it deletes nothing. What the note says the widget tells
- * (`lib/datetime/panelReport`, {@link useTellStellwertNote}).
+ * itself, without the object (ADR-0132 Nachtrag 2026-12-11). The form field (`type: 'auto'`, the control of the
+ * Zeitpunkte' form) shows only while its id field holds an id, read from the raw data; hiding it deletes nothing.
+ * What the note says the widget tells (`lib/datetime/panelReport`, {@link useTellStellwertNote}).
  */
 import {
     applyOidChangeAsync,

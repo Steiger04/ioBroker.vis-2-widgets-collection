@@ -57,7 +57,7 @@ const CODES: readonly string[] = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 /** The order of the ISO week, Monday first: the order codes are written in. */
 const ISO_WEEK: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
 
-/** BYDAY codes as their days: any case, spaces around each, repeats and any order; one unknown or empty part reads none. */
+/** BYDAY codes as their days: any case, spaces around each, repeats, any order; an unknown or empty part reads none. */
 function codesOf(value: unknown): WeekdaysReading | undefined {
     if (typeof value !== 'string') {
         return undefined;

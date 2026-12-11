@@ -5,16 +5,16 @@
  *
  * @module lib/datetime/valueForms
  * @remarks
- * The forms are the shared time-format grammar's (`lib/widgetFamily/timeFormat`, ADR-0120) plus `tag`: a number is
- * the server's midnight of a calendar day (ADR-0130). ISO text or a pattern without a time is a calendar day; a
- * pattern without a date is a time of day, never a moment on 1 January 1970. A pattern, and ISO text without an
- * offset, read on the clock of the widget's zone, which only the shown value knows. The Leer-Regel: `null`, `''`,
- * `'null'`, `'undefined'` and a placeholder text such as `--:--` report nothing ({@link reportsNothing}), and so does a
- * number of zero or less in `timestamp` and `tag`. Nothing is guessed: a value that does not read in its form, a form without a pattern and AM/PM read as
- * nothing. A Tageszeit (ADR-0133) reads only in a form of its own — `minuten` or a pattern of `HH`, `mm` and
- * optionally `ss` — and there 0 is midnight, not nothing. A Kalendertag (ADR-0137) reads only in `tag` or a pattern of
- * the date alone, a Zeitpunkt only in `timestamp`, `iso` or a pattern of date and time, and Aktiv (ADR-0136) only as
- * a truth value or its text. Pure.
+ * The forms are the shared time-format grammar's (`lib/widgetFamily/timeFormat`, ADR-0120) plus `tag`: a number is the
+ * server's midnight of a calendar day (ADR-0130). ISO text or a pattern without a time is a calendar day; a pattern
+ * without a date is a time of day, never a moment on 1 January 1970. A pattern, and ISO text without an offset, read on
+ * the clock of the widget's zone, which only the shown value knows. The Leer-Regel: `null`, `''`, `'null'`,
+ * `'undefined'` and a placeholder text such as `--:--` report nothing ({@link reportsNothing}), and so does a number of
+ * zero or less in `timestamp` and `tag`. Nothing is guessed: a value that does not read in its form, a form without a
+ * pattern and AM/PM read as nothing. A Tageszeit (ADR-0133) reads only in a form of its own — `minuten` or a pattern of
+ * `HH`, `mm` and optionally `ss` — and there 0 is midnight, not nothing. A Kalendertag (ADR-0137) reads only in `tag`
+ * or a pattern of the date alone, a Zeitpunkt only in `timestamp`, `iso` or a pattern of date and time, and Aktiv
+ * (ADR-0136) only as a truth value or its text. Pure.
  */
 import { patternPieces, readDuration, readTimeFormat, type TimeFields } from '../widgetFamily/timeFormat';
 import { dayMeantBy } from './calendarDay';

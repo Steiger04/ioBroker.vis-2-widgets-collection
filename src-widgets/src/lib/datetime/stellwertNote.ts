@@ -6,8 +6,8 @@
  * @remarks
  * In this order, the first that says something (spec „Attributpanel“):
  * 1. **Does not fit**, at once: a stored setting that decides how the Stellwert reads and that this version does not
- *    know (a form without a token, the Zeitraum's `art`, a Wochentage form); a form that is no form of the kind; a
- *    form or an Aktiv state whose data point's type does not take it — each time „nothing is written“. A statement on the
+ *    know (a form without a token, the Zeitraum's `art`, a Wochentage form); a form that is no form of the kind; a form
+ *    or an Aktiv state whose data point's type does not take it — each time „nothing is written“. A statement on the
  *    operation (Aktiv: „Beim Ändern einschalten“ without an Aktiv that can be written) stands here too.
  * 2. **Unreadable value**, after the family's five seconds: Tageszeit, Kalendertag and Zeitpunkt in the words of the
  *    Zeitpunkte' note (stage 2), Wochentage and Aktiv in their own.

@@ -5,18 +5,19 @@
  * @module lib/testing/simulatedTimes
  * @remarks
  * Derived from the source code of javascript 10.7.0 (astro), alarmclock 0.0.6, homeconnect, heatingcontrol,
- * mielecloudservice, trashschedule 6.0.0 and open-meteo-weather 3.4.0, not from a running installation. Values are counted from a given „now“
- * and the server's zone: fixed ones would soon be over. Every level has an object of the type the real adapter gives
- * it (the astro states lie under a `folder`, a trashschedule bin is a `channel` named after the bin), because the
- * prefill on picking recognises data points by their object. Each state names its form and that it is simulated in
- * `common.desc`.
+ * mielecloudservice, trashschedule 6.0.0 and open-meteo-weather 3.4.0, not from a running installation. Values are
+ * counted from a given „now“ and the server's zone: fixed ones would soon be over. Every level has an object of the
+ * type the real adapter gives it (the astro states lie under a `folder`, a trashschedule bin is a `channel` named after
+ * the bin), because the prefill on picking recognises data points by their object. Each state names its form and that
+ * it is simulated in `common.desc`.
  *
  * The traps of the real ones are in it: a time of day in `val` with the moment in `c`, a `sunset` outside `astro`, a
  * number with a unit that is no duration, a switching time with the unit `hh:mm` beside a duration with the same unit
- * and a timer role (heatingcontrol), a collection day on the server's midnight that stays today until 18:00,
- * „no date“ as `0` with `q` 0x02, and the placeholder `--:--` of open-meteo-weather on a day without the event. The remaining time as text (`restdauer.hmm`) writes `H:MM` as mielecloudservice
- * does; its unit `hh:mm` and its role `value.timer` are not miele's, which gives neither: they make it a duration by
- * the hint table. Imports nothing, so that Node runs it as it is.
+ * and a timer role (heatingcontrol), a collection day on the server's midnight that stays today until 18:00, „no date“
+ * as `0` with `q` 0x02, and the placeholder `--:--` of open-meteo-weather on a day without the event. The remaining
+ * time as text (`restdauer.hmm`) writes `H:MM` as mielecloudservice does; its unit `hh:mm` and its role `value.timer`
+ * are not miele's, which gives neither: they make it a duration by the hint table. Imports nothing, so that Node runs
+ * it as it is.
  */
 
 /** Where the dev-server copy lives. */

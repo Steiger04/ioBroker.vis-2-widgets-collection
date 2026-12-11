@@ -6,15 +6,15 @@
  * @module lib/testing/simulatedStellwerte
  * @remarks
  * Values are counted from a given „now“ and the server's zone: fixed days would soon lie in the past. Every state
- * carries `common.type` and `common.write` (the pick and the Sperre read them) and names in `common.desc` its form
- * and that it is simulated („nachgebildet, Form aus …“); the role follows the adapter the form is taken from
- * (alarmclock: `text` for the time, `switch.enable` for Aktiv), else `state`. Every level is a folder. The traps
- * are in it: seconds under a minute form, a time off the minute step, an empty state, Aktiv as text and as a
- * number, Wochentage as a real array, with Cron's 7 and repeats, as unreadable text and as a number. The Echo rows carry
- * the id endings of alexa2 that the pick's hint table recognises (`.Alarm.<id>.time`, `.Reminder.<id>.time`,
- * `.recurringDays`); the Wochentage as codes also on an id the table does not know, writable. The prefill
- * rows of the Zeitpunkte (heatingcontrol's switching time and timer) live in the Nachgebildete Zeitangaben
- * (`lib/testing/simulatedTimes`). Imports nothing but types, so that Node runs it as it is.
+ * carries `common.type` and `common.write` (the pick and the Sperre read them) and names in `common.desc` its form and
+ * that it is simulated („nachgebildet, Form aus …“); the role follows the adapter the form is taken from (alarmclock:
+ * `text` for the time, `switch.enable` for Aktiv), else `state`. Every level is a folder. The traps are in it: seconds
+ * under a minute form, a time off the minute step, an empty state, Aktiv as text and as a number, Wochentage as a real
+ * array, with Cron's 7 and repeats, as unreadable text and as a number. The Echo rows carry the id endings of alexa2
+ * that the pick's hint table recognises (`.Alarm.<id>.time`, `.Reminder.<id>.time`, `.recurringDays`); the Wochentage
+ * as codes also on an id the table does not know, writable. The prefill rows of the Zeitpunkte (heatingcontrol's
+ * switching time and timer) live in the Nachgebildete Zeitangaben (`lib/testing/simulatedTimes`). Imports nothing but
+ * types, so that Node runs it as it is.
  */
 import type { SimulatedObject, SimulatedState, SimulatedTime, SimulatedWhen } from './simulatedTimes';
 
