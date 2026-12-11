@@ -237,6 +237,7 @@ describe('the Wochentage', () => {
 
     it.each<[string, unknown, string, string]>([
         ['empty', null, 'Days not set', 'neutral'],
+        ['blank', '  ', 'Days not set', 'neutral'],
         ['unreadable', 'Mo-Fr', 'Days unreadable', 'error'],
     ])('press no key while %s, say so in the short text, and write [d] for a tap', async (_case, days, text, tone) => {
         const widget = await mountAlarm(alarm({ days }));

@@ -35,7 +35,7 @@ import isOidReadOnly from '../helper/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '../../hooks/useValueState';
 import writeSequence from '../../hooks/writeSequence';
 import { translate } from '../translate';
-import { PATIENCE, isWithoutValue, useReported } from './missing';
+import { PATIENCE, useReported } from './missing';
 import { useWidgetZone } from './now';
 import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
 import { fitsDataPoint, writtenValue, type SetValue, type StellwertArt, type Written } from './stellwertForms';
@@ -45,6 +45,7 @@ import {
     readCalendarDay,
     readMoment,
     readTimeOfDay,
+    reportsNothing,
     type ActiveReading,
     type CalendarDayReading,
     type MomentReading,
@@ -393,11 +394,12 @@ export function useStellwert<A extends StellwertArt>(
     const reported = useReported(bound && value === undefined ? undefined : { value });
     const loading = bound && reported === undefined;
     const missing = bound && reported === null;
+    // Empty by the Leer-Regel of the readers (ADR-0131), so that a value the reader calls empty is never a value here.
     const status: StellwertStatus = !bound
         ? 'unbound'
         : loading
           ? 'loading'
-          : missing || isWithoutValue(value)
+          : missing || reportsNothing(value)
             ? 'notSet'
             : 'value';
     const object = data[`${name}Object`] as { type?: unknown; write?: unknown } | undefined;
