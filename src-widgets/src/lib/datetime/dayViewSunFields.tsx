@@ -21,6 +21,7 @@ export const SUN_VIEWS = [
     { value: 'tageskurve', label: 'datetime_sonnendarstellung_tageskurve' },
     { value: 'himmelsband', label: 'datetime_sonnendarstellung_himmelsband' },
     { value: 'himmel', label: 'datetime_sonnendarstellung_himmel' },
+    { value: 'horizont', label: 'datetime_sonnendarstellung_horizont' },
     { value: 'keine', label: 'datetime_sonnendarstellung_keine' },
 ];
 

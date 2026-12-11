@@ -9,6 +9,7 @@ import type { ComponentType, ReactElement } from 'react';
 import type { PartProps, SunDrawingProps } from './dayViewPart';
 import SkyBand from './SkyBand';
 import SunCurve from './SunCurve';
+import SunHorizon from './SunHorizon';
 import { SUN_DRAWING, drawingHeight } from './sunNeed';
 import SunTimes from './SunTimes';
 import { sunViewName, type SunViewName } from './sunViews';
@@ -17,6 +18,7 @@ import { sunViewName, type SunViewName } from './sunViews';
 const DRAWINGS: Partial<Record<SunViewName, ComponentType<SunDrawingProps>>> = {
     tageskurve: SunCurve,
     himmelsband: SkyBand,
+    horizont: SunHorizon,
 };
 
 /**
