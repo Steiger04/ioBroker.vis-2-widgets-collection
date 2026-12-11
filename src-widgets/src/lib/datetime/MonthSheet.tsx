@@ -319,6 +319,7 @@ function DayCell({
                     size={moonRoom}
                     south={moons.south}
                     ink={inactive ? colors.foreign : undefined}
+                    quiet={inactive}
                 />
             )}
             <Box

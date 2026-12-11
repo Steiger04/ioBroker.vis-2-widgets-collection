@@ -24,6 +24,9 @@ export interface SheetMoon {
 /** The box of the moon round its disc of radius 1, with room for the ring. */
 const BOX = 1.1;
 
+/** How far the moon of a foreign or locked day steps back. */
+const QUIET = 0.45;
+
 /** Props of {@link DayMoon}. */
 interface DayMoonProps {
     /** The moon; none: its room stays empty (no Zone des Widgets to place the evening in). */
@@ -34,6 +37,8 @@ interface DayMoonProps {
     readonly south: boolean;
     /** The colour of its crescent and ring, as the day's number has it; none: the text's. */
     readonly ink?: string;
+    /** Whether the day is foreign or locked: its moon steps back as its number does. */
+    readonly quiet?: boolean;
 }
 
 /**
@@ -44,9 +49,10 @@ interface DayMoonProps {
  * @param props.size - Its edge.
  * @param props.south - Whether from the south.
  * @param props.ink - The colour of the crescent and the ring.
+ * @param props.quiet - Whether the day is foreign or locked.
  * @returns The moon in its box.
  */
-export default function DayMoon({ moon, size, south, ink }: DayMoonProps): ReactElement {
+export default function DayMoon({ moon, size, south, ink, quiet = false }: DayMoonProps): ReactElement {
     const { label } = useNeutralColors();
     const text = useCardSurface()?.text ?? label;
     const dark = blackOrWhite(ink ?? text) === '#fff';
@@ -57,7 +63,15 @@ export default function DayMoon({ moon, size, south, ink }: DayMoonProps): React
             data-sheet-moon-main={moon?.main}
             aria-hidden
             viewBox={`${-BOX} ${-BOX} ${2 * BOX} ${2 * BOX}`}
-            sx={{ display: 'block', flex: 'none', width: size, height: size, color: ink, overflow: 'visible' }}
+            sx={{
+                display: 'block',
+                flex: 'none',
+                width: size,
+                height: size,
+                color: ink,
+                overflow: 'visible',
+                opacity: quiet ? QUIET : undefined,
+            }}
         >
             {moon && (
                 <MoonPicture
