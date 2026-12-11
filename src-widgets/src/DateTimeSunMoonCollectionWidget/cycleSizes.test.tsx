@@ -43,6 +43,9 @@ const SIZES: [string, DateTimeScene['box'], string, string, number, number, numb
     ['the strip with the age and the phase name', { width: 420, height: 76 }, 'einfach', 'leiste', 9, 1, 1, 0],
     ['the strip with the age', { width: 240, height: 60 }, 'einfach', 'leiste', 9, 1, 0, 0],
     ['the strip alone', { width: 240, height: 34 }, 'einfach', 'leiste', 9, 0, 0, 0],
+    // A tall box is no flat one: the arc stands above the main phases, in one column, the age above the phase name.
+    ['a tall narrow box', { width: 240, height: 480 }, 'voll', 'bogen', 9, 1, 1, 4],
+    ['a tall box as narrow as the arc goes', { width: 200, height: 480 }, 'voll', 'bogen', 9, 1, 1, 4],
     ['the tile with the phase name', { width: 170, height: 60 }, 'mini', 'kachel', 0, 0, 1, 0],
     ['the tile with the Mondzeichen alone', { width: 90, height: 60 }, 'mini', 'kachel', 0, 0, 0, 0],
 ];
@@ -58,6 +61,22 @@ describe.each(SIZES)('in a box for %s', (_case, box, stage, arrangement, station
             count(container, '[data-datetime-cycle-name], [data-datetime-moon-name]'),
             count(container, '[data-datetime-cycle-main]'),
         ]).toEqual([stations, age, name, mains]);
+    });
+});
+
+describe('in a tall narrow box', () => {
+    it('stands the main phases in one column below the arc', async () => {
+        const { container } = await mount({ box: { width: 240, height: 480 } });
+        const mains = container.querySelector<HTMLElement>('[data-datetime-cycle-main]')!.parentElement!;
+
+        expect(getComputedStyle(mains).gridTemplateColumns).toMatch(/^repeat\(1,/);
+    });
+
+    it('draws the arc no wider than the box', async () => {
+        const { container } = await mount({ box: { width: 200, height: 480 } });
+        const drawing = container.querySelector<SVGElement>('[data-datetime-cycle-drawing]')!;
+
+        expect(parseFloat(getComputedStyle(drawing).width)).toBeLessThanOrEqual(200);
     });
 });
 

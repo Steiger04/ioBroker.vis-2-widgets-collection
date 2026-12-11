@@ -104,7 +104,7 @@ interface CycleDrawingProps {
  */
 function CycleDrawing(props: CycleDrawingProps): ReactElement {
     const { plan, facts, look, hidden } = props;
-    const { arrangement, drawing, scale } = plan;
+    const { arrangement, drawing, drawingScale: scale } = plan;
     const measures = arrangement === 'bogen' ? ARC : STRIP;
     const station = measures.station * scale;
     const mark = measures.mark * scale;
@@ -280,7 +280,7 @@ export default function CycleView(props: CycleViewProps): ReactElement {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [at, zone, input]);
     const look: MoonLook = { south: (point?.latitude ?? 0) < 0, ink, dark: blackOrWhite(ink) === '#fff' };
-    const { scale, shown, arrangement, drawing } = plan;
+    const { scale, shown, arrangement, drawing, stacked } = plan;
     const hasHead = shown.age || shown.name;
     const headGap = arrangement === 'bogen' ? CYCLE.headGap : STRIP.headGap;
 
@@ -302,9 +302,11 @@ export default function CycleView(props: CycleViewProps): ReactElement {
                 <Box
                     sx={{
                         display: 'flex',
-                        justifyContent: shown.age && shown.name ? 'space-between' : 'center',
-                        alignItems: 'baseline',
-                        gap: `${CYCLE.nameGap * scale}px`,
+                        // Stacked in a narrow box: the age above the phase name.
+                        flexDirection: stacked ? 'column' : 'row',
+                        justifyContent: shown.age && shown.name && !stacked ? 'space-between' : 'center',
+                        alignItems: stacked ? 'center' : 'baseline',
+                        gap: stacked ? 0 : `${CYCLE.nameGap * scale}px`,
                         width: drawing.width,
                         maxWidth: '100%',
                         mb: `${headGap * scale}px`,
