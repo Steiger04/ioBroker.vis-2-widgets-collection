@@ -6,7 +6,8 @@
  * @remarks
  * The type hands in, per day, its Terminmarke, Feiertag name, lock and words for a screen reader; besides the
  * Auswahl (none, one day, a range with an open end), the viewed day, the home month and `onDay`. The sheet draws,
- * pages and comes back; what a tap means is the type's. It opens no picker surface and loads no picker code.
+ * pages and comes back; what a tap means is the type's. It opens no picker surface and loads no picker code. With the
+ * Mondtage (ADR-0145 no. 5) each day carries its moon above the disc, in a cell taller by it.
  * Model: `lib/datetime/monthModel`; measures: `lib/datetime/monthSheetPlan`; tones: `lib/datetime/monthSheetColors`.
  */
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
@@ -33,6 +34,7 @@ import { translate } from '../translate';
 import { useReducedMotion } from '../widgetFamily/motion';
 import { onBeat } from './beat';
 import { calendarDayOf, dateOf, wholeDateText } from './calendarDay';
+import DayMoon, { type SheetMoon } from './DayMoon';
 import { MINUTE } from './durations';
 import { formatterOf } from './formatters';
 import { firstDayOf, homeMonthOf, monthModel, monthOf, weekdayOf, type Month, type SheetDay } from './monthModel';
@@ -54,6 +56,8 @@ export interface SheetDayInfo {
     readonly locked?: boolean;
     /** The type's words for a screen reader, after the Feiertag („1 Termin“, „Beginn“). */
     readonly words?: readonly string[];
+    /** Its moon, where the sheet shows the Mondtage. */
+    readonly moon?: SheetMoon;
 }
 
 /** The Auswahl the sheet shows: what is stored. */
@@ -98,6 +102,8 @@ export interface MonthSheetProps {
     readonly onBack?: () => void;
     /** The month the sheet shows, whenever it changes, also the first and the way back: for what the type tells. */
     readonly onMonth?: (month: Month) => void;
+    /** The Mondtage: every day with its moon, as seen from the south or not; none by default. */
+    readonly moons?: { readonly south: boolean };
 }
 
 /** Without input for this long, a sheet paged away comes back to its home month (a start value). */
@@ -214,10 +220,13 @@ interface DayCellProps {
     readonly lang: string;
     readonly onDay: (day: number) => void;
     readonly onFocus: (day: number) => void;
+    /** The Mondtage; none: the cell as without them. */
+    readonly moons?: { readonly south: boolean };
 }
 
 /**
- * One day of the sheet: a cell of the grid with its button, the band beneath, disc, ring, number and Terminmarke.
+ * One day of the sheet: a cell of the grid with its button, the band beneath, disc, ring, number and Terminmarke; with
+ * the Mondtage its moon above the button.
  *
  * @param props - Component props, see {@link DayCellProps}.
  * @param props.sheetDay - The day in the model.
@@ -230,6 +239,7 @@ interface DayCellProps {
  * @param props.lang - The language.
  * @param props.onDay - Tells the type of a tap.
  * @param props.onFocus - Moves the grid's tab stop to the day.
+ * @param props.moons - The Mondtage.
  * @returns The cell.
  */
 function DayCell({
@@ -243,6 +253,7 @@ function DayCell({
     lang,
     onDay,
     onFocus,
+    moons,
 }: DayCellProps): ReactElement {
     const theme = useTheme();
     const { day, date, foreign, weekend, today } = sheetDay;
@@ -262,6 +273,8 @@ function DayCell({
         number = colors.label;
     }
     const knob = plan.disc + 2 * (plan.ringGap + plan.ringLine);
+    // With the Mondtage the moon stands above the button: the two stand in the middle of the cell together.
+    const moonRoom = moons ? (plan.moon ?? 0) : 0;
     const label = [
         wholeDateText(day, lang),
         today && translate('datetime_monatsblatt_heute_zusatz'),
@@ -282,6 +295,7 @@ function DayCell({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                ...(moons && { flexDirection: 'column' }),
             }}
         >
             {band && (
@@ -290,13 +304,21 @@ function DayCell({
                     data-band={band}
                     sx={{
                         position: 'absolute',
-                        top: (plan.cellHeight - plan.disc) / 2,
+                        top: (plan.cellHeight - plan.disc + moonRoom) / 2,
                         height: plan.disc,
                         left: band === 'start' ? '50%' : 0,
                         right: band === 'end' ? '50%' : 0,
                         borderRadius: 0,
                         bgcolor: colors.tint.surface,
                     }}
+                />
+            )}
+            {moons && (
+                <DayMoon
+                    moon={info?.moon}
+                    size={moonRoom}
+                    south={moons.south}
+                    ink={inactive ? colors.foreign : undefined}
                 />
             )}
             <Box
@@ -458,6 +480,7 @@ function WayBack({
  * @param props.held - Whether the type holds something the way back resets.
  * @param props.onBack - Tells the type that the sheet came back by itself.
  * @param props.onMonth - Tells the type the month the sheet shows.
+ * @param props.moons - The Mondtage.
  * @returns The sheet: head, weekday row and six weeks.
  */
 export default function MonthSheet({
@@ -475,6 +498,7 @@ export default function MonthSheet({
     held = false,
     onBack,
     onMonth,
+    moons,
 }: MonthSheetProps): ReactElement {
     const { lang } = useContext(CollectionContext);
     const theme = useTheme();
@@ -508,7 +532,7 @@ export default function MonthSheet({
         [lang],
     );
     const { textWidths, probes } = useTextWidths(measured);
-    const plan = monthSheetPlan({ width, height, weekNumbers, textWidths });
+    const plan = monthSheetPlan({ width, height, weekNumbers, moons: moons !== undefined, textWidths });
     const model = useMemo(() => monthModel(shown, weekStart, today), [shown, weekStart, today]);
     const title = titleOf(shown, lang);
 
@@ -782,6 +806,7 @@ export default function MonthSheet({
                                     lang={lang}
                                     onDay={onDay}
                                     onFocus={setFocus}
+                                    moons={moons}
                                 />
                             ))}
                         </Box>

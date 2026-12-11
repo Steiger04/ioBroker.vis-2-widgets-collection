@@ -39,7 +39,13 @@ describe('the fields of the Kalender', () => {
     });
 
     it('show in the group „Monatsblatt“ the form, the past and „Nur anzeigen“ only with a bound date', () => {
-        expect(shownIn('month', {})).toEqual(['datum', 'hinweis:datum', 'kalenderwocheZeigen', 'hinweis:platzMonat']);
+        expect(shownIn('month', {})).toEqual([
+            'datum',
+            'hinweis:datum',
+            'kalenderwocheZeigen',
+            'mondtageZeigen',
+            'hinweis:platzMonat',
+        ]);
         expect(shownIn('month', { datum: 'a.b' })).toEqual([
             'datum',
             'datumForm',
@@ -47,6 +53,7 @@ describe('the fields of the Kalender', () => {
             'vergangenheitSperren',
             'onlyDisplay',
             'kalenderwocheZeigen',
+            'mondtageZeigen',
             'hinweis:platzMonat',
         ]);
         // „Nur anzeigen“ stays hidden while the date cannot be written.
@@ -93,6 +100,7 @@ describe('the fields of the Kalender', () => {
             vergangenheitSperren: false,
             onlyDisplay: false,
             kalenderwocheZeigen: false,
+            mondtageZeigen: false,
             stundenformat: 'sprache',
             zeitzone: '',
             zeitquelle: 'geraet',

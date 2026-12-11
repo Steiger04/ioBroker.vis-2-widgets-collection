@@ -12,6 +12,9 @@
  *   KW column goes first, then the last row.
  * - **Kachel:** below the sheet's least box; there is no week strip.
  * - **Mini-Dialog:** Voll with every row (no rolling list).
+ * - **Mondtage** (ADR-0145 no. 5): where they are set, every step of Voll and Einfach comes first with them, then the
+ *   same without — where the cells have no room for them, the moons go first, before a row or the KW column; whether a
+ *   stage holds stays as without them. The Mini-Dialog shows them.
  *
  * The head line names the day in full or short, whichever fits, and keeps room after the day for the longest
  * Stellmeldung or count of Termine, and for the open button while there is a dialog; in Hoch, where one line does
@@ -67,6 +70,8 @@ export type HeadLines = 1 | 2;
 interface Step {
     readonly weekNumbers: boolean;
     readonly rows: number;
+    /** Whether every day of the sheet shows its moon. */
+    readonly moons: boolean;
 }
 
 /** The plan of the Kalender in its box. */
@@ -78,6 +83,8 @@ export interface CalendarPlan {
     readonly scale: number;
     /** Whether the KW column stands. */
     readonly weekNumbers: boolean;
+    /** Whether the Mondtage stand: every day of the sheet with its moon. */
+    readonly moons: boolean;
     /** The rows of the Tagesdetails below their head line. */
     readonly rows: number;
     readonly dayForm: DayForm;
@@ -109,7 +116,7 @@ export type CalendarMode = DrawnStage | 'dialog';
 const detailsFactorOf = (scale: number): number => headScale(Math.min(scale, SCALE_BOUNDS.max));
 
 /**
- * The settings as counts: the rows set (none without a Terminquelle) and whether the KW column is.
+ * The settings as counts: the rows set (none without a Terminquelle), whether the KW column is and the Mondtage are.
  *
  * @param input - The settings.
  * @param input.data - The data of the Kalender.
@@ -119,30 +126,37 @@ const detailsFactorOf = (scale: number): number => headScale(Math.min(scale, SCA
 export const calendarSettings = ({ data, listChosen }: CalendarInput): Step => ({
     weekNumbers: data.kalenderwocheZeigen === true,
     rows: listChosen ? appointmentCountOf(data.termineAnzahl) : 0,
+    moons: data.mondtageZeigen === true,
 });
 
-/** The steps of a mode, the fullest first. */
-function stepsOf(mode: CalendarMode, set: Step): Step[] {
-    if (mode === 'dialog') {
-        return [set];
-    }
+/** The steps of a mode without the Mondtage, the fullest first. */
+function stepsWithoutMoons(mode: Exclude<CalendarMode, 'dialog'>, set: Step): Step[] {
     if (mode === 'voll') {
         const steps: Step[] = [];
         for (let rows = set.rows; rows >= Math.min(set.rows, 1); rows--) {
-            steps.push({ weekNumbers: set.weekNumbers, rows });
+            steps.push({ weekNumbers: set.weekNumbers, rows, moons: false });
         }
         return steps;
     }
     const first = Math.min(set.rows, 1);
     const steps: Step[] = [
-        { weekNumbers: set.weekNumbers, rows: first },
-        { weekNumbers: false, rows: first },
-        { weekNumbers: false, rows: 0 },
+        { weekNumbers: set.weekNumbers, rows: first, moons: false },
+        { weekNumbers: false, rows: first, moons: false },
+        { weekNumbers: false, rows: 0, moons: false },
     ];
     return steps.filter(
         (step, index) =>
             steps.findIndex(other => other.weekNumbers === step.weekNumbers && other.rows === step.rows) === index,
     );
+}
+
+/** The steps of a mode, the fullest first: where the Mondtage are set, each with them, then the same without. */
+function stepsOf(mode: CalendarMode, set: Step): Step[] {
+    if (mode === 'dialog') {
+        return [set];
+    }
+    const steps = stepsWithoutMoons(mode, set);
+    return set.moons ? steps.flatMap(step => [{ ...step, moons: true }, step]) : steps;
 }
 
 /** What the Kalender leaves out of the settings. */
@@ -152,16 +166,19 @@ export interface CalendarLeftOut {
     readonly weekNumbers: boolean;
     /** How many rows. */
     readonly rows: number;
+    /** The Mondtage. */
+    readonly moons: boolean;
 }
 
 /** Its parts: every one counts for the Mini-Dialog; the sheet is the Hauptanzeige and its control at once. */
-const CALENDAR_PARTS = { sheet: 'content', weekNumbers: 'content', rows: 'content' } as const;
+const CALENDAR_PARTS = { sheet: 'content', weekNumbers: 'content', rows: 'content', moons: 'content' } as const;
 
 /** What a step leaves out of the settings. */
 const goneAt = (step: Step, set: Step): CalendarLeftOut => ({
     sheet: false,
     weekNumbers: set.weekNumbers && !step.weekNumbers,
     rows: set.rows - step.rows,
+    moons: set.moons && !step.moons,
 });
 
 /** Whether a step shows less than is set: then there is a dialog. */
@@ -223,7 +240,7 @@ const linesHeightAt = (factor: number, rows: number, headLines: HeadLines): numb
 /** Whether a layout fits a box at a Maßstab of the sheet. */
 function fitsAt(box: MeasuredBox, form: Form, counting: Counting, scale: number): boolean {
     const factor = detailsFactorOf(scale);
-    const sheet = monthSheetNeed(scale, counting.step.weekNumbers);
+    const sheet = monthSheetNeed(scale, counting.step.weekNumbers, counting.step.moons);
     const width = detailsWidthAt(factor, form, counting);
     const lines = linesHeightAt(factor, counting.step.rows, form.headLines);
     if (form.arrangement === 'hoch') {
@@ -300,6 +317,7 @@ export function calendarPlan(box: MeasuredBox, input: CalendarInput, mode: Calen
         arrangement: layout.arrangement,
         scale: layout.scale,
         weekNumbers: step.weekNumbers,
+        moons: step.moons,
         rows: step.rows,
         dayForm: layout.dayForm,
         headLines: layout.headLines,
@@ -366,7 +384,7 @@ export function calendarDialogHeight(area: MeasuredBox, input: CalendarInput): n
     );
     const factor = detailsFactorOf(scale);
     return (
-        monthSheetNeed(scale, set.weekNumbers).height +
+        monthSheetNeed(scale, set.weekNumbers, set.moons).height +
         DETAILS_DESIGN.gap * factor +
         linesHeightAt(factor, set.rows, plan.headLines)
     );

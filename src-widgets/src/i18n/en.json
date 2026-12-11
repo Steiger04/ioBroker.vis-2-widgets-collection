@@ -1574,6 +1574,7 @@
     "datetime_datumsmuster": "Custom pattern",
     "datetime_datumsmuster_hilfe": "Day: D, DD. Weekday: ddd, dddd. Month: M, MM, MMM, MMMM. Year: YY, YYYY. Words in square brackets: D [of] MMMM. “DD-MMM” gives “%s”.",
     "datetime_kalenderwoche": "Calendar week",
+    "datetime_mondtage": "Moon days",
     "datetime_wochentage_taeglich": "every day",
     "datetime_wochentage_keiner": "no day",
     "datetime_wochentage_wochenende": "weekend",

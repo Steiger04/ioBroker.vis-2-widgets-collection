@@ -29,6 +29,12 @@ export interface DateTimeCalendarFieldsRxData
      * @default false
      */
     kalenderwocheZeigen?: boolean;
+    /**
+     * Whether every day of the Monatsblatt shows its moon — the Mondtage (ADR-0145 no. 5).
+     *
+     * @default false
+     */
+    mondtageZeigen?: boolean;
     /** The `_calName` of the calendar of the Terminquelle whose entries are Feiertage here (ADR-0139). */
     feiertagskalender?: string;
     /**

@@ -175,3 +175,39 @@ describe('the plan of the Kalender in every language', () => {
         }
     });
 });
+
+describe('the Mondtage in the plan', () => {
+    const withMoons = input({ mondtageZeigen: true });
+    /** What a box shows, with whether the moons stand. */
+    const shownWithMoons = (box: MeasuredBox): string => {
+        const stage = calendarStage(box, withMoons);
+        return stage === 'mini'
+            ? 'mini'
+            : `${shown(box, withMoons)}${calendarPlan(box, withMoons, stage).moons ? ' Mond' : ''}`;
+    };
+
+    it('change no stage: a box holds Voll, Einfach or the tile as without them', () => {
+        for (let height = 640; height > 100; height -= 7) {
+            const box = { width: 320, height };
+            expect(calendarStage(box, withMoons)).toBe(calendarStage(box, input()));
+        }
+    });
+
+    it('go first where the cells have no room, before a row or the KW column', () => {
+        const states: string[] = [];
+        for (let box: MeasuredBox = { width: 320, height: 760 }; box.height > 0; box = lower(box)) {
+            const state = shownWithMoons(box);
+            if (states.at(-1) !== state) {
+                states.push(state);
+            }
+        }
+
+        expect(states.slice(0, 2)).toEqual(['voll hoch KW 3 Mond', 'voll hoch KW 3']);
+    });
+
+    it('stand in the Mini-Dialog with everything else', () => {
+        const plan = calendarPlan({ width: 320, height: 300 }, withMoons, 'dialog');
+
+        expect([plan.moons, plan.weekNumbers, plan.rows]).toEqual([true, true, 3]);
+    });
+});
