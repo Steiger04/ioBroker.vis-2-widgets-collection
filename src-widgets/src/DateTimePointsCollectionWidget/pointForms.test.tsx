@@ -125,6 +125,7 @@ describe.each(Object.entries(RUNS))('in the run %s', (zone, offset) => {
             [Z.null, 'timestamp'],
             [Z.null0, 'timestamp'],
             [Z.unlesbar, 'iso'],
+            [Z.platzhalter, 'HH:mm'],
             [A.sunset, 'HH:mm:ss', { ausKommentar: true }],
             [A.sunrise, 'HH:mm:ss', { ausKommentar: true }],
             [A.sunset, 'HH:mm:ss'],
@@ -155,6 +156,7 @@ describe.each(Object.entries(RUNS))('in the run %s', (zone, offset) => {
             'datetime_leer',
             'datetime_leer',
             '–',
+            'datetime_leer',
             '4 Std.',
             'datetime_abstand_vor(6 Std.)',
             '4 Std.',
@@ -313,6 +315,10 @@ describe('a source that reports nothing', () => {
         ['iso', ''],
         ['iso', null],
         ['DD.MM.YYYY HH:mm', 'undefined'],
+        // A placeholder text (ADR-0131 Nachtrag 2026-12-11): open-meteo-weather on a day without a moonrise.
+        ['HH:mm', '--:--'],
+        ['DD.MM.YYYY', '--.--.----'],
+        ['iso', ' - '],
     ])('shows the quiet word in the Neutralstufe: %s %j', async (form, val) => {
         const { container } = await mountPoints({ data: entries(form), values: states(val) });
         const rest = (await mountPoints()).container.querySelector<HTMLElement>('[data-datetime-rest]');
@@ -322,14 +328,17 @@ describe('a source that reports nothing', () => {
         expect(getComputedStyle(value!).color).toBe(getComputedStyle(rest!).color);
     });
 
-    it.each([null, '', 'null', 'undefined'])('shows the quiet word for a Restdauer whose value is %j', async val => {
-        const { container } = await mountPoints({
-            data: { ...entries(''), deutung1: 'restdauer', einheit1: 'min' },
-            values: states(val),
-        });
+    it.each([null, '', 'null', 'undefined', '--:--'])(
+        'shows the quiet word for a Restdauer whose value is %j',
+        async val => {
+            const { container } = await mountPoints({
+                data: { ...entries(''), deutung1: 'restdauer', einheit1: 'min' },
+                values: states(val),
+            });
 
-        expect(valuesOf(container)).toEqual(['datetime_leer']);
-    });
+            expect(valuesOf(container)).toEqual(['datetime_leer']);
+        },
+    );
 });
 
 describe('a value or a form that does not read', () => {
