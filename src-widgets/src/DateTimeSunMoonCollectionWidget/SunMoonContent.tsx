@@ -20,10 +20,13 @@ import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeSunMoonCollectionContextProps } from '../types';
-import { MOON_START, moonDialogHeight, type MoonInput, type MoonSettings } from './moonPlan';
+import { cycleDialogHeight } from './cyclePlan';
+import { cycleTexts } from './cycleTexts';
+import CycleView from './CycleView';
+import { MOON_START, moonDialogHeight, type MoonSettings } from './moonPlan';
 import { moonTexts } from './moonTexts';
 import MoonView from './MoonView';
-import { SUN_MOON_LEFT_OUT, showsMoon } from './sunMoonLeavingOut';
+import { SUN_MOON_LEFT_OUT, viewOf, type SunMoonInput } from './sunMoonLeavingOut';
 import SunMoonPlaceNotes from './SunMoonPlaceNotes';
 
 /** What the host knows and the widget's data does not. */
@@ -74,12 +77,15 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
         () => ({ data: readSunMoonData(data), lang, systemDate, hasPlace }),
         [data, lang, systemDate, hasPlace],
     );
-    const { textWidths, probes } = useTextWidths(useMemo(() => moonTexts(settings), [settings]));
-    const input = useMemo<MoonInput>(
+    // The texts of every Darstellung, measured once: the Mondzyklus shares the phase name and the time.
+    const { textWidths, probes } = useTextWidths(
+        useMemo(() => ({ ...moonTexts(settings), ...cycleTexts(settings) }), [settings]),
+    );
+    const input = useMemo<SunMoonInput>(
         () => ({ ...settings, textWidths, placeHolds }),
         [settings, textWidths, placeHolds],
     );
-    const isMoon = showsMoon(input);
+    const view = viewOf(input);
 
     // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
     const leftOutAt = leftOutPer(SUN_MOON_LEFT_OUT, input, false);
@@ -89,14 +95,21 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
                 reasons={() => leftOutAt(stage, box).reasons()}
                 input={input}
             />
-            {isMoon ? (
+            {view === 'mondzyklus' && stage !== 'mini' ? (
+                <CycleView
+                    stage={stage}
+                    box={box}
+                    input={input}
+                />
+            ) : view === 'kompass' ? (
+                <ViewToCome />
+            ) : (
+                // The tile of the Mondzyklus is that of the Mond: the Mondzeichen with the phase name.
                 <MoonView
                     stage={stage}
                     box={box}
                     input={input}
                 />
-            ) : (
-                <ViewToCome />
             )}
         </>
     );
@@ -119,7 +132,13 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
                 name={undefined}
                 typeName={translate('datetime_sun_moon_collection_widget')}
                 dialogSize={MOON_START.dialogSize}
-                dialogContentHeight={area => (isMoon ? moonDialogHeight(area, input) : area.height)}
+                dialogContentHeight={area =>
+                    view === 'mond'
+                        ? moonDialogHeight(area, input)
+                        : view === 'mondzyklus'
+                          ? cycleDialogHeight(area, input)
+                          : area.height
+                }
             />
         </>
     );
