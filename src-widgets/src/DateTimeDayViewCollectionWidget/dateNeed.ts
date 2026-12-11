@@ -19,6 +19,14 @@ export const DATE_LINE = { date: 15, week: 12, gap: 12 } as const;
 /** The sign at the end of the line, the moon or the open symbol: its size and the gap before it, in em of the week. */
 const SIGN = { size: 1.2, gap: 0.5 } as const;
 
+/**
+ * The width of the sign, in px.
+ *
+ * @param scale - The Maßstab.
+ * @returns The width.
+ */
+export const signWidth = (scale: number): number => SIGN.size * DATE_LINE.week * scale;
+
 /** How the sign stands in the line. */
 export const SIGN_STYLE = {
     width: `${SIGN.size}em`,

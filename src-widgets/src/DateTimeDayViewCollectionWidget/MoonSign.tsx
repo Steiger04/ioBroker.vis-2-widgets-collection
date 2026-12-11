@@ -1,5 +1,5 @@
 /**
- * The Mondzeichen in the Tagesblick: a small disc with the part of the moon that is lit.
+ * The Mondzeichen in the Tagesblick: the Mondbild in a small disc, the drawn crescent until it stands (ADR-0145 Nr. 6).
  *
  * @module DateTimeDayViewCollectionWidget/MoonSign
  */
@@ -9,28 +9,37 @@ import type { ReactElement } from 'react';
 import useCardSurface from '../hooks/useCardSurface';
 import { useLocation } from '../lib/datetime/location';
 import { moonInk, moonPhase } from '../lib/datetime/moon';
+import MoonPicture from '../lib/datetime/MoonPicture';
 import { blackOrWhite } from '../lib/widgetFamily/colorStepping';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
-import { SIGN_STYLE } from './dateNeed';
+import { SIGN_STYLE, signWidth } from './dateNeed';
 
 /** Props of {@link MoonSign}. */
 interface MoonSignProps {
     /** The time in ms. */
     readonly at: number;
+    /** The Maßstab. */
+    readonly scale: number;
 }
 
+/** The box of the sign round the disc of radius 1. */
+const BOX = 1.1;
+
 /**
- * The moon as it stands in the sky, in the quiet colour of the text; without a place as in the north.
+ * The moon as it stands in the sky; without a place as in the north. Until its picture stands, the lit part in the
+ * quiet colour of the text.
  *
  * @param props - See {@link MoonSignProps}.
  * @param props.at - The time.
+ * @param props.scale - The Maßstab.
  * @returns The disc.
  */
-export default function MoonSign({ at }: MoonSignProps): ReactElement {
+export default function MoonSign({ at, scale }: MoonSignProps): ReactElement {
     const { source, point } = useLocation();
     const { label } = useNeutralColors();
     const ink = useCardSurface()?.text ?? label;
     const view = { south: (point?.latitude ?? 0) < 0, dark: blackOrWhite(ink) === '#fff' };
+    const phase = moonPhase(at);
     return (
         <Box
             component="svg"
@@ -38,19 +47,28 @@ export default function MoonSign({ at }: MoonSignProps): ReactElement {
             aria-hidden
             // While its place is awaited: it would turn round.
             style={{ visibility: source !== 'none' && point === undefined ? 'hidden' : undefined }}
-            viewBox="-1.1 -1.1 2.2 2.2"
+            viewBox={`${-BOX} ${-BOX} ${2 * BOX} ${2 * BOX}`}
             sx={SIGN_STYLE}
         >
-            <circle
-                r="1"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="0.12"
-            />
-            <path
-                d={moonInk(moonPhase(at), view)}
-                fill="currentColor"
-                fillRule="evenodd"
+            <MoonPicture
+                phase={phase}
+                diameter={signWidth(scale) / BOX}
+                south={view.south}
+                fallback={
+                    <>
+                        <circle
+                            r="1"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="0.12"
+                        />
+                        <path
+                            d={moonInk(phase, view)}
+                            fill="currentColor"
+                            fillRule="evenodd"
+                        />
+                    </>
+                }
             />
         </Box>
     );

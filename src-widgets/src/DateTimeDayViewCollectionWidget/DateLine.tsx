@@ -64,7 +64,12 @@ export default function DateLine(part: PartProps): ReactElement | null {
                     sx={{ fontSize: DATE_LINE.week * scale, color: label }}
                 >
                     {week && weekText(isoWeekOf(day))}
-                    {moon && <MoonSign at={now?.at ?? 0} />}
+                    {moon && (
+                        <MoonSign
+                            at={now?.at ?? 0}
+                            scale={scale}
+                        />
+                    )}
                     {open && (
                         <OpenInFull
                             data-datetime-open=""
