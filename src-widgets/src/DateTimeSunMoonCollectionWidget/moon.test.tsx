@@ -169,14 +169,3 @@ it('reads a day without moonrise in words', async () => {
 
     expect(readAloud(container).some(text => text.startsWith('datetime_vorlesen_kein_mondaufgang, '))).toBe(true);
 });
-
-describe.each(['kompass'])('the Darstellung %s, which is not there yet', darstellung => {
-    it('shows a dash and tells the panel', async () => {
-        const note = panelNote(DateTimeSunMoonCollectionWidget, 'platzSonneMond');
-        const { container } = await mount({ data: { darstellung }, editMode: true });
-
-        expect(container.querySelector('[data-datetime-view-to-come]')?.textContent).toBe('–');
-        expect(container.querySelector('[data-datetime-moon-view]')).toBeNull();
-        expect(note()).toBe('datetime_darstellung_folgt');
-    });
-});

@@ -5,9 +5,8 @@
  * @remarks
  * The size-stage module (`lib/widgetFamily/SizeStages`) measures the box and keeps the Inhaltsabstand. Settings and the
  * widths of the texts stay the same objects over the beats: nothing here follows the time. No box changes the
- * Darstellung (ADR-0145 no. 1); one that is not there yet shows a sign.
+ * Darstellung (ADR-0145 no. 1).
  */
-import { Box, Typography } from '@mui/material';
 import { useContext, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
@@ -16,10 +15,12 @@ import { useLocation } from '../lib/datetime/location';
 import { readSunMoonData } from '../lib/datetime/sunMoonFields';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
-import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeSunMoonCollectionContextProps } from '../types';
+import { compassDialogHeight } from './compassPlan';
+import { compassTexts } from './compassTexts';
+import CompassView from './CompassView';
 import { cycleDialogHeight } from './cyclePlan';
 import { cycleTexts } from './cycleTexts';
 import CycleView from './CycleView';
@@ -33,29 +34,6 @@ import SunMoonPlaceNotes from './SunMoonPlaceNotes';
 export interface SunMoonHost {
     /** The date format of ioBroker. */
     readonly systemDate?: string;
-}
-
-/**
- * A Darstellung that is not there yet: a dash in its place.
- *
- * @returns The sign.
- */
-function ViewToCome(): ReactElement {
-    const { label } = useNeutralColors();
-    return (
-        <Box
-            data-datetime-view-to-come=""
-            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
-        >
-            <Typography
-                variant="inherit"
-                aria-hidden
-                sx={{ fontSize: 32, color: label }}
-            >
-                –
-            </Typography>
-        </Box>
-    );
 }
 
 /**
@@ -77,9 +55,10 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
         () => ({ data: readSunMoonData(data), lang, systemDate, hasPlace }),
         [data, lang, systemDate, hasPlace],
     );
-    // The texts of every Darstellung, measured once: the Mondzyklus shares the phase name and the time.
+    // The texts of every Darstellung, measured once: the Mondzyklus shares the phase name and the time, the Kompass
+    // the time.
     const { textWidths, probes } = useTextWidths(
-        useMemo(() => ({ ...moonTexts(settings), ...cycleTexts(settings) }), [settings]),
+        useMemo(() => ({ ...moonTexts(settings), ...cycleTexts(settings), ...compassTexts(settings) }), [settings]),
     );
     const input = useMemo<SunMoonInput>(
         () => ({ ...settings, textWidths, placeHolds }),
@@ -102,7 +81,11 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
                     input={input}
                 />
             ) : view === 'kompass' ? (
-                <ViewToCome />
+                <CompassView
+                    stage={stage}
+                    box={box}
+                    input={input}
+                />
             ) : (
                 // The tile of the Mondzyklus is that of the Mond: the Mondzeichen with the phase name.
                 <MoonView
@@ -137,7 +120,7 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
                         ? moonDialogHeight(area, input)
                         : view === 'mondzyklus'
                           ? cycleDialogHeight(area, input)
-                          : area.height
+                          : compassDialogHeight(area, input)
                 }
             />
         </>
