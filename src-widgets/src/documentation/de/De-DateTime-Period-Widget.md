@@ -32,6 +32,7 @@ Eigene Einstellungen stehen in drei Gruppen: „Zeitraum“, „Uhrzeit“ und �
 | Bis `bis`                                        | -              | Datenpunkt des Endes                                                                                                                    |
 | Form `bisForm`                                   | vorbelegt      | Wie Bis gespeichert ist; erscheint mit einem Datenpunkt                                                                                 |
 | Wochentage `wochentage`                          | -              | Nur bei `tageszeiten`: Datenpunkt mit den Wochentagen, an denen der Zeitraum beginnt                                                    |
+| Form `wochentageForm`                            | vorbelegt      | Wie die Wochentage gespeichert sind: `liste` oder `kuerzel`, siehe [Formen](#formen); erscheint mit einem Datenpunkt                    |
 | Aktiv `aktiv`                                    | -              | Datenpunkt, der den Zeitraum ein- und ausschaltet                                                                                       |
 | Minutenschritt `minutenschritt`                  | `5`            | Nicht bei `kalendertage`: Schritt der Minuten beim Stellen, `1`, `5`, `10`, `15` oder `30`                                              |
 | Dauer-Pillen zeigen `dauerPillenZeigen`          | an             | Zeigt die Dauer-Pillen auf dem Widget und in der Stellfläche                                                                            |
@@ -57,33 +58,36 @@ Ausgeblendet wird nur, was nichts bewirkt; ausgeblendete Felder behalten ihren W
 
 ## Formen
 
-Die Form sagt, wie Von und Bis im Datenpunkt stehen. Wählst du einen Datenpunkt, stellt das Widget die Form nach seinem Typ ein und überschreibt eine vorhandene. Ein eigenes Muster tippst du ins Formfeld.
+Die Form sagt, wie Von und Bis im Datenpunkt stehen. Wählst du einen Datenpunkt, stellt das Widget die Form ein und überschreibt eine vorhandene: zuerst nach einer Hinweistabelle, die das Objekt prüft, sonst nach seinem Typ. Ein eigenes Muster tippst du ins Formfeld.
 
-| Art            | Formen                                   | eigenes Muster                              | vorbelegt                          |
-| -------------- | ---------------------------------------- | ------------------------------------------- | ---------------------------------- |
-| `kalendertage` | `YYYY-MM-DD` · `DD.MM.YYYY` · `tag`      | mit `YYYY`, `MM`, `DD`, ohne Uhrzeit        | Typ Zahl `tag`, sonst `YYYY-MM-DD` |
-| `tageszeiten`  | `HH:mm` · `HH:mm:ss` · `minuten`         | mit `HH` und `mm`, `ss` erlaubt, ohne Datum | Typ Zahl `minuten`, sonst `HH:mm`  |
-| `zeitpunkte`   | `iso` · `timestamp` · `YYYY-MM-DD HH:mm` | mit Datum und Uhrzeit                       | Typ Zahl `timestamp`, sonst `iso`  |
+| Art            | Formen                                   | eigenes Muster                              | vorbelegt                                                                                                                                                                                              |
+| -------------- | ---------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kalendertage` | `YYYY-MM-DD` · `DD.MM.YYYY` · `tag`      | mit `YYYY`, `MM`, `DD`, ohne Uhrzeit        | Typ Zahl `tag`, sonst `YYYY-MM-DD`                                                                                                                                                                     |
+| `tageszeiten`  | `HH:mm` · `HH:mm:ss` · `minuten`         | mit `HH` und `mm`, `ss` erlaubt, ohne Datum | Typ Zahl `minuten`, sonst `HH:mm`; `HH:mm:ss` für die Weckzeit eines Echo-Weckers oder einer Erinnerung von alexa2 (ID endet auf `.Alarm.<id>.time` oder `.Reminder.<id>.time`, Typ Text oder `mixed`) |
+| `zeitpunkte`   | `iso` · `timestamp` · `YYYY-MM-DD HH:mm` | mit Datum und Uhrzeit                       | Typ Zahl `timestamp`, sonst `iso`                                                                                                                                                                      |
 
-Fehlt eine Form, etwa nach dem KI-Assistenten, liest und schreibt das Widget den Datenpunkt so, wie das Auswählen sie eingestellt hätte, ohne etwas zu speichern. Wochentage und Aktiv haben keine Form.
+Die Wochentage haben die Formen `liste`, eine JSON-Liste mit 0 = Sonntag (Vorgabe), und `kuerzel`, Kürzel mit Komma wie `MO,TU,WE,TH,FR` (`SU` = Sonntag), wie ein Echo-Wecker von alexa2 sie ablegt. Endet die ID auf `.recurringDays`, wird `kuerzel` vorbelegt, sonst `liste`.
+
+Fehlt eine Form, etwa nach dem KI-Assistenten oder in einem älteren Widget, liest und schreibt das Widget den Datenpunkt so, wie das Auswählen sie eingestellt hätte, ohne etwas zu speichern. Eine gespeicherte Form bleibt. Aktiv hat keine Form.
 
 ### Was im Datenpunkt landet
 
-| Form           | geschrieben                                                                 |
-| -------------- | --------------------------------------------------------------------------- |
-| Datumsmuster   | Text ohne Zeitzone, z. B. `2026-12-25`                                      |
-| `tag`          | Mitternacht des Tags in der Zeitzone des Widgets, als Zahl in Millisekunden |
-| Uhrzeit-Muster | Text mit führenden Nullen in 24 Stunden, Sekunden immer `00`: `06:30`       |
-| `minuten`      | Minuten seit Mitternacht, 0 bis 1439; 0 ist Mitternacht                     |
-| `iso`          | ISO-Text in UTC: `2026-09-03T16:00:00.000Z`                                 |
-| `timestamp`    | Millisekunden                                                               |
-| Wochentage     | JSON-Text, 0 = Sonntag, aufsteigend: `[1,2,3,4,5]`; `[]` = an keinem Tag    |
-| Aktiv          | `true` oder `false`                                                         |
+| Form                 | geschrieben                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| Datumsmuster         | Text ohne Zeitzone, z. B. `2026-12-25`                                               |
+| `tag`                | Mitternacht des Tags in der Zeitzone des Widgets, als Zahl in Millisekunden          |
+| Uhrzeit-Muster       | Text mit führenden Nullen in 24 Stunden, Sekunden immer `00`: `06:30`                |
+| `minuten`            | Minuten seit Mitternacht, 0 bis 1439; 0 ist Mitternacht                              |
+| `iso`                | ISO-Text in UTC: `2026-09-03T16:00:00.000Z`                                          |
+| `timestamp`          | Millisekunden                                                                        |
+| Wochentage `liste`   | JSON-Text, 0 = Sonntag, aufsteigend: `[1,2,3,4,5]`; `[]` = an keinem Tag             |
+| Wochentage `kuerzel` | Kürzel ab Montag, groß, ohne Leerzeichen: `MO,TU,WE,TH,FR`; ohne Tag ein leerer Text |
+| Aktiv                | `true` oder `false`                                                                  |
 
 - **Ganze Minuten:** Zeitpunkte und Uhrzeiten schreibt das Widget ohne Sekunden.
-- **Passende Typen:** Muster und Wochentage brauchen einen Datenpunkt vom Typ Text oder `mixed` (Wochentage auch `json` oder `array`), `tag`, `minuten` und `timestamp` einen vom Typ Zahl oder `mixed`, Aktiv einen vom Typ `boolean` oder `mixed`. Passt die Form nicht zum Typ, schreibt das Widget nichts, und die Zeile unter dem Feld sagt es.
-- **Lesen** ist großzügiger: `6:30` unter `HH:mm`, Wochentage als echtes Array, mit 7 für Sonntag, doppelt oder ungeordnet, Aktiv auch als Text `"true"`.
-- **Leer** ist ein Datenpunkt mit `null`, leerem Text, `"null"` oder `"undefined"`, bei `tag` und `timestamp` auch mit einer Zahl von 0 oder kleiner.
+- **Passende Typen:** Muster und Wochentage brauchen einen Datenpunkt vom Typ Text oder `mixed` (Wochentage als `liste` auch `json` oder `array`), `tag`, `minuten` und `timestamp` einen vom Typ Zahl oder `mixed`, Aktiv einen vom Typ `boolean` oder `mixed`. Passt die Form nicht zum Typ, schreibt das Widget nichts, und die Zeile unter dem Feld sagt es.
+- **Lesen** ist großzügiger: `6:30` unter `HH:mm`, Wochentage als echtes Array, mit 7 für Sonntag, doppelt oder ungeordnet, Kürzel auch klein und mit Leerzeichen, Aktiv auch als Text `"true"`. Ein unbekanntes Kürzel oder ein leerer Teil macht die Wochentage unlesbar, nie „täglich“.
+- **Leer** ist ein Datenpunkt mit `null`, leerem Text, `"null"` oder `"undefined"` oder einem Platzhalter nur aus Strichen, Doppelpunkten, Punkten, Schrägstrichen und Leerzeichen mit mindestens einem Strich, etwa `--:--`; bei `tag` und `timestamp` auch mit einer Zahl von 0 oder kleiner. `[]` ist kein Platzhalter, ein Text mit Ziffer oder Buchstabe nie einer.
 
 ## Was das Widget zeigt
 
@@ -246,8 +250,8 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - Zuerst setzt er `art`: `kalendertage` (Standard) für ganze Tage, der Bis-Tag zählt mit, `tageszeiten` für Uhrzeiten, auch über Mitternacht, `zeitpunkte` für Datum und Uhrzeit.
 - `von`, `bis`, `wochentage` und `aktiv` sind Datenpunkte, die das Widget schreibt, sobald jemand es bedient. Er lässt sie leer, solange du keine nennst, und bindet nur Datenpunkte, die gestellt werden sollen, etwa unter `0_userdata` oder von einem Skript, nie Datenpunkte eines Geräts, die etwas anderes bedeuten.
 - Beginn, Ende, Wochentage und Schalter liegen in den Datenpunkten, nicht im Widget, und er kann sie nicht stellen. Nennst du einen Zeitraum, fügt er das Widget ein, sagt dir, dass du ihn am Widget stellst, und fragt nach den Datenpunkten, wenn du keine genannt hast.
-- `vonForm` und `bisForm` darf er weglassen: Das Widget liest sie dann aus dem Typ des Datenpunkts, wie das Auswählen sie eingestellt hätte. Er setzt sie nur, wenn du ein Format nennst.
-- `wochentage` ist ein Datenpunkt vom Typ Text, `json` oder `array` mit einer JSON-Liste, 0 = Sonntag, nur bei `tageszeiten`; der Wochentag zählt für den Beginn. `aktiv` ist ein Datenpunkt vom Typ `boolean` oder `mixed`.
+- `vonForm`, `bisForm` und `wochentageForm` darf er weglassen: Das Widget liest sie dann aus dem Datenpunkt, wie das Auswählen sie eingestellt hätte. Er setzt sie nur, wenn du ein Format nennst.
+- `wochentage` ist ein Datenpunkt vom Typ Text, `json` oder `array` mit einer JSON-Liste, 0 = Sonntag, oder mit Kürzeln wie `MO,TU,WE,TH,FR`, nur bei `tageszeiten`; der Wochentag zählt für den Beginn. `aktiv` ist ein Datenpunkt vom Typ `boolean` oder `mixed`.
 - `zeitquelle` `server` nimmt er für ein Tablet, dessen Uhr falsch geht. `onlyDisplay` zeigt den Zeitraum ohne Bedienung; `ansicht` `einfach` zeigt ihn ohne Bedienelemente, gestellt wird dann im Mini-Dialog.
 - Er fügt es in der Startgröße 448 × 344 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
 
