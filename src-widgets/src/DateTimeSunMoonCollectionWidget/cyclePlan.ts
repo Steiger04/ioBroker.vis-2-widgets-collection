@@ -17,8 +17,8 @@ import { boxStage, chooseArrangement, type Arrangement, type TextWidths } from '
 import type { MeasuredBox, SizeRule } from '../lib/widgetFamily/stageRule';
 import { MAIN_PHASES } from './cycleFacts';
 import { CYCLE_FONTS, CYCLE_LINE, WHEN_GAP, type CycleWidthName } from './cycleTexts';
-import type { MoonSettings } from './moonPlan';
 import { dialogHeightOf } from './pictureWithLines';
+import type { SunMoonSettings } from './sunMoonSettings';
 
 /**
  * The measures at Maßstab 1, in px: below the age, between the age and the phase name, above the main phases, between
@@ -45,7 +45,7 @@ const LEAST = leastScale({ controls: [], texts: Object.values(CYCLE_FONTS) });
 export type CycleArrangement = 'bogen' | 'leiste' | 'kachel';
 
 /** What the plan reads: the settings and the widths of the texts in em. */
-export interface CycleInput extends MoonSettings {
+export interface CycleInput extends SunMoonSettings {
     readonly textWidths: TextWidths<CycleWidthName>;
 }
 
@@ -105,7 +105,7 @@ function headOf({ age, name }: CycleShown, widths: TextWidths<CycleWidthName>): 
 /** One main phase at Maßstab 1: its moon, its name above its date and time. */
 function mainOf(widths: TextWidths<CycleWidthName>): Size {
     const word = widths.mainWord * CYCLE_FONTS.mainWord;
-    const when = (widths.mainDate + WHEN_GAP + widths.moonTime) * CYCLE_FONTS.mainWhen;
+    const when = (widths.mainDate + WHEN_GAP + widths.time) * CYCLE_FONTS.mainWhen;
     return {
         width: CYCLE.icon + CYCLE.iconGap + Math.max(word, when),
         height: Math.max(CYCLE.icon, (CYCLE_FONTS.mainWord + CYCLE_FONTS.mainWhen) * CYCLE_LINE),

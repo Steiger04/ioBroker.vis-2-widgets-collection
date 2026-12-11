@@ -24,11 +24,12 @@ import CompassView from './CompassView';
 import { cycleDialogHeight } from './cyclePlan';
 import { cycleTexts } from './cycleTexts';
 import CycleView from './CycleView';
-import { MOON_START, moonDialogHeight, type MoonSettings } from './moonPlan';
+import { MOON_START, moonDialogHeight } from './moonPlan';
 import { moonTexts } from './moonTexts';
 import MoonView from './MoonView';
 import { SUN_MOON_LEFT_OUT, viewOf, type SunMoonInput } from './sunMoonLeavingOut';
 import SunMoonPlaceNotes from './SunMoonPlaceNotes';
+import type { SunMoonSettings } from './sunMoonSettings';
 
 /** What the host knows and the widget's data does not. */
 export interface SunMoonHost {
@@ -51,7 +52,7 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
     const hasPlace = source !== 'none';
     const placeHolds = !!point;
     // The same over the beats while the settings are: the plan never follows the time (ADR-0122).
-    const settings = useMemo<MoonSettings>(
+    const settings = useMemo<SunMoonSettings>(
         () => ({ data: readSunMoonData(data), lang, systemDate, hasPlace }),
         [data, lang, systemDate, hasPlace],
     );

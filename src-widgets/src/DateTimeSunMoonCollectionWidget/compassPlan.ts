@@ -16,7 +16,6 @@ import { leastScale } from '../lib/widgetFamily/scaleRule';
 import { boxStage, type TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { COMPASS_FONTS, COMPASS_LINES, SUN_TIMES_LINE, type CompassWidthName } from './compassTexts';
-import type { MoonSettings } from './moonPlan';
 import {
     choosePicture,
     dialogHeightOf,
@@ -26,6 +25,7 @@ import {
     type PictureCandidate,
     type PictureLayout,
 } from './pictureWithLines';
+import type { SunMoonSettings } from './sunMoonSettings';
 
 /**
  * The measures at Maßstab 1, in px: the least diagram, the gap between diagram and lines, between where the sun stands
@@ -43,7 +43,7 @@ const LEAST = leastScale({ controls: [], texts: Object.values(COMPASS_FONTS) });
 export type CompassArrangement = 'breit' | 'hoch' | 'kachel';
 
 /** What the plan reads: the settings and the widths of the texts in em. */
-export interface CompassInput extends MoonSettings {
+export interface CompassInput extends SunMoonSettings {
     readonly textWidths: TextWidths<CompassWidthName>;
     /** Whether the Standort holds: without one there is nothing to show, so nothing is left out. */
     readonly placeHolds: boolean;
@@ -84,7 +84,7 @@ export interface CompassPlan {
  */
 function timesWidthOf(widths: TextWidths<CompassWidthName>): number {
     const { arrow, angleGap, gap } = SUN_TIMES_LINE;
-    const turn = arrow + widths.moonTime + angleGap + widths.sunAngle;
+    const turn = arrow + widths.time + angleGap + widths.sunAngle;
     return Math.max(2 * turn + gap, widths.polar);
 }
 

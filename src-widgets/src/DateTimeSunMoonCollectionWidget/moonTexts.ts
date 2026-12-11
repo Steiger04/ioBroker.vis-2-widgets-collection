@@ -27,7 +27,7 @@ export const MOON_LINES = { name: 1.2, line: 1.35 } as const;
 export const TIMES_LINE = { arrow: 1.1, gap: 1, phaseGap: 0.5 } as const;
 
 /** The widths the Darstellung Mond consists of. */
-export type MoonText = 'name' | 'light' | 'moonTime' | 'noMoonTime' | 'allDay' | 'phaseWord' | 'phaseDate';
+export type MoonText = 'name' | 'light' | 'time' | 'noMoonTime' | 'allDay' | 'phaseWord' | 'phaseDate';
 
 /**
  * The line of the light: how much is lit, and the age.
@@ -53,7 +53,7 @@ export const moonTexts = (settings: TimeAndDateSettings): MeasuredTexts<MoonText
         sx: LINE_TEXT,
         fixed: 14.5,
     },
-    moonTime: { texts: () => longestTimes(timeFormatOf(settings)), font: MOON_FONTS.line, sx: LINE_TEXT, fixed: 5 },
+    time: { texts: () => longestTimes(timeFormatOf(settings)), font: MOON_FONTS.line, sx: LINE_TEXT, fixed: 5 },
     noMoonTime: {
         texts: () => [translate('datetime_kein_mondaufgang'), translate('datetime_kein_monduntergang')],
         font: MOON_FONTS.line,

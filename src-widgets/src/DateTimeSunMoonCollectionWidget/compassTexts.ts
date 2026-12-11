@@ -30,7 +30,7 @@ export const SUN_TIMES_LINE = { arrow: 1.1, angleGap: 0.3, gap: 1 } as const;
 export type CompassText = 'where' | 'position' | 'sides' | 'sunAngle' | 'polar';
 
 /** Every width the Kompass counts with. */
-export type CompassWidthName = CompassText | Extract<MoonText, 'moonTime'>;
+export type CompassWidthName = CompassText | Extract<MoonText, 'time'>;
 
 /**
  * The line of the height and the azimuth.

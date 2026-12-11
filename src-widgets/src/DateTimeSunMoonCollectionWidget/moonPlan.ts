@@ -13,8 +13,7 @@
  * as every picture with Kennzeilen (`pictureWithLines`). Pure; all sizes in px.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import type { TimeAndDateSettings } from '../lib/datetime/timeAndDate';
-import { readSunMoonData, type SunMoonData } from '../lib/datetime/sunMoonFields';
+import { readSunMoonData } from '../lib/datetime/sunMoonFields';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
 import { arrangementLeastBox, boxStage, type TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
@@ -30,6 +29,7 @@ import {
     type PictureCandidate,
     type PictureLayout,
 } from './pictureWithLines';
+import type { SunMoonSettings } from './sunMoonSettings';
 
 /**
  * The measures at Maßstab 1, in px: the least picture, the gap between picture and lines, between the phase name and
@@ -49,18 +49,8 @@ const LEAST = leastScale({ controls: [], texts: [MOON_FONTS.line, MOON_FONTS.nam
 /** How the picture and its lines lie: side by side, one above the other, or as the tile. */
 export type MoonArrangement = 'breit' | 'hoch' | 'kachel';
 
-/** What the Darstellung Mond writes and shows by. */
-export interface MoonSettings extends TimeAndDateSettings {
-    readonly data: SunMoonData;
-    /**
-     * Whether a Standort is set, at the widget or in ioBroker: only then moonrise and moonset have room. It is set while
-     * one at the widget is awaited or cannot be used, so the size never follows the place.
-     */
-    readonly hasPlace: boolean;
-}
-
 /** What the plan reads: the settings and the widths of the texts in em. */
-export interface MoonInput extends MoonSettings {
+export interface MoonInput extends SunMoonSettings {
     readonly textWidths: TextWidths<MoonText>;
     /** Whether the Standort holds: only then moonrise and moonset count for the Mini-Dialog. */
     readonly placeHolds: boolean;
@@ -111,7 +101,7 @@ export interface MoonPlan {
  */
 function timesWidthOf(widths: TextWidths<MoonText>): number {
     const { arrow, gap } = TIMES_LINE;
-    const time = arrow + widths.moonTime;
+    const time = arrow + widths.time;
     return Math.max(2 * time + gap, time + gap + widths.noMoonTime, widths.allDay);
 }
 
@@ -156,7 +146,7 @@ const layoutOf = (input: MoonInput): PictureLayout<MoonShown> => ({
  * @param input - The settings.
  * @returns The content.
  */
-export const everythingOf = (input: MoonSettings): MoonShown => ({
+export const everythingOf = (input: SunMoonSettings): MoonShown => ({
     name: true,
     light: true,
     times: input.hasPlace,
@@ -252,7 +242,7 @@ export const moonDialogHeight = ({ width }: MeasuredBox, input: MoonInput): numb
     dialogHeightOf(ranksOf([everythingOf(input)], input).flat(), width);
 
 /** The settings of the Start-Anordnung: everything, with a Standort, in the language where it is the longest. */
-const START_SETTINGS: MoonSettings = { data: readSunMoonData({}), lang: 'en', hasPlace: true };
+const START_SETTINGS: SunMoonSettings = { data: readSunMoonData({}), lang: 'en', hasPlace: true };
 
 /** With fixed widths: nothing can be measured while the widget types load. */
 const START: MoonInput = {

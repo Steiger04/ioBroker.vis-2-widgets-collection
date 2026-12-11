@@ -30,7 +30,7 @@ export const WHEN_GAP = 0.5;
 export type CycleText = 'cycleAge' | 'mainWord' | 'mainDate';
 
 /** Every width the Mondzyklus counts with. */
-export type CycleWidthName = CycleText | Extract<MoonText, 'name' | 'moonTime'>;
+export type CycleWidthName = CycleText | Extract<MoonText, 'name' | 'time'>;
 
 /**
  * The texts of the Darstellung Mondzyklus.
