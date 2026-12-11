@@ -37,12 +37,24 @@ import type { RxWidgetInfoGroup, WidgetData } from '@iobroker/types-vis-2';
 /** The Darstellungen of Sonne & Mond. */
 export type SunMoonView = NonNullable<DateTimeSunMoonFieldsRxData['darstellung']>;
 
-/** The values of `darstellung` with their label keys. */
+/** The values of `darstellung` with their label keys, the start first. */
 const VIEWS: readonly { readonly value: SunMoonView; readonly label: string }[] = [
     { value: 'mond', label: 'datetime_darstellung_mond' },
     { value: 'mondzyklus', label: 'datetime_darstellung_mondzyklus' },
     { value: 'kompass', label: 'datetime_darstellung_kompass' },
 ];
+
+/** The Darstellung at the start. */
+const START_VIEW = VIEWS[0].value;
+
+/**
+ * The Darstellung a stored `darstellung` names; an unknown one reads as the one at the start.
+ *
+ * @param value - The stored value.
+ * @returns The Darstellung.
+ */
+export const sunMoonViewOf = (value: unknown): SunMoonView =>
+    VIEWS.find(view => view.value === value)?.value ?? START_VIEW;
 
 /** The Hausdrehung: whole degrees clockwise from north, the front to the south at the start. */
 export const HOUSE_TURN = { min: 0, max: 359, step: 1, standard: 180 } as const;
@@ -97,7 +109,7 @@ export function sunMoonFieldGroups(): RxWidgetInfoGroup[] {
                     type: 'select',
                     label: 'datetime_darstellung',
                     options: [...VIEWS],
-                    default: 'mond' satisfies SunMoonView,
+                    default: START_VIEW,
                     emptiedReadsUnset: true,
                 } as ExtendedField,
                 {

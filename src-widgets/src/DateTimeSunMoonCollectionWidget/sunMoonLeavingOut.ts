@@ -9,6 +9,7 @@
  * whose dates it writes. The Mondzyklus has the tile of the Mond: there it leaves out its age and its main phases.
  */
 import { withShortDate, type LeavingOut } from '../lib/datetime/leftOutReasons';
+import { sunMoonViewOf, type SunMoonView } from '../lib/datetime/sunMoonFields';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { compassPlan, compassStage, type CompassInput, type CompassLeftOut } from './compassPlan';
 import { MAIN_PHASES } from './cycleFacts';
@@ -21,7 +22,7 @@ export type SunMoonInput = MoonInput & CycleInput & CompassInput;
 /** What is left out, of whichever Darstellung. */
 export type SunMoonLeftOut = MoonLeftOut & CycleLeftOut & CompassLeftOut;
 
-/** The parts of what is left out: each counts for the Mini-Dialog. */
+/** The parts of what is left out: each counts for the Mini-Dialog; the compiler holds them to every left-out part. */
 export const SUN_MOON_PARTS = {
     ...MOON_PARTS,
     age: 'content',
@@ -30,7 +31,7 @@ export const SUN_MOON_PARTS = {
     position: 'content',
     sides: 'content',
     sunTimes: 'content',
-} as const;
+} as const satisfies Record<keyof SunMoonLeftOut, 'content'>;
 
 /** Nothing left out. */
 const NOTHING: SunMoonLeftOut = {
@@ -46,9 +47,6 @@ const NOTHING: SunMoonLeftOut = {
     sunTimes: false,
 };
 
-/** The Darstellungen of Sonne & Mond. */
-export type SunMoonView = 'mond' | 'mondzyklus' | 'kompass';
-
 /**
  * The Darstellung of the settings; an unknown stored one reads as the Mond.
  *
@@ -56,8 +54,7 @@ export type SunMoonView = 'mond' | 'mondzyklus' | 'kompass';
  * @param input.data - The widget's data.
  * @returns The Darstellung.
  */
-export const viewOf = ({ data }: Pick<MoonInput, 'data'>): SunMoonView =>
-    data.darstellung === 'mondzyklus' || data.darstellung === 'kompass' ? data.darstellung : 'mond';
+export const viewOf = ({ data }: Pick<MoonInput, 'data'>): SunMoonView => sunMoonViewOf(data.darstellung);
 
 /**
  * What the Mondzyklus leaves out in a stage and box.
