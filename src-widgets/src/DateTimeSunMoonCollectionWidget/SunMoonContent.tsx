@@ -18,18 +18,14 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimeSunMoonCollectionContextProps } from '../types';
-import { compassDialogHeight } from './compassPlan';
 import { compassTexts } from './compassTexts';
-import CompassView from './CompassView';
-import { cycleDialogHeight } from './cyclePlan';
 import { cycleTexts } from './cycleTexts';
-import CycleView from './CycleView';
-import { MOON_START, moonDialogHeight } from './moonPlan';
+import { MOON_START } from './moonPlan';
 import { moonTexts } from './moonTexts';
-import MoonView from './MoonView';
-import { SUN_MOON_LEFT_OUT, viewOf, type SunMoonInput } from './sunMoonLeavingOut';
+import type { SunMoonInput } from './sunMoonLeavingOut';
 import SunMoonPlaceNotes from './SunMoonPlaceNotes';
 import type { SunMoonSettings } from './sunMoonSettings';
+import { SUN_MOON_LEFT_OUT, modeOf } from './sunMoonViews';
 
 /** What the host knows and the widget's data does not. */
 export interface SunMoonHost {
@@ -65,7 +61,7 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
         () => ({ ...settings, textWidths, placeHolds }),
         [settings, textWidths, placeHolds],
     );
-    const view = viewOf(input);
+    const { View, dialogHeight } = modeOf(input);
 
     // What it leaves out, asked once per stage and box for the Mini-Dialog and the Platzhinweis.
     const leftOutAt = leftOutPer(SUN_MOON_LEFT_OUT, input, false);
@@ -75,26 +71,11 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
                 reasons={() => leftOutAt(stage, box).reasons()}
                 input={input}
             />
-            {view === 'mondzyklus' && stage !== 'mini' ? (
-                <CycleView
-                    stage={stage}
-                    box={box}
-                    input={input}
-                />
-            ) : view === 'kompass' ? (
-                <CompassView
-                    stage={stage}
-                    box={box}
-                    input={input}
-                />
-            ) : (
-                // The tile of the Mondzyklus is that of the Mond: the Mondzeichen with the phase name.
-                <MoonView
-                    stage={stage}
-                    box={box}
-                    input={input}
-                />
-            )}
+            <View
+                stage={stage}
+                box={box}
+                input={input}
+            />
         </>
     );
 
@@ -116,13 +97,7 @@ export default function SunMoonContent({ systemDate }: SunMoonHost): ReactElemen
                 name={undefined}
                 typeName={translate('datetime_sun_moon_collection_widget')}
                 dialogSize={MOON_START.dialogSize}
-                dialogContentHeight={area =>
-                    view === 'mond'
-                        ? moonDialogHeight(area, input)
-                        : view === 'mondzyklus'
-                          ? cycleDialogHeight(area, input)
-                          : compassDialogHeight(area, input)
-                }
+                dialogContentHeight={area => dialogHeight(area, input)}
             />
         </>
     );

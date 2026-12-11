@@ -1,20 +1,21 @@
 /**
- * What Sonne & Mond hands the family to say why it leaves something out and whether its Mini-Dialog exists
- * (`lib/datetime/leftOutReasons`): the Zählliste of its Darstellung and its stage rule.
+ * What each Darstellung of Sonne & Mond leaves out, in one Zählliste, and the Darstellung of the settings; the
+ * Darstellungen hand it to the family (`sunMoonViews`, `lib/datetime/leftOutReasons`).
  *
  * @module DateTimeSunMoonCollectionWidget/sunMoonLeavingOut
  * @remarks
  * No box changes the Darstellung (ADR-0145 no. 1). One Zählliste for all of them: each Darstellung leaves out only
- * its own parts, the phase name the Mond and the Mondzyklus share; the Kompass has its own lines. A Datumsmuster longer than a short date may cost the next phases of the Mond and the main phases of the Mondzyklus,
- * whose dates it writes. The Mondzyklus has the tile of the Mond: there it leaves out its age and its main phases.
+ * its own parts, the phase name the Mond and the Mondzyklus share; the Kompass has its own lines. A Datumsmuster
+ * longer than a short date may cost the next phases of the Mond and the main phases of the Mondzyklus, whose dates it
+ * writes. The Mondzyklus has the tile of the Mond: there it leaves out its age and its main phases.
  */
-import { withShortDate, type LeavingOut } from '../lib/datetime/leftOutReasons';
+import { withShortDate } from '../lib/datetime/leftOutReasons';
 import { sunMoonViewOf, type SunMoonView } from '../lib/datetime/sunMoonFields';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
-import { compassPlan, compassStage, type CompassInput, type CompassLeftOut } from './compassPlan';
+import { compassPlan, type CompassInput, type CompassLeftOut } from './compassPlan';
 import { MAIN_PHASES } from './cycleFacts';
-import { cyclePlan, cycleStage, type CycleInput, type CycleLeftOut } from './cyclePlan';
-import { MOON_PARTS, moonPlan, moonStage, type MoonInput, type MoonLeftOut } from './moonPlan';
+import { cyclePlan, type CycleInput, type CycleLeftOut } from './cyclePlan';
+import { MOON_PARTS, moonPlan, type MoonInput, type MoonLeftOut } from './moonPlan';
 
 /** What every Darstellung reads: the settings and the widths of all their texts. */
 export type SunMoonInput = MoonInput & CycleInput & CompassInput;
@@ -57,6 +58,19 @@ const NOTHING: SunMoonLeftOut = {
 export const viewOf = ({ data }: Pick<MoonInput, 'data'>): SunMoonView => sunMoonViewOf(data.darstellung);
 
 /**
+ * What the Mond leaves out in a stage and box.
+ *
+ * @param stage - The stage; `mini`: the tile.
+ * @param box - The box.
+ * @param input - The settings and the widths of the texts.
+ * @returns What is missing.
+ */
+export const moonLeftOut = (stage: SizeStage, box: MeasuredBox, input: SunMoonInput): SunMoonLeftOut => ({
+    ...NOTHING,
+    ...moonPlan(stage, box, input).leftOut,
+});
+
+/**
  * What the Mondzyklus leaves out in a stage and box.
  *
  * @param stage - The stage; `mini`: the tile of the Mond.
@@ -64,32 +78,25 @@ export const viewOf = ({ data }: Pick<MoonInput, 'data'>): SunMoonView => sunMoo
  * @param input - The settings and the widths of the texts.
  * @returns What is missing.
  */
-function cycleLeftOut(stage: SizeStage, box: MeasuredBox, input: SunMoonInput): SunMoonLeftOut {
+export function cycleLeftOut(stage: SizeStage, box: MeasuredBox, input: SunMoonInput): SunMoonLeftOut {
     if (stage === 'mini') {
         return { ...NOTHING, name: !moonPlan('mini', box, input).shown.name, age: true, mains: MAIN_PHASES };
     }
     return { ...NOTHING, ...cyclePlan(stage, box, input).leftOut };
 }
 
-/** What Sonne & Mond leaves out in a stage and box, in the Darstellung of its settings. */
-export const SUN_MOON_LEFT_OUT: LeavingOut<SunMoonInput, SunMoonLeftOut> = {
-    stage: (box, input) => {
-        const view = viewOf(input);
-        return view === 'mond'
-            ? moonStage(box, input)
-            : view === 'mondzyklus'
-              ? cycleStage(box, input)
-              : compassStage(box, input);
-    },
-    leftOut: (stage, box, input) => {
-        const view = viewOf(input);
-        if (view === 'mond') {
-            return { ...NOTHING, ...moonPlan(stage, box, input).leftOut };
-        }
-        return view === 'mondzyklus'
-            ? cycleLeftOut(stage, box, input)
-            : { ...NOTHING, ...compassPlan(stage, box, input).leftOut };
-    },
-    parts: SUN_MOON_PARTS,
-    withShortPattern: input => withShortDate(input, ['phaseDate', 'mainDate']),
-};
+/**
+ * What the Kompass leaves out in a stage and box.
+ *
+ * @param stage - The stage; `mini`: the tile.
+ * @param box - The box.
+ * @param input - The settings and the widths of the texts.
+ * @returns What is missing.
+ */
+export const compassLeftOut = (stage: SizeStage, box: MeasuredBox, input: SunMoonInput): SunMoonLeftOut => ({
+    ...NOTHING,
+    ...compassPlan(stage, box, input).leftOut,
+});
+
+/** The settings with a Datumsmuster no longer than a short date, for the dates of the next and the main phases. */
+export const withShortPattern = (input: SunMoonInput): SunMoonInput => withShortDate(input, ['phaseDate', 'mainDate']);
