@@ -31,7 +31,7 @@ Eigene Einstellungen stehen in vier Gruppen: „Uhr und Datum“, „Sonne“, �
 | Datumsformat `datumsformat`         | `lang`    | Siehe [Datumsformat](#datumsformat)                                                                                                                                          |
 | Eigenes Muster `datumsmuster`       | -         | Nur beim Datumsformat „Eigenes Muster“                                                                                                                                       |
 | Kalenderwoche `kalenderwocheZeigen` | an        | Gezählt nach ISO, die Woche beginnt am Montag                                                                                                                                |
-| Mondphase `mondZeigen`              | an        | Kleine Scheibe am Ende der Datumszeile                                                                                                                                       |
+| Mondphase `mondZeigen`              | an        | Kleines Mondbild am Ende der Datumszeile, siehe [Mondzeichen](#mondzeichen)                                                                                                  |
 | Zeitzone `zeitzone`                 | -         | Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](#zeitzone)                                                                                                               |
 | Uhrzeit von `zeitquelle`            | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server. Siehe [Uhrzeit des Servers](#uhrzeit-des-servers)                                                                   |
 
@@ -70,21 +70,37 @@ Das Feld sucht in allen Zeitzonen, die der Browser kennt, und lässt sich binden
 
 „dem ioBroker-Server“ ist für Tablets, deren Uhr falsch geht. Das Widget übernimmt die Uhrzeit des Servers, von dem vis-2 kommt, auf rund eine Sekunde genau. Die Zeitzone bleibt die des Geräts oder die gewählte. Vor der ersten Antwort steht keine Uhrzeit da; antwortet der Server später nicht mehr, rechnet das Widget mit der letzten bekannten Abweichung weiter.
 
+### Mondzeichen
+
+Am Ende der Datumszeile steht der Mond des Tages als kleines Mondbild, mit Meeren und Kratern, gerechnet aus derselben Mondkarte wie bei [Sonne & Mond](De-DateTime-Sun-Moon-Widget.md#mondbild-und-mondkarte). Bis das Bild gerechnet ist, steht die gezeichnete Sichel. Liegt der Standort des Widgets auf der Südhalbkugel, steht der Mond auf dem Kopf, wie er dort am Himmel steht; ohne Standort wie im Norden. Vorgelesen wird weiter der Name der Phase. Mond, Mondzyklus und Sonnenkompass als eigenes Widget gibt es bei [Sonne & Mond](De-DateTime-Sun-Moon-Widget.md).
+
 ## Sonne
 
 ![Tageskurve, Himmelsband und Himmel im Hintergrund](../img/collection-datetime-day-view-sun.png)
 
-| Feld                            | Standard     | Beschreibung                                                                                                                                                                                                |
-| ------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Darstellung `sonnendarstellung` | `tageskurve` | `tageskurve` = Tageskurve: Höhe der Sonne über den Tag; `himmelsband` = Himmelsband: der Tag als Streifen in Himmelsfarben; `himmel` = Himmel im Hintergrund; `keine` = Keine, auch ohne Auf- und Untergang |
-| Breitengrad `standortBreite`    | -            | Grad, auch mit Komma: `52,52`                                                                                                                                                                               |
-| Längengrad `standortLaenge`     | -            | Grad, auch mit Komma: `13,405`                                                                                                                                                                              |
+| Feld                            | Standard     | Beschreibung                                                                                                                                                                                                                                                    |
+| ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Darstellung `sonnendarstellung` | `tageskurve` | `tageskurve` = Tageskurve: Höhe der Sonne über den Tag; `himmelsband` = Himmelsband: der Tag als Streifen in Himmelsfarben; `himmel` = Himmel im Hintergrund; `horizont` = Horizont, siehe [Horizont](#horizont); `keine` = Keine, auch ohne Auf- und Untergang |
+| Breitengrad `standortBreite`    | -            | Grad, auch mit Komma: `52,52`                                                                                                                                                                                                                                   |
+| Längengrad `standortLaenge`     | -            | Grad, auch mit Komma: `13,405`                                                                                                                                                                                                                                  |
 
 - **Standort:** Ohne eigene Werte gilt der Standort aus den Systemeinstellungen von ioBroker. Unter „Geltender Standort“ steht, welcher gilt. Nach einer Änderung in den Systemeinstellungen lädst du vis-2 neu. Beide Felder lassen sich binden, etwa für ein Wohnmobil.
 - **Ohne Standort** zeigt das Widget keine Sonne. Ist der Standort am Widget ungültig oder unvollständig, steht „–“ statt der Zeiten; der Standort des Systems springt nicht ein.
 - **Uhr für einen anderen Ort:** Der Standort ändert die Uhrzeit nicht. Wähle dazu die Zeitzone.
 - **Auf- und Untergang** gelten für den Tag, den das Widget zeigt, auch nach dem Untergang. Rechts daneben steht, wie lange es hell ist. Geht die Sonne nicht auf oder nicht unter, steht dort „Polarnacht“ oder „Polartag“.
 - **Abweichung:** Das Widget rechnet selbst. Die Zeiten können 1 bis 2 Minuten von denen des JavaScript-Adapters abweichen.
+
+### Horizont
+
+Der Horizont zeigt eine Landschaft unter dem Himmel des Augenblicks, an der Stelle und in der Höhe der Tageskurve; die Sonnenzeiten stehen daneben wie bei jeder Sonnendarstellung.
+
+- **Himmel:** gerechnet aus der Höhe der Sonne und der Richtung zu ihr: Tagblau, Morgen- und Abendglut, Blaue Stunde und Nacht.
+- **Sonne:** an ihrem echten Ort, am Horizont rot und abgeflacht, mit ihrer Tagesbahn als gepunktete Linie. Der Blick reicht rundum, die Mitte zeigt auf der Nordhalbkugel nach Süden, auf der Südhalbkugel nach Norden.
+- **Nachts:** die hellsten Sterne an ihrem echten Ort, je dunkler der Himmel, desto mehr, und der Mond in seiner Phase als kleines Mondbild, mit der hellen Seite zur Sonne.
+- **Hügel** im Vordergrund werden mit der Entfernung blasser.
+- **Kein Text auf dem Himmel:** Uhrzeit, Datum und Sonnenzeiten stehen auf der Karte.
+- **Neu gezeichnet** wird der Himmel nur, wenn sich die Höhe der Sonne um ein Zehntelgrad ändert; nachts gar nicht.
+- **Ohne Standort** entfällt der Horizont wie jede Sonnendarstellung; Polartag und Polarnacht zeigt er ohne Auf- und Untergang.
 
 ## Termine und Feiertag
 
@@ -191,7 +207,7 @@ Im Editor fängt vis-2 die Klicks ab; dort öffnest du den Dialog an einem gespe
 
 ## Farben
 
-Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Nur die Himmelsfarben sind fest.
+Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Nur die Himmelsfarben, der Himmel des Horizonts und das Mondbild sind fest.
 
 **Himmel im Hintergrund:** Text auf dem Himmel hat zu jeder Tageszeit mindestens 4,5:1 Kontrast. Dafür wird der Himmel schwächer, unter Glas deckt die Karte stärker, und notfalls wird die Schrift heller oder dunkler. Hat das Widget einen eigenen Hintergrund oder Rahmenhintergrund oder keine Karte, ist der Himmel nur im Mini-Dialog zu sehen.
 

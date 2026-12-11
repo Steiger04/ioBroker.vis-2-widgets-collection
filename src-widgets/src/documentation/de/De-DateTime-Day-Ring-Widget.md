@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Das Widget zeigt den Tag als 24-Stunden-Ring: Tag und Nacht in Himmelsfarben, eine Marke für jetzt, deine heutigen Termine als Bögen und in der Mitte Uhrzeit, Datum und Sonnenzeiten. Wer lieber eine Analoguhr will, stellt es auf das Zifferblatt um. Es passt in eine kleine Kachel ebenso wie auf ein ganzes Wandtablet.
+Das Widget zeigt den Tag als 24-Stunden-Ring: Tag und Nacht in Himmelsfarben, eine Marke für jetzt, deine heutigen Termine als Bögen und in der Mitte Uhrzeit, Datum und Sonnenzeiten. Wer lieber eine Analoguhr will, stellt es auf das Zifferblatt um; wer Licht für Szenen oder Fotos plant, auf die Lichtphasen. Es passt in eine kleine Kachel ebenso wie auf ein ganzes Wandtablet.
 
 Frisch eingefügt braucht es keine Einstellung: Es zeigt den Ring mit Uhrzeit und Datum des Geräts, Tag und Nacht nach dem Standort aus ioBroker. Termine zeigt es erst, wenn du eine Terminliste wählst. Es liest nur und schreibt keine Datenpunkte.
 
@@ -19,16 +19,16 @@ Frisch eingefügt braucht es keine Einstellung: Es zeigt den Ring mit Uhrzeit un
 
 Dieses Widget nutzt die **vis-2 Einstellungen** und die **Common Einstellungen** mit dem [Widget-Rahmen](De-Home.md#widget-rahmen), siehe [Home](De-Home.md). Welche Common-Einstellungen es ausblendet, steht unter [Rahmen und ausgeblendete Felder](#rahmen-und-ausgeblendete-felder).
 
-Eigene Einstellungen stehen in fünf Gruppen: „Ring oder Zifferblatt“, „Uhr und Datum“, „Sonne“, „Termine“ und „Darstellung“. Ein Feld erscheint, sobald es etwas bewirken kann: Beim Zifferblatt verschwinden „Sonne“ und „Termine“ ganz. Fehlt ein Wert oder hat etwas keinen Platz, nennt eine Hinweisbox in der Gruppe den Grund.
+Eigene Einstellungen stehen in fünf Gruppen: „Ring oder Zifferblatt“, „Uhr und Datum“, „Sonne“, „Termine“ und „Darstellung“. Ein Feld erscheint, sobald es etwas bewirken kann: Beim Zifferblatt verschwinden „Sonne“ und „Termine“ ganz, bei den Lichtphasen „Termine“ und die Sonnenzeiten. Fehlt ein Wert oder hat etwas keinen Platz, nennt eine Hinweisbox in der Gruppe den Grund.
 
 ## Ring oder Zifferblatt
 
-| Feld                      | Standard | Beschreibung                                                                      |
-| ------------------------- | -------- | --------------------------------------------------------------------------------- |
-| Darstellung `darstellung` | `ring`   | `ring` = 24-Stunden-Ring; `zifferblatt` = Zifferblatt, eine Analoguhr mit Zeigern |
-| Ziffern `ziffern`         | `vier`   | Nur beim Zifferblatt. `keine` = Keine; `vier` = 12, 3, 6, 9; `alle` = Alle        |
+| Feld                      | Standard | Beschreibung                                                                                                                                              |
+| ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Darstellung `darstellung` | `ring`   | `ring` = 24-Stunden-Ring; `zifferblatt` = Zifferblatt, eine Analoguhr mit Zeigern; `lichtphasen` = Lichtphasen, siehe [Die Lichtphasen](#die-lichtphasen) |
+| Ziffern `ziffern`         | `vier`   | Nur beim Zifferblatt. `keine` = Keine; `vier` = 12, 3, 6, 9; `alle` = Alle                                                                                |
 
-Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring ein Zifferblatt oder umgekehrt, auch eine kleine Kachel nicht.
+Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring ein Zifferblatt, Lichtphasen oder umgekehrt, auch eine kleine Kachel nicht.
 
 ### Der 24-Stunden-Ring
 
@@ -47,6 +47,15 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring 
 - **Datum:** klein unter der Mitte, abschaltbar. Eine digitale Uhrzeit gibt es nicht.
 - **Nichts vom Tag:** Das Zifferblatt zeigt keinen Himmel, keine Termine, keine Legende, keine Sonnenzeiten und keine Jetzt-Marke. Es liest auch weder Standort noch Terminliste. Wer den Tag sehen will, wählt den Ring.
 
+### Die Lichtphasen
+
+- **Ring:** der Tag in sechs Lichtphasen nach der Höhe der Sonne, in festen Farben: Tag (über 6°), Goldene Stunde (6° bis −4°), Blaue Stunde (bis −6°), Nautische Dämmerung (bis −12°), Astronomische Dämmerung (bis −18°) und Nacht. Achse, Stundenzahlen und Jetzt-Marke wie beim 24-Stunden-Ring.
+- **Mitte:** Uhrzeit, Datum und die aktuelle Lichtphase mit ihrem Farbpunkt, an der Stelle der Sonnenzeiten.
+- **Darunter:** die nächsten drei Wechsel mit Uhrzeit, etwa „19:02 Blaue Stunde“, auch über Mitternacht bis zum Ende des nächsten Tages. Gibt es bis dahin keinen Wechsel, steht „Kein Wechsel vor übermorgen“.
+- **Hohe Breiten:** Fehlt eine Phase, etwa die Nacht im Hochsommer, oder reicht eine über Mitternacht, zeigt der Ring das ohne falsche Wechsel.
+- **Keine Termine** und keine Sonnenzeiten; Ring, Mitte und Liste lesen dieselbe Rechnung und passen immer zusammen.
+- **Ohne Standort** fehlen die Phasen am Ring, und das Panel sagt „Ohne Standort nicht zu sehen: Lichtphasen am Ring.“
+
 ## Uhr und Datum
 
 | Feld                               | Standard  | Beschreibung                                                                                                                                                                 |
@@ -63,7 +72,7 @@ Kennt der Browser die Zeitzone nicht oder ist die Uhrzeit des Servers noch nicht
 
 ## Sonne
 
-Nur beim Ring.
+Nur beim Ring und bei den Lichtphasen; die Sonnenzeiten nur beim Ring.
 
 | Feld                              | Standard | Beschreibung                                                                 |
 | --------------------------------- | -------- | ---------------------------------------------------------------------------- |
@@ -106,6 +115,7 @@ Das Widget ordnet seinen Inhalt nach seiner Fläche an und zeigt erst möglichst
 
 - **Ring:** hoch mit der Legende darunter, breit mit der Legende rechts, in einem flachen Streifen ein kleiner Ring mit Uhrzeit, Datum, Sonnenzeiten und Legende daneben.
 - **Zifferblatt:** immer mittig.
+- **Lichtphasen:** wie der Ring; die aktuelle Lichtphase nimmt den Platz der Sonnenzeiten, die nächsten Wechsel nehmen den Platz der Legendenzeilen und entfallen wie sie.
 
 | Stufe   | Ring                                                                          | Zifferblatt               |
 | ------- | ----------------------------------------------------------------------------- | ------------------------- |
@@ -125,7 +135,7 @@ Im Editor fängt vis-2 die Klicks ab; dort öffnest du den Dialog an einem gespe
 
 ## Farben
 
-Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Nur die Himmelsfarben am Ring sind fest. Kein Text liegt auf dem Himmel: Mitte, Stundenzahlen und Bögen stehen auf der Karte.
+Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Nur die Himmelsfarben am Ring und die Farben der Lichtphasen sind fest; in der Mitte und in der Liste steht vor jedem Phasennamen ein Farbpunkt. Kein Text liegt auf dem Himmel: Mitte, Stundenzahlen und Bögen stehen auf der Karte.
 
 ## Rahmen und ausgeblendete Felder
 
@@ -137,7 +147,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 
 - Das Widget braucht keinen Datenpunkt. Ohne Angaben zeigt es den Ring mit Uhrzeit und Datum des Geräts. Er setzt nur, was du verlangst.
 - Wer eine Analoguhr will, bekommt das Zifferblatt (`darstellung` `zifferblatt`). Die Ziffern gelten nur beim Zifferblatt; Sekunden sind beim Ring Ziffern, beim Zifferblatt ein Sekundenzeiger.
-- Sonne, Standort und Termine gehören nur zum Ring; das Zifferblatt zeigt nichts vom Tag. Ein Ring für einen anderen Ort braucht die Zeitzone und beide Koordinaten, weil die Uhrzeit den Koordinaten nicht folgt.
+- Sonne, Standort und Termine gehören nur zum Ring; das Zifferblatt zeigt nichts vom Tag. Die Lichtphasen (`darstellung` `lichtphasen`) zeigen den Tag in sechs benannten Phasen mit den nächsten Wechseln, ohne Termine, und brauchen einen Standort. Ein Ring für einen anderen Ort braucht die Zeitzone und beide Koordinaten, weil die Uhrzeit den Koordinaten nicht folgt.
 - `zeitquelle` `server` ist für ein Tablet, dessen Uhr falsch geht.
 - Termine sind privat: Eine Terminliste wählt er nur, wenn du sagst, woher die Termine kommen, als Datenpunkt oder Adapter. Sonst fügt er das Widget ohne Termine ein und fragt nach.
 - Er fügt es in der Startgröße 352 × 472 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.

@@ -31,7 +31,7 @@ Its own settings sit in four groups: "Clock and date", "Sun", "Appointments and 
 | Date format `datumsformat`          | `lang`    | See [Date format](#date-format)                                                                                                                                    |
 | Custom pattern `datumsmuster`       | -         | Only with the date format "Custom pattern"                                                                                                                         |
 | Calendar week `kalenderwocheZeigen` | on        | Counted by ISO, the week starts on Monday                                                                                                                          |
-| Phase of the moon `mondZeigen`      | on        | Small disc at the end of the date line                                                                                                                             |
+| Phase of the moon `mondZeigen`      | on        | Small picture of the moon at the end of the date line, see [Moon sign](#moon-sign)                                                                                 |
 | Time zone `zeitzone`                | -         | Left empty, the time zone of the device applies. See [Time zone](#time-zone)                                                                                       |
 | Time from `zeitquelle`              | `geraet`  | `geraet` = this device, `server` = the ioBroker server. See [Time of the server](#time-of-the-server)                                                              |
 
@@ -70,21 +70,37 @@ The field searches all time zones the browser knows and can be bound. A chosen t
 
 "the ioBroker server" is for tablets whose clock is wrong. The widget takes the time of the server vis-2 comes from, accurate to about a second. The time zone stays that of the device or the chosen one. Before the first answer there is no time; if the server stops answering later, the widget goes on with the last known difference.
 
+### Moon Sign
+
+At the end of the date line the moon of the day stands as a small picture of the moon, with its seas and craters, calculated from the same map of the moon as in [Sun & Moon](En-DateTime-Sun-Moon-Widget.md#picture-and-map-of-the-moon). Until the picture is calculated, the drawn crescent stands there. If the location of the widget lies south of the equator, the moon stands upside down, as it stands in the sky there; without a location as in the north. The name of the phase is still read aloud. Moon, moon cycle and sun compass as a widget of their own come with [Sun & Moon](En-DateTime-Sun-Moon-Widget.md).
+
 ## Sun
 
 ![Curve of the day, strip of sky and sky in the background](../img/collection-datetime-day-view-sun.png)
 
-| Field                        | Default      | Description                                                                                                                                                                                                                        |
-| ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shown as `sonnendarstellung` | `tageskurve` | `tageskurve` = Curve of the day: height of the sun over the day; `himmelsband` = Strip of sky: the day as a strip in the colors of the sky; `himmel` = Sky in the background; `keine` = Not shown, also without sunrise and sunset |
-| Latitude `standortBreite`    | -            | Degrees, also with a comma: `52,52`                                                                                                                                                                                                |
-| Longitude `standortLaenge`   | -            | Degrees, also with a comma: `13,405`                                                                                                                                                                                               |
+| Field                        | Default      | Description                                                                                                                                                                                                                                                                       |
+| ---------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shown as `sonnendarstellung` | `tageskurve` | `tageskurve` = Curve of the day: height of the sun over the day; `himmelsband` = Strip of sky: the day as a strip in the colors of the sky; `himmel` = Sky in the background; `horizont` = Horizon, see [Horizon](#horizon); `keine` = Not shown, also without sunrise and sunset |
+| Latitude `standortBreite`    | -            | Degrees, also with a comma: `52,52`                                                                                                                                                                                                                                               |
+| Longitude `standortLaenge`   | -            | Degrees, also with a comma: `13,405`                                                                                                                                                                                                                                              |
 
 - **Location:** without values of its own the widget uses the location from the system settings of ioBroker. "Location in use" says which one applies. After a change in the system settings, reload vis-2. Both fields can be bound, for example for a camper van.
 - **Without a location** the widget shows no sun. If the location at the widget is invalid or incomplete, it shows "–" instead of the times; the location of the system does not step in.
 - **Clock for another place:** the location does not change the time. Choose the time zone as well.
 - **Sunrise and sunset** are those of the day the widget shows, also after sunset. To the right it says how long it is light. If the sun does not rise or does not set, it says "Polar night" or "Midnight sun".
 - **Difference:** the widget calculates by itself. The times can differ by 1 to 2 minutes from those of the JavaScript adapter.
+
+### Horizon
+
+The horizon shows a landscape under the sky of the moment, in the place and at the height of the curve of the day; sunrise and sunset stand beside it as with every way of showing the sun.
+
+- **Sky:** calculated from the height of the sun and the direction to it: daytime blue, the glow of morning and evening, blue hour and night.
+- **Sun:** at its real place, red and flattened at the horizon, with its path of the day as a dotted line. The view goes all round; its middle faces south in the northern hemisphere and north in the southern hemisphere.
+- **At night:** the brightest stars at their real place, the darker the sky the more of them, and the moon in its phase as a small picture of the moon, its bright side towards the sun.
+- **Hills** in the foreground get paler with distance.
+- **No text on the sky:** time, date, sunrise and sunset stand on the card.
+- **Drawn anew** is the sky only when the height of the sun changes by a tenth of a degree; at night not at all.
+- **Without a location** the horizon goes like every way of showing the sun; it shows midnight sun and polar night without sunrise or sunset.
 
 ## Appointments and Holiday
 
@@ -191,7 +207,7 @@ In the editor vis-2 catches the clicks; there you open the dialog on a locked wi
 
 ## Colors
 
-The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Only the colors of the sky are fixed.
+The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Only the colors of the sky, the sky of the horizon and the picture of the moon are fixed.
 
 **Sky in the background:** text on the sky has a contrast of at least 4.5:1 at every time of day. For this the sky gets weaker, under glass the card covers more, and if need be the text gets lighter or darker. If the widget has its own background or frame background or no card, the sky only shows in the Mini dialog.
 
