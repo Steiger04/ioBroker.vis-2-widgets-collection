@@ -5,14 +5,16 @@
  * @module DateTimeCalendarCollectionWidget/moonDays
  * @remarks
  * A day's main phase is the moment after Meeus (`lib/datetime/moonPhases`) placed on its calendar day in the zone: the
- * cell that stands out and the Tagesdetails read the same moment, so they never name different days. Pure; what is
+ * cell that stands out and the Tagesdetails read the same moment, so they never name different days. 21:00 is the
+ * moment the zone's clock shows it (`lib/datetime/zoneClock`), also on a day its clocks are turned. Pure; what is
  * worked out is kept per day and per month.
  */
 import { calendarDayOf, startOfDay } from '../lib/datetime/calendarDay';
-import { HOUR } from '../lib/datetime/durations';
+import { DAY, HOUR } from '../lib/datetime/durations';
 import { moonPhase } from '../lib/datetime/moon';
 import { firstDayOf, monthOf, type Month } from '../lib/datetime/monthModel';
 import { mainPhasesFrom, type MainPhase } from '../lib/datetime/moonPhases';
+import { momentOnClock } from '../lib/datetime/zoneClock';
 
 /** The moon of a day. */
 export interface MoonDay {
@@ -33,8 +35,8 @@ export interface MoonDays {
     readonly of: (day: number) => MoonDay;
 }
 
-/** The evening a day's moon is drawn at: 21:00, three hours before the next day starts. */
-const BEFORE_MIDNIGHT = 3 * HOUR;
+/** The evening a day's moon is drawn at: 21:00 on the clock of the zone, in ms after its midnight. */
+const EVENING = 21 * HOUR;
 
 /** More main phases than fall in any month from its first day on: six quarters are 44 days. */
 const MAINS_PER_MONTH = 6;
@@ -72,7 +74,7 @@ export function moonDaysIn(zone: string): MoonDays {
             if (!moon) {
                 const main = mainsOf(monthOf(day)).get(day);
                 moon = {
-                    phase: moonPhase(startOfDay(day + 1, zone) - BEFORE_MIDNIGHT),
+                    phase: moonPhase(momentOnClock(day * DAY + EVENING, zone)),
                     ...(main && { main }),
                 };
                 days.set(day, moon);
