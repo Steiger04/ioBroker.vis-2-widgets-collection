@@ -16,6 +16,12 @@ export interface DateTimeSunMoonFieldsRxData
      */
     darstellung?: 'mond' | 'mondzyklus' | 'kompass';
     /**
+     * The direction the front of the Kompass's house faces, in degrees clockwise from north (0–359); 180 is south.
+     *
+     * @default 180
+     */
+    hausDrehung?: number;
+    /**
      * Upper bound of the size stages.
      *
      * @default 'voll'

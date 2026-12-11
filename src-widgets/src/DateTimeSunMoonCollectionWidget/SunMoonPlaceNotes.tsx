@@ -3,7 +3,7 @@
  *
  * @module DateTimeSunMoonCollectionWidget/SunMoonPlaceNotes
  * @remarks
- * Not told: the picture, the arc and the strip, which never go. A Darstellung that is not there yet says so instead.
+ * Not told: the picture, the arc, the strip and the diagram, which never go.
  */
 import type { ReactElement } from 'react';
 
@@ -37,6 +37,10 @@ const sunMoonNames = (gone: SunMoonLeftOut): string =>
         gone.times && translate('datetime_mondzeiten'),
         !!gone.phases && translate('datetime_platz_phasen', String(gone.phases), String(NEXT_PHASES)),
         !!gone.mains && translate('datetime_platz_hauptphasen', String(gone.mains), String(MAIN_PHASES)),
+        gone.where && translate('datetime_kompass_richtung'),
+        gone.position && translate('datetime_kompass_stand'),
+        gone.sides && translate('datetime_kompass_seiten'),
+        gone.sunTimes && translate('datetime_sonnenzeiten'),
     );
 
 /**
@@ -50,16 +54,17 @@ const sunMoonNames = (gone: SunMoonLeftOut): string =>
 function Notes({ reasons, input }: SunMoonPlaceNotesProps): null {
     const { isMissed } = useLocation();
     const view = viewOf(input);
+    // Without a Standort in force the Mond has no moonrise and moonset and the Kompass nothing at all, whatever the
+    // box; the Mondzyklus needs none.
+    const unseen = { mond: 'datetime_mondzeiten', kompass: 'datetime_darstellung_kompass', mondzyklus: undefined }[
+        view
+    ];
     useTellPanel(
         'platzSonneMond',
-        view === 'kompass'
-            ? translate('datetime_darstellung_folgt')
-            : noteOf(
-                  // Without a Standort in force the Mond has no moonrise and moonset, whatever the box; the Mondzyklus
-                  // needs none.
-                  view === 'mond' && isMissed && translate('datetime_platz_standort', translate('datetime_mondzeiten')),
-                  ...reasonSentences(reasons(), sunMoonNames),
-              ),
+        noteOf(
+            isMissed && unseen !== undefined && translate('datetime_platz_standort', translate(unseen)),
+            ...reasonSentences(reasons(), sunMoonNames),
+        ),
     );
     return null;
 }

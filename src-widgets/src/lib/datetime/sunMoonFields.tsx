@@ -7,7 +7,9 @@
  * rule of the family — `common`, the type's own content (`sunMoon`), then the sources clock → place, last `display` —
  * and carry a field with a default each: the host folds a group without one and drops its fields. Their names are
  * stored with every placed widget (`g_<name>`). Stored in user projects from the first release on:
- * - `darstellung` — the moon, its cycle or the sun compass (ADR-0145 no. 1); no box changes it.
+ * - `darstellung` — the moon, its cycle or the sun compass (ADR-0145 no. 1); no box changes it;
+ * - `hausDrehung` — the direction the front of the Kompass's house faces, clockwise from north; shown with the
+ *   Kompass alone (a bound `darstellung` keeps it visible, since the panel does not know its value).
  *
  * It shows no time of day: of the group „Uhr und Datum“ it has what its lines write by — the Stundenformat, the
  * Datumsformat with its pattern (the date is always there), the zone and the clock (`lib/datetime/clockFields`,
@@ -24,12 +26,13 @@ import { noteField } from './PanelNote';
 import { dataReading, type ReadData } from './readData';
 import type { LocationNaming } from './WidgetLocation';
 import { createAiGuideField } from '../fieldFactories';
+import { isBinding } from '../usableWidgetData';
 import { familyCommonFields } from '../widgetFamily/familyCommonFields';
 import { contentInsetField, viewField } from '../widgetFamily/stageFields';
 
 import type { DateTimeSunMoonFieldsRxData } from '../../types/field-definitions/date-time-sun-moon-fields';
 import type { ExtendedField } from '../../types/field-definitions/extended-field';
-import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
+import type { RxWidgetInfoGroup, WidgetData } from '@iobroker/types-vis-2';
 
 /** The Darstellungen of Sonne & Mond. */
 export type SunMoonView = NonNullable<DateTimeSunMoonFieldsRxData['darstellung']>;
@@ -40,6 +43,18 @@ const VIEWS: readonly { readonly value: SunMoonView; readonly label: string }[] 
     { value: 'mondzyklus', label: 'datetime_darstellung_mondzyklus' },
     { value: 'kompass', label: 'datetime_darstellung_kompass' },
 ];
+
+/** The Hausdrehung: whole degrees clockwise from north, the front to the south at the start. */
+export const HOUSE_TURN = { min: 0, max: 359, step: 1, standard: 180 } as const;
+
+/**
+ * Whether the panel may show what acts on the Kompass alone, by the raw data: with the Kompass, or with a bound
+ * `darstellung` it cannot tell.
+ *
+ * @param data - The raw data of the widget.
+ * @returns Whether it does.
+ */
+const mayShowCompass = (data: WidgetData): boolean => data.darstellung === 'kompass' || isBinding(data.darstellung);
 
 /**
  * How Sonne & Mond names its Standort (`lib/datetime/WidgetSources`): every Darstellung reads it, so a missing one is
@@ -73,6 +88,17 @@ export function sunMoonFieldGroups(): RxWidgetInfoGroup[] {
                     default: 'mond' satisfies SunMoonView,
                     emptiedReadsUnset: true,
                 } as ExtendedField,
+                {
+                    name: 'hausDrehung',
+                    type: 'slider',
+                    label: 'datetime_hausdrehung',
+                    min: HOUSE_TURN.min,
+                    max: HOUSE_TURN.max,
+                    step: HOUSE_TURN.step,
+                    default: HOUSE_TURN.standard,
+                    emptiedReadsUnset: true,
+                    hidden: (data: WidgetData) => !mayShowCompass(data),
+                } as ExtendedField,
                 noteField('platzSonneMond', 'info'),
             ],
         },
@@ -103,6 +129,7 @@ export function sunMoonFieldGroups(): RxWidgetInfoGroup[] {
 /** The fields of Sonne & Mond that have a default: it reads them as set. */
 const PRESET = [
     'darstellung',
+    'hausDrehung',
     'stundenformat',
     'datumsformat',
     'datumsmuster',
