@@ -10,9 +10,7 @@
  */
 import MoonriseIcon from '@mui/icons-material/ArrowUpward';
 import MoonsetIcon from '@mui/icons-material/ArrowDownward';
-import { Box, Typography } from '@mui/material';
-import type { SystemStyleObject } from '@mui/system';
-import type { Theme } from '@mui/material/styles';
+import { Box } from '@mui/material';
 import { useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
@@ -30,6 +28,7 @@ import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { moonFactsOf, type MoonFacts, type WrittenMoonTimes } from './moonFacts';
 import { MOON, MOON_TILE, moonPlan, type MoonInput, type MoonPlan } from './moonPlan';
 import { LINE_TEXT, MOON_FONTS, MOON_LINES, NAME_TEXT, TIMES_LINE, lightLine } from './moonTexts';
+import { LinesColumn, PictureFrame, TextLine } from './SunMoonParts';
 
 /** Props of {@link MoonView}. */
 interface MoonViewProps {
@@ -55,51 +54,6 @@ export const spokenMoonTimes = (times: WrittenMoonTimes): string =>
             ? translate('datetime_vorlesen_monduntergang', times.set)
             : translate('datetime_vorlesen_kein_monduntergang'),
     ].join(', ');
-
-/** Props of {@link Line}. */
-interface LineProps {
-    /** Its size in px. */
-    readonly font: number;
-    /** Its line in em. */
-    readonly line: number;
-    readonly sx?: SystemStyleObject<Theme>;
-    /** The gap above it, in px. */
-    readonly gap?: number;
-    readonly color?: string;
-    readonly children: ReactNode;
-    /** What the tests find it by. */
-    readonly part: string;
-}
-
-/**
- * A line of text in one row: what does not fit ends in an ellipsis.
- *
- * @param props - See {@link LineProps}.
- * @returns The line.
- */
-function Line(props: LineProps): ReactElement {
-    const { font, line, sx, gap = 0, color, children, part } = props;
-    return (
-        <Typography
-            variant="inherit"
-            component="div"
-            {...{ [`data-datetime-moon-${part}`]: '' }}
-            sx={{
-                ...sx,
-                fontSize: font,
-                lineHeight: line,
-                height: font * line,
-                mt: `${gap}px`,
-                color,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-            }}
-        >
-            {children}
-        </Typography>
-    );
-}
 
 /** Props of {@link MoonDisc}. */
 interface MoonDiscProps {
@@ -249,30 +203,21 @@ function MoonLines(props: MoonLinesProps): ReactElement {
     const line = MOON_FONTS.line * scale;
     const block = (index: number): number => (index === 0 && (shown.name || shown.light) ? MOON.blockGap * scale : 0);
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: centred ? 'center' : 'stretch',
-                textAlign: centred ? 'center' : 'start',
-                minWidth: 0,
-                flex: centred ? 'none' : 1,
-                maxWidth: '100%',
-            }}
-        >
+        <LinesColumn centred={centred}>
             {shown.name && (
-                <Line
+                <TextLine
+                    view="moon"
                     part="name"
                     font={name}
                     line={MOON_LINES.name}
                     sx={NAME_TEXT}
                 >
                     {facts?.name ?? ''}
-                </Line>
+                </TextLine>
             )}
             {shown.light && (
-                <Line
+                <TextLine
+                    view="moon"
                     part="light"
                     font={line}
                     line={MOON_LINES.line}
@@ -281,7 +226,7 @@ function MoonLines(props: MoonLinesProps): ReactElement {
                     color={quiet}
                 >
                     {facts ? lightLine(facts.lit, facts.age) : ''}
-                </Line>
+                </TextLine>
             )}
             {shown.times && (
                 <MoonTimesLine
@@ -292,8 +237,9 @@ function MoonLines(props: MoonLinesProps): ReactElement {
                 />
             )}
             {facts?.next.slice(0, shown.phases).map((phase, index) => (
-                <Line
+                <TextLine
                     key={phase.name}
+                    view="moon"
                     part="phase"
                     font={line}
                     line={MOON_LINES.line}
@@ -312,9 +258,9 @@ function MoonLines(props: MoonLinesProps): ReactElement {
                     >
                         {phase.date}
                     </Box>
-                </Line>
+                </TextLine>
             ))}
-        </Box>
+        </LinesColumn>
     );
 }
 
@@ -350,20 +296,9 @@ export default function MoonView({ stage, box, input }: MoonViewProps): ReactEle
     const gap = plan.arrangement === 'kachel' ? MOON_TILE.gap : MOON.gap * plan.scale;
 
     return (
-        <Box
-            data-datetime-arrangement={plan.arrangement}
-            sx={{
-                position: 'relative',
-                display: 'flex',
-                // Breit: the lines on the left; the tile: the picture first, as the Mondzeichen stands.
-                flexDirection: centred ? 'column' : plan.arrangement === 'kachel' ? 'row' : 'row-reverse',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: `${gap}px`,
-                width: '100%',
-                height: '100%',
-                minWidth: 0,
-            }}
+        <PictureFrame
+            arrangement={plan.arrangement}
+            gap={gap}
         >
             <MoonDisc
                 phase={facts?.phase}
@@ -380,6 +315,6 @@ export default function MoonView({ stage, box, input }: MoonViewProps): ReactEle
                     centred={centred}
                 />
             )}
-        </Box>
+        </PictureFrame>
     );
 }

@@ -9,10 +9,8 @@
  * place in the cycle (`lib/datetime/MoonPicture`), drawn once. Without a Standort the moons stand as in the north;
  * while one is awaited the drawing keeps its room, empty. The tile is that of the Darstellung Mond.
  */
-import { Box, Typography } from '@mui/material';
-import type { SystemStyleObject } from '@mui/system';
-import type { Theme } from '@mui/material/styles';
-import { useContext, useMemo, type ReactElement, type ReactNode } from 'react';
+import { Box } from '@mui/material';
+import { useContext, useMemo, type ReactElement } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
 import DrawnPart from '../lib/datetime/DrawnPart';
@@ -30,6 +28,7 @@ import { cycleFactsOf, MAIN_PHASE_AT, spokenCycle, type CycleFacts } from './cyc
 import { ARC, CYCLE, STATIONS, STRIP, cyclePlan, cyclePointOf, type CycleInput, type CyclePlan } from './cyclePlan';
 import { CYCLE_FONTS, CYCLE_LINE, WHEN_GAP } from './cycleTexts';
 import { LINE_TEXT, NAME_TEXT } from './moonTexts';
+import { TextLine } from './SunMoonParts';
 
 /** Props of {@link CycleView}. */
 interface CycleViewProps {
@@ -85,45 +84,6 @@ function SmallMoon({
                 </>
             }
         />
-    );
-}
-
-/** Props of {@link Text}. */
-interface TextProps {
-    readonly font: number;
-    readonly sx?: SystemStyleObject<Theme>;
-    readonly color?: string;
-    readonly children: ReactNode;
-    /** What the tests find it by. */
-    readonly part: string;
-}
-
-/**
- * A text in one line: what does not fit ends in an ellipsis.
- *
- * @param props - See {@link TextProps}.
- * @returns The text.
- */
-function Text(props: TextProps): ReactElement {
-    const { font, sx, color, children, part } = props;
-    return (
-        <Typography
-            variant="inherit"
-            component="div"
-            {...{ [`data-datetime-cycle-${part}`]: '' }}
-            sx={{
-                ...sx,
-                fontSize: font,
-                lineHeight: CYCLE_LINE,
-                color,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                minWidth: 0,
-            }}
-        >
-            {children}
-        </Typography>
     );
 }
 
@@ -260,14 +220,20 @@ function MainPhases(props: MainPhasesProps): ReactElement {
                         />
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                        <Text
+                        <TextLine
+                            view="cycle"
+                            line={CYCLE_LINE}
+                            inRow
                             part="main-word"
                             font={CYCLE_FONTS.mainWord * scale}
                             sx={NAME_TEXT}
                         >
                             {main.word}
-                        </Text>{' '}
-                        <Text
+                        </TextLine>{' '}
+                        <TextLine
+                            view="cycle"
+                            line={CYCLE_LINE}
+                            inRow
                             part="main-when"
                             font={CYCLE_FONTS.mainWhen * scale}
                             sx={LINE_TEXT}
@@ -280,7 +246,7 @@ function MainPhases(props: MainPhasesProps): ReactElement {
                             >
                                 {main.time}
                             </Box>
-                        </Text>
+                        </TextLine>
                     </Box>
                 </Box>
             ))}
@@ -345,23 +311,29 @@ export default function CycleView(props: CycleViewProps): ReactElement {
                     }}
                 >
                     {shown.age && (
-                        <Text
+                        <TextLine
+                            view="cycle"
+                            line={CYCLE_LINE}
+                            inRow
                             part="age"
                             font={CYCLE_FONTS.age * scale}
                             sx={NAME_TEXT}
                         >
                             {facts?.age ?? ''}
-                        </Text>
+                        </TextLine>
                     )}
                     {shown.name && (
-                        <Text
+                        <TextLine
+                            view="cycle"
+                            line={CYCLE_LINE}
+                            inRow
                             part="name"
                             font={CYCLE_FONTS.name * scale}
                             sx={LINE_TEXT}
                             color={ink}
                         >
                             {facts?.name ?? ''}
-                        </Text>
+                        </TextLine>
                     )}
                 </Box>
             )}

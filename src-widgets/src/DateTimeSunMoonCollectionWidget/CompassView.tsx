@@ -13,8 +13,6 @@
 import SunriseIcon from '@mui/icons-material/ArrowUpward';
 import SunsetIcon from '@mui/icons-material/ArrowDownward';
 import { Box, Typography, useTheme } from '@mui/material';
-import type { SystemStyleObject } from '@mui/system';
-import type { Theme } from '@mui/material/styles';
 import { useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 
 import useCardSurface from '../hooks/useCardSurface';
@@ -40,6 +38,7 @@ import {
 import { COMPASS, COMPASS_TILE, compassPlan, type CompassInput, type CompassPlan } from './compassPlan';
 import { COMPASS_FONTS, COMPASS_LINES, SUN_TIMES_LINE, positionLine } from './compassTexts';
 import { LINE_TEXT, NAME_TEXT } from './moonTexts';
+import { LinesColumn, PictureFrame, TextLine } from './SunMoonParts';
 
 /** The diagram in its own units: its middle, the horizon's radius, the house's half side. */
 const DIAGRAM = { size: 200, middle: 100, horizon: 76, house: 16 } as const;
@@ -271,49 +270,6 @@ function Diagram(props: DiagramProps): ReactElement {
     );
 }
 
-/** Props of {@link Line}. */
-interface LineProps {
-    readonly font: number;
-    readonly line: number;
-    readonly sx?: SystemStyleObject<Theme>;
-    /** The gap above it, in px. */
-    readonly gap?: number;
-    readonly color?: string;
-    readonly children: ReactNode;
-    /** What the tests find it by. */
-    readonly part: string;
-}
-
-/**
- * A line of text in one row: what does not fit ends in an ellipsis.
- *
- * @param props - See {@link LineProps}.
- * @returns The line.
- */
-function Line(props: LineProps): ReactElement {
-    const { font, line, sx, gap = 0, color, children, part } = props;
-    return (
-        <Typography
-            variant="inherit"
-            component="div"
-            {...{ [`data-datetime-compass-${part}`]: '' }}
-            sx={{
-                ...sx,
-                fontSize: font,
-                lineHeight: line,
-                height: font * line,
-                mt: `${gap}px`,
-                color,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-            }}
-        >
-            {children}
-        </Typography>
-    );
-}
-
 /**
  * Sunrise and sunset for a screen reader, with their directions.
  *
@@ -409,30 +365,21 @@ function CompassLines(props: CompassLinesProps): ReactElement {
     const line = COMPASS_FONTS.line * scale;
     const block = shown.where || shown.position ? COMPASS.blockGap * scale : 0;
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: centred ? 'center' : 'stretch',
-                textAlign: centred ? 'center' : 'start',
-                minWidth: 0,
-                flex: centred ? 'none' : 1,
-                maxWidth: '100%',
-            }}
-        >
+        <LinesColumn centred={centred}>
             {shown.where && (
-                <Line
+                <TextLine
+                    view="compass"
                     part="where"
                     font={where}
                     line={COMPASS_LINES.where}
                     sx={NAME_TEXT}
                 >
                     {facts?.where ?? ''}
-                </Line>
+                </TextLine>
             )}
             {shown.position && (
-                <Line
+                <TextLine
+                    view="compass"
                     part="position"
                     font={line}
                     line={COMPASS_LINES.line}
@@ -441,10 +388,11 @@ function CompassLines(props: CompassLinesProps): ReactElement {
                     color={quiet}
                 >
                     {facts ? positionLine(facts.high, facts.bearing) : ''}
-                </Line>
+                </TextLine>
             )}
             {shown.sides && (
-                <Line
+                <TextLine
+                    view="compass"
                     part="sides"
                     font={line}
                     line={COMPASS_LINES.line}
@@ -452,7 +400,7 @@ function CompassLines(props: CompassLinesProps): ReactElement {
                     gap={block}
                 >
                     {facts?.sides ?? ''}
-                </Line>
+                </TextLine>
             )}
             {shown.sunTimes && (
                 <TimesLine
@@ -462,7 +410,7 @@ function CompassLines(props: CompassLinesProps): ReactElement {
                     color={quiet}
                 />
             )}
-        </Box>
+        </LinesColumn>
     );
 }
 
@@ -526,20 +474,9 @@ export default function CompassView(props: CompassViewProps): ReactElement {
     const centred = plan.arrangement === 'hoch';
     const gap = plan.arrangement === 'kachel' ? COMPASS_TILE.gap : COMPASS.gap * plan.scale;
     return (
-        <Box
-            data-datetime-arrangement={plan.arrangement}
-            sx={{
-                position: 'relative',
-                display: 'flex',
-                // Breit: the lines on the left; the tile: the diagram first.
-                flexDirection: centred ? 'column' : plan.arrangement === 'kachel' ? 'row' : 'row-reverse',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: `${gap}px`,
-                width: '100%',
-                height: '100%',
-                minWidth: 0,
-            }}
+        <PictureFrame
+            arrangement={plan.arrangement}
+            gap={gap}
         >
             <Diagram
                 facts={facts}
@@ -554,6 +491,6 @@ export default function CompassView(props: CompassViewProps): ReactElement {
                     centred={centred}
                 />
             )}
-        </Box>
+        </PictureFrame>
     );
 }
