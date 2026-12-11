@@ -31,6 +31,7 @@ import type { DateTimeWorldClockFieldsRxData } from './date-time-world-clock-fie
 import type { DateTimeCalendarFieldsRxData } from './date-time-calendar-fields';
 import type { DateTimeAlarmFieldsRxData } from './date-time-alarm-fields';
 import type { DateTimePeriodFieldsRxData } from './date-time-period-fields';
+import type { DateTimeSunMoonFieldsRxData } from './date-time-sun-moon-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -187,6 +188,8 @@ export interface FieldDefinitions {
     dateTimeAlarm: DateTimeAlarmFieldsRxData;
     /** Zeitraum field types (Art, Von, Bis, Wochentage, Aktiv, operating options, clock) */
     dateTimePeriod: DateTimePeriodFieldsRxData;
+    /** Sonne & Mond field types (Darstellung, clock, Standort) */
+    dateTimeSunMoon: DateTimeSunMoonFieldsRxData;
 }
 
 /**
