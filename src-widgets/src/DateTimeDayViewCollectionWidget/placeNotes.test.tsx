@@ -45,6 +45,7 @@ describe('the note on the sun without a Standort', () => {
         [undefined, 'datetime_sonnendarstellung_tageskurve'],
         ['himmelsband', 'datetime_sonnendarstellung_himmelsband'],
         ['himmel', 'datetime_sonnendarstellung_himmel'],
+        ['horizont', 'datetime_sonnendarstellung_horizont'],
     ])('names what %s would show, but not while one types', async (sonnendarstellung, name) => {
         const note = noteOn('platzSonne');
         const { update } = await mountEdited({ system: {}, data: { sonnendarstellung } });

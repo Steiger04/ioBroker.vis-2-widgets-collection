@@ -77,7 +77,7 @@ describe('the sun', () => {
     const SUN = { datumZeigen: false };
     const TROMSO = { latitude: 69.65, longitude: 18.96 };
 
-    it.each(['tageskurve', 'himmelsband', 'himmel'])(
+    it.each(['tageskurve', 'himmelsband', 'himmel', 'horizont'])(
         'is sunrise, sunset and the length of the day, whatever is drawn (%s)',
         async sonnendarstellung => {
             const scene = { data: { ...SUN, sonnendarstellung } };

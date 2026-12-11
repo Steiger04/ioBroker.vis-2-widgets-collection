@@ -14,7 +14,7 @@ export interface DateTimeDayViewFieldsRxData
      *
      * @default 'tageskurve'
      */
-    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'himmel' | 'keine';
+    sonnendarstellung?: 'tageskurve' | 'himmelsband' | 'himmel' | 'horizont' | 'keine';
     /** The `_calName` of the calendar of the Terminquelle whose entries are Feiertage here (ADR-0139 Nachtrag 2026-12-08). */
     feiertagskalender?: string;
     /**

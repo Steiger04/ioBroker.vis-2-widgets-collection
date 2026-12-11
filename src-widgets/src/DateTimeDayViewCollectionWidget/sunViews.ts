@@ -27,6 +27,19 @@ export const CURVE = {
  */
 export const SKY_BAND = { height: 32, small: 30, reach: 6, core: 3, edge: 2 } as const;
 
+/**
+ * The Horizont at Maßstab 1: its height, large and small, as the Tageskurve's, whose place it takes (ADR-0145 Nr. 3);
+ * in px the sun disc, its glow, the moon and the rounding of its corners.
+ */
+export const HORIZON = {
+    height: CURVE.height,
+    small: CURVE.small,
+    sun: 10,
+    glow: 40,
+    moon: 9,
+    corner: 6,
+} as const;
+
 /** The name of a Sonnendarstellung. */
 export type SunViewName = NonNullable<DayViewSettings['data']['sonnendarstellung']>;
 
@@ -49,6 +62,7 @@ const SUN_VIEWS: Readonly<Record<SunViewName, SunView>> = {
     tageskurve: { ...DRAWN, drawing: CURVE.height, small: CURVE.small },
     himmelsband: { ...DRAWN, drawing: SKY_BAND.height, small: SKY_BAND.small },
     himmel: { voll: ['drawing', 'line'], einfach: ['times'], drawing: 64, small: 0, onCard: true },
+    horizont: { ...DRAWN, drawing: HORIZON.height, small: HORIZON.small },
     keine: { voll: [], einfach: [], drawing: 0, small: 0 },
 };
 

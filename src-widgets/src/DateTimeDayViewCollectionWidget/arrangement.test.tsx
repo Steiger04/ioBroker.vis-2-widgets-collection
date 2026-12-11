@@ -74,6 +74,7 @@ describe('the Sonnendarstellung', () => {
     it.each([
         ['tageskurve', 'curve', 'sky'],
         ['himmelsband', 'sky', 'curve'],
+        ['horizont', 'horizon', 'curve'],
     ])('%s stays what it is in every size', async (sonnendarstellung, own, other) => {
         let drawn = 0;
         for (const [width, height] of [...BOXES.map(([, box]) => [box!.width, box!.height]), [1256, 776], [320, 320]]) {
