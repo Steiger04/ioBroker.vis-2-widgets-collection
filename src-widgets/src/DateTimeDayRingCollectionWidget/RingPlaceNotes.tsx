@@ -4,7 +4,8 @@
  * @module DateTimeDayRingCollectionWidget/RingPlaceNotes
  * @remarks
  * Not told: the hours, the numerals and the minute ticks (labels of the drawing). The clock face shows no sun and
- * no Termine and tells nothing of them.
+ * no Termine and tells nothing of them; the Lichtphasen have no Termine and tell, in the note on the sun, of their
+ * current Lichtphase and their next changes.
  */
 import type { ReactElement } from 'react';
 
@@ -13,7 +14,7 @@ import { useTellPanel } from '../lib/datetime/panelReport';
 import type { LeftOutByReason } from '../lib/datetime/leftOutReasons';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '../lib/datetime/placeNote';
 import { translate } from '../lib/translate';
-import { legendLinesOf, type RingLeftOut } from './dayRingLeftOut';
+import { legendLinesOf, showsLightPhases, type RingLeftOut } from './dayRingLeftOut';
 import type { DayRingInput } from './dayRingPlan';
 
 /** Props of {@link RingPlaceNotes}. */
@@ -35,6 +36,7 @@ function Notes({ reasons: leftOutReasons, input }: RingPlaceNotesProps): null {
     const { isMissed } = useLocation();
     const { data } = input;
     const isRing = data.darstellung !== 'zifferblatt';
+    const phases = showsLightPhases(input);
     const reasons = leftOutReasons();
     /** What a group says of its parts, each reason with the parts it costs. */
     const reasonsOf = (namesOf: (gone: RingLeftOut) => string): (string | false)[] => reasonSentences(reasons, namesOf);
@@ -56,14 +58,29 @@ function Notes({ reasons: leftOutReasons, input }: RingPlaceNotesProps): null {
                 isMissed &&
                     translate(
                         'datetime_platz_standort',
-                        listed(translate('datetime_tag_und_nacht_am_ring'), data.sonnenzeitenZeigen && times),
+                        phases
+                            ? translate('datetime_lichtphasen_am_ring')
+                            : listed(translate('datetime_tag_und_nacht_am_ring'), data.sonnenzeitenZeigen && times),
                     ),
-                ...reasonsOf(gone => listed(!!gone.sun && times)),
+                ...reasonsOf(gone =>
+                    phases
+                        ? listed(
+                              !!gone.sun && translate('datetime_aktuelle_lichtphase'),
+                              !!gone.legend &&
+                                  translate(
+                                      'datetime_platz_lichtwechsel',
+                                      String(gone.legend),
+                                      String(legendLinesOf(input)),
+                                  ),
+                          )
+                        : listed(!!gone.sun && times),
+                ),
             ),
     );
     useTellPanel(
         'platzTermine',
         isRing &&
+            !phases &&
             noteOf(
                 ...reasonsOf(gone =>
                     listed(

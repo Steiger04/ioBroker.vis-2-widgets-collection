@@ -7,8 +7,9 @@
  */
 import { longestDate, SHORT_DATE } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
+import { LIGHT_PHASES } from '../lib/datetime/lightPhases';
 import { polarNames } from '../lib/datetime/sunTimes';
-import type { MeasuredTexts } from '../lib/datetime/textWidths';
+import type { MeasuredText, MeasuredTexts } from '../lib/datetime/textWidths';
 import {
     dateFormatOf,
     hasPeriod,
@@ -20,6 +21,7 @@ import {
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 import { RING_HOURS } from './ringAxis';
+import { LIGHT_PHASE_NAMES } from './ringLightPhases';
 
 /** The sizes at Maßstab 1 the texts are measured in, in px. */
 export const RING_FONTS = { time: 64, date: 15, hours: 13 } as const;
@@ -43,13 +45,22 @@ export const LABEL_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric:
 export const SUN_LINE = { arrow: 1.1, gap: 1 } as const;
 
 /**
+ * The line of the current Lichtphase in place of the sun line: the dot in its colour before the name and the gap
+ * after it, in em.
+ */
+export const PHASE_LINE = { dot: 0.6, gap: 0.4 } as const;
+
+/**
  * The open symbol beside the date, where a tap opens the Mini-Dialog: the gap before it and its size, in em of the
  * date.
  */
 export const OPEN_SIGN = { gap: 0.3, size: 1 } as const;
 
-/** The widths the Tagesring consists of. */
-export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay' | 'legendWhen';
+/** The widths the 24-hour ring and the clock face consist of. */
+export type RingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay' | 'legendWhen';
+
+/** The widths the Tagesring consists of: with the Lichtphasen the widest name of one. */
+export type DayRingText = RingText | 'lightPhase';
 
 /**
  * Writes an hour the ring names: two digits with 24 hours („06“), with 12 hours the number and the browser's word for
@@ -74,13 +85,21 @@ export function hourText(hour: number, settings: TimeAndDateSettings): string {
         .join('');
 }
 
+/** The widest name of a Lichtphase, in the size of the date. */
+export const LIGHT_PHASE_TEXT: MeasuredText = {
+    texts: () => LIGHT_PHASES.map(phase => translate(LIGHT_PHASE_NAMES[phase])),
+    font: RING_FONTS.date,
+    sx: LABEL_TEXT,
+    fixed: 13,
+};
+
 /**
- * The texts of the Tagesring.
+ * The texts of the 24-hour ring and the clock face, without the Lichtphasen: what they measure.
  *
  * @param settings - What the widget writes by.
  * @returns The texts by name.
  */
-export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRingText> => ({
+export const ringTexts = (settings: TimeAndDateSettings): MeasuredTexts<RingText> => ({
     ...timeTexts(settings, { digits: RING_FONTS.time, period: RING_FONTS.time * TIME_ASIDE.font }),
     date: { texts: () => longestDate(dateFormatOf(settings)), font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 18 },
     dateShort: {
@@ -106,4 +125,15 @@ export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRi
         sx: LABEL_TEXT,
         fixed: 6.5,
     },
+});
+
+/**
+ * The texts of the Tagesring, the widest Lichtphase among them: what its plan counts with.
+ *
+ * @param settings - What the widget writes by.
+ * @returns The texts by name.
+ */
+export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRingText> => ({
+    ...ringTexts(settings),
+    lightPhase: LIGHT_PHASE_TEXT,
 });

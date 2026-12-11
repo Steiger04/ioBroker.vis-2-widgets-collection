@@ -23,11 +23,12 @@ export interface DateTimeDayRingFieldsRxData
         DateTimeLocationFieldsRxData,
         Pick<DateTimeEventsFieldsRxData, 'termine' | 'termineAnzahl'> {
     /**
-     * How the day is shown: as the 24-hour ring or as an analogue clock face. No box changes it.
+     * How the day is shown: as the 24-hour ring, as an analogue clock face or as the ring of the Lichtphasen
+     * (ADR-0145). No box changes it.
      *
      * @default 'ring'
      */
-    darstellung?: 'ring' | 'zifferblatt';
+    darstellung?: 'ring' | 'zifferblatt' | 'lichtphasen';
     /**
      * The numerals of the clock face: none, 12, 3, 6 and 9, or all twelve.
      *

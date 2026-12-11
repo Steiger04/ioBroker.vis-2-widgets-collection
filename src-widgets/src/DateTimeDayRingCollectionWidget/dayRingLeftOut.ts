@@ -7,7 +7,9 @@
  * only shows“): lines of the Ringlegende (with legend and Terminquelle set), the Terminbögen, sunrise and sunset
  * (while a Standort holds: not while it is awaited or cannot be used), the date and the seconds. Labels of the drawing — the hours, the numerals, the minute
  * ticks — and the short form of the date count not, nor parts the chosen Darstellung does not have. It hangs on the
- * box and the settings, never on the day. Pure.
+ * box and the settings, never on the day. In the Lichtphasen (ADR-0145) the lines of the next changes stand in place of
+ * the legend's and the current Lichtphase in place of sunrise and sunset, both while a Standort holds; they have no
+ * Terminbögen. Pure.
  */
 import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { showsLess } from '../lib/datetime/leftOutReasons';
@@ -15,10 +17,10 @@ import type { DateForm, DayRingInput, DayRingSettings } from './dayRingPlan';
 
 /** What is left out of the Zählliste; nothing that is switched off. */
 export interface RingLeftOut {
-    /** How many lines of the legend set up have no room. */
+    /** How many lines of the legend set up have no room; in the Lichtphasen of the next changes. */
     readonly legend: number;
     readonly arcs: boolean;
-    /** Sunrise and sunset. */
+    /** Sunrise and sunset; in the Lichtphasen the current Lichtphase. */
     readonly sun: boolean;
     readonly date: boolean;
     readonly seconds: boolean;
@@ -33,16 +35,33 @@ export interface CountedShown {
     readonly seconds: boolean;
 }
 
+/** How many next changes the Lichtphasen list below the ring. */
+export const CHANGE_LINES = 3;
+
 /**
- * How many lines of the legend are set up: `termineAnzahl`, with a legend and a Terminquelle.
+ * Whether the settings show the Lichtphasen; no box changes the Darstellung (ADR-0127).
  *
  * @param settings - The settings.
  * @param settings.data - The widget's data.
- * @param settings.hasAppointments - Whether a Terminquelle is chosen.
+ * @returns Whether they do.
+ */
+export const showsLightPhases = ({ data }: Pick<DayRingSettings, 'data'>): boolean =>
+    data.darstellung === 'lichtphasen';
+
+/**
+ * How many lines of the legend are set up: `termineAnzahl`, with a legend and a Terminquelle; in the Lichtphasen
+ * the next changes, with a Standort.
+ *
+ * @param settings - The settings.
  * @returns The lines.
  */
-export const legendLinesOf = ({ data, hasAppointments }: DayRingSettings): number =>
-    hasAppointments && data.legendeZeigen ? appointmentCountOf(data.termineAnzahl) : 0;
+export function legendLinesOf(settings: DayRingSettings): number {
+    const { data, hasAppointments, hasPlace } = settings;
+    if (showsLightPhases(settings)) {
+        return hasPlace ? CHANGE_LINES : 0;
+    }
+    return hasAppointments && data.legendeZeigen ? appointmentCountOf(data.termineAnzahl) : 0;
+}
 
 /** The parts of the Zählliste: each counts for the Mini-Dialog. */
 export const RING_PARTS = {
@@ -70,10 +89,12 @@ export const isWorthDialog = (leftOut: RingLeftOut): boolean => showsLess(RING_P
  */
 export function ringLeftOutOf(shown: CountedShown, settings: DayRingInput): RingLeftOut {
     const { data, hasAppointments, placeHolds } = settings;
+    const phases = showsLightPhases(settings);
     return {
-        legend: Math.max(0, legendLinesOf(settings) - (shown.legend ?? 0)),
-        arcs: hasAppointments && !shown.arcs,
-        sun: placeHolds && data.sonnenzeitenZeigen && !shown.sun,
+        // The changes count while the Standort holds, as sunrise and sunset do.
+        legend: phases && !placeHolds ? 0 : Math.max(0, legendLinesOf(settings) - (shown.legend ?? 0)),
+        arcs: !phases && hasAppointments && !shown.arcs,
+        sun: placeHolds && (phases || data.sonnenzeitenZeigen) && !shown.sun,
         date: data.datumZeigen && !shown.date,
         seconds: data.sekundenZeigen && !shown.seconds,
     };
