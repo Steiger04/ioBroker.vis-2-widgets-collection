@@ -7,8 +7,9 @@
  * The id field is a Hilfs-OID: its pick stores `<name>Object` with `type` and `write` and nothing at the root
  * (ADR-0096). It takes every type, so that the widget can tell a form that does not fit (ADR-0142 no. 9), and the
  * Wochentage also an array (ADR-0132). The pick is the family's `onChange` (as the Zeitpunkte' pick): the shared
- * pick, then the form by the object's type alone, overwriting a set one (ADR-0142 no. 5) — the shared pick itself
- * fills only unset keys and learns no overwriting.
+ * pick, then the form by the hint table of the Stellwerte and else the object's type (`prefilledForm`), overwriting a
+ * set one (ADR-0142 no. 5 with its Nachtrag 2026-12-11) — the shared pick itself fills only unset keys and learns no
+ * overwriting.
  * An emptied id or one without an object leaves the form. The Lese-Naht (`lib/pickedWidgetData`) reads a missing
  * object or form the same way: through the field's own pick derivation where the kind is fixed, through
  * {@link stellwertPickField} in the type's `dataPickFieldsOf` where the type decides the kind by its data (the
@@ -81,14 +82,18 @@ export const holdsId = (data: WidgetData, name: StellwertName): boolean => {
 const kindIn = (kind: FormKindOf, data: WidgetData): FormKind | undefined =>
     typeof kind === 'function' ? kind(data) : kind;
 
-/** The pick derivation of a Stellwert's form: the form by the object's type, for the Lese-Naht. */
+/** The pick derivation of a Stellwert's form: the form as the pick prefills it, for the Lese-Naht. */
 const formDerivation = (name: string, kind: FormKind): PickDerivation =>
-    Object.assign((picked: PickedObject) => ({ [formKey(name)]: prefilledForm(kind, picked.object.common.type) }), {
-        keys: [formKey(name)],
-    });
+    Object.assign(
+        ({ object }: PickedObject) => ({
+            [formKey(name)]: prefilledForm(kind, { id: object._id, type: object.common.type }),
+        }),
+        { keys: [formKey(name)] },
+    );
 
 /**
- * The `onChange` of a Stellwert's id field: the shared pick, then the form by the object's type, overwriting.
+ * The `onChange` of a Stellwert's id field: the shared pick, then the form as {@link prefilledForm} gives it,
+ * overwriting.
  *
  * @param name - The Stellwert.
  * @param kind - The kind of its form; none: it has none.
@@ -106,14 +111,14 @@ const pickStellwert =
         const object = data[`${name}Object`] as { type?: unknown } | undefined;
         const formKind = kind === undefined ? undefined : kindIn(kind, data);
         if (object && formKind && holdsId(data, name)) {
-            data[formKey(name)] = prefilledForm(formKind, object.type);
+            data[formKey(name)] = prefilledForm(formKind, { id: data[name], type: object.type });
         }
         commitOidChange(data, changeData);
     };
 
 /**
  * The id field of a Stellwert as the Lese-Naht reads it in a type's `dataPickFieldsOf`, for a kind the type decides
- * by its data: its pick fills an unset form by the object's type.
+ * by its data: its pick fills an unset form as the pick prefills it.
  *
  * @param name - The Stellwert.
  * @param kind - The kind of its form for the data at hand.

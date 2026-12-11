@@ -84,23 +84,59 @@ export const FORM_OFFERS: Readonly<Record<FormKind, readonly string[]>> = {
     zeitpunkt: ['iso', 'timestamp', 'YYYY-MM-DD HH:mm'],
 };
 
-/** The form a pick stores per kind: for a `number` state, and for every other one. */
+/** The form a pick stores per kind by the type alone: for a `number` state, and for every other one. */
 const PREFILLED: Readonly<Record<FormKind, { readonly number: string; readonly other: string }>> = {
     tageszeit: { number: 'minuten', other: 'HH:mm' },
     kalendertag: { number: 'tag', other: 'YYYY-MM-DD' },
     zeitpunkt: { number: 'timestamp', other: 'iso' },
 };
 
+/** A picked data point as far as the hint table reads it: its id and its object's `common.type`. */
+export interface PickedPoint {
+    readonly id?: unknown;
+    readonly type?: unknown;
+}
+
+/** A row of the hint table: the kind it is for, whether a data point is one, and the form it prefills. */
+interface FormHint {
+    readonly kind: FormKind;
+    readonly matches: (id: string, type: unknown) => boolean;
+    readonly form: string;
+}
+
+/** Text a Tageszeit with seconds goes into: alexa2 keeps `string`, a script may use `mixed`. */
+const TEXT_TYPES: readonly unknown[] = ['string', 'mixed'];
+
 /**
- * The form the pick of a data point stores, by the object's type alone (ADR-0142 no. 5): `number` → `minuten` /
- * `tag` / `timestamp`, any other → `HH:mm` / `YYYY-MM-DD` / `iso`.
+ * The hint table of the Stellwerte (ADR-0142 Nachtrag 2026-12-11, after the Zeitpunkte' one of ADR-0131): the
+ * first row that matches the object wins, else the form by the type. It recognises a data point by its object,
+ * never by the adapter namespace of its id (ADR-0120 Nachtrag „Testgrundlage“). A row for another kind or data
+ * point is one more entry here.
+ */
+const FORM_HINTS: readonly FormHint[] = [
+    // The time of an alexa2 alarm or reminder: `06:30:00`.
+    {
+        kind: 'tageszeit',
+        matches: (id, type) => /\.(?:Alarm|Reminder)\.[^.]+\.time$/.test(id) && TEXT_TYPES.includes(type),
+        form: 'HH:mm:ss',
+    },
+];
+
+/**
+ * The form the pick of a data point stores (ADR-0142 no. 5 with its Nachtrag 2026-12-11): the first row of the
+ * {@link FORM_HINTS hint table} that matches the object, else by its type alone — `number` → `minuten` / `tag` /
+ * `timestamp`, any other → `HH:mm` / `YYYY-MM-DD` / `iso`.
  *
  * @param kind - The kind with a form.
- * @param type - The object's `common.type`.
+ * @param point - The picked data point.
+ * @param point.id - Its id.
+ * @param point.type - Its object's `common.type`.
  * @returns The form.
  */
-export const prefilledForm = (kind: FormKind, type: unknown): string =>
-    type === 'number' ? PREFILLED[kind].number : PREFILLED[kind].other;
+export function prefilledForm(kind: FormKind, { id, type }: PickedPoint): string {
+    const hinted = FORM_HINTS.find(hint => hint.kind === kind && typeof id === 'string' && hint.matches(id, type));
+    return hinted?.form ?? (type === 'number' ? PREFILLED[kind].number : PREFILLED[kind].other);
+}
 
 /**
  * Whether a Stellwert in its form fits the type of its data point (spec „Was in den States landet“): a pattern or

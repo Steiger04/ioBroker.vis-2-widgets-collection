@@ -97,8 +97,8 @@ export const artAsStored = (stored: unknown, read: unknown): unknown =>
 const ENDS = ['von', 'bis'] as const;
 
 /**
- * The `onChange` of the Art: prefills `vonForm` and `bisForm` anew from the stored objects, by the object's type
- * alone, and drops a form without one (ADR-0142 Nr. 6). A bound Art or one this version does not know leaves them.
+ * The `onChange` of the Art: prefills `vonForm` and `bisForm` anew from the stored objects, as the pick does
+ * (`prefilledForm`), and drops a form without one (ADR-0142 Nr. 6). A bound Art or one this version does not know leaves them.
  *
  * @param _field - The field.
  * @param data - The widget data with the new Art.
@@ -117,7 +117,7 @@ const changeArt = async (
     for (const end of ENDS) {
         const object = data[`${end}Object`] as { type?: unknown } | undefined;
         if (object && holdsId(data, end)) {
-            data[`${end}Form`] = prefilledForm(kind, object.type);
+            data[`${end}Form`] = prefilledForm(kind, { id: data[end], type: object.type });
         } else {
             delete data[`${end}Form`];
         }

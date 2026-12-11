@@ -10,7 +10,8 @@
  * and that it is simulated („nachgebildet, Form aus …“); the role follows the adapter the form is taken from
  * (alarmclock: `text` for the time, `switch.enable` for Aktiv), else `state`. Every level is a folder. The traps
  * are in it: seconds under a minute form, a time off the minute step, an empty state, Aktiv as text and as a
- * number, Wochentage as a real array, with Cron's 7 and repeats, as unreadable text and as a number. The prefill
+ * number, Wochentage as a real array, with Cron's 7 and repeats, as unreadable text and as a number. The Echo rows carry
+ * the id endings of alexa2 that the pick's hint table recognises (`.Alarm.<id>.time`, `.Reminder.<id>.time`). The prefill
  * rows of the Zeitpunkte (heatingcontrol's switching time and timer) live in the Nachgebildete Zeitangaben
  * (`lib/testing/simulatedTimes`). Imports nothing but types, so that Node runs it as it is.
  */
@@ -59,6 +60,11 @@ export const SIMULATED_STELLWERT_IDS = {
         iso: { von: `${P}zeitraum.iso.von`, bis: `${P}zeitraum.iso.bis` },
         offen: { von: `${P}zeitraum.offen.von`, bis: `${P}zeitraum.offen.bis` },
     },
+    echo: {
+        weckzeit: `${P}echo.Alarm.werktags.time`,
+        weckzeitMixed: `${P}echo.Alarm.mixed.time`,
+        erinnerung: `${P}echo.Reminder.muell.time`,
+    },
     kalender: {
         datum: `${P}kalender.datum`,
         tag: `${P}kalender.tag`,
@@ -104,6 +110,7 @@ const SOURCES = {
     zeitraum: 'ADR-0137 (Zeitraum; kein Adapter vergibt date.start/date.end)',
     kalender: 'ADR-0137 (Kalendertag des Kalenders)',
     koeder: 'keinem Adapter (Köder)',
+    alexa2: 'alexa2 3.28.3 (Echo-Wecker und -Erinnerung, erkannt an der ID-Endung)',
 } as const;
 
 /** A folder level. */
@@ -148,6 +155,7 @@ export function simulatedStellwerte(when: SimulatedWhen): SimulatedTime[] {
     const T = SIMULATED_STELLWERT_IDS.wochentage;
     const Z = SIMULATED_STELLWERT_IDS.zeitraum;
     const K = SIMULATED_STELLWERT_IDS.kalender;
+    const E = SIMULATED_STELLWERT_IDS.echo;
     const time = (name: string): { readonly name: string; readonly type: string; readonly role: string } => ({
         name,
         type: 'string',
@@ -327,6 +335,23 @@ export function simulatedStellwerte(when: SimulatedWhen): SimulatedTime[] {
         folder(`${P}zeitraum.offen`, 'Zeitpunkte ohne Von'),
         state(Z.offen.von, { name: 'Offen von', type: 'string' }, 'zeitraum', '`iso`, leer', null, at),
         state(Z.offen.bis, { name: 'Offen bis', type: 'string' }, 'zeitraum', '`iso`, morgen', iso(DAY), at),
+
+        folder(`${P}echo`, 'Echo (nachgebildet)'),
+        folder(`${P}echo.Alarm`, 'Wecker des Echo'),
+        folder(`${P}echo.Alarm.werktags`, 'Echo-Wecker werktags'),
+        state(E.weckzeit, time('Echo-Weckzeit'), 'alexa2', '`HH:mm:ss`', '06:30:00', at),
+        folder(`${P}echo.Alarm.mixed`, 'Echo-Wecker mixed'),
+        state(
+            E.weckzeitMixed,
+            { name: 'Echo-Weckzeit mixed', type: 'mixed' },
+            'alexa2',
+            '`HH:mm:ss` in mixed',
+            '07:15:00',
+            at,
+        ),
+        folder(`${P}echo.Reminder`, 'Erinnerungen des Echo'),
+        folder(`${P}echo.Reminder.muell`, 'Echo-Erinnerung Müll'),
+        state(E.erinnerung, time('Echo-Erinnerung'), 'alexa2', '`HH:mm:ss`', '19:00:00', at),
 
         folder(`${P}kalender`, 'Kalender (nachgebildet)'),
         state(

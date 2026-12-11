@@ -28,6 +28,11 @@ type Field = RxWidgetInfoAttributesField & {
 const EXTRA: Record<string, object> = {
     'x.0.text': { _id: 'x.0.text', type: 'state', common: { name: 'Text', type: 'string', write: true } },
     'x.0.zahl': { _id: 'x.0.zahl', type: 'state', common: { name: 'Zahl', type: 'number', write: true } },
+    // alexa2's id endings on types the hint table does not take, and on a deeper id.
+    'x.0.Alarm.a.time': { _id: 'x.0.Alarm.a.time', type: 'state', common: { name: 'Zahl', type: 'number' } },
+    'x.0.Alarm.a.b.time': { _id: 'x.0.Alarm.a.b.time', type: 'state', common: { name: 'Text', type: 'string' } },
+    'x.0.Alarms.a.time': { _id: 'x.0.Alarms.a.time', type: 'state', common: { name: 'Text', type: 'string' } },
+    'x.0.Alarm.a.timer': { _id: 'x.0.Alarm.a.timer', type: 'state', common: { name: 'Text', type: 'string' } },
 };
 
 /** The host's `getObject`. */
@@ -333,5 +338,39 @@ describe('the form field', () => {
             'datumForm',
             'hinweis:datum',
         ]);
+    });
+});
+
+describe('the hint table of a Tageszeit (ADR-0142 Nachtrag 2026-12-11)', () => {
+    it.each<[string, string, string]>([
+        ['the time of an alexa2 alarm', S.echo.weckzeit, 'HH:mm:ss'],
+        ['the time of an alexa2 alarm in a mixed state', S.echo.weckzeitMixed, 'HH:mm:ss'],
+        ['the time of an alexa2 reminder', S.echo.erinnerung, 'HH:mm:ss'],
+        ['an alarm id on a number state: by its type', 'x.0.Alarm.a.time', 'minuten'],
+        ['an id with two segments below Alarm: by its type', 'x.0.Alarm.a.b.time', 'HH:mm'],
+        ['an id below Alarms: by its type', 'x.0.Alarms.a.time', 'HH:mm'],
+        ['an id that ends on timer: by its type', 'x.0.Alarm.a.timer', 'HH:mm'],
+    ])('prefills %s: %s', async (_case, id, form) => {
+        const fields = stellwertFields('tageszeit', 'tageszeit');
+
+        expect((await pick(fields, 'tageszeit', id)).tageszeitForm).toBe(form);
+    });
+
+    it('prefills the same for Von and Bis of a Zeitraum of Tageszeiten', async () => {
+        const fields = stellwertFields('von', (data: Data) =>
+            data.art === 'tageszeiten' ? 'tageszeit' : 'kalendertag',
+        );
+
+        expect((await pick(fields, 'von', S.echo.weckzeit, { art: 'tageszeiten' })).vonForm).toBe('HH:mm:ss');
+        expect((await pick(fields, 'von', S.echo.weckzeit, { art: 'kalendertage' })).vonForm).toBe('YYYY-MM-DD');
+    });
+
+    it('reads a missing form through the Lese-Naht the same way, and keeps a stored HH:mm', async () => {
+        const fields = declared(stellwertFields('tageszeit', 'tageszeit'));
+
+        expect((await readThroughSeam(fields, { tageszeit: S.echo.weckzeit })).tageszeitForm).toBe('HH:mm:ss');
+        expect(
+            (await readThroughSeam(fields, { tageszeit: S.echo.weckzeit, tageszeitForm: 'HH:mm' })).tageszeitForm,
+        ).toBe('HH:mm');
     });
 });
