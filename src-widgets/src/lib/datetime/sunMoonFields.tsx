@@ -48,6 +48,15 @@ const VIEWS: readonly { readonly value: SunMoonView; readonly label: string }[] 
 export const HOUSE_TURN = { min: 0, max: 359, step: 1, standard: 180 } as const;
 
 /**
+ * The Hausdrehung as the Kompass reads it: the Rückfall-Regel lets a text that reads as a number through (ADR-0114,
+ * the vis-2 text input and the assistant may store one), so it is read as that number here.
+ *
+ * @param hausDrehung - The field's value, its default where it is unset.
+ * @returns The degrees.
+ */
+export const houseTurnOf = (hausDrehung: unknown): number => Number(hausDrehung);
+
+/**
  * Whether the panel may show what acts on the Kompass alone, by the raw data: with the Kompass, or with a bound
  * `darstellung` it cannot tell.
  *

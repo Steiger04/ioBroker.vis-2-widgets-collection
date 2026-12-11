@@ -22,6 +22,7 @@ import { useDaySun } from '../lib/datetime/daySun';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
 import { sunColors } from '../lib/datetime/sunColors';
+import { houseTurnOf } from '../lib/datetime/sunMoonFields';
 import { spokenSunTimes } from '../lib/datetime/sunTimes';
 import { translate } from '../lib/translate';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
@@ -510,7 +511,7 @@ export default function CompassView(props: CompassViewProps): ReactElement {
     const isInDialog = useContext(InMiniDialogContext);
     const plan = compassPlan(isInDialog && stage !== 'mini' ? 'dialog' : stage, box, input);
     const daySun = useDaySun();
-    const rotation = input.data.hausDrehung;
+    const rotation = houseTurnOf(input.data.hausDrehung);
     const day = daySun?.day;
     // Once per calendar day and place: the path does not follow the minute.
     const path = useMemo(() => (day ? pathOf(dayPathOf(day.from, day.to, day.place)) : ''), [day]);
