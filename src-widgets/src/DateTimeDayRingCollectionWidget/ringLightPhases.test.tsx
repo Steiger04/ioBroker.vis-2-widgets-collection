@@ -92,6 +92,41 @@ const changesOf = (container: HTMLElement): string[] | undefined => {
 /** Berlin, Friday 4 September 2026, at a time on the clock there. */
 const berlinAt = (time: string): void => setDeviceClock(Date.parse(`2026-09-04T${time}:00+02:00`));
 
+describe('the measuring of the texts', () => {
+    /** The texts the widget measures, by the probes it draws for them. */
+    const probedOf = (container: HTMLElement): string[] =>
+        Array.from(
+            container.querySelectorAll('[data-datetime-text]'),
+            probe => probe.getAttribute('data-datetime-text') ?? '',
+        );
+    /** What the 24-hour ring and the clock face measured before the Lichtphasen came. */
+    const RING_TEXTS = [
+        'digit',
+        'digitLeft',
+        'digitRight',
+        'colon',
+        'period',
+        'date',
+        'dateShort',
+        'hours',
+        'sunTime',
+        'polarDay',
+        'legendWhen',
+    ];
+
+    it.each(['ring', 'zifferblatt'])('draws no probe more for `darstellung` `%s`', async darstellung => {
+        const { container } = await mountDayRing({ data: { darstellung } });
+
+        expect(probedOf(container)).toEqual(RING_TEXTS);
+    });
+
+    it('measures the names of the Lichtphasen where it shows them', async () => {
+        const { container } = await mountDayRing({ data: LIGHT });
+
+        expect(probedOf(container)).toEqual([...RING_TEXTS, 'lightPhase']);
+    });
+});
+
 describe('the band of the Lichtphasen', () => {
     it('shows the six phases of the day at their times on the clock, the day at the top, the night at the bottom', async () => {
         const { container } = await mountDayRing({ data: LIGHT });
