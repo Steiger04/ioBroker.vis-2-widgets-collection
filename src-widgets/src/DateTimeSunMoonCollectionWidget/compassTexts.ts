@@ -11,7 +11,8 @@ import { polarNames } from '../lib/datetime/sunTimes';
 import type { TimeAndDateSettings } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import { angleText, bearingText, highText, pointWord, sidesText } from './compassFacts';
-import { LINE_TEXT, NAME_TEXT, type MoonText } from './moonTexts';
+import type { MoonText } from './moonTexts';
+import { LINE_TEXT, NAME_TEXT } from './textStyles';
 
 /** The sizes of the texts at Maßstab 1, in px: where the sun stands, every other line. */
 export const COMPASS_FONTS = { where: 17, line: 13 } as const;

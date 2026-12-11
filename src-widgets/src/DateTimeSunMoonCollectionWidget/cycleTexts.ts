@@ -11,7 +11,8 @@ import { moonWord } from '../lib/datetime/moonWords';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import { dateFormatOf, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
 import { ageText } from './moonFacts';
-import { LINE_TEXT, NAME_TEXT, type MoonText } from './moonTexts';
+import type { MoonText } from './moonTexts';
+import { LINE_TEXT, NAME_TEXT } from './textStyles';
 
 /**
  * The sizes of the texts at Maßstab 1, in px: the age above the arc, the phase name beside it, the name of a main phase

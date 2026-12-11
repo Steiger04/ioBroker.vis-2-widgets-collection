@@ -37,8 +37,8 @@ import {
 } from './compassFacts';
 import { COMPASS, COMPASS_TILE, compassPlan, type CompassInput, type CompassPlan } from './compassPlan';
 import { COMPASS_FONTS, COMPASS_LINES, SUN_TIMES_LINE, positionLine } from './compassTexts';
-import { LINE_TEXT, NAME_TEXT } from './moonTexts';
 import { LinesColumn, PictureFrame, TextLine } from './SunMoonParts';
+import { LINE_TEXT, NAME_TEXT } from './textStyles';
 
 /** The diagram in its own units: its middle, the horizon's radius, the house's half side. */
 const DIAGRAM = { size: 200, middle: 100, horizon: 76, house: 16 } as const;

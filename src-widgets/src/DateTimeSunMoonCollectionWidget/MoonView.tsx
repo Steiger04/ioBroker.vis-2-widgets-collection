@@ -27,8 +27,9 @@ import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { moonFactsOf, type MoonFacts, type WrittenMoonTimes } from './moonFacts';
 import { MOON, MOON_TILE, moonPlan, type MoonInput, type MoonPlan } from './moonPlan';
-import { LINE_TEXT, MOON_FONTS, MOON_LINES, NAME_TEXT, TIMES_LINE, lightLine } from './moonTexts';
+import { MOON_FONTS, MOON_LINES, TIMES_LINE, lightLine } from './moonTexts';
 import { LinesColumn, PictureFrame, TextLine } from './SunMoonParts';
+import { LINE_TEXT, NAME_TEXT } from './textStyles';
 
 /** Props of {@link MoonView}. */
 interface MoonViewProps {

@@ -12,18 +12,13 @@ import { dateFormatOf, timeFormatOf, type TimeAndDateSettings } from '../lib/dat
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
 import { ageText, litText } from './moonFacts';
+import { LINE_TEXT, NAME_TEXT } from './textStyles';
 
 /** The sizes of the texts at Maßstab 1, in px: the phase name, every other line. */
 export const MOON_FONTS = { name: 22, line: 13 } as const;
 
 /** The line of the phase name and of every other line, in em. */
 export const MOON_LINES = { name: 1.2, line: 1.35 } as const;
-
-/** What the lines are drawn in: digits of one width; the phase name and the names of the next phases a little heavier. */
-export const LINE_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric: 'lining-nums tabular-nums' } as const;
-
-/** The weight of the phase name and of the names of the next phases. */
-export const NAME_TEXT = { fontWeight: 'fontWeightMedium', fontVariantNumeric: 'lining-nums tabular-nums' } as const;
 
 /**
  * The line of moonrise and moonset: the arrow before a time with the gap after it, and the gap between the two, in em;

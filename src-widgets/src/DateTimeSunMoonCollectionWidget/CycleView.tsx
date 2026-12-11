@@ -27,8 +27,8 @@ import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { cycleFactsOf, MAIN_PHASE_AT, spokenCycle, type CycleFacts } from './cycleFacts';
 import { ARC, CYCLE, STATIONS, STRIP, cyclePlan, cyclePointOf, type CycleInput, type CyclePlan } from './cyclePlan';
 import { CYCLE_FONTS, CYCLE_LINE, WHEN_GAP } from './cycleTexts';
-import { LINE_TEXT, NAME_TEXT } from './moonTexts';
 import { TextLine } from './SunMoonParts';
+import { LINE_TEXT, NAME_TEXT } from './textStyles';
 
 /** Props of {@link CycleView}. */
 interface CycleViewProps {
