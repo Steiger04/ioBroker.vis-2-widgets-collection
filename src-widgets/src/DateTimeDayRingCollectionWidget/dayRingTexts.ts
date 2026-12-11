@@ -7,6 +7,7 @@
  */
 import { longestDate, SHORT_DATE } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
+import { LIGHT_PHASES } from '../lib/datetime/lightPhases';
 import { polarNames } from '../lib/datetime/sunTimes';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
 import {
@@ -19,7 +20,10 @@ import {
 } from '../lib/datetime/timeAndDate';
 import { longestTimes } from '../lib/datetime/timeOfDay';
 import { translate } from '../lib/translate';
+import { showsLightPhases } from './dayRingLeftOut';
+import type { DayRingSettings } from './dayRingPlan';
 import { RING_HOURS } from './ringAxis';
+import { LIGHT_PHASE_NAMES } from './ringLightPhases';
 
 /** The sizes at Maßstab 1 the texts are measured in, in px. */
 export const RING_FONTS = { time: 64, date: 15, hours: 13 } as const;
@@ -43,13 +47,20 @@ export const LABEL_TEXT = { fontWeight: 'fontWeightRegular', fontVariantNumeric:
 export const SUN_LINE = { arrow: 1.1, gap: 1 } as const;
 
 /**
+ * The line of the current Lichtphase in place of the sun line: the dot in its colour before the name and the gap
+ * after it, in em.
+ */
+export const PHASE_LINE = { dot: 0.6, gap: 0.4 } as const;
+
+/**
  * The open symbol beside the date, where a tap opens the Mini-Dialog: the gap before it and its size, in em of the
  * date.
  */
 export const OPEN_SIGN = { gap: 0.3, size: 1 } as const;
 
 /** The widths the Tagesring consists of. */
-export type DayRingText = TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay' | 'legendWhen';
+export type DayRingText =
+    TimeText | 'date' | 'dateShort' | 'hours' | 'sunTime' | 'polarDay' | 'legendWhen' | 'lightPhase';
 
 /**
  * Writes an hour the ring names: two digits with 24 hours („06“), with 12 hours the number and the browser's word for
@@ -77,10 +88,12 @@ export function hourText(hour: number, settings: TimeAndDateSettings): string {
 /**
  * The texts of the Tagesring.
  *
- * @param settings - What the widget writes by.
+ * @param settings - What the widget writes and shows by.
  * @returns The texts by name.
  */
-export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRingText> => ({
+export const dayRingTexts = (
+    settings: TimeAndDateSettings & Pick<DayRingSettings, 'data'>,
+): MeasuredTexts<DayRingText> => ({
     ...timeTexts(settings, { digits: RING_FONTS.time, period: RING_FONTS.time * TIME_ASIDE.font }),
     date: { texts: () => longestDate(dateFormatOf(settings)), font: RING_FONTS.date, sx: LABEL_TEXT, fixed: 18 },
     dateShort: {
@@ -105,5 +118,12 @@ export const dayRingTexts = (settings: TimeAndDateSettings): MeasuredTexts<DayRi
         font: LEGEND_WHEN,
         sx: LABEL_TEXT,
         fixed: 6.5,
+    },
+    // The widest name of a Lichtphase, in the size of the date; measured only where the Lichtphasen are shown.
+    lightPhase: {
+        texts: () => (showsLightPhases(settings) ? LIGHT_PHASES.map(phase => translate(LIGHT_PHASE_NAMES[phase])) : []),
+        font: RING_FONTS.date,
+        sx: LABEL_TEXT,
+        fixed: 13,
     },
 });
