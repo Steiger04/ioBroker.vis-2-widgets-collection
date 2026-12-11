@@ -120,3 +120,26 @@ describe('the Mondzeichen as a Mondbild', () => {
         expect(new Set(drawn.wants.map(want => want.phase)).size).toBe(drawn.wants.length);
     });
 });
+
+describe('the night side of the Mondbild', () => {
+    it('is soft on a light card', async () => {
+        setDeviceClock(Date.parse('2026-09-12T12:00:00Z'));
+        drawn.open();
+        await mountDayView();
+        await pass(0);
+
+        expect(drawn.wants.map(want => want.softNight)).toEqual([true]);
+    });
+
+    it('covers in the sky of the Horizont, whatever the card', async () => {
+        // The last quarter stands in the east before dawn.
+        setDeviceClock(Date.parse('2026-09-05T03:00+02:00'));
+        drawn.open();
+        const { container } = await mountDayView({ data: { sonnendarstellung: 'horizont' } });
+        await pass(0);
+
+        expect(container.querySelector('[data-datetime-horizon-moon] [data-datetime-moon-picture]')).not.toBeNull();
+        // The Mondzeichen on the light card is soft, the moon in the sky is not.
+        expect(drawn.wants.map(want => want.softNight).sort()).toEqual([false, true]);
+    });
+});

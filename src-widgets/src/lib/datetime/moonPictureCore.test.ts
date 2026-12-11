@@ -5,7 +5,15 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { mapLevelFor, moonPixels, MoonPictureCache, pictureKey, type MoonMap, type MoonMaps } from './moonPictureCore';
+import {
+    mapLevelFor,
+    moonPixels,
+    MoonPictureCache,
+    nightIsSoft,
+    pictureKey,
+    type MoonMap,
+    type MoonMaps,
+} from './moonPictureCore';
 
 /** A map of one grey, `w` × `w / 2` texels. */
 function flatMap(w: number, grey: number): MoonMap {
@@ -88,6 +96,60 @@ describe('the lit part of the picture', () => {
     });
 });
 
+describe('the side without light', () => {
+    const size = 64;
+    const middle = ((size / 2) * size + size / 2) * 4;
+    const want = { size, south: false, earthshine: false };
+
+    it('covers what lies behind it fully, unless it is soft', () => {
+        const deep = moonPixels({ ...want, phase: 0 }, PLAIN);
+
+        expect(deep[middle + 3]).toBe(255);
+        expect(moonPixels({ ...want, phase: 0, softNight: false }, PLAIN)).toEqual(deep);
+    });
+
+    it('shows the surface dimmed and covers to 80 % when soft, as on a light card', () => {
+        const soft = moonPixels({ ...want, phase: 0, softNight: true }, PLAIN);
+
+        expect(Math.abs(soft[middle + 3] - 0.8 * 255)).toBeLessThanOrEqual(1);
+    });
+
+    it('shows the seas and craters on a soft night side at 30 % of their contrast', () => {
+        const night = (grey: number): number =>
+            moonPixels(
+                { ...want, phase: 0, softNight: true },
+                { color: flatMap(128, grey), height: flatMap(128, 128) },
+            )[middle];
+
+        // At 45 % of the brightness, 30 % of the difference of the surface.
+        expect(Math.abs(night(200) - night(100) - 100 * 0.3 * 0.45)).toBeLessThanOrEqual(1);
+    });
+
+    it('leaves the lit side as it is when soft', () => {
+        const deep = moonPixels({ ...want, phase: 0.5 }, PLAIN);
+        const soft = moonPixels({ ...want, phase: 0.5, softNight: true }, PLAIN);
+
+        expect([...soft.subarray(middle, middle + 4)]).toEqual([...deep.subarray(middle, middle + 4)]);
+    });
+});
+
+describe('whether the side without light is soft', () => {
+    it('is on a light card, by the theme or by a surface of its own', () => {
+        expect(nightIsSoft('card', 'light')).toBe(true);
+        expect(nightIsSoft('card', 'dark', true)).toBe(true);
+    });
+
+    it('is not on a dark card, by the theme or by a surface of its own', () => {
+        expect(nightIsSoft('card', 'dark')).toBe(false);
+        expect(nightIsSoft('card', 'light', false)).toBe(false);
+    });
+
+    it('is not in the sky, whatever the card', () => {
+        expect(nightIsSoft('sky', 'light')).toBe(false);
+        expect(nightIsSoft('sky', 'dark', true)).toBe(false);
+    });
+});
+
 describe('in the southern hemisphere', () => {
     it('is the northern picture turned by 180°', () => {
         // A map that differs everywhere, so a turn shows.
@@ -130,12 +192,16 @@ describe('the key of a picture', () => {
         expect(pictureKey({ ...base, phase: 0.9995 })).toBe(pictureKey({ ...base, phase: 0 }));
     });
 
-    it('changes with size, hemisphere and earthshine', () => {
-        const keys = [base, { ...base, size: 31 }, { ...base, south: true }, { ...base, earthshine: false }].map(
-            pictureKey,
-        );
+    it('changes with size, hemisphere, earthshine and the soft night side', () => {
+        const keys = [
+            base,
+            { ...base, size: 31 },
+            { ...base, south: true },
+            { ...base, earthshine: false },
+            { ...base, softNight: true },
+        ].map(pictureKey);
 
-        expect(new Set(keys).size).toBe(4);
+        expect(new Set(keys).size).toBe(5);
     });
 
     it('draws the picture of a step at the step, not at the phase it was asked for', () => {

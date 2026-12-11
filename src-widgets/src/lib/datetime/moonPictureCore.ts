@@ -33,6 +33,11 @@ export interface MoonPictureWant {
     readonly south: boolean;
     /** Whether the dark side of a crescent is lit faintly by the earth. */
     readonly earthshine: boolean;
+    /**
+     * Whether the side without light is soft, as on a light card, where a side of full night would stand as a hole:
+     * it shows the surface dimmed and only partly covers what lies behind it; by default it is full night.
+     */
+    readonly softNight?: boolean;
 }
 
 /** The steps of the phase a picture is drawn for: one cycle in 500. */
@@ -43,6 +48,31 @@ const RELIEF_WIDTH = 1024;
 
 /** What the side of the moon shows that gets no light at all, in RGB. */
 const NIGHT = [20, 25, 37] as const;
+
+/** How much of what lies behind a soft side without light covers. */
+const SOFT_NIGHT_COVER = 0.8;
+
+/** How bright a soft side without light shows the surface, so its seas and craters stay to be seen. */
+const SOFT_NIGHT_SURFACE = 0.45;
+
+/** How much of their contrast the seas and craters keep on a soft side without light: they show, but quietly. */
+const SOFT_NIGHT_DETAIL = 0.3;
+
+/** The mean colour of the colour map, in RGB: what the seas and craters of a soft night side vary round. */
+const SURFACE_MEAN = [153, 151, 145] as const;
+
+/**
+ * Whether the side without light of a Mondbild is soft: on a light card only, where a side of full night would stand
+ * as a hole; the sky it stands in elsewhere it covers.
+ *
+ * @param ground - What it stands on.
+ * @param mode - The mode of the theme, which decides on a card like every other.
+ * @param surfaceIsLight - On a surface of the widget's own, whether that is light; none: the card is like every other.
+ * @returns Whether it is soft.
+ */
+export function nightIsSoft(ground: 'card' | 'sky', mode: 'light' | 'dark', surfaceIsLight?: boolean): boolean {
+    return ground === 'card' && (surfaceIsLight ?? mode === 'light');
+}
 
 /** The level of the maps a picture comes from. */
 export type MapLevel = 'tiny' | 'small' | 'large';
@@ -73,14 +103,14 @@ export function phaseStepOf(phase: number): number {
 }
 
 /**
- * The key a picture is cached by: its size, hemisphere, earthshine and phase step.
+ * The key a picture is cached by: its size, hemisphere, earthshine, night side and phase step.
  *
  * @param want - The picture.
  * @returns The key.
  */
 export function pictureKey(want: MoonPictureWant): string {
-    const { size, phase, south, earthshine } = want;
-    return `${size}:${Number(south)}:${Number(earthshine)}:${phaseStepOf(phase)}`;
+    const { size, phase, south, earthshine, softNight = false } = want;
+    return `${size}:${Number(south)}:${Number(earthshine)}:${Number(softNight)}:${phaseStepOf(phase)}`;
 }
 
 /**
@@ -88,10 +118,11 @@ export function pictureKey(want: MoonPictureWant): string {
  *
  * @param want - The picture.
  * @param maps - The maps it is read from.
- * @returns `size` × `size` RGBA pixels, transparent outside the disc.
+ * @returns `size` × `size` RGBA pixels, transparent outside the disc; a soft side without light partly transparent.
  */
 export function moonPixels(want: MoonPictureWant, maps: MoonMaps): Uint8ClampedArray<ArrayBuffer> {
-    const { size, phase, south, earthshine } = want;
+    const { size, phase, south, earthshine, softNight = false } = want;
+    const cover = softNight ? SOFT_NIGHT_COVER : 1;
     const { color, height } = maps;
     const out = new Uint8ClampedArray(size * size * 4);
     const r = size / 2;
@@ -144,13 +175,20 @@ export function moonPixels(want: MoonPictureWant, maps: MoonMaps): Uint8ClampedA
             light = light * 1.05 + earth;
             light *= 0.84 + 0.16 * Math.sqrt(Z);
             const night = 1 - Math.min(1, light * 3);
+            // A soft night side shows the surface dimmed and lets the rest of what lies behind through; laid over it,
+            // the pixel is the same.
+            const opacity = 1 - night * (1 - cover);
+            const shade = night * cover;
             const t = (v * w + u) * 4;
             // In the south the whole picture turns round.
             const o = (south ? (size - 1 - y) * size + (size - 1 - x) : y * size + x) * 4;
-            out[o] = color.px[t] * light + NIGHT[0] * night;
-            out[o + 1] = color.px[t + 1] * light + NIGHT[1] * night;
-            out[o + 2] = color.px[t + 2] * light + NIGHT[2] * night;
-            out[o + 3] = 255 * Math.min(1, (1 - Math.sqrt(q)) * r * 1.5);
+            for (let c = 0; c < 3; c += 1) {
+                const dark = softNight
+                    ? (SURFACE_MEAN[c] + (color.px[t + c] - SURFACE_MEAN[c]) * SOFT_NIGHT_DETAIL) * SOFT_NIGHT_SURFACE
+                    : NIGHT[c];
+                out[o + c] = (color.px[t + c] * light + dark * shade) / opacity;
+            }
+            out[o + 3] = 255 * Math.min(1, (1 - Math.sqrt(q)) * r * 1.5) * opacity;
         }
     }
     return out;

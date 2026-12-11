@@ -270,6 +270,7 @@ function Moon({ daySun, sun, ahead, scale, height }: SceneProps): ReactElement |
                         diameter={size}
                         // Turned by its place in the sky instead: the light towards the sun.
                         south={false}
+                        ground="sky"
                         fallback={
                             <>
                                 <circle
