@@ -69,6 +69,19 @@ describe('what the Horizont shows', () => {
         expect(across(night.querySelector('[data-datetime-horizon-moon]'))).toBeLessThan(50);
     });
 
+    it('shows by day only the lit part of the moon in the sky, deep in the night its whole disc', async () => {
+        const moonAt = async (moment: string): Promise<HTMLElement> => {
+            setDeviceClock(Date.parse(moment));
+            const { container } = await mountHorizon();
+            return container.querySelector<HTMLElement>('[data-datetime-horizon-moon]')!;
+        };
+        const blendOf = (moon: HTMLElement): string => moon.style.mixBlendMode;
+
+        // The last quarter stands in the west on the morning of that day.
+        expect(blendOf(await moonAt('2026-09-04T09:30+02:00'))).toBe('screen');
+        expect(blendOf(await moonAt('2026-09-05T03:00+02:00'))).toBe('');
+    });
+
     it('shows the polar night without a sun and the midnight sun behind one, in the north', async () => {
         setDeviceClock(Date.parse('2026-12-21T10:00Z'));
         const polarNight = (await mountHorizon({ system: TROMSO })).container;

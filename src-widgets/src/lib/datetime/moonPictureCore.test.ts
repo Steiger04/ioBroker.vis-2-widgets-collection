@@ -77,15 +77,16 @@ describe('the lit part of the picture', () => {
         expect(waningLeft).toBeGreaterThan(waningRight + 50);
     });
 
-    it('lights the dark side of a crescent with earthshine, not that of a half moon', () => {
+    it('lights the dark side with earthshine, that of a crescent most, and leaves it black without', () => {
         const size = 64;
         // A point on the dark side, left of the middle.
         const at = ((size / 2) * size + 12) * 4;
         const dark = (phase: number, earthshine: boolean): number =>
             moonPixels({ size, phase, south: false, earthshine }, PLAIN)[at];
 
-        expect(dark(0.05, true)).toBeGreaterThan(dark(0.05, false) + 3);
-        expect(dark(0.25, true)).toBe(dark(0.25, false));
+        expect(dark(0.05, true)).toBeGreaterThan(dark(0.25, true) + 3);
+        expect(dark(0.25, true)).toBeGreaterThan(15);
+        expect([dark(0.05, false), dark(0.25, false)]).toEqual([0, 0]);
     });
 
     it('is a disc: the corners stay transparent', () => {

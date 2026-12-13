@@ -8,11 +8,12 @@ import { describe, expect, it } from 'vitest';
 import type { Theme } from '@mui/material/styles';
 
 import { CARD_THEMES } from '../testing/cardThemes';
-import { graphicGrounds, shortOf } from '../testing/contrastGrounds';
+import { graphicGrounds, groundsUnder, shortOf } from '../testing/contrastGrounds';
 import { contrastOrThrow } from '../testing/contrastOracle';
 import { createChromeTheme } from '../theme/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
-import { sunColors } from './sunColors';
+import { courseColors } from './courseColors';
+import { compassGround, sunColors } from './sunColors';
 
 describe('the path of the sun', () => {
     it.each(CARD_THEMES)('holds 3:1 all along in %s', (_name, theme) => {
@@ -20,6 +21,16 @@ describe('the path of the sun', () => {
         const grounds = graphicGrounds(theme);
 
         expect([...shortOf('lit', lit, grounds), ...shortOf('night', night, grounds)]).toEqual([]);
+    });
+
+    it.each(CARD_THEMES)('holds 3:1 on the ground of the Kompass in %s', (_name, theme) => {
+        const { lit, night } = sunColors(theme, 'compass');
+        const { lineAt } = courseColors(theme, 'compass');
+        const cards = graphicGrounds(theme);
+        const grounds = [...cards, ...groundsUnder(cards, compassGround(theme))];
+        const line = Array.from({ length: 63 }, (_, height) => lineAt(height));
+
+        expect([lit, night, ...line].flatMap(color => shortOf('sun', color, grounds))).toEqual([]);
     });
 
     it('holds it on every stop of a steep Theme-Verlauf', () => {

@@ -87,6 +87,22 @@ describe('the arc', () => {
         expect(markOf(container) - 0.75).toBeGreaterThan(0.004);
     });
 
+    it('shows the moon of today in the mark, and no small moon under it', async () => {
+        const { container } = await mount();
+        const mark = container.querySelector('[data-datetime-cycle-mark]')!;
+        const centre = { x: Number(mark.getAttribute('cx')), y: Number(mark.getAttribute('cy')) };
+        const moon = container.querySelector('[data-datetime-cycle-moon]')!;
+        const box = (element: Element): number[] => ['x', 'y', 'width'].map(name => Number(element.getAttribute(name)));
+        const [x, y, width] = box(moon);
+        expect([x + width / 2, y + width / 2]).toEqual([centre.x, centre.y].map(at => expect.closeTo(at, 3)));
+        const stations = [...container.querySelectorAll('[data-datetime-cycle-station]')].map(box);
+        const radius = Number(mark.getAttribute('r'));
+        for (const [left, top, size] of stations) {
+            const distance = Math.hypot(left + size / 2 - centre.x, top + size / 2 - centre.y);
+            expect(size === 0 || distance >= radius + size / 2).toBe(true);
+        }
+    });
+
     it('moves the mark with the days', async () => {
         setDeviceClock(Date.parse('2026-09-18T20:44:00Z'));
         const { container } = await mount();

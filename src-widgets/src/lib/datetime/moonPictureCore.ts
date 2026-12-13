@@ -6,7 +6,7 @@
  * The maps are the colour map (`lroc_color_poles_1k`) and the height map (`ldem_3_8bit`) of the CGI Moon Kit,
  * NASA's Scientific Visualization Studio, visualization 4720. An orthographic sphere is read from the
  * equirectangular maps; the light is Lommel-Seeliger with some Lambert, the height map casts relief where the light
- * grazes, a crescent gets earthshine, and in the southern hemisphere the picture stands upside down. Pure: the maps
+ * grazes, the side without light lies in earthshine, brightest on a crescent, and in the southern hemisphere the picture stands upside down. Pure: the maps
  * come in as pixels, the picture goes out as pixels; reading the maps and showing the picture is the React hull's.
  */
 
@@ -31,7 +31,7 @@ export interface MoonPictureWant {
     readonly phase: number;
     /** Whether it is seen from the southern hemisphere, where it stands the other way round. */
     readonly south: boolean;
-    /** Whether the dark side of a crescent is lit faintly by the earth. */
+    /** Whether the side without sunlight is lit faintly by the earth; else it is black. */
     readonly earthshine: boolean;
     /**
      * Whether the side without light is soft, as on a light card, where a side of full night would stand as a hole:
@@ -46,8 +46,8 @@ export const PHASE_STEPS = 500;
 /** The width of the map the relief strength is measured for. */
 const RELIEF_WIDTH = 1024;
 
-/** What the side of the moon shows that gets no light at all, in RGB. */
-const NIGHT = [20, 25, 37] as const;
+/** What part of its colour the surface shows in the light of the earth, in RGB: faint and cool, like the earth. */
+const EARTHLIT = [0.19, 0.215, 0.27] as const;
 
 /** How much of what lies behind a soft side without light covers. */
 const SOFT_NIGHT_COVER = 0.8;
@@ -180,12 +180,14 @@ export function moonPixels(want: MoonPictureWant, maps: MoonMaps): Uint8ClampedA
             const opacity = 1 - night * (1 - cover);
             const shade = night * cover;
             const t = (v * w + u) * 4;
+            // The earth stands behind the viewer: the surface is dimmer towards the limb.
+            const earthlit = earthshine ? 0.35 + 0.65 * Z : 0;
             // In the south the whole picture turns round.
             const o = (south ? (size - 1 - y) * size + (size - 1 - x) : y * size + x) * 4;
             for (let c = 0; c < 3; c += 1) {
                 const dark = softNight
                     ? (SURFACE_MEAN[c] + (color.px[t + c] - SURFACE_MEAN[c]) * SOFT_NIGHT_DETAIL) * SOFT_NIGHT_SURFACE
-                    : NIGHT[c];
+                    : color.px[t + c] * EARTHLIT[c] * earthlit;
                 out[o + c] = (color.px[t + c] * light + dark * shade) / opacity;
             }
             out[o + 3] = 255 * Math.min(1, (1 - Math.sqrt(q)) * r * 1.5) * opacity;

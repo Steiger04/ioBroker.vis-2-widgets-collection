@@ -1,6 +1,6 @@
 /**
- * The Darstellung Mondzyklus: the arc from new moon over full moon back to new moon with its small moons and the mark at
- * today's place, the age and the phase name above it, the next four main phases with date and time below it; in a flat
+ * The Darstellung Mondzyklus: the arc from new moon over full moon back to new moon with its small moons and the moon of
+ * today in its mark at its place, the age and the phase name above it, the next four main phases with date and time below it; in a flat
  * box the narrow strip (ADR-0145 no. 1).
  *
  * @module DateTimeSunMoonCollectionWidget/CycleView
@@ -25,7 +25,18 @@ import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { cycleFactsOf, MAIN_PHASE_AT, spokenCycle, type CycleFacts } from './cycleFacts';
-import { ARC, CYCLE, STATIONS, STRIP, cyclePlan, cyclePointOf, type CycleInput, type CyclePlan } from './cyclePlan';
+import {
+    ARC,
+    CYCLE,
+    STATIONS,
+    STRIP,
+    TODAY,
+    cyclePlan,
+    cyclePointOf,
+    stationWidthOf,
+    type CycleInput,
+    type CyclePlan,
+} from './cyclePlan';
 import { CYCLE_FONTS, CYCLE_LINE, WHEN_GAP } from './cycleTexts';
 import { TextLine } from './SunMoonParts';
 import { LINE_TEXT, NAME_TEXT } from './textStyles';
@@ -97,7 +108,7 @@ interface CycleDrawingProps {
 }
 
 /**
- * The arc or the strip: the small moons and the mark at today's place.
+ * The arc or the strip: the small moons and the moon of today, larger, in its mark; the moons beside it give way.
  *
  * @param props - See {@link CycleDrawingProps}.
  * @returns The drawing with what a screen reader reads in its place.
@@ -106,8 +117,8 @@ function CycleDrawing(props: CycleDrawingProps): ReactElement {
     const { plan, facts, look, hidden } = props;
     const { arrangement, drawing, drawingScale: scale } = plan;
     const measures = arrangement === 'bogen' ? ARC : STRIP;
-    const station = measures.station * scale;
     const mark = measures.mark * scale;
+    const moon = mark - 2 * TODAY.room * scale;
     const point = (phase: number): { x: number; y: number } => cyclePointOf(arrangement, drawing, scale, phase);
     const today = facts ? point(facts.phase) : undefined;
     return (
@@ -126,6 +137,7 @@ function CycleDrawing(props: CycleDrawingProps): ReactElement {
                     {Array.from({ length: STATIONS }, (_, index) => {
                         const at = index / (STATIONS - 1);
                         const { x, y } = point(at);
+                        const station = stationWidthOf({ x, y }, today, arrangement, scale);
                         return (
                             <svg
                                 key={index}
@@ -136,16 +148,31 @@ function CycleDrawing(props: CycleDrawingProps): ReactElement {
                                 height={station}
                                 viewBox="-1 -1 2 2"
                             >
+                                {/* The picture of a whole one at any width, so none is drawn anew as the mark moves. */}
                                 <SmallMoon
                                     phase={at % 1}
-                                    diameter={station}
+                                    diameter={measures.station * scale}
                                     look={look}
                                 />
                             </svg>
                         );
                     })}
-                    {today && (
+                    {today && facts && (
                         <g data-datetime-cycle-today="">
+                            <svg
+                                data-datetime-cycle-moon=""
+                                x={today.x - moon / 2}
+                                y={today.y - moon / 2}
+                                width={moon}
+                                height={moon}
+                                viewBox="-1 -1 2 2"
+                            >
+                                <SmallMoon
+                                    phase={facts.phase}
+                                    diameter={moon}
+                                    look={look}
+                                />
+                            </svg>
                             <circle
                                 data-datetime-cycle-mark=""
                                 cx={today.x}

@@ -14,12 +14,12 @@ import {
     blackOrWhite,
     contrastOrNone,
     drawnOver,
-    groundOf,
     oncePerTheme,
     readableOnAll,
     rgbOf,
     type Rgb,
 } from '../widgetFamily/colorStepping';
+import { sunGrounds, type SunGround } from './sunColors';
 
 /** Colours by the height of the sun in degrees, ascending; between two of them they mix. */
 type Scale = readonly (readonly [height: number, color: Rgb])[];
@@ -99,11 +99,11 @@ export interface CourseColors {
  * The colours of the line of the Tageskurve.
  *
  * @param theme - The resolved collection theme.
+ * @param ground - What it is drawn on.
  * @returns The colours.
  */
-export const courseColors = oncePerTheme((theme: Theme): CourseColors => {
-    const { painted, textCards } = groundOf(theme);
-    const cards = [...painted, ...textCards.map(({ surface }) => surface)];
+export const courseColors = oncePerTheme((theme: Theme, ground?: SunGround): CourseColors => {
+    const cards = sunGrounds(theme, ground);
     const isDark = blackOrWhite(cards[0]) === '#fff';
     const stepped: Scale = HEIGHTS.map(height => [
         height,

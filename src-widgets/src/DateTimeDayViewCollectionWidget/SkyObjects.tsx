@@ -9,7 +9,7 @@ import type { ReactElement } from 'react';
 import useCardSurface from '../hooks/useCardSurface';
 import { useDaySun } from '../lib/datetime/daySun';
 import { HORIZON } from '../lib/datetime/sun';
-import { SUN_YELLOW } from '../lib/datetime/sunColors';
+import { sunLight } from '../lib/datetime/courseColors';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { DayViewPlan } from './dayViewPlan';
 import { discOn, starsOn } from './skyPlaces';
@@ -17,8 +17,25 @@ import { discOn, starsOn } from './skyPlaces';
 /** How strong the stars are once it is night, and the heights of the sun at which they come and are all there. */
 const STARS = { opacity: 0.85, from: -4, full: -12 } as const;
 
-/** The disc with its glow, which reaches the edge of its square. */
-const SUN = `radial-gradient(closest-side, ${SUN_YELLOW} 54%, ${SUN_YELLOW}66 57%, ${SUN_YELLOW}00)`;
+/** From how high on, in degrees, the disc is no redder than that of a higher sun. */
+const WARM = 12;
+
+/**
+ * The sun in the light of its height: a hot disc and its glow, which reaches the edge of its square.
+ *
+ * @param height - Its height in degrees.
+ * @returns The background of the square.
+ */
+function sunOf(height: number): string {
+    const disc = sunLight(Math.max(height, WARM), 1);
+    const glow = [
+        [44, 0.62],
+        [58, 0.34],
+        [76, 0.12],
+        [100, 0],
+    ].map(([at, opacity]) => `${sunLight(height, opacity)} ${at}%`);
+    return `radial-gradient(closest-side, #fffdf4 14%, ${disc} 37%, ${glow.join(', ')})`;
+}
 
 /** Props of {@link SkyObjects}. */
 interface SkyObjectsProps {
@@ -61,7 +78,7 @@ export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement
             {disc && (
                 <div
                     data-datetime-disc=""
-                    style={{ ...disc, background: SUN }}
+                    style={{ ...disc, background: sunOf(height) }}
                 />
             )}
             {night > 0 &&
@@ -69,7 +86,12 @@ export default function SkyObjects({ box, plan }: SkyObjectsProps): ReactElement
                     <div
                         key={index}
                         data-datetime-star=""
-                        style={{ ...star, background: '#fff', opacity: night * STARS.opacity }}
+                        style={{
+                            ...star,
+                            background: '#fff',
+                            // Each as bright as it is, so no two look placed alike.
+                            opacity: night * STARS.opacity * (0.45 + 0.55 * ((index * 0.618034 + 0.4) % 1)),
+                        }}
                     />
                 ))}
         </Box>

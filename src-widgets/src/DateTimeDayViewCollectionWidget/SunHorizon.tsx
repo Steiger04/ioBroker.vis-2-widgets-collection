@@ -69,7 +69,8 @@ const skyDirectionOf =
     (ahead: number) =>
     (x: number, y: number): SkyDirection => ({
         azimuth: ahead + (x - 0.5) * 360,
-        height: 90 * (1 - (y * SKY_PART) / LINE),
+        // Below the horizon the hills do not cover every dip: there it goes on in the colour of the horizon.
+        height: Math.max(0, 90 * (1 - (y * SKY_PART) / LINE)),
     });
 
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
@@ -223,7 +224,13 @@ function Stars({ daySun, sun, ahead, scale, height }: SceneProps): ReactElement 
     );
 }
 
-/** The moon where it stands, with its phase, its lit side towards the sun. */
+/**
+ * The moon where it stands, with its phase, its lit side towards the sun.
+ *
+ * @remarks
+ * The air shines in front of the moon: until the night it only adds its light to that of the sky, so its side
+ * without light is the sky itself, as by day outside. In the night its whole disc covers the stars behind it.
+ */
 function Moon({ daySun, sun, ahead, scale, height }: SceneProps): ReactElement | null {
     const { at } = daySun.now;
     const { place } = daySun.day;
@@ -233,6 +240,7 @@ function Moon({ daySun, sun, ahead, scale, height }: SceneProps): ReactElement |
     }
     const dark = clamp((-sun.height - 5) / 9);
     const size = HORIZON.moon * scale;
+    const isNight = dark > 0.7;
     const turn = towardsSun(moon, sun) - (moon.phase < 0.5 ? 0 : 180);
     const spot = {
         position: 'absolute',
@@ -261,7 +269,8 @@ function Moon({ daySun, sun, ahead, scale, height }: SceneProps): ReactElement |
                     height: 1.1 * size,
                     transform: 'translate(-50%, -50%)',
                     overflow: 'visible',
-                    opacity: 0.55 + 0.45 * dark,
+                    mixBlendMode: isNight ? undefined : 'screen',
+                    opacity: 0.8 + 0.2 * dark,
                 }}
             >
                 <g transform={`rotate(${turn.toFixed(1)})`}>
@@ -271,12 +280,13 @@ function Moon({ daySun, sun, ahead, scale, height }: SceneProps): ReactElement |
                         // Turned by its place in the sky instead: the light towards the sun.
                         south={false}
                         ground="sky"
+                        earthshine={isNight}
                         fallback={
                             <>
                                 <circle
                                     r="1"
                                     fill="#141925"
-                                    opacity={dark * 0.9}
+                                    opacity={isNight ? 0.9 : 0}
                                 />
                                 <path
                                     d={moonInk(moon.phase, { south: false, dark: false })}

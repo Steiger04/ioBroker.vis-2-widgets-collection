@@ -36,6 +36,24 @@ describe('the Szenenhimmel', () => {
         expect(b).toBeGreaterThan(r);
     });
 
+    it('is blue, not black, in the dusk opposite the sun, with a pink belt low above the horizon', () => {
+        const at = (height: number): [number, number, number] => [...sceneSkyColor(sunAt(-3), { height, azimuth: 0 })];
+        const [high, belt] = [at(45), at(11)];
+
+        expect(Math.max(...high)).toBeGreaterThan(60);
+        expect(high[2]).toBeGreaterThan(high[0] + 20);
+        // The belt is redder than the sky above it.
+        expect(belt[0] - belt[1]).toBeGreaterThan(high[0] - high[1]);
+        expect(belt[0]).toBeGreaterThan(belt[1]);
+    });
+
+    it('stays golden round a low sun: no channel runs dry', () => {
+        for (const height of [2, 5, 10, 15]) {
+            const [r, g, b] = sceneSkyColor(sunAt(height), { height, azimuth: 180 });
+            expect(Math.min(r, g, b)).toBeGreaterThan(60);
+        }
+    });
+
     it('is dark by night', () => {
         for (const view of [
             { height: 70, azimuth: 0 },

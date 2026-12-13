@@ -89,7 +89,7 @@ export interface MoonPictureProps {
     readonly diameter: number;
     /** Whether it is seen from the southern hemisphere. */
     readonly south: boolean;
-    /** Whether the dark side of a crescent shows earthshine; by default it does. */
+    /** Whether the side without sunlight shows earthshine, else it is black; by default it does. */
     readonly earthshine?: boolean;
     /**
      * What it stands on: the card, where on a light one its side without light only shades it, or the sky, which

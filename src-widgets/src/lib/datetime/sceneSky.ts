@@ -230,6 +230,10 @@ interface Painter {
     readonly sy: number;
     readonly sz: number;
     readonly mie: number;
+    /** How much light of the dusk there is, and how strong and how high its pink belt stands. */
+    readonly dusk: number;
+    readonly belt: number;
+    readonly beltHeight: number;
 }
 
 function painterOf(sun: SkyDirection): Painter {
@@ -245,12 +249,46 @@ function painterOf(sun: SkyDirection): Painter {
         sy: Math.sin(height),
         sz: Math.cos(height) * Math.cos(azimuth),
         mie: ((3 / (8 * Math.PI)) * (1 - g * g)) / (2 + g * g),
+        dusk: duskOf(step / 10),
+        belt: Math.max(0, 1 - Math.abs(step / 10 + 2) / 4),
+        beltHeight: 7 - 1.6 * (step / 10),
     };
 }
 
 /** The faint light of the night sky, and how the eye shifts to blue in the dark. */
 const NIGHT = [0.0035, 0.0055, 0.0125] as const;
 const PURKINJE = [0.55, 0.85, 1.75] as const;
+
+/**
+ * The light of the dusk that has been scattered more than once, which the single scattering of the table misses: by
+ * the sun's height how much of it there is, its blue all over the sky, and opposite the sun the pink of the belt of
+ * Venus, which climbs while the sun sinks. As the opened eye sees it.
+ */
+const DUSK = {
+    blue: [0.052, 0.088, 0.21],
+    belt: [0.17, 0.062, 0.085],
+    strength: [
+        [-15, 0],
+        [-12, 0.06],
+        [-9, 0.28],
+        [-6, 0.72],
+        [-3.5, 1],
+        [-1, 0.75],
+        [2, 0.25],
+        [5, 0],
+    ],
+} as const;
+
+/** How much light of the dusk there is with the sun at a height, 0 to 1. */
+function duskOf(height: number): number {
+    const { strength } = DUSK;
+    const next = strength.findIndex(([at]) => at >= height);
+    if (next <= 0) {
+        return 0;
+    }
+    const [[low, from], [high, to]] = [strength[next - 1], strength[next]];
+    return from + ((height - low) / (high - low)) * (to - from);
+}
 
 const aces = (v: number): number => {
     const x = Math.max(0, v);
@@ -278,6 +316,8 @@ function paintPixel(P: Painter, viewHeight: number, viewAzimuth: number, out: nu
     const phaseAir = (3 / (16 * Math.PI)) * (1 + mu * mu);
     const phaseHaze = (P.mie * (1 + mu * mu)) / (1 + g * g - 2 * g * mu) ** 1.5;
     const low = Math.max(0, Math.min(1, 1 - viewHeight / 25));
+    const blue = P.dusk * (0.5 + 0.35 * low + 0.3 * (1 - apart / 180));
+    const belt = P.belt * (apart / 180) ** 2 * Math.exp(-(((viewHeight - P.beltHeight) / 8) ** 2));
     let L0 = 0;
     let L1 = 0;
     let L2 = 0;
@@ -288,7 +328,11 @@ function paintPixel(P: Painter, viewHeight: number, viewAzimuth: number, out: nu
         const m =
             (haze[i00 + c] * (1 - fw) + haze[i01 + c] * fw) * (1 - fu) +
             (haze[i10 + c] * (1 - fw) + haze[i11 + c] * fw) * fu;
-        const L = P.exposure * (r * phaseAir + m * phaseHaze) + NIGHT[c] * (0.55 + 0.45 * low);
+        const L =
+            P.exposure * (r * phaseAir + m * phaseHaze) +
+            NIGHT[c] * (0.55 + 0.45 * low) +
+            DUSK.blue[c] * blue +
+            DUSK.belt[c] * belt;
         if (c === 0) {
             L0 = L;
         } else if (c === 1) {
@@ -303,9 +347,12 @@ function paintPixel(P: Painter, viewHeight: number, viewAzimuth: number, out: nu
     let M1 = L1 * (1 - pk) + lum * PURKINJE[1] * pk;
     let M2 = L2 * (1 - pk) + lum * PURKINJE[2] * pk;
     const m0 = 0.2126 * M0 + 0.7152 * M1 + 0.0722 * M2;
-    M0 = Math.max(0, m0 + (M0 - m0) * 1.35);
-    M1 = Math.max(0, m0 + (M1 - m0) * 1.35);
-    M2 = Math.max(0, m0 + (M2 - m0) * 1.35);
+    // Richer colours, but none so rich that a channel runs dry: the glow of a low sun stays golden, not a bare yellow.
+    const least = Math.min(M0, M1, M2);
+    const rich = Math.max(0.5, Math.min(1.35, (0.82 * m0) / Math.max(1e-9, m0 - least)));
+    M0 = Math.max(0, m0 + (M0 - m0) * rich);
+    M1 = Math.max(0, m0 + (M1 - m0) * rich);
+    M2 = Math.max(0, m0 + (M2 - m0) * rich);
     const ml = 0.2126 * M0 + 0.7152 * M1 + 0.0722 * M2 + 1e-9;
     const scale = aces(ml) / ml;
     out[0] = (Math.min(1, M0 * scale) * 0.75 + aces(M0) * 0.25) ** (1 / 2.2) * 255;

@@ -204,6 +204,47 @@ export function dayPathOf(from: number, to: number, place: GeoPoint): SkyPlace[]
     return runs.filter(one => one.length > 1);
 }
 
+/** How far the sun gets north and south of the equator in a year, in degrees. */
+const OBLIQUITY = 23.44;
+
+/** How many paths of the year there are, the two solstices among them, and how many steps each has. */
+const YEAR = { paths: 9, steps: 48 } as const;
+
+/**
+ * The paths of the sun over the year: from the one of the December solstice to the one of the June solstice, evenly
+ * over the half year, each where it stands above the horizon.
+ *
+ * @param place - The Standort.
+ * @returns The paths; none of a day on which the sun does not rise.
+ */
+export function yearPathsOf(place: GeoPoint): SkyPlace[][] {
+    const degree = Math.PI / 180;
+    // At a pole the paths would have no direction.
+    const latitude = Math.max(-89.9, Math.min(89.9, place.latitude)) * degree;
+    return Array.from({ length: YEAR.paths }, (_, index) => {
+        const declination = -OBLIQUITY * Math.cos((index / (YEAR.paths - 1)) * Math.PI) * degree;
+        // Where it meets the horizon, as the angle the earth turns from its highest point until then.
+        const meeting = -Math.tan(latitude) * Math.tan(declination);
+        const half = Math.acos(Math.max(-1, Math.min(1, meeting)));
+        return half === 0
+            ? []
+            : Array.from({ length: YEAR.steps + 1 }, (_one, step): SkyPlace => {
+                  const turn = half * ((2 * step) / YEAR.steps - 1);
+                  const sine =
+                      Math.sin(latitude) * Math.sin(declination) +
+                      Math.cos(latitude) * Math.cos(declination) * Math.cos(turn);
+                  const azimuth = Math.atan2(
+                      Math.sin(turn),
+                      Math.cos(turn) * Math.sin(latitude) - Math.tan(declination) * Math.cos(latitude),
+                  );
+                  return {
+                      azimuth: (azimuth / degree + 180) % 360,
+                      height: Math.max(0, Math.asin(Math.max(-1, Math.min(1, sine))) / degree),
+                  };
+              });
+    }).filter(path => path.length > 0);
+}
+
 /**
  * The diagram for a screen reader: where the sun stands, how high, its azimuth, and the sides in the sun.
  *

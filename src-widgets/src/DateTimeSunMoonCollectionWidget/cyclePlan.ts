@@ -37,6 +37,12 @@ export const ARC = { station: 26, mark: 40, rise: 58, step: 30, aspect: 5 } as c
 /** The strip at Maßstab 1, in px: its small moons, the mark, the least step, the gap below the age, its widest. */
 export const STRIP = { station: 18, mark: 28, step: 21, headGap: 6, aspect: 16 } as const;
 
+/**
+ * The moon of today in its mark, at Maßstab 1 in px: the ring and the gap round it. The small moons beside the mark
+ * give way to it, by a hair more; one that would be smaller than this share of the others is not drawn.
+ */
+export const TODAY = { room: 4, gap: 1.5, leastShare: 0.4 } as const;
+
 /** How small the arc may draw in a narrow box, against its Maßstab: its moons as small as those of the strip. */
 const ARC_NARROWEST = STRIP.station / ARC.station;
 
@@ -330,4 +336,29 @@ export function cyclePointOf(
     const x = edge + phase * (drawing.width - 2 * edge);
     const y = arrangement === 'bogen' ? edge + ARC.rise * scale * (1 - Math.sin(Math.PI * phase)) : drawing.height / 2;
     return { x, y };
+}
+
+/**
+ * How large a small moon stands beside the mark of today: as the others where it is clear of it, smaller beside it,
+ * not at all under it ({@link TODAY}), so the moon of today stands alone in its mark.
+ *
+ * @param at - The middle of the small moon.
+ * @param today - The middle of the mark; none: every moon stands whole.
+ * @param arrangement - The arc or the strip.
+ * @param scale - The Maßstab of the drawing.
+ * @returns Its width in px; 0: not drawn.
+ */
+export function stationWidthOf(
+    at: DrawingPoint,
+    today: DrawingPoint | undefined,
+    arrangement: CyclePlan['arrangement'],
+    scale: number,
+): number {
+    const { station, mark } = arrangement === 'bogen' ? ARC : STRIP;
+    const whole = station * scale;
+    if (!today) {
+        return whole;
+    }
+    const free = 2 * (Math.hypot(at.x - today.x, at.y - today.y) - (mark / 2 + TODAY.gap) * scale);
+    return free < TODAY.leastShare * whole ? 0 : Math.min(whole, free);
 }

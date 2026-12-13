@@ -27,9 +27,9 @@ export const CURVE = {
 
 /**
  * The Himmelsband at Maßstab 1, in px: its height with the Jetzt-Marke over it, large and small, how far the mark
- * reaches out, the mark's core and edge.
+ * reaches out, and the mark's edge.
  */
-export const SKY_BAND = { height: 32, small: 30, reach: 6, core: 3, edge: 2 } as const;
+export const SKY_BAND = { height: 32, small: 30, reach: 3, edge: 2 } as const;
 
 /**
  * The Horizont at Maßstab 1: its height, large and small, as the Tageskurve's, whose place it takes (ADR-0145 Nr. 3);
