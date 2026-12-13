@@ -129,6 +129,10 @@ describe('timeFormat: a duration', () => {
         ['nothing left', '0:00', 0],
         ['with seconds', '1:30:15', 5_415_000],
         ['with blanks', ' 0:42 ', 2_520_000],
+        ['with seconds and a unit in words', '00:04:59 min', 299_000],
+        ['with seconds and another unit', '01:02:03 h', 3_723_000],
+        ['with seconds and a unit of an adapter', '00:00:42 Sek.', 42_000],
+        ['with seconds and a unit of another script', '00:00:42 сек', 42_000],
     ])('reads h:mm text: %s', (_case, value, ms) => {
         expect(readDuration(value, 'h:mm')).toBe(ms);
     });
@@ -139,6 +143,10 @@ describe('timeFormat: a duration', () => {
         ['minutes from 60 on', '1:60', 'h:mm'],
         ['seconds from 60 on', '1:30:60', 'h:mm'],
         ['a negative text', '-0:05', 'h:mm'],
+        ['minutes and seconds with a unit, which hours and minutes are not', '4:59 min', 'h:mm'],
+        ['a unit that is no word', '00:04:59 +1', 'h:mm'],
+        ['a unit of two words', '00:04:59 min left', 'h:mm'],
+        ['a time with AM or PM', '04:05:00 PM', 'h:mm'],
         ['text that is no amount', 'soon', 'min'],
         ['empty text', '', 's'],
         ['null', null, 's'],

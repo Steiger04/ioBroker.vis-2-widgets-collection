@@ -14,8 +14,8 @@
  * its own rule. The writing direction is the inverse and zone-free as well: fields → the text of a
  * pattern (`patternText`); which fields a family writes, and in which zone, stays its own.
  *
- * A duration reads as an amount of `ms`, `s`, `min` or `h`, or as `h:mm` text (`H:MM`, optionally `:SS`).
- * Reading all five does not offer them: which units a family stores is its own choice.
+ * A duration reads as an amount of `ms`, `s`, `min` or `h`, or as `h:mm` text (`H:MM`, optionally `:SS`, then also
+ * with a unit in words behind it). Reading all five does not offer them: which units a family stores is its own choice.
  */
 
 /** The tokens of a pattern and the field of a point in time each sets. */
@@ -164,8 +164,12 @@ export type AmountUnit = Exclude<DurationUnit, 'h:mm'>;
 /** Milliseconds per unit of an amount. */
 export const MS_PER_UNIT: Readonly<Record<AmountUnit, number>> = { ms: 1, s: 1000, min: 60_000, h: 3_600_000 };
 
-/** `H:MM`, optionally `:SS`; minutes and seconds two digits below 60. */
-const CLOCK_TEXT = /^\s*(\d+):([0-5]\d)(?::([0-5]\d))?\s*$/;
+/**
+ * `H:MM`, optionally `:SS`; minutes and seconds two digits below 60. With all three parts a unit in words may follow
+ * (`00:04:59 min`): they say themselves what they count. After two parts it may not, since `4:59 min` means minutes and
+ * seconds; AM and PM are no unit.
+ */
+const CLOCK_TEXT = /^\s*(\d+):([0-5]\d)(?::([0-5]\d)(?:\s+(?![ap]m\s*$)\p{L}+\.?)?)?\s*$/iu;
 
 /**
  * An amount as a duration.

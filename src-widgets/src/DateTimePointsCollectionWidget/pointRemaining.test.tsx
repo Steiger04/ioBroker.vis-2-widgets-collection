@@ -55,6 +55,7 @@ describe('an entry with the Deutung restdauer', () => {
         ['h', 0.7],
         ['h:mm', '0:42'],
         ['h:mm', '0:41:30'],
+        ['h:mm', '00:42:00 min'],
     ])('reads its value in the unit %s and counts to the end from its report', async (einheit, val) => {
         const { container } = await mountPoints({
             data: remaining(einheit),
