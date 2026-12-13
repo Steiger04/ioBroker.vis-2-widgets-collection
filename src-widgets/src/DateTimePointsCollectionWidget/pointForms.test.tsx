@@ -100,6 +100,32 @@ describe.each(Object.entries(RUNS))('in the run %s', (zone, offset) => {
         expect(valuesOf(container)[3]).toBe('23 Std. 59 Min.');
     });
 
+    it('reads a time of 12 hours with AM or PM in the pattern of its 24 hours', async () => {
+        const { container } = await mountPoints({
+            data: entries('HH:mm', 'HH:mm', 'HH:mm:ss', 'MM/DD/YYYY, HH:mm', 'HH:mm', 'HH:mm', 'HH:mm'),
+            values: states(
+                '04:05 PM',
+                '08:05 AM',
+                '04:05:00 pm',
+                '09/04/2026, 04:05 PM',
+                '4:05\u202fp.m.',
+                '12:05 AM',
+                '12:05 PM',
+            ),
+        });
+
+        expect(valuesOf(container)).toEqual(['2 Std.', '18 Std.', '2 Std.', '2 Std.', '2 Std.', '10 Std.', '22 Std.']);
+    });
+
+    it('reads no time with AM or PM whose hour 12 hours do not know, and none in a pattern without a time', async () => {
+        const { container } = await mountPoints({
+            data: entries('HH:mm', 'HH:mm', 'HH:mm', 'DD.MM.YYYY', 'HH:mm'),
+            values: states('16:05 PM', '00:05 AM', '04:05 PMs', '04.09.2026 PM', '04:05 AM PM'),
+        });
+
+        expect(valuesOf(container)).toEqual(['–', '–', '–', '–', '–']);
+    });
+
     it('reads tag: a number is the server’s midnight and means a calendar day', async () => {
         const midnight = (days: number): number => Date.parse(`2026-09-04T00:00:00${offset}`) + days * 24 * HOUR;
         const { container } = await mountPoints({
@@ -349,7 +375,7 @@ describe('a value or a form that does not read', () => {
         ['a pattern with half a date', 'DD.MM HH:mm', '04.09 16:05'],
         ['a date that does not exist', 'DD.MM.YYYY', '31.09.2026'],
         ['a time that does not exist', 'DD.MM.YYYY HH:mm', '04.09.2026 24:00'],
-        ['AM/PM, which no pattern covers', 'HH:mm', '04:05 PM'],
+        ['AM/PM in the form iso, which is no pattern', 'iso', '2026-09-04T04:05 PM'],
         ['minutes without hours', 'mm:ss', '05:00'],
         ['ISO text that is no ISO', 'iso', 'Fri Sep 04 2026 16:05:00 GMT+0200'],
         ['ISO text with a time that does not exist', 'iso', '2026-09-04T25:00:00'],

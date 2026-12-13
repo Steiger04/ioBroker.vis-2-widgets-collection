@@ -27,6 +27,11 @@ describe('a Tageszeit in a pattern', () => {
         });
         expect(readTimeOfDay('24:00', 'HH:mm')).toBeUndefined();
     });
+
+    it('reads no AM and PM: the widget would write the state back without them', () => {
+        expect(readTimeOfDay('06:30 AM', 'HH:mm')).toBeUndefined();
+        expect(readMoment('09/04/2026 06:30 AM', 'MM/DD/YYYY HH:mm', 'Europe/Berlin')).toBeUndefined();
+    });
 });
 
 describe('what a Tageszeit reads as besides', () => {
