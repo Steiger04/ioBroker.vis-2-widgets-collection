@@ -93,7 +93,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.5.1 (2026-12-13)
 
 - (steiger04) Same content as 3.5.0, whose release build failed before it reached npm
 
@@ -122,11 +122,6 @@ reads them from there.
 - (steiger04) Existing widgets keep their frame settings and look unchanged
 - (steiger04) The vis-2 AI assistant can set the widget frame of all widgets with the theme
 - (steiger04) A widget without card no longer shows a shadow
-
-### 3.2.0 (2026-11-15)
-
-- (steiger04) Node.js 22 or newer is required
-- (steiger04) Light: new light type `dimmer` for lamps that only dim (#22)
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

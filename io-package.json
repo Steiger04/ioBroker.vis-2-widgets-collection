@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-collection",
-    "version": "3.5.0",
+    "version": "3.5.1",
     "news": {
+      "3.5.1": {
+        "en": "Same content as 3.5.0, whose release build failed before it reached npm",
+        "de": "Derselbe Inhalt wie 3.5.0, dessen Release-Build scheiterte, bevor es npm erreichte",
+        "ru": "То же содержимое, что и в версии 3.5.0, релизная сборка которой завершилась ошибкой до публикации в npm",
+        "pt": "Mesmo conteúdo da versão 3.5.0, cujo build de lançamento falhou antes de chegar ao npm",
+        "nl": "Zelfde inhoud als 3.5.0, waarvan de release-build mislukte voordat deze npm bereikte",
+        "fr": "Même contenu que la version 3.5.0, dont le build de publication a échoué avant d'atteindre npm",
+        "it": "Stesso contenuto della 3.5.0, la cui build di rilascio è fallita prima di arrivare su npm",
+        "es": "El mismo contenido que la 3.5.0, cuya compilación de lanzamiento falló antes de llegar a npm",
+        "pl": "Ta sama zawartość co 3.5.0, której kompilacja wydania nie powiodła się, zanim trafiła do npm",
+        "uk": "Той самий вміст, що й у 3.5.0, збірка випуску якої завершилася помилкою до публікації в npm",
+        "zh-cn": "与 3.5.0 内容相同，3.5.0 的发布构建在到达 npm 之前失败了"
+      },
       "3.5.0": {
         "en": "Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon\nThe vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`\nMany fixes across all widgets",
         "de": "Acht neue Widgets für Zeit und Datum: Uhr und Tagesblick, Tagesring, Zeitpunkte, Weltzeit, Kalender, Wecker, Zeitraum, Sonne und Mond\nDer KI-Assistent von vis-2 kann sie bauen, wenn man das Set `vis-2-widgets-collection-datetime` nennt\nViele Fehlerbehebungen in allen Widgets",
@@ -80,19 +93,6 @@
         "pl": "**Wymagane jest przerywanie** vis-2 2.20.0 lub nowszy: widżety używają teraz MUI 9 udostępnionego przez hosta vis-2; starsze hosty są odrzucane podczas instalacji\n**BREAKING** zmienne CSS motywu kolekcji są nazywane `--vis2c-*` zamiast `--mui-*`; niestandardowy CSS musi przełączyć się na `--vis2c-palette-*`\n**PRZERWANIE** Okno dialogowe: bez własnego koloru tła obszar dialogowy jest teraz przezroczysty; ustaw kolor tak, aby zachował nieprzezroczystą powierzchnię\nNowy widget eCharts: wykresy liniowe, słupkowe, scatter i pie/donut z historii lub danych JSON, skonfigurowane we własnym konfiguratorze\nNowy selektor kolorów dla wszystkich pól kolorów (dowolny kolor CSS, ustawienia wstępne motywu, widoczne kolory odziedziczone) i nowy edytor stanu wierszy wartości (wyszukiwanie, przeciąganie i upuszczanie, kilka widżetów jednocześnie)\nPrzerobiono studio tematyczne: panel z możliwością zmiany rozmiaru, wejście sześciokątne obok każdej próbki, zaokrąglone narożniki ustawione na narożnik w układzie 2×2, ustawienia wstępne we własnej sekcji\nWiele poprawek we wszystkich widżetach",
         "uk": "**ПОРУШЕННЯ** вимагається vis-2 2.20.0 або новіша версія: віджети тепер використовують MUI 9, спільний з хостом vis-2; старі хости відхиляються під час встановлення\n**ПОРУШЕННЯ** змінні CSS теми колекції називаються `--vis2c-*` замість `--mui-*`; користувацький CSS повинен переключитися на `--vis2c-palette-*`\n**РОЗБИВАННЯ** Діалогове вікно: без власного кольору фону область діалогу тепер прозора; встановіть колір, щоб зберегти непрозору поверхню\nНовий віджет eCharts: діаграми ліній, смуги, розсіювання та пічки/пончики з історії або даних JSON, налаштовані у власному конфігураторі\nНовий вибір кольорів для всіх полів кольорів (будь-який колір CSS, пресети тем, видимі спадкові кольори) та новий редактор стану для рядків значень (пошук, перетягування, кілька віджетів одночасно)\nТематична студія перероблена: панель з можливістю зміни розміру, шестигранний вхід поруч із кожним зразком, закруглені кути, встановлені на кут у макеті 2 × 2, пресети у власному розділі\nБагато виправлень у всіх віджетах",
         "zh-cn": "**BREAKING** 需要 vis-2 2.20.0 或更高版本：插件现在使用 vis-2 主机共享的 MUI 9；较旧的主机在安装时会被拒绝\n**BREAKING** 集合主题的 CSS 变量命名为 `--vis2c-*` 而不是 `--mui-*`；自定义 CSS 必须切换到 `--vis2c-palette-*`\n**BREAKING** 对话框：如果没有自己的背景颜色，对话框区域现在是透明的；设置颜色以保持不透明表面\n新的 eCharts 控件：在自己的配置器中设置的历史或 JSON 数据中的折线图、条形图、散点图和饼状图/甜甜圈图\n适用于所有颜色域（任何 CSS 颜色、主题预设、可见的继承颜色）的新颜色选择器，以及值行的新状态编辑器（搜索、拖放、同时使用多个小部件）\n主题工作室重做了：可调整大小的面板、每个样本旁边的十六进制输入、2×2 布局中每个角设置圆角、在自己的分区中设置预设\n修复了所有小部件的许多问题"
-      },
-      "2.6.0": {
-        "en": "Input widget added (text/number input with inline editing)\nnoIcon option now correctly hides the widget icon",
-        "de": "Input-Widget hinzugefügt (Text / Zahleneingabe mit Inline-Bearbeitung)\nnoIcon Option verbirgt jetzt korrekt das Widget-Symbol",
-        "ru": "Добавлен виджет ввода (текст/число ввода с встроенным редактированием)\nnoIcon теперь правильно скрывает значок виджета",
-        "pt": "Item de entrada adicionado (texto/número de entrada com edição em linha)\na opção noIcon agora oculta corretamente o ícone do widget",
-        "nl": "Invoer widget toegevoegd (tekst/nummer invoer met inline bewerken)\nnoIcon optie verbergt nu correct het widget pictogram",
-        "fr": "Widget d'entrée ajouté (entrée texte/numéro avec édition en ligne)\nl'option noIcon cache maintenant correctement l'icône du widget",
-        "it": "Widget di input aggiunto (input testo / numero con modifica in linea)\nopzione noIcon ora correttamente nasconde l'icona del widget",
-        "es": "Input widget añadido (text/number input with inline editing)\nnoIcon opción ahora correctamente esconde el icono widget",
-        "pl": "Dodany widżet wejścia (tekst / numer z edycją inline)\nopcja noIcon teraz poprawnie ukrywa ikonę widget",
-        "uk": "Вхідний віджет додано (текст/номер з вбудованим редагуванням)\nnoIcon тепер правильно приховує значок віджету",
-        "zh-cn": "添加输入部件( 文本/ 数字输入, 内含编辑)\nnoIcon 选项现在正确隐藏部件图标"
       }
     },
     "titleLang": {
