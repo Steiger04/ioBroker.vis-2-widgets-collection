@@ -252,6 +252,25 @@ describe('listPlan: the tile', () => {
         expect(listPlan('mini', box(20, 10), list(1, CORE)).valueFont).toBeCloseTo(20 / 3, 1);
     });
 
+    it('breaks the value onto two lines where it grows clearly by that, and only there', () => {
+        // The value in two lines: half as wide, twice as high. On 70 × 60 one line holds 70 / 3 px; in two lines the
+        // height holds 60 / 2.5 px, hardly more: it stays in one line. On 70 × 90 the two lines hold 36 px.
+        const wrapped: PlannedList<Parts>['rowNeed'] = (form, parts, s, v, nameAside = 0) => {
+            const bare = rowNeed(form, parts, s, 0, nameAside);
+            return { width: Math.max(bare.width, 1.5 * v), height: bare.height + 2.5 * v };
+        };
+        const breaking = { ...list(1, CORE), wrapped };
+        expect(listPlan('mini', box(70, 60), breaking)).toMatchObject({ wrapped: false, named: false });
+        const tall = listPlan('mini', box(70, 90), breaking);
+        expect(tall).toMatchObject({ wrapped: true, named: false });
+        expect(tall.valueFont).toBeCloseTo(36, 1);
+        // A name that holds stays: it never goes for a larger value.
+        expect(listPlan('mini', box(90, 60), breaking)).toMatchObject({ named: true });
+        // Without a drawing in two lines, and off the tile, it keeps one.
+        expect(listPlan('mini', box(70, 90), list(1, CORE))).toMatchObject({ wrapped: false });
+        expect(listPlan('einfach', box(300, 90), breaking)).toMatchObject({ wrapped: false });
+    });
+
     it('opens nothing for a list without places, whatever its tile leaves out', () => {
         expect(listPlan('mini', box(70, 60), list(0))).toMatchObject({ named: false });
         expect(opens('mini', box(70, 60), list(0))).toBe(false);

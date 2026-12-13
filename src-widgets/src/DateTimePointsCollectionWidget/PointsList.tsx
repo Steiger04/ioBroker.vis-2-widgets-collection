@@ -132,6 +132,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
             lang={lang}
             textWidths={textWidths}
             capsule={row.settings.warning !== undefined}
+            wrapped={plan.wrapped}
         />
     );
 

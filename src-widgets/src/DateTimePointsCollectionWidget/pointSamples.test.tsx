@@ -10,7 +10,7 @@ import '../lib/testing/hostWidgetClass';
 
 import { describe, expect, it } from 'vitest';
 
-import { valueSamples, type SampledEntry } from './pointSamples';
+import { brokenSamples, valueSamples, type SampledEntry } from './pointSamples';
 import { widestSublines } from './pointSublineText';
 
 /** An entry: a Zeitpunkt in `auto` that goes on counting, unless it says otherwise. */
@@ -28,6 +28,18 @@ const of = (settings: Partial<SampledEntry> = {}): string[] => valueSamples('de'
 /** The samples that stand behind now: after a word, „gerade eben“, „gestern“. */
 const behindOf = (samples: string[]): string[] =>
     samples.filter(sample => /^datetime_(abstand|fertig_seit|gerade)/.test(sample) || sample === 'gestern');
+
+describe('the widest values in two lines', () => {
+    it('break each value at the blank that leaves the two lines most alike', () => {
+        expect(brokenSamples(['23 Std. 59 Min.', 'heute', '88 Tage'])).toEqual([
+            '23 Std.',
+            '59 Min.',
+            'heute',
+            '88',
+            'Tage',
+        ]);
+    });
+});
 
 describe('the widest values of an entry that goes on counting', () => {
     it('hold the longest duration and the day words both ways, „999+“, and the quiet word', () => {

@@ -28,7 +28,7 @@ import { pointOutageLines } from './pointOutage';
 import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
 import PointsList, { type PointsListProps } from './PointsList';
-import { valueSamples, type SampledEntry } from './pointSamples';
+import { brokenSamples, valueSamples, type SampledEntry } from './pointSamples';
 import { FIXED_POINT_WIDTHS, POINT_FONTS, POINTS_LEFT_OUT, POINTS_START, pointsList } from './pointsPlan';
 import { widestSublines } from './pointSublineText';
 
@@ -110,6 +110,13 @@ export default function PointsContent(): ReactElement {
                     sx: TIME_TEXT,
                     fixed: FIXED_POINT_WIDTHS.value,
                 },
+                // The same on two lines, for a small tile.
+                broken: {
+                    texts: () => brokenSamples(valueSamples(lang, sampled)),
+                    font: POINT_FONTS.name * VALUE_OVER_NAME.least,
+                    sx: TIME_TEXT,
+                    fixed: FIXED_POINT_WIDTHS.broken,
+                },
                 subline: {
                     texts: () => widestSublines(lang, hours),
                     font: POINT_FONTS.subline,
@@ -130,10 +137,10 @@ export default function PointsContent(): ReactElement {
             pointsList({
                 count,
                 coreOnly: data.ansicht === 'einfach',
-                widths: { value: textWidths.value, subline: textWidths.subline },
+                widths: { value: textWidths.value, subline: textWidths.subline, broken: textWidths.broken },
                 parts,
             }),
-        [count, data.ansicht, textWidths.value, textWidths.subline, parts],
+        [count, data.ansicht, textWidths.value, textWidths.subline, textWidths.broken, parts],
     );
     // The parts the Platzhinweis names; the Symbol it does not (decoration).
     const partNames = [

@@ -125,14 +125,17 @@ export interface PointWidths {
     readonly value: number;
     /** The widest Unterzeile: the longest date. */
     readonly subline: number;
+    /** The wider line of the widest value on two lines; without one the tile keeps every value on one. */
+    readonly broken?: number;
 }
 
 /**
  * The widths while nothing is measured, and for the start size: the widest texts of all eleven languages as Chrome
  * draws them in Inter, the widest of the fonts measured, rounded up to a quarter em (Startwerte): a value of `auto`
- * behind now (Polish 14.15 em) and the Unterzeile in another year with AM and PM (Portuguese 14.65 em).
+ * behind now (Polish 14.15 em) and the Unterzeile in another year with AM and PM (Portuguese 14.65 em); a value on two
+ * lines a little over half.
  */
-export const FIXED_POINT_WIDTHS: PointWidths = { value: 14.25, subline: 14.75 };
+export const FIXED_POINT_WIDTHS = { value: 14.25, subline: 14.75, broken: 9 } as const satisfies PointWidths;
 
 /** What a row shows of the parts that may give way: each only where it is switched on. */
 export interface PointParts {
@@ -186,10 +189,11 @@ function ladderOf(parts: RowParts): PlannedList<PointParts>['ladder'] {
  *
  * @param widths - The widths of the texts in em of their size.
  * @param capsule - Whether every value holds the room of the Warnkapsel.
+ * @param lines - The lines of the value: two only on the tile.
  * @returns What a row with the parts of a rung needs at a Maßstab with the value at a size in px.
  */
 const rowNeedOf =
-    (widths: PointWidths, capsule: boolean) =>
+    (widths: PointWidths, capsule: boolean, lines: 1 | 2 = 1) =>
     (
         form: ListForm,
         parts: PointParts,
@@ -212,8 +216,8 @@ const rowNeedOf =
             : 0;
         const room = capsule ? capsuleRoom(valueFont) : { width: 0, height: 0 };
         const value = {
-            width: widths.value * valueFont + room.width,
-            height: valueFont * POINT_FONTS.valueLine + room.height + under,
+            width: (lines === 2 ? (widths.broken ?? widths.value) : widths.value) * valueFont + room.width,
+            height: lines * valueFont * POINT_FONTS.valueLine + room.height + under,
         };
         if (lying) {
             const text = {
@@ -246,6 +250,7 @@ export const pointsList = ({
     count,
     nameFont: POINT_FONTS.name,
     rowNeed: rowNeedOf(widths, !!parts.capsule),
+    wrapped: widths.broken === undefined ? undefined : rowNeedOf(widths, !!parts.capsule, 2),
     coreOnly,
 });
 

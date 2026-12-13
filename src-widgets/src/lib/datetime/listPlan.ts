@@ -68,6 +68,8 @@ export interface PlannedList<Parts> {
         valueFont: number,
         nameAside?: number | null,
     ) => MeasuredBox;
+    /** The same need with the value on two lines, where the type can draw it so: only the tile breaks a value. */
+    readonly wrapped?: PlannedList<Parts>['rowNeed'];
     /** Kernzeilen alone (`ansicht: einfach`): Einfach shows them for every place set up, however large the box. */
     readonly coreOnly?: boolean;
 }
@@ -77,6 +79,9 @@ export interface PlannedList<Parts> {
  * draws above its least Maßstab — so the names grow slower than the room, and the value takes the rest.
  */
 export const VALUE_OVER_NAME = { least: 1.5, grown: 2 } as const;
+
+/** How much larger a value on two lines must be on the tile to stand so (Startwert): a small gain keeps one line. */
+export const WRAP_GAIN = 1.4;
 
 /** The gap between two fields, across and down, at Maßstab 1 in px; a hairline stands in its middle. */
 export const LIST_GAP = 16;
@@ -107,6 +112,8 @@ export interface ListPlan<Parts> {
     readonly named: boolean;
     /** Whether the open symbol stands beside the name: only on the tile, while it opens the rest. */
     readonly open: boolean;
+    /** Whether the value stands on two lines: only on the tile, where it is clearly larger so. */
+    readonly wrapped: boolean;
 }
 
 /** An arrangement of a content as the shared choice takes it. */
@@ -270,15 +277,15 @@ export function listDialogHeight<Parts>({ width }: MeasuredBox, list: PlannedLis
 export const listLeastBox = <Parts>(list: PlannedList<Parts>): MeasuredBox => arrangementLeastBox(wholeOf(list));
 
 /**
- * The tile (ADR-0122 Nachtrag „the lists at little room“): the first place as a standing Kernzeile, its name above its
- * value. The name gives way down to 11 px, then it goes; the value never does, however small. The open symbol stands
+ * The tile with the value as the list draws it, on one line or on two: the first place as a standing Kernzeile, its
+ * name above its value. The name gives way down to 11 px, then it goes; the value never does, however small. The open symbol stands
  * beside the name while the tile opens the rest, where it takes nothing from the name; it goes with the name.
  *
  * @param box - The tile's box.
  * @param list - What the type hands in.
  * @returns The plan of the tile.
  */
-function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<Parts> {
+function tileOf<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<Parts> {
     const fits = boxHolds(box);
     const rung = coreOf(list);
     const content = { rung, places: 1 };
@@ -322,6 +329,7 @@ function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<P
         gap: gapAt(scale),
         named: withName,
         open,
+        wrapped: false,
     });
     if (held) {
         const { aside, tile } = held;
@@ -335,6 +343,25 @@ function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<P
     const bare = named(0);
     const value = fittingScale(font => fits(list.rowNeed('raster', rung.parts, rung.least, font, null)), Infinity);
     return of(bare, rung.least, Math.max(1, value), false, false);
+}
+
+/**
+ * The tile (ADR-0122 Nachtrag „the lists at little room“, and 2026-12-13): the value on one line, or on two where the
+ * name holds only then or the value is clearly larger ({@link WRAP_GAIN}) — a long value on one line of a small tile
+ * could not be read.
+ *
+ * @param box - The tile's box.
+ * @param list - What the type hands in.
+ * @returns The plan of the tile.
+ */
+function tilePlan<Parts>(box: MeasuredBox, list: PlannedList<Parts>): ListPlan<Parts> {
+    const one = tileOf(box, list);
+    if (!list.wrapped) {
+        return one;
+    }
+    const two = tileOf(box, { ...list, rowNeed: list.wrapped });
+    const breaks = one.named === two.named ? two.valueFont >= WRAP_GAIN * one.valueFont : two.named;
+    return breaks ? { ...two, wrapped: true } : one;
 }
 
 /**
@@ -375,5 +402,6 @@ export function listPlan<Parts>(
         gap: gapAt(scale),
         named: true,
         open: false,
+        wrapped: false,
     };
 }

@@ -76,6 +76,28 @@ function samplesOf(lang: string, { deutung, aufloesung, nachAblauf, form }: Samp
 }
 
 /**
+ * Values broken onto two lines, for the width they need on a small tile: each at the blank that leaves its two lines
+ * most alike; a value without a blank stays whole.
+ *
+ * @param samples - The values ({@link valueSamples}).
+ * @returns Their lines, each once.
+ */
+export const brokenSamples = (samples: readonly string[]): string[] => [
+    ...new Set(
+        samples.flatMap(sample => {
+            const words = sample.split(' ');
+            const breaks = words.slice(1).map((_word, index) => {
+                const lines = [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')];
+                return { lines, longest: Math.max(...lines.map(({ length }) => length)) };
+            });
+            return breaks.length
+                ? breaks.reduce((best, next) => (next.longest < best.longest ? next : best)).lines
+                : [sample];
+        }),
+    ),
+];
+
+/**
  * The widest values a list writes by the settings of its entries; where none is set up, those of a Zeitpunkt that goes
  * on counting, for the place of the Ruhetext.
  *

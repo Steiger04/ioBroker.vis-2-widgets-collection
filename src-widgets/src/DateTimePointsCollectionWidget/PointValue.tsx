@@ -39,6 +39,8 @@ export interface PointValueProps {
     readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
     /** Whether the value holds the room of the Warnkapsel: its entry has a Warnschwelle. */
     readonly capsule?: boolean;
+    /** Whether the value may break onto a second line, between its words: on a small tile. */
+    readonly wrapped?: boolean;
 }
 
 /**
@@ -63,7 +65,7 @@ const drawingOf = (digits: ReactNode, warn: boolean, font: number, capsule: bool
     );
 
 /** Props of {@link ValueDigits}. */
-type ValueDigitsProps = Pick<PointValueProps, 'font' | 'textWidths'> & {
+type ValueDigitsProps = Pick<PointValueProps, 'font' | 'textWidths' | 'wrapped'> & {
     /** The text; without one the room of a dash. */
     readonly text: Reported<string>;
 };
@@ -75,15 +77,17 @@ type ValueDigitsProps = Pick<PointValueProps, 'font' | 'textWidths'> & {
  * @param props.text - The text.
  * @param props.font - The size in px.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
+ * @param props.wrapped - Whether it may break between its words.
  * @returns The digits.
  */
-function ValueDigits({ text, font, textWidths }: ValueDigitsProps): ReactElement {
+function ValueDigits({ text, font, textWidths, wrapped }: ValueDigitsProps): ReactElement {
     return (
         <Digits
             text={text ?? DASH}
             font={font}
             line={POINT_FONTS.valueLine}
             textWidths={textWidths}
+            wrapped={wrapped}
         />
     );
 }
@@ -91,6 +95,8 @@ function ValueDigits({ text, font, textWidths }: ValueDigitsProps): ReactElement
 /** Props of {@link ShownValue}. */
 interface ShownValueProps {
     readonly shown: Shown;
+    /** Whether it may break onto a second line. */
+    readonly wrapped?: boolean;
     /** Its drawing: the digits, in the Warnkapsel where it has one. */
     readonly children: ReactNode;
 }
@@ -105,10 +111,11 @@ interface ShownValueProps {
  *   it warns.
  * @param props.shown.quiet - Whether it stands in the Neutralstufe.
  * @param props.shown.warn - Whether it warns.
+ * @param props.wrapped - Whether it may break onto a second line.
  * @param props.children - Its drawing: the digits, in the Warnkapsel where it has one.
  * @returns The value.
  */
-function ShownValue({ shown: { text, said, quiet, warn }, children }: ShownValueProps): ReactElement {
+function ShownValue({ shown: { text, said, quiet, warn }, wrapped, children }: ShownValueProps): ReactElement {
     const { label } = neutralColors(useTheme());
     return (
         <DrawnPart
@@ -120,7 +127,7 @@ function ShownValue({ shown: { text, said, quiet, warn }, children }: ShownValue
             data-datetime-quiet={quiet ? '' : undefined}
             sx={{
                 ...TIME_TEXT,
-                whiteSpace: 'nowrap',
+                whiteSpace: wrapped ? 'normal' : 'nowrap',
                 lineHeight: POINT_FONTS.valueLine,
                 color: quiet ? label : undefined,
             }}
@@ -163,9 +170,10 @@ function CountedDigits(props: Omit<ValueDigitsProps, 'text'>): ReactElement {
  * @param props.font - The size of the value in px.
  * @param props.textWidths - The measured widths of a Ziffernplatz.
  * @param props.capsule - Whether it holds the room of the Warnkapsel.
+ * @param props.wrapped - Whether it may break onto a second line.
  * @returns The value.
  */
-function CountedValue({ reading, settings, lang, font, textWidths, capsule }: PointValueProps): ReactElement {
+function CountedValue({ reading, settings, lang, font, textWidths, capsule, wrapped }: PointValueProps): ReactElement {
     // An Abstand between two moments needs no zone: it shows where the zone is missing (ADR-0129).
     const shown = useMomentReading(now => shownAt(reading, settings, now, lang), sameShown);
     const warn = !!shown.warn;
@@ -178,15 +186,19 @@ function CountedValue({ reading, settings, lang, font, textWidths, capsule }: Po
                 <CountedDigits
                     font={font}
                     textWidths={textWidths}
+                    wrapped={wrapped}
                 />,
                 warn,
                 font,
                 capsule,
             ),
-        [font, textWidths, capsule, warn],
+        [font, textWidths, capsule, warn, wrapped],
     );
     return (
-        <ShownValue shown={shown}>
+        <ShownValue
+            shown={shown}
+            wrapped={wrapped}
+        >
             <CountedText.Provider value={shown.text}>{drawing}</CountedText.Provider>
         </ShownValue>
     );
@@ -199,18 +211,22 @@ function CountedValue({ reading, settings, lang, font, textWidths, capsule }: Po
  * @returns The value.
  */
 export default function PointValue(props: PointValueProps): ReactElement {
-    const { reading, settings, lang, font, textWidths, capsule } = props;
+    const { reading, settings, lang, font, textWidths, capsule, wrapped } = props;
     if (reading && hasReference(reading)) {
         return <CountedValue {...props} />;
     }
     const shown = shownAt(reading, settings, undefined, lang);
     return (
-        <ShownValue shown={shown}>
+        <ShownValue
+            shown={shown}
+            wrapped={wrapped}
+        >
             {drawingOf(
                 <ValueDigits
                     text={shown.text}
                     font={font}
                     textWidths={textWidths}
+                    wrapped={wrapped}
                 />,
                 !!shown.warn,
                 font,
