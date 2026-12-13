@@ -103,6 +103,7 @@ describe('the fields of the Zeitpunkte', () => {
             'form3',
             'einheit3',
             'gesamtdauer3',
+            'suchwort3',
             'aufloesung3',
             'nachAblauf3',
             'bedingung3',
@@ -196,7 +197,16 @@ describe('the fields of an entry in the panel', () => {
     const BOUND = '{x.0.deutung}';
 
     it('show name, symbol, data point, Deutung and Warnschwelle always', () => {
-        for (const deutung2 of [undefined, 'zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung', 'spaeter', BOUND]) {
+        for (const deutung2 of [
+            undefined,
+            'zeitpunkt',
+            'restdauer',
+            'aenderung',
+            'aktualisierung',
+            'termin',
+            'spaeter',
+            BOUND,
+        ]) {
             expect(shown({ deutung2 })).toEqual(
                 expect.arrayContaining(['bezeichnung2', 'symbol2', 'datenpunkt2', 'deutung2', 'warnschwelle2']),
             );
@@ -234,11 +244,21 @@ describe('the fields of an entry in the panel', () => {
         ],
         ['aenderung', { deutung2: 'aenderung' }, ['aufloesung2', 'bedingung2']],
         ['aktualisierung', { deutung2: 'aktualisierung', form2: 'HH:mm' }, ['aufloesung2', 'bedingung2']],
+        ['termin', { deutung2: 'termin', form2: 'HH:mm' }, ['suchwort2', 'aufloesung2', 'nachAblauf2']],
         ['a Deutung this version does not know', { deutung2: 'spaeter' }, ['aufloesung2']],
         [
             'a bound Deutung: all that depends on it',
             { deutung2: BOUND, form2: 'tag' },
-            ['ausKommentar2', 'form2', 'einheit2', 'gesamtdauer2', 'aufloesung2', 'nachAblauf2', 'bedingung2'],
+            [
+                'ausKommentar2',
+                'form2',
+                'einheit2',
+                'gesamtdauer2',
+                'suchwort2',
+                'aufloesung2',
+                'nachAblauf2',
+                'bedingung2',
+            ],
         ],
         [
             'a bound comment',

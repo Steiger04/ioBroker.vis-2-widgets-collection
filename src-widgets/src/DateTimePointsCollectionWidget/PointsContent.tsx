@@ -24,7 +24,7 @@ import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import type { DateTimePointsCollectionContextProps } from '../types';
-import { pointOutageLines } from './pointOutage';
+import { pointOutageLines, staleLists, type StaleLists } from './pointOutage';
 import { shownEntries } from './pointOrder';
 import { usePointRows } from './pointRows';
 import PointsList, { type PointsListProps } from './PointsList';
@@ -58,6 +58,9 @@ function PlannedPoints({ stage, box, list, ...rows }: PlannedPointsProps): React
     );
 }
 
+/** Whether two readings name the same lists as too old. */
+const sameStale = (a: StaleLists, b: StaleLists): boolean => JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * The content of the Zeitpunkte.
  *
@@ -67,7 +70,8 @@ export default function PointsContent(): ReactElement {
     const { widget, lang, values } = useContext(CollectionContext) as DateTimePointsCollectionContextProps;
     const data = useMemo(() => readPointsData(widget.data), [widget.data]);
     const rows = usePointRows(data, values);
-    useTellPanel('eintraege', useListOutageNote(useMemo(() => pointOutageLines(rows), [rows])));
+    const stale = useMomentReading(now => staleLists(rows, now, lang), sameStale);
+    useTellPanel('eintraege', useListOutageNote(useMemo(() => pointOutageLines(rows, stale), [rows, stale])));
     const count = pointsCountOf(data);
     // Which rows show, in which order: read on every beat, the list draws again only when that changes.
     const shownKey = useMomentReading(now => shownEntries(rows, data.reihenfolge, now).join(' '));
@@ -87,6 +91,8 @@ export default function PointsContent(): ReactElement {
         .sort()
         .join('\n');
     const hours = data.stundenformat;
+    // A running Termin names its end: „bis“ stands before the longest date.
+    const until = rows.some(row => row.settings.deutung === 'termin');
     // The digits of a value, its widest text by the settings and the longest Unterzeile: measured once per language,
     // font and settings, never with the time.
     const { textWidths, probes } = useTextWidths(
@@ -118,13 +124,13 @@ export default function PointsContent(): ReactElement {
                     fixed: FIXED_POINT_WIDTHS.broken,
                 },
                 subline: {
-                    texts: () => widestSublines(lang, hours),
+                    texts: () => widestSublines(lang, hours, until),
                     font: POINT_FONTS.subline,
                     sx: TIME_TEXT,
                     fixed: FIXED_POINT_WIDTHS.subline,
                 },
             };
-        }, [lang, sampledKey, hours]),
+        }, [lang, sampledKey, hours, until]),
     );
     // What every row holds beside name and value, by the settings: never by what the rows show today.
     const progress = rows.some(row => row.progress);

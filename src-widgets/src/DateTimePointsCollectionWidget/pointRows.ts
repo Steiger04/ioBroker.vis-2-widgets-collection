@@ -16,14 +16,16 @@ import { useReportedEach, type Reported } from '../lib/datetime/missing';
 import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from '../lib/datetime/pointsFields';
 import { translate } from '../lib/translate';
 import type { PointSettings } from './pointCourse';
-import { readPoint, type PointReading, type PointState } from './pointReading';
+import { readPoint, searchWordOf, type PointReading, type PointState } from './pointReading';
 
 /** A row as it is shown. */
 export interface PointRow {
     /** The entry's number in the editor: it never moves. */
     readonly entry: number;
-    /** The effective name: `bezeichnung{n}`, empty „Eintrag n“. */
+    /** The effective name: `bezeichnung{n}`, empty „Eintrag n“; of a Termin its Suchwort, else „Termin“. */
     readonly name: string;
+    /** Whether the title of the Termin it shows stands in place of the name: a Termin without a name of its own. */
+    readonly titled?: boolean;
     /** What it has to show; `undefined` while its state loads, `null` once it is missing. */
     readonly reading: Reported<PointReading>;
     /** Whether it has a place for a Fortschritt: a Restdauer with a Gesamtdauer set up, readable or not. */
@@ -135,12 +137,16 @@ export function usePointRows(data: PointsData, values: object): PointRow[] {
     return useMemo(() => {
         let awaited = 0;
         return entries.map((entry, index): PointRow => {
-            const name = entry.bezeichnung?.trim()
-                ? entry.bezeichnung
-                : translate('datetime_eintrag_n', String(index + 1));
+            const listed = entry.deutung === 'termin';
+            const named = !!entry.bezeichnung?.trim();
+            const unnamed = (): string =>
+                listed
+                    ? searchWordOf(entry) || translate('datetime_termin')
+                    : translate('datetime_eintrag_n', String(index + 1));
             const shown = {
                 entry: index + 1,
-                name,
+                name: named ? entry.bezeichnung! : unnamed(),
+                titled: listed && !named,
                 progress: hasProgress(entry),
                 settings: {
                     deutung: entry.deutung,

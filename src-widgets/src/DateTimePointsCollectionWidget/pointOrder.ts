@@ -6,7 +6,8 @@
  * A row whose condition does not hold, or that hides once it is over or while it is empty, does not show; the others
  * move up, its place stays at the end (the plan counts every entry set up). By time (`zeit`) the rows ahead of now
  * stand first, the next on top — a calendar day at the start of its day, ahead until it has ended —, then those behind
- * now, the latest on top, a Restdauer run out without a moment last among them; last of all the rows without a
+ * now, the latest on top — a Termin of a list that is running by its beginning —, a Restdauer run out without a moment
+ * last among them; last of all the rows without a
  * Bezugspunkt (empty, unreadable, missing, loading, without a data point, or without the zone it needs), in the order
  * of the list. A tie keeps the
  * order of the list. The order reads „now“ by the minute. Pure.
@@ -16,6 +17,7 @@ import type { Reported } from '../lib/datetime/missing';
 import type { Moment } from '../lib/datetime/now';
 import type { PointsData } from '../lib/datetime/pointsFields';
 import { courseAt, hidesAt } from './pointCourse';
+import { currentPoint } from './pointAppointment';
 import { hasReference } from './pointReference';
 import type { PointRow } from './pointRows';
 
@@ -31,9 +33,13 @@ type Place = readonly [group: number, key: number];
  * @param now - The widget's time at the start of its minute and its zone.
  * @returns Its group and place.
  */
-function placeOf({ reading, settings }: PointRow, now: Reported<Moment>): Place {
+function placeOf({ reading: read, settings }: PointRow, now: Reported<Moment>): Place {
+    const { reading } = currentPoint(read, now);
     if (reading?.kind === 'fertig') {
         return [1, Infinity];
+    }
+    if (reading?.kind === 'laeuft') {
+        return [1, -reading.since];
     }
     if (!now || !reading || !hasReference(reading)) {
         return [2, 0];

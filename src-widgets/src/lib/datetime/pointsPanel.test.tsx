@@ -124,6 +124,7 @@ describe('the label of the Warnschwelle', () => {
         ['zeitpunkt', [{ deutung1: 'zeitpunkt' }], 'datetime_warnschwelle_noch'],
         ['an unset Deutung', [{}], 'datetime_warnschwelle_noch'],
         ['restdauer', [{ deutung1: 'restdauer' }], 'datetime_warnschwelle_noch'],
+        ['termin', [{ deutung1: 'termin' }], 'datetime_warnschwelle_noch'],
         ['aenderung', [{ deutung1: 'aenderung' }], 'datetime_warnschwelle_ab'],
         ['aktualisierung', [{ deutung1: 'aktualisierung' }], 'datetime_warnschwelle_ab'],
         [
@@ -138,6 +139,20 @@ describe('the label of the Warnschwelle', () => {
         const container = mount(...widgets.map(data => ({ eintragAnzahl: 1, ...data })));
 
         expect(thresholdLabel(container)).toBe(label);
+    });
+});
+
+describe('the line of an entry in the list', () => {
+    it.each<[string, WidgetData, string]>([
+        ['its data point', { deutung1: 'zeitpunkt', suchwort1: 'Urlaub' }, 'ical.0.data.table'],
+        ['of a Termin the Suchwort, too', { deutung1: 'termin', suchwort1: ' Urlaub ' }, 'ical.0.data.table · Urlaub'],
+        ['of a Termin without one only the data point', { deutung1: 'termin' }, 'ical.0.data.table'],
+    ])('names %s', (_case, data, below) => {
+        const container = mount({ eintragAnzahl: 1, datenpunkt1: 'ical.0.data.table', ...data });
+
+        expect(container.querySelector('[data-row-below]')?.textContent?.replace(/[\u200e\u2066-\u2069]/g, '')).toBe(
+            below,
+        );
     });
 });
 

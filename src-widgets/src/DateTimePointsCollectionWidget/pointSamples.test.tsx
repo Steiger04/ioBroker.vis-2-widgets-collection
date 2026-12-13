@@ -120,6 +120,23 @@ describe('the widest values by the resolution', () => {
     });
 });
 
+describe('the widest values of a Termin from a list', () => {
+    it('hold what lies ahead, that it runs and the quiet word, never what is over', () => {
+        const samples = of({ deutung: 'termin', form: undefined });
+
+        expect(samples).toEqual(
+            expect.arrayContaining(['23 Std. 59 Min.', 'heute', '999+ Tage', 'datetime_laeuft', 'datetime_leer']),
+        );
+        expect(behindOf(samples)).toEqual([]);
+        expect(samples).not.toContain('datetime_vorbei');
+        expect(of({ deutung: 'termin', nachAblauf: 'ausblenden' })).not.toContain('datetime_leer');
+    });
+
+    it('hold „bis“ before the longest Unterzeile', () => {
+        expect(widestSublines('de', 'h24', true)).toContain('datetime_bis(28. Sept. 2027, 22:58)');
+    });
+});
+
 describe('the widest values of a list', () => {
     it('are those of every entry, each text once', () => {
         const samples = valueSamples('de', [entry({ nachAblauf: 'fertig' }), entry({ deutung: 'aenderung' })]);

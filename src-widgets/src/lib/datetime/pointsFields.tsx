@@ -9,7 +9,7 @@
  *
  * The entries are a Nummernliste (ADR-0121): entry n stores its fields as `<name>{n}`, the number before every
  * suffix (`warnschwelle{n}Einheit`), counted by `eintragAnzahl`; the list field of the family edits them
- * (`lib/datetime/listFields`). Each entry reads one state by one of four Deutungen (ADR-0131); its data point and
+ * (`lib/datetime/listFields`). Each entry reads one state by one of five Deutungen (ADR-0131); its data point and
  * its Gesamtdauer are numbered id fields, which the host subscribes through the base fields `datenpunkt` and
  * `gesamtdauer`, declared once, hidden. No object of a data point is stored. Stored in user projects from the first
  * release on: every name and value here.
@@ -54,7 +54,7 @@ const entryOptions = (key: string, values: readonly string[]): { value: string; 
 const ORDERS = options('datetime_reihenfolge', ['fest', 'zeit']);
 
 /** The Deutungen of an entry (ADR-0131). */
-const DEUTUNGEN = entryOptions('datetime_deutung', ['zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung']);
+const DEUTUNGEN = entryOptions('datetime_deutung', ['zeitpunkt', 'restdauer', 'aenderung', 'aktualisierung', 'termin']);
 
 /** The named forms of a moment; any other text is a pattern (ADR-0120). */
 const FORMS = ['timestamp', 'iso', 'tag'];
@@ -113,7 +113,14 @@ const patternParts = (pattern: string): { date: boolean; time: boolean } => {
 
 /** The fields of an entry whose visibility depends on others (the Einheit and the Gesamtdauer share one). */
 type VisibilityRule =
-    'ausKommentar' | 'form' | 'restdauer' | 'aufloesung' | 'nachAblauf' | 'bedingung' | 'warnschwelleEinheit';
+    | 'ausKommentar'
+    | 'form'
+    | 'restdauer'
+    | 'suchwort'
+    | 'aufloesung'
+    | 'nachAblauf'
+    | 'bedingung'
+    | 'warnschwelleEinheit';
 
 /**
  * The visibility of the fields of entry n by the raw data of one widget (spec „Sichtbarkeit eines Eintragsfelds“):
@@ -144,15 +151,17 @@ const entryVisibility = (
         ausKommentar: (data: WidgetData): boolean => !may(data, 'zeitpunkt'),
         form: (data: WidgetData): boolean => !may(data, 'zeitpunkt') || rawOf(data, at('ausKommentar')) === true,
         restdauer: (data: WidgetData): boolean => !may(data, 'restdauer'),
+        suchwort: (data: WidgetData): boolean => !may(data, 'termin'),
         // A calendar day counts days alone. Known gap: ISO text without a time shows only in its value.
         aufloesung: (data: WidgetData): boolean => {
             const parts = ownPattern(data);
             return !!parts && parts.date && !parts.time;
         },
-        // A time of day has no end.
+        // A time of day has no end; a Termin of a list hides while none comes next.
         nachAblauf: (data: WidgetData): boolean => {
             const parts = ownPattern(data);
-            return !(may(data, 'zeitpunkt') || may(data, 'restdauer')) || (!!parts && parts.time && !parts.date);
+            const ends = ['zeitpunkt', 'restdauer', 'termin'].some(deutung => may(data, deutung));
+            return !ends || (!!parts && parts.time && !parts.date);
         },
         bedingung: (data: WidgetData): boolean => !(may(data, 'aenderung') || may(data, 'aktualisierung')),
         warnschwelleEinheit: (data: WidgetData): boolean => rawOf(data, at('warnschwelle')) === undefined,
@@ -165,6 +174,7 @@ const THRESHOLD_LABELS: Readonly<Record<string, string>> = {
     restdauer: 'datetime_warnschwelle_noch',
     aenderung: 'datetime_warnschwelle_ab',
     aktualisierung: 'datetime_warnschwelle_ab',
+    termin: 'datetime_warnschwelle_noch',
 };
 
 /**
@@ -215,6 +225,7 @@ export const pointFieldsOf = (n?: number): (RxWidgetInfoAttributesField & { name
             hidden: hidden.restdauer,
         },
         { name: at('gesamtdauer'), type: 'id', label: 'datetime_gesamtdauer', hidden: hidden.restdauer },
+        { name: at('suchwort'), type: 'text', label: 'datetime_suchwort', hidden: hidden.suchwort },
         {
             name: at('aufloesung'),
             type: 'select',
@@ -263,16 +274,17 @@ export const POINT_LIST: NumberedList = {
     keysOf: n => pointFieldsOf(n).map(({ name }) => name),
 };
 
-/** The list of entries in the panel: the name above, the data point below. */
+/** The list of entries in the panel: the name above, the data point below — of a Termin with its Suchwort. */
 const POINTS_LIST: FamilyList = {
     list: POINT_LIST,
     counter: { label: 'datetime_eintraege', default: 0 },
     rowText: (entry, data) => {
         const name = String(data[`bezeichnung${entry}`] ?? '');
         const id = String(data[`datenpunkt${entry}`] ?? '');
+        const word = data[`deutung${entry}`] === 'termin' ? String(data[`suchwort${entry}`] ?? '').trim() : '';
         return {
             top: name.trim() ? name : translate('datetime_eintrag_n', String(entry)),
-            below: id || translate('datetime_kein_datenpunkt'),
+            below: id ? [id, word].filter(Boolean).join(' · ') : translate('datetime_kein_datenpunkt'),
             belowCut: id ? 'start' : 'end',
         };
     },
@@ -411,6 +423,7 @@ export interface PointEntryFields {
     form?: string;
     einheit?: string;
     gesamtdauer?: string;
+    suchwort?: string;
     aufloesung?: 'auto' | 'tage' | 'sekunden';
     nachAblauf?: 'weiter' | 'fertig' | 'ausblenden';
     bedingung?: 'immer' | 'wahr' | 'unwahr';

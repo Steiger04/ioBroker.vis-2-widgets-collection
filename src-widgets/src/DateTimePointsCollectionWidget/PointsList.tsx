@@ -7,7 +7,7 @@
  * stands beside the value, in a Raster above it. Each row shows the parts of its rung (Symbol, Unterzeile, Fortschritt),
  * as the plan gives them. The name in the Werttext ends with an ellipsis, the value is never shortened. A row with a
  * Gesamtdauer set up holds its Fortschritt under the value: lying as wide as the value's column, standing as wide as
- * the row. Nothing here reads „now“: only the values, the Unterzeilen and the Fortschritte do.
+ * the row. Nothing here reads „now“: only the values, the Unterzeilen, the Fortschritte and the titles of Termine do.
  */
 import { Box, Typography, useTheme } from '@mui/material';
 
@@ -24,6 +24,7 @@ import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import { mayCarryProgress } from './pointReading';
 import type { PointRow } from './pointRows';
+import PointName from './PointName';
 import PointProgress from './PointProgress';
 import {
     capsuleRoom,
@@ -107,7 +108,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
             />
         ) : null;
     const nameFont = POINT_FONTS.name * plan.scale;
-    const name = (text: string): ReactElement => (
+    const name = (row: PointRow): ReactElement => (
         <Typography
             variant="inherit"
             data-datetime-name=""
@@ -120,7 +121,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
                 whiteSpace: 'nowrap',
             }}
         >
-            {text}
+            {row.titled ? <PointName row={row} /> : row.name}
         </Typography>
     );
 
@@ -166,7 +167,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
                           <>
                               {symbol(row)}
                               <Box sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-                                  {plan.named && name(row.name)}
+                                  {plan.named && name(row)}
                                   {subline(row)}
                               </Box>
                           </>
@@ -185,7 +186,7 @@ function PointsList({ plan, rows, count, lang, textWidths, valueWidth, parts, ho
                                   {plan.named && (
                                       // The open symbol of the tile stands beside the name and goes with it.
                                       <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-                                          {name(row.name)}
+                                          {name(row)}
                                           {plan.open && <OpenSign font={nameFont} />}
                                       </Box>
                                   )}

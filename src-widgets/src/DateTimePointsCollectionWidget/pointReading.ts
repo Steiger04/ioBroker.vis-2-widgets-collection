@@ -7,12 +7,15 @@
  * module:DateTimePointsCollectionWidget/momentForms}). A `restdauer` reads `val` in its unit through the shared
  * grammar's duration (`lib/widgetFamily/timeFormat`) and ends at `ts` + duration, which the widget counts down
  * itself; zero or less has run out at `lc`. `aenderung` is the moment of `lc`, `aktualisierung` that of `ts`, whatever
- * the value. A Zeitpunkt or a Restdauer whose source reports nothing is empty. Whatever does not read by its settings
- * is unreadable („–“), and so is an entry whose Deutung, form or unit this reading does not know: nothing is guessed.
+ * the value. A `termin` reads a list of Termine, of which its row shows the next one at a „now“ ({@link
+ * module:DateTimePointsCollectionWidget/pointAppointment}). A Zeitpunkt or a Restdauer whose source reports nothing is
+ * empty. Whatever does not read by its settings is unreadable („–“), and so is an entry whose Deutung, form or unit this reading does not know: nothing is guessed.
  * Waiting for the state and its absence are the family's rule (`lib/datetime/missing`), above this reading. A
  * Bezugspunkt that needs the widget's zone or „now“ stays as read, and becomes a moment only where it is shown ({@link
  * module:DateTimePointsCollectionWidget/pointReference}). Pure.
  */
+import { readAppointments, unreadableEntries, type Appointment } from '../lib/datetime/appointments';
+import { isWithoutValue } from '../lib/datetime/missing';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { readDuration, type DurationUnit } from '../lib/widgetFamily/timeFormat';
 import type { Behind } from '../lib/datetime/distance';
@@ -48,6 +51,10 @@ export type Unreadable =
     | { readonly cause: 'ohneEinheit' }
     /** A stored Deutung, unit or form this version does not know. */
     | { readonly cause: 'unbekannt'; readonly setting: string }
+    /** A Termin whose data point has no value. */
+    | { readonly cause: 'ohneListe' }
+    /** A Termin whose value is no list of Termine. */
+    | { readonly cause: 'keineListe' }
     /** „aus dem Kommentar“, but the comment is missing or no ISO text. */
     | { readonly cause: 'kommentar' }
     /** The state does not tell when its value last changed (`lc`). */
@@ -79,6 +86,23 @@ export type PointReading =
     | { readonly kind: 'clock'; readonly day: number; readonly time: number }
     /** A time of day in ms after midnight on the clock: its next occurrence in the widget's zone, without weekdays. */
     | { readonly kind: 'timeOfDay'; readonly time: number }
+    /**
+     * The Termine of a list that hold the Suchwort, when the list was last written, and how many of its entries do not
+     * read: which one counts, only a „now“ tells.
+     */
+    | {
+          readonly kind: 'termine';
+          readonly appointments: readonly Appointment[];
+          readonly written?: number;
+          readonly leftOut: number;
+      }
+    /** A Termin that has begun at a moment and is not over: until when, if it has an end. */
+    | {
+          readonly kind: 'laeuft';
+          readonly since: number;
+          readonly until?:
+              { readonly kind: 'moment'; readonly at: number } | { readonly kind: 'day'; readonly day: number };
+      }
     /** The source reports nothing: the quiet word, no failure. */
     | { readonly kind: 'leer' }
     /** A Restdauer that has run out without a moment: its state carries no `lc`. */
@@ -132,6 +156,7 @@ const READERS: Readonly<Record<string, Reader>> = {
     restdauer: readRemaining,
     aenderung: (_entry, state) => readSince('aenderung', state),
     aktualisierung: (_entry, state) => readSince('aktualisierung', state),
+    termin: readList,
 };
 
 /**
@@ -210,4 +235,40 @@ function readRemaining(entry: PointEntry, state: PointState, total: unknown): Po
     return ranOut === undefined
         ? { kind: 'fertig', ...progress() }
         : { kind: 'moment', at: ranOut, behind: 'fertig', ...progress() };
+}
+
+/**
+ * The Suchwort of an entry.
+ *
+ * @param entry - The entry.
+ * @param entry.suchwort - As stored.
+ * @returns The word, trimmed; empty for every Termin.
+ */
+export const searchWordOf = ({ suchwort }: Pick<PointEntry, 'suchwort'>): string => String(suchwort ?? '').trim();
+
+/** A text as it is compared: without case, its accents in one spelling. */
+const compared = (text: string): string => text.normalize('NFC').toLowerCase();
+
+/**
+ * Reads the list of an entry: its Termine whose title holds the Suchwort.
+ *
+ * @param entry - The entry.
+ * @param state - Its state.
+ * @returns The Termine, or that the entry is unreadable: without a value, or with one that is no such list.
+ */
+function readList(entry: PointEntry, state: PointState): PointReading {
+    if (isWithoutValue(state.val)) {
+        return unreadable({ cause: 'ohneListe' });
+    }
+    const appointments = readAppointments(state.val);
+    if (!appointments) {
+        return unreadable({ cause: 'keineListe' });
+    }
+    const word = compared(searchWordOf(entry));
+    return {
+        kind: 'termine',
+        appointments: appointments.filter(({ title }) => compared(title).includes(word)),
+        written: momentOf(state.ts),
+        leftOut: unreadableEntries(state.val) ?? 0,
+    };
 }

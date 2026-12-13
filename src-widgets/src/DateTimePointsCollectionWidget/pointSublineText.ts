@@ -10,7 +10,7 @@
  *
  * Read aloud ({@link spokenSublineText}) it is written out: today „heute, 15:12“, else weekday and month in full
  * („Mittwoch, 9. Dezember, 15:12“), in another year as it stands with the month in full and the year. Date and time
- * are joined by a comma there, as the Zeitangabe of an appointment is read. Pure.
+ * are joined by a comma there, as the Zeitangabe of an appointment is read. Pure, but for the catalog.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import { todayWord } from '../lib/datetime/distance';
@@ -18,6 +18,8 @@ import { DAY } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 import type { Now } from '../lib/datetime/now';
 import { has12Hours } from '../lib/datetime/timeOfDay';
+import { spokenUntil } from '../lib/datetime/whenText';
+import { translate } from '../lib/translate';
 import { referenceOf, type Reference } from './pointReference';
 
 /** A short date within the year of today. */
@@ -93,6 +95,40 @@ export function spokenSublineText(reference: Reference, now: Now, lang: string, 
     return [day === today ? todayWord(lang) : dateOf(day, counted.at, now.zone), time].join(', ');
 }
 
+/**
+ * The Unterzeile of a running Termin: until when it lasts („bis 15:30“, „bis Sa., 19. Dez.“).
+ *
+ * @param end - Its end: the moment, or its last day.
+ * @param now - The widget's „now“ at the start of its minute, in its zone.
+ * @param lang - The language.
+ * @param hours - The stored `stundenformat`.
+ * @returns The text.
+ */
+export const untilText = (end: Reference, now: Now, lang: string, hours: unknown): string =>
+    translate('datetime_bis', sublineText(end, now, lang, hours));
+
+/**
+ * The Unterzeile of a running Termin as a screen reader reads it: its day without the weekday, which some languages
+ * would put in another case after „bis“ (`lib/datetime/whenText`).
+ *
+ * @param end - Its end: the moment, or its last day.
+ * @param now - The widget's „now“ at the start of its minute, in its zone.
+ * @param lang - The language.
+ * @param hours - The stored `stundenformat`.
+ * @returns The text.
+ */
+export function spokenUntilText(end: Reference, now: Now, lang: string, hours: unknown): string {
+    const counted = referenceOf(end, now);
+    if ('day' in counted) {
+        return spokenUntil(counted.day, lang);
+    }
+    const time = formatterOf(lang, { ...hourOptions(lang, hours), timeZone: now.zone }).format(counted.at);
+    const day = calendarDayOf(counted.at, now.zone);
+    return day === calendarDayOf(now.at, now.zone)
+        ? translate('datetime_bis', time)
+        : [spokenUntil(day, lang), time].join(', ');
+}
+
 /** A day in each month for every weekday (22 to 28), late in the day: two digits wherever a language writes digits. */
 const WIDEST_DAYS = Array.from({ length: 12 }, (_month, month) =>
     Array.from({ length: 7 }, (_day, day) => Date.UTC(2026, month, 22 + day, 22, 58)),
@@ -107,11 +143,13 @@ const OTHER_YEAR_DAYS = Array.from({ length: 12 }, (_month, month) => Date.UTC(2
  *
  * @param lang - The language.
  * @param hours - The stored `stundenformat`.
+ * @param until - Whether an entry may name the end of a running Termin.
  * @returns The texts.
  */
-export function widestSublines(lang: string, hours: unknown): string[] {
+export function widestSublines(lang: string, hours: unknown, until = false): string[] {
     const time = hourOptions(lang, hours);
     const thisYear = formatterOf(lang, { ...THIS_YEAR, ...time, timeZone: 'UTC' });
     const otherYear = formatterOf(lang, { ...OTHER_YEAR, ...time, timeZone: 'UTC' });
-    return [...WIDEST_DAYS.map(at => thisYear.format(at)), ...OTHER_YEAR_DAYS.map(at => otherYear.format(at))];
+    const dates = [...WIDEST_DAYS.map(at => thisYear.format(at)), ...OTHER_YEAR_DAYS.map(at => otherYear.format(at))];
+    return until ? dates.map(date => translate('datetime_bis', date)) : dates;
 }

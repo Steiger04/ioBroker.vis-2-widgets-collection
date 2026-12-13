@@ -19,11 +19,14 @@
  * 5. a remaining time: `common.unit` is a duration — `hh:mm` only with a timer role (`level.timer`, `value.timer`),
  *    `ms` only where the role names no point in time (`value.time`, `date…`): a moment counts in ms as well;
  * 6. a point in time as a number, 7. as text with a role starting with `date`;
- * 8. else a `zeitpunkt` without a form, unreadable until the user picks one.
+ * 8. a list of Termine: type `array` or `json`, or text with the role `list` or `json` (ical's `data.table`) — none of
+ *    them can be a point in time;
+ * 9. else a `zeitpunkt` without a form, unreadable until the user picks one.
  *
  * The pick ({@link pickPointAsync}, the `onChange` of `datenpunkt{n}`) writes all four for the new data point —
  * they belong to it — and the object's name into an empty `bezeichnung{n}`; for the collection day of a bin
- * (`type.<bin>.nextDate`) the bin's name. A set name stays. The Lese-Naht reads what is missing the same way
+ * (`type.<bin>.nextDate`) the bin's name, for a list of Termine none: its row shows the title of the next Termin. A set
+ * name stays. The Lese-Naht reads what is missing the same way
  * ({@link pointPickField}, through the shared pick of a list type's numbered fields, `lib/pickedWidgetData`): only
  * into unset keys, never a name, nothing written.
  */
@@ -93,9 +96,15 @@ const TIMER_ROLES: readonly unknown[] = ['level.timer', 'value.timer'];
 const isMomentRole = (role: unknown): boolean =>
     role === 'value.time' || (typeof role === 'string' && role.startsWith('date'));
 
+/** Whether the object holds a list: no point in time reads from it, only Termine. */
+const isList = ({ common }: PickObject): boolean =>
+    common?.type === 'array' ||
+    common?.type === 'json' ||
+    (common?.type === 'string' && (common.role === 'list' || common.role === 'json'));
+
 /** What the pick of a data point stores for its entry. */
 export interface PointPick {
-    readonly deutung: 'zeitpunkt' | 'restdauer';
+    readonly deutung: 'zeitpunkt' | 'restdauer' | 'termin';
     readonly ausKommentar: boolean;
     /** None: unreadable until the user picks one. */
     readonly form?: string;
@@ -159,6 +168,9 @@ export function pointPickOf(object: PickObject): PointPick {
     }
     if (type === 'string' && typeof role === 'string' && role.startsWith('date')) {
         return { deutung: 'zeitpunkt', ausKommentar: false, form: 'iso' };
+    }
+    if (isList(object)) {
+        return { deutung: 'termin', ausKommentar: false };
     }
     return { deutung: 'zeitpunkt', ausKommentar: false };
 }
@@ -228,7 +240,8 @@ export async function pickPointAsync(
         return;
     }
     const next: WidgetData = { ...data };
-    for (const [key, value] of Object.entries(pickedKeys(pointPickOf(object), n))) {
+    const pick = pointPickOf(object);
+    for (const [key, value] of Object.entries(pickedKeys(pick, n))) {
         if (value === undefined) {
             delete next[key];
         } else {
@@ -236,7 +249,7 @@ export async function pickPointAsync(
         }
     }
     const nameKey = `bezeichnung${n}`;
-    if (!String(next[nameKey] ?? '').trim()) {
+    if (pick.deutung !== 'termin' && !String(next[nameKey] ?? '').trim()) {
         const bin =
             isCollectionDayOfBin(object) && id ? await loadObjectOrNoneAsync(socket, parentIdOf(id)) : undefined;
         const name = nameText(bin?.common?.name) || nameText(object.common?.name);
@@ -270,7 +283,7 @@ export function missesPick(data: WidgetData, n: number): boolean {
 }
 
 /** Every type a data point may have: the hint table decides what it reads. */
-const ANY_TYPE: readonly AllowedType[] = ['boolean', 'number', 'string', 'mixed', 'json'];
+const ANY_TYPE: readonly AllowedType[] = ['boolean', 'number', 'string', 'mixed', 'json', 'array'];
 
 /** The pick fields per entry: the same field for the same name. */
 const pickFields = new Map<number, OidPickField>();

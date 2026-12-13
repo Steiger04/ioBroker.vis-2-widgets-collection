@@ -7,7 +7,8 @@
  * Each entry adds what it can show: ahead the longest duration, the day words and „999+“ in its resolution; behind now
  * the same after the word of its Deutung while it goes on counting (`weiter`, and „seit …“, which is never over), only
  * its word with `fertig`, nothing with `ausblenden`; a Restdauer „fertig“ (run out without a moment); the quiet word
- * where it can be empty and does not hide. So `weiter` makes the column of the values wide, `fertig` narrow. Pure.
+ * where it can be empty and does not hide; a Termin of a list what lies ahead, „läuft“ and the quiet word, never what is
+ * over. So `weiter` makes the column of the values wide, `fertig` narrow. Pure.
  */
 import { DAY, HOUR, MINUTE, SECOND } from '../lib/datetime/durations';
 import { distanceText, type Resolution } from '../lib/datetime/distance';
@@ -34,6 +35,9 @@ const SAMPLES_SECONDS = [DAY - SECOND, SECOND - HOUR];
 /** The Deutungen whose Bezugspunkt can be over, and be empty. */
 const ENDING: readonly string[] = ['zeitpunkt', 'restdauer'];
 
+/** The Deutung that reads the next Termin of a list: it goes on with the next one, so it is never over. */
+const LISTED = 'termin';
+
 /** What an entry stands for where none is set up: a Zeitpunkt that goes on counting. */
 const STANDARD_ENTRY: SampledEntry = { deutung: 'zeitpunkt', aufloesung: 'auto', nachAblauf: 'weiter' };
 
@@ -49,14 +53,15 @@ const STANDARD_ENTRY: SampledEntry = { deutung: 'zeitpunkt', aufloesung: 'auto',
  * @returns The texts.
  */
 function samplesOf(lang: string, { deutung, aufloesung, nachAblauf, form }: SampledEntry): string[] {
-    const behind = behindOf(deutung);
+    const listed = deutung === LISTED;
+    const behind = listed ? 'vor' : behindOf(deutung);
     if (!behind) {
         return [];
     }
     // A calendar day always counts days.
     const resolution: Resolution = deutung === 'zeitpunkt' && form === 'tag' ? 'tage' : aufloesung;
     const ends = ENDING.includes(deutung);
-    const hides = ends && nachAblauf === 'ausblenden';
+    const hides = (ends || listed) && nachAblauf === 'ausblenden';
     const words = ends && nachAblauf === 'fertig';
     const at = (distance: number, worded = behind): string =>
         distanceText(SAMPLE_NOW.at + distance, SAMPLE_NOW, lang, worded, resolution);
@@ -64,14 +69,15 @@ function samplesOf(lang: string, { deutung, aufloesung, nachAblauf, form }: Samp
     const ahead = [...SAMPLES_AHEAD, ...seconds.filter(distance => distance > 0)].map(distance => at(distance));
     // „heute“: a calendar day says it in any resolution.
     const today = distanceText(SAMPLE_NOW.at + HOUR, SAMPLE_NOW, lang, behind, 'tage');
-    const counting = hides || words ? [] : [...SAMPLES_BEHIND, ...seconds.filter(distance => distance < 0)];
+    const counting = hides || words || listed ? [] : [...SAMPLES_BEHIND, ...seconds.filter(distance => distance < 0)];
     return [
         today,
         ...ahead,
         ...counting.map(distance => at(distance)),
         ...(words ? [translate(deutung === 'restdauer' ? 'datetime_fertig' : 'datetime_vorbei')] : []),
         ...(deutung === 'restdauer' && !hides ? [translate('datetime_fertig')] : []),
-        ...(ends && !hides ? [translate('datetime_leer')] : []),
+        ...(listed ? [translate('datetime_laeuft')] : []),
+        ...((ends || listed) && !hides ? [translate('datetime_leer')] : []),
     ];
 }
 

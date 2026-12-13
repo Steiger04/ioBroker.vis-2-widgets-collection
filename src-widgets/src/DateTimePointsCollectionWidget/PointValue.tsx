@@ -1,11 +1,11 @@
 /**
  * The value of a Zeitpunkte row: the Abstand to its Bezugspunkt in its resolution, the word once it is over, the quiet
- * word while its source reports nothing, „fertig“ for a Restdauer run out without a moment, or „–“ — in the colour of
+ * word while its source reports nothing, „fertig“ for a Restdauer run out without a moment, „läuft“, or „–“ — in the colour of
  * its state ({@link module:DateTimePointsCollectionWidget/pointCourse}).
  *
  * @module DateTimePointsCollectionWidget/PointValue
  * @remarks
- * Only a value with a Bezugspunkt hears the beat of the family (ADR-0129), and it draws again only when its text
+ * Only a value with a Bezugspunkt, or one that reads a list of Termine, hears the beat of the family (ADR-0129), and it draws again only when its text
  * changes: by the second while it shows seconds, else by the minute; once only its word stands, never. A row without
  * one, and a row not drawn, hears none. Every digit stands in a Ziffernplatz ({@link module:lib/datetime/Digits}).
  * Its digits and what a screen reader reads come from one reading of the beat.
@@ -212,7 +212,7 @@ function CountedValue({ reading, settings, lang, font, textWidths, capsule, wrap
  */
 export default function PointValue(props: PointValueProps): ReactElement {
     const { reading, settings, lang, font, textWidths, capsule, wrapped } = props;
-    if (reading && hasReference(reading)) {
+    if (reading && (reading.kind === 'termine' || hasReference(reading))) {
         return <CountedValue {...props} />;
     }
     const shown = shownAt(reading, settings, undefined, lang);

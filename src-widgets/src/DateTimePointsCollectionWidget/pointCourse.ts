@@ -8,8 +8,9 @@
  * 24 hours, behind under an hour), at the start of its second. A Zeitpunkt and a Restdauer are over once their
  * Bezugspunkt lies behind now, a calendar day once it has ended; a time of day and „seit …“ never are. Over, a row
  * goes on counting (`weiter`), shows only its word (`fertig`: „fertig“ for a Restdauer, else „vorbei“) or hides
- * (`ausblenden`, also while it is empty). Ahead and „seit …“ stand in the Werttext; over, run out and empty in the
- * Neutralstufe. Pure.
+ * (`ausblenden`, also while it is empty). A Termin of a list counts to its beginning, then shows „läuft“ until it is
+ * over, then counts to the next one. Ahead, running and „seit …“ stand in the Werttext; over, run out and empty in
+ * the Neutralstufe. Pure.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
 import {
@@ -26,6 +27,7 @@ import type { Moment, Now } from '../lib/datetime/now';
 import type { PointEntry } from '../lib/datetime/pointsFields';
 import { momentOnClock } from '../lib/datetime/zoneClock';
 import { translate } from '../lib/translate';
+import { currentPoint } from './pointAppointment';
 import type { PointReading } from './pointReading';
 import { hasReference, referenceOf, type Bezugspunkt, type Reference } from './pointReference';
 
@@ -148,16 +150,16 @@ export const DASH = '–';
 /** What a row shows where it has no value, and what is read of it. */
 const unknown = (): Shown => ({ text: DASH, said: translate('datetime_vorlesen_unbekannt'), quiet: false });
 
-/** A word that stands for itself, read as it stands. */
-const word = (key: string): Shown => {
+/** A word that stands for itself, read as it stands; in the Neutralstufe unless it says otherwise. */
+const word = (key: string, quiet = true): Shown => {
     const text = translate(key);
-    return { text, said: text, quiet: true };
+    return { text, said: text, quiet };
 };
 
 /**
  * What a row shows at a „now“.
  *
- * @param reading - What its entry reads; `undefined` while its state loads, `null` once it is missing.
+ * @param read - What its entry reads; `undefined` while its state loads, `null` once it is missing.
  * @param settings - Its settings.
  * @param now - The widget's time at the start of its second and its zone; `undefined` while it has no time, `null`
  *   once it has none. Without the zone only an Abstand between two moments under 24 hours shows; the rest waits with
@@ -166,11 +168,12 @@ const word = (key: string): Shown => {
  * @returns Its text and colour.
  */
 export function shownAt(
-    reading: Reported<PointReading>,
+    read: Reported<PointReading>,
     settings: PointSettings,
     now: Reported<Moment>,
     lang: string,
 ): Shown {
+    const { reading } = currentPoint(read, now);
     if (reading === undefined) {
         return { text: undefined, quiet: false };
     }
@@ -179,6 +182,9 @@ export function shownAt(
     }
     if (reading?.kind === 'fertig') {
         return word('datetime_fertig');
+    }
+    if (reading?.kind === 'laeuft') {
+        return word('datetime_laeuft', false);
     }
     if (!reading || !hasReference(reading)) {
         return unknown();
@@ -216,12 +222,13 @@ export function shownAt(
 /**
  * Whether a row hides at a „now“: with `ausblenden` once it is over, has run out or while it is empty.
  *
- * @param reading - What its entry reads.
+ * @param read - What its entry reads.
  * @param settings - Its settings.
  * @param now - The widget's time at the start of its second and its zone.
  * @returns Whether it hides.
  */
-export function hidesAt(reading: Reported<PointReading>, settings: PointSettings, now: Reported<Moment>): boolean {
+export function hidesAt(read: Reported<PointReading>, settings: PointSettings, now: Reported<Moment>): boolean {
+    const { reading } = currentPoint(read, now);
     if (settings.nachAblauf !== 'ausblenden' || !reading) {
         return false;
     }

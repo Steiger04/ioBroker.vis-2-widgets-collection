@@ -32,8 +32,12 @@ const untilText = (end: string): string => translate('datetime_bis', end);
 /**
  * „bis 10. September“, as it is read aloud. A whole weekday would need another case in Polish and in Russian, a date
  * does not; Italian elides its article before otto and undici.
+ *
+ * @param day - The calendar day.
+ * @param lang - The language.
+ * @returns The text.
  */
-const spokenUntil = (day: number, lang: string): string =>
+export const spokenUntil = (day: number, lang: string): string =>
     translate('datetime_vorlesen_bis_tag', formatDate(day, { lang, name: 'lang', weekday: false })).replace(
         / al (?=(8|11) )/,
         " all'",

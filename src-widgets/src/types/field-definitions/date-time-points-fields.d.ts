@@ -1,7 +1,7 @@
 import type { DateTimeClockFieldsRxData } from './date-time-fields';
 
 /** The Deutungen of an entry (ADR-0131): how its state turns into a Bezugspunkt. */
-export type PointDeutung = 'zeitpunkt' | 'restdauer' | 'aenderung' | 'aktualisierung';
+export type PointDeutung = 'zeitpunkt' | 'restdauer' | 'aenderung' | 'aktualisierung' | 'termin';
 
 /** The keys of entry n (ADR-0121: the number stands before every suffix). */
 type PointEntryKey = `${
@@ -12,6 +12,7 @@ type PointEntryKey = `${
     | 'form'
     | 'einheit'
     | 'gesamtdauer'
+    | 'suchwort'
     | 'aufloesung'
     | 'nachAblauf'
     | 'bedingung'}${number}`;

@@ -8,8 +8,13 @@
  * failure, so never named: an empty entry, one that has run out or is over, one without a data point, and one its
  * condition hides. The zone and the server have notes of their own (`lib/datetime/WidgetTime`).
  */
+import { calendarDayOf } from '../lib/datetime/calendarDay';
+import { formatDate } from '../lib/datetime/dateFormat';
 import { outageLine, valueInLine, type OutageLine } from '../lib/datetime/listOutage';
+import type { Reported } from '../lib/datetime/missing';
+import type { Moment } from '../lib/datetime/now';
 import { translate } from '../lib/translate';
+import { currentPoint } from './pointAppointment';
 import type { PointRow } from './pointRows';
 import { mayCarryProgress, type Unreadable } from './pointReading';
 
@@ -30,6 +35,8 @@ const CAUSE_LINES: { readonly [Cause in Unreadable['cause']]: CauseLine<Extract<
     ohneForm: { text: () => translate('datetime_ausfall_eintrag_ohne_form') },
     ohneEinheit: { text: () => translate('datetime_ausfall_eintrag_ohne_einheit') },
     unbekannt: { text: why => translate('datetime_ausfall_eintrag_unbekannt', why.setting), typed: why => why.setting },
+    ohneListe: { text: () => translate('datetime_ausfall_eintrag_fehlt') },
+    keineListe: { text: () => translate('datetime_ausfall_termine_keine_liste') },
     kommentar: { text: () => translate('datetime_ausfall_eintrag_kommentar') },
     lc: { text: () => translate('datetime_ausfall_eintrag_lc') },
     ts: { text: () => translate('datetime_ausfall_eintrag_ts') },
@@ -59,13 +66,45 @@ function entryOf({ entry, name }: PointRow): string {
     return name === numbered ? numbered : translate('datetime_eintrag_benannt', String(entry), name);
 }
 
+/** What the panel says of the lists nobody has written for a day, by the entry that reads them. */
+export type StaleLists = readonly (readonly [entry: number, why: string])[];
+
+/**
+ * The entries whose list no longer says what comes next: nothing of it is to come, and it is too old to say so
+ * (ADR-0130 Nachtrag no. 2). It depends on „now“, unlike every other line.
+ *
+ * @param rows - The rows.
+ * @param now - The widget's time and zone.
+ * @param lang - The language.
+ * @returns The entries, each with what is wrong.
+ */
+export const staleLists = (rows: readonly PointRow[], now: Reported<Moment>, lang: string): StaleLists =>
+    rows.flatMap(({ entry, reading }) => {
+        if (!now || typeof now.zone !== 'string' || reading?.kind !== 'termine') {
+            return [];
+        }
+        if (currentPoint(reading, now).reading !== null) {
+            return [];
+        }
+        const { written } = reading;
+        const why =
+            written === undefined
+                ? translate('datetime_ausfall_termine_alter')
+                : translate(
+                      'datetime_ausfall_termine_veraltet',
+                      formatDate(calendarDayOf(written, now.zone), { lang, name: 'kurz' }),
+                  );
+        return [[entry, why]];
+    });
+
 /**
  * Why the panel names an entry right now.
  *
  * @param row - The row of the entry.
+ * @param stale - The entries whose list is too old.
  * @returns The key and the text after the entry; none while there is nothing to say.
  */
-function outageOf(row: PointRow): (Omit<OutageLine, 'line'> & { readonly why: string }) | undefined {
+function outageOf(row: PointRow, stale: StaleLists): (Omit<OutageLine, 'line'> & { readonly why: string }) | undefined {
     const { reading } = row;
     if (!row.met || reading === undefined) {
         return undefined;
@@ -76,6 +115,15 @@ function outageOf(row: PointRow): (Omit<OutageLine, 'line'> & { readonly why: st
     }
     if (reading.kind === 'unlesbar') {
         return unreadableLine(reading.why);
+    }
+    if (reading.kind === 'termine') {
+        const old = stale.find(([entry]) => entry === row.entry);
+        if (old) {
+            return { key: 'veraltet', why: old[1] };
+        }
+        return reading.leftOut > 0
+            ? { key: 'unlesbar', why: translate('datetime_ausfall_termine_unlesbar', String(reading.leftOut)) }
+            : undefined;
     }
     // A Restdauer that reads, whose Fortschritt cannot be drawn: its Gesamtdauer does not read.
     if (row.progress && mayCarryProgress(reading) && !reading.progress) {
@@ -88,11 +136,12 @@ function outageOf(row: PointRow): (Omit<OutageLine, 'line'> & { readonly why: st
  * The lines of the note on the entries.
  *
  * @param rows - The rows in the order of the editor.
+ * @param stale - The entries whose list is too old ({@link staleLists}).
  * @returns A line for each entry the panel names, in that order.
  */
-export function pointOutageLines(rows: readonly PointRow[]): OutageLine[] {
+export function pointOutageLines(rows: readonly PointRow[], stale: StaleLists = []): OutageLine[] {
     return rows.flatMap(row => {
-        const outage = outageOf(row);
+        const outage = outageOf(row, stale);
         return outage
             ? [{ key: `${row.entry} ${outage.key}`, line: outageLine(entryOf(row), outage.why), atOnce: outage.atOnce }]
             : [];

@@ -78,6 +78,13 @@ const EXTRA: Record<string, object> = {
         type: 'state',
         common: { name: 'sunrise time', type: 'number', role: 'date', unit: '' },
     },
+    // ical 1.21.2: its list as the adapter declares it.
+    'x.0.data.table': { _id: 'x.0.data.table', type: 'state', common: { name: 'table', type: 'array', role: 'list' } },
+    'x.0.termineJson': {
+        _id: 'x.0.termineJson',
+        type: 'state',
+        common: { name: 'Termine', type: 'string', role: 'json' },
+    },
     'x.0.sunrise': {
         _id: 'x.0.sunrise',
         type: 'state',
@@ -174,6 +181,8 @@ describe('picking the data point of an entry', () => {
             SIMULATED_IDS.koeder.dauer,
             { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' },
         ],
+        ['the list of ical', 'x.0.data.table', { deutung: 'termin', ausKommentar: false }],
+        ['a list a script writes as text', 'x.0.termineJson', { deutung: 'termin', ausKommentar: false }],
         ['a text with the role date', Z.iso, { deutung: 'zeitpunkt', ausKommentar: false, form: 'iso' }],
         ['a sunset outside astro (decoy)', SIMULATED_IDS.koeder.sunset, { deutung: 'zeitpunkt', ausKommentar: false }],
         [
@@ -250,6 +259,10 @@ describe('picking the data point of an entry', () => {
 
     it('never overwrites a set name', async () => {
         expect((await pick(SIMULATED_IDS.astro.sunset, { bezeichnung1: 'Abend' })).bezeichnung1).toBe('Abend');
+    });
+
+    it('leaves the name empty for a list of Termine: the title of the next one stands there', async () => {
+        expect((await pick('x.0.data.table')).bezeichnung1 ?? '').toBe('');
     });
 
     it('touches only its own entry', async () => {

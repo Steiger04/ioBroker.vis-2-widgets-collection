@@ -4,6 +4,8 @@
  *
  * @module DateTimePointsCollectionWidget/PointSubline
  * @remarks
+ * A running Termin of a list names its end instead („bis 15:30“), one without an end its beginning.
+ *
  * It reads „now“ by the minute — whether the moment is today — and draws again only when its text changes. Its room
  * stays, empty, while the entry has no Bezugspunkt or the widget no time; it shows „–“ once the widget's zone is
  * unknown, for the day and the clock of a moment are the zone's (ADR-0129, Nachtrag „the Zeitpunkte, too“). The plan
@@ -18,10 +20,11 @@ import type { Reported } from '../lib/datetime/missing';
 import { useMomentReading } from '../lib/datetime/now';
 import { TIME_TEXT } from '../lib/datetime/timeAndDate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
+import { currentPoint } from './pointAppointment';
 import type { PointReading } from './pointReading';
 import { hasReference } from './pointReference';
 import { POINT_FONTS } from './pointsPlan';
-import { spokenSublineText, sublineText } from './pointSublineText';
+import { spokenSublineText, spokenUntilText, sublineText, untilText } from './pointSublineText';
 import { DASH } from './pointCourse';
 import { translate } from '../lib/translate';
 
@@ -59,7 +62,9 @@ export interface PointSublineProps {
 export default function PointSubline({ reading, lang, hours, font }: PointSublineProps): ReactElement {
     const { label } = useNeutralColors();
     const subline = useMomentReading((now): Subline | undefined => {
-        if (!now || !reading || !hasReference(reading)) {
+        const { reading: shown } = currentPoint(reading, now);
+        // Without the zone a list does not tell its next Termin: its Unterzeile is as unknown as a date.
+        if (!now || !(reading?.kind === 'termine' || (shown && hasReference(shown)))) {
             return undefined;
         }
         const { at, zone } = now;
@@ -67,10 +72,19 @@ export default function PointSubline({ reading, lang, hours, font }: PointSublin
             return zone === null ? { text: DASH, said: translate('datetime_vorlesen_unbekannt') } : undefined;
         }
         const minute = { at: Math.floor(at / MINUTE) * MINUTE, zone };
-        return {
-            text: sublineText(reading, minute, lang, hours),
-            said: spokenSublineText(reading, minute, lang, hours),
-        };
+        if (shown?.kind === 'laeuft' && shown.until) {
+            return {
+                text: untilText(shown.until, minute, lang, hours),
+                said: spokenUntilText(shown.until, minute, lang, hours),
+            };
+        }
+        const named = shown?.kind === 'laeuft' ? ({ kind: 'moment', at: shown.since } as const) : shown;
+        return named && hasReference(named)
+            ? {
+                  text: sublineText(named, minute, lang, hours),
+                  said: spokenSublineText(named, minute, lang, hours),
+              }
+            : undefined;
     }, sameSubline);
     const text = subline?.text;
     return (
