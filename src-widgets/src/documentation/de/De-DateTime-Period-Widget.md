@@ -274,6 +274,7 @@ Nenne die Datenpunkte mit ihrer vollen ID. Ohne genannten Datenpunkt bleibt der 
 
 ## Verwandte Seiten
 
+- [Adapter und Formate](De-DateTime-Adapters.md) — welcher Adapter zu welchem Widget passt
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md) — Zeitzone und Uhrzeit des Servers im Detail
 - [Home](De-Home.md) — Common-Einstellungen und Widget-Rahmen
 - [Theme-Studio](De-Theme-Studio.md) — Farben, Schrift und Rahmenvorgaben aller Collection-Widgets

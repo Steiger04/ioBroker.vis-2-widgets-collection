@@ -274,6 +274,7 @@ Name the data points with their full ID. Without a data point named the period s
 
 ## Related Pages
 
+- [Adapters and Formats](En-DateTime-Adapters.md) — which adapter fits which widget
 - [Clock and Day View](En-DateTime-Day-View-Widget.md) — time zone and time of the server in detail
 - [Home](En-Home.md) — common settings and widget frame
 - [Theme Studio](En-Theme-Studio.md) — colors, font and frame defaults of all collection widgets

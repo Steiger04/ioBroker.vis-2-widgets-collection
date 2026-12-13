@@ -218,6 +218,7 @@ Laut seinem Leitfaden wählt der Assistent nur dann eine Terminliste, wenn du sa
 
 ## Verwandte Seiten
 
+- [Adapter und Formate](De-DateTime-Adapters.md) — welcher Adapter zu welchem Widget passt
 - [Home](De-Home.md) — Common-Einstellungen und Widget-Rahmen
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md) — Terminliste aus einem Skript, Uhrzeit des Servers
 - [Theme-Studio](De-Theme-Studio.md) — Farben, Schrift und Rahmenvorgaben aller Collection-Widgets

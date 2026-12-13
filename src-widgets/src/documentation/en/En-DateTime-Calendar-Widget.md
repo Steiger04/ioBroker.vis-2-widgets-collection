@@ -218,6 +218,7 @@ According to its guide, the assistant chooses a list of appointments only if you
 
 ## Related Pages
 
+- [Adapters and Formats](En-DateTime-Adapters.md) — which adapter fits which widget
 - [Home](En-Home.md) — common settings and widget frame
 - [Clock and Day View](En-DateTime-Day-View-Widget.md) — list of appointments from a script, time of the server
 - [Theme Studio](En-Theme-Studio.md) — colors, font and frame defaults of all collection widgets

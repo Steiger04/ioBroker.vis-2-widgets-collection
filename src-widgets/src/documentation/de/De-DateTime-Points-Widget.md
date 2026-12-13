@@ -49,7 +49,7 @@ Eintrag n speichert seine Felder mit seiner Nummer: `bezeichnung1`, `datenpunkt1
 | Deutung `deutung1`                          | `zeitpunkt` | Wie der Eintrag den Datenpunkt liest, siehe [Deutungen](#deutungen)                                                       |
 | Aus dem Kommentar `ausKommentar1`           | aus         | Nur bei `zeitpunkt`: liest den Zeitpunkt aus dem Kommentar des Datenpunkts, siehe [Aus dem Kommentar](#aus-dem-kommentar) |
 | Form `form1`                                | -           | Nur bei `zeitpunkt` ohne Kommentar: `timestamp`, `iso`, `tag` oder ein Muster, siehe [Zeitpunkt](#zeitpunkt)              |
-| Einheit `einheit1`                          | -           | Nur bei `restdauer`: `s`, `min`, `h` oder `h:mm`                                                                          |
+| Einheit `einheit1`                          | -           | Nur bei `restdauer`: `ms`, `s`, `min`, `h` oder `h:mm`                                                                    |
 | Gesamtdauer `gesamtdauer1`                  | -           | Nur bei `restdauer`: Datenpunkt mit der ganzen Dauer in derselben Einheit, für den Fortschritt                            |
 | Auflösung `aufloesung1`                     | `auto`      | `auto` = Automatisch; `tage` = Tage; `sekunden` = Sekunden, siehe [Auflösung](#auflösung)                                 |
 | Nach Ablauf `nachAblauf1`                   | `weiter`    | `weiter` = Weiterzählen; `fertig` = Nur das Wort; `ausblenden` = Ausblenden, siehe [Nach Ablauf](#nach-ablauf)            |
@@ -80,7 +80,8 @@ Nicht gezeigt wird, was nichts bewirkt: „Aus dem Kommentar“ und „Form“ n
 - **Kalendertag:** `tag`, ein Muster oder ein ISO-Text ohne Uhrzeit meinen einen ganzen Tag. Der Eintrag zählt dann Tage („heute“, „morgen“, „4 Tage“), und der Tag ist erst nach seinem Ende vorbei.
 - **Tageszeit:** Ein Muster ohne Datum, z. B. `HH:mm:ss`, meint das nächste Auftreten in der Zeitzone des Widgets: heute, solange die Uhrzeit nicht vorbei ist, sonst morgen. Eine Tageszeit läuft nie ab.
 - **Zeitzone:** Muster und Tageszeiten liest das Widget in der Zeitzone des Widgets, Zahlen und ISO-Texte mit Zone sind eindeutig.
-- **Nicht gedeckt:** Uhrzeiten mit AM und PM. Ein Wert, der nicht zur Form passt, zeigt „–“, und das Panel nennt den Grund.
+- **AM und PM:** Endet der Wert auf AM oder PM, etwa `08:06 PM` oder `12/24/2026, 06:05 PM`, liest ihn das Muster mit `HH`, hier `HH:mm` und `MM/DD/YYYY, HH:mm`. 12 AM ist Mitternacht, 12 PM Mittag.
+- **Unlesbar:** Ein Wert, der nicht zur Form passt, zeigt „–“, und das Panel nennt den Grund.
 
 ### Aus dem Kommentar
 
@@ -91,7 +92,7 @@ Der javascript-Adapter schreibt in seine Astro-Datenpunkte (`javascript.0.variab
 
 ### Restdauer
 
-- **Einheiten:** `s`, `min`, `h` oder `h:mm` für einen Text wie `1:25`, wahlweise mit Sekunden `1:25:30`.
+- **Einheiten:** `ms`, `s`, `min`, `h` oder `h:mm` für einen Text wie `1:25`, wahlweise mit Sekunden `1:25:30`. Hinter den Sekunden darf eine Einheit stehen, etwa `00:04:59 min`; ohne Sekunden nicht, weil `4:59 min` Minuten und Sekunden meint.
 - **Ende:** der Zeitpunkt, zu dem der Datenpunkt geschrieben wurde (`ts`), plus die Dauer. Das Widget zählt selbst weiter, auch wenn das Gerät die Restzeit nur selten schreibt.
 - **Abgelaufen:** 0, `0:00` oder weniger. Der Eintrag zeigt dann „fertig seit 12 Min.“ ab der letzten Änderung (`lc`); fehlt sie, nur „fertig“.
 - **Fortschritt:** Mit einer Gesamtdauer zeigt ein Balken unter dem Wert, wie viel schon vorbei ist, beim Ablauf voll. Ohne lesbare Gesamtdauer bleibt sein Platz leer.
@@ -107,15 +108,16 @@ Der javascript-Adapter schreibt in seine Astro-Datenpunkte (`javascript.0.variab
 
 Wählst du einen Datenpunkt, stellt das Widget Deutung, Form, Kommentar und Einheit einmal nach dem Objekt ein. Es erkennt am Objekt, nie am Namen des Adapters; die erste passende Zeile gewinnt.
 
-| erkennt            | am Objekt                                                                                                                 | stellt ein                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Astro-Zeit         | Typ Text, die ID endet auf `astro.sunset`, `astro.sunrise` oder einen der anderen 12 Astro-Namen                          | `zeitpunkt`, aus dem Kommentar, Form `HH:mm:ss`     |
-| Abholtag           | Rolle `date`, Typ Zahl, die ID endet auf `.nextDate`, `.next.date` oder `.nextAfter.date`                                 | `zeitpunkt`, Form `tag`                             |
-| Tageszeit          | Typ Text, Einheit `hh:mm`, Rolle weder `level.timer` noch `value.timer` (etwa eine Schaltzeit)                            | `zeitpunkt`, Form `HH:mm`                           |
-| Restdauer          | Einheit `s`, `sec`, `seconds`, `min`, `minutes`, `h` oder `hours`; `hh:mm` nur mit Rolle `level.timer` oder `value.timer` | `restdauer` mit dieser Einheit                      |
-| Zeitpunkt als Zahl | Typ Zahl ohne Dauer-Einheit                                                                                               | `zeitpunkt`, Form `timestamp`                       |
-| Zeitpunkt als Text | Typ Text, Rolle beginnt mit `date`                                                                                        | `zeitpunkt`, Form `iso`                             |
-| sonst              | –                                                                                                                         | `zeitpunkt` ohne Form: „–“, bis du eine Form wählst |
+| erkennt            | am Objekt                                                                                                                                                                                                             | stellt ein                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Astro-Zeit         | Typ Text, die ID endet auf `astro.sunset`, `astro.sunrise` oder einen der anderen 12 Astro-Namen                                                                                                                      | `zeitpunkt`, aus dem Kommentar, Form `HH:mm:ss`                     |
+| Abholtag           | Rolle `date`, Typ Zahl, die ID endet auf `.nextDate`, `.next.date` oder `.nextAfter.date`                                                                                                                             | `zeitpunkt`, Form `tag`                                             |
+| Auf- und Untergang | Typ Text, die ID endet wie `.forecast.day0.sunrise` (auch `sunset`, `moonrise`, `moonset`, `solar_noon`) oder auf `.Sun_in`, `.Sun_mid`, `.Sun_out`, `.Moon_in`, `.Moon_out`                                          | `zeitpunkt`, Form `HH:mm`, bei `.Sun_in` und den übrigen `HH:mm:ss` |
+| Tageszeit          | Typ Text, Einheit `hh:mm`, Rolle weder `level.timer` noch `value.timer` (etwa eine Schaltzeit)                                                                                                                        | `zeitpunkt`, Form `HH:mm`                                           |
+| Restdauer          | Einheit `s`, `sec`, `seconds`, `min`, `minutes`, `h` oder `hours`; `hh:mm` nur mit Rolle `level.timer` oder `value.timer`; `ms`, `msec` oder `milliseconds`, außer die Rolle ist `value.time` oder beginnt mit `date` | `restdauer` mit dieser Einheit                                      |
+| Zeitpunkt als Zahl | Typ Zahl ohne Dauer-Einheit                                                                                                                                                                                           | `zeitpunkt`, Form `timestamp`                                       |
+| Zeitpunkt als Text | Typ Text, Rolle beginnt mit `date`                                                                                                                                                                                    | `zeitpunkt`, Form `iso`                                             |
+| sonst              | –                                                                                                                                                                                                                     | `zeitpunkt` ohne Form: „–“, bis du eine Form wählst                 |
 
 Ein anderer Datenpunkt bringt seine eigene Vorbelegung mit. Ein gesetzter Name bleibt; bei einem Abholtag unter `type.<Tonne>` kommt der Name der Tonne hinein. Fehlen Deutung, Form oder Einheit, etwa nach dem KI-Assistenten, liest das Widget den Datenpunkt so, wie das Auswählen sie eingestellt hätte, ohne etwas zu speichern.
 
@@ -250,7 +252,7 @@ Nenne die Datenpunkte mit ihrer vollen ID. Wie der Assistent Deutung und Form ei
 
 - **Falsche Geräteuhr:** „seit“ hängt an der Uhr des Prozesses, der den Datenpunkt schrieb. Mit `geraet` und einer falsch gehenden Tablet-Uhr ist es falsch; nimm dann `server`.
 - **Verzögert geschriebene Restdauer:** Eine Restdauer zählt ab dem Schreiben. Schreibt der Adapter verzögert, liegt das Ende um diese Verzögerung daneben.
-- **Nicht gedeckte Formen:** zwei Datenpunkte für eine Restdauer (lg-thinq), ISO-Dauern und Muster mit AM und PM.
+- **Nicht gedeckte Formen:** zwei Datenpunkte für eine Restdauer (lg-thinq) und ISO-Dauern.
 - **Falsche Deutung:** Ist eine kleine Zahl als Zeitpunkt gedeutet, zeigt der Eintrag „vor 999+ Tg.“ mit dem 1. Januar 1970 darunter. Das stimmt für die eingestellte Deutung; einen Hinweis gibt es nicht.
 - **ISO-Text ohne Uhrzeit:** Dass er keine Uhrzeit hat, zeigt erst der Wert. Das Feld „Auflösung“ bleibt sichtbar und wirkt nicht.
 - **Werte der Adapter:** Was trashschedule, homeconnect, miele, heatingcontrol und der javascript-Adapter schreiben, stammt aus ihrem Quelltext, nicht aus echten Installationen.
@@ -259,6 +261,7 @@ Nenne die Datenpunkte mit ihrer vollen ID. Wie der Assistent Deutung und Form ei
 
 ## Verwandte Seiten
 
+- [Adapter und Formate](De-DateTime-Adapters.md) — welcher Adapter zu welchem Widget passt
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md) — Zeitzone und Uhrzeit des Servers im Detail
 - [Weltzeit](De-DateTime-World-Clock-Widget.md) — die Uhrzeit an mehreren Orten der Welt
 - [Home](De-Home.md) — Common-Einstellungen und Widget-Rahmen

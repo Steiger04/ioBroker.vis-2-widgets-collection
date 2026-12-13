@@ -387,5 +387,6 @@ Die Widget Collection umfasst folgende Widgets:
 - [Zeitraum](De-DateTime-Period-Widget.md) - ein Zeitraum von–bis als Tage, Uhrzeiten oder Zeitpunkte, zum Stellen am Widget, mit Lage und Schalter; Palettengruppe „Widget-Sammlung · Zeit & Datum“
 - [Kalender](De-DateTime-Calendar-Widget.md) - ein Monat mit Terminen und Feiertagen; ein Tipp zeigt einen Tag und kann ihn als Datum speichern; Palettengruppe „Widget-Sammlung · Zeit & Datum“
 - [Sonne & Mond](De-DateTime-Sun-Moon-Widget.md) - der Mond als Bild mit Phase, Auf- und Untergang, sein Zyklus mit den nächsten Hauptphasen oder die Sonne über deinem Haus; Palettengruppe „Widget-Sammlung · Zeit & Datum“
+- [Adapter und Formate](De-DateTime-Adapters.md) - welcher Adapter zu welchem Zeit-&-Datum-Widget passt und welche Form du einstellst
 - [Theme-Studio](De-Theme-Studio.md) - Collection-weiter Theme-Editor (Farben, Schrift, Form) für alle Widgets der Sammlung
 - [KI-Assistent](De-AI-Assistant.md) - Collection-Widgets mit dem KI-Assistenten von vis-2 oder einem externen MCP-Client bauen: Set nennen, Beispiel-Prompts, Vorlagen, Grenzen

@@ -49,7 +49,7 @@ Entry n stores its fields with its number: `bezeichnung1`, `datenpunkt1` …, wi
 | Meaning `deutung1`                           | `zeitpunkt` | How the entry reads the data point, see [Meanings](#meanings)                                                                |
 | From the comment `ausKommentar1`             | off         | Only with `zeitpunkt`: reads the point in time from the comment of the data point, see [From the comment](#from-the-comment) |
 | Form `form1`                                 | -           | Only with `zeitpunkt` without the comment: `timestamp`, `iso`, `tag` or a pattern, see [Point in time](#point-in-time)       |
-| Unit `einheit1`                              | -           | Only with `restdauer`: `s`, `min`, `h` or `h:mm`                                                                             |
+| Unit `einheit1`                              | -           | Only with `restdauer`: `ms`, `s`, `min`, `h` or `h:mm`                                                                       |
 | Total duration `gesamtdauer1`                | -           | Only with `restdauer`: data point with the whole duration in the same unit, for the progress                                 |
 | Resolution `aufloesung1`                     | `auto`      | `auto` = Automatic; `tage` = Days; `sekunden` = Seconds, see [Resolution](#resolution)                                       |
 | When over `nachAblauf1`                      | `weiter`    | `weiter` = Keep counting; `fertig` = The word alone; `ausblenden` = Hide, see [When over](#when-over)                        |
@@ -80,7 +80,8 @@ What has no effect is not shown: "From the comment" and "Form" only with a point
 - **Calendar day:** `tag`, a pattern or an ISO text without a time mean a whole day. The entry then counts days ("today", "tomorrow", "4 days"), and the day is over only after its end.
 - **Time of day:** a pattern without a date, e.g. `HH:mm:ss`, means its next occurrence in the time zone of the widget: today as long as the time has not passed, otherwise tomorrow. A time of day never runs out.
 - **Time zone:** the widget reads patterns and times of day in the time zone of the widget; numbers and ISO texts with a zone are unambiguous.
-- **Not covered:** times with AM and PM. A value that does not fit the form shows "–", and the panel names the reason.
+- **AM and PM:** if the value ends on AM or PM, such as `08:06 PM` or `12/24/2026, 06:05 PM`, the pattern with `HH` reads it, here `HH:mm` and `MM/DD/YYYY, HH:mm`. 12 AM is midnight, 12 PM noon.
+- **Unreadable:** a value that does not fit the form shows "–", and the panel names the reason.
 
 ### From the Comment
 
@@ -91,7 +92,7 @@ The javascript adapter writes only the time into the value of its astro data poi
 
 ### Remaining Time
 
-- **Units:** `s`, `min`, `h` or `h:mm` for a text such as `1:25`, optionally with seconds `1:25:30`.
+- **Units:** `ms`, `s`, `min`, `h` or `h:mm` for a text such as `1:25`, optionally with seconds `1:25:30`. A unit may follow the seconds, such as `00:04:59 min`; without seconds it may not, because `4:59 min` means minutes and seconds.
 - **End:** the moment the data point was written (`ts`) plus the duration. The widget counts on by itself, also when the appliance writes the remaining time only rarely.
 - **Run out:** 0, `0:00` or less. The entry then shows "done 12 min ago" from the last change (`lc`); without it, only "done".
 - **Progress:** with a total duration a bar below the value shows how much is already over, full when it runs out. Without a readable total duration its place stays empty.
@@ -107,15 +108,16 @@ The javascript adapter writes only the time into the value of its astro data poi
 
 When you choose a data point, the widget sets meaning, form, comment and unit once by the object. It recognises by the object, never by the name of the adapter; the first matching line wins.
 
-| recognises                | on the object                                                                                                       | sets                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Astro time                | type text, the ID ends in `astro.sunset`, `astro.sunrise` or one of the other 12 astro names                        | `zeitpunkt`, from the comment, form `HH:mm:ss`          |
-| Collection day            | role `date`, type number, the ID ends in `.nextDate`, `.next.date` or `.nextAfter.date`                             | `zeitpunkt`, form `tag`                                 |
-| Time of day               | type text, unit `hh:mm`, role neither `level.timer` nor `value.timer` (such as a switching time)                    | `zeitpunkt`, form `HH:mm`                               |
-| Remaining time            | unit `s`, `sec`, `seconds`, `min`, `minutes`, `h` or `hours`; `hh:mm` only with role `level.timer` or `value.timer` | `restdauer` with this unit                              |
-| Point in time as a number | type number without a duration unit                                                                                 | `zeitpunkt`, form `timestamp`                           |
-| Point in time as text     | type text, role starts with `date`                                                                                  | `zeitpunkt`, form `iso`                                 |
-| otherwise                 | –                                                                                                                   | `zeitpunkt` without a form: "–" until you choose a form |
+| recognises                | on the object                                                                                                                                                                                              | sets                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Astro time                | type text, the ID ends in `astro.sunset`, `astro.sunrise` or one of the other 12 astro names                                                                                                               | `zeitpunkt`, from the comment, form `HH:mm:ss`                     |
+| Collection day            | role `date`, type number, the ID ends in `.nextDate`, `.next.date` or `.nextAfter.date`                                                                                                                    | `zeitpunkt`, form `tag`                                            |
+| Rise and set              | type text, the ID ends like `.forecast.day0.sunrise` (also `sunset`, `moonrise`, `moonset`, `solar_noon`) or on `.Sun_in`, `.Sun_mid`, `.Sun_out`, `.Moon_in`, `.Moon_out`                                 | `zeitpunkt`, form `HH:mm`, for `.Sun_in` and the others `HH:mm:ss` |
+| Time of day               | type text, unit `hh:mm`, role neither `level.timer` nor `value.timer` (such as a switching time)                                                                                                           | `zeitpunkt`, form `HH:mm`                                          |
+| Remaining time            | unit `s`, `sec`, `seconds`, `min`, `minutes`, `h` or `hours`; `hh:mm` only with role `level.timer` or `value.timer`; `ms`, `msec` or `milliseconds`, unless the role is `value.time` or starts with `date` | `restdauer` with this unit                                         |
+| Point in time as a number | type number without a duration unit                                                                                                                                                                        | `zeitpunkt`, form `timestamp`                                      |
+| Point in time as text     | type text, role starts with `date`                                                                                                                                                                         | `zeitpunkt`, form `iso`                                            |
+| otherwise                 | –                                                                                                                                                                                                          | `zeitpunkt` without a form: "–" until you choose a form            |
 
 Another data point brings its own prefill. A name that is set stays; for a collection day below `type.<bin>` the name of the bin goes in. If meaning, form or unit are missing, for instance after the AI assistant, the widget reads the data point as picking it would have set them, without storing anything.
 
@@ -250,7 +252,7 @@ Name the data points with their full ID. How the assistant set meaning and form 
 
 - **Wrong clock of the device:** "since" depends on the clock of the process that wrote the data point. With `geraet` and a tablet clock that is wrong it is wrong; then take `server`.
 - **Remaining time written late:** a remaining time counts from the moment it was written. If the adapter writes late, the end is off by that delay.
-- **Forms not covered:** two data points for one remaining time (lg-thinq), ISO durations and patterns with AM and PM.
+- **Forms not covered:** two data points for one remaining time (lg-thinq) and ISO durations.
 - **Wrong meaning:** if a small number is read as a point in time, the entry shows "999+ days ago" with 1 January 1970 below. That is true for the meaning set; there is no notice.
 - **ISO text without a time:** that it has no time only the value shows. The field "Resolution" stays visible and has no effect.
 - **Values of the adapters:** what trashschedule, homeconnect, miele, heatingcontrol and the javascript adapter write comes from their source code, not from real installations.
@@ -259,6 +261,7 @@ Name the data points with their full ID. How the assistant set meaning and form 
 
 ## Related Pages
 
+- [Adapters and Formats](En-DateTime-Adapters.md) — which adapter fits which widget
 - [Clock and Day View](En-DateTime-Day-View-Widget.md) — time zone and time of the server in detail
 - [World Clock](En-DateTime-World-Clock-Widget.md) — the time at several places of the world
 - [Home](En-Home.md) — common settings and widget frame

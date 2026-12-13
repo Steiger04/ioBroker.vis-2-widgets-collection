@@ -238,6 +238,7 @@ With the first prompt the assistant inserts the alarm without data points and as
 
 ## Related Pages
 
+- [Adapters and Formats](En-DateTime-Adapters.md) — which adapter fits which widget
 - [Points in Time](En-DateTime-Points-Widget.md) — shows the next alarm of an adapter, such as `runtime.nextAlarm` of alarmclock
 - [Clock and Day View](En-DateTime-Day-View-Widget.md) — time zone and time of the server in detail
 - [Home](En-Home.md) — common settings and widget frame

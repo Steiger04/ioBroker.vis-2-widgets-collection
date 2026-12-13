@@ -238,6 +238,7 @@ According to its guide, the assistant chooses a list of appointments only if you
 
 ## Related Pages
 
+- [Adapters and Formats](En-DateTime-Adapters.md) — which adapter fits which widget
 - [Home](En-Home.md) — common settings and widget frame
 - [Theme Studio](En-Theme-Studio.md) — colors, font and frame defaults of all collection widgets
 - [AI Assistant](En-AI-Assistant.md) — set ID, example prompts and limits

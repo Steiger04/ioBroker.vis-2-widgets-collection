@@ -238,6 +238,7 @@ Beim ersten Prompt fügt der Assistent den Wecker ohne Datenpunkte ein und fragt
 
 ## Verwandte Seiten
 
+- [Adapter und Formate](De-DateTime-Adapters.md) — welcher Adapter zu welchem Widget passt
 - [Zeitpunkte](De-DateTime-Points-Widget.md) — zeigt den nächsten Alarm eines Adapters, etwa `runtime.nextAlarm` von alarmclock
 - [Uhr und Tagesblick](De-DateTime-Day-View-Widget.md) — Zeitzone und Uhrzeit des Servers im Detail
 - [Home](De-Home.md) — Common-Einstellungen und Widget-Rahmen

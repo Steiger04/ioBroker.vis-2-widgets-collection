@@ -238,6 +238,7 @@ Laut seinem Leitfaden wählt der Assistent nur dann eine Terminliste, wenn du sa
 
 ## Verwandte Seiten
 
+- [Adapter und Formate](De-DateTime-Adapters.md) — welcher Adapter zu welchem Widget passt
 - [Home](De-Home.md) — Common-Einstellungen und Widget-Rahmen
 - [Theme-Studio](De-Theme-Studio.md) — Farben, Schrift und Rahmenvorgaben aller Collection-Widgets
 - [KI-Assistent](De-AI-Assistant.md) — Set-ID, Beispiel-Prompts und Grenzen
