@@ -1,6 +1,6 @@
 /**
- * The Uhrzeit-Steller (ADR-0136 no. 4, ADR-0138 no. 6): two spinbuttons for hour and minute, ± as pointer targets
- * without a tab stop, steps with carry and to the grid, hold-to-repeat at a fixed rate, a lower bound, 12 hours with
+ * The Uhrzeit-Steller (ADR-0136 no. 4, ADR-0138 no. 6): two wheels with a spinbutton each for hour and
+ * minute, drawn by the pointer, their neighbours as pointer targets without a tab stop, steps with carry and to the grid, hold-to-repeat at a fixed rate, a lower bound, 12 hours with
  * AM/PM through all 24, a press or hold held by the Steller and reported once with its final value, and what a screen
  * reader hears.
  *
@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { collectionScene, testScopedMount } from '../testing/collectionScene';
 import { speak } from '../testing/hostLanguage';
+import { setterText } from '../testing/setterText';
 import TimeSetter, { type TimeSetterProps, type TimeSetterValue } from './TimeSetter';
 
 const mountBody = testScopedMount();
@@ -21,7 +22,7 @@ const mountBody = testScopedMount();
 const at = (hour: number, minute: number): number => hour * 60 + minute;
 
 const WIDTHS = { digit: 0.6, digitLeft: 0, digitRight: 0, colon: 0.3, period: 1.7 };
-const SIZES = { key: 44, icon: 24, digits: 48, period: 16, line: 1.1 };
+const SIZES = { key: 44, neighbour: 20, digits: 48, period: 16, line: 1.1 };
 
 /** What a mounted Steller hands out: its parts and the final values it reported. */
 interface Mounted {
@@ -74,7 +75,7 @@ function mountSetter(value: TimeSetterValue, props: Partial<TimeSetterProps> = {
         key: (field, direction) =>
             container.querySelector<HTMLButtonElement>(`[data-datetime-step-${field}="${direction}"]`)!,
         steps,
-        text: () => container.querySelector('[data-datetime-time-setter]')!.textContent ?? '',
+        text: () => setterText(container),
         container,
         set: next => act(() => update(next)),
         unmount: handle.unmount,
@@ -165,9 +166,12 @@ describe('TimeSetter', () => {
 
     it('keeps two Ziffernplätze for the hour under 12 hours, so nothing moves from 9 to 10', () => {
         const setter = mountSetter({ kind: 'time', minutes: at(9, 5) }, { hours: 'h12', lang: 'en' });
-        const hourDigits = setter.hour.querySelectorAll('[data-datetime-digit]');
-        expect(hourDigits).toHaveLength(1);
-        expect(setter.hour.firstElementChild?.getAttribute('style') ?? '').toContain('min-width: 1.2em');
+        const wheel = setter.container.querySelector<HTMLElement>('[data-datetime-wheel="hour"]')!;
+        expect(wheel.querySelectorAll('[data-datetime-wheel-value] [data-datetime-digit]')).toHaveLength(1);
+        const later = mountSetter({ kind: 'time', minutes: at(10, 5) }, { hours: 'h12', lang: 'en' });
+        expect(getComputedStyle(wheel).width).toBe(
+            getComputedStyle(later.container.querySelector('[data-datetime-wheel="hour"]')!).width,
+        );
     });
 
     it('steps by the keyboard: arrows one step, Home and End to the ends', () => {
@@ -182,7 +186,7 @@ describe('TimeSetter', () => {
         expect(setter.steps).toEqual([at(6, 35), at(5, 35), at(5, 55), at(0, 55), at(23, 55), at(23, 0)]);
     });
 
-    it('leaves the ± out of the tab order and keeps the two spinbuttons in it', () => {
+    it('leaves the neighbours out of the tab order and keeps the two spinbuttons in it', () => {
         const setter = mountSetter({ kind: 'time', minutes: at(6, 30) });
         for (const button of setter.container.querySelectorAll('button')) {
             expect(button.tabIndex).toBe(-1);
@@ -194,7 +198,7 @@ describe('TimeSetter', () => {
         // The hour as `Intl` writes it alone: ICU gives German 24 hours two digits.
         ['de', 'h24', 'Stunde', 'Minute', '06 Uhr', '30 Minuten', 'Eine Stunde früher', '5 Minuten später'],
         ['en', 'h12', 'Hour', 'Minute', '6 AM', '30 minutes', 'One hour earlier', '5 minutes later'],
-    ])('reads out in %s: names, value texts and the names of the ±', (lang, hours, ...expected) => {
+    ])('reads out in %s: names, value texts and the names of the neighbours', (lang, hours, ...expected) => {
         speak(lang);
         const setter = mountSetter({ kind: 'time', minutes: at(6, 30) }, { lang, hours });
         expect([
@@ -345,11 +349,96 @@ describe('TimeSetter', () => {
         expect(plus.getAttribute('aria-disabled')).toBe('true');
     });
 
-    it('makes the ± pointer targets of at least 44 px', () => {
+    it('makes the neighbours pointer targets of at least 44 px', () => {
         const setter = mountSetter({ kind: 'time', minutes: at(6, 0) }, { sizes: { ...SIZES, key: 30 } });
         for (const button of setter.container.querySelectorAll('button')) {
-            expect(getComputedStyle(button).width).toBe('44px');
+            expect(getComputedStyle(button).minWidth).toBe('44px');
             expect(getComputedStyle(button).height).toBe('44px');
         }
+    });
+
+    describe('a wheel drawn by the pointer', () => {
+        /** One event of a pointer on the minute wheel, `up` px above where it came down, at a time in ms. */
+        const pointer = (setter: Mounted, type: string, up: number, time: number): void => {
+            const event = new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientY: 200 - up });
+            Object.defineProperty(event, 'timeStamp', { value: 1 + time });
+            act(() => void setter.minute.dispatchEvent(event));
+        };
+
+        it('turns up for later, shows each step at once and reports the final value once', () => {
+            const setter = mountSetter({ kind: 'time', minutes: at(6, 50) });
+            pointer(setter, 'pointerdown', 0, 0);
+            pointer(setter, 'pointermove', 42, 400);
+            expect(setter.text()).toBe('06:55');
+            pointer(setter, 'pointermove', 82, 800);
+            expect(setter.text()).toBe('07:00');
+            expect(setter.steps).toEqual([]);
+
+            // Held still before it is let go, it stays.
+            pointer(setter, 'pointerup', 82, 2000);
+            expect(setter.steps).toEqual([at(7, 0)]);
+        });
+
+        it('turns down for earlier and reports nothing when drawn back to where it began', () => {
+            const setter = mountSetter({ kind: 'time', minutes: at(6, 30) });
+            pointer(setter, 'pointerdown', 0, 0);
+            pointer(setter, 'pointermove', -80, 400);
+            expect(setter.text()).toBe('06:20');
+            pointer(setter, 'pointermove', 0, 900);
+            pointer(setter, 'pointerup', 0, 2000);
+            expect(setter.text()).toBe('06:30');
+            expect(setter.steps).toEqual([]);
+        });
+
+        it('runs on when it is let go in motion', () => {
+            const setter = mountSetter({ kind: 'time', minutes: at(6, 0) });
+            pointer(setter, 'pointerdown', 0, 0);
+            for (let move = 1; move <= 8; move += 1) {
+                pointer(setter, 'pointermove', 10 * move, 10 * move);
+            }
+            pointer(setter, 'pointerup', 80, 85);
+            // Two steps drawn, and more from its speed.
+            expect(setter.steps).toHaveLength(1);
+            expect(setter.steps[0]).toBeGreaterThan(at(6, 10));
+        });
+
+        it('stops at the lower bound and stays under a lock', () => {
+            const bound = mountSetter({ kind: 'time', minutes: at(14, 20) }, { min: at(14, 7) });
+            pointer(bound, 'pointerdown', 0, 0);
+            pointer(bound, 'pointermove', -400, 400);
+            pointer(bound, 'pointerup', -400, 2000);
+            expect(bound.steps).toEqual([at(14, 10)]);
+
+            const locked = mountSetter({ kind: 'time', minutes: at(6, 0) }, { locked: true });
+            pointer(locked, 'pointerdown', 0, 0);
+            pointer(locked, 'pointermove', 80, 400);
+            pointer(locked, 'pointerup', 80, 2000);
+            expect(locked.steps).toEqual([]);
+        });
+
+        it('does not step for the click that follows a drag from a neighbour', () => {
+            const setter = mountSetter({ kind: 'time', minutes: at(6, 0) });
+            const later = setter.key('minute', 'up');
+            const on = (type: string, up: number, time: number, Kind = PointerEvent): void => {
+                const event = new Kind(type, { bubbles: true, button: 0, clientY: 200 - up });
+                Object.defineProperty(event, 'timeStamp', { value: 1 + time });
+                act(() => void later.dispatchEvent(event));
+            };
+            on('pointerdown', 0, 0);
+            on('pointermove', 80, 400);
+            on('pointerup', 80, 2000);
+            on('click', 80, 2001, MouseEvent as typeof PointerEvent);
+            expect(setter.steps).toEqual([at(6, 10)]);
+        });
+    });
+
+    it('draws the neighbours beside the value: earlier above, later below, none below the lower bound', () => {
+        const neighbours = (setter: Mounted): string[] =>
+            [
+                ...setter.container.querySelectorAll('[data-datetime-wheel="minute"] [data-datetime-wheel-neighbour]'),
+            ].map(row => row.textContent ?? '');
+        expect(neighbours(mountSetter({ kind: 'time', minutes: at(6, 55) }))).toEqual(['45', '50', '00', '05']);
+        const bound = mountSetter({ kind: 'time', minutes: at(14, 10) }, { min: at(14, 7) });
+        expect(neighbours(bound)).toEqual(['15', '20']);
     });
 });

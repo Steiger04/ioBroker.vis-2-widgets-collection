@@ -4,7 +4,7 @@
  *
  * @module DateTimeAlarmCollectionWidget/alarmNext
  * @remarks
- * The day is „heute“ or „morgen“ as `Intl` words it, else the short name of the weekday; under 24 hours the Abstand
+ * The day is „heute“ or „morgen“ as `Intl` words it, else the name of the weekday; under 24 hours the Abstand
  * follows as the Zeitpunkte write it ahead, hours and minutes (`lib/datetime/durationText`). Counted by the minute: the
  * minute the alarm stands in has begun, so its next occurrence lies ahead; the text changes only on the change of
  * the minute. Pure, but for the catalog.
@@ -27,13 +27,13 @@ const weekdayOf = (day: number): number => (((day + 4) % 7) + 7) % 7;
  * @param days - Its Wochentage, 0 = Sunday; none: every day; empty: no day.
  * @param now - The widget's „now“ and zone.
  * @param lang - The language.
- * @returns The text, e.g. „morgen · in 16 Std. 25 Min.“ or „Mo“; empty on no day.
+ * @returns The text, e.g. „morgen · in 16 Std. 25 Min.“ or „Montag“; empty on no day.
  */
 export const nextLineText = (minutes: number, days: readonly number[] | undefined, now: Now, lang: string): string =>
     worded(minutes, days, now, lang, false);
 
 /**
- * The Nächste-Zeile as a screen reader reads it (ADR-0143 Nr. 8): the whole name of the weekday, the Abstand in long
+ * The Nächste-Zeile as a screen reader reads it (ADR-0143 Nr. 8): the Abstand in long
  * units after the catalog's „in“.
  *
  * @param minutes - The Tageszeit in minutes after midnight.
@@ -57,7 +57,7 @@ function worded(minutes: number, days: readonly number[] | undefined, now: Now, 
     const word =
         ahead <= 1
             ? new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(ahead, 'day')
-            : weekdayName(weekdayOf(day), lang, spoken ? 'lang' : 'kurz');
+            : weekdayName(weekdayOf(day), lang, 'lang');
     const distance = at - minute;
     if (distance >= DAY) {
         return word;

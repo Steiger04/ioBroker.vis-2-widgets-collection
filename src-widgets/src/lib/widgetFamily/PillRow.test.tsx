@@ -39,15 +39,15 @@ function mountRow(props: Partial<PillRowProps> = {}): { pills: HTMLButtonElement
 }
 
 describe('PillRow', () => {
-    it('frames the lit pill in the Bedienakzent only when the caller asks for it', () => {
+    it('fills the lit pill in the Bedienakzent, the others without a line, only when the caller asks for it', () => {
         const plain = mountRow();
         expect(css(getComputedStyle(plain.pills[0]).borderTopColor)).toBe('transparent');
 
-        const framed = mountRow({ framedLit: true });
-        expect(css(getComputedStyle(framed.pills[0]).borderTopColor)).toBe(css(accentColors(framed.theme).line));
-        expect(css(getComputedStyle(framed.pills[1]).borderTopColor)).toBe(
-            css(getComputedStyle(plain.pills[1]).borderTopColor),
-        );
+        expect(css(getComputedStyle(plain.pills[1]).borderTopColor)).not.toBe('transparent');
+
+        const solid = mountRow({ solid: 'accent' });
+        expect(css(getComputedStyle(solid.pills[0]).backgroundColor)).toBe(css(accentColors(solid.theme).line));
+        expect(css(getComputedStyle(solid.pills[1]).borderTopColor)).toBe('transparent');
     });
 
     it('locks for a while with aria-disabled: the focus stays and a tap does nothing', () => {

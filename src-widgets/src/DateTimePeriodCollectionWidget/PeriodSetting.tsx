@@ -247,7 +247,7 @@ function Setter({
 }): ReactElement {
     const theme = useTheme();
     const { line, label } = useNeutralColors();
-    // The time set is a value: its digits take the Werttext, as the Wecker's do; the ± keep the Bedienakzent.
+    // The time set is a value: its digits take the Werttext, as the Wecker's do.
     const werttext = useWerttext();
     const steller = (
         <TimeSetter
@@ -259,7 +259,7 @@ function Setter({
             lang={settings.lang}
             sizes={{
                 key: S.setterKey,
-                icon: S.setterIcon,
+                neighbour: S.setterIcon,
                 digits: S.setterDigits,
                 period: S.setterPeriod,
                 line: S.setterLine,

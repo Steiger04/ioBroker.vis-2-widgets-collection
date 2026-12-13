@@ -4,17 +4,18 @@
  * @module DateTimeAlarmCollectionWidget/AlarmContent
  * @remarks
  * The writing and the Stellwerte live here, above the stages (`lib/datetime/stellwerte`): a stage change or the
- * Mini-Dialog loses no waiting value. The Wecker writes only from the handler of a user action — a step of the ±, a
+ * Mini-Dialog loses no waiting value. The Wecker writes only from the handler of a user action — a turn of a wheel, a
  * tap on a Wochentag key (both after the Schreibkette's rest), the switch (at once) —, never on mount, by a timer or
  * an effect (ADR-0134). Its start value — now in its zone, rounded down to the Minutenschritt, 00:00 without a now —
  * is where the first step begins and is never written by itself. The Nächste-Zeile is read on the family's beat and
  * draws again only when its text changes (ADR-0129).
  */
-import { useContext, useMemo, type ReactElement } from 'react';
+import { useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
 import { readAlarmData } from '../lib/datetime/alarmFields';
 import { leftOutPer } from '../lib/datetime/leftOutReasons';
+import { useLocation } from '../lib/datetime/location';
 import { minuteStepOf } from '../lib/datetime/minuteStep';
 import { useNowReading } from '../lib/datetime/now';
 import { stellmeldungOf } from '../lib/datetime/stellmeldung';
@@ -27,11 +28,13 @@ import {
 } from '../lib/datetime/stellwerte';
 import { STELLWERT_LABELS } from '../lib/datetime/stellwertFields';
 import { useMeldungLine } from '../lib/datetime/meldungLine';
+import { sunHeight } from '../lib/datetime/sun';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { useTimeHold } from '../lib/datetime/TimeSetter';
 import { has12Hours } from '../lib/datetime/timeOfDay';
 import { weekStartOf } from '../lib/datetime/weekdays';
-import { clockAt } from '../lib/datetime/zoneClock';
+import { heightWithoutPlace } from '../lib/datetime/wakeSky';
+import { clockAt, nextOccurrence } from '../lib/datetime/zoneClock';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
@@ -42,13 +45,19 @@ import { nextLineSaid, nextLineText } from './alarmNext';
 import { ALARM_LEFT_OUT, ALARM_START, alarmPlan, alarmStage, alarmTexts, type AlarmInput } from './alarmPlan';
 import { alarmActiveOf, alarmDaysOf, alarmTimeOf, alarmTimeSaid } from './alarmState';
 import { alarmDaysWords, alarmKeyWords, alarmMeldungWords, alarmNextWords } from './alarmWords';
+import { WAKE_SURFACE } from './wakeScene';
 
 /** A minute in ms; a day in minutes. */
 const MINUTE = 60_000;
 const DAY_MINUTES = 1440;
 
+/** In steps of so many degrees the sky of a Wecker follows the sun: finer ones no eye tells apart. */
+const SKY_STEP = 0.5;
+
 /** Props of {@link AlarmContent}. */
 export interface AlarmContentProps {
+    /** Told whether the Wecker will ring: then its card is the sky of that moment. */
+    readonly onRinging?: (ringing: boolean) => void;
     /**
      * The Wochenbeginn (ADR-0132 no. 6) as the class read it from the system settings, 0 = Sunday; without them (a
      * body rendered on its own) that of the language.
@@ -61,9 +70,10 @@ export interface AlarmContentProps {
  *
  * @param props - See {@link AlarmContentProps}.
  * @param props.weekStart - The Wochenbeginn.
+ * @param props.onRinging - Told whether the Wecker will ring.
  * @returns The content (empty before the first measurement).
  */
-export default function AlarmContent({ weekStart }: AlarmContentProps): ReactElement {
+export default function AlarmContent({ weekStart, onRinging }: AlarmContentProps): ReactElement {
     const { widget, lang } = useContext(CollectionContext) as DateTimeAlarmCollectionContextProps;
     const data = useMemo(() => readAlarmData(widget.data), [widget.data]);
     const writing = useStellwertWriting();
@@ -74,7 +84,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const step = minuteStepOf(data.minutenschritt);
     const start = weekStart ?? weekStartOf(undefined, lang);
 
-    // What a press or hold of a ± has stepped to is the Uhrzeit-Steller's; the Wecker shows it at once (ADR-0136 no. 4).
+    // What a press, hold or drag has stepped to is the Uhrzeit-Steller's; the Wecker shows it at once (ADR-0136 no. 4).
     const timeHold = useTimeHold();
     const read = alarmTimeOf(tageszeit);
     const time = timeHold.at === undefined ? read : { ...read, value: { kind: 'time' as const, minutes: timeHold.at } };
@@ -91,6 +101,21 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
     const nextSaid = useNowReading(now =>
         now && minutes !== undefined && !active.off ? nextLineSaid(minutes, days.recurs, now, lang) : '',
     );
+    // The sun over the moment it rings next; none while it will not: off, on no day, without a readable time.
+    const rings = minutes !== undefined && !active.off && days.recurs?.length !== 0;
+    const { point } = useLocation();
+    const height = useNowReading(now => {
+        if (!rings) {
+            return undefined;
+        }
+        const at = now && point && nextOccurrence(minutes * MINUTE, now, days.recurs);
+        return Math.round((at ? sunHeight(at, point) : heightWithoutPlace(minutes)) / SKY_STEP) * SKY_STEP;
+    });
+    const sun = useMemo(
+        () => (height === undefined || minutes === undefined ? undefined : { height, minutes }),
+        [height, minutes],
+    );
+    useLayoutEffect(() => onRinging?.(rings), [onRinging, rings]);
     const notSaved = tageszeit.notSaved || wochentage.notSaved || aktiv.notSaved;
     const timeUnreadable = time.value.kind === 'unlesbar' && translate('datetime_wecker_uhrzeit_unlesbar');
     const off = active.off && translate('datetime_wecker_aus');
@@ -109,6 +134,15 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
         notSet: tageszeit.status === 'notSet' || days.candidates.notSet,
         off,
         usual: days.candidates.usual,
+    });
+
+    // Beside the keys the Nächste-Zeile is the one place, and says „An keinem Tag“ where there is no next.
+    const joined = stellmeldungOf({
+        notSaved,
+        unreadable: timeUnreadable || days.candidates.unreadable,
+        notSet: tageszeit.status === 'notSet' || days.candidates.notSet,
+        off,
+        usual: next || days.candidates.usual,
     });
 
     // „Beim Ändern einschalten“: Aktiv = on as the last step, while it has controls and reads off (the writing checks
@@ -193,6 +227,8 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 activeHeld={aktiv.held}
                 next={nextMeldung}
                 nextSaid={nextSaid}
+                joined={joined}
+                sun={sun}
                 carried={carried}
                 onSet={onSet}
                 timeHold={timeHold}
@@ -226,6 +262,7 @@ export default function AlarmContent({ weekStart }: AlarmContentProps): ReactEle
                 name={name}
                 typeName={typeName}
                 dialogSize={ALARM_START.dialogSize}
+                surface={rings ? WAKE_SURFACE : undefined}
             />
         </>
     );

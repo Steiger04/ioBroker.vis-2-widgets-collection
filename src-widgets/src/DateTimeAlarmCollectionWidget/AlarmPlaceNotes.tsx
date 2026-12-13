@@ -1,5 +1,5 @@
 /**
- * The Platzhinweis of the Wecker (spec „Attributpanel“): what its size or its Ansicht leaves out — the switch, the ±,
+ * The Platzhinweis of the Wecker (spec „Attributpanel“): what its size or its Ansicht leaves out — the switch, the wheels,
  * the Wochentag keys and the lines —, and the Stellwerte that cannot be written.
  *
  * @module DateTimeAlarmCollectionWidget/AlarmPlaceNotes

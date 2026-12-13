@@ -76,7 +76,7 @@ import PeriodSetting, {
 } from './PeriodSetting';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { useTimeHold, type TimeHold } from '../lib/datetime/TimeSetter';
-import { timeTexts } from '../lib/datetime/timeAndDate';
+import { SET_TIME_TEXT, timeTexts } from '../lib/datetime/timeAndDate';
 import { readPeriodActive, readPeriodEnd, readPeriodWeekdays } from './periodReading';
 import {
     lagezeile,
@@ -167,7 +167,7 @@ export default function PeriodContent({
             () =>
                 timeTexts(
                     { data: {}, lang },
-                    { digits: SETTING_DESIGN.setterDigits, period: SETTING_DESIGN.setterPeriod },
+                    { digits: SETTING_DESIGN.setterDigits, period: SETTING_DESIGN.setterPeriod, text: SET_TIME_TEXT },
                 ),
             [lang],
         ),
@@ -288,7 +288,7 @@ export default function PeriodContent({
     const activate = data.beimAendernEinschalten && operable.aktiv ? aktivStep(true) : undefined;
     const nextWords = (key: EndKey): string => translate(`datetime_zeitraum_${key}_waehlen`);
 
-    // What a press or hold of a ± has stepped an end to is its Uhrzeit-Steller's; the Stellfläche shows it at once.
+    // What a press, hold or drag has stepped an end to is its Uhrzeit-Steller's; the Stellfläche shows it at once.
     const holds: Record<EndKey, TimeHold> = { von: useTimeHold(), bis: useTimeHold() };
     /** The day the time of a Zeitpunkt is set on: its end's, else today; none without a known zone. */
     const settingDay = (key: EndKey): number | undefined =>

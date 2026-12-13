@@ -139,7 +139,7 @@ export interface StellwertHow<A extends StellwertArt> {
 
 /** How an action writes. */
 export interface WriteHow {
-    /** `discrete` (switch, tap on a day, duration pill): at once; `stepping` (±, weekday toggles): after the rest. */
+    /** `discrete` (switch, tap on a day, duration pill): at once; `stepping` (a wheel, weekday toggles): after the rest. */
     readonly kind: 'discrete' | 'stepping';
     /**
      * „Switch on when changed“: the step of Aktiv to on, added as the last step while Aktiv is bound, writable and reads

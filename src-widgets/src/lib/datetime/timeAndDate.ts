@@ -22,6 +22,9 @@ export const TIME_TEXT = {
     fontVariantNumeric: 'lining-nums tabular-nums',
 } as const;
 
+/** The digits of a Tageszeit one sets, large and light: the Uhrzeit-Steller's and the Wecker's (ADR-0136 Nachtrag 2026-12-13). */
+export const SET_TIME_TEXT = { ...TIME_TEXT, fontWeight: 'fontWeightLight' } as const;
+
 /** What a widget writes its times and its date by. */
 export interface TimeAndDateSettings {
     /** Its fields, read through the Lese-Naht. */
@@ -140,6 +143,8 @@ export interface TimeSizes {
     readonly digits: number;
     /** Of AM and PM. */
     readonly period: number;
+    /** What hours and minutes are drawn in; left out: as every time. */
+    readonly text?: typeof TIME_TEXT | typeof SET_TIME_TEXT;
 }
 
 /**
@@ -152,10 +157,10 @@ export interface TimeSizes {
  * @returns The texts.
  */
 export const timeTexts = ({ lang }: TimeAndDateSettings, sizes: TimeSizes): MeasuredTexts<TimeText> => ({
-    digit: { texts: () => DIGITS, font: sizes.digits, sx: TIME_TEXT, fixed: 0.7 },
-    digitLeft: { texts: () => DIGITS, font: sizes.digits, sx: TIME_TEXT, reach: 'left', fixed: 0 },
-    digitRight: { texts: () => DIGITS, font: sizes.digits, sx: TIME_TEXT, reach: 'right', fixed: 0 },
-    colon: { texts: () => [':'], font: sizes.digits, sx: TIME_TEXT, fixed: 0.26 },
+    digit: { texts: () => DIGITS, font: sizes.digits, sx: sizes.text ?? TIME_TEXT, fixed: 0.7 },
+    digitLeft: { texts: () => DIGITS, font: sizes.digits, sx: sizes.text ?? TIME_TEXT, reach: 'left', fixed: 0 },
+    digitRight: { texts: () => DIGITS, font: sizes.digits, sx: sizes.text ?? TIME_TEXT, reach: 'right', fixed: 0 },
+    colon: { texts: () => [':'], font: sizes.digits, sx: sizes.text ?? TIME_TEXT, fixed: 0.26 },
     period: {
         texts: () => HALVES.map(at => timeOfDayParts(at, { lang, zone: 'UTC', hours: 'h12' }).period ?? ''),
         font: sizes.period,

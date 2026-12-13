@@ -31,7 +31,8 @@ describe('Voll', () => {
 
         expect(plan.stage).toBe('voll');
         expect(plan).toMatchObject({ arrangement: 'hoch', keys: 'split', controls: true });
-        expect(plan.lines).toEqual(['name', 'days', 'next']);
+        // The keys say the days: no short text beside them.
+        expect(plan.lines).toEqual(['name', 'next']);
     });
 
     it('reaches the 320-px field with the fixed widths of the start size too, with AM and PM', () => {
@@ -48,7 +49,7 @@ describe('Voll', () => {
         expect(planIn({ width: 380, height: 320 })).toMatchObject({ stage: 'voll', arrangement: 'hoch', keys: 'row' });
     });
 
-    it('lies side by side in a wide, low box: the digits with their ± on the left, the lines and keys on the right', () => {
+    it('lies side by side in a wide, low box: the wheels on the left, the lines and keys on the right', () => {
         expect(planIn({ width: 620, height: 200 })).toMatchObject({ stage: 'voll', arrangement: 'breit', keys: 'row' });
     });
 
@@ -76,7 +77,7 @@ describe('Voll', () => {
         { width: 360, height: 304 },
         { width: 470, height: 152 },
         { width: 600, height: 600 },
-    ])('never draws a ± or a key below 44 px in %o', box => {
+    ])('never draws a neighbour or a key below 44 px in %o', box => {
         const plan = planIn(box);
 
         expect(plan.stage).toBe('voll');
@@ -86,6 +87,28 @@ describe('Voll', () => {
 
     it('is Einfach where only the controls lack room', () => {
         expect(planIn({ width: 190, height: 400 })).toMatchObject({ stage: 'einfach', controls: false });
+    });
+});
+
+describe('the light over the horizon', () => {
+    it('keeps its room beside the parts where there is any, and gives it up before anything goes', () => {
+        const roomy = planIn({ width: 400, height: 420 });
+        expect(roomy.sizes.horizon).toBeGreaterThan(0.05 * 420);
+
+        // The least height of Voll in this width: the parts at their least Maßstab, nothing left for the sky.
+        let height = 420;
+        while (alarmStage({ width: 400, height: height - 1 }, inputOf()) === 'voll') {
+            height -= 1;
+        }
+        expect(height).toBeLessThan(304);
+        expect(planIn({ width: 400, height }).sizes.horizon).toBeLessThan(2);
+    });
+
+    it('moves the Nächste-Zeile below the switch where both have no room side by side', () => {
+        const wide = inputOf({}, { next: 15 });
+
+        expect(planIn({ width: 440, height: 420 }, wide).nextBeside).toBe(true);
+        expect(planIn({ width: 240, height: 420 }, wide)).toMatchObject({ stage: 'voll', nextBeside: false });
     });
 });
 
@@ -159,7 +182,7 @@ describe('the size never follows a value', () => {
     it('counts the content by what is bound only', () => {
         const box = { width: 320, height: 360 };
 
-        expect(planIn(box, inputOf({ named: false }))).toMatchObject({ stage: 'voll', lines: ['days', 'next'] });
+        expect(planIn(box, inputOf({ named: false }))).toMatchObject({ stage: 'voll', lines: ['next'] });
     });
 
     it('counts a Wecker that only shows by the rule of the types that show: Voll without controls', () => {
@@ -170,16 +193,14 @@ describe('the size never follows a value', () => {
 });
 
 describe('the Wochentag keys', () => {
-    /** One spacing unit and the frame of a key, as the pill row draws it (measured: 1 px each side). */
+    /** One spacing unit, as the pill row's gap counts it. */
     const SPACING = 8;
-    const BORDER = 1;
 
-    /** What one key leaves for its short name in a box: the box's width shared by the keys of a row, less padding and frame. */
+    /** What one key leaves for its short name in a box: the box's width shared by the round keys of a row. */
     const nameRoom = (plan: AlarmPlan, box: MeasuredBox): number => {
         const columns = plan.keys === 'row' ? 7 : 4;
         const { pills } = plan.sizes;
-        const key = (box.width - (columns - 1) * pills.rowGapUnits * SPACING) / columns;
-        return key - 2 * pills.padUnits * SPACING - 2 * BORDER;
+        return (box.width - (columns - 1) * pills.rowGapUnits * SPACING) / columns;
     };
 
     // „Wed“ in Roboto is 2.05 em wide; at the start size the keys stood at 1.12 and cut it to „W…“.
@@ -193,6 +214,6 @@ describe('the Wochentag keys', () => {
         const plan = planIn(box, input);
 
         expect(plan.stage).toBe('voll');
-        expect(nameRoom(plan, box)).toBeGreaterThanOrEqual(2.05 * plan.sizes.pills.font);
+        expect(nameRoom(plan, box)).toBeGreaterThanOrEqual((2.05 + 0.8) * plan.sizes.pills.font);
     });
 });

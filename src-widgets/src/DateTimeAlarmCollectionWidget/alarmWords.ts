@@ -51,7 +51,7 @@ export function alarmNextWords(lang: string): string[] {
     );
     return [
         ...words.flatMap(word => distances.map(distance => translate('datetime_wecker_naechste', word, distance))),
-        ...WEEK.map(day => weekdayName(day, lang, 'kurz')),
+        ...WEEK.map(day => weekdayName(day, lang, 'lang')),
     ];
 }
 

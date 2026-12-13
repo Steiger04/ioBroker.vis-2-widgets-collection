@@ -10,29 +10,18 @@
  * Two forms (ADR-0124 Nachtrag 2026-11-29 design review): **round** — a key on the accent surface;
  * **sign** — a bare sign in the Bedienakzent on the second level of the Erhöhte Fläche, no surface of
  * its own at rest, under the pointer that level's hover as an area around the sign. A locked key of
- * either form takes MUI's disabled look: no surface, a grey symbol, no ripple. A round key on a level of the
+ * either form takes MUI's disabled look: no surface, a grey symbol. A round key on a level of the
  * Erhöhte Fläche mixes its accent surface over that level, not against the paper (`useAccentColors`).
- *
- * Without the optional inputs the key is a tab stop, answers a click and locks as MUI's `disabled`
- * (ADR-0122 Nachtrag 2026-12-04 Nr. 2: a type hands its deviation in).
  */
 import Add from '@mui/icons-material/Add';
 import Remove from '@mui/icons-material/Remove';
 import { IconButton, useTheme, type Theme } from '@mui/material';
-import type { PointerEventHandler, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { accentOnRaised, hoverOnSurface } from './accentColors';
 import { useAccentColors } from './accentSurface';
 import { useReducedMotion } from './motion';
 import { neutralColors } from './neutralColors';
-
-/** Pointer handlers a caller hands in to hold the key (the holding itself is the caller's). */
-export interface StepButtonPointer {
-    readonly onPointerDown?: PointerEventHandler<HTMLButtonElement>;
-    readonly onPointerUp?: PointerEventHandler<HTMLButtonElement>;
-    readonly onPointerCancel?: PointerEventHandler<HTMLButtonElement>;
-    readonly onPointerLeave?: PointerEventHandler<HTMLButtonElement>;
-}
 
 /** Props of {@link StepButton}. */
 export interface StepButtonProps {
@@ -53,16 +42,6 @@ export interface StepButtonProps {
     readonly variant?: 'round' | 'sign';
     /** The corner radius of a sign's hover area in px; a round key stays round. */
     readonly radius?: number;
-    /** Whether the key is a tab stop (default); `false` leaves it out of the tab order. */
-    readonly tabStop?: boolean;
-    /** Pointer handlers for holding from outside; none: the key answers a click only. */
-    readonly pointer?: StepButtonPointer;
-    /**
-     * A lock for a while (loading, a sequence running): `aria-disabled` instead of `disabled`, so the
-     * focus stays; MUI's disabled look, no click and no press while it holds. Release, cancel and leave
-     * still reach the caller, so a hold that began before the lock ends.
-     */
-    readonly locked?: boolean;
 }
 
 /**
@@ -97,9 +76,6 @@ function signSx(theme: Theme, radius: number | undefined): Record<string, unknow
  * @param props.onClick - Steps the value.
  * @param props.variant - Round key or bare sign.
  * @param props.radius - A sign's corner radius in px.
- * @param props.tabStop - Whether the key is a tab stop.
- * @param props.pointer - Pointer handlers for holding.
- * @param props.locked - Locked for a while, keeping the focus.
  * @returns The key.
  */
 export function StepButton({
@@ -112,9 +88,6 @@ export function StepButton({
     onClick,
     variant = 'round',
     radius,
-    tabStop = true,
-    pointer,
-    locked = false,
 }: StepButtonProps): ReactElement {
     const reducedMotion = useReducedMotion();
     const theme = useTheme();
@@ -126,17 +99,8 @@ export function StepButton({
             {...(marker ? { [marker]: direction } : {})}
             aria-label={label}
             disabled={disabled}
-            disableRipple={reducedMotion || locked}
-            tabIndex={tabStop ? undefined : -1}
-            {...(locked
-                ? {
-                      'aria-disabled': true,
-                      // A hold that began before the lock still ends: release, cancel and leave write nothing.
-                      onPointerUp: pointer?.onPointerUp,
-                      onPointerCancel: pointer?.onPointerCancel,
-                      onPointerLeave: pointer?.onPointerLeave,
-                  }
-                : { onClick, ...pointer })}
+            disableRipple={reducedMotion}
+            onClick={onClick}
             sx={{
                 flex: 'none',
                 width: size,
@@ -147,19 +111,12 @@ export function StepButton({
                 color: accent.text,
                 transition: reducedMotion ? 'none' : undefined,
                 '&:hover': { bgcolor: accent.hover },
-                // The ripple is the key's only sign of the keyboard focus; without it (reduced motion, or
-                // locked as MUI locks it), a ring in the sign's colour, which reads on the key.
-                ...((reducedMotion || locked) && {
+                // The ripple is the key's only sign of the keyboard focus; without it, a ring in the
+                // sign's colour, which reads on the key.
+                ...(reducedMotion && {
                     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'currentColor', outlineOffset: -2 },
                 }),
                 ...(variant === 'sign' ? signSx(theme, radius) : undefined),
-                // MUI's disabled look of an IconButton, without `disabled`: the focus stays on the key.
-                ...(locked && {
-                    cursor: 'default',
-                    bgcolor: 'transparent',
-                    color: 'action.disabled',
-                    '&:hover': { bgcolor: 'transparent' },
-                }),
             }}
         >
             {direction === 'up' ? <Add sx={iconSx} /> : <Remove sx={iconSx} />}

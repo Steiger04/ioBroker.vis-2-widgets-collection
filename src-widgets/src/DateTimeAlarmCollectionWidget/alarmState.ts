@@ -6,7 +6,7 @@
  * @remarks
  * Read from the Stellwerte as their handles read them by their Art — the reported value, while being stepped the one
  * given last, in the stored form. A form that is not one of a Tageszeit, or does not fit its data point, reads nothing and writes
- * nothing (spec „Unbekannte gespeicherte Werte“): the Tageszeit shows as unreadable and loses its ±. Wochentage that
+ * nothing (spec „Unbekannte gespeicherte Werte“): the Tageszeit shows as unreadable and loses its wheels. Wochentage that
  * are empty or do not read recur on no day, never daily; without a Wochentage state the Wecker recurs daily. Aktiv
  * empty, unreadable or on a data point that takes no truth value counts as if there were none: no „Aus“. Pure, but
  * for the catalog.
@@ -32,7 +32,7 @@ const NO_DAY: readonly number[] = [];
 export interface AlarmTime {
     /** What the Steller and the Hauptanzeige show. */
     readonly value: TimeSetterValue;
-    /** Whether it has its ±: writable, and a form that fits. */
+    /** Whether it has its wheels: writable, and a form that fits. */
     readonly operable: boolean;
 }
 

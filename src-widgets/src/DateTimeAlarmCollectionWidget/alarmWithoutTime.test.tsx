@@ -15,6 +15,7 @@ import { setWebServer } from '../lib/testing/webServer';
 import type DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 import type { mountAlarm as mountAlarmOf } from '../lib/testing/alarmScene';
 import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
+import { setterText } from '../lib/testing/setterText';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const TAGESZEIT = `${P}.wecker.tageszeit`;
@@ -65,7 +66,7 @@ const weekdayAlarm = (data: Record<string, unknown> = {}): DateTimeScene => ({
     values: reportedAt(BEFORE, { [TAGESZEIT]: '06:30', [WOCHENTAGE]: '[1,2,3,4,5]' }),
 });
 
-/** Taps a ±, as a finger does. */
+/** Taps a neighbour, as a finger does. */
 const tap = (widget: MountedDateTimeWidget, field: 'hour' | 'minute', direction: 'up' | 'down'): Promise<void> =>
     act(async () => {
         const button = widget.container.querySelector<HTMLButtonElement>(
@@ -77,12 +78,9 @@ const tap = (widget: MountedDateTimeWidget, field: 'hour' | 'minute', direction:
         await Promise.resolve();
     });
 
-const shownTime = (widget: MountedDateTimeWidget): string =>
-    widget.container.querySelector('[data-datetime-time-setter]')?.textContent ?? '';
+const shownTime = (widget: MountedDateTimeWidget): string => setterText(widget.container);
 const nextLine = (widget: MountedDateTimeWidget): Element | null =>
     widget.container.querySelector('[data-datetime-alarm-next]');
-const shortText = (widget: MountedDateTimeWidget): string =>
-    widget.container.querySelector('[data-datetime-alarm-days]')?.textContent ?? '';
 const steps = (widget: MountedDateTimeWidget): HTMLElement[] => [
     ...widget.container.querySelectorAll<HTMLElement>('[data-datetime-step-hour], [data-datetime-step-minute]'),
 ];
@@ -102,18 +100,17 @@ const layoutOf = (widget: MountedDateTimeWidget): string[] => {
 };
 
 describe('the Wecker without a known now', () => {
-    it('keeps its Tageszeit and leaves the Nächste-Zeile empty, its room kept, before the server answers', async () => {
+    it('keeps its Tageszeit and says the days in the Nächste-Zeile before the server answers', async () => {
         setWebServer({ reachable: false });
         const widget = await mountAlarm(weekdayAlarm({ zeitquelle: 'server' }));
         await pass(5 * SECOND);
 
         expect(shownTime(widget)).toBe('06:30');
-        expect(shortText(widget)).toBe('Mo–Fr');
-        expect(nextLine(widget)).not.toBeNull();
-        expect(nextLine(widget)?.textContent).toBe('');
+        // No next ring is known: its line says the days.
+        expect(nextLine(widget)?.textContent).toBe('Mo–Fr');
     });
 
-    it('can still be set: the ± are not locked and write the stepped Tageszeit', async () => {
+    it('can still be set: the wheels are not locked and write the stepped Tageszeit', async () => {
         setWebServer({ reachable: false });
         const widget = await mountAlarm(weekdayAlarm({ zeitquelle: 'server' }));
         await pass(5 * SECOND);
@@ -133,33 +130,33 @@ describe('the Wecker without a known now', () => {
         await pass(61 * SECOND);
 
         // Friday afternoon: the next weekday is Monday.
-        expect(nextLine(widget)?.textContent).toBe('Mo');
+        expect(nextLine(widget)?.textContent).toBe('Montag');
     });
 });
 
 describe('the Wecker in a zone the browser does not know', () => {
-    it('keeps its Tageszeit, leaves the Nächste-Zeile empty and can be set', async () => {
+    it('keeps its Tageszeit, says the days in the Nächste-Zeile and can be set', async () => {
         const widget = await mountAlarm(weekdayAlarm({ zeitzone: UNKNOWN }));
         await pass(5 * SECOND);
 
         expect(shownTime(widget)).toBe('06:30');
-        expect(nextLine(widget)?.textContent).toBe('');
+        expect(nextLine(widget)?.textContent).toBe('Mo–Fr');
         await tap(widget, 'hour', 'down');
         await pass(310);
 
         expect(writesOf(widget)).toEqual([[TAGESZEIT, '05:30']]);
     });
 
-    it('leaves the Nächste-Zeile empty while a bound zone loads, and after the wait', async () => {
+    it('says the days in the Nächste-Zeile while a bound zone loads, and after the wait', async () => {
         const widget = await mountAlarm({
             // The host puts an empty text where the binding has no value yet.
             ...weekdayAlarm({ zeitzone: '' }),
             stored: { zeitzone: '{0_userdata.0.zone}' },
         });
-        expect(nextLine(widget)?.textContent).toBe('');
+        expect(nextLine(widget)?.textContent).toBe('Mo–Fr');
         await pass(5 * SECOND);
 
-        expect(nextLine(widget)?.textContent).toBe('');
+        expect(nextLine(widget)?.textContent).toBe('Mo–Fr');
         expect(shownTime(widget)).toBe('06:30');
     });
 });

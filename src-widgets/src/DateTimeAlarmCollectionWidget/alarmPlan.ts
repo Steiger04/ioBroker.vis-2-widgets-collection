@@ -5,15 +5,15 @@
  * @module DateTimeAlarmCollectionWidget/alarmPlan
  * @remarks
  * Voll carries everything bound (ADR-0122 Nachtrag „the types one operates“): the Bezeichnung with the switch at its
- * end, the Tageszeit with its ±, the short text of the Wochentage, the Nächste-Zeile and the Wochentag keys, in one
- * row or as 4 + 3 — upright (**Hoch**: ± above and below the digits) or side by side (**Breit**: the digits with their
- * ± on the left, the lines and the keys on the right). Einfach and the tile only show. Einfach stands upright or in
- * one row and gives up the Nächste-Zeile, then the short text, then the Bezeichnung; the tile shows the Tageszeit,
- * above it the Bezeichnung, below it one line, where they fit (the line goes first). Of two arrangements the one
- * with the larger Tageszeit wins.
+ * end, the Tageszeit as wheels, the Nächste-Zeile and the Wochentag keys, in one row or as 4 + 3 — upright (**Hoch**:
+ * the keys on the ground, the light of the horizon between them and the texts) or side by side (**Breit**: the wheels
+ * on the left, the line and the keys on the right). The short text of the Wochentage stands only where no keys say it.
+ * Einfach and the tile only show. Einfach stands upright or in one row and gives up the Nächste-Zeile, then the short
+ * text, then the Bezeichnung; the tile shows the Tageszeit, above it the Bezeichnung, below it one line, where they
+ * fit (the line goes first). Of two arrangements the one with the larger Tageszeit wins.
  *
- * The Tageszeit is the Hauptanzeige and grows without an upper bound; everything else grows up to 2.0, and the ±
- * and the keys never fall below {@link CONTROL_EDGE} px. Every line that can carry a Stellmeldung counts the longest
+ * The Tageszeit is the Hauptanzeige and grows without an upper bound; everything else grows up to 2.0, and the
+ * neighbours on the wheels and the keys never fall below {@link CONTROL_EDGE} px. Every line that can carry a Stellmeldung counts the longest
  * one of the language; the Bezeichnung counts it where it is the last line a stage shows. Everything is counted with
  * what is bound and the widest texts, never with a value: the size never follows a value, a state or the clock.
  * Pure; all sizes in px.
@@ -22,7 +22,7 @@ import { CONTROL_EDGE } from '../lib/datetime/controlEdge';
 import type { LeavingOut } from '../lib/datetime/leftOutReasons';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import type { MeasuredTexts } from '../lib/datetime/textWidths';
-import { timeTexts, type TimeText } from '../lib/datetime/timeAndDate';
+import { SET_TIME_TEXT, timeTexts, type TimeText } from '../lib/datetime/timeAndDate';
 import { weekdayKeysNeed, type WeekdayKeysForm } from '../lib/datetime/WeekdayKeys';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '../lib/widgetFamily/pillSizes';
 import { fittingScale, leastScale, SCALE_BOUNDS } from '../lib/widgetFamily/scaleRule';
@@ -44,10 +44,17 @@ export const ALARM_DESIGN = {
     /** The digits of the Tageszeit, AM or PM beside them. */
     digits: 48,
     digitLine: 1.1,
-    period: 16,
-    /** The ± keys and their sign. */
+    period: 11,
+    /** The room of a neighbour on the wheels, and its digits. */
     key: CONTROL_EDGE,
-    icon: 24,
+    neighbour: 23,
+    /** The light over the horizon, between the texts and the keys on the ground. */
+    light: 26,
+    /**
+     * How much of the height is left to the sky over the horizon before the parts grow on: between the Tageszeit and the
+     * keys on the ground, or beneath all parts where none stand there.
+     */
+    horizon: { ground: 0.1, beneath: 0.14 },
     /** Between two parts. */
     gap: 8,
 } as const;
@@ -66,7 +73,7 @@ export interface AlarmContent {
     readonly switched: boolean;
     /** Wochentage are bound and may be written: the keys. */
     readonly keyed: boolean;
-    /** The Tageszeit may be written: the ±. */
+    /** The Tageszeit may be written: the wheels. */
     readonly stepped: boolean;
     /** AM or PM beside the digits. */
     readonly period: boolean;
@@ -93,7 +100,10 @@ export interface AlarmSizes {
     readonly digits: number;
     readonly period: number;
     readonly key: number;
-    readonly icon: number;
+    readonly neighbour: number;
+    readonly light: number;
+    /** The room left to the sky over the horizon, beside the {@link AlarmSizes.light}. */
+    readonly horizon: number;
     readonly gap: number;
     readonly pills: PillSizes;
 }
@@ -107,13 +117,15 @@ export interface AlarmPlan {
     readonly lines: readonly AlarmLine[];
     /** The form of the Wochentag keys. */
     readonly keys: WeekdayKeysForm;
+    /** Whether the Nächste-Zeile stands beside the switch, under the Bezeichnung; else in a line of its own below. */
+    readonly nextBeside: boolean;
     readonly sizes: AlarmSizes;
 }
 
 /** The least Maßstab of the parts that only show: the short text keeps 11 px. */
 export const LEAST_SHOWN = SCALE_BOUNDS.minText / ALARM_DESIGN.text;
 
-/** The least Maßstab of Voll: the ± and the keys keep {@link CONTROL_EDGE} px, every text 11 px (Umbau D). */
+/** The least Maßstab of Voll: the neighbours on the wheels and the keys keep {@link CONTROL_EDGE} px, every text 11 px (Umbau D). */
 const LEAST_VOLL = leastScale(
     {
         controls: [ALARM_DESIGN.key, PILL_DESIGN.height],
@@ -130,9 +142,10 @@ const TILE_DIGITS = (2 * ALARM_DESIGN.text) / ALARM_DESIGN.digits;
  *
  * @param scale - The Maßstab of everything but the Tageszeit.
  * @param digitScale - The Maßstab of the Tageszeit; left out: the same.
+ * @param horizon - The room left to the sky over the horizon; left out: none.
  * @returns The sizes.
  */
-export function alarmSizesAt(scale: number, digitScale = scale): AlarmSizes {
+export function alarmSizesAt(scale: number, digitScale = scale, horizon = 0): AlarmSizes {
     const d = ALARM_DESIGN;
     return {
         scale,
@@ -142,7 +155,9 @@ export function alarmSizesAt(scale: number, digitScale = scale): AlarmSizes {
         digits: d.digits * digitScale,
         period: d.period * digitScale,
         key: Math.max(CONTROL_EDGE, d.key * scale),
-        icon: d.icon * scale,
+        neighbour: d.neighbour * scale,
+        light: d.light * scale,
+        horizon,
         gap: d.gap * scale,
         pills: pillSizes(scale),
     };
@@ -154,9 +169,13 @@ interface Attempt {
     readonly controls: boolean;
     readonly lines: readonly AlarmLine[];
     readonly keys: WeekdayKeysForm;
+    /** The Nächste-Zeile takes a line of its own below the switch. */
+    readonly nextBelow?: boolean;
     /** Its least Maßstab, and the least Maßstab of the Tageszeit as a share of it. */
     readonly least: number;
     readonly digitShare: number;
+    /** How much larger the Tageszeit grows before the rest grows on; left out: alike. */
+    readonly lead?: number;
 }
 
 /** A part's need. */
@@ -218,16 +237,39 @@ function needOf(attempt: Attempt, input: AlarmInput, scale: number, digitScale: 
     const next = has('next') ? lineOf(widths.next) : undefined;
     const keys = keyed ? weekdayKeysNeed(attempt.keys, s.pills, SPACING, widths.key) : undefined;
 
-    if (attempt.arrangement === 'breit' || attempt.arrangement === 'reihe') {
-        return row(time, column([head, days, next, keys], s.gap), s.gap);
+    if (attempt.arrangement === 'reihe') {
+        return row(time, column([head, days, next], s.gap), s.gap);
     }
-    return column([head, time, days, next, keys], s.gap);
+    if (attempt.controls) {
+        // The Nächste-Zeile stands under the Bezeichnung, the switch beside both or beside the Bezeichnung alone.
+        const name = has('name') && content.named;
+        const lines = column(
+            [
+                name ? { width: nameWidth, height: s.label * ALARM_DESIGN.labelLine } : undefined,
+                attempt.nextBelow ? undefined : next,
+            ],
+            0,
+        );
+        const beside = {
+            width: lines.width + (switched ? s.gap + ALARM_DESIGN.switchWidth : 0),
+            height: Math.max(lines.height, switched ? s.key : 0),
+        };
+        const top = attempt.nextBelow ? column([beside, next], 0) : beside;
+        if (attempt.arrangement === 'breit') {
+            return row(time, column([top, days, keys], s.gap), 2 * s.gap);
+        }
+        // Between the Tageszeit and the keys on the ground lies the light of the horizon, more than the gap.
+        return column([top, time, days, keys && { width: 0, height: s.light - s.gap }, keys], s.gap);
+    }
+    return column([head, time, days, next], s.gap);
 }
 
 /** The Maßstäbe an attempt takes in a box: everything up to 2, the Tageszeit without a bound. */
 interface Scales {
     readonly scale: number;
     readonly digits: number;
+    /** The room left to the horizon beneath the parts. */
+    readonly horizon: number;
 }
 
 /**
@@ -251,21 +293,34 @@ const holds = (attempt: Attempt, box: MeasuredBox, input: AlarmInput): boolean =
  * @returns The Maßstäbe, never below the least.
  */
 function scalesOf(attempt: Attempt, box: MeasuredBox, input: AlarmInput): Scales {
-    const fits = boxHolds(box);
+    // The parts leave its room to the sky while they are above their least Maßstab.
+    const grounded = attempt.arrangement === 'hoch' && input.content.keyed;
+    const sky = ALARM_DESIGN.horizon[grounded ? 'ground' : 'beneath'] * box.height;
+    const fits = boxHolds({ ...box, height: box.height - sky });
     const share = attempt.digitShare;
+    const lead = Math.max(share, attempt.lead ?? 1);
     const scale = Math.max(
         attempt.least,
-        fittingScale(at => fits(needOf(attempt, input, at, at * Math.max(share, 1))), SCALE_BOUNDS.max),
+        fittingScale(at => fits(needOf(attempt, input, at, at * lead)), SCALE_BOUNDS.max),
     );
     const digits = Math.max(
         scale * share,
         fittingScale(at => fits(needOf(attempt, input, scale, at)), Infinity),
     );
-    return { scale, digits };
+    const left = box.height - needOf(attempt, input, scale, digits).height;
+    return {
+        scale,
+        digits,
+        horizon: Math.max(0, Math.min(sky, left)),
+    };
 }
 
-/** The lines of the content at its fullest. */
-const fullLines = (content: AlarmContent): AlarmLine[] => (content.named ? ['name', 'days', 'next'] : ['days', 'next']);
+/** The lines of the content at its fullest; beside the keys, which say the days, without their short text. */
+const fullLines = ({ named, keyed }: AlarmContent, controls = false): AlarmLine[] => [
+    ...(named ? (['name'] as const) : []),
+    ...(controls && keyed ? [] : (['days'] as const)),
+    'next',
+];
 
 /** Voll's attempts in ranks: the keys in one row first, then 4 + 3; in each Hoch and Breit. */
 function vollRanks(content: AlarmContent): Attempt[][] {
@@ -273,14 +328,19 @@ function vollRanks(content: AlarmContent): Attempt[][] {
     const least = operates ? LEAST_VOLL : LEAST_SHOWN;
     const forms: WeekdayKeysForm[] = content.keyed ? ['row', 'split'] : ['row'];
     return forms.map(keys =>
-        (['hoch', 'breit'] as const).map(arrangement => ({
-            arrangement,
-            controls: true,
-            lines: fullLines(content),
-            keys,
-            least,
-            digitShare: 1,
-        })),
+        (content.switched ? [false, true] : [false]).flatMap(nextBelow =>
+            (['hoch', 'breit'] as const).map(arrangement => ({
+                arrangement,
+                controls: true,
+                lines: fullLines(content, true),
+                keys,
+                nextBelow,
+                least,
+                digitShare: 1,
+                // The Tageszeit stands against the width of the keys.
+                lead: 1.6,
+            })),
+        ),
     );
 }
 
@@ -385,7 +445,8 @@ export function alarmPlan(stage: SizeStage, box: MeasuredBox, input: AlarmInput)
         controls: attempt.controls,
         lines: attempt.lines,
         keys: attempt.keys,
-        sizes: alarmSizesAt(scales.scale, scales.digits),
+        nextBeside: !attempt.nextBelow,
+        sizes: alarmSizesAt(scales.scale, scales.digits, scales.horizon),
     };
 }
 
@@ -398,14 +459,15 @@ export interface AlarmLeftOut extends Readonly<Record<AlarmLine, boolean>> {
 
 /**
  * What the Wecker leaves out, for the reasons and the Mini-Dialog of the family (`lib/datetime/leftOutReasons`): the
- * switch, the ± and the Wochentag keys are controls, the lines content — the tile never shows the Nächste-Zeile.
+ * switch, the wheels and the Wochentag keys are controls, the lines content — the tile never shows the Nächste-Zeile.
  */
 export const ALARM_LEFT_OUT: LeavingOut<AlarmInput, AlarmLeftOut> = {
     stage: alarmStage,
     leftOut: (stage, box, input) => {
         const { content } = input;
         const plan = alarmPlan(stage, box, input);
-        const lineGone = (line: AlarmLine): boolean => fullLines(content).includes(line) && !plan.lines.includes(line);
+        const lineGone = (line: AlarmLine): boolean =>
+            fullLines(content, plan.controls).includes(line) && !plan.lines.includes(line);
         return {
             switched: content.switched && !plan.controls,
             stepped: content.stepped && !plan.controls,
@@ -445,7 +507,7 @@ export const alarmTexts = (
         readonly keys: () => readonly string[];
     } = { days: () => [], next: () => [], meldungen: () => [], keys: () => [] },
 ): MeasuredTexts<AlarmText> => ({
-    ...timeTexts({ data: {}, lang }, { digits: ALARM_DESIGN.digits, period: ALARM_DESIGN.period }),
+    ...timeTexts({ data: {}, lang }, { digits: ALARM_DESIGN.digits, period: ALARM_DESIGN.period, text: SET_TIME_TEXT }),
     days: { texts: words.days, font: ALARM_DESIGN.text, fixed: 10 },
     // „morgen · in 23 Std. 59 Min.“
     next: { texts: words.next, font: ALARM_DESIGN.text, fixed: 15 },
@@ -454,7 +516,7 @@ export const alarmTexts = (
     key: { texts: words.keys, font: PILL_DESIGN.font, sx: { fontWeight: 500 }, fixed: 2.2 },
 });
 
-/** The content of the Start-Anordnung: Bezeichnung, switch, ± and the keys in one row, the time with AM and PM. */
+/** The content of the Start-Anordnung: Bezeichnung, switch, wheels and the keys in one row, the time with AM and PM. */
 const START: AlarmInput = {
     content: { named: true, switched: true, keyed: true, stepped: true, period: true },
     textWidths: fixedTextWidths(alarmTexts('en')),

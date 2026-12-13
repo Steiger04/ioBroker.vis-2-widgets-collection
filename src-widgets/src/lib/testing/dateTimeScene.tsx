@@ -19,6 +19,7 @@ import './hostWidgetClass';
 import { act, type ReactElement } from 'react';
 
 import { Theme } from '@iobroker/gui-components';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import { InjectedTextWidthsContext } from '../datetime/textWidths';
 import { InjectedContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
@@ -92,6 +93,12 @@ export interface MountedDateTimeWidget {
     /** Every write it sent, in order. */
     writes: readonly SceneWrite[];
 }
+
+/**
+ * What the page of vis-2 provides around every widget: a theme with colour schemes as CSS variables. A theme provider
+ * beneath it merges with it, so `useTheme()` in a widget carries those schemes beside the widget's own colours.
+ */
+const PAGE_THEME = createTheme({ cssVariables: { disableCssColorScheme: true } });
 
 /** The Standort of the Prüfmoment: Berlin. */
 const PRUEFSTANDORT = { latitude: 52.52, longitude: 13.405 };
@@ -243,16 +250,18 @@ export async function mountDateTimeWidget(
         // eslint-disable-next-line @typescript-eslint/no-use-before-define -- the widget's setState renders it anew
         widget.setState = setWidgetState;
         root.render(
-            <InjectedTextWidthsContext.Provider value={textWidths}>
-                <InjectedContentBoxContext.Provider value={box}>
-                    {widget.renderWidgetBody({
-                        id: 'w000001',
-                        widget: { data: { ...data, ...stored }, style },
-                        style: {},
-                        refService: { current: null },
-                    })}
-                </InjectedContentBoxContext.Provider>
-            </InjectedTextWidthsContext.Provider>,
+            <ThemeProvider theme={PAGE_THEME}>
+                <InjectedTextWidthsContext.Provider value={textWidths}>
+                    <InjectedContentBoxContext.Provider value={box}>
+                        {widget.renderWidgetBody({
+                            id: 'w000001',
+                            widget: { data: { ...data, ...stored }, style },
+                            style: {},
+                            refService: { current: null },
+                        })}
+                    </InjectedContentBoxContext.Provider>
+                </InjectedTextWidthsContext.Provider>
+            </ThemeProvider>,
         );
     };
 

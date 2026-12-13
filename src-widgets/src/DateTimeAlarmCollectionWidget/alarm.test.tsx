@@ -14,6 +14,7 @@ import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTi
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
 import { speak } from '../lib/testing/hostLanguage';
+import { setterText } from '../lib/testing/setterText';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const TAGESZEIT = `${P}.wecker.tageszeit`;
@@ -48,11 +49,11 @@ const pass = (ms: number): Promise<void> =>
         await vi.advanceTimersByTimeAsync(ms);
     });
 
-/** A ± of the Steller. */
+/** A neighbour on a wheel of the Steller. */
 const keyOf = (widget: MountedDateTimeWidget, field: 'hour' | 'minute', direction: 'up' | 'down'): HTMLButtonElement =>
     widget.container.querySelector<HTMLButtonElement>(`[data-datetime-step-${field}="${direction}"]`)!;
 
-/** Taps a ±, as a finger does. */
+/** Taps a neighbour, as a finger does. */
 const tap = (button: HTMLButtonElement): Promise<void> =>
     act(async () => {
         button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
@@ -63,10 +64,7 @@ const tap = (button: HTMLButtonElement): Promise<void> =>
 
 /** What the Hauptanzeige shows: the digits of the Steller, or of the time without one. */
 const shownTime = (widget: MountedDateTimeWidget): string =>
-    (
-        widget.container.querySelector('[data-datetime-time-setter]') ??
-        widget.container.querySelector('[data-datetime-alarm-time]')
-    )?.textContent ?? '';
+    setterText(widget.container) || (widget.container.querySelector('[data-datetime-alarm-time]')?.textContent ?? '');
 
 const nextLine = (widget: MountedDateTimeWidget): string =>
     widget.container.querySelector('[data-datetime-alarm-next]')?.textContent ?? '';
@@ -197,7 +195,7 @@ describe('writing the Tageszeit', () => {
         expect(writesOf(widget)).toEqual([[TAGESZEIT, '06:50', false]]);
     });
 
-    it('shows a held ± in the Nächste-Zeile at once, as if it were set, before it is let go', async () => {
+    it('shows a held neighbour in the Nächste-Zeile at once, as if it were set, before it is let go', async () => {
         // What the Nächste-Zeile says for 16:30 set, from a second Wecker that reports it.
         const set = await mountAlarm(textTime('16:30'));
         const expected = nextLine(set);
@@ -281,7 +279,7 @@ describe('a Tageszeit that cannot be written', () => {
         ],
         ['„Nur anzeigen“', textTime('06:30', { onlyDisplay: true })],
         ['a form that does not fit the data point', textTime('06:30', { tageszeitForm: 'minuten' })],
-    ])('has no ± with %s, and shows its digits', async (_case, scene) => {
+    ])('has no wheels with %s, and shows its digits', async (_case, scene) => {
         const widget = await mountAlarm(scene);
 
         expect(widget.container.querySelector('[data-datetime-step-minute]')).toBeNull();

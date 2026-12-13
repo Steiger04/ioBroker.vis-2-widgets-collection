@@ -114,7 +114,7 @@ beforeEach(() => {
 });
 
 describe('the controls stand only in Voll', () => {
-    it('Voll carries ±, switch and keys and offers no dialog: there is nothing more to see', async () => {
+    it('Voll carries wheels, switch and keys and offers no dialog: there is nothing more to see', async () => {
         const widget = await mountAlarm(alarm(VOLL));
 
         expect(stageOf(widget)).toBe('voll');

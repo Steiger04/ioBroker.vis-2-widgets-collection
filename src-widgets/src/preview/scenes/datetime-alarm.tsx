@@ -4,10 +4,10 @@
  * @module preview/scenes/datetime-alarm
  * @remarks
  * Demo story: the Prüfmoment, Friday, 4 September 2026, 14:05 in Berlin, at the start size, so the image shows the
- * Start-Anordnung as it is meant to be read: upright and full, the name with the switch at its end, the Tageszeit
- * 06:30 with its ±, the short text of the Wochentage, the Nächste-Zeile with its distance and the Wochentag keys in
- * one row. It rings Monday to Saturday and is on, so the next ring is tomorrow morning. The data points and their
- * values are made up; each Stellwert is stored with its object, as the pick in the editor stores it.
+ * Start-Anordnung as it is meant to be read: upright and full, the name with the Nächste-Zeile and its distance, the
+ * switch beside them, the Tageszeit 06:30 on its wheels and the Wochentag keys in one row. It rings Monday to Saturday
+ * and is on, so the next ring is tomorrow morning and the card is the sky at sunrise. The data points and their values
+ * are made up; each Stellwert is stored with its object, as the pick in the editor stores it.
  */
 import type { ReactElement } from 'react';
 

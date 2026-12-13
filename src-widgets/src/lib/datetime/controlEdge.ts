@@ -3,9 +3,9 @@
  *
  * @module lib/datetime/controlEdge
  * @remarks
- * ± and Wochentag keys never fall below it, whatever the Maßstab (a deviation from the shared 40 px, handed to the
+ * The neighbours on the wheels and Wochentag keys never fall below it, whatever the Maßstab (a deviation from the shared 40 px, handed to the
  * scale rule as its smallest control edge). Pure.
  */
 
-/** ± and Wochentag keys: at least 44 px. */
+/** A neighbour on a wheel and a Wochentag key: at least 44 px. */
 export const CONTROL_EDGE = 44;

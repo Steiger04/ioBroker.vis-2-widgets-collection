@@ -15,6 +15,7 @@ import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
 import { speak } from '../lib/testing/hostLanguage';
 import { PERIOD_TEXT_WIDTHS } from '../lib/testing/periodTextWidths';
+import { setterText } from '../lib/testing/setterText';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
@@ -121,7 +122,7 @@ describe('Zeitpunkte: a tapped day', () => {
     });
 });
 
-/** A ± of the Steller in the Stellfläche. */
+/** A neighbour on a wheel of the Steller in the Stellfläche. */
 const keyOf = (
     field: 'hour' | 'minute',
     direction: 'up' | 'down',
@@ -129,7 +130,7 @@ const keyOf = (
 ): HTMLButtonElement | null =>
     within?.querySelector<HTMLButtonElement>(`[data-datetime-step-${field}="${direction}"]`) ?? null;
 
-/** Taps a ±, as a finger does. */
+/** Taps a neighbour, as a finger does. */
 const tap = (button: HTMLButtonElement | null): Promise<void> =>
     act(async () => {
         if (!button) {
@@ -141,8 +142,7 @@ const tap = (button: HTMLButtonElement | null): Promise<void> =>
         await Promise.resolve();
     });
 
-const shownTime = (within: ParentNode | null = stellflaeche()): string =>
-    within?.querySelector('[data-datetime-time-setter]')?.textContent ?? '';
+const shownTime = (within: ParentNode | null = stellflaeche()): string => setterText(within);
 
 describe('Zeitpunkte: the time of the pressed end by steps', () => {
     it('steps the pressed end and writes it after the rest', async () => {
@@ -162,7 +162,7 @@ describe('Zeitpunkte: the time of the pressed end by steps', () => {
         expect(writesOf(widget)).toEqual([[VON, berlin('2026-09-05T11:00')]]);
     });
 
-    it('shows a held ± in the head of the pressed end at once and writes it once it is let go', async () => {
+    it('shows a held neighbour in the head of the pressed end at once and writes it once it is let go', async () => {
         const widget = await mount({
             data: POINTS,
             values: reported({ [VON]: berlin('2026-09-05T10:00'), [BIS]: berlin('2026-09-06T18:30') }),
@@ -222,7 +222,7 @@ describe('Zeitpunkte: the time of the pressed end by steps', () => {
         expect(hintOf()).toContain('Until lies before From');
     });
 
-    it('locks the ± for a while without a known zone', async () => {
+    it('locks the wheels for a while without a known zone', async () => {
         const widget = await mount({
             data: { ...POINTS, zeitzone: 'Mars/Olympus_Mons' },
             values: reported({ [VON]: berlin('2026-09-05T10:00'), [BIS]: berlin('2026-09-06T18:30') }),
@@ -245,7 +245,7 @@ const setterOf = (key: 'von' | 'bis'): HTMLElement | null =>
 const pillsIn = (): string[] =>
     [...(stellflaeche()?.querySelectorAll('[data-widget-family-pill]') ?? [])].map(pill => pill.textContent);
 
-/** Presses a ± and keeps it pressed for a while. */
+/** Presses a neighbour and keeps it pressed for a while. */
 const holdKey = async (button: HTMLButtonElement | null, ms: number): Promise<void> => {
     await act(async () => {
         button!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
@@ -254,7 +254,7 @@ const holdKey = async (button: HTMLButtonElement | null, ms: number): Promise<vo
     await pass(ms);
 };
 
-/** Lets a pressed ± go. */
+/** Lets a pressed neighbour go. */
 const releaseKey = (button: HTMLButtonElement | null): Promise<void> =>
     act(async () => {
         button!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
@@ -297,7 +297,7 @@ describe('Tageszeiten: Von and Bis by steps side by side', () => {
         expect(writesOf(widget)).toEqual([[T_VON, '10:05']]);
     });
 
-    it('mark a held ± as not saved only where Von and Bis do not fit, as a step by key does', async () => {
+    it('mark a held neighbour as not saved only where Von and Bis do not fit, as a step by key does', async () => {
         const widget = await mount({
             data: { ...TIMES, stundenformat: 'h24' },
             values: reported({ [T_VON]: '22:00', [T_BIS]: '06:00' }),
@@ -315,7 +315,7 @@ describe('Tageszeiten: Von and Bis by steps side by side', () => {
         expect(writesOf(widget)).toEqual([[T_VON, '22:10']]);
     });
 
-    it('mark a held ± that makes Bis equal Von as not saved, while held and after', async () => {
+    it('mark a held neighbour that makes Bis equal Von as not saved, while held and after', async () => {
         const widget = await mount({
             data: { ...TIMES, stundenformat: 'h24' },
             values: reported({ [T_VON]: '10:00', [T_BIS]: '09:55' }),
@@ -390,12 +390,12 @@ describe('the Dauer-Pillen of Zeitpunkte in the Stellfläche', () => {
 
 describe('Tageszeiten: the Wochentag keys', () => {
     it('count the longest short name of the language: in one row only where each key has room for it', async () => {
-        // Seven keys of 44 px fit in 362 px; with „Wed“ (2.05 em of the pill's font, padding and frame) they need 368.
+        // Seven round keys of 44 px fit in 362 px; with a name of 3 em of the pill's font they do not.
         dialogBox = { width: 362, height: 600 };
         const widget = await mount({
             data: { ...TIMES, wochentage: TAGE, wochentageObject: { _id: TAGE, type: 'string', write: true } },
             values: reported({ [T_VON]: '22:00', [T_BIS]: '06:00', [TAGE]: '[1,2,3,4,5]' }),
-            textWidths: { ...PERIOD_TEXT_WIDTHS, key: 2.05 },
+            textWidths: { ...PERIOD_TEXT_WIDTHS, key: 3 },
         });
 
         await click(fieldOf(widget, 'von'));

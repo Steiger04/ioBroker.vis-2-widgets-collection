@@ -9,6 +9,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { alarmFieldGroups } from '../lib/datetime/alarmFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
+import type { LocationNaming } from '../lib/datetime/WidgetLocation';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import type { MissingTimeSays } from '../lib/datetime/WidgetTime';
@@ -24,6 +25,9 @@ const MISSING_TIME: MissingTimeSays = {
     zone: 'datetime_ausfall_zone_wecker',
     server: 'datetime_ausfall_server_ohne_zeit_wecker',
 };
+
+/** The sun of ioBroker's place lights its sky; without one it shines by the clock, so none is missed. */
+const LOCATION: LocationNaming = { showsSun: () => false };
 
 /**
  * Widget entry (vis-2 runtime). Its panel groups: `alarmFields`. It names only the time to the family's sources:
@@ -62,6 +66,7 @@ class DateTimeAlarmCollectionWidget extends Generic<WidgetRegistry['tplDateTimeA
                 system={system}
                 edited={this.state.editMode ? props.id : undefined}
                 says={MISSING_TIME}
+                location={LOCATION}
             >
                 <DateTimeAlarmCollection weekStart={weekStartOf(system, this.props.context.lang)} />
             </WidgetSources>,

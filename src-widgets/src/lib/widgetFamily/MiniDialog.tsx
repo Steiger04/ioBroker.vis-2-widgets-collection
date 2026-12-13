@@ -24,6 +24,7 @@ import { Box, Dialog, IconButton, Typography, useTheme } from '@mui/material';
 import { createContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { ContentBoxContext, type ContentBox } from '../../hooks/useContentBox';
+import { CardElementContext } from '../../hooks/useCardElement';
 import { CardSurfaceContext, focusRingSx, surfaceTextSx, type CardSurface } from '../../hooks/useCardSurface';
 import useElementDimensions from '../../hooks/useElementDimensions';
 import {
@@ -218,9 +219,11 @@ export default function MiniDialog({
             >
                 {measuredBoxOf(box) ? (
                     <InMiniDialogContext.Provider value>
-                        <CardSurfaceContext.Provider value={ownSurface}>
-                            <ContentBoxContext.Provider value={box}>{children}</ContentBoxContext.Provider>
-                        </CardSurfaceContext.Provider>
+                        <CardElementContext.Provider value={paper}>
+                            <CardSurfaceContext.Provider value={ownSurface}>
+                                <ContentBoxContext.Provider value={box}>{children}</ContentBoxContext.Provider>
+                            </CardSurfaceContext.Provider>
+                        </CardElementContext.Provider>
                     </InMiniDialogContext.Provider>
                 ) : null}
             </Box>

@@ -1,7 +1,7 @@
 /**
  * The switch of Aktiv in the family — the Wecker's and the Zeitraum's (ADR-0136, ADR-0138 Nr. 1, 10): on or off, in the
- * Bedienakzent; on, its thumb takes the Bedienakzent's line, which holds 3:1 on the track's tint, off it takes the
- * Neutralstufe's label. Aktiv empty or unreadable: it stands off and says so beside its state (spec „Aktiv leer oder
+ * Bedienakzent; on, its track is filled with the Bedienakzent's line and its thumb takes the card's paper, which that
+ * line holds 3:1 against; off, the thumb takes the Neutralstufe's label in an empty track. Aktiv empty or unreadable: it stands off and says so beside its state (spec „Aktiv leer oder
  * unlesbar“).
  *
  * @module lib/datetime/ActiveSwitch
@@ -10,16 +10,17 @@
  * switching on a Zeitraum that is ungültig or nicht gesetzt — takes `aria-disabled` and MUI's disabled look, never
  * HTML `disabled`, so the focus stays (ADR-0143 Nr. 3). Under `prefers-reduced-motion` the thumb does not glide.
  */
-import { Box, ButtonBase } from '@mui/material';
+import { Box, ButtonBase, useTheme } from '@mui/material';
 import { useId, type ReactElement } from 'react';
 
 import { CONTROL_EDGE } from './controlEdge';
 import { useAccentColors } from '../widgetFamily/accentSurface';
+import { drawnOver, groundOf } from '../widgetFamily/colorStepping';
 import { useReducedMotion } from '../widgetFamily/motion';
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
 
 /** The switch's measures in px (Startwerte). */
-const SWITCH = { track: 36, trackHeight: 20, thumb: 14, width: 52 } as const;
+const SWITCH = { track: 46, trackHeight: 26, thumb: 20, width: 52 } as const;
 
 /** Props of {@link ActiveSwitch}. */
 interface ActiveSwitchProps {
@@ -50,6 +51,10 @@ export default function ActiveSwitch({ on, locked, name, says, onToggle }: Activ
     const saysId = useId();
     const accent = useAccentColors();
     const quiet = useNeutralColors();
+    // The card under the Bedienakzent: the line of it holds 3:1 on every card as it paints.
+    const theme = useTheme();
+    const { base } = groundOf(theme);
+    const paper = theme.palette.mode === 'dark' ? drawnOver(base, '#000000', 0.5) : base;
     const reducedMotion = useReducedMotion();
     const inset = (SWITCH.trackHeight - SWITCH.thumb) / 2 - 1;
     return (
@@ -86,7 +91,7 @@ export default function ActiveSwitch({ on, locked, name, says, onToggle }: Activ
                     }}
                     style={{
                         borderColor: on ? accent.line : quiet.line,
-                        background: on ? accent.surface : 'transparent',
+                        background: on ? accent.line : 'transparent',
                     }}
                 >
                     <Box
@@ -100,8 +105,7 @@ export default function ActiveSwitch({ on, locked, name, says, onToggle }: Activ
                         }}
                         style={{
                             left: on ? SWITCH.track - SWITCH.thumb - inset - 2 : inset,
-                            // On, the thumb lies on the track's tint: the line holds 3:1 there (ADR-0124 Nachtrag 2026-12-08).
-                            background: on ? accent.line : quiet.label,
+                            background: on ? paper : quiet.label,
                         }}
                     />
                 </Box>

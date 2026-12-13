@@ -23,6 +23,7 @@ import { Box, ButtonBase } from '@mui/material';
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement } from 'react';
 
 import { useAccentColors } from './accentSurface';
+import { blackOrWhite } from './colorStepping';
 import { useReducedMotion } from './motion';
 import { useNeutralColors } from './neutralSurface';
 import type { PillSizes } from './pillSizes';
@@ -56,8 +57,12 @@ export interface PillRowProps {
      * focus stays; no tap while it holds, the look as a pill without an action.
      */
     readonly locked?: boolean;
-    /** Frames the lit pill in the Bedienakzent's line, beside its tint; without it the lit pill has no line. */
-    readonly framedLit?: boolean;
+    /**
+     * The pills as lights: the lit one filled with the Bedienakzent's line, its label black or white on it, the others
+     * their label alone. `quiet` fills it in the Neutralstufe instead. Without it the lit pill is a tint and the others
+     * carry a line.
+     */
+    readonly solid?: 'accent' | 'quiet';
     /**
      * One tab stop for the row instead of one per pill: it starts on the first lit pill (else the first), follows the
      * focus, the left and right arrows wander round the pills with an action, Home and End go to their ends.
@@ -67,6 +72,8 @@ export interface PillRowProps {
     readonly columns?: number;
     /** The least width of a column in px; none: a column may shrink to nothing. */
     readonly columnMin?: number;
+    /** The width of every pill in px, in the middle of its column; none: a pill fills its column. */
+    readonly pillWidth?: number;
 }
 
 /** The keys that move the one tab stop: from a place among the stops to the next, of so many. */
@@ -85,10 +92,11 @@ const MOVES: Readonly<Record<string, (place: number, count: number) => number>> 
  * @param props.label - The accessible name of the row as a group.
  * @param props.sizes - Its sizes.
  * @param props.locked - Locked for a while, keeping the focus.
- * @param props.framedLit - Frames the lit pill in the Bedienakzent.
+ * @param props.solid - The pills as lights.
  * @param props.roving - One tab stop for the row, moved by the arrows.
  * @param props.columns - The columns of its grid.
  * @param props.columnMin - The least width of a column.
+ * @param props.pillWidth - The width of every pill.
  * @returns The row; `null` without a pill.
  */
 export default function PillRow({
@@ -96,10 +104,11 @@ export default function PillRow({
     label,
     sizes,
     locked = false,
-    framedLit = false,
+    solid,
     roving = false,
     columns,
     columnMin,
+    pillWidth,
 }: PillRowProps): ReactElement | null {
     const reducedMotion = useReducedMotion();
     const [focused, setFocused] = useState<number | undefined>(undefined);
@@ -145,14 +154,20 @@ export default function PillRow({
             {...(roving ? { onKeyDown, onFocus } : {})}
             sx={{
                 display: 'grid',
-                gridTemplateColumns: `repeat(${columns ?? pills.length}, minmax(${least}, 1fr))`,
+                // Round pills keep their width and share the rest between them, the outer ones at the edges.
+                gridTemplateColumns: `repeat(${columns ?? pills.length}, minmax(${least}, ${pillWidth === undefined ? '1fr' : `${pillWidth}px`}))`,
+                justifyContent: pillWidth === undefined ? undefined : 'space-between',
                 gap: sizes.rowGapUnits,
             }}
         >
             {pills.map((pill, index) => {
                 // The lit pill keeps its tint under the pointer; a locked one rests as it is.
-                const line = pill.active ? (framedLit ? lit.line : 'transparent') : quiet.line;
-                const restingHover = locked ? quiet.surface : quiet.hover;
+                const line = pill.active || solid ? 'transparent' : quiet.line;
+                const fill = solid === 'quiet' ? quiet.line : lit.line;
+                const litSurface = solid ? fill : lit.surface;
+                const litText = solid ? blackOrWhite(fill) : lit.text;
+                const resting = solid ? 'transparent' : quiet.surface;
+                const restingHover = locked ? resting : quiet.hover;
                 return (
                     <ButtonBase
                         key={pill.key}
@@ -178,13 +193,13 @@ export default function PillRow({
                             borderRadius: `${sizes.radius}px`,
                             border: 1,
                             borderColor: line,
-                            bgcolor: pill.active ? lit.surface : quiet.surface,
-                            color: pill.active ? lit.text : quiet.label,
+                            bgcolor: pill.active ? litSurface : resting,
+                            color: pill.active ? litText : quiet.label,
                             fontSize: sizes.font,
                             fontWeight: 500,
                             whiteSpace: 'nowrap',
                             transition: reducedMotion ? 'none' : 'background-color 150ms, color 150ms',
-                            '&:hover': { bgcolor: pill.active ? lit.surface : restingHover },
+                            '&:hover': { bgcolor: pill.active ? litSurface : restingHover },
                             ...(locked && { cursor: 'default' }),
                             '&.Mui-focusVisible': {
                                 outline: '2px solid',

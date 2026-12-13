@@ -10,6 +10,7 @@
  *   too (spec „Prüfpunkte“: the error colour holds 4.5:1 on Klarglas).
  * - **Graphics** 3:1 on every card, glass among them: symbols (±, arrows, ×), a frame in the Bedienakzent, the chosen
  *   disc, the Heute-Ring, the Terminmarke, the elapsed part and the Jetzt-Marke of the bar, the thumb of a switch.
+ * - **A Wecker under its Weckhimmel** is measured on that sky down to its lowest text, and on the land beneath.
  * - **Foreign and locked days**, and whatever is inactive: 3:1 (spec „Monatsblatt“).
  * - **Not measured:** the Neutralstufe's lines (the frames of pills, fields and heads and the track of a switch that is
  *   off: decorative, their part is named by its text or its thumb, ADR-0124 Nachtrag 2026-11-27), a tint of the
@@ -27,12 +28,33 @@ import { channelsOf } from '../helper/colorDerivation';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import type { UserTheme } from '../theme/themeTypes';
 import { neutralColors } from '../widgetFamily/neutralColors';
+import { wakeTheme } from '../../DateTimeAlarmCollectionWidget/wakeScene';
 import { cardsOf, dialogPaperOf, groundsUnder, showOnCanvas, type Ground } from './contrastGrounds';
 import { contrastOrThrow } from './contrastOracle';
 
 /** Where the Stellmeldung stands in a place that shows it in the error colour. */
 const STELLMELDUNG =
     '[data-datetime-alarm-next="error"], [data-datetime-alarm-days="error"], [data-calendar-meldung="error"]';
+
+/**
+ * The grounds of a Wecker under its Weckhimmel: the sky from the top down to the lowest text, and the land the keys
+ * stand on; none without one. Every part is measured on each, wherever its arrangement puts it.
+ *
+ * @param card - The card.
+ * @returns The grounds.
+ */
+function skyGroundsOf(card: Element): Ground[] | undefined {
+    const sky = card.querySelector<HTMLElement>('[data-datetime-wake-sky]');
+    if (!sky) {
+        return undefined;
+    }
+    const [top, mid] = sky.style.background.match(/#[\da-f]{6}|rgb\([^)]*\)/gi) ?? [];
+    const land = (sky.lastElementChild as HTMLElement | null)?.style.background;
+    if (!top || !mid || !land) {
+        throw new Error(`the Weckhimmel is not drawn: ${sky.style.background}`);
+    }
+    return [top, mid, land].map(surface => ({ surface, minimum: 4.5 }));
+}
 
 /** What paints no colour of its own. */
 const NONE = /^(currentcolor|transparent|none|inherit|rgba\(0, 0, 0, 0\))$/i;
@@ -182,12 +204,23 @@ function shortfallsOf(root: Element, stop: Element, grounds: readonly Ground[], 
         if (element.tagName.toLowerCase() === 'svg' && !element.parentElement?.closest('svg')) {
             measure(element, 'Symbol', look.color, beneath(element, element.parentElement).map(at(3)));
         }
+        // The Jetzt-Marke has two tones: the better of its core and its edge stands out from whatever lies beneath.
+        if (element.matches('[data-period-mark]')) {
+            const tones = [look.background, look.border].filter((tone): tone is string => !!tone);
+            for (const ground of beneath(element, element.parentElement).map(at(3))) {
+                const best = Math.max(0, ...tones.map(tone => contrastOrThrow(tone, ground.surface)));
+                if (best < ground.minimum) {
+                    short.push(`Jetzt-Marke: ${tones.join('/')} on ${ground.surface} ${best.toFixed(2)} < 3`);
+                }
+            }
+            continue;
+        }
         if (look.border && !reading.lines.has(keyOf(look.border))) {
             measure(element, 'Kontur', look.border, beneath(element, element.parentElement).map(at(3)));
         }
         const filled =
             element.matches('[data-mark="termin"], [data-mark="disc"][data-tone="chosen"]') ||
-            element.matches('[data-period-elapsed], [data-period-mark], .MuiSwitch-thumb, [role="switch"] > * > *');
+            element.matches('[data-period-elapsed], .MuiSwitch-thumb, [role="switch"] > * > *');
         if (filled) {
             measure(element, 'Fläche', look.background, beneath(element, element.parentElement).map(at(3)));
         }
@@ -225,10 +258,14 @@ export function drawnContrastIn(user: UserTheme | null): DrawnContrast {
         ...opaque.map(surface => ({ surface, minimum: 4.5 })),
         ...glass.map(surface => ({ surface, minimum: 3 })),
     ];
-    const quiet = neutralColors(theme);
+    const linesOf = (of: Theme): Reading['lines'] => {
+        const quiet = neutralColors(of);
+        return new Set([quiet.line, quiet.hairline].map(keyOf));
+    };
+    const wakeLines = linesOf(wakeTheme(theme));
     const reading: Reading = {
         werttext: user ? undefined : keyOf(theme.palette.text.primary),
-        lines: new Set([quiet.line, quiet.hairline].map(keyOf)),
+        lines: linesOf(theme),
     };
     const short: string[] = [];
     return {
@@ -236,8 +273,12 @@ export function drawnContrastIn(user: UserTheme | null): DrawnContrast {
         onTheCard: async (scene, mounted, stellmeldung) => {
             const { container } = await mounted;
             const card = container.querySelector('.MuiPaper-root') ?? container;
+            const onSky = skyGroundsOf(card);
+            const own = onSky ? { ...reading, lines: wakeLines, werttext: undefined } : reading;
             short.push(
-                ...shortfallsOf(container, card, onCard, { ...reading, stellmeldung }).map(line => `${scene}: ${line}`),
+                ...shortfallsOf(container, card, onSky ?? onCard, { ...own, stellmeldung }).map(
+                    line => `${scene}: ${line}`,
+                ),
             );
             return container;
         },

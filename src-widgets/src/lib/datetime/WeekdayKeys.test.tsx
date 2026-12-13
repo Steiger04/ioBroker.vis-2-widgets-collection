@@ -12,7 +12,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { collectionScene, testScopedMount } from '../testing/collectionScene';
 import { speak } from '../testing/hostLanguage';
-import { ruleValue } from '../testing/cssRules';
 import { pillSizes } from '../widgetFamily/pillSizes';
 import { weekStartOf } from './weekdays';
 import WeekdayKeys, { weekdayKeysNeed, type WeekdayKeysProps } from './WeekdayKeys';
@@ -167,11 +166,16 @@ describe('WeekdayKeys', () => {
         expect(document.activeElement).toBe(row.keys()[1]);
     });
 
-    it('frames a chosen key in the Bedienakzent and leaves the others without it', () => {
+    it('fills a chosen key in the Bedienakzent, in the Neutralstufe while its Tageszeit does not hold, and leaves the others without a surface', () => {
         const row = mountKeys([1]);
         const [chosen, other] = row.keys();
-        expect(ruleValue(chosen, 'border-color')).not.toBe(ruleValue(other, 'border-color'));
-        expect(ruleValue(chosen, 'border-color')).not.toBe('transparent');
+        const lit = getComputedStyle(chosen).backgroundColor;
+        expect(getComputedStyle(other).backgroundColor).toBe('transparent');
+        expect(lit).not.toBe('transparent');
+
+        row.set({ off: true });
+        expect(getComputedStyle(chosen).backgroundColor).not.toBe('transparent');
+        expect(getComputedStyle(chosen).backgroundColor).not.toBe(lit);
     });
 
     it.each([
@@ -182,7 +186,7 @@ describe('WeekdayKeys', () => {
         (form, columns) => {
             const row = mountKeys([], { form, sizes: pillSizes(0.8) });
             // The cascade, not the order of the rules: the row's columns are laid over the pill row's own.
-            expect(getComputedStyle(row.grid).gridTemplateColumns).toBe(`repeat(${columns}, minmax(44px, 1fr))`);
+            expect(getComputedStyle(row.grid).gridTemplateColumns).toBe(`repeat(${columns}, minmax(44px, 44px))`);
             for (const key of row.keys()) {
                 expect(getComputedStyle(key).height).toBe('44px');
             }

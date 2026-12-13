@@ -4,28 +4,35 @@
  * @module DateTimeAlarmCollectionWidget/AlarmFace
  * @remarks
  * In the arrangement of its plan (ADR-0136 no. 8): the Bezeichnung as the top content line, the switch at its end; the
- * Tageszeit as Hauptanzeige — with its ± in Voll, as digits elsewhere; the short text of the Wochentage; the
- * Nächste-Zeile; the Wochentag keys. Upright everything stands in one column; side by side the Tageszeit stands on the
- * left and the rest on the right. Each line keeps its place while it says nothing, so nothing moves with a value. The
- * Stellmeldung stands in the line of its place, in the error colour or the Neutralstufe (`lib/datetime/stellmeldung`);
- * where a stage has no Nächste-Zeile it takes the last line the stage shows. Off, the Tageszeit takes the
- * Neutralstufe's label colour, no opacity. A Stellwert that cannot be written has no control;
- * one that is locked for a while keeps it with `aria-disabled`. Writes nothing itself.
+ * Tageszeit as Hauptanzeige — as wheels in Voll, as digits elsewhere; the short text of the Wochentage, where no keys
+ * say it; the Nächste-Zeile; the Wochentag keys. Upright the Bezeichnung stands at the top and the keys at the bottom,
+ * the Tageszeit with its line between them; side by side the Tageszeit stands on the left and the rest on the right.
+ * While the Wecker will ring the card is the sky of that moment (`WakeSky`), the keys on the ground beneath it, and
+ * every part takes its colours from there (`wakeScene`); a card in a colour of the user's own stays as it is. Each
+ * line keeps its place while it says nothing, so nothing moves with a value. The Stellmeldung stands in the line of
+ * its place, in the error colour or the Neutralstufe (`lib/datetime/stellmeldung`); where a stage has no
+ * Nächste-Zeile it takes the last line the stage shows. Off, the Tageszeit takes the Neutralstufe's label colour, no
+ * opacity. A Stellwert that cannot be written has no control; one that is locked for a while keeps it with
+ * `aria-disabled`. Writes nothing itself.
  */
-import { Box, Typography } from '@mui/material';
-import { useId, type ReactElement } from 'react';
+import { Box, ThemeProvider, Typography, type Theme } from '@mui/material';
+import { useId, useRef, type ReactElement } from 'react';
 
+import useCardElement from '../hooks/useCardElement';
+import useCardSurface from '../hooks/useCardSurface';
 import ActiveSwitch from '../lib/datetime/ActiveSwitch';
 import Digits from '../lib/datetime/Digits';
 import { useStellmeldungColour, type Stellmeldung } from '../lib/datetime/stellmeldung';
-import TimeSetter, { type TimeHold } from '../lib/datetime/TimeSetter';
-import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
+import TimeSetter, { DayPeriod, type TimeHold } from '../lib/datetime/TimeSetter';
+import { SET_TIME_TEXT } from '../lib/datetime/timeAndDate';
 import { timeOfDayParts } from '../lib/datetime/timeOfDay';
 import WeekdayKeys from '../lib/datetime/WeekdayKeys';
 import { translate } from '../lib/translate';
 import { useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
-import { ALARM_DESIGN, type AlarmLine, type AlarmPlan } from './alarmPlan';
+import WakeSky, { type WakeSun } from './WakeSky';
+import { wakeTheme } from './wakeScene';
+import { ALARM_DESIGN, type AlarmLine, type AlarmPlan, type AlarmText } from './alarmPlan';
 import type { AlarmActive, AlarmDays, AlarmTime } from './alarmState';
 
 /** A minute in ms. */
@@ -41,7 +48,7 @@ export interface AlarmFaceProps {
     readonly lang: string;
     /** The stored `stundenformat`. */
     readonly hours: unknown;
-    readonly textWidths: TextWidths<TimeText>;
+    readonly textWidths: TextWidths<AlarmText>;
     readonly time: AlarmTime;
     /** The whole Uhrzeit as read aloud: the group's description; none while it loads. */
     readonly timeSaid: string | undefined;
@@ -61,6 +68,10 @@ export interface AlarmFaceProps {
     readonly next: Stellmeldung | undefined;
     /** The Nächste-Zeile's usual text as read aloud, written out. */
     readonly nextSaid: string;
+    /** What the Nächste-Zeile says where the keys stand in for the short text: both places ranked together. */
+    readonly joined: Stellmeldung | undefined;
+    /** The sun over the moment it rings next; none: it will not ring. */
+    readonly sun: WakeSun | undefined;
     /** What the last line says where the stage has no Nächste-Zeile: the two places ranked together. */
     readonly carried: Stellmeldung | undefined;
     /** The Tageszeit set to a final value by the Uhrzeit-Steller. */
@@ -80,6 +91,7 @@ export interface AlarmFaceProps {
  * @param props.said - Its usual text as read aloud.
  * @param props.font - Its size in px.
  * @param props.marker - Its data attribute.
+ * @param props.start - Whether it begins at the left, under the Bezeichnung.
  * @returns The line.
  */
 function Line({
@@ -87,11 +99,13 @@ function Line({
     said,
     font,
     marker,
+    start = false,
 }: {
     meldung: Stellmeldung | undefined;
     said: string | undefined;
     font: number;
     marker: string;
+    start?: boolean;
 }): ReactElement {
     const { label } = useNeutralColors();
     const colour = useStellmeldungColour(meldung);
@@ -115,7 +129,7 @@ function Line({
                     minHeight: `${ALARM_DESIGN.textLine}em`,
                     maxWidth: '100%',
                     color: colour ?? label,
-                    textAlign: 'center',
+                    textAlign: start ? 'left' : 'center',
                 }}
             >
                 {meldung?.text ?? ''}
@@ -125,7 +139,7 @@ function Line({
 }
 
 /**
- * The Tageszeit without its ±: digits in their Ziffernplätze, AM or PM beside them.
+ * The Tageszeit without its wheels: digits in their Ziffernplätze, AM or PM beside them.
  *
  * @param props - See {@link AlarmFaceProps}.
  * @param props.time - The Tageszeit.
@@ -156,18 +170,18 @@ function ShownTime({
     const text = blank ? '00:00' : parts.time;
     const period =
         parts.period === undefined ? null : (
-            <Typography
-                variant="inherit"
-                component="span"
-                sx={{ ...TIME_TEXT, fontSize: periodFont, minWidth: `${textWidths.period}em`, px: 0.5 }}
-            >
-                {blank ? '' : parts.period}
-            </Typography>
+            <DayPeriod
+                text={blank ? '' : parts.period}
+                digits={font}
+                font={periodFont}
+                line={ALARM_DESIGN.digitLine}
+                width={textWidths.period}
+            />
         );
     return (
         <Box
             data-datetime-alarm-time=""
-            sx={{ display: 'inline-flex', alignItems: 'center', ...TIME_TEXT }}
+            sx={{ display: 'inline-flex', alignItems: 'center', ...SET_TIME_TEXT }}
         >
             {parts.periodFirst ? period : null}
             <Digits
@@ -182,6 +196,9 @@ function ShownTime({
     );
 }
 
+/** The theme of the parts off the sky: the widget's own. One provider either way keeps them mounted, a drag with them. */
+const asItIs = (theme: Theme): Theme => theme;
+
 /**
  * The face of the Wecker.
  *
@@ -189,13 +206,31 @@ function ShownTime({
  * @returns The face.
  */
 export default function AlarmFace(props: AlarmFaceProps): ReactElement {
+    // None under a frame or content colour of the user's own: then the card is theirs.
+    const onSky = !!useCardSurface() && props.sun !== undefined;
+    return (
+        // Handed on as a function: from a theme object with the host's colour schemes in it MUI would build its own.
+        <ThemeProvider theme={onSky ? wakeTheme : asItIs}>
+            <Parts
+                {...props}
+                sun={onSky ? props.sun : undefined}
+            />
+        </ThemeProvider>
+    );
+}
+
+/** The parts of the face, in the theme of what they lie on. */
+function Parts(props: AlarmFaceProps): ReactElement {
     const { plan, name, typeName, lang, hours, textWidths, time, timeSaid, startMinutes, step, timeHeld, off } = props;
-    const { days, daysHeld, weekStart, active, activeHeld, next, nextSaid, carried } = props;
+    const { days, daysHeld, weekStart, active, activeHeld, next, nextSaid, joined, carried, sun } = props;
     const { onSet, timeHold, onDays, onSwitch } = props;
     const { sizes, controls, lines, arrangement } = plan;
     const { label } = useNeutralColors();
     const werttext = useWerttext();
     const timeId = useId();
+    const card = useCardElement();
+    const sky = useRef<HTMLDivElement>(null);
+    const ground = useRef<HTMLDivElement>(null);
     const switched = controls && active.operable;
     const switchName = translate('datetime_wecker_aktiv', name ?? typeName);
     const shows = (line: AlarmLine): boolean => lines.includes(line);
@@ -205,24 +240,46 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
     const nameColour = useStellmeldungColour(nameSays);
     const named = shows('name') && name !== undefined;
 
-    const head =
-        named || switched ? (
+    // With its controls the Nächste-Zeile stands under the Bezeichnung, the switch beside both.
+    const titled = controls;
+    const nextLine = shows('next') ? (
+        <Line
+            meldung={shows('days') ? next : joined}
+            said={nextSaid || days.said}
+            font={sizes.text}
+            marker="data-datetime-alarm-next"
+            start={titled}
+        />
+    ) : null;
+    const nameLine = (
+        <Typography
+            component="div"
+            data-datetime-alarm-name={nameSays?.tone ?? ''}
+            noWrap
+            sx={{
+                flex: 1,
+                minWidth: named ? sizes.labelLeast : 0,
+                fontSize: sizes.label,
+                lineHeight: ALARM_DESIGN.labelLine,
+                color: nameColour ?? (titled ? werttext : label),
+                fontWeight: titled ? 'fontWeightMedium' : undefined,
+                textAlign: switched || titled ? 'left' : 'center',
+            }}
+        >
+            {nameSays ? nameSays.text : named ? name : ''}
+        </Typography>
+    );
+    const headRow =
+        named || switched || (titled && plan.nextBeside && nextLine) ? (
             <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: `${sizes.gap}px` }}>
-                <Typography
-                    component="div"
-                    data-datetime-alarm-name={nameSays?.tone ?? ''}
-                    noWrap
-                    sx={{
-                        flex: 1,
-                        minWidth: named ? sizes.labelLeast : 0,
-                        fontSize: sizes.label,
-                        lineHeight: ALARM_DESIGN.labelLine,
-                        color: nameColour ?? label,
-                        textAlign: switched ? 'left' : 'center',
-                    }}
-                >
-                    {nameSays ? nameSays.text : named ? name : ''}
-                </Typography>
+                {titled ? (
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        {named ? nameLine : null}
+                        {plan.nextBeside ? nextLine : null}
+                    </Box>
+                ) : (
+                    nameLine
+                )}
                 {switched ? (
                     <ActiveSwitch
                         on={active.on}
@@ -234,6 +291,15 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                 ) : null}
             </Box>
         ) : null;
+    const head =
+        titled && !plan.nextBeside ? (
+            <Box sx={{ width: '100%' }}>
+                {headRow}
+                {nextLine}
+            </Box>
+        ) : (
+            headRow
+        );
     const shownTime = (
         <Box sx={{ color: off ? label : werttext, display: 'flex', justifyContent: 'center', position: 'relative' }}>
             {controls && time.operable ? (
@@ -245,7 +311,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     lang={lang}
                     sizes={{
                         key: sizes.key,
-                        icon: sizes.icon,
+                        neighbour: sizes.neighbour,
                         digits: sizes.digits,
                         period: sizes.period,
                         line: ALARM_DESIGN.digitLine,
@@ -281,7 +347,7 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
             )}
         </Box>
     );
-    const rest = (
+    const textLines = (
         <>
             {shows('days') ? (
                 <Line
@@ -291,27 +357,23 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                     marker="data-datetime-alarm-days"
                 />
             ) : null}
-            {shows('next') ? (
-                <Line
-                    meldung={next}
-                    said={nextSaid}
-                    font={sizes.text}
-                    marker="data-datetime-alarm-next"
-                />
-            ) : null}
-            {controls && days.operable ? (
-                <WeekdayKeys
-                    days={days.pressed}
-                    start={weekStart}
-                    lang={lang}
-                    sizes={sizes.pills}
-                    form={plan.keys}
-                    locked={daysHeld}
-                    onChange={onDays}
-                />
-            ) : null}
+            {titled ? null : nextLine}
         </>
     );
+    const keys =
+        controls && days.operable ? (
+            <WeekdayKeys
+                days={days.pressed}
+                start={weekStart}
+                lang={lang}
+                sizes={sizes.pills}
+                form={plan.keys}
+                name={textWidths.key}
+                off={off}
+                locked={daysHeld}
+                onChange={onDays}
+            />
+        ) : null;
     const column = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: `${sizes.gap}px` } as const;
     const sideBySide = arrangement === 'breit' || arrangement === 'reihe';
 
@@ -327,24 +389,78 @@ export default function AlarmFace(props: AlarmFaceProps): ReactElement {
                 width: '100%',
                 height: '100%',
                 minWidth: 0,
+                // Without keys on the ground the sky has its room beneath the parts.
+                pb: keys && arrangement === 'hoch' ? 0 : `${sizes.horizon}px`,
+                boxSizing: 'border-box',
                 justifyContent: 'center',
                 ...(sideBySide ? { display: 'flex', alignItems: 'center', gap: `${sizes.gap}px` } : column),
             }}
         >
+            {sun ? (
+                <WakeSky
+                    sun={sun}
+                    card={card}
+                    text={sky}
+                    ground={ground}
+                />
+            ) : null}
             {sideBySide ? (
-                <>
+                <Box
+                    ref={sky}
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: `${(controls ? 2 : 1) * sizes.gap}px`,
+                        width: '100%',
+                    }}
+                >
                     {shownTime}
-                    <Box sx={{ ...column, flex: 1, minWidth: 0 }}>
+                    <Box
+                        sx={{
+                            ...column,
+                            alignItems: 'stretch',
+                            flex: 1,
+                            minWidth: 0,
+                        }}
+                    >
                         {head}
-                        {rest}
+                        {textLines}
+                        {keys}
+                    </Box>
+                </Box>
+            ) : keys ? (
+                <>
+                    {head}
+                    <Box sx={{ ...column, flex: 1, justifyContent: 'center', width: '100%', minHeight: 0 }}>
+                        <Box
+                            ref={sky}
+                            sx={{ ...column, width: '100%' }}
+                        >
+                            {shownTime}
+                            {textLines}
+                        </Box>
+                    </Box>
+                    <Box
+                        ref={ground}
+                        sx={{
+                            width: '100%',
+                            // The ground begins a little over the keys, the light over the ground.
+                            mt: `${sizes.light + sizes.horizon - 2 * sizes.gap}px`,
+                            pt: `${1.25 * sizes.gap}px`,
+                        }}
+                    >
+                        {keys}
                     </Box>
                 </>
             ) : (
-                <>
+                <Box
+                    ref={sky}
+                    sx={{ ...column, width: '100%' }}
+                >
                     {head}
                     {shownTime}
-                    {rest}
-                </>
+                    {textLines}
+                </Box>
             )}
             {timeSaid === undefined ? null : (
                 <span

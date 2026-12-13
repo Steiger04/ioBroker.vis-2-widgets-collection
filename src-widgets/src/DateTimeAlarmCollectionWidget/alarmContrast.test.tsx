@@ -1,6 +1,6 @@
 /**
  * The Kontrast-Orakel of the Wecker (spec „Wecker“ → Töne, „Theme und Farbe“; ADR-0124, ADR-0136, ADR-0143 Nr. 4):
- * every part it draws — Tageszeit, ±, Wochentag-Knöpfe, Schalter, Nächste-Zeile, Stellmeldung — on, off and with an
+ * every part it draws — Tageszeit, neighbours, Wochentag-Knöpfe, Schalter, Nächste-Zeile, Stellmeldung — on, off and with an
  * unreadable time, in vis-2 without a Collection-Theme and under every Vorlage, Glas among them
  * ({@link module:lib/testing/drawnContrast}).
  *
@@ -44,6 +44,22 @@ describe('every part of the Wecker holds its contrast', () => {
             await oracle.onTheCard('on', mountAlarm(alarm('06:30', true)));
             await oracle.onTheCard('off', mountAlarm(alarm('06:30', false)));
             await oracle.onTheCard('time unreadable', mountAlarm(alarm('6 Uhr 30', true)));
+
+            expect(oracle.short()).toEqual([]);
+        },
+        ORACLE_TIMEOUT,
+    );
+
+    it(
+        'under the sky of every hour',
+        async () => {
+            const oracle = drawnContrastIn(null);
+
+            for (let hour = 0; hour < 24; hour += 1) {
+                const time = `${String(hour).padStart(2, '0')}:20`;
+                const card = await oracle.onTheCard(time, mountAlarm(alarm(time, true)));
+                expect(card.querySelector('[data-datetime-wake-sky]')).not.toBeNull();
+            }
 
             expect(oracle.short()).toEqual([]);
         },

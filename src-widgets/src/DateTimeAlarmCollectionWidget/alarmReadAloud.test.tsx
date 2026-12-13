@@ -129,6 +129,9 @@ const lineSaid = (widget: MountedDateTimeWidget, line: 'days' | 'next'): string[
     return drawn?.parentElement ? readAloud(drawn.parentElement) : [];
 };
 
+/** Wochentage that are only shown: no keys, so their short text says them. */
+const SHOWN_DAYS = { wochentageObject: { _id: WOCHENTAGE, type: 'string', write: false } };
+
 describe('the short text of the Wochentage', () => {
     it.each([
         ['a run of days as a span', '[1,2,3,4,5]', 'Montag bis Freitag'],
@@ -138,13 +141,13 @@ describe('the short text of the Wochentage', () => {
         ['every day as its word', '[0,1,2,3,4,5,6]', 'täglich'],
         ['no day as its word', '[]', 'an keinem Tag'],
     ])('reads %s, written out', async (_case, days, said) => {
-        const widget = await mount({ days });
+        const widget = await mount({ days, data: SHOWN_DAYS });
 
         expect(lineSaid(widget, 'days')).toEqual([said]);
     });
 
     it('reads a Stellmeldung in its place as it stands', async () => {
-        const widget = await mount({ days: 'Mo-Fr' });
+        const widget = await mount({ days: 'Mo-Fr', data: SHOWN_DAYS });
 
         expect(lineSaid(widget, 'days')).toEqual(['Tage unlesbar']);
     });
@@ -367,8 +370,8 @@ describe.each(LANGUAGES)('in %s', lang => {
     });
 
     it('reads the Wochentage by their whole names', async () => {
-        const run = await mount({ lang, days: '[1,2,3,4,5]' });
-        const apart = await mount({ lang, days: '[1,3,5]' });
+        const run = await mount({ lang, days: '[1,2,3,4,5]', data: SHOWN_DAYS });
+        const apart = await mount({ lang, days: '[1,3,5]', data: SHOWN_DAYS });
 
         const [span] = lineSaid(run, 'days');
         // A span's days stand after its words, in the form the catalog keeps for them.
@@ -397,7 +400,7 @@ describe('a span of Wochentage after its framing words', () => {
         ['de', 'Montag bis Freitag'],
         ['en', 'Monday to Friday'],
     ])('reads in %s the days in the case the words ask for', async (lang, said) => {
-        const widget = await mount({ days: '[1,2,3,4,5]', lang });
+        const widget = await mount({ days: '[1,2,3,4,5]', lang, data: SHOWN_DAYS });
 
         expect(lineSaid(widget, 'days')).toEqual([said]);
     });

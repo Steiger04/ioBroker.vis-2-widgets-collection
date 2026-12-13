@@ -15,6 +15,7 @@ import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTi
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { speak } from '../lib/testing/hostLanguage';
 import { panelNote } from '../lib/testing/panelNote';
+import { setterText } from '../lib/testing/setterText';
 import DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
@@ -87,7 +88,7 @@ const click = (element: Element): Promise<void> =>
         await Promise.resolve();
     });
 
-/** Taps a ± of the Steller, as a finger does. */
+/** Taps a neighbour on a wheel of the Steller, as a finger does. */
 const tapKey = (widget: MountedDateTimeWidget, field: 'hour' | 'minute', direction: 'up' | 'down'): Promise<void> =>
     act(async () => {
         const button = widget.container.querySelector<HTMLButtonElement>(
@@ -105,6 +106,8 @@ const shortText = (widget: MountedDateTimeWidget): string =>
     widget.container.querySelector('[data-datetime-alarm-days]')?.textContent ?? '';
 const shortTone = (widget: MountedDateTimeWidget): string | null =>
     widget.container.querySelector('[data-datetime-alarm-days]')?.getAttribute('data-datetime-alarm-days') ?? null;
+const nextTone = (widget: MountedDateTimeWidget): string | null =>
+    widget.container.querySelector('[data-datetime-alarm-next]')?.getAttribute('data-datetime-alarm-next') ?? null;
 const keysOf = (widget: MountedDateTimeWidget): HTMLElement[] => [
     ...widget.container.querySelectorAll<HTMLElement>('[data-datetime-weekday-keys] button'),
 ];
@@ -157,7 +160,7 @@ describe('the Nächste-Zeile', () => {
         // Mondays only: from Friday 14:05 that is three days ahead.
         const widget = await mountAlarm(alarm({ days: '[1]', lang: 'de' }));
 
-        expect(nextLine(widget)).toBe('Mo');
+        expect(nextLine(widget)).toBe('Montag');
     });
 
     it('turns „morgen“ into „heute“ as Friday 23:59 becomes Saturday 00:00', async () => {
@@ -171,15 +174,12 @@ describe('the Nächste-Zeile', () => {
         expect(nextLine(widget)).toBe('heute · in 6 Std. 30 Min.');
     });
 
-    it('stays empty on no day, its place kept, and says „Aus“ when off: off wins', async () => {
+    it('says „no day“ where there is none, and „Aus“ when off: off wins', async () => {
         const none = await mountAlarm(alarm({ days: '[]', active: true }));
-        expect(shortText(none)).toBe('no day');
-        expect(nextLine(none)).toBe('');
-        expect(none.container.querySelector('[data-datetime-alarm-next]')).not.toBeNull();
+        expect(nextLine(none)).toBe('no day');
         document.body.innerHTML = '';
 
         const off = await mountAlarm(alarm({ days: '[]', active: false }));
-        expect(shortText(off)).toBe('no day');
         expect(nextLine(off)).toBe('Off');
     });
 });
@@ -209,11 +209,11 @@ describe('the Wochentage', () => {
         expect(keysOf(widget)).toEqual([]);
     });
 
-    it('show the bound days as pressed keys and as the short text', async () => {
+    it('show the bound days as pressed keys, without a short text that says them again', async () => {
         speak('de');
         const widget = await mountAlarm(alarm({ days: '[1,2,3,4,5]', lang: 'de' }));
 
-        expect(shortText(widget)).toBe('Mo–Fr');
+        expect(widget.container.querySelector('[data-datetime-alarm-days]')).toBeNull();
         expect(pressedOf(widget)).toEqual(['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag']);
     });
 
@@ -234,26 +234,27 @@ describe('the Wochentage', () => {
         await pass(310);
 
         expect(writesOf(widget)).toEqual([[WOCHENTAGE, '[]']]);
-        expect(shortText(widget)).toBe('no day');
+        expect(nextLine(widget)).toBe('no day');
     });
 
     it.each<[string, unknown, string, string]>([
         ['empty', null, 'Days not set', 'neutral'],
         ['blank', '  ', 'Days not set', 'neutral'],
         ['unreadable', 'Mo-Fr', 'Days unreadable', 'error'],
-    ])('press no key while %s, say so in the short text, and write [d] for a tap', async (_case, days, text, tone) => {
-        const widget = await mountAlarm(alarm({ days }));
-        expect(pressedOf(widget)).toEqual([]);
-        expect(shortText(widget)).toBe(text);
-        expect(shortTone(widget)).toBe(tone);
-        // Nothing to recur on: no Nächste-Zeile.
-        expect(nextLine(widget)).toBe('');
+    ])(
+        'press no key while %s, say so in the Nächste-Zeile, and write [d] for a tap',
+        async (_case, days, text, tone) => {
+            const widget = await mountAlarm(alarm({ days }));
+            expect(pressedOf(widget)).toEqual([]);
+            expect(nextLine(widget)).toBe(text);
+            expect(nextTone(widget)).toBe(tone);
 
-        await click(keyNamed(widget, 'Wednesday'));
-        await pass(310);
+            await click(keyNamed(widget, 'Wednesday'));
+            await pass(310);
 
-        expect(writesOf(widget)).toEqual([[WOCHENTAGE, '[3]']]);
-    });
+            expect(writesOf(widget)).toEqual([[WOCHENTAGE, '[3]']]);
+        },
+    );
 
     it('have no keys on a data point that takes no list, and say the value does not read', async () => {
         const widget = await mountAlarm(alarm({ days: 31, daysType: 'number' }));
@@ -372,7 +373,7 @@ describe('„Beim Ändern einschalten“', () => {
             ]);
             expect(switchOf(widget)!.getAttribute('aria-checked')).toBe('false');
             expect(nextLine(widget)).toBe('Nicht gespeichert');
-            expect(widget.container.querySelector('[data-datetime-time-setter]')?.textContent).toContain('06:35');
+            expect(setterText(widget.container)).toContain('06:35');
 
             await pass(60_000);
 
@@ -405,7 +406,7 @@ describe('the Wochentage as codes (ADR-0132 Nachtrag 2026-12-11)', () => {
         const workdays = await mountAlarm({ ...codesAlarm(RECURRING, 'MO,TU,WE,TH,FR', false), lang: 'de' });
         expect(shortText(workdays)).toBe('Mo–Fr');
         // Friday 14:05: the next weekday is Monday.
-        expect(nextLine(workdays)).toBe('Mo');
+        expect(nextLine(workdays)).toBe('Montag');
         document.body.innerHTML = '';
 
         const saturday = await mountAlarm({ ...codesAlarm(RECURRING, 'sa', false), lang: 'de' });
@@ -435,7 +436,6 @@ describe('the Wochentage as codes (ADR-0132 Nachtrag 2026-12-11)', () => {
     it('read codes as unreadable in the form liste, never as daily', async () => {
         const widget = await mountAlarm(codesAlarm(KUERZEL, 'MO,WE,FR', true));
 
-        expect(shortText(widget)).toBe('Days unreadable');
-        expect(nextLine(widget)).toBe('');
+        expect(nextLine(widget)).toBe('Days unreadable');
     });
 });
