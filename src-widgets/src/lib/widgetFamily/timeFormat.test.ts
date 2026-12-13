@@ -109,6 +109,7 @@ describe('timeFormat: a pattern written from fields', () => {
 
 describe('timeFormat: a duration', () => {
     it.each([
+        [600_000, 'ms', 600_000],
         [90, 's', 90_000],
         [15, 'min', 900_000],
         [1.5, 'h', 5_400_000],

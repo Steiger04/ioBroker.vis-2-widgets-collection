@@ -101,7 +101,7 @@ export const mayCarryProgress = (reading: PointReading | null | undefined): read
     reading?.kind === 'moment' || reading?.kind === 'fertig';
 
 /** The units of a Restdauer this reading knows. */
-const UNITS: readonly string[] = ['s', 'min', 'h', 'h:mm'] satisfies DurationUnit[];
+const UNITS: readonly string[] = ['ms', 's', 'min', 'h', 'h:mm'] satisfies DurationUnit[];
 
 /** How each Deutung words its Bezugspunkt behind now. */
 const BEHIND: Readonly<Record<string, Behind>> = {

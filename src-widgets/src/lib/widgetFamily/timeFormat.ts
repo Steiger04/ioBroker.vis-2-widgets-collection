@@ -14,8 +14,8 @@
  * its own rule. The writing direction is the inverse and zone-free as well: fields → the text of a
  * pattern (`patternText`); which fields a family writes, and in which zone, stays its own.
  *
- * A duration reads as an amount of `s`, `min` or `h`, or as `h:mm` text (`H:MM`, optionally `:SS`).
- * Reading all four does not offer them: which units a family stores is its own choice.
+ * A duration reads as an amount of `ms`, `s`, `min` or `h`, or as `h:mm` text (`H:MM`, optionally `:SS`).
+ * Reading all five does not offer them: which units a family stores is its own choice.
  */
 
 /** The tokens of a pattern and the field of a point in time each sets. */
@@ -155,14 +155,14 @@ export function readTimeFormat(value: unknown, format: string): TimeFormatReadin
     return { fields: read };
 }
 
-/** The units a duration reads in: an amount of seconds, minutes or hours, or `H:MM[:SS]` text. */
-export type DurationUnit = 's' | 'min' | 'h' | 'h:mm';
+/** The units a duration reads in: an amount of milliseconds, seconds, minutes or hours, or `H:MM[:SS]` text. */
+export type DurationUnit = 'ms' | 's' | 'min' | 'h' | 'h:mm';
 
 /** A unit counted as an amount. */
 export type AmountUnit = Exclude<DurationUnit, 'h:mm'>;
 
 /** Milliseconds per unit of an amount. */
-export const MS_PER_UNIT: Readonly<Record<AmountUnit, number>> = { s: 1000, min: 60_000, h: 3_600_000 };
+export const MS_PER_UNIT: Readonly<Record<AmountUnit, number>> = { ms: 1, s: 1000, min: 60_000, h: 3_600_000 };
 
 /** `H:MM`, optionally `:SS`; minutes and seconds two digits below 60. */
 const CLOCK_TEXT = /^\s*(\d+):([0-5]\d)(?::([0-5]\d))?\s*$/;

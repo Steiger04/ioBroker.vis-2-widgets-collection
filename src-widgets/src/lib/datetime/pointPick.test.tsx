@@ -25,6 +25,22 @@ const EXTRA: Record<string, object> = {
     'x.0.SEC': { _id: 'x.0.SEC', type: 'state', common: { name: 'Rest', type: 'number', unit: 'SEC' } },
     'x.0.minutes': { _id: 'x.0.minutes', type: 'state', common: { name: 'Rest', type: 'number', unit: 'Minutes' } },
     'x.0.hours': { _id: 'x.0.hours', type: 'state', common: { name: 'Rest', type: 'number', unit: 'hours' } },
+    'x.0.ms': { _id: 'x.0.ms', type: 'state', common: { name: 'Rest', type: 'number', unit: 'ms' } },
+    'x.0.msTimer': {
+        _id: 'x.0.msTimer',
+        type: 'state',
+        common: { name: 'Rest', type: 'number', role: 'value.timer', unit: 'Milliseconds' },
+    },
+    'x.0.msMoment': {
+        _id: 'x.0.msMoment',
+        type: 'state',
+        common: { name: 'Last seen', type: 'number', role: 'value.time', unit: 'ms' },
+    },
+    'x.0.msDate': {
+        _id: 'x.0.msDate',
+        type: 'state',
+        common: { name: 'End', type: 'number', role: 'date.end', unit: 'ms' },
+    },
     'x.0.weckzeit': {
         _id: 'x.0.weckzeit',
         type: 'state',
@@ -139,6 +155,18 @@ describe('picking the data point of an entry', () => {
         ['a unit SEC', 'x.0.SEC', { deutung: 'restdauer', ausKommentar: false, einheit: 's' }],
         ['a unit Minutes', 'x.0.minutes', { deutung: 'restdauer', ausKommentar: false, einheit: 'min' }],
         ['a unit hours', 'x.0.hours', { deutung: 'restdauer', ausKommentar: false, einheit: 'h' }],
+        ['a unit ms', 'x.0.ms', { deutung: 'restdauer', ausKommentar: false, einheit: 'ms' }],
+        ['a unit Milliseconds', 'x.0.msTimer', { deutung: 'restdauer', ausKommentar: false, einheit: 'ms' }],
+        [
+            'a moment in ms by its role value.time',
+            'x.0.msMoment',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' },
+        ],
+        [
+            'a moment in ms by its role date',
+            'x.0.msDate',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' },
+        ],
         ['a number', Z.ms, { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' }],
         ['a number without a unit', R.ohneEinheit, { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' }],
         [

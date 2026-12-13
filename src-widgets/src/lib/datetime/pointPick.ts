@@ -16,7 +16,8 @@
  *    ({@link FORECAST_TIMES}) — before row 7, since their role may start with `date` though the text is no ISO text;
  * 4. a time of day: type `string` with the unit `hh:mm` and no timer role (heatingcontrol's switching times,
  *    ADR-0142 Nr. 11);
- * 5. a remaining time: `common.unit` is a duration — `hh:mm` only with a timer role (`level.timer`, `value.timer`);
+ * 5. a remaining time: `common.unit` is a duration — `hh:mm` only with a timer role (`level.timer`, `value.timer`),
+ *    `ms` only where the role names no point in time (`value.time`, `date…`): a moment counts in ms as well;
  * 6. a point in time as a number, 7. as text with a role starting with `date`;
  * 8. else a `zeitpunkt` without a form, unreadable until the user picks one.
  *
@@ -69,6 +70,9 @@ const FORECAST_TIMES: readonly (readonly [end: RegExp, form: string])[] = [
 
 /** The units of a duration as adapters write them (in lower case), and the unit stored for each. */
 const DURATION_UNITS: Readonly<Record<string, DurationUnit>> = {
+    ms: 'ms',
+    msec: 'ms',
+    milliseconds: 'ms',
     s: 's',
     sec: 's',
     seconds: 's',
@@ -84,6 +88,10 @@ const CLOCK_UNIT = 'hh:mm';
 
 /** The roles that make the unit `hh:mm` a duration (ADR-0142 Nr. 11). */
 const TIMER_ROLES: readonly unknown[] = ['level.timer', 'value.timer'];
+
+/** Whether a role names a point in time: its number in ms is a moment, not a duration. */
+const isMomentRole = (role: unknown): boolean =>
+    role === 'value.time' || (typeof role === 'string' && role.startsWith('date'));
 
 /** What the pick of a data point stores for its entry. */
 export interface PointPick {
@@ -143,7 +151,7 @@ export function pointPickOf(object: PickObject): PointPick {
         return { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm' };
     }
     const einheit = unitKey !== undefined && !clockUnit ? DURATION_UNITS[unitKey] : undefined;
-    if (einheit) {
+    if (einheit && !(einheit === 'ms' && isMomentRole(role))) {
         return { deutung: 'restdauer', ausKommentar: false, einheit };
     }
     if (type === 'number') {

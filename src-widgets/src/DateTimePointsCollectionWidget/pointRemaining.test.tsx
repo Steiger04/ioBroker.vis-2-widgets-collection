@@ -49,6 +49,7 @@ beforeEach(() => setDeviceClock());
 
 describe('an entry with the Deutung restdauer', () => {
     it.each([
+        ['ms', 42 * MINUTE],
         ['s', 42 * 60],
         ['min', 42],
         ['h', 0.7],

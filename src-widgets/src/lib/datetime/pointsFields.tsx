@@ -60,7 +60,7 @@ const DEUTUNGEN = entryOptions('datetime_deutung', ['zeitpunkt', 'restdauer', 'a
 const FORMS = ['timestamp', 'iso', 'tag'];
 
 /** The units of a Restdauer, written as they are. */
-const UNITS = ['s', 'min', 'h', 'h:mm'];
+const UNITS = ['ms', 's', 'min', 'h', 'h:mm'];
 
 /** The values of `aufloesung`. */
 const RESOLUTIONS = entryOptions('datetime_aufloesung', ['auto', 'tage', 'sekunden']);
