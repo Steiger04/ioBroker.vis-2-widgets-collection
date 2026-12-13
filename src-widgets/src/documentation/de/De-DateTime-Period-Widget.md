@@ -111,7 +111,7 @@ Oben stehen die Bezeichnung und rechts der Schalter, darunter die Lagezeile, der
 
 ### Balken, Felder und Pillen
 
-- **Balken:** Tage und Zeitpunkte stehen in einem Fenster, das ein Viertel der Länge vor und nach dem Zeitraum zeigt, Uhrzeiten auf einer 24-Stunden-Achse, über Mitternacht in zwei Stücken. Ein senkrechter Strich markiert jetzt; liegt jetzt außerhalb, sitzt er am Rand.
+- **Balken:** Tage und Zeitpunkte stehen in einem Fenster, das ein Viertel der Länge vor und nach dem Zeitraum zeigt, Uhrzeiten auf einer 24-Stunden-Achse, über Mitternacht in zwei Stücken. Der Zeitraum liegt als kräftiger Balken auf einer feinen Linie, der verstrichene Teil ist gefüllt. Ein heller Punkt markiert jetzt; liegt jetzt außerhalb, sitzt er am Rand.
 - **Von und Bis** zeigen den gemeldeten Wert, „Nicht gesetzt“ oder „unlesbar“. Ein Tipp darauf öffnet die [Stellfläche](#stellfläche).
 - **Dauer-Pillen** setzen Bis = Von + Dauer: bei Tagen 1 Tag, 1 Woche, 2 Wochen (1 Tag heißt Bis auf Von), bei Uhrzeiten 30 Min., 1 Std., 8 Std., bei Zeitpunkten 1 Std., 1 Tag, 1 Woche. Ohne lesbares Von sind sie inaktiv; eine Pille leuchtet, solange ihre Dauer passt.
 - **Schalter:** schreibt Aktiv sofort. Einschalten ist gesperrt, solange der Zeitraum ungültig oder nicht gesetzt ist; Ausschalten geht immer und löscht Von und Bis nie. Ohne Aktiv gilt der Zeitraum immer und kennt kein „Aus“.
@@ -122,7 +122,7 @@ Ein Tipp auf Von oder Bis öffnet die Stellfläche, auf jedem Gerät dieselbe. I
 
 - **Tage:** Oben die Köpfe Von und Bis mit ihrem Wert, darunter ein Monatsblatt. Der gedrückte Kopf bestimmt, was ein Tipp auf einen Tag setzt.
 - **Zeitpunkte:** dazu die Uhrzeit des gedrückten Endes mit Knöpfen für früher und später.
-- **Uhrzeiten:** kein Blatt; Von und Bis mit ihren Knöpfen nebeneinander, darunter die Wochentag-Knöpfe, wenn Wochentage gebunden sind.
+- **Uhrzeiten:** kein Blatt; Von und Bis nebeneinander, Stunde und Minute als Räder wie beim [Wecker](De-DateTime-Alarm-Widget.md#bedienung), darunter die Wochentag-Knöpfe, wenn Wochentage gebunden sind.
 
 ### Zwei Tipps
 

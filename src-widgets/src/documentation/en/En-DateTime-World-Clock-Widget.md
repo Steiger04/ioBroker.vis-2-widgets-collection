@@ -65,7 +65,7 @@ If you want the own time at the top, leave the zone of place 1 empty. The order 
 
 Day and night of a place come from the position of the sun at the **principal place** of its time zone, not from a location and not from fixed times. So there is no location to set.
 
-- **Day strip:** a narrow strip in the colors of the sky over the calendar day of the place, from midnight to midnight in its zone, with the now mark. No numbers, no ticks.
+- **Day strip:** a narrow strip in the colors of the sky over the calendar day of the place, from midnight to midnight in its zone, with the now mark: by day the sun in the light of the hour, at night a cool light. No numbers, no ticks.
 - **Dim at night:** if the sun is below the horizon at the principal place, the time stands quieter. With midnight sun never, with polar night always.
 - **Without a principal place:** `UTC`, `Etc/*`, fixed offsets and zones newer than the table have no principal place. The day strip then shows a neutral lane with the now mark, and it never dims.
 - **Place without a zone of its own:** it takes the principal place of the time zone of the widget, never the location from ioBroker.

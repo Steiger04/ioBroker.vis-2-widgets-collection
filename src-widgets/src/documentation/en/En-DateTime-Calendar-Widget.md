@@ -37,7 +37,7 @@ Its own settings sit in four groups: "Month sheet", "Time", "Appointments and ho
 
 - **Six weeks** are always on the sheet, from the start of the week. The week starts as in the system settings of ioBroker, and without a setting there as usual in the language: in English and Portuguese on Sunday, otherwise on Monday. Days of the neighbouring months are visible but cannot be tapped.
 - **Markings:** today has a ring, the stored date a filled disc. Weekends and holidays are in the quieter text, a holiday looks like a Sunday. A short line under the number means: there are appointments on this day.
-- **Paging:** with the arrows beside the month, on touch devices also by swiping. When the sheet shows another month, "Today" leads back. After two minutes without input it returns to the current month by itself, and also when the Mini dialog closes.
+- **Paging:** with the arrows at the right above the sheet, on touch devices also by swiping. When the sheet shows another month, "Today" leads back. After two minutes without input it returns to the current month by itself, and also when the Mini dialog closes.
 - **Keyboard:** the arrows, "Today" and the sheet are one tab stop each. On the sheet the arrow keys move one day or one week, also across the edge of the month; Home and End jump to the start and end of the week, Page Up and Page Down page one month, with Shift one year. Enter and Space act like a tap.
 
 ### Moon Days

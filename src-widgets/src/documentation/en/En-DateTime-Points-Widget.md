@@ -210,7 +210,7 @@ The widget arranges the entries by its area and first shows as much as possible,
 | Simple | without the second line, then without progress, then entries from the back down to one |
 | Mini   | tile with the first visible entry, name above value                                    |
 
-**What goes first:** icon, second line, progress, entries from the back in the order that applies. The value of every line shown and the warning capsule always stay. On the tile the name gets smaller and goes last, the value never.
+**What goes first:** icon, second line, progress, entries from the back in the order that applies. The value of every line shown and the warning capsule always stay. On the tile the name gets smaller and goes last, the value never. On a narrow tile a long value breaks onto two lines where it grows clearly by that.
 
 ## Mini Dialog
 

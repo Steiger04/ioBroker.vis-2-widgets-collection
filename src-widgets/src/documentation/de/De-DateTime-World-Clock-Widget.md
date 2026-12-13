@@ -65,7 +65,7 @@ Wer die eigene Zeit oben will, lässt bei Ort 1 die Zone leer. Die Reihenfolge i
 
 Tag und Nacht eines Orts kommen aus dem Stand der Sonne am **Hauptort** seiner Zeitzone, nicht aus einem Standort und nicht aus festen Zeiten. Es gibt deshalb keinen Standort einzustellen.
 
-- **Tagesleiste:** ein schmales Band in den Himmelsfarben über den Kalendertag des Orts, von Mitternacht bis Mitternacht in seiner Zone, mit der Jetzt-Marke. Keine Zahlen, keine Striche.
+- **Tagesleiste:** ein schmales Band in den Himmelsfarben über den Kalendertag des Orts, von Mitternacht bis Mitternacht in seiner Zone, mit der Jetzt-Marke: tagsüber die Sonne im Licht der Stunde, nachts ein kühles Licht. Keine Zahlen, keine Striche.
 - **Nachts abdunkeln:** Steht die Sonne am Hauptort unter dem Horizont, steht die Uhrzeit ruhiger. Bei Polartag nie, bei Polarnacht immer.
 - **Ohne Hauptort:** `UTC`, `Etc/*`, feste Versätze und Zonen, die neuer sind als die Tabelle, haben keinen Hauptort. Die Tagesleiste zeigt dann eine neutrale Spur mit Jetzt-Marke, abgedunkelt wird nie.
 - **Ort ohne eigene Zone:** Er nimmt den Hauptort der Zeitzone des Widgets, nie den Standort aus ioBroker.

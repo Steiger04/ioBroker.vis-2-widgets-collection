@@ -33,8 +33,8 @@ You choose the display, not the size: no size turns the ring into a clock face, 
 ### The 24-Hour Ring
 
 - **Axis:** noon is at the top, midnight at the bottom, time runs clockwise. Four hour numbers inside show 00, 06, 12 and 18, with 12 hours "12 6 12 6" with AM and PM.
-- **Day and night:** the ring takes the colors of the sky by the height of the sun over the day, from the night through dawn and dusk to the day. Without a location it stays neutral.
-- **Now mark:** it moves on every minute.
+- **Day and night:** the ring takes the colors of the sky by the height of the sun over the day, from the night with a few stars through dawn and dusk to the day. Without a location it stays neutral.
+- **Now mark:** it moves on every minute: by day as the sun in the light of the hour, reddish low at the horizon, at night as a small cool light. Without a location it is a bright dot.
 - **Appointments:** every appointment of today is an arc outside the ring, from start to end, with a dot at the start. Below or beside it, the legend shows time and title.
 - **Centre:** time, date, sunrise and sunset. No countdown, no length of day, no calendar week, no moon.
 
@@ -42,7 +42,7 @@ You choose the display, not the size: no size turns the ring into a clock face, 
 
 ![Clock face with all numerals and a second hand](../img/collection-datetime-day-ring-dial.png)
 
-- **Hands:** the hour and minute hands are always there. The minute hand jumps to the next tick every minute, the hour hand moves on a little every minute. With "Seconds" a second hand jumps every second.
+- **Hands:** the hour and minute hands are always there. The minute hand jumps to the next tick every minute, the hour hand moves on a little every minute. With "Seconds" a second hand jumps every second; it wears the operating accent of the theme or, if you set a font color at the widget, that one.
 - **Face:** 60 ticks, the twelve hour ticks longer and bolder, plus the chosen numerals. The face always has 12 hours, also with "24 hours"; the hour format applies here only to the screen reader.
 - **Date:** small below the centre, can be switched off. There is no digital time.
 - **Nothing of the day:** the clock face shows no sky, no appointments, no legend, no sunrise and sunset and no now mark. It reads neither the location nor the list of appointments. If you want to see the day, choose the ring.
@@ -135,7 +135,7 @@ In the editor vis-2 catches the clicks; there you open the dialog on a locked wi
 
 ## Colors
 
-The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Only the colors of the sky on the ring and the colors of the light phases are fixed; in the centre and in the list a color dot stands before every name of a phase. No text lies on the sky: centre, hour numbers and arcs stand on the card.
+The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Only the colors of the sky on the ring, the colors of the light phases and the light of the now mark are fixed; in the centre and in the list a color dot stands before every name of a phase. No text lies on the sky: centre, hour numbers and arcs stand on the card.
 
 ## Frame and Hidden Fields
 

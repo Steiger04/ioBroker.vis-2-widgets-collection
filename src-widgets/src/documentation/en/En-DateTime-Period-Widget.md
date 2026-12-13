@@ -111,7 +111,7 @@ At the top stand the name and on the right the switch, below them the status lin
 
 ### Bar, Fields and Pills
 
-- **Bar:** days and points in time stand in a window that shows a quarter of the length before and after the period, times of day on a 24-hour axis, over midnight in two pieces. A vertical stroke marks now; if now lies outside, it sits at the edge.
+- **Bar:** days and points in time stand in a window that shows a quarter of the length before and after the period, times of day on a 24-hour axis, over midnight in two pieces. The period lies on a fine line as a strong bar, its elapsed part filled. A bright dot marks now; if now lies outside, it sits at the edge.
 - **From and Until** show the reported value, "Not set" or "unreadable". A tap on them opens the [setting panel](#setting-panel).
 - **Duration pills** set Until = From + duration: for days 1 day, 1 week, 2 weeks (1 day means Until on From), for times of day 30 min, 1 hr, 8 hr, for points in time 1 hr, 1 day, 1 week. Without a readable From they are inactive; a pill is lit while its duration matches.
 - **Switch:** writes Active at once. Switching on is locked while the period is invalid or not set; switching off always works and never clears From or Until. Without Active the period always applies and knows no "Off".
@@ -122,7 +122,7 @@ A tap on From or Until opens the setting panel, the same on every device. Its ti
 
 - **Days:** at the top the heads From and Until with their value, below them a month sheet. The pressed head decides what a tap on a day sets.
 - **Points in time:** in addition the time of the pressed end with buttons for earlier and later.
-- **Times of day:** no sheet; From and Until with their buttons side by side, below them the weekday buttons if weekdays are bound.
+- **Times of day:** no sheet; From and Until side by side, hour and minute as wheels like on the [alarm clock](En-DateTime-Alarm-Widget.md#operation), below them the weekday buttons if weekdays are bound.
 
 ### Two Taps
 

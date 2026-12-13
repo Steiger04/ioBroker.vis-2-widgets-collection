@@ -33,8 +33,8 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring 
 ### Der 24-Stunden-Ring
 
 - **Achse:** Mittag steht oben, Mitternacht unten, die Zeit läuft im Uhrzeigersinn. Vier Stundenzahlen innen zeigen 00, 06, 12 und 18 Uhr, bei 12 Stunden „12 6 12 6“ mit AM und PM.
-- **Tag und Nacht:** Der Ring färbt sich nach der Höhe der Sonne über den Tag in Himmelsfarben, von der Nacht über Morgen- und Abendrot bis zum Tag. Ohne Standort bleibt er neutral.
-- **Jetzt-Marke:** Sie wandert jede Minute weiter.
+- **Tag und Nacht:** Der Ring färbt sich nach der Höhe der Sonne über den Tag in Himmelsfarben, von der Nacht mit ein paar Sternen über Morgen- und Abendrot bis zum Tag. Ohne Standort bleibt er neutral.
+- **Jetzt-Marke:** Sie wandert jede Minute weiter: tagsüber als Sonne im Licht der Stunde, tief am Horizont rötlich, nachts als kleines kühles Licht. Ohne Standort ist sie ein heller Punkt.
 - **Termine:** Jeder Termin von heute ist ein Bogen außen am Ring, von Beginn bis Ende, mit einem Punkt am Beginn. Darunter oder daneben steht die Legende mit Zeit und Titel.
 - **Mitte:** Uhrzeit, Datum und Sonnenaufgang und -untergang. Kein Countdown, keine Tageslänge, keine Kalenderwoche, kein Mond.
 
@@ -42,7 +42,7 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring 
 
 ![Zifferblatt mit allen Ziffern und Sekundenzeiger](../img/collection-datetime-day-ring-dial.png)
 
-- **Zeiger:** Stunden- und Minutenzeiger sind immer da. Der Minutenzeiger springt jede Minute auf den nächsten Strich, der Stundenzeiger rückt jede Minute ein Stück weiter. Mit „Sekunden“ springt ein Sekundenzeiger jede Sekunde.
+- **Zeiger:** Stunden- und Minutenzeiger sind immer da. Der Minutenzeiger springt jede Minute auf den nächsten Strich, der Stundenzeiger rückt jede Minute ein Stück weiter. Mit „Sekunden“ springt ein Sekundenzeiger jede Sekunde; er trägt den Bedienakzent des Themes oder, wenn du am Widget eine Schriftfarbe einstellst, diese.
 - **Blatt:** 60 Striche, die zwölf Stundenstriche länger und kräftiger, dazu die gewählten Ziffern. Das Blatt hat immer 12 Stunden, auch bei „24 Stunden“; das Stundenformat gilt hier nur beim Vorlesen.
 - **Datum:** klein unter der Mitte, abschaltbar. Eine digitale Uhrzeit gibt es nicht.
 - **Nichts vom Tag:** Das Zifferblatt zeigt keinen Himmel, keine Termine, keine Legende, keine Sonnenzeiten und keine Jetzt-Marke. Es liest auch weder Standort noch Terminliste. Wer den Tag sehen will, wählt den Ring.
@@ -135,7 +135,7 @@ Im Editor fängt vis-2 die Klicks ab; dort öffnest du den Dialog an einem gespe
 
 ## Farben
 
-Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Nur die Himmelsfarben am Ring und die Farben der Lichtphasen sind fest; in der Mitte und in der Liste steht vor jedem Phasennamen ein Farbpunkt. Kein Text liegt auf dem Himmel: Mitte, Stundenzahlen und Bögen stehen auf der Karte.
+Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Nur die Himmelsfarben am Ring, die Farben der Lichtphasen und das Licht der Jetzt-Marke sind fest; in der Mitte und in der Liste steht vor jedem Phasennamen ein Farbpunkt. Kein Text liegt auf dem Himmel: Mitte, Stundenzahlen und Bögen stehen auf der Karte.
 
 ## Rahmen und ausgeblendete Felder
 

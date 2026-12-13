@@ -37,7 +37,7 @@ Eigene Einstellungen stehen in vier Gruppen: „Monatsblatt“, „Uhrzeit“, �
 
 - **Sechs Wochen** zeigt das Blatt immer, ab dem Wochenbeginn. Die Woche beginnt wie in den Systemeinstellungen von ioBroker, ohne Angabe dort wie in der Sprache üblich: auf Englisch und Portugiesisch am Sonntag, sonst am Montag. Tage der Nachbarmonate sind zu sehen, aber nicht antippbar.
 - **Markierungen:** Heute trägt einen Ring, das gespeicherte Datum eine gefüllte Scheibe. Wochenende und Feiertage stehen in der ruhigeren Schrift, ein Feiertag sieht aus wie ein Sonntag. Ein kurzer Strich unter der Zahl heißt: An diesem Tag liegen Termine.
-- **Blättern:** mit den Pfeilen neben dem Monat, auf Touch-Geräten auch durch Wischen. Zeigt das Blatt einen anderen Monat, führt „Heute“ zurück. Nach zwei Minuten ohne Eingabe kehrt es von selbst zum heutigen Monat zurück, ebenso beim Schließen des Mini-Dialogs.
+- **Blättern:** mit den Pfeilen rechts über dem Blatt, auf Touch-Geräten auch durch Wischen. Zeigt das Blatt einen anderen Monat, führt „Heute“ zurück. Nach zwei Minuten ohne Eingabe kehrt es von selbst zum heutigen Monat zurück, ebenso beim Schließen des Mini-Dialogs.
 - **Tastatur:** Die Pfeile, „Heute“ und das Blatt sind je ein Tabulator-Stopp. Im Blatt gehen die Pfeiltasten einen Tag oder eine Woche weiter, auch über den Monatsrand; Pos1 und Ende springen zum Anfang und Ende der Woche, Bild auf und Bild ab blättern einen Monat, mit Umschalt ein Jahr. Enter und Leertaste wirken wie ein Tipp.
 
 ### Mondtage

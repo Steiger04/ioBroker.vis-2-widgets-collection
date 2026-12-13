@@ -40,7 +40,9 @@ You choose the display, not the size: no size turns the moon into a compass or t
 
 ### Moon Cycle
 
-- **Arc:** nine small pictures of the moon from new moon over full moon back to new moon. A ring marks today's place, exactly by the phase of the moment.
+![Moon cycle and sun compass](../img/collection-datetime-sun-moon-views.png)
+
+- **Arc:** nine small pictures of the moon from new moon over full moon back to new moon. A ring marks today's place, exactly by the phase of the moment. In it stands the moon of today, larger than the others; the small moons beside it give way.
 - **Head line:** the name of the phase and the age, such as "day 23 of 29.5".
 - **The four next main phases:** new moon, first quarter, full moon and last quarter, each with a short date and the time in the time zone and the hour format of the widget, in one or two columns.
 - **Strip:** in a flat widget the arc becomes a narrow strip with the name of the phase and the age above it, without main phases.
@@ -48,7 +50,9 @@ You choose the display, not the size: no size turns the moon into a compass or t
 ### Sun Compass
 
 - **Diagram from above:** the edge is the horizon, the middle stands straight above you, north is up. Rings mark heights of 30° and 60°, the letters N, E, S and W stand at the edge where they are large enough.
-- **Path of the day:** the path of the sun over the day, with sunrise (filled dot) and sunset (open dot) on the horizon. The sun stands at its place; below the horizon as an open circle at the edge.
+- **Path of the day:** the path of the sun over the day, with sunrise (filled dot) and sunset (open dot) on the horizon. The path wears the color of the sunlight: glowing red at the horizon, golden higher up. The sun stands at its place; below the horizon as an open circle at the edge.
+- **Paths of the year:** fine lines behind it, from the winter solstice to the summer solstice. They show where the sun stands in the year today.
+- **Light and shadow:** the sun throws its light on the house, and the shadow of the house lies behind it, long with a low sun and short with a high one. Both show the direction, not a measure.
 - **House:** in the middle, turned by the house orientation, with a short mark at its front. Facades in the sun are yellow and bold. A facade has sun while the sun stands above the horizon and less than 90° off the direction the facade faces.
 - **Lines:** where the sun stands ("Sun in the south" or "Sun below the horizon"), its height and azimuth ("47.5° high · azimuth 199°"), the sides in the sun and sunrise and sunset with their direction, such as "6:35 AM (78°)". If the sun does not rise or set, "Polar night" or "Midnight sun" stands there, and the path has no sunrise or sunset or is missing.
 - **House orientation:** 180 means the front faces south, 90 east, 270 west. The sides are named by the direction they face, in eight steps, such as "southeast side".
@@ -111,7 +115,7 @@ All moons of the date and time widgets, the moon sign in the [day view](En-DateT
 
 ## Colors
 
-The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Fixed are the picture of the moon with its dark night side and the sun yellow of path, sun and sunlit facades. The mark in the moon cycle wears the colors of the family's now mark.
+The widget has no color fields of its own. Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md), or from the text fields of the widget. Fixed are the picture of the moon with its dark night side and the colors of the sunlight on path, sun and sunlit facades. The mark in the moon cycle wears the colors of the family's now mark.
 
 ## Frame and Hidden Fields
 

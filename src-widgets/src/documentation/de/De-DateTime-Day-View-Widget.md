@@ -104,9 +104,10 @@ Die Tageskurve zeigt den Weg der Sonne durch den Tag und, wo sie gerade steht, v
 
 Der Horizont zeigt eine Landschaft unter dem Himmel des Augenblicks, an der Stelle und in der Höhe der Tageskurve; die Sonnenzeiten stehen daneben wie bei jeder Sonnendarstellung.
 
-- **Himmel:** gerechnet aus der Höhe der Sonne und der Richtung zu ihr: Tagblau, Morgen- und Abendglut, Blaue Stunde und Nacht.
+- **Himmel:** gerechnet aus der Höhe der Sonne und der Richtung zu ihr: Tagblau, Morgen- und Abendglut, Blaue Stunde mit dem rosa Dämmerungsband gegenüber der Sonne, und Nacht.
 - **Sonne:** an ihrem echten Ort, am Horizont rot und abgeflacht, mit ihrer Tagesbahn als gepunktete Linie. Der Blick reicht rundum, die Mitte zeigt auf der Nordhalbkugel nach Süden, auf der Südhalbkugel nach Norden.
-- **Nachts:** die hellsten Sterne an ihrem echten Ort, je dunkler der Himmel, desto mehr, und der Mond in seiner Phase als kleines Mondbild, mit der hellen Seite zur Sonne.
+- **Nachts:** die hellsten Sterne an ihrem echten Ort, je dunkler der Himmel, desto mehr, und der Mond in seiner Phase als kleines Mondbild, mit der hellen Seite zur Sonne. Auf seiner dunklen Seite liegt der schwache Erdschein.
+- **Mond am Tag:** Steht der Mond am Tag über dem Horizont, zeigt das Bild ihn blass an seinem echten Ort, wie draußen: nur die beleuchtete Seite, der Rest ist Himmel.
 - **Hügel** im Vordergrund werden mit der Entfernung blasser.
 - **Kein Text auf dem Himmel:** Uhrzeit, Datum und Sonnenzeiten stehen auf der Karte.
 - **Neu gezeichnet** wird der Himmel nur, wenn sich die Höhe der Sonne um ein Zehntelgrad ändert; nachts gar nicht.

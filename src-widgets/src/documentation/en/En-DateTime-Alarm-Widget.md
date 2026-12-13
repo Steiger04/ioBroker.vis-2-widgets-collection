@@ -12,7 +12,7 @@ Alarm time, weekdays and switch live in data points, not in the widget. The widg
 
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
-- **Start size:** 464 × 424 px. It has room for the name with the switch, the time of day with its ±, the weekdays line, the next-ring line and the seven weekday keys in one row.
+- **Start size:** 440 × 392 px. It has room for the name, the next-ring line and the switch, the time of day to turn and the seven weekday keys in one row.
 - **Data points:** one for the alarm time, if you like one for the weekdays and one for the switch, meant to be set, e.g. below `0_userdata.0` or those of a script. Never bind device data points that mean something else: the widget writes to them as soon as someone operates it.
 
 ## Settings Hierarchy
@@ -32,7 +32,7 @@ Its own settings sit in three groups: "Alarm clock", "Time" and "Appearance". A 
 | Form `wochentageForm`                           | `liste` | How the weekdays are stored in the data point: `liste` or `kuerzel`, see [Forms](#forms). Prefilled when picking it |
 | Active `aktiv`                                  | -       | The data point of the switch, a truth value. Without it the alarm is always on and has no switch                    |
 | Switch on when changed `beimAendernEinschalten` | off     | Only with Active: whoever changes the alarm time or the weekdays switches an alarm that is off on with it           |
-| Minute step `minutenschritt`                    | `5`     | `1`, `5`, `10`, `15` or `30`: the step of the minute ±                                                              |
+| Minute step `minutenschritt`                    | `5`     | `1`, `5`, `10`, `15` or `30`: the step by which the minutes turn                                                    |
 | Only display `onlyDisplay`                      | off     | Shows the values without controls. Appears as soon as a bound data point is writable                                |
 
 Below the field of the time of day, the weekdays and the switch stands a notice line each, at the end of the group the room notice. Active has no form.
@@ -71,7 +71,7 @@ Empty are `null`, an empty text, `"null"`, `"undefined"` and a placeholder made 
 ## When the Widget Writes
 
 - **Only when someone operates it.** Never on loading, on inserting, by a timer or by itself: no start value into an empty data point, no correction, no rewriting of `6:30` to `06:30`, no new attempt.
-- **When:** the switch writes at once. The ± and the weekday keys write once when operating rests for a moment, also after a long hold. There is no "Apply" button.
+- **When:** the switch writes at once. The wheels and the weekday keys write once when operating rests for a moment, also after a long drag or hold. Turning a wheel back to where it began in the same drag sets nothing. There is no "Apply" button.
 - **What:** what you touch is written, even unchanged; what you do not touch is not. With "Switch on when changed", Active = on follows as the last step, only when Active is off.
 - **Invalid values** from outside are shown and never overwritten by the widget itself. If you set it afterwards, that is your action, and the widget writes the new value.
 - **"Not saved":** if the server refuses or no new value comes back within 5 seconds, the widget shows the reported value again and "Not saved" in the next-ring line until you operate it again or a new value arrives. It does not try again. If only the Active step of "Switch on when changed" fails, the new alarm time stays written and the switch shows "off".
@@ -80,19 +80,21 @@ Empty are `null`, an empty text, `"null"`, `"undefined"` and a placeholder made 
 
 ## Operation
 
-- **Time of day:** a − and a + each for hour and minute. The minute jumps by the minute step with a carry (06:55 + 5 → 07:00, 23:55 + 5 → 00:00), the hour by 1 round the 24 hours, also with 12 hours (no AM/PM key). A value off the grid, say `06:32` with step 5, jumps to `06:35` or `06:30` with the next step and stands as it is until then.
-- **Holding** repeats the step after 500 ms every 150 ms, without speeding up; it writes once afterwards.
-- **Keyboard:** hour and minute are spin buttons: ↑ and ↓ one step, Home and End to the ends. The ± are targets for finger and mouse of at least 44 px, without a tab stop of their own. The weekday keys are one tab stop: the arrows move, Space and Enter toggle.
+- **Time of day:** hour and minute are two wheels. Above and below each number stands its neighbor, the earlier one above, the later one below. **Dragging** turns the wheel: up for later, down for earlier; let go with a swing, it runs on a little. A **tap** brings the neighbor to the middle.
+- **Steps:** the minute jumps by the minute step with a carry (06:55 + 5 → 07:00, 23:55 + 5 → 00:00), the hour by 1 round the 24 hours, also with 12 hours (no AM/PM key). A value off the grid, say `06:32` with step 5, jumps to `06:35` or `06:30` with the next step and stands as it is until then.
+- **Holding** a neighbor repeats the step after 500 ms every 150 ms, without speeding up; it writes once afterwards.
+- **Keyboard:** hour and minute are spin buttons: ↑ and ↓ one step, Home and End to the ends. The neighbors are targets for finger and mouse of at least 44 px, without a tab stop of their own. The weekday keys are one tab stop: the arrows move, Space and Enter toggle.
 - **Start value:** if the alarm time is empty or unreadable, the first step starts at now in the time zone of the widget, rounded down to the minute step (00:00 without a known time). Before that the widget writes nothing. If the weekdays are empty or unreadable, no key is pressed; a tap writes that one day.
-- **Loading:** while a data point has reported no value yet, at most 5 seconds, ±, keys and switch are locked for a moment; the focus stays.
+- **Loading:** while a data point has reported no value yet, at most 5 seconds, wheels, keys and switch are locked for a moment; the focus stays.
 
 ## What the Widget Shows
 
+- **The sky at the alarm time:** while the alarm is going to ring, the card shows the sky it will ring under: stars over dark land at night, then the dawn, the sun above the horizon and the bright day. It follows the alarm time while you drag. It is the height of the sun at the next ring, at the location from the ioBroker system settings, without a location by the time of day alone. If the alarm is off, set for no day or has no readable alarm time, the card is quiet and follows the theme.
 - **Time of day** large in digits by "12 or 24 hours", without seconds.
-- **Weekdays line:** "every day" for all seven or without a weekdays data point, "no day" for `[]`, "weekend" for Saturday and Sunday, else the short names from the start of the week, three and more days in a row as a span: "Mon–Fri", "Mon, Wed, Fri". The start of the week comes from the ioBroker system settings, else from the language.
-- **Next-ring line:** the day the alarm rings next, "today", "tomorrow" or the short name, under 24 hours with the distance: "tomorrow · in 7 hr 12 min". It counts in the time zone of the widget, at most seven days ahead. The widget does not skip holidays or vacation.
-- **Off:** the next-ring line says "Off", the time of day stands in the quieter neutral tone. With "no day" the line stays empty, its place stays.
-- **Weekday keys** only with a writable weekdays data point, the switch at the end of the top line only with a writable Active.
+- **Weekdays line**, where there are no weekday keys: "every day" for all seven or without a weekdays data point, "no day" for `[]`, "weekend" for Saturday and Sunday, else the short names from the start of the week, three and more days in a row as a span: "Mon–Fri", "Mon, Wed, Fri". The start of the week comes from the ioBroker system settings, else from the language.
+- **Next-ring line:** the day the alarm rings next, "today", "tomorrow" or the weekday, under 24 hours with the distance: "tomorrow · in 7 hr 12 min". In Full it stands below the name. It counts in the time zone of the widget, at most seven days ahead. The widget does not skip holidays or vacation.
+- **Off:** the next-ring line says "Off", the time of day stands in the quieter neutral tone. If the alarm is set for no day, the line says "no day" beside the weekday keys; otherwise it stays empty, its place stays.
+- **Weekday keys** only with a writable weekdays data point, the switch at the top right only with a writable Active.
 
 ### When a Value Is Missing
 
@@ -105,6 +107,7 @@ Empty are `null`, an empty text, `"null"`, `"undefined"` and a placeholder made 
 | Active empty or unreadable                       | as usual             | counted as if there were no Active | as usual              |
 | Time zone unknown or server time missing         | as usual, can be set | empty, place stays                 | as usual              |
 
+- Beside the weekday keys there is only the next-ring line. It then also carries what else stands in the weekdays line: "Days not set" and "Days unreadable", and without a known time the days themselves, say "Mon–Fri".
 - Each place holds exactly one message, in this order: "Not saved", unreadable, not set, "Off", then the usual text. Messages stand in the error color, "Not set" quietly in the neutral tone. The panel names the reason.
 - If a size stage does not show the place of a message, it takes the place of the lowest line still shown. The size never jumps with it.
 - **Data points that cannot be written** (`write: false`) lose their controls instead of turning grey; the room notice says "Not writable, only shown: …". If no data point is writable, the widget is only a display. Without a connection to the server it shows nothing of its own; an attempt to write ends with "Not saved".
@@ -117,7 +120,7 @@ Below the field of each data point stands at most one statement, in this order:
 2. **The value is unreadable**, after 5 seconds: it does not fit the form, is no list of weekdays or is neither true nor false.
 3. **The data point is missing** or has no value yet, mildly, after 5 seconds: the first operation writes one.
 
-"Switch on when changed" with an unbound or unwritable Active stands in the line of Active. If the browser does not know the time zone or the server reports no time, the panel says in the group "Time": "The widget shows no next occurrence." The room notice names what the size leaves out: switch, ± of the time, weekday keys, weekdays line, next-ring line.
+"Switch on when changed" with an unbound or unwritable Active stands in the line of Active. If the browser does not know the time zone or the server reports no time, the panel says in the group "Time": "The widget shows no next occurrence." The room notice names what the size leaves out: switch, setting the time, weekday keys, weekdays line, next-ring line.
 
 ## Triggering with a Script
 
@@ -171,15 +174,15 @@ If the browser does not know the time zone or the time of the server is not ther
 
 The widget arranges its parts by its area. It counts with what is bound and writable and with the longest texts of the language, never with a value: the size never jumps with the alarm time, the state, loading or a message.
 
-| Stage  | Content                                                                                                                                                                                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full   | everything bound: name with switch, time of day with ±, weekdays line, next-ring line, weekday keys in one row or as 4 + 3; **Upright** (± above and below the digits) or **Wide** (digits with ± on the left, lines and keys on the right) |
-| Simple | display only: name, time of day, weekdays line, next-ring line, upright or in one row                                                                                                                                                       |
-| Mini   | tile with the time of day, above it the name, below it "Off" or the weekdays line, where it fits                                                                                                                                            |
+| Stage  | Content                                                                                                                                                                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Full   | everything bound: name, next-ring line and switch, time of day with neighbors to turn, weekday keys in one row or as 4 + 3, without them the weekdays line; **Upright** (all below each other) or **Wide** (wheels on the left, lines and keys on the right) |
+| Simple | display only: name, time of day, weekdays line, next-ring line, upright or in one row                                                                                                                                                                        |
+| Mini   | tile with the time of day, above it the name, below it "Off" or the weekdays line, where it fits                                                                                                                                                             |
 
 - **Controls stand only in Full.** Simple and the tile only show; a tap on the area opens the mini dialog. A grid cell 320 px wide reaches Full with the keys as 4 + 3 when it is high enough.
 - **What goes first:** in Simple the next-ring line, then the weekdays line, then the name; on the tile the line below the time of day, then the name. The time of day always stays.
-- The time of day grows without a limit, everything else at most to double. ± and weekday keys are never smaller than 44 px, and each key has room for its short name.
+- The time of day grows without a limit, everything else at most to double. Neighbors and weekday keys are never smaller than 44 px, and each key has room for its short name.
 
 ## Mini Dialog
 
@@ -189,11 +192,13 @@ In the editor vis-2 catches the clicks; there you open the dialog on a locked wi
 
 ## Colors
 
-The widget has no color fields of its own; it follows the color rule of the [heating widgets](En-Heating-Thermostat-Widget.md#colors):
+The widget has no color fields of its own. While the alarm is going to ring, its colors come from the [sky at the alarm time](#what-the-widget-shows): light text, the chosen weekdays as warm lights on the dark land. If you gave the card a background of its own in the [widget frame](En-Home.md#widget-frame), your background applies and there is no sky. A text color of your own only takes effect without the sky.
 
-- **Control accent** from the primary color: switch, ± and the chosen weekday keys (border and tint).
-- **Value text:** the time of day while the alarm is on.
-- **Neutral tone:** name, the two lines, the unchosen keys and the time of day of an alarm that is off (at least 4.5:1), without dimming.
+The quiet card follows the color rule of the [heating widgets](En-Heating-Thermostat-Widget.md#colors):
+
+- **Control accent** from the primary color: switch and the chosen weekday keys, filled; on an alarm that is off they are filled quietly.
+- **Value text:** the name, and the time of day while the alarm is on.
+- **Neutral tone:** the lines, the neighbors of the wheels, the unchosen keys and the time of day of an alarm that is off (at least 4.5:1), without dimming.
 - **Error color** of the palette, graded to 4.5:1: the messages "Not saved" and "unreadable".
 
 Font and colors come from the theme, see [Theme Studio](En-Theme-Studio.md).
@@ -214,7 +219,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - `wochentage` is a data point of type `string`, `json` or `array` with a JSON list, 0 = Sunday, `[]` means on no day, or with codes such as `MO,TU,WE,TH,FR`; `aktiv` is `boolean` or `mixed`. Without weekdays the alarm holds every day, without Active it is always on.
 - If the clock of the tablet is wrong, it sets `zeitquelle` `server`.
 - `ansicht` `einfach` shows the alarm without controls, it is set in the mini dialog; `onlyDisplay` only shows.
-- It inserts it at the start size 464 × 424 px. Header and footer, content inset and the frame fields it sets only when you explicitly ask for them on this widget; otherwise the frame follows the theme. Whoever means the frame of all widgets says "in the theme".
+- It inserts it at the start size 440 × 392 px. Header and footer, content inset and the frame fields it sets only when you explicitly ask for them on this widget; otherwise the frame follows the theme. Whoever means the frame of all widgets says "in the theme".
 
 Example prompts:
 
@@ -231,7 +236,7 @@ With the first prompt the assistant inserts the alarm without data points and as
 - **Triggering:** the alarm only sets. A trigger that skips holidays or vacation (alarmclock) differs from the next-ring line on those days. Timer adapters with JSON plans of their own (time-switch, schedule-switcher, scheduler) are not connected.
 - **Clock change:** what `scheduleById`, cron and other triggers do with 02:30 in the nights the clocks change is not checked, see [The night the clocks change](#the-night-the-clocks-change).
 - **Echo:** if someone else writes the same data point within 5 seconds, that counts as the confirmation; the display shows its value anyway. If the subscription were lost after a reconnect, a write would say "Not saved"; whether vis-2 reads the values again then is not checked.
-- **Holding:** delay and rate when holding the ± (500 ms, then every 150 ms) are start values, not tried on a real device.
+- **Holding:** delay and rate when holding a neighbor (500 ms, then every 150 ms) are start values, not tried on a real device.
 - **Adapter values:** what alarmclock, alexa2 and the javascript adapter read and write comes from their source code, not from real installations.
 - **Weekday names** come from the browser and can differ between browsers.
 - **Without a collection theme** text only reaches a contrast of about 4:1, as with all widgets of the collection. In the [Theme Studio](En-Theme-Studio.md) you can choose stronger colors.

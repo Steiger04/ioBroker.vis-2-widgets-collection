@@ -12,7 +12,7 @@ Weckzeit, Wochentage und Schalter liegen in Datenpunkten, nicht im Widget. Das W
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
-- **Startgröße:** 464 × 424 px. Darin ist Platz für Bezeichnung mit Schalter, die Tageszeit mit ihren ±, die Zeile der Wochentage, die Zeile des nächsten Weckens und die sieben Wochentag-Knöpfe in einer Reihe.
+- **Startgröße:** 440 × 392 px. Darin ist Platz für Bezeichnung, Zeile des nächsten Weckens und Schalter, die Tageszeit zum Drehen und die sieben Wochentag-Knöpfe in einer Reihe.
 - **Datenpunkte:** einer für die Weckzeit, auf Wunsch einer für die Wochentage und einer für den Schalter, die gestellt werden sollen, z. B. unter `0_userdata.0` oder die eines Skripts. Binde nie Geräte-Datenpunkte, die etwas anderes bedeuten: Das Widget schreibt hinein, sobald jemand es bedient.
 
 ## Einstellungshierarchie
@@ -32,7 +32,7 @@ Eigene Einstellungen stehen in drei Gruppen: „Wecker“, „Uhrzeit“ und „
 | Form `wochentageForm`                            | `liste`  | Wie die Wochentage im Datenpunkt stehen: `liste` oder `kuerzel`, siehe [Formen](#formen). Beim Auswählen vorbelegt |
 | Aktiv `aktiv`                                    | -        | Der Datenpunkt des Schalters, Wahrheitswert. Ohne ihn ist der Wecker immer an und hat keinen Schalter              |
 | Beim Ändern einschalten `beimAendernEinschalten` | aus      | Nur mit Aktiv: Wer Weckzeit oder Wochentage ändert, schaltet einen ausgeschalteten Wecker damit ein                |
-| Minutenschritt `minutenschritt`                  | `5`      | `1`, `5`, `10`, `15` oder `30`: der Schritt der Minuten-±                                                          |
+| Minutenschritt `minutenschritt`                  | `5`      | `1`, `5`, `10`, `15` oder `30`: der Schritt, um den sich die Minuten drehen                                        |
 | Nur Anzeige `onlyDisplay`                        | aus      | Zeigt die Werte ohne Bedienelemente. Erscheint, sobald ein gebundener Datenpunkt beschreibbar ist                  |
 
 Unter dem Feld der Tageszeit, der Wochentage und des Schalters steht je eine Hinweiszeile, am Ende der Gruppe der Platzhinweis. Aktiv hat keine Form.
@@ -71,7 +71,7 @@ Leer sind `null`, ein leerer Text, `"null"`, `"undefined"` und ein Platzhalter n
 ## Wann das Widget schreibt
 
 - **Nur, wenn jemand es bedient.** Nie beim Laden, beim Einfügen, per Zeitgeber oder von selbst: kein Startwert in einen leeren Datenpunkt, keine Korrektur, kein Umschreiben von `6:30` in `06:30`, kein neuer Versuch.
-- **Wann:** Der Schalter schreibt sofort. Die ± und die Wochentag-Knöpfe schreiben einmal, wenn die Bedienung kurz ruht, auch nach langem Halten. Es gibt keinen Knopf „Übernehmen“.
+- **Wann:** Der Schalter schreibt sofort. Räder und Wochentag-Knöpfe schreiben einmal, wenn die Bedienung kurz ruht, auch nach langem Ziehen oder Halten. Wer ein Rad im selben Zug wieder auf den Ausgangswert zurückdreht, hat nichts gestellt. Es gibt keinen Knopf „Übernehmen“.
 - **Was:** Was du berührst, wird geschrieben, auch unverändert; Unberührtes nicht. Mit „Beim Ändern einschalten“ folgt Aktiv = an als letzter Schritt, nur wenn Aktiv aus ist.
 - **Ungültige Werte** von außen zeigt das Widget und überschreibt sie nie von selbst. Stellst du danach, ist das deine Handlung, und das Widget schreibt den neuen Wert.
 - **„Nicht gespeichert“:** Lehnt der Server ab oder kommt binnen 5 Sekunden kein neuer Wert zurück, zeigt das Widget wieder den gemeldeten Wert und in der Zeile des nächsten Weckens „Nicht gespeichert“, bis du es wieder bedienst oder ein neuer Wert kommt. Es versucht es nicht noch einmal. Scheitert nur der Aktiv-Schritt von „Beim Ändern einschalten“, bleibt die neue Weckzeit geschrieben, der Schalter zeigt „aus“.
@@ -80,19 +80,21 @@ Leer sind `null`, ein leerer Text, `"null"`, `"undefined"` und ein Platzhalter n
 
 ## Bedienung
 
-- **Tageszeit:** Je Stunde und Minute ein − und ein +. Die Minute springt um den Minutenschritt mit Übertrag (06:55 + 5 → 07:00, 23:55 + 5 → 00:00), die Stunde um 1 rund um 24 Stunden, auch mit 12 Stunden (keine AM/PM-Taste). Ein Wert neben dem Raster, etwa `06:32` bei Schritt 5, springt beim nächsten Schritt auf `06:35` bzw. `06:30` und steht bis dahin so da.
-- **Halten** wiederholt den Schritt nach 500 ms alle 150 ms, ohne schneller zu werden; geschrieben wird einmal danach.
-- **Tastatur:** Stunde und Minute sind Drehfelder: ↑ und ↓ ein Schritt, Pos1 und Ende an die Enden. Die ± sind Ziele für Finger und Maus von mindestens 44 px, ohne eigenen Tab-Stopp. Die Wochentag-Knöpfe sind ein Tab-Stopp: Die Pfeile wandern, Leertaste und Enter schalten.
+- **Tageszeit:** Stunde und Minute sind zwei Räder. Über und unter jeder Zahl steht ihr Nachbar, der frühere oben, der spätere unten. **Ziehen** dreht das Rad: nach oben später, nach unten früher; mit Schwung losgelassen läuft es ein Stück weiter. **Antippen** holt den Nachbarn in die Mitte.
+- **Schritte:** Die Minute springt um den Minutenschritt mit Übertrag (06:55 + 5 → 07:00, 23:55 + 5 → 00:00), die Stunde um 1 rund um 24 Stunden, auch mit 12 Stunden (keine AM/PM-Taste). Ein Wert neben dem Raster, etwa `06:32` bei Schritt 5, springt beim nächsten Schritt auf `06:35` bzw. `06:30` und steht bis dahin so da.
+- **Halten** eines Nachbarn wiederholt den Schritt nach 500 ms alle 150 ms, ohne schneller zu werden; geschrieben wird einmal danach.
+- **Tastatur:** Stunde und Minute sind Drehfelder: ↑ und ↓ ein Schritt, Pos1 und Ende an die Enden. Die Nachbarn sind Ziele für Finger und Maus von mindestens 44 px, ohne eigenen Tab-Stopp. Die Wochentag-Knöpfe sind ein Tab-Stopp: Die Pfeile wandern, Leertaste und Enter schalten.
 - **Startwert:** Ist die Weckzeit leer oder unlesbar, beginnt der erste Schritt bei jetzt in der Zeitzone des Widgets, abgerundet auf den Minutenschritt (ohne bekannte Uhrzeit bei 00:00). Vorher schreibt das Widget nichts. Sind die Wochentage leer oder unlesbar, ist kein Knopf gedrückt; ein Tipp schreibt diesen einen Tag.
-- **Laden:** Solange ein Datenpunkt noch keinen Wert gemeldet hat, höchstens 5 Sekunden, sind ±, Knöpfe und Schalter kurz gesperrt; der Fokus bleibt.
+- **Laden:** Solange ein Datenpunkt noch keinen Wert gemeldet hat, höchstens 5 Sekunden, sind Räder, Knöpfe und Schalter kurz gesperrt; der Fokus bleibt.
 
 ## Was das Widget zeigt
 
+- **Der Himmel zur Weckzeit:** Solange der Wecker klingeln wird, zeigt die Karte den Himmel, unter dem er es tut: nachts Sterne über dunklem Land, dann die Dämmerung, die Sonne über dem Horizont und den hellen Tag. Er folgt der Weckzeit schon beim Ziehen. Gerechnet wird der Sonnenstand des nächsten Weckens am Standort aus den ioBroker-Systemeinstellungen, ohne Standort nach der Uhrzeit allein. Ist der Wecker aus, gilt er an keinem Tag oder hat er keine lesbare Weckzeit, ist die Karte still und folgt dem Theme.
 - **Tageszeit** groß in Ziffern nach „12 oder 24 Stunden“, ohne Sekunden.
-- **Zeile der Wochentage:** „täglich“ für alle sieben oder ohne Wochentage-Datenpunkt, „an keinem Tag“ für `[]`, „Wochenende“ für Samstag und Sonntag, sonst die Kurznamen ab dem Wochenbeginn, drei und mehr Tage am Stück als Spanne: „Mo–Fr“, „Mo, Mi, Fr“. Der Wochenbeginn kommt aus den ioBroker-Systemeinstellungen, sonst aus der Sprache.
-- **Zeile des nächsten Weckens:** der Tag, an dem der Wecker das nächste Mal klingelt, „heute“, „morgen“ oder der Kurzname, unter 24 Stunden mit dem Abstand: „morgen · in 7 Std. 12 Min.“. Gerechnet wird in der Zeitzone des Widgets, höchstens sieben Tage voraus. Feiertage und Urlaub überspringt das Widget nicht.
-- **Aus:** Die Zeile des nächsten Weckens sagt „Aus“, die Tageszeit steht in der ruhigeren Neutralstufe. Bei „an keinem Tag“ bleibt die Zeile leer, ihr Platz bleibt.
-- **Wochentag-Knöpfe** nur mit beschreibbarem Wochentage-Datenpunkt, der Schalter am Ende der obersten Zeile nur mit beschreibbarem Aktiv.
+- **Zeile der Wochentage**, wo keine Wochentag-Knöpfe stehen: „täglich“ für alle sieben oder ohne Wochentage-Datenpunkt, „an keinem Tag“ für `[]`, „Wochenende“ für Samstag und Sonntag, sonst die Kurznamen ab dem Wochenbeginn, drei und mehr Tage am Stück als Spanne: „Mo–Fr“, „Mo, Mi, Fr“. Der Wochenbeginn kommt aus den ioBroker-Systemeinstellungen, sonst aus der Sprache.
+- **Zeile des nächsten Weckens:** der Tag, an dem der Wecker das nächste Mal klingelt, „heute“, „morgen“ oder der Wochentag, unter 24 Stunden mit dem Abstand: „morgen · in 7 Std. 12 Min.“. In Voll steht sie unter der Bezeichnung. Gerechnet wird in der Zeitzone des Widgets, höchstens sieben Tage voraus. Feiertage und Urlaub überspringt das Widget nicht.
+- **Aus:** Die Zeile des nächsten Weckens sagt „Aus“, die Tageszeit steht in der ruhigeren Neutralstufe. Gilt der Wecker an keinem Tag, sagt sie neben den Wochentag-Knöpfen „an keinem Tag“; sonst bleibt sie leer, ihr Platz bleibt.
+- **Wochentag-Knöpfe** nur mit beschreibbarem Wochentage-Datenpunkt, der Schalter oben rechts nur mit beschreibbarem Aktiv.
 
 ### Wenn ein Wert fehlt
 
@@ -105,6 +107,7 @@ Leer sind `null`, ein leerer Text, `"null"`, `"undefined"` und ein Platzhalter n
 | Aktiv leer oder unlesbar                              | wie sonst           | gerechnet, als gäbe es kein Aktiv | wie sonst                   |
 | Zeitzone unbekannt oder Server-Uhrzeit fehlt          | wie sonst, stellbar | leer, Platz bleibt                | wie sonst                   |
 
+- Neben den Wochentag-Knöpfen gibt es nur die Zeile des nächsten Weckens. Sie trägt dann auch, was sonst in der Zeile der Wochentage steht: „Tage nicht gesetzt“ und „Tage unlesbar“, und ohne bekannte Uhrzeit die Tage selbst, etwa „Mo–Fr“.
 - Je Platz steht genau eine Meldung, in dieser Rangfolge: „Nicht gespeichert“, unlesbar, nicht gesetzt, „Aus“, dann der gewöhnliche Text. Meldungen stehen in der Fehlerfarbe, „Nicht gesetzt“ ruhig in der Neutralstufe. Den Grund nennt das Panel.
 - Zeigt eine Größenstufe den Platz einer Meldung nicht, tritt sie an die Stelle der untersten Zeile, die noch steht. Die Größe springt dabei nie.
 - **Nicht beschreibbare Datenpunkte** (`write: false`) verlieren ihre Bedienelemente, statt grau zu werden; der Platzhinweis sagt „Nicht beschreibbar, nur angezeigt: …“. Ist kein Datenpunkt beschreibbar, ist das Widget nur eine Anzeige. Ohne Verbindung zum Server zeigt es nichts Eigenes; ein Schreibversuch endet mit „Nicht gespeichert“.
@@ -117,7 +120,7 @@ Unter dem Feld jedes Datenpunkts steht höchstens eine Aussage, in dieser Rangfo
 2. **Der Wert ist unlesbar**, nach 5 Sekunden: Er passt nicht zur Form, ist keine Liste von Wochentagen oder weder wahr noch falsch.
 3. **Der Datenpunkt fehlt** oder hat noch keinen Wert, mild, nach 5 Sekunden: Die erste Bedienung schreibt einen.
 
-„Beim Ändern einschalten“ mit einem ungebundenen oder nicht beschreibbaren Aktiv steht in der Zeile von Aktiv. Kennt die Zeitzone der Browser nicht oder nennt der Server keine Uhrzeit, sagt das Panel in der Gruppe „Uhrzeit“: „Das Widget zeigt kein nächstes Auftreten.“ Der Platzhinweis nennt, was die Größe weglässt: Schalter, ± der Uhrzeit, Knopfreihe, Zeile der Wochentage, Zeile des nächsten Weckens.
+„Beim Ändern einschalten“ mit einem ungebundenen oder nicht beschreibbaren Aktiv steht in der Zeile von Aktiv. Kennt die Zeitzone der Browser nicht oder nennt der Server keine Uhrzeit, sagt das Panel in der Gruppe „Uhrzeit“: „Das Widget zeigt kein nächstes Auftreten.“ Der Platzhinweis nennt, was die Größe weglässt: Schalter, Stellen der Uhrzeit, Knopfreihe, Zeile der Wochentage, Zeile des nächsten Weckens.
 
 ## Auslösen mit einem Skript
 
@@ -171,15 +174,15 @@ Kennt der Browser die Zeitzone nicht oder ist die Uhrzeit des Servers noch nicht
 
 Das Widget ordnet seine Teile nach seiner Fläche an. Gerechnet wird mit dem, was gebunden und beschreibbar ist, und mit den längsten Texten der Sprache, nie mit einem Wert: Die Größe springt nie mit Weckzeit, Zustand, Laden oder Meldung.
 
-| Stufe   | Inhalt                                                                                                                                                                                                                                                               |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Voll    | alles Gebundene: Bezeichnung mit Schalter, Tageszeit mit ±, Zeile der Wochentage, Zeile des nächsten Weckens, Wochentag-Knöpfe in einer Reihe oder als 4 + 3; **Hoch** (± über und unter den Ziffern) oder **Breit** (Ziffern mit ± links, Zeilen und Knöpfe rechts) |
-| Einfach | nur Anzeige: Bezeichnung, Tageszeit, Zeile der Wochentage, Zeile des nächsten Weckens, stehend oder in einer Reihe                                                                                                                                                   |
-| Mini    | Kachel mit der Tageszeit, darüber die Bezeichnung, darunter „Aus“ oder die Zeile der Wochentage, wo es passt                                                                                                                                                         |
+| Stufe   | Inhalt                                                                                                                                                                                                                                                                             |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voll    | alles Gebundene: Bezeichnung, Zeile des nächsten Weckens und Schalter, Tageszeit mit Nachbarn zum Drehen, Wochentag-Knöpfe in einer Reihe oder als 4 + 3, ohne sie die Zeile der Wochentage; **Hoch** (alles untereinander) oder **Breit** (Räder links, Zeilen und Knöpfe rechts) |
+| Einfach | nur Anzeige: Bezeichnung, Tageszeit, Zeile der Wochentage, Zeile des nächsten Weckens, stehend oder in einer Reihe                                                                                                                                                                 |
+| Mini    | Kachel mit der Tageszeit, darüber die Bezeichnung, darunter „Aus“ oder die Zeile der Wochentage, wo es passt                                                                                                                                                                       |
 
 - **Bedienelemente stehen nur in Voll.** Einfach und die Kachel zeigen nur; ein Tipp auf die Fläche öffnet den Mini-Dialog. Ein 320 px breites Rasterfeld erreicht bei genug Höhe Voll mit den Knöpfen als 4 + 3.
 - **Was zuerst entfällt:** in Einfach die Zeile des nächsten Weckens, dann die Zeile der Wochentage, dann die Bezeichnung; auf der Kachel die Zeile unter der Tageszeit, dann die Bezeichnung. Die Tageszeit bleibt immer.
-- Die Tageszeit wächst ohne Grenze, alles andere höchstens auf das Doppelte. ± und Wochentag-Knöpfe sind nie kleiner als 44 px, und jeder Knopf hat Platz für seinen Kurznamen.
+- Die Tageszeit wächst ohne Grenze, alles andere höchstens auf das Doppelte. Nachbarn und Wochentag-Knöpfe sind nie kleiner als 44 px, und jeder Knopf hat Platz für seinen Kurznamen.
 
 ## Mini-Dialog
 
@@ -189,11 +192,13 @@ Im Editor fängt vis-2 die Klicks ab; dort öffnest du den Dialog an einem gespe
 
 ## Farben
 
-Das Widget hat keine eigenen Farbfelder; es folgt der Farbregel der [Heizungs-Widgets](De-Heating-Thermostat-Widget.md#farben):
+Das Widget hat keine eigenen Farbfelder. Solange der Wecker klingeln wird, kommen seine Farben vom [Himmel zur Weckzeit](#was-das-widget-zeigt): helle Schrift, die gewählten Wochentage als warme Lichter auf dem dunklen Land. Hast du der Karte im [Widget-Rahmen](De-Home.md#widget-rahmen) selbst einen Hintergrund gegeben, gilt dein Hintergrund, und der Himmel entfällt. Eine eigene Schriftfarbe wirkt nur ohne Himmel.
 
-- **Bedienakzent** aus der Primärfarbe: Schalter, ± und die gewählten Wochentag-Knöpfe (Rahmen und Tönung).
-- **Werttext:** die Tageszeit, solange der Wecker an ist.
-- **Neutralstufe:** Bezeichnung, die beiden Zeilen, die nicht gewählten Knöpfe und die Tageszeit eines ausgeschalteten Weckers (mindestens 4,5:1), ohne Abblenden.
+Die stille Karte folgt der Farbregel der [Heizungs-Widgets](De-Heating-Thermostat-Widget.md#farben):
+
+- **Bedienakzent** aus der Primärfarbe: Schalter und die gewählten Wochentag-Knöpfe, gefüllt; an einem ausgeschalteten Wecker sind sie ruhig gefüllt.
+- **Werttext:** die Bezeichnung und die Tageszeit, solange der Wecker an ist.
+- **Neutralstufe:** die Zeilen, die Nachbarn der Räder, die nicht gewählten Knöpfe und die Tageszeit eines ausgeschalteten Weckers (mindestens 4,5:1), ohne Abblenden.
 - **Fehlerfarbe** der Palette, auf 4,5:1 gestuft: die Meldungen „Nicht gespeichert“ und „unlesbar“.
 
 Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md).
@@ -214,7 +219,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 - `wochentage` ist ein Datenpunkt vom Typ `string`, `json` oder `array` mit einer JSON-Liste, 0 = Sonntag, `[]` heißt an keinem Tag, oder mit Kürzeln wie `MO,TU,WE,TH,FR`; `aktiv` ist `boolean` oder `mixed`. Ohne Wochentage gilt der Wecker täglich, ohne Aktiv ist er immer an.
 - Geht die Uhr des Tablets falsch, setzt er `zeitquelle` `server`.
 - `ansicht` `einfach` zeigt den Wecker ohne Bedienelemente, gestellt wird im Mini-Dialog; `onlyDisplay` zeigt nur an.
-- Er fügt es in der Startgröße 464 × 424 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
+- Er fügt es in der Startgröße 440 × 392 px ein. Kopf- und Fußzeile, Inhaltsabstand und die Rahmenfelder setzt er nur, wenn du sie für dieses Widget ausdrücklich verlangst; sonst folgt der Rahmen dem Theme. Wer den Rahmen aller Widgets meint, sagt „im Theme“.
 
 Beispiel-Prompts:
 
@@ -231,7 +236,7 @@ Beim ersten Prompt fügt der Assistent den Wecker ohne Datenpunkte ein und fragt
 - **Auslösen:** Der Wecker stellt nur ein. Ein Auslöser, der Feiertage oder Urlaub überspringt (alarmclock), weicht an diesen Tagen von der Zeile des nächsten Weckens ab. Zeitschalt-Adapter mit eigenen JSON-Plänen (time-switch, schedule-switcher, scheduler) sind nicht angebunden.
 - **Uhrwechsel:** Was `scheduleById`, Cron und andere Auslöser in den Nächten des Uhrwechsels mit 02:30 tun, ist nicht geprüft, siehe [Die Nacht des Uhrwechsels](#die-nacht-des-uhrwechsels).
 - **Echo:** Schreibt jemand anderes binnen 5 Sekunden in denselben Datenpunkt, zählt das als Bestätigung; die Anzeige zeigt ohnehin seinen Wert. Ginge nach einem Wiederverbinden das Abo verloren, hieße ein Schreiben „Nicht gespeichert“; ob vis-2 die Werte dann neu liest, ist nicht geprüft.
-- **Halten:** Verzögerung und Takt beim Halten der ± (500 ms, dann alle 150 ms) sind Startwerte, am echten Gerät nicht erprobt.
+- **Halten:** Verzögerung und Takt beim Halten eines Nachbarn (500 ms, dann alle 150 ms) sind Startwerte, am echten Gerät nicht erprobt.
 - **Werte der Adapter:** Was alarmclock, alexa2 und der javascript-Adapter lesen und schreiben, stammt aus ihrem Quelltext, nicht aus echten Installationen.
 - **Wochentag-Namen** kommen aus dem Browser und können sich je Browser unterscheiden.
 - **Ohne Collection-Theme** erreicht Text nur rund 4:1 Kontrast, wie bei allen Widgets der Sammlung. Im [Theme-Studio](De-Theme-Studio.md) wählst du kräftigere Farben.

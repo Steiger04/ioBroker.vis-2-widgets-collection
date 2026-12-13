@@ -210,7 +210,7 @@ Das Widget ordnet die Einträge nach seiner Fläche an und zeigt erst möglichst
 | Einfach | ohne Unterzeile, dann ohne Fortschritt, dann Einträge von hinten bis auf einen |
 | Mini    | Kachel mit dem ersten sichtbaren Eintrag, Name über Wert                       |
 
-**Was zuerst entfällt:** Symbol, Unterzeile, Fortschritt, Einträge von hinten in der geltenden Reihenfolge. Der Wert jeder gezeigten Zeile und die Warnkapsel bleiben immer. Auf der Kachel wird der Name kleiner und entfällt zuletzt, der Wert nie.
+**Was zuerst entfällt:** Symbol, Unterzeile, Fortschritt, Einträge von hinten in der geltenden Reihenfolge. Der Wert jeder gezeigten Zeile und die Warnkapsel bleiben immer. Auf der Kachel wird der Name kleiner und entfällt zuletzt, der Wert nie. Auf einer schmalen Kachel bricht ein langer Wert auf zwei Zeilen um, wenn er dadurch deutlich größer wird.
 
 ## Mini-Dialog
 

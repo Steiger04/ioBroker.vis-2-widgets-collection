@@ -104,9 +104,10 @@ The curve of the day shows the path of the sun through the day and where it stan
 
 The horizon shows a landscape under the sky of the moment, in the place and at the height of the curve of the day; sunrise and sunset stand beside it as with every way of showing the sun.
 
-- **Sky:** calculated from the height of the sun and the direction to it: daytime blue, the glow of morning and evening, blue hour and night.
+- **Sky:** calculated from the height of the sun and the direction to it: daytime blue, the glow of morning and evening, the blue hour with the pink belt of dusk opposite the sun, and night.
 - **Sun:** at its real place, red and flattened at the horizon, with its path of the day as a dotted line. The view goes all round; its middle faces south in the northern hemisphere and north in the southern hemisphere.
-- **At night:** the brightest stars at their real place, the darker the sky the more of them, and the moon in its phase as a small picture of the moon, its bright side towards the sun.
+- **At night:** the brightest stars at their real place, the darker the sky the more of them, and the moon in its phase as a small picture of the moon, its bright side towards the sun. On its dark side lies the faint earthshine.
+- **The moon by day:** if the moon stands above the horizon by day, the picture shows it pale at its real place, as outside: only its lit side, the rest is sky.
 - **Hills** in the foreground get paler with distance.
 - **No text on the sky:** time, date, sunrise and sunset stand on the card.
 - **Drawn anew** is the sky only when the height of the sun changes by a tenth of a degree; at night not at all.

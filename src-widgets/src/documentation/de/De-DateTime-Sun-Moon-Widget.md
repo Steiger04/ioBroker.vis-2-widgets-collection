@@ -40,7 +40,9 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Mond 
 
 ### Mondzyklus
 
-- **Bogen:** neun kleine Mondbilder von Neumond über Vollmond zurück zum Neumond. Ein Ring markiert die heutige Stelle, genau nach der Phase des Augenblicks.
+![Mondzyklus und Sonnenkompass](../img/collection-datetime-sun-moon-views.png)
+
+- **Bogen:** neun kleine Mondbilder von Neumond über Vollmond zurück zum Neumond. Ein Ring markiert die heutige Stelle, genau nach der Phase des Augenblicks. Darin steht der Mond von heute, größer als die anderen; die kleinen Monde neben ihm weichen ihm aus.
 - **Kopfzeile:** der Name der Phase und das Alter, etwa „Tag 23 von 29,5“.
 - **Die vier nächsten Hauptphasen:** Neumond, zunehmender Halbmond, Vollmond und abnehmender Halbmond, je mit kurzem Datum und Uhrzeit in der Zeitzone und im Stundenformat des Widgets, in einer oder zwei Spalten.
 - **Leiste:** In einem flachen Widget wird der Bogen zur schmalen Leiste mit Phasenname und Alter darüber, ohne Hauptphasen.
@@ -48,7 +50,9 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Mond 
 ### Sonnenkompass
 
 - **Diagramm aus der Vogelschau:** Der Rand ist der Horizont, die Mitte steht senkrecht über dir, Norden ist oben. Ringe markieren 30° und 60° Höhe, die Buchstaben N, O, S und W stehen am Rand, wo sie groß genug sind.
-- **Tagesbahn:** die Bahn der Sonne über den Tag, mit Aufgang (gefüllter Punkt) und Untergang (offener Punkt) am Horizont. Die Sonne steht an ihrem Ort; unter dem Horizont als offener Kreis am Rand.
+- **Tagesbahn:** die Bahn der Sonne über den Tag, mit Aufgang (gefüllter Punkt) und Untergang (offener Punkt) am Horizont. Die Bahn trägt die Farbe des Sonnenlichts: glutrot am Horizont, oben golden. Die Sonne steht an ihrem Ort; unter dem Horizont als offener Kreis am Rand.
+- **Bahnen des Jahres:** feine Linien dahinter, von der Wintersonnenwende bis zur Sommersonnenwende. So siehst du, wo die Sonne heute im Jahr steht.
+- **Licht und Schatten:** Von der Sonne fällt Licht auf das Haus, dahinter liegt sein Schatten, lang bei tiefer und kurz bei hoher Sonne. Beides zeigt die Richtung, kein Maß.
 - **Haus:** in der Mitte, gedreht nach der Hausdrehung, mit einer kurzen Marke an der Vorderseite. Fassaden mit Sonne sind gelb und kräftig. Eine Fassade hat Sonne, solange die Sonne über dem Horizont steht und weniger als 90° neben der Richtung liegt, in die die Fassade zeigt.
 - **Kennzeilen:** wo die Sonne steht („Sonne im Süden“ oder „Sonne unter dem Horizont“), Höhe und Azimut („47,5° hoch · Azimut 199°“), die besonnten Seiten und Sonnenaufgang und -untergang mit ihrer Richtung, etwa „06:35 (78°)“. Geht die Sonne nicht auf oder nicht unter, steht „Polarnacht“ oder „Polartag“, die Bahn hat dann keinen Auf- oder Untergang bzw. fehlt.
 - **Hausdrehung:** 180 heißt, die Vorderseite zeigt nach Süden, 90 nach Osten, 270 nach Westen. Die Seiten heißen nach der Himmelsrichtung, in die sie zeigen, in acht Stufen, etwa „Südostseite“.
@@ -111,7 +115,7 @@ Alle Monde der Zeit-&-Datum-Widgets, auch das Mondzeichen im [Tagesblick](De-Dat
 
 ## Farben
 
-Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Fest sind das Mondbild mit seiner dunklen Nachtseite und das Sonnengelb von Bahn, Sonne und besonnten Fassaden. Die Marke im Mondzyklus trägt die Farben der Jetzt-Marke der Familie.
+Das Widget hat keine eigenen Farbfelder. Schrift und Farben kommen aus dem Theme, siehe [Theme-Studio](De-Theme-Studio.md), oder aus den Textfeldern des Widgets. Fest sind das Mondbild mit seiner dunklen Nachtseite und die Farben des Sonnenlichts an Bahn, Sonne und besonnten Fassaden. Die Marke im Mondzyklus trägt die Farben der Jetzt-Marke der Familie.
 
 ## Rahmen und ausgeblendete Felder
 
