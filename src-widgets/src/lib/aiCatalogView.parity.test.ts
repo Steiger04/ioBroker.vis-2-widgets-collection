@@ -306,7 +306,7 @@ beforeAll(async () => {
         }
     }
     // The first run pays the cold Vite transform of every field module.
-}, 60_000);
+});
 
 describe('Naht 1: the assistant’s view of the widget catalog', () => {
     it('reads the prefix the translations module registers', () => {

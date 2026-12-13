@@ -500,7 +500,7 @@ beforeAll(() => {
         writings[zone] = JSON.parse(output) as Writings;
     }
     // One bundle and a process per zone: more than the default hook time under load.
-}, 20_000);
+});
 
 describe.each(Object.keys(ZONES) as Zone[])('the heating writes in %s', zone => {
     describe.each([

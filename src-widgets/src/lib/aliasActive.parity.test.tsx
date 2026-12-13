@@ -35,7 +35,7 @@ beforeAll(async () => {
     ]);
     buttonGroup = activeFieldsOf(buttonGroupWidget.default.getWidgetInfo());
     slider = activeFieldsOf(sliderWidget.default.getWidgetInfo());
-}, 60_000);
+});
 
 describe('aliasActive in the Active group', () => {
     it('is not offered by the Button-Group, the alias resolver has no Active stage', () => {

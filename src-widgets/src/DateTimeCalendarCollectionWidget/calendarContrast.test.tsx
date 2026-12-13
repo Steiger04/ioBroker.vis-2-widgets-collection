@@ -14,7 +14,7 @@ import { HOLIDAY_CALENDAR, icalMonateTable, MONTHS_ID } from '../lib/testing/cal
 import { THEMES } from '../lib/testing/contrastGrounds';
 import type { DateTimeScene } from '../lib/testing/dateTimeScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { ORACLE_TIMEOUT, drawnContrastIn } from '../lib/testing/drawnContrast';
+import { drawnContrastIn } from '../lib/testing/drawnContrast';
 import { mountMonthSheet } from '../lib/testing/monthSheetScene';
 import { reportedStates } from '../lib/testing/reportedStates';
 import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
@@ -47,24 +47,19 @@ const MARKED = [day('2026-09-10'), day('2026-09-11'), day('2026-09-28')];
 beforeEach(() => setDeviceClock());
 
 describe('every part of the Kalender and its Monatsblatt holds its contrast', () => {
-    it.each(THEMES)(
-        'in %s',
-        async (_name, user) => {
-            const oracle = drawnContrastIn(user);
+    it.each(THEMES)('in %s', async (_name, user) => {
+        const oracle = drawnContrastIn(user);
 
-            await oracle.onTheCard('Kalender', mountCalendar(CALENDAR));
-            await oracle.onTheCard(
-                'Monatsblatt with a band, a viewed and a locked day',
-                mountMonthSheet({
-                    selection: { kind: 'range', from: day('2026-09-24'), to: day('2026-10-06') },
-                    viewed: day('2026-09-15'),
-                    dayInfo: shown =>
-                        MARKED.includes(shown) ? { termin: true, locked: shown === MARKED[0] } : undefined,
-                }),
-            );
+        await oracle.onTheCard('Kalender', mountCalendar(CALENDAR));
+        await oracle.onTheCard(
+            'Monatsblatt with a band, a viewed and a locked day',
+            mountMonthSheet({
+                selection: { kind: 'range', from: day('2026-09-24'), to: day('2026-10-06') },
+                viewed: day('2026-09-15'),
+                dayInfo: shown => (MARKED.includes(shown) ? { termin: true, locked: shown === MARKED[0] } : undefined),
+            }),
+        );
 
-            expect(oracle.short()).toEqual([]);
-        },
-        ORACLE_TIMEOUT,
-    );
+        expect(oracle.short()).toEqual([]);
+    });
 });

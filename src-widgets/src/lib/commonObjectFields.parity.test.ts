@@ -75,6 +75,6 @@ describe('root range of a main-OID pick without a range (per widget)', () => {
             await vi.waitFor(() => expect(emitted).toBeDefined());
             expect(emitted?.minValue).toBe(testCase.minValue);
             expect(emitted?.maxValue).toBe(testCase.maxValue);
-        }, 30_000);
+        });
     }
 });

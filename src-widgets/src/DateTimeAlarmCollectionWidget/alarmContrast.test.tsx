@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { THEMES } from '../lib/testing/contrastGrounds';
 import type { DateTimeScene } from '../lib/testing/dateTimeScene';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { ORACLE_TIMEOUT, drawnContrastIn } from '../lib/testing/drawnContrast';
+import { drawnContrastIn } from '../lib/testing/drawnContrast';
 import { reportedStates } from '../lib/testing/reportedStates';
 import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
 
@@ -36,33 +36,25 @@ const alarm = (time: string, on: boolean): DateTimeScene => ({
 beforeEach(() => setDeviceClock());
 
 describe('every part of the Wecker holds its contrast', () => {
-    it.each(THEMES)(
-        'in %s',
-        async (_name, user) => {
-            const oracle = drawnContrastIn(user);
+    it.each(THEMES)('in %s', async (_name, user) => {
+        const oracle = drawnContrastIn(user);
 
-            await oracle.onTheCard('on', mountAlarm(alarm('06:30', true)));
-            await oracle.onTheCard('off', mountAlarm(alarm('06:30', false)));
-            await oracle.onTheCard('time unreadable', mountAlarm(alarm('6 Uhr 30', true)));
+        await oracle.onTheCard('on', mountAlarm(alarm('06:30', true)));
+        await oracle.onTheCard('off', mountAlarm(alarm('06:30', false)));
+        await oracle.onTheCard('time unreadable', mountAlarm(alarm('6 Uhr 30', true)));
 
-            expect(oracle.short()).toEqual([]);
-        },
-        ORACLE_TIMEOUT,
-    );
+        expect(oracle.short()).toEqual([]);
+    });
 
-    it(
-        'under the sky of every hour',
-        async () => {
-            const oracle = drawnContrastIn(null);
+    it('under the sky of every hour', async () => {
+        const oracle = drawnContrastIn(null);
 
-            for (let hour = 0; hour < 24; hour += 1) {
-                const time = `${String(hour).padStart(2, '0')}:20`;
-                const card = await oracle.onTheCard(time, mountAlarm(alarm(time, true)));
-                expect(card.querySelector('[data-datetime-wake-sky]')).not.toBeNull();
-            }
+        for (let hour = 0; hour < 24; hour += 1) {
+            const time = `${String(hour).padStart(2, '0')}:20`;
+            const card = await oracle.onTheCard(time, mountAlarm(alarm(time, true)));
+            expect(card.querySelector('[data-datetime-wake-sky]')).not.toBeNull();
+        }
 
-            expect(oracle.short()).toEqual([]);
-        },
-        ORACLE_TIMEOUT,
-    );
+        expect(oracle.short()).toEqual([]);
+    });
 });

@@ -635,7 +635,7 @@ describe('HeatingFloorCollectionWidget: writes only the selected zone’s set-po
         expect(writes().length).toBeGreaterThan(0);
         expect(writes().filter(([id]) => valves.includes(id) || id.endsWith('.LEVEL'))).toEqual([]);
         expect(socket.setObject).not.toHaveBeenCalled();
-    }, 20_000);
+    });
 
     it('shows „–“ and no ± for a zone without a set-point', async () => {
         const container = await mount(fbzOg({ soll1: undefined }), zoneValues());

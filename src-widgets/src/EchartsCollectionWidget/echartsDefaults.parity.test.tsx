@@ -195,7 +195,7 @@ beforeAll(async () => {
         });
         unmount();
     }
-}, 60_000);
+});
 
 afterAll(() => {
     vi.useRealTimers();

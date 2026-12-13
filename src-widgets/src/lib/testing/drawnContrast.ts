@@ -59,9 +59,6 @@ function skyGroundsOf(card: Element): Ground[] | undefined {
 /** What paints no colour of its own. */
 const NONE = /^(currentcolor|transparent|none|inherit|rgba\(0, 0, 0, 0\))$/i;
 
-/** A test may take this long: it mounts a type in several states under one theme. */
-export const ORACLE_TIMEOUT = 60_000;
-
 /** A colour by its channels and alpha, for comparing whatever way it is written. */
 const keyOf = (color: string): string | undefined => {
     const channels = channelsOf(color);

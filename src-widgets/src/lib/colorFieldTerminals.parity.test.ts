@@ -198,7 +198,7 @@ beforeAll(async () => {
     stateScanned = perWidget.flatMap(entry => entry.stateFields);
     offeringNoCard = new Set(perWidget.filter(entry => entry.offersNoCard).map(entry => entry.name));
     // The first run pays the cold Vite transform of every field module.
-}, 60_000);
+});
 
 describe('colour field terminals (every contract colour field declares a terminal)', () => {
     it('recognises the factory colour fields (commonFields on the State widget)', () => {

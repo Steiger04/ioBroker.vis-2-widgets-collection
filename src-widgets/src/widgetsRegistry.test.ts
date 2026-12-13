@@ -137,23 +137,17 @@ describe.each(FAMILY_SETS)(
             expect(set).toEqual(stored);
         });
 
-        // The dynamic import pays the widget module chain's cold Vite transform
-        // (MUI, TanStack, …) — above the 5 s default on a loaded CI runner.
-        it.each([...roster])(
-            '%s takes set id, label key and colour from it, and no set icon',
-            async name => {
-                const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
-                    default: { getWidgetInfo: () => RxWidgetInfo };
-                };
-                const info = widget.getWidgetInfo();
+        it.each([...roster])('%s takes set id, label key and colour from it, and no set icon', async name => {
+            const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
+                default: { getWidgetInfo: () => RxWidgetInfo };
+            };
+            const info = widget.getWidgetInfo();
 
-                // The type id is stored with every placed widget.
-                expect(info.id).toBe(`tpl${name}`);
-                expect(info).toMatchObject(set);
-                expect(info.visSetIcon).toBeUndefined();
-            },
-            30_000,
-        );
+            // The type id is stored with every placed widget.
+            expect(info.id).toBe(`tpl${name}`);
+            expect(info).toMatchObject(set);
+            expect(info.visSetIcon).toBeUndefined();
+        });
     },
 );
 

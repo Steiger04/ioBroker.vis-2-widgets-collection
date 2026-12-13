@@ -122,7 +122,7 @@ describe('a Terminbogen', () => {
         pass(MINUTE);
         expect(dots()).toEqual([]);
         // More than a minute of fake time drawn by the second.
-    }, 20_000);
+    });
 });
 
 /** How far each zone of the four runs is ahead of UTC on the Prüftag. */

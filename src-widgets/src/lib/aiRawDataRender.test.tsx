@@ -444,7 +444,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         beforeAll(async () => {
             widget = ((await import(`../${name}/${name}.tsx`)) as { default: WidgetClass }).default;
             rules = fieldRulesOf(widget.getWidgetInfo().visAttrs ?? []);
-        }, 60_000);
+        });
 
         /**
          * The keys with a rule this widget is checked on: its named fields (shared and own) and the
@@ -513,11 +513,11 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         // the widget has to read it like the missing key (MUI applies its defaults to undefined only).
         it('renders a stored null like the unset field', async () => {
             expect(await differingUnderTest(() => [null], likeUnset)).toEqual([]);
-        }, 120_000);
+        });
 
         it('renders a broken value like the unset field', async () => {
             expect(await differingUnderTest(brokenValuesOf, likeUnset)).toEqual([]);
-        }, 120_000);
+        });
 
         // A widget dropped from the palette stores every default: nothing is unset, nothing is read in.
         it('renders the data the palette stored exactly as the body reads it raw', async () => {
@@ -540,7 +540,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                     },
                 ),
             ).toEqual([]);
-        }, 120_000);
+        });
 
         // vis-2's number field stores '' once the user empties it. A field whose definition declares
         // its emptied value as unset (`emptiedReadsUnset`) renders '' like the unset field — stored,
@@ -562,7 +562,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                 ),
             ).toEqual([]);
             expect(await renderWidget(widget, emptied, fixture.values, { ...emptied, ...bound })).toBe(unset);
-        }, 120_000);
+        });
 
         it('renders the default of a data-bearing custom field like the unset field', async () => {
             const defaults = new Map(
@@ -584,7 +584,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             expect(
                 await differingUnderTest((_rule, key) => (defaults.has(key) ? [defaults.get(key)] : []), likeUnset),
             ).toEqual([]);
-        }, 120_000);
+        });
     });
 
     // The vis-2 select offers only the option values, so an empty string in an option field comes
@@ -850,29 +850,25 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         it.each([
             ['the colour view', {}],
             ['the CCT-Ansicht', { colorLightType: 'cct' }],
-        ])(
-            'draws each own field broken, null or emptied like the unset one in %s',
-            async (_case, view) => {
-                const valuesOf = ownFieldValues(widget);
-                const base = { ...data, ...view };
-                const keys = [...valuesOf.keys()].filter(key => !(key in view));
+        ])('draws each own field broken, null or emptied like the unset one in %s', async (_case, view) => {
+            const valuesOf = ownFieldValues(widget);
+            const base = { ...data, ...view };
+            const keys = [...valuesOf.keys()].filter(key => !(key in view));
 
-                expect(keys).toEqual(
-                    expect.arrayContaining(['colorLightCtMin', 'colorLightSliderWidth', 'colorLightUIComponent']),
-                );
-                expect(
-                    await differingPerKey(
-                        keys,
-                        key => valuesOf.get(key)!,
-                        async assigned => [
-                            await renderWidget(widget, { ...base, ...assigned }, values),
-                            await renderWidget(widget, without(base, Object.keys(assigned)), values),
-                        ],
-                    ),
-                ).toEqual([]);
-            },
-            120_000,
-        );
+            expect(keys).toEqual(
+                expect.arrayContaining(['colorLightCtMin', 'colorLightSliderWidth', 'colorLightUIComponent']),
+            );
+            expect(
+                await differingPerKey(
+                    keys,
+                    key => valuesOf.get(key)!,
+                    async assigned => [
+                        await renderWidget(widget, { ...base, ...assigned }, values),
+                        await renderWidget(widget, without(base, Object.keys(assigned)), values),
+                    ],
+                ),
+            ).toEqual([]);
+        });
 
         // An emptied number field ('') without `emptiedReadsUnset` is a stored value: it keeps the
         // reading of stored lamps (the border width and the padding: none), while the unset field
@@ -946,7 +942,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                     ],
                 ),
             ).toEqual([]);
-        }, 120_000);
+        });
     });
 
     // The JSON table's own fields shape the Tabellen-Chrome and the table's capabilities: each
@@ -1074,7 +1070,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                     ],
                 ),
             ).toEqual([]);
-        }, 120_000);
+        });
 
         it('reads a conditional style that is no rule like the rule left out, a broken key like the key left out', async () => {
             const rule: Record<string, unknown> = {
@@ -1106,7 +1102,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                     ],
                 ),
             ).toEqual([]);
-        }, 120_000);
+        });
     });
 
     // The ECharts configuration editor stores the chart's structured settings as JSON blobs
@@ -1308,21 +1304,17 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             },
         );
 
-        it.each(CASE_TABLE)(
-            'reads a broken key of %s like the key left out',
-            async (_name, c) => {
-                const candidates: unknown[] = [5, 'x', true, {}, ['x'], null];
-                const brokenOf = (key: string): unknown[] => candidates.filter(value => !c.kinds[key](value));
+        it.each(CASE_TABLE)('reads a broken key of %s like the key left out', async (_name, c) => {
+            const candidates: unknown[] = [5, 'x', true, {}, ['x'], null];
+            const brokenOf = (key: string): unknown[] => candidates.filter(value => !c.kinds[key](value));
 
-                expect(
-                    await differingValues(Object.keys(c.kinds), brokenOf, async assigned => [
-                        await chart(c, JSON.stringify(c.wrap({ ...c.sample, ...assigned }))),
-                        await chart(c, JSON.stringify(c.wrap(without(c.sample, Object.keys(assigned))))),
-                    ]),
-                ).toEqual([]);
-            },
-            120_000,
-        );
+            expect(
+                await differingValues(Object.keys(c.kinds), brokenOf, async assigned => [
+                    await chart(c, JSON.stringify(c.wrap({ ...c.sample, ...assigned }))),
+                    await chart(c, JSON.stringify(c.wrap(without(c.sample, Object.keys(assigned))))),
+                ]),
+            ).toEqual([]);
+        });
 
         it.each(CASE_TABLE.filter(([, c]) => c.positional !== undefined))(
             'reads an entry of %s that is no object like an unset entry',
@@ -1450,7 +1442,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
                     },
                 ),
             ).toEqual([]);
-        }, 120_000);
+        });
     });
 
     // The ECharts scalars the configuration editor writes as text (mode, chart type, positions,
@@ -1495,7 +1487,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             }
 
             expect(crashed).toEqual([]);
-        }, 120_000);
+        });
     });
 
     // The title styling (flat scalars, ADR-0021/0029) and the legend styling blob are fields since
@@ -2294,7 +2286,7 @@ describe('ticket 07: an assistant-inserted widget without frame settings', () =>
 
         beforeAll(async () => {
             widget = ((await import(`../${name}/${name}.tsx`)) as { default: WidgetClass }).default;
-        }, 60_000);
+        });
 
         /** The assistant's data: the fixture holds no frame setting. */
         const inserted = (): Record<string, unknown> => {

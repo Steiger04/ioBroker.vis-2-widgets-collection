@@ -16,7 +16,7 @@ import { channelsOf } from '../lib/helper/colorDerivation';
 import { THEMES, showOnCanvas } from '../lib/testing/contrastGrounds';
 import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
 import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { ORACLE_TIMEOUT, drawnContrastIn } from '../lib/testing/drawnContrast';
+import { drawnContrastIn } from '../lib/testing/drawnContrast';
 import { reportedStates } from '../lib/testing/reportedStates';
 import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
@@ -98,27 +98,23 @@ const openFrom = (container: HTMLElement, key: 'von' | 'bis'): Promise<void> =>
 beforeEach(() => setDeviceClock());
 
 describe('every part of the Zeitraum and its Stellfläche holds its contrast', () => {
-    it.each(THEMES)(
-        'in %s',
-        async (_name, user) => {
-            const oracle = drawnContrastIn(user);
+    it.each(THEMES)('in %s', async (_name, user) => {
+        const oracle = drawnContrastIn(user);
 
-            await oracle.onTheCard('past', mount(days('2026-08-03', '2026-08-05', false)));
-            await oracle.onTheCard('ungültig', mount(days('2026-09-08', '2026-09-05')), '[data-period-lage-second]');
-            const running = await oracle.onTheCard('running', mount(days('2026-09-03', '2026-09-05')));
-            await openFrom(running, 'von');
-            oracle.inTheDialog('Stellfläche of Kalendertage');
-            const nightly = await oracle.onTheCard('Tageszeiten', mount(NIGHT));
-            await openFrom(nightly, 'bis');
-            oracle.inTheDialog('Stellfläche of Tageszeiten');
-            const points = await oracle.onTheCard('Zeitpunkte', mount(POINTS));
-            await openFrom(points, 'bis');
-            oracle.inTheDialog('Stellfläche of Zeitpunkte');
+        await oracle.onTheCard('past', mount(days('2026-08-03', '2026-08-05', false)));
+        await oracle.onTheCard('ungültig', mount(days('2026-09-08', '2026-09-05')), '[data-period-lage-second]');
+        const running = await oracle.onTheCard('running', mount(days('2026-09-03', '2026-09-05')));
+        await openFrom(running, 'von');
+        oracle.inTheDialog('Stellfläche of Kalendertage');
+        const nightly = await oracle.onTheCard('Tageszeiten', mount(NIGHT));
+        await openFrom(nightly, 'bis');
+        oracle.inTheDialog('Stellfläche of Tageszeiten');
+        const points = await oracle.onTheCard('Zeitpunkte', mount(POINTS));
+        await openFrom(points, 'bis');
+        oracle.inTheDialog('Stellfläche of Zeitpunkte');
 
-            expect(oracle.short()).toEqual([]);
-        },
-        ORACLE_TIMEOUT,
-    );
+        expect(oracle.short()).toEqual([]);
+    });
 });
 
 describe('the Stellfläche under Glas', () => {

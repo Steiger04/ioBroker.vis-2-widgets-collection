@@ -48,7 +48,7 @@ beforeAll(async () => {
         const mod = (await import(`../${name}/${name}.tsx`)) as { default: { getWidgetInfo: () => RxWidgetInfo } };
         infos.set(name, mod.default.getWidgetInfo());
     }
-}, 60_000);
+});
 
 /** The widget's block of `delayFields`: the divider directly above `sampleInterval` belongs to it. */
 const delayBlockOf = (

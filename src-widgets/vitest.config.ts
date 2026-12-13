@@ -80,6 +80,11 @@ const DOM_TS_TESTS = [
     'src/HeatingBoostHolidayCollectionWidget/surfaceSteps.test.ts',
 ];
 
+// How long a test or a hook may take, in ms. The limit only ends what hangs; it measures nothing. A loaded CI runner
+// needs up to ten times as long as a desktop, and the same commit takes 630 s on one runner and 1100 s on the next
+// (36 s for the slowest test), so the limit stands far above all of them.
+const TIMEOUT = 120_000;
+
 export default defineConfig({
     test: {
         globals: true,
@@ -90,6 +95,8 @@ export default defineConfig({
                     name: 'node',
                     environment: 'node',
                     globals: true,
+                    testTimeout: TIMEOUT,
+                    hookTimeout: TIMEOUT,
                     include: ['src/**/*.test.ts'],
                     exclude: DOM_TS_TESTS,
                     pool: 'threads',
@@ -102,6 +109,8 @@ export default defineConfig({
                     name: 'dom',
                     environment: 'happy-dom',
                     globals: true,
+                    testTimeout: TIMEOUT,
+                    hookTimeout: TIMEOUT,
                     include: ['src/**/*.test.tsx', ...DOM_TS_TESTS],
                     setupFiles: ['src/lib/testing/visRxWidgetStub.ts'],
                     pool: 'threads',

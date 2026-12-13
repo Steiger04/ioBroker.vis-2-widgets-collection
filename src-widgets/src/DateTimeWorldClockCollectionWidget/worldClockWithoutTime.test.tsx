@@ -122,7 +122,7 @@ const UNKNOWN = 'Mars/Olympus_Mons';
 const LOADING: DateTimeScene = { stored: { zeitzone: '{zeit.zone}' } };
 
 // Every test imports the scene afresh; the first import takes about 2 s alone, more under load.
-describe('the Weltzeit with the server’s clock', { timeout: 20_000 }, () => {
+describe('the Weltzeit with the server’s clock', () => {
     it('shows no time before the first answer: empty at most 5 s, then „–“ in every line, the strip only room', async () => {
         const server = setWebServer({ ahead: HOUR, reachable: false });
         const { container } = await mountWorldClock(withData(THREE, { zeitquelle: 'server' }));
@@ -237,7 +237,7 @@ describe('the Weltzeit when the zone of the device changes', () => {
     });
 });
 
-describe('the size of the Weltzeit', { timeout: 20_000 }, () => {
+describe('the size of the Weltzeit', () => {
     it.each<[string, DateTimeScene]>([
         ['in a zone of the widget the browser does not know', { data: { ...THREE.data, zeitzone: UNKNOWN } }],
         ['while the bound zone loads', { data: { ...THREE.data, zeitzone: '' }, ...LOADING }],

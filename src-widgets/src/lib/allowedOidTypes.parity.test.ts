@@ -124,8 +124,6 @@ const CASES = [
 
 describe('allowed OID types parity (editor mirror ≡ family constant)', () => {
     for (const testCase of CASES) {
-        // The dynamic import pays the widget module chain's cold Vite transform
-        // (MUI, TanStack, …) — well above the 5 s default on this machine.
         it(`${testCase.name}: the ${testCase.field} field's mirror and dialog filter equal the allowed types`, async () => {
             const mod = await testCase.load();
             const info = (mod.default as { getWidgetInfo: () => RxWidgetInfo }).getWidgetInfo();
@@ -135,6 +133,6 @@ describe('allowed OID types parity (editor mirror ≡ family constant)', () => {
             expect(idField?.allowedTypes).toEqual([...testCase.types]);
             // What the object browser filters on: a common.type list (host WidgetField → customFilter).
             expect(idField?.filter).toEqual({ common: { type: [...testCase.types] } });
-        }, 30_000);
+        });
     }
 });

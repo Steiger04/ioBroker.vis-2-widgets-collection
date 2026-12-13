@@ -103,7 +103,7 @@ beforeAll(async () => {
         const mod = (await import(`../${name}/${name}.tsx`)) as { default: { getWidgetInfo: () => RxWidgetInfo } };
         infos.set(name, mod.default.getWidgetInfo());
     }
-}, 60_000);
+});
 
 const groupsOf = (name: string): GroupLike[] => (infos.get(name)?.visAttrs ?? []) as unknown as GroupLike[];
 const valuesGroupOf = (name: string): GroupLike | undefined => groupsOf(name).find(group => group.name === 'values');

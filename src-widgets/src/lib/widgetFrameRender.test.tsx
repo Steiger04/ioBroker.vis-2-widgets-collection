@@ -329,7 +329,7 @@ describe('Widget-Render-Naht: the Widget-Rahmen of every placeable widget', () =
 
         beforeAll(async () => {
             widget = ((await import(`../${name}/${name}.tsx`)) as { default: WidgetClass }).default;
-        }, 60_000);
+        });
 
         const mount = (data: Record<string, unknown>, theme?: UserTheme | string): Promise<MountedWidget> =>
             mountWidget(widget, data, fixture.values, theme);
@@ -559,7 +559,7 @@ describe('ticket 04: the readers of noCard beside the frame', () => {
 
             expect(inherited.boxShadow).toBe('none');
             expect(inherited).toEqual(own);
-        }, 60_000);
+        });
     });
 
     describe('JsonTable header bar', () => {
@@ -586,7 +586,7 @@ describe('ticket 04: the readers of noCard beside the frame', () => {
             expect(withCard.boxShadow).not.toBe('none');
             expect(inherited).toEqual({ boxShadow: 'none', backgroundColor: 'transparent' });
             expect(inherited).toEqual(own);
-        }, 60_000);
+        });
     });
 });
 
@@ -693,7 +693,7 @@ describe('ticket 07: a shadow preset that is no whole number', () => {
 
         expect(shown.elevation()).toBe(4);
         expect(shown.frame().frameOutlined).toBe(true);
-    }, 60_000);
+    });
 
     // The draft is the whole theme while it lasts: without a usable shadow the standard shows.
     it('falls away from a Studio draft: the standard 4 shows, the other presets of the draft hold', async () => {
@@ -704,7 +704,7 @@ describe('ticket 07: a shadow preset that is no whole number', () => {
 
         expect(shown.elevation()).toBe(4);
         expect(shown.frame().frameOutlined).toBe(true);
-    }, 60_000);
+    });
 });
 
 // The Rückfall-Regel (ADR-0114) for an own shadow: MUI draws a shadow only for a whole elevation
@@ -721,23 +721,19 @@ describe('review: an own shadow the widget cannot use', () => {
         ['no whole number, as text', '2.5'],
         ['above the shadows', 30],
         ['below the shadows', -1],
-    ])(
-        '%s (%s) inherits: the standard 4, else the Rahmenvorgabe',
-        async (_case, own) => {
-            const widget = await load();
-            const standard = await mountWidget(widget, { ...fixture.data, baseElevation: own }, fixture.values);
-            const preset = await mountWidget(widget, { ...fixture.data, baseElevation: own }, fixture.values, {
-                widgetFrame: { baseElevation: 10 },
-            });
+    ])('%s (%s) inherits: the standard 4, else the Rahmenvorgabe', async (_case, own) => {
+        const widget = await load();
+        const standard = await mountWidget(widget, { ...fixture.data, baseElevation: own }, fixture.values);
+        const preset = await mountWidget(widget, { ...fixture.data, baseElevation: own }, fixture.values, {
+            widgetFrame: { baseElevation: 10 },
+        });
 
-            expect([standard.elevation(), preset.elevation()]).toEqual([4, 10]);
-            expect(preset.socket.setObject).not.toHaveBeenCalled();
-        },
-        60_000,
-    );
+        expect([standard.elevation(), preset.elevation()]).toEqual([4, 10]);
+        expect(preset.socket.setObject).not.toHaveBeenCalled();
+    });
 
     it('a whole own shadow as text holds', async () => {
         const shown = await mountWidget(await load(), { ...fixture.data, baseElevation: '7' }, fixture.values);
         expect(shown.elevation()).toBe(7);
-    }, 60_000);
+    });
 });

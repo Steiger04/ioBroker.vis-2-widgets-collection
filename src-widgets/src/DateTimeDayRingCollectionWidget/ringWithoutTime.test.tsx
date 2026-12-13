@@ -126,7 +126,7 @@ const UNKNOWN = 'Mars/Olympus_Mons';
 const LOADING: DateTimeScene = { stored: { zeitzone: '{zeit.zone}' } };
 
 // Every test imports the scene afresh; the first import takes about 2 s alone, more under load.
-describe('the Tagesring with the server’s clock', { timeout: 20_000 }, () => {
+describe('the Tagesring with the server’s clock', () => {
     it('shows no time before the first answer: empty at most 5 s, then „––:––“ without Jetzt-Marke and day', async () => {
         const server = setWebServer({ reachable: false });
         const { container } = await mountDayRing(withData(RING, { zeitquelle: 'server' }));
@@ -244,7 +244,7 @@ describe('the Tagesring when the zone of the device changes', () => {
     });
 });
 
-describe('the size of the Tagesring', { timeout: 20_000 }, () => {
+describe('the size of the Tagesring', () => {
     it.each<[string, DateTimeScene, DateTimeScene]>([
         ['ring', RING, { data: { ...RING.data, zeitzone: UNKNOWN } }],
         ['ring', RING, { data: { ...RING.data, zeitzone: '' }, ...LOADING }],

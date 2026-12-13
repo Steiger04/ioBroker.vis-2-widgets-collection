@@ -191,7 +191,7 @@ describe.each(Object.entries(RUNS))('in the run %s', (zone, offset) => {
 });
 
 // More than a minute of fake time passes while it draws.
-describe.each(Object.entries(RUNS))('a trashschedule bin in the run %s', { timeout: 20_000 }, (zone, offset) => {
+describe.each(Object.entries(RUNS))('a trashschedule bin in the run %s', (zone, offset) => {
     const NOW = Date.parse(`2026-09-04T14:05:00${offset}`);
 
     beforeEach(() => setDeviceClock(NOW, zone));

@@ -129,7 +129,7 @@ const layoutOf = (widget: MountedDateTimeWidget): string[] => [
     `${widget.container.querySelectorAll('[data-period-bar]').length} bar`,
 ];
 
-describe('the Zeitraum before the server has answered', { timeout: 20_000 }, () => {
+describe('the Zeitraum before the server has answered', () => {
     const silent = (scene: DateTimeScene): Promise<MountedDateTimeWidget> => {
         setWebServer({ reachable: false });
         return mount(withData(scene, { zeitquelle: 'server' }));
@@ -181,7 +181,7 @@ describe('the Zeitraum before the server has answered', { timeout: 20_000 }, () 
     });
 });
 
-describe('the Zeitraum in a zone the browser does not know', { timeout: 20_000 }, () => {
+describe('the Zeitraum in a zone the browser does not know', () => {
     const unknown = async (scene: DateTimeScene): Promise<MountedDateTimeWidget> => {
         const widget = await mount(withData(scene, { zeitzone: UNKNOWN }));
         await pass(5 * SECOND);
@@ -222,7 +222,7 @@ describe('the Zeitraum in a zone the browser does not know', { timeout: 20_000 }
     });
 });
 
-describe('the Zeitraum while its bound zone loads', { timeout: 20_000 }, () => {
+describe('the Zeitraum while its bound zone loads', () => {
     /** The host puts an empty text where the binding has no value yet. */
     const loading = (scene: DateTimeScene): DateTimeScene => ({
         ...withData(scene, { zeitzone: '' }),
@@ -269,7 +269,7 @@ describe('the Zeitraum while its bound zone loads', { timeout: 20_000 }, () => {
     });
 });
 
-describe('the size of the Zeitraum without a time', { timeout: 20_000 }, () => {
+describe('the size of the Zeitraum without a time', () => {
     it('stays as it is with a time: unknown zone, loading zone and server before its answer', async () => {
         const known = layoutOf(await mount(POINTS));
         document.body.innerHTML = '';

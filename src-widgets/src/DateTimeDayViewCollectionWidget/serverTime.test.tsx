@@ -38,7 +38,7 @@ const timeOf = (container: HTMLElement): string => {
 };
 
 // Every test imports the scene afresh; the first import takes about 2 s alone, more under load.
-describe('the Tagesblick after the server’s clock', { timeout: 20_000 }, () => {
+describe('the Tagesblick after the server’s clock', () => {
     it.each([
         ['goes right', 0, '14:05 00'],
         ['is behind', 3 * HOUR + 7 * SECOND, '17:05 07'],

@@ -264,7 +264,7 @@ describe('the Offene Eingabe', () => {
 /** The month the sheet of the Stellfläche shows. */
 const monthShown = (): string => stellflaeche()?.querySelector('[role="grid"]')?.getAttribute('aria-label') ?? '';
 
-describe('paging and the home month', { timeout: 20_000 }, () => {
+describe('paging and the home month', () => {
     it('sets a Zeitraum across the edge of a month by paging between the taps', async () => {
         const widget = await mount({ data: DAYS, values: AROUND });
 

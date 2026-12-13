@@ -133,7 +133,7 @@ const UNKNOWN = 'Mars/Olympus_Mons';
 /** Each entry n times. */
 const times = (n: number, text: string): string[] => Array<string>(n).fill(text);
 
-describe('the Zeitpunkte with the server’s clock', { timeout: 20_000 }, () => {
+describe('the Zeitpunkte with the server’s clock', () => {
     it('show no value before the first answer, no Unterzeile, no Fortschritt, no Kapsel; then the right ones', async () => {
         const server = setWebServer({ reachable: false });
         const { container } = await mountPoints({ ...ALL, data: { ...ALL.data, zeitquelle: 'server' } });
@@ -156,7 +156,7 @@ describe('the Zeitpunkte with the server’s clock', { timeout: 20_000 }, () => 
     });
 });
 
-describe('the Zeitpunkte in a zone the browser does not know', { timeout: 20_000 }, () => {
+describe('the Zeitpunkte in a zone the browser does not know', () => {
     /** The widget in that zone: like a binding, the zone counts as unknown after the family's wait of 5 s. */
     const mountUnknown = async (): Promise<HTMLElement> => {
         const { container } = await mountPoints({ ...ALL, data: { ...ALL.data, zeitzone: UNKNOWN } });
@@ -197,7 +197,7 @@ describe('the Zeitpunkte in a zone the browser does not know', { timeout: 20_000
     });
 });
 
-describe('the Zeitpunkte while their bound zone loads', { timeout: 20_000 }, () => {
+describe('the Zeitpunkte while their bound zone loads', () => {
     /** The host puts an empty text where the binding has no value yet. */
     const loading: DateTimeScene = { ...ALL, data: { ...ALL.data, zeitzone: '' }, stored: { zeitzone: '{zeit.zone}' } };
 
@@ -250,7 +250,7 @@ describe('the Zeitpunkte when the zone of the device changes', () => {
     });
 });
 
-describe('the size of the Zeitpunkte', { timeout: 20_000 }, () => {
+describe('the size of the Zeitpunkte', () => {
     it.each<[string, DateTimeScene]>([
         ['in a zone the browser does not know', { data: { ...ALL.data, zeitzone: UNKNOWN } }],
         ['while the bound zone loads', { data: { ...ALL.data, zeitzone: '' }, stored: { zeitzone: '{zeit.zone}' } }],
