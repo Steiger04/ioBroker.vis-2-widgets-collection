@@ -78,17 +78,27 @@ At the end of the date line the moon of the day stands as a small picture of the
 
 ![Curve of the day, strip of sky and sky in the background](../img/collection-datetime-day-view-sun.png)
 
-| Field                        | Default      | Description                                                                                                                                                                                                                                                                       |
-| ---------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shown as `sonnendarstellung` | `tageskurve` | `tageskurve` = Curve of the day: height of the sun over the day; `himmelsband` = Strip of sky: the day as a strip in the colors of the sky; `himmel` = Sky in the background; `horizont` = Horizon, see [Horizon](#horizon); `keine` = Not shown, also without sunrise and sunset |
-| Latitude `standortBreite`    | -            | Degrees, also with a comma: `52,52`                                                                                                                                                                                                                                               |
-| Longitude `standortLaenge`   | -            | Degrees, also with a comma: `13,405`                                                                                                                                                                                                                                              |
+| Field                        | Default      | Description                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shown as `sonnendarstellung` | `tageskurve` | `tageskurve` = Curve of the day: height of the sun over the day, see [Curve of the day](#curve-of-the-day); `himmelsband` = Strip of sky: the day as a strip in the colors of the sky; `himmel` = Sky in the background; `horizont` = Horizon, see [Horizon](#horizon); `keine` = Not shown, also without sunrise and sunset |
+| Latitude `standortBreite`    | -            | Degrees, also with a comma: `52,52`                                                                                                                                                                                                                                                                                          |
+| Longitude `standortLaenge`   | -            | Degrees, also with a comma: `13,405`                                                                                                                                                                                                                                                                                         |
 
 - **Location:** without values of its own the widget uses the location from the system settings of ioBroker. "Location in use" says which one applies. After a change in the system settings, reload vis-2. Both fields can be bound, for example for a camper van.
 - **Without a location** the widget shows no sun. If the location at the widget is invalid or incomplete, it shows "–" instead of the times; the location of the system does not step in.
 - **Clock for another place:** the location does not change the time. Choose the time zone as well.
 - **Sunrise and sunset** are those of the day the widget shows, also after sunset. To the right it says how long it is light. If the sun does not rise or does not set, it says "Polar night" or "Midnight sun".
 - **Difference:** the widget calculates by itself. The times can differ by 1 to 2 minutes from those of the JavaScript adapter.
+
+### Curve of the day
+
+The curve of the day shows the path of the sun through the day and where it stands right now, in front of its paths of the whole year.
+
+- **Line:** the course of the sun from midnight to midnight in the color of its light: blue at night, glowing red at the horizon, golden by day. Where the sun has already shone today, the line is strong.
+- **Tracks of the year:** the fine arcs are the paths from the summer to the winter solstice, about one every two weeks. They show how high and how long the sun stands today compared with the year. Small tiles show every other one.
+- **Sun:** it lights the tracks around it, glows low at the horizon and dips into it. At night it runs below the horizon as a small dot.
+- **Heights:** the horizon keeps its place all year. Low heights are drawn stretched, so that the winter sun shows as well; the exact height is shown by [Sun & Moon](En-DateTime-Sun-Moon-Widget.md).
+- **Drawn anew** once a minute, without animation, also on a wall tablet.
 
 ### Horizon
 

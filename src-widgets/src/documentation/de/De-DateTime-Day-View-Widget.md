@@ -78,17 +78,27 @@ Am Ende der Datumszeile steht der Mond des Tages als kleines Mondbild, mit Meere
 
 ![Tageskurve, Himmelsband und Himmel im Hintergrund](../img/collection-datetime-day-view-sun.png)
 
-| Feld                            | Standard     | Beschreibung                                                                                                                                                                                                                                                    |
-| ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Darstellung `sonnendarstellung` | `tageskurve` | `tageskurve` = Tageskurve: Höhe der Sonne über den Tag; `himmelsband` = Himmelsband: der Tag als Streifen in Himmelsfarben; `himmel` = Himmel im Hintergrund; `horizont` = Horizont, siehe [Horizont](#horizont); `keine` = Keine, auch ohne Auf- und Untergang |
-| Breitengrad `standortBreite`    | -            | Grad, auch mit Komma: `52,52`                                                                                                                                                                                                                                   |
-| Längengrad `standortLaenge`     | -            | Grad, auch mit Komma: `13,405`                                                                                                                                                                                                                                  |
+| Feld                            | Standard     | Beschreibung                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Darstellung `sonnendarstellung` | `tageskurve` | `tageskurve` = Tageskurve: Höhe der Sonne über den Tag, siehe [Tageskurve](#tageskurve); `himmelsband` = Himmelsband: der Tag als Streifen in Himmelsfarben; `himmel` = Himmel im Hintergrund; `horizont` = Horizont, siehe [Horizont](#horizont); `keine` = Keine, auch ohne Auf- und Untergang |
+| Breitengrad `standortBreite`    | -            | Grad, auch mit Komma: `52,52`                                                                                                                                                                                                                                                                    |
+| Längengrad `standortLaenge`     | -            | Grad, auch mit Komma: `13,405`                                                                                                                                                                                                                                                                   |
 
 - **Standort:** Ohne eigene Werte gilt der Standort aus den Systemeinstellungen von ioBroker. Unter „Geltender Standort“ steht, welcher gilt. Nach einer Änderung in den Systemeinstellungen lädst du vis-2 neu. Beide Felder lassen sich binden, etwa für ein Wohnmobil.
 - **Ohne Standort** zeigt das Widget keine Sonne. Ist der Standort am Widget ungültig oder unvollständig, steht „–“ statt der Zeiten; der Standort des Systems springt nicht ein.
 - **Uhr für einen anderen Ort:** Der Standort ändert die Uhrzeit nicht. Wähle dazu die Zeitzone.
 - **Auf- und Untergang** gelten für den Tag, den das Widget zeigt, auch nach dem Untergang. Rechts daneben steht, wie lange es hell ist. Geht die Sonne nicht auf oder nicht unter, steht dort „Polarnacht“ oder „Polartag“.
 - **Abweichung:** Das Widget rechnet selbst. Die Zeiten können 1 bis 2 Minuten von denen des JavaScript-Adapters abweichen.
+
+### Tageskurve
+
+Die Tageskurve zeigt den Weg der Sonne durch den Tag und, wo sie gerade steht, vor ihren Bahnen des ganzen Jahres.
+
+- **Linie:** der Lauf der Sonne von Mitternacht bis Mitternacht in der Farbe ihres Lichts: nachts blau, am Horizont glutrot, tagsüber golden. Wo die Sonne heute schon geschienen hat, ist sie kräftig.
+- **Jahresspuren:** Die feinen Bögen sind die Bahnen von der Sommer- bis zur Wintersonnenwende, etwa alle zwei Wochen eine. So siehst du, wie hoch und wie lange die Sonne heute im Vergleich zum Jahr steht. In kleinen Kacheln steht nur jede zweite.
+- **Sonne:** Sie erhellt die Spuren um sich herum, glüht tief am Horizont und taucht dort ein. Nachts läuft sie als kleiner Punkt unter dem Horizont.
+- **Höhen:** Der Horizont bleibt das ganze Jahr an seiner Stelle. Niedrige Höhen sind gestreckt gezeichnet, damit auch die Wintersonne zu sehen ist; die genaue Höhe zeigt [Sonne & Mond](De-DateTime-Sun-Moon-Widget.md).
+- **Neu gezeichnet** wird einmal in der Minute, ohne Animation, auch auf einem Wandtablet.
 
 ### Horizont
 
