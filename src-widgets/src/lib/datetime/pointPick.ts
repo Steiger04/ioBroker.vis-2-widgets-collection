@@ -12,11 +12,13 @@
  *    the time of day in `val` and the moment in `c`);
  * 2. a collection day: role `date`, type `number`, the id ends on `.nextDate`, `.next.date` or `.nextAfter.date`
  *    (trashschedule writes the server's midnight);
- * 3. a time of day: type `string` with the unit `hh:mm` and no timer role (heatingcontrol's switching times,
+ * 3. a rise or set as a time of day: type `string`, the id ends as a forecast of the sun and the moon names it
+ *    ({@link FORECAST_TIMES}) — before row 7, since their role may start with `date` though the text is no ISO text;
+ * 4. a time of day: type `string` with the unit `hh:mm` and no timer role (heatingcontrol's switching times,
  *    ADR-0142 Nr. 11);
- * 4. a remaining time: `common.unit` is a duration — `hh:mm` only with a timer role (`level.timer`, `value.timer`);
- * 5. a point in time as a number, 6. as text with a role starting with `date`;
- * 7. else a `zeitpunkt` without a form, unreadable until the user picks one.
+ * 5. a remaining time: `common.unit` is a duration — `hh:mm` only with a timer role (`level.timer`, `value.timer`);
+ * 6. a point in time as a number, 7. as text with a role starting with `date`;
+ * 8. else a `zeitpunkt` without a form, unreadable until the user picks one.
  *
  * The pick ({@link pickPointAsync}, the `onChange` of `datenpunkt{n}`) writes all four for the new data point —
  * they belong to it — and the object's name into an empty `bezeichnung{n}`; for the collection day of a bin
@@ -55,6 +57,15 @@ const SUNCALC_KEYS: readonly string[] = [
 
 /** The ends of a collection day's id. */
 const COLLECTION_DAY_ENDS = ['.nextDate', '.next.date', '.nextAfter.date'];
+
+/**
+ * The ends of the ids under which a forecast writes the rises and sets of a day as a time of day, and the pattern each
+ * writes: `….forecast.day0.sunrise` as `HH:mm` (open-meteo-weather), `….Sun_in` as `HH:mm:ss` (daswetter).
+ */
+const FORECAST_TIMES: readonly (readonly [end: RegExp, form: string])[] = [
+    [/\.forecast\.day\d+\.(?:sunrise|sunset|moonrise|moonset|solar_noon)$/, 'HH:mm'],
+    [/\.(?:Sun_(?:in|mid|out)|Moon_(?:in|out))$/, 'HH:mm:ss'],
+];
 
 /** The units of a duration as adapters write them (in lower case), and the unit stored for each. */
 const DURATION_UNITS: Readonly<Record<string, DurationUnit>> = {
@@ -99,6 +110,10 @@ const isAstroTime = ({ _id, common }: PickObject): boolean => {
 const isCollectionDay = ({ _id, common }: PickObject): boolean =>
     common?.role === 'date' && common.type === 'number' && COLLECTION_DAY_ENDS.some(end => _id.endsWith(end));
 
+/** The pattern of a rise or set a forecast writes as a time of day; none for any other object. */
+const forecastFormOf = ({ _id, common }: PickObject): string | undefined =>
+    common?.type === 'string' ? FORECAST_TIMES.find(([end]) => end.test(_id))?.[1] : undefined;
+
 /** Whether the object is the collection day of one bin, below the bin's own object. */
 const isCollectionDayOfBin = (object: PickObject): boolean =>
     isCollectionDay(object) && /\.type\.[^.]+\.nextDate$/.test(object._id);
@@ -117,6 +132,10 @@ export function pointPickOf(object: PickObject): PointPick {
     }
     if (isCollectionDay(object)) {
         return { deutung: 'zeitpunkt', ausKommentar: false, form: 'tag' };
+    }
+    const forecastForm = forecastFormOf(object);
+    if (forecastForm) {
+        return { deutung: 'zeitpunkt', ausKommentar: false, form: forecastForm };
     }
     const unitKey = typeof unit === 'string' ? unit.trim().toLowerCase() : undefined;
     const clockUnit = unitKey === CLOCK_UNIT && !TIMER_ROLES.includes(role);

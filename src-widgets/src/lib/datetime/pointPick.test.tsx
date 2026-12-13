@@ -35,6 +35,38 @@ const EXTRA: Record<string, object> = {
         type: 'state',
         common: { name: 'Sunset', type: 'number', role: 'value' },
     },
+    // open-meteo-weather 3.4.0: `HH:mm`, the role `date.sunrise` for today alone.
+    'x.0.Home.weather.forecast.day0.sunrise': {
+        _id: 'x.0.Home.weather.forecast.day0.sunrise',
+        type: 'state',
+        common: { name: 'Sunrise', type: 'string', role: 'date.sunrise', unit: '' },
+    },
+    'x.0.Home.weather.forecast.day0.moonset': {
+        _id: 'x.0.Home.weather.forecast.day0.moonset',
+        type: 'state',
+        common: { name: 'Moonset', type: 'string', role: 'value', unit: '' },
+    },
+    // daswetter 4.6.1: `HH:mm:ss`, beside it the moment as a number.
+    'x.0.location_1.ForecastDaily.Day_1.Sun_in': {
+        _id: 'x.0.location_1.ForecastDaily.Day_1.Sun_in',
+        type: 'state',
+        common: { name: 'sunrise time', type: 'string', role: 'date.sunrise.forecast.0', unit: '' },
+    },
+    'x.0.location_1.ForecastDaily.Day_1.Moon_out': {
+        _id: 'x.0.location_1.ForecastDaily.Day_1.Moon_out',
+        type: 'state',
+        common: { name: 'moonset time', type: 'string', role: 'date', unit: '' },
+    },
+    'x.0.location_1.ForecastDaily.Day_1.Sun_in_full': {
+        _id: 'x.0.location_1.ForecastDaily.Day_1.Sun_in_full',
+        type: 'state',
+        common: { name: 'sunrise time', type: 'number', role: 'date', unit: '' },
+    },
+    'x.0.sunrise': {
+        _id: 'x.0.sunrise',
+        type: 'state',
+        common: { name: 'Sunrise', type: 'string', role: 'date.sunrise' },
+    },
 };
 
 /** The host's `getObject`: the simulated objects and {@link EXTRA}. */
@@ -120,6 +152,36 @@ describe('picking the data point of an entry', () => {
             'an astro key that is no text',
             'x.0.astro.sunset',
             { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' },
+        ],
+        [
+            'a sunrise of a forecast day, although its role starts with date',
+            'x.0.Home.weather.forecast.day0.sunrise',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm' },
+        ],
+        [
+            'a moonset of a forecast day',
+            'x.0.Home.weather.forecast.day0.moonset',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm' },
+        ],
+        [
+            'a Sun_in with seconds',
+            'x.0.location_1.ForecastDaily.Day_1.Sun_in',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm:ss' },
+        ],
+        [
+            'a Moon_out with seconds',
+            'x.0.location_1.ForecastDaily.Day_1.Moon_out',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'HH:mm:ss' },
+        ],
+        [
+            'the moment beside a Sun_in',
+            'x.0.location_1.ForecastDaily.Day_1.Sun_in_full',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'timestamp' },
+        ],
+        [
+            'a sunrise elsewhere with the role date.sunrise',
+            'x.0.sunrise',
+            { deutung: 'zeitpunkt', ausKommentar: false, form: 'iso' },
         ],
         ['a text of another role', Z.muster, { deutung: 'zeitpunkt', ausKommentar: false }],
         ['a sensor', SIMULATED_IDS.seit.fenster, { deutung: 'zeitpunkt', ausKommentar: false }],
