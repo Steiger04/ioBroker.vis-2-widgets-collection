@@ -1,25 +1,38 @@
 /**
- * The Jetzt-Marke of the 24-hour ring: the two-coloured radial mark of the family across the band, at the time on the
- * clock in the widget's zone.
+ * The Jetzt-Marke of the 24-hour ring: the sun in the light of its hour on the band, at night a small cool light, at
+ * the time on the clock in the widget's zone.
  *
  * @module DateTimeDayRingCollectionWidget/NowMark
  * @remarks
  * It reads „now“ by the minute and moves each minute; without a time there is none. Its two colours stand out from
- * whatever lies beneath (`NOW_MARK`).
+ * whatever lies beneath (`lib/datetime/lightMark`). Without a sun it is the bright core alone.
  */
-import type { ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 
+import { useDaySun } from '../lib/datetime/daySun';
+import { lightMarkOf } from '../lib/datetime/lightMark';
 import { useNow } from '../lib/datetime/now';
-import { NOW_MARK } from '../lib/datetime/sky';
 import { angleOfMoment } from './ringAxis';
+
+/** How far its light reaches, against its own radius. */
+const HALO = 3.4;
+
+/** Its light from its core outwards, as parts of its reach: falling off faster and faster slower, so no step shows. */
+const LIGHT = [
+    [0.28, 0.7],
+    [0.38, 0.42],
+    [0.5, 0.22],
+    [0.65, 0.09],
+    [0.82, 0.025],
+    [1, 0],
+] as const;
 
 /** Props of {@link NowMark}. */
 export interface NowMarkProps {
     readonly diameter: number;
     readonly band: number;
-    /** How far it reaches beyond the band on both sides, its light core and its dark edge, in px. */
+    /** How far it reaches beyond the band on both sides, and the width of its dark edge, in px. */
     readonly reach: number;
-    readonly core: number;
     readonly edge: number;
 }
 
@@ -30,18 +43,19 @@ export interface NowMarkProps {
  * @param props.diameter - The ring's diameter.
  * @param props.band - The width of its band.
  * @param props.reach - How far it reaches beyond the band.
- * @param props.core - The width of its light core.
  * @param props.edge - The width of its dark edge.
  * @returns The mark, as large as the ring; nothing without a time.
  */
-export default function NowMark({ diameter, band, reach, core, edge }: NowMarkProps): ReactElement | null {
+export default function NowMark({ diameter, band, reach, edge }: NowMarkProps): ReactElement | null {
     const now = useNow('minute');
+    const daySun = useDaySun();
+    const id = useId();
     if (!now) {
         return null;
     }
     const middle = diameter / 2;
-    const width = core + 2 * edge;
-    const length = band + 2 * reach;
+    const radius = band / 2 + reach;
+    const mark = lightMarkOf(daySun?.height);
 
     return (
         <svg
@@ -51,25 +65,49 @@ export default function NowMark({ diameter, band, reach, core, edge }: NowMarkPr
             aria-hidden
             style={{ position: 'absolute', inset: 0, overflow: 'visible' }}
         >
+            <defs>
+                <radialGradient id={`${id}light`}>
+                    {LIGHT.map(([at, opacity]) => (
+                        <stop
+                            key={at}
+                            offset={at}
+                            stopColor={mark.light(opacity)}
+                        />
+                    ))}
+                </radialGradient>
+                <radialGradient id={`${id}core`}>
+                    <stop
+                        offset="0.35"
+                        stopColor={mark.core}
+                    />
+                    <stop
+                        offset="1"
+                        stopColor={mark.rim}
+                    />
+                </radialGradient>
+            </defs>
             <g
                 data-datetime-now=""
+                data-colors={`${mark.core} ${mark.edge}`}
                 transform={`rotate(${angleOfMoment(now.at, now.zone)} ${middle} ${middle})`}
             >
-                <rect
-                    x={middle - width / 2}
-                    y={0}
-                    width={width}
-                    height={length}
-                    rx={edge * 2}
-                    fill={NOW_MARK.edge}
+                <circle
+                    cx={middle}
+                    cy={radius}
+                    r={HALO * radius}
+                    fill={`url(#${id}light)`}
                 />
-                <rect
-                    x={middle - core / 2}
-                    y={edge}
-                    width={core}
-                    height={length - 2 * edge}
-                    rx={core / 2}
-                    fill={NOW_MARK.core}
+                <circle
+                    cx={middle}
+                    cy={radius}
+                    r={radius}
+                    fill={mark.edge}
+                />
+                <circle
+                    cx={middle}
+                    cy={radius}
+                    r={radius - edge}
+                    fill={`url(#${id}core)`}
                 />
             </g>
         </svg>

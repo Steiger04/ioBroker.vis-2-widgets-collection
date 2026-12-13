@@ -5,8 +5,8 @@
  * @module DateTimeDayRingCollectionWidget/dialPlan
  * @remarks
  * One arrangement, in the middle of the box: the face is as large as the smaller side. Every measure belongs to a
- * face of 240 px (Maßstab 1) and grows with it; below it the lines keep their least widths — hands 3, 2 and 1 px,
- * hour ticks 2 px, minute ticks 1 px — so no line is thinner than 1 px. What has no room goes in the order of the
+ * face of 240 px (Maßstab 1) and grows with it; in a small face the lines keep their least widths — hands 3, 2 and
+ * 1 px, hour ticks 2 px, minute ticks 1 px — so no line is thinner than 1 px. What has no room goes in the order of the
  * spec: the numerals from all twelve to four to none (a numeral stands from 11 px on), then the 48 minute ticks (once
  * they stand closer than 3 px), then the date, its short form first (the end of Voll). Where two compete for room the
  * earlier one gives way: the numerals never stand where they take the date its fuller form, and the minute ticks
@@ -29,25 +29,27 @@ const LEAST_TEXT = 11;
  * The measures of the face at Maßstab 1, in px: the room between the edge of the box and the ticks, the length and
  * width of an hour tick and of a minute tick, the width of the hands, the radius of the centre, the size of the
  * numerals and of the date, the gap between ticks, numerals and date, and the least gap between two minute ticks.
- * The widths of hands and ticks are also their least.
  */
 export const DIAL = {
     inset: 2,
-    hourTick: { length: 14, width: 2 },
+    hourTick: { length: 13, width: 3 },
     minuteTick: { length: 6, width: 1 },
-    hand: { hour: 3, minute: 2, second: 1 },
-    centre: 4,
+    hand: { hour: 7, minute: 5, second: 1.25 },
+    centre: 5.5,
     numerals: 20,
     date: 13,
     gap: 6,
     minuteGap: 3,
 } as const;
 
+/** The least widths of the lines, in px. */
+const LEAST = { hourTick: 2, minuteTick: 1, hour: 3, minute: 2, second: 1 } as const;
+
 /**
  * The least diameter of the face: below it an hour tick, at its least width, would be less than twice as long as
  * wide and read as a dot. Smaller faces are the tile (Mini).
  */
-export const DIAL_LEAST = (DIAL_DESIGN * 2 * DIAL.hourTick.width) / DIAL.hourTick.length;
+export const DIAL_LEAST = (DIAL_DESIGN * 2 * LEAST.hourTick) / 14;
 
 /** How far each hand reaches from the centre, and the second hand behind it, in shares of the face's radius. */
 const REACH = { hour: 0.5, minute: 0.8, second: 0.86, tail: 0.18 } as const;
@@ -119,8 +121,8 @@ export interface DialPlan {
 export const dialNumeralsOf = (stored: unknown): DialNumerals =>
     stored === 'keine' || stored === 'alle' ? stored : 'vier';
 
-/** A width of a line at a Maßstab: as designed, growing above Maßstab 1, never thinner. */
-const lineWidth = (width: number, scale: number): number => width * Math.max(1, scale);
+/** A width of a line at a Maßstab, never below its least. */
+const lineWidth = (width: number, least: number, scale: number): number => Math.max(least, width * scale);
 
 /**
  * The face in a box.
@@ -136,8 +138,14 @@ export function dialPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeStag
     const radius = diameter / 2;
     const inset = DIAL.inset * scale;
     const gap = DIAL.gap * scale;
-    const hourTick = { length: DIAL.hourTick.length * scale, width: lineWidth(DIAL.hourTick.width, scale) };
-    const minuteTick = { length: DIAL.minuteTick.length * scale, width: lineWidth(DIAL.minuteTick.width, scale) };
+    const hourTick = {
+        length: DIAL.hourTick.length * scale,
+        width: lineWidth(DIAL.hourTick.width, LEAST.hourTick, scale),
+    };
+    const minuteTick = {
+        length: DIAL.minuteTick.length * scale,
+        width: lineWidth(DIAL.minuteTick.width, LEAST.minuteTick, scale),
+    };
     const inner = radius - inset - hourTick.length - gap;
     // A numeral stands from 11 px on: below the design's size it keeps 11 px as long as it has room.
     const numeralFont = Math.max(LEAST_TEXT, DIAL.numerals * scale);
@@ -205,7 +213,7 @@ export function dialPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeStag
         ({ numerals: shown, minutes: withMinutes }) =>
             numeralsFit(shown) && (!withMinutes || minuteGap >= DIAL.minuteGap) && fits(form, shown),
     ) as (typeof tries)[number];
-    const hourHand = lineWidth(DIAL.hand.hour, scale);
+    const hourHand = lineWidth(DIAL.hand.hour, LEAST.hour, scale);
     const leftOut = dialLeftOutOf(form, input);
 
     return {
@@ -216,15 +224,15 @@ export function dialPlan(box: MeasuredBox, input: DayRingInput, stage?: SizeStag
         ticks: { hour: hourTick, ...(minutes && { minute: minuteTick }) },
         hands: {
             hour: { length: REACH.hour * radius, width: hourHand },
-            minute: { length: REACH.minute * radius, width: lineWidth(DIAL.hand.minute, scale) },
+            minute: { length: REACH.minute * radius, width: lineWidth(DIAL.hand.minute, LEAST.minute, scale) },
             second: {
                 length: REACH.second * radius,
-                width: lineWidth(DIAL.hand.second, scale),
+                width: lineWidth(DIAL.hand.second, LEAST.second, scale),
                 tail: REACH.tail * radius,
             },
         },
         // It covers the hour hand also at its least width.
-        centre: Math.max(DIAL.centre * scale, (2 * hourHand) / 3),
+        centre: Math.max(DIAL.centre * scale, 0.75 * hourHand),
         numerals: { shown: numerals, font: numeralFont, radius: numeralRadius },
         date: { form, font: form ? largest(form, numerals) : designed, at: dateAt },
         leftOut,

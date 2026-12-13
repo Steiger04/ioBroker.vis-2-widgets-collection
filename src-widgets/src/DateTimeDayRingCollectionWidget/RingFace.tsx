@@ -4,13 +4,14 @@
  * @module DateTimeDayRingCollectionWidget/RingFace
  * @remarks
  * Drawn again only with a new size, theme or setting, never with the time: nothing here reads „now“. The track is
- * the Erhöhte Fläche with its Haarlinie, as the empty hull of the Himmelsband. The hours stand inside the band in
+ * the Erhöhte Fläche with its Haarlinie, as the empty hull of the Himmelsband. Between them a short tick stands for every other hour. The hours stand inside the band in
  * the Neutralstufe's label, without Ziffernplätze: noon at the top, midnight at the bottom, 6 on the left, 18 on the
  * right.
  */
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import { memo, type CSSProperties, type ReactElement } from 'react';
 
+import { familyTick } from '../lib/datetime/familyTones';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';
 import type { DayRingPlan } from './dayRingPlan';
 import { LABEL_TEXT, TEXT_LINE } from './dayRingTexts';
@@ -28,6 +29,9 @@ export interface RingFaceProps {
     /** The text of each hour. */
     readonly hourTexts: Readonly<Record<RingHour, string>>;
 }
+
+/** The hours between the four named ones, each a short tick inside the band. */
+const BETWEEN_HOURS = Array.from({ length: 24 }, (_, hour) => hour).filter(hour => hour % 6 !== 0);
 
 /** Where an hour stands inside the band, from the edge of the inner circle. */
 const PLACES: Readonly<Record<RingHour, (inset: number) => CSSProperties>> = {
@@ -51,6 +55,7 @@ const PLACES: Readonly<Record<RingHour, (inset: number) => CSSProperties>> = {
  */
 function RingFace({ diameter, band, reach, gap, hoursFont, hourTexts }: RingFaceProps): ReactElement {
     const { hairline, raised, label } = useNeutralColors();
+    const tick = familyTick(useTheme());
     const middle = diameter / 2;
     const outer = middle - reach;
 
@@ -83,6 +88,20 @@ function RingFace({ diameter, band, reach, gap, hoursFont, hourTexts }: RingFace
                         strokeWidth={1}
                     />
                 ))}
+                {hoursFont !== false &&
+                    BETWEEN_HOURS.map(hour => (
+                        <line
+                            key={hour}
+                            x1={middle}
+                            y1={reach + band + 0.35 * gap}
+                            x2={middle}
+                            y2={reach + band + 0.95 * gap}
+                            stroke={tick}
+                            strokeWidth={Math.max(1, 0.13 * gap)}
+                            strokeLinecap="round"
+                            transform={`rotate(${hour * 15} ${middle} ${middle})`}
+                        />
+                    ))}
             </svg>
             {hoursFont !== false &&
                 RING_HOURS.map(hour => (

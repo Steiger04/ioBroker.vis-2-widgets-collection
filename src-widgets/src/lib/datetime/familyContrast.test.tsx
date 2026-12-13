@@ -40,7 +40,7 @@ import { MIN_GRAPHIC_CONTRAST } from '../widgetFamily/colorStepping';
 import { neutralColors } from '../widgetFamily/neutralColors';
 import { tintedSurface } from '../widgetFamily/tintedSurface';
 import { werttextOn } from '../widgetFamily/werttext';
-import { familyTick } from './familyTones';
+import { familyAccent, familyTick } from './familyTones';
 import { NOW_MARK, skyAt } from './sky';
 
 const MINUTE = 60_000;
@@ -182,9 +182,11 @@ describe('every part of the three types holds its contrast', () => {
         texts(ring, '[data-datetime-ring] [data-datetime-clock]', werttext);
         texts(ring, '[data-datetime-ring] [data-datetime-date]', werttext);
         texts(ring, '[data-datetime-legend]', werttext);
-        const ringMark = partsOf(ring, '[data-datetime-ring] [data-datetime-now] rect').map(
-            rect => rect.getAttribute('fill') ?? '',
+        // Its core and its dark edge; the light around it is ornament.
+        const ringMark = partsOf(ring, '[data-datetime-ring] [data-datetime-now]').flatMap(
+            mark => mark.getAttribute('data-colors')?.split(' ') ?? [],
         );
+        expect(ringMark).toHaveLength(2);
         const track = partsOf(ring, '[data-datetime-track] circle')[0].getAttribute('stroke') ?? '';
         const onTrack = groundsUnder(graphic, track);
         short.push(
@@ -296,7 +298,7 @@ describe('the colour sources of the three types', () => {
     const NONE = /^(currentcolor|transparent|none|inherit|rgba\(0, 0, 0, 0\))$/i;
 
     it.each(THEMES)(
-        'are the Werttext, the Neutralstufe, the Himmelstöne on the sky and the Meldungsfarbe in the Warnkapsel alone, in %s',
+        'are the Werttext, the Neutralstufe, the Himmelstöne on the sky and in the Jetzt-Marke, the Bedienakzent at the second hand and the Meldungsfarbe in the Warnkapsel alone, in %s',
         async (_name, user) => {
             showOnCanvas(user);
             const theme = resolveCollectionTheme(HostTheme('light'), undefined, user ?? {});
@@ -321,6 +323,7 @@ describe('the colour sources of the three types', () => {
             const { surface, text } = tintedSurface(theme, theme.palette.error.main);
             const allowed = new Set(own.map(keyOf));
             const warning = new Set([surface, text].map(keyOf));
+            const accent = keyOf(familyAccent(theme));
             // The card under Glas or a Theme-Verlauf: the frame's paint, whatever its alpha.
             const card = new Set(cardsOf(theme).opaque.map(color => keyOf(color)?.replace(/,\d+$/, '')));
             const foreign: string[] = [];
@@ -344,7 +347,11 @@ describe('the colour sources of the three types', () => {
                         const key = keyOf(color);
                         const isOwn = allowed.has(key) || card.has(key?.replace(/,\d+$/, ''));
                         const isWarning = warning.has(key) && element.closest('[data-datetime-warning]') !== null;
-                        if (!isOwn && !isWarning) {
+                        // The light of the hour in the mark of „now“, and the second hand with its hub.
+                        const isMark = element.closest('[data-datetime-now]') !== null;
+                        const isSecond =
+                            key === accent && !!element.closest('svg')?.querySelector('[data-datetime-hub]');
+                        if (!isOwn && !isWarning && !isMark && !isSecond) {
                             foreign.push(`${type} ${element.tagName.toLowerCase()}: ${color}`);
                         }
                     }

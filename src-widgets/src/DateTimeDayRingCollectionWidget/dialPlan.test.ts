@@ -136,6 +136,12 @@ describe('the lines of the clock face', () => {
     it('grow with the face from those at 240 px', () => {
         const { hands, ticks } = planIn(480);
 
-        expect([hands.hour.width, hands.minute.width, hands.second.width, ticks.hour.width]).toEqual([6, 4, 2, 4]);
+        expect([hands.hour.width, hands.minute.width, hands.second.width, ticks.hour.width]).toEqual([14, 10, 2.5, 6]);
+    });
+
+    it('never fall below their least in a small one', () => {
+        const { hands, ticks } = planIn(80);
+
+        expect([hands.hour.width, hands.minute.width, hands.second.width, ticks.hour.width]).toEqual([3, 2, 1, 2]);
     });
 });

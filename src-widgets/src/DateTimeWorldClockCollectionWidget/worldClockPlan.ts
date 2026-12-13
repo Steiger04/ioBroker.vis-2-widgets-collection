@@ -53,10 +53,10 @@ export const NAME_GAP = 12;
 
 /**
  * The Tagesleiste at Maßstab 1, in px: its band, how far the Jetzt-Marke reaches beyond it above and below, the
- * mark's light core and dark edge, and the gap above the strip. Band and mark grow with the Maßstab, never below
+ * mark's dark edge, and the gap above the strip. Band and mark grow with the Maßstab, never below
  * these ({@link stripScaleOf}).
  */
-export const DAY_STRIP = { band: 6, reach: 3, core: 2, edge: 2, gap: 4 } as const;
+export const DAY_STRIP = { band: 6, reach: 3, edge: 1.5, gap: 4 } as const;
 
 /**
  * The Maßstab of the Tagesleiste.

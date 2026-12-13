@@ -189,19 +189,19 @@ describe('the measures', () => {
         }
     });
 
-    it('draw the Tagesleiste with a band of 6 px or more and a Jetzt-Marke of a 2 px core, 2 px edge, 3 px reach', () => {
+    it('draw the Tagesleiste with a band of 6 px or more and a Jetzt-Marke that reaches 3 px beyond it, its light core wider than its edges', () => {
         for (const [width, height] of BOXES) {
             const { scale, parts } = planIn(width, height);
             if (parts.strip) {
                 const grown = stripScaleOf(scale);
-                const { band, core, edge, reach } = DAY_STRIP;
+                const { band, edge, reach } = DAY_STRIP;
                 expect([
                     width,
                     height,
                     band * grown >= 6,
-                    core * grown >= 2,
-                    edge * grown >= 2,
+                    edge * grown >= 1.5,
                     reach * grown >= 3,
+                    band + 2 * reach - 2 * edge > 2 * edge,
                 ]).toEqual([width, height, true, true, true, true]);
             }
         }

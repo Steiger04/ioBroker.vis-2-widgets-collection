@@ -1,5 +1,5 @@
 /**
- * The Himmelsstreifen: a day as a strip of sky, by the share of the day, with the Jetzt-Marke.
+ * The Himmelsstreifen: a day as a strip of sky, by the share of the day, with the Jetzt-Marke: the sun in the light of its hour.
  *
  * @module lib/datetime/SkyStrip
  * @remarks
@@ -11,9 +11,9 @@ import { Box } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
-import { NOW_MARK } from './sky';
+import { lightMarkOf } from './lightMark';
 import StripSky, { stripBody } from './StripSky';
-import type { GeoPoint } from './sun';
+import { sunHeight, type GeoPoint } from './sun';
 
 /** The sky, drawn again only with a new day, place, theme or size: not with each step of the Jetzt-Marke. */
 const Sky = memo(StripSky);
@@ -22,9 +22,7 @@ const Sky = memo(StripSky);
 export interface SkyStripMeasures {
     /** How far the Jetzt-Marke reaches beyond the sky, above and below. */
     readonly reach: number;
-    /** The width of the mark's light core. */
-    readonly core: number;
-    /** The width of its dark edge. */
+    /** The width of the mark's dark edge. */
     readonly edge: number;
 }
 
@@ -58,7 +56,8 @@ export interface SkyStripProps {
 export default function SkyStrip({ day, passed, withoutPlace, height, scale, measures }: SkyStripProps): ReactElement {
     const { hairline, raised } = useNeutralColors();
     const share = `${passed * 100}%`;
-    const { reach, core, edge } = measures;
+    const { reach, edge } = measures;
+    const mark = lightMarkOf(day?.place && sunHeight(day.from + passed * (day.to - day.from), day.place));
     const body = { hairline, height, inset: reach * scale };
     const isTrack = !day?.place && day !== undefined && withoutPlace === 'track';
 
@@ -82,15 +81,24 @@ export default function SkyStrip({ day, passed, withoutPlace, height, scale, mea
                     <Box
                         data-datetime-now=""
                         // At midnight it stands inside the strip's end.
-                        style={{ left: share, transform: `translateX(-${share})` }}
+                        style={{
+                            left: share,
+                            transform: `translateX(-${share})`,
+                            borderColor: mark.edge,
+                            backgroundColor: mark.core,
+                            backgroundImage: `radial-gradient(closest-side, ${mark.core} 35%, ${mark.rim})`,
+                            boxShadow: `0 0 ${height * 0.42}px ${height * 0.1}px ${mark.light(0.7)}`,
+                        }}
                         sx={{
                             position: 'absolute',
-                            height: '100%',
-                            width: (core + 2 * edge) * scale,
+                            top: 0,
+                            width: height,
+                            height,
                             boxSizing: 'border-box',
-                            border: `${edge * scale}px solid ${NOW_MARK.edge}`,
-                            borderRadius: `${edge * 2 * scale}px`,
-                            backgroundColor: NOW_MARK.core,
+                            borderWidth: edge * scale,
+                            borderStyle: 'solid',
+                            borderRadius: '50%',
+                            backgroundClip: 'padding-box',
                         }}
                     />
                 </>

@@ -4,7 +4,7 @@
  * @module DateTimeDayRingCollectionWidget/DialFace
  * @remarks
  * Drawn again only with a new size, theme or setting, never with the time: nothing here reads „now“. No circle at
- * the edge. The twelve hour ticks are longer and stronger than the minute ticks, all in the Neutralstufe's scale
+ * the edge. The twelve hour ticks are longer and stronger than the minute ticks, rounded, all in the Neutralstufe's scale
  * tick, held at 3:1 on every card as it paints, under Glas too (`lib/datetime/familyTones`); the numerals 1 to 12 in the theme's font and its regular weight, in the Neutralstufe's label, without
  * Ziffernplätze. A 12-hour face in every language, without AM and PM.
  */
@@ -75,11 +75,12 @@ function DialFace({
                             key={minute}
                             data-datetime-tick={minute % 5 === 0 ? 'hour' : 'minute'}
                             x1={middle}
-                            y1={inset}
+                            y1={inset + (minute % 5 === 0 ? width / 2 : 0)}
                             x2={middle}
-                            y2={inset + length}
+                            y2={inset + length - (minute % 5 === 0 ? width / 2 : 0)}
                             stroke={tick}
                             strokeWidth={width}
+                            strokeLinecap={minute % 5 === 0 ? 'round' : undefined}
                             transform={`rotate(${minute * 6} ${middle} ${middle})`}
                         />
                     );

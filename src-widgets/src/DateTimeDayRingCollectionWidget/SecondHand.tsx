@@ -3,11 +3,14 @@
  *
  * @module DateTimeDayRingCollectionWidget/SecondHand
  * @remarks
- * It reads „now“ by the second and jumps each second on the family's beat, without a transition; in the Werttext.
+ * It reads „now“ by the second and jumps each second on the family's beat, without a transition; in the
+ * Bedienakzent (`lib/datetime/familyTones`), in the widget's own text colour where one is set, over the centre of the other two.
  * Without a time there is none.
  */
+import { useTheme } from '@mui/material/styles';
 import type { ReactElement } from 'react';
 
+import { familyAccent } from '../lib/datetime/familyTones';
 import { useNow } from '../lib/datetime/now';
 import { useOwnTextColour } from '../lib/datetime/ownTextColour';
 import { secondAngleOf } from './dialAxis';
@@ -30,19 +33,29 @@ export interface SecondHandProps {
  */
 export default function SecondHand({ diameter, line }: SecondHandProps): ReactElement | null {
     const now = useNow('second');
-    const color = useOwnTextColour();
+    const own = useOwnTextColour();
+    const accent = familyAccent(useTheme());
     if (!now) {
         return null;
     }
 
+    const middle = diameter / 2;
+
     return (
-        <svg {...layerOf(diameter, color)}>
+        <svg {...layerOf(diameter, own ?? accent)}>
             <Hand
                 name="second"
-                middle={diameter / 2}
+                middle={middle}
                 angle={secondAngleOf(now.at)}
                 line={line}
                 tail={line.tail}
+            />
+            <circle
+                data-datetime-hub=""
+                cx={middle}
+                cy={middle}
+                r={2.4 * line.width}
+                fill="currentColor"
             />
         </svg>
     );
