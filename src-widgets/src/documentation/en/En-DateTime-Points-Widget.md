@@ -4,7 +4,7 @@
 
 ## Description
 
-The widget shows a list of entries. Each reads one data point and shows how long something still takes or how long ago it was: when the paper bin is collected, how long the washing machine still runs, when the sun sets, how long a window has been open. The distance counts on by itself every minute, also when the data point does not change.
+The widget shows a list of entries. Each reads one data point and shows how long something still takes or how long ago it was: when the paper bin is collected, how long the washing machine still runs, when the sun sets, how long a window has been open, when the holiday in the calendar begins. The distance counts on by itself every minute, also when the data point does not change.
 
 Freshly inserted it has no entries and says "No entries". When you choose a data point for an entry, the widget sets how it reads it by the object. It only reads data points and never writes any.
 
@@ -13,7 +13,7 @@ Freshly inserted it has no entries and says "No entries". When you choose a data
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 560 × 320 px. It has room for five entries with icon, second line, progress and warning threshold in one column.
-- **For entries:** data points with a point in time, a remaining time or a value whose last change counts, e.g. from trashschedule, the javascript adapter (astro times) or a household appliance.
+- **For entries:** data points with a point in time, a remaining time or a value whose last change counts, e.g. from trashschedule, the javascript adapter (astro times) or a household appliance, or a list of appointments from ical.
 
 ## Settings Hierarchy
 
@@ -31,9 +31,9 @@ Its own settings sit in three groups: "Entries", "Time" and "Appearance". A fiel
 
 ### The List in the Panel
 
-The list field adds, clones, deletes and moves entries; the order in the panel is the order of the lines. Each line of the list shows the name at the top (empty "Entry 2") and below it the data point, shortened at the front, or "no data point". Below the list stand the fields of the chosen entry.
+The list field adds, clones, deletes and moves entries; the order in the panel is the order of the lines. Each line of the list shows the name at the top (empty "Entry 2") and below it the data point, shortened at the front, with `termin` followed by the search word, or "no data point". Below the list stand the fields of the chosen entry.
 
-- **Empty list:** a notice box names data points that fit: collection days (trashschedule, `nextDate` of each bin), astro times (javascript), remaining times of household appliances, and "since" for windows and motion.
+- **Empty list:** a notice box names data points that fit: collection days (trashschedule, `nextDate` of each bin), astro times (javascript), remaining times of household appliances, appointment lists (ical, `data.table`), and "since" for windows and motion.
 - **Unreadable entries:** if an entry has been unreadable for 5 seconds or its data point is missing, a notice box right below the list names number, name and reason, e.g. "Entry 2 (Washing machine): No unit is chosen." At most five lines, then "and 3 more".
 - **Several widgets selected:** if they have different lists, the list field locks its buttons and says so.
 
@@ -41,32 +41,34 @@ The list field adds, clones, deletes and moves entries; the order in the panel i
 
 Entry n stores its fields with its number: `bezeichnung1`, `datenpunkt1` …, with a suffix the number stands before it (`warnschwelle1Einheit`).
 
-| Field                                        | Default     | Description                                                                                                                  |
-| -------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Name `bezeichnung1`                          | -           | Left empty, the entry is called "Entry 1". Choosing the data point fills in the object name if the field is empty            |
-| Icon `symbol1`                               | -           | An icon to the left of the name, none by default                                                                             |
-| Data point `datenpunkt1`                     | -           | The one data point the entry reads                                                                                           |
-| Meaning `deutung1`                           | `zeitpunkt` | How the entry reads the data point, see [Meanings](#meanings)                                                                |
-| From the comment `ausKommentar1`             | off         | Only with `zeitpunkt`: reads the point in time from the comment of the data point, see [From the comment](#from-the-comment) |
-| Form `form1`                                 | -           | Only with `zeitpunkt` without the comment: `timestamp`, `iso`, `tag` or a pattern, see [Point in time](#point-in-time)       |
-| Unit `einheit1`                              | -           | Only with `restdauer`: `ms`, `s`, `min`, `h` or `h:mm`                                                                       |
-| Total duration `gesamtdauer1`                | -           | Only with `restdauer`: data point with the whole duration in the same unit, for the progress                                 |
-| Resolution `aufloesung1`                     | `auto`      | `auto` = Automatic; `tage` = Days; `sekunden` = Seconds, see [Resolution](#resolution)                                       |
-| When over `nachAblauf1`                      | `weiter`    | `weiter` = Keep counting; `fertig` = The word alone; `ausblenden` = Hide, see [When over](#when-over)                        |
-| Condition `bedingung1`                       | `immer`     | Only with "since": `immer` = Always; `wahr` = While true; `unwahr` = While false                                             |
-| Warning threshold `warnschwelle1`            | -           | A number above 0, empty means off, see [Warning threshold](#warning-threshold)                                               |
-| Unit of the threshold `warnschwelle1Einheit` | `min`       | `min` = Minutes; `h` = Hours; `d` = Days                                                                                     |
+| Field                                        | Default     | Description                                                                                                                     |
+| -------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Name `bezeichnung1`                          | -           | Left empty, the entry is called "Entry 1". Choosing the data point fills in the object name if the field is empty               |
+| Icon `symbol1`                               | -           | An icon to the left of the name, none by default                                                                                |
+| Data point `datenpunkt1`                     | -           | The one data point the entry reads                                                                                              |
+| Meaning `deutung1`                           | `zeitpunkt` | How the entry reads the data point, see [Meanings](#meanings)                                                                   |
+| From the comment `ausKommentar1`             | off         | Only with `zeitpunkt`: reads the point in time from the comment of the data point, see [From the comment](#from-the-comment)    |
+| Form `form1`                                 | -           | Only with `zeitpunkt` without the comment: `timestamp`, `iso`, `tag` or a pattern, see [Point in time](#point-in-time)          |
+| Unit `einheit1`                              | -           | Only with `restdauer`: `ms`, `s`, `min`, `h` or `h:mm`                                                                          |
+| Total duration `gesamtdauer1`                | -           | Only with `restdauer`: data point with the whole duration in the same unit, for the progress                                    |
+| Search word in the title `suchwort1`         | -           | Only with `termin`: a part of the title, empty means every appointment, see [Appointment from a list](#appointment-from-a-list) |
+| Resolution `aufloesung1`                     | `auto`      | `auto` = Automatic; `tage` = Days; `sekunden` = Seconds, see [Resolution](#resolution)                                          |
+| When over `nachAblauf1`                      | `weiter`    | `weiter` = Keep counting; `fertig` = The word alone; `ausblenden` = Hide, see [When over](#when-over)                           |
+| Condition `bedingung1`                       | `immer`     | Only with "since": `immer` = Always; `wahr` = While true; `unwahr` = While false                                                |
+| Warning threshold `warnschwelle1`            | -           | A number above 0, empty means off, see [Warning threshold](#warning-threshold)                                                  |
+| Unit of the threshold `warnschwelle1Einheit` | `min`       | `min` = Minutes; `h` = Hours; `d` = Days                                                                                        |
 
-What has no effect is not shown: "From the comment" and "Form" only with a point in time, "Unit" and "Total duration" only with a remaining time, "Condition" only with "since", "Resolution" not with a calendar day, "When over" not with a time of day. Depending on the meaning, the warning threshold is called "Warn when at most" or "Warn after".
+What has no effect is not shown: "From the comment" and "Form" only with a point in time, "Unit" and "Total duration" only with a remaining time, "Search word in the title" only with an appointment, "Condition" only with "since", "Resolution" not with a calendar day, "When over" not with a time of day. Depending on the meaning, the warning threshold is called "Warn when at most" or "Warn after".
 
 ## Meanings
 
-| Meaning                                  | reads                                                                 | shows                                          |
-| ---------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
-| `zeitpunkt` = Point in time              | the value as a point in time                                          | how long it still takes or how long ago it was |
-| `restdauer` = Remaining time             | the value as the time left until an end                               | how long it still runs, then "done"            |
-| `aenderung` = Since the last change      | when the value last changed (`lc`)                                    | "for 12 min", such as an open window           |
-| `aktualisierung` = Since the last update | when the data point was last written (`ts`), even with the same value | "3 min ago", such as the last motion           |
+| Meaning                                  | reads                                                                 | shows                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `zeitpunkt` = Point in time              | the value as a point in time                                          | how long it still takes or how long ago it was               |
+| `restdauer` = Remaining time             | the value as the time left until an end                               | how long it still runs, then "done"                          |
+| `aenderung` = Since the last change      | when the value last changed (`lc`)                                    | "for 12 min", such as an open window                         |
+| `aktualisierung` = Since the last update | when the data point was last written (`ts`), even with the same value | "3 min ago", such as the last motion                         |
+| `termin` = Appointment from a list       | the value as a list of appointments, such as `ical.0.data.table`      | how long until the next matching appointment, then "running" |
 
 ### Point in Time
 
@@ -104,6 +106,25 @@ The javascript adapter writes only the time into the value of its astro data poi
 - **Condition:** `wahr` shows the entry only while the value is true (`true`, `"true"` or a number other than 0), such as an open window; `unwahr` only while it is not. Otherwise it behaves as if hidden.
 - "since" never runs out.
 
+### Appointment from a List
+
+The entry reads a whole list of appointments and shows **one** of them: the next whose title matches the search word. As the data point choose `ical.0.data.table` or a [list of your own from a script](En-DateTime-Day-View-Widget.md#appointments-from-a-script).
+
+| Situation                             | Value                          | Second line                                   |
+| ------------------------------------- | ------------------------------ | --------------------------------------------- |
+| appointment ahead                     | "42 min", "tomorrow", "9 days" | its start: "2:47 PM", "Mon, Sep 21"           |
+| all-day appointment that starts today | "today"                        | the date                                      |
+| appointment running                   | "running"                      | its end: "until 3:30 PM", "until Sat, Sep 26" |
+| no matching appointment               | "none"                         | empty                                         |
+
+- **Search word in the title:** a part of the title is enough, upper and lower case do not matter: "holiday" also finds "Summer holidays". Without a search word every appointment of the list counts.
+- **Name:** without a name of its own the title of the appointment shown stands there and changes with it. While none matches, the search word stands there, without one "Appointment".
+- **Which appointment:** the same order as in the [Day View](En-DateTime-Day-View-Widget.md). What is still to come today stands before what is already running; what runs for several days stands after the days to come.
+- **Several appointments:** create one entry per subject, each with its search word. The Day View and the Calendar show a list of all appointments.
+- **Hiding:** `nachAblauf1` `ausblenden` hides the entry while the list holds no matching appointment. An appointment is never "over" here: the next one follows.
+- **How far ahead:** ical delivers only 7 days by default. For a countdown to a holiday, set more days in the ical instance, see [Appointments from ical](En-DateTime-Calendar-Widget.md#appointments-from-ical).
+- **Outdated list:** if nothing is to come and the list has not been written for 24 hours, the entry shows "–", and the panel names the day it was last written. So a script must write it at least once a day.
+
 ### Prefill When Picking
 
 When you choose a data point, the widget sets meaning, form, comment and unit once by the object. It recognises by the object, never by the name of the adapter; the first matching line wins.
@@ -117,9 +138,10 @@ When you choose a data point, the widget sets meaning, form, comment and unit on
 | Remaining time            | unit `s`, `sec`, `seconds`, `min`, `minutes`, `h` or `hours`; `hh:mm` only with role `level.timer` or `value.timer`; `ms`, `msec` or `milliseconds`, unless the role is `value.time` or starts with `date` | `restdauer` with this unit                                         |
 | Point in time as a number | type number without a duration unit                                                                                                                                                                        | `zeitpunkt`, form `timestamp`                                      |
 | Point in time as text     | type text, role starts with `date`                                                                                                                                                                         | `zeitpunkt`, form `iso`                                            |
+| List of appointments      | type array or JSON, or type text with role `list` or `json`                                                                                                                                                | `termin`                                                           |
 | otherwise                 | –                                                                                                                                                                                                          | `zeitpunkt` without a form: "–" until you choose a form            |
 
-Another data point brings its own prefill. A name that is set stays; for a collection day below `type.<bin>` the name of the bin goes in. If meaning, form or unit are missing, for instance after the AI assistant, the widget reads the data point as picking it would have set them, without storing anything.
+Another data point brings its own prefill. A name that is set stays; for a collection day below `type.<bin>` the name of the bin goes in, for a list of appointments it stays empty so that the title of the appointment stands there. If meaning, form or unit are missing, for instance after the AI assistant, the widget reads the data point as picking it would have set them, without storing anything.
 
 ## Collection per Bin
 
@@ -157,17 +179,17 @@ A remaining time is over at 0, a point in time when it has passed, a calendar da
 
 - `weiter` keeps counting: "3 min ago", "done 12 min ago".
 - `fertig` shows only the word: "over" or "done", without a number.
-- `ausblenden` hides the entry, also while it is empty. The others move up, the place stays at the end.
+- `ausblenden` hides the entry, also while it is empty or no appointment of its list matches. The others move up, the place stays at the end.
 
 The width of the value column follows the longest text an entry can show: with `weiter` that is "done 23 hr 59 min ago", with `fertig` only "done". So `weiter` makes the value column wide and `fertig` narrow, and narrow values get larger.
 
 ### Warning Threshold
 
-An amount with a unit, e.g. 1 `h`. With `zeitpunkt` and `restdauer` the entry warns as soon as at most that much is left, with "since" as soon as it is at least that long ago. With a calendar day whole days count: 0 `d` means today, 1 `d` from tomorrow on. Then the value stands in a tinted capsule with a triangle in the message color. Once over, the entry no longer warns.
+An amount with a unit, e.g. 1 `h`. With `zeitpunkt`, `restdauer` and `termin` the entry warns as soon as at most that much is left, with "since" as soon as it is at least that long ago. With a calendar day whole days count: 0 `d` means today, 1 `d` from tomorrow on. Then the value stands in a tinted capsule with a triangle in the message color. Once over, and while an appointment is running, the entry does not warn.
 
 ### Order
 
-With `zeit` the entries ahead of now come first, the nearest at the top, then those behind now, the most recent at the top, last empty and unreadable ones in the order of the list. A calendar day stands at the start of its day. On a tie the list decides. An entry without a name is always called by its number in the list.
+With `zeit` the entries ahead of now come first, the nearest at the top, then those behind now, the most recent at the top, among them running appointments by their start, last empty and unreadable ones in the order of the list. A calendar day stands at the start of its day. On a tie the list decides. An entry without a name is always called by its number in the list, an appointment by its title.
 
 ### When a Value Is Missing
 
@@ -177,6 +199,8 @@ With `zeit` the entries ahead of now come first, the nearest at the top, then th
 | value not there yet                                                                                             | empty, at most 5 s    |
 | data point missing after 5 s                                                                                    | "–"                   |
 | `null`, empty text, `"null"`, `"undefined"`, a placeholder such as `--:--`, a point-in-time number of 0 or less | "none"                |
+| list of appointments without a matching one                                                                     | "none"                |
+| list of appointments missing, empty text, no list or outdated                                                   | "–"                   |
 | value does not fit the form, no form, no unit                                                                   | "–"                   |
 | remaining time 0 without the moment of the last change                                                          | "done"                |
 
@@ -232,6 +256,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 
 - It sets only what you ask for. `eintragAnzahl` counts the entries; entry n stores its fields with its number (`bezeichnung1`, `datenpunkt1` …, `warnschwelle1Einheit`), the fields `datenpunkt` and `gesamtdauer` without a number stay empty.
 - It may leave out meaning, form, comment and unit: the widget then reads the data point as picking it in the editor would have set them. It sets them only if you ask for another reading.
+- It binds a list of appointments only if you name it: appointments are private.
 - You choose an icon yourself in the editor; it leaves it empty.
 - "Since the last change" and "update" count by the clock of the process that wrote the data point. If the clock of the device may be wrong, it sets `zeitquelle` `server`.
 - Seconds exist only with `aufloesung1` `sekunden`, meant for one running countdown.
@@ -245,6 +270,7 @@ Example prompts:
 - "Put a widget from the widget set `vis-2-widgets-collection-datetime` on the view that shows how long the window has been open, only while it is open. The state is 0_userdata.0.kueche.fenster."
 - "Put a countdown with seconds for 0_userdata.0.backofen.restzeit from the widget set `vis-2-widgets-collection-datetime` on the view. The tablet's clock is wrong, take the time from the server."
 - "Put a widget with two entries from the widget set `vis-2-widgets-collection-datetime` on the view: 'Sunset' from javascript.0.variables.astro.sunset and 'General waste' from trashschedule.0.type.restmuell.nextDate, sorted by time. Leave its frame as the theme sets it."
+- "Put a countdown to the next holiday from the widget set `vis-2-widgets-collection-datetime` on the view. The appointments are in ical.0.data.table, the title contains 'Holiday'."
 
 Name the data points with their full ID. How the assistant set meaning and form you see afterwards in the panel; the widget reads them also without.
 
@@ -254,6 +280,7 @@ Name the data points with their full ID. How the assistant set meaning and form 
 - **Remaining time written late:** a remaining time counts from the moment it was written. If the adapter writes late, the end is off by that delay.
 - **Forms not covered:** two data points for one remaining time (lg-thinq) and ISO durations.
 - **Wrong meaning:** if a small number is read as a point in time, the entry shows "999+ days ago" with 1 January 1970 below. That is true for the meaning set; there is no notice.
+- **Appointments only as far as the list reaches:** an appointment beyond the days ical delivers does not count yet; until then the entry shows "none".
 - **ISO text without a time:** that it has no time only the value shows. The field "Resolution" stays visible and has no effect.
 - **Values of the adapters:** what trashschedule, homeconnect, miele, heatingcontrol and the javascript adapter write comes from their source code, not from real installations.
 - **Abbreviations** such as "min", "hr" or "days" and the names of months come from the browser and can differ between browsers.

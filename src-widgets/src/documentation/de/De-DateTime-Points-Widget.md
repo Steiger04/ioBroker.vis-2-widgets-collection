@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Das Widget zeigt eine Liste von Einträgen. Jeder liest einen Datenpunkt und zeigt, wie lange etwas noch dauert oder wie lange es her ist: wann die Papiertonne abgeholt wird, wie lange die Waschmaschine noch läuft, wann die Sonne untergeht, seit wann ein Fenster offen ist. Der Abstand zählt jede Minute selbst weiter, auch wenn der Datenpunkt sich nicht ändert.
+Das Widget zeigt eine Liste von Einträgen. Jeder liest einen Datenpunkt und zeigt, wie lange etwas noch dauert oder wie lange es her ist: wann die Papiertonne abgeholt wird, wie lange die Waschmaschine noch läuft, wann die Sonne untergeht, seit wann ein Fenster offen ist, wann der Urlaub aus dem Kalender beginnt. Der Abstand zählt jede Minute selbst weiter, auch wenn der Datenpunkt sich nicht ändert.
 
 Frisch eingefügt hat es keine Einträge und sagt „Keine Einträge“. Wählst du für einen Eintrag einen Datenpunkt, stellt das Widget nach dem Objekt ein, wie es ihn liest. Es liest nur und schreibt keine Datenpunkte.
 
@@ -13,7 +13,7 @@ Frisch eingefügt hat es keine Einträge und sagt „Keine Einträge“. Wählst
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 560 × 320 px. Darin ist Platz für fünf Einträge mit Symbol, Unterzeile, Fortschritt und Warnschwelle in einer Spalte.
-- **Für Einträge:** Datenpunkte mit einem Zeitpunkt, einer Restdauer oder einem Wert, dessen letzte Änderung zählt, z. B. aus trashschedule, dem javascript-Adapter (Astro-Zeiten) oder einem Haushaltsgerät.
+- **Für Einträge:** Datenpunkte mit einem Zeitpunkt, einer Restdauer oder einem Wert, dessen letzte Änderung zählt, z. B. aus trashschedule, dem javascript-Adapter (Astro-Zeiten) oder einem Haushaltsgerät, oder eine Terminliste aus ical.
 
 ## Einstellungshierarchie
 
@@ -31,9 +31,9 @@ Eigene Einstellungen stehen in drei Gruppen: „Einträge“, „Uhrzeit“ und 
 
 ### Die Liste im Panel
 
-Das Listenfeld fügt Einträge hinzu, klont, löscht und verschiebt sie; die Reihenfolge im Panel ist die der Zeilen. Jede Listenzeile zeigt oben den Namen (leer „Eintrag 2“) und darunter den Datenpunkt, vorne gekürzt, oder „kein Datenpunkt“. Darunter stehen die Felder des gewählten Eintrags.
+Das Listenfeld fügt Einträge hinzu, klont, löscht und verschiebt sie; die Reihenfolge im Panel ist die der Zeilen. Jede Listenzeile zeigt oben den Namen (leer „Eintrag 2“) und darunter den Datenpunkt, vorne gekürzt, bei `termin` mit dem Suchwort dahinter, oder „kein Datenpunkt“. Darunter stehen die Felder des gewählten Eintrags.
 
-- **Leere Liste:** Eine Hinweisbox nennt passende Datenpunkte: Abholtage (trashschedule, je Tonne `nextDate`), Astro-Zeiten (javascript), Restzeiten von Haushaltsgeräten und „seit“ für Fenster und Bewegung.
+- **Leere Liste:** Eine Hinweisbox nennt passende Datenpunkte: Abholtage (trashschedule, je Tonne `nextDate`), Astro-Zeiten (javascript), Restzeiten von Haushaltsgeräten, Terminlisten (ical, `data.table`) und „seit“ für Fenster und Bewegung.
 - **Unlesbare Einträge:** Ist ein Eintrag seit 5 Sekunden unlesbar oder fehlt sein Datenpunkt, nennt eine Hinweisbox direkt unter der Liste Nummer, Namen und Grund, z. B. „Eintrag 2 (Waschmaschine): Es ist keine Einheit gewählt.“ Höchstens fünf Zeilen, dann „und 3 weitere“.
 - **Mehrere Widgets gewählt:** Haben sie verschiedene Listen, sperrt das Listenfeld seine Knöpfe und sagt es.
 
@@ -51,22 +51,24 @@ Eintrag n speichert seine Felder mit seiner Nummer: `bezeichnung1`, `datenpunkt1
 | Form `form1`                                | -           | Nur bei `zeitpunkt` ohne Kommentar: `timestamp`, `iso`, `tag` oder ein Muster, siehe [Zeitpunkt](#zeitpunkt)              |
 | Einheit `einheit1`                          | -           | Nur bei `restdauer`: `ms`, `s`, `min`, `h` oder `h:mm`                                                                    |
 | Gesamtdauer `gesamtdauer1`                  | -           | Nur bei `restdauer`: Datenpunkt mit der ganzen Dauer in derselben Einheit, für den Fortschritt                            |
+| Suchwort im Titel `suchwort1`               | -           | Nur bei `termin`: ein Teil des Titels, leer zählt jeder Termin, siehe [Termin aus einer Liste](#termin-aus-einer-liste)   |
 | Auflösung `aufloesung1`                     | `auto`      | `auto` = Automatisch; `tage` = Tage; `sekunden` = Sekunden, siehe [Auflösung](#auflösung)                                 |
 | Nach Ablauf `nachAblauf1`                   | `weiter`    | `weiter` = Weiterzählen; `fertig` = Nur das Wort; `ausblenden` = Ausblenden, siehe [Nach Ablauf](#nach-ablauf)            |
 | Bedingung `bedingung1`                      | `immer`     | Nur bei „seit“: `immer` = Immer; `wahr` = Solange wahr; `unwahr` = Solange unwahr                                         |
 | Warnschwelle `warnschwelle1`                | -           | Eine Zahl über 0, leer heißt aus, siehe [Warnschwelle](#warnschwelle)                                                     |
 | Einheit der Schwelle `warnschwelle1Einheit` | `min`       | `min` = Minuten; `h` = Stunden; `d` = Tage                                                                                |
 
-Nicht gezeigt wird, was nichts bewirkt: „Aus dem Kommentar“ und „Form“ nur bei einem Zeitpunkt, „Einheit“ und „Gesamtdauer“ nur bei einer Restdauer, „Bedingung“ nur bei „seit“, „Auflösung“ nicht bei einem Kalendertag, „Nach Ablauf“ nicht bei einer Tageszeit. Die Warnschwelle heißt je nach Deutung „Warnen bei höchstens noch“ oder „Warnen ab“.
+Nicht gezeigt wird, was nichts bewirkt: „Aus dem Kommentar“ und „Form“ nur bei einem Zeitpunkt, „Einheit“ und „Gesamtdauer“ nur bei einer Restdauer, „Suchwort im Titel“ nur bei einem Termin, „Bedingung“ nur bei „seit“, „Auflösung“ nicht bei einem Kalendertag, „Nach Ablauf“ nicht bei einer Tageszeit. Die Warnschwelle heißt je nach Deutung „Warnen bei höchstens noch“ oder „Warnen ab“.
 
 ## Deutungen
 
-| Deutung                                            | liest                                                                        | zeigt                                              |
-| -------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| `zeitpunkt` = Zeitpunkt                            | den Wert als Zeitpunkt                                                       | wie lange es noch dauert oder wie lange es her ist |
-| `restdauer` = Restdauer                            | den Wert als Dauer bis zum Ende                                              | wie lange es noch läuft, danach „fertig“           |
-| `aenderung` = Seit der letzten Änderung            | wann sich der Wert zuletzt geändert hat (`lc`)                               | „seit 12 Min.“, etwa ein offenes Fenster           |
-| `aktualisierung` = Seit der letzten Aktualisierung | wann der Datenpunkt zuletzt geschrieben wurde (`ts`), auch mit gleichem Wert | „vor 3 Min.“, etwa die letzte Bewegung             |
+| Deutung                                            | liest                                                                        | zeigt                                                                    |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `zeitpunkt` = Zeitpunkt                            | den Wert als Zeitpunkt                                                       | wie lange es noch dauert oder wie lange es her ist                       |
+| `restdauer` = Restdauer                            | den Wert als Dauer bis zum Ende                                              | wie lange es noch läuft, danach „fertig“                                 |
+| `aenderung` = Seit der letzten Änderung            | wann sich der Wert zuletzt geändert hat (`lc`)                               | „seit 12 Min.“, etwa ein offenes Fenster                                 |
+| `aktualisierung` = Seit der letzten Aktualisierung | wann der Datenpunkt zuletzt geschrieben wurde (`ts`), auch mit gleichem Wert | „vor 3 Min.“, etwa die letzte Bewegung                                   |
+| `termin` = Termin aus einer Liste                  | den Wert als Terminliste, etwa `ical.0.data.table`                           | wie lange es bis zum nächsten passenden Termin noch dauert, dann „läuft“ |
 
 ### Zeitpunkt
 
@@ -104,6 +106,25 @@ Der javascript-Adapter schreibt in seine Astro-Datenpunkte (`javascript.0.variab
 - **Bedingung:** `wahr` zeigt den Eintrag nur, solange der Wert wahr ist (`true`, `"true"` oder eine Zahl ungleich 0), etwa ein offenes Fenster; `unwahr` nur, solange er es nicht ist. Sonst verhält er sich wie ausgeblendet.
 - „seit“ läuft nie ab.
 
+### Termin aus einer Liste
+
+Der Eintrag liest eine ganze Terminliste und zeigt daraus **einen** Termin: den nächsten, dessen Titel zum Suchwort passt. Wähle als Datenpunkt `ical.0.data.table` oder eine [eigene Liste aus einem Skript](De-DateTime-Day-View-Widget.md#termine-aus-einem-skript).
+
+| Lage                        | Wert                          | Unterzeile                              |
+| --------------------------- | ----------------------------- | --------------------------------------- |
+| Termin steht bevor          | „42 Min.“, „morgen“, „9 Tage“ | Beginn: „14:47“, „Mo., 21. Sept.“       |
+| ganztägiger Termin ab heute | „heute“                       | Datum                                   |
+| Termin läuft                | „läuft“                       | Ende: „bis 15:30“, „bis Sa., 26. Sept.“ |
+| kein passender Termin       | „nichts“                      | leer                                    |
+
+- **Suchwort im Titel:** Es genügt ein Teil des Titels, Groß- und Kleinschreibung sind egal: „urlaub“ findet auch „Sommerurlaub“. Ohne Suchwort zählt jeder Termin der Liste.
+- **Name:** Ohne eigenen Namen steht der Titel des gezeigten Termins da und wechselt mit ihm. Passt gerade keiner, steht dort das Suchwort, ohne Suchwort „Termin“.
+- **Welcher Termin:** dieselbe Reihenfolge wie im [Tagesblick](De-DateTime-Day-View-Widget.md). Was heute noch kommt, steht vor dem, was schon läuft; was mehrere Tage läuft, steht hinter den kommenden Tagen.
+- **Mehrere Termine:** Lege je Thema einen Eintrag an, jeden mit seinem Suchwort. Eine Liste aller Termine zeigen Tagesblick und Kalender.
+- **Ausblenden:** `nachAblauf1` `ausblenden` blendet den Eintrag aus, solange kein passender Termin in der Liste steht. „Vorbei“ ist ein Termin hier nie: Danach kommt der nächste.
+- **Wie weit im Voraus:** ical liefert ab Werk nur 7 Tage. Für einen Countdown zum Urlaub stellst du in der ical-Instanz mehr Tage ein, siehe [Termine aus ical](De-DateTime-Calendar-Widget.md#termine-aus-ical).
+- **Veraltete Liste:** Steht nichts mehr an und wurde die Liste seit 24 Stunden nicht geschrieben, zeigt der Eintrag „–“, und das Panel nennt den Tag, an dem sie zuletzt geschrieben wurde. Ein Skript muss sie deshalb mindestens täglich schreiben.
+
 ### Vorbelegung beim Auswählen
 
 Wählst du einen Datenpunkt, stellt das Widget Deutung, Form, Kommentar und Einheit einmal nach dem Objekt ein. Es erkennt am Objekt, nie am Namen des Adapters; die erste passende Zeile gewinnt.
@@ -117,9 +138,10 @@ Wählst du einen Datenpunkt, stellt das Widget Deutung, Form, Kommentar und Einh
 | Restdauer          | Einheit `s`, `sec`, `seconds`, `min`, `minutes`, `h` oder `hours`; `hh:mm` nur mit Rolle `level.timer` oder `value.timer`; `ms`, `msec` oder `milliseconds`, außer die Rolle ist `value.time` oder beginnt mit `date` | `restdauer` mit dieser Einheit                                      |
 | Zeitpunkt als Zahl | Typ Zahl ohne Dauer-Einheit                                                                                                                                                                                           | `zeitpunkt`, Form `timestamp`                                       |
 | Zeitpunkt als Text | Typ Text, Rolle beginnt mit `date`                                                                                                                                                                                    | `zeitpunkt`, Form `iso`                                             |
+| Terminliste        | Typ Array oder JSON, oder Typ Text mit Rolle `list` oder `json`                                                                                                                                                       | `termin`                                                            |
 | sonst              | –                                                                                                                                                                                                                     | `zeitpunkt` ohne Form: „–“, bis du eine Form wählst                 |
 
-Ein anderer Datenpunkt bringt seine eigene Vorbelegung mit. Ein gesetzter Name bleibt; bei einem Abholtag unter `type.<Tonne>` kommt der Name der Tonne hinein. Fehlen Deutung, Form oder Einheit, etwa nach dem KI-Assistenten, liest das Widget den Datenpunkt so, wie das Auswählen sie eingestellt hätte, ohne etwas zu speichern.
+Ein anderer Datenpunkt bringt seine eigene Vorbelegung mit. Ein gesetzter Name bleibt; bei einem Abholtag unter `type.<Tonne>` kommt der Name der Tonne hinein, bei einer Terminliste bleibt er leer, damit der Titel des Termins dort steht. Fehlen Deutung, Form oder Einheit, etwa nach dem KI-Assistenten, liest das Widget den Datenpunkt so, wie das Auswählen sie eingestellt hätte, ohne etwas zu speichern.
 
 ## Abfuhr je Tonne
 
@@ -157,17 +179,17 @@ Abgelaufen ist eine Restdauer bei 0, ein Zeitpunkt, wenn er vorbei ist, ein Kale
 
 - `weiter` zählt weiter: „vor 3 Min.“, „fertig seit 12 Min.“.
 - `fertig` zeigt nur das Wort: „vorbei“ bzw. „fertig“, ohne Zahl.
-- `ausblenden` blendet den Eintrag aus, auch solange er leer ist. Die übrigen rücken nach, der Platz bleibt am Ende.
+- `ausblenden` blendet den Eintrag aus, auch solange er leer ist oder in seiner Liste kein Termin passt. Die übrigen rücken nach, der Platz bleibt am Ende.
 
 Die Breite der Wertspalte richtet sich nach dem längsten Text, den ein Eintrag zeigen kann: Mit `weiter` ist das „fertig seit 23 Std. 59 Min.“, mit `fertig` nur „fertig“. `weiter` macht die Wertspalte deshalb breit, `fertig` schmal, und schmale Werte werden größer.
 
 ### Warnschwelle
 
-Ein Betrag mit Einheit, z. B. 1 `h`. Bei `zeitpunkt` und `restdauer` warnt der Eintrag, sobald höchstens so viel übrig ist, bei „seit“, sobald es mindestens so lange her ist. Bei einem Kalendertag zählen ganze Tage: 0 `d` heißt heute, 1 `d` ab morgen. Dann steht der Wert in einer getönten Kapsel mit Dreieck in der Meldungsfarbe. Nach dem Ablauf warnt der Eintrag nicht mehr.
+Ein Betrag mit Einheit, z. B. 1 `h`. Bei `zeitpunkt`, `restdauer` und `termin` warnt der Eintrag, sobald höchstens so viel übrig ist, bei „seit“, sobald es mindestens so lange her ist. Bei einem Kalendertag zählen ganze Tage: 0 `d` heißt heute, 1 `d` ab morgen. Dann steht der Wert in einer getönten Kapsel mit Dreieck in der Meldungsfarbe. Nach dem Ablauf und während ein Termin läuft warnt der Eintrag nicht.
 
 ### Reihenfolge
 
-Mit `zeit` stehen erst die Einträge vor jetzt, das Nächste oben, dann die hinter jetzt, das Jüngste oben, zuletzt leere und unlesbare in der Reihenfolge der Liste. Ein Kalendertag steht am Beginn seines Tages. Bei Gleichstand gilt die Liste. Ein Eintrag ohne Namen heißt immer nach seiner Nummer in der Liste.
+Mit `zeit` stehen erst die Einträge vor jetzt, das Nächste oben, dann die hinter jetzt, das Jüngste oben, darunter auch laufende Termine nach ihrem Beginn, zuletzt leere und unlesbare in der Reihenfolge der Liste. Ein Kalendertag steht am Beginn seines Tages. Bei Gleichstand gilt die Liste. Ein Eintrag ohne Namen heißt immer nach seiner Nummer in der Liste, ein Termin nach seinem Titel.
 
 ### Wenn ein Wert fehlt
 
@@ -177,6 +199,8 @@ Mit `zeit` stehen erst die Einträge vor jetzt, das Nächste oben, dann die hint
 | Wert noch nicht da                                                                                       | leer, höchstens 5 s |
 | Datenpunkt fehlt nach 5 s                                                                                | „–“                 |
 | `null`, leerer Text, `"null"`, `"undefined"`, ein Platzhalter wie `--:--`, Zeitpunkt-Zahl 0 oder kleiner | „nichts“            |
+| Terminliste ohne passenden Termin                                                                        | „nichts“            |
+| Terminliste fehlt, ist leerer Text, keine Liste oder veraltet                                            | „–“                 |
 | Wert passt nicht zur Form, keine Form, keine Einheit                                                     | „–“                 |
 | Restdauer 0 ohne Zeitpunkt der letzten Änderung                                                          | „fertig“            |
 
@@ -232,6 +256,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-da
 
 - Er setzt nur, was du verlangst. Die Einträge zählt `eintragAnzahl`; Eintrag n speichert seine Felder mit seiner Nummer (`bezeichnung1`, `datenpunkt1` …, `warnschwelle1Einheit`), die Felder `datenpunkt` und `gesamtdauer` ohne Nummer bleiben leer.
 - Deutung, Form, Kommentar und Einheit darf er weglassen: Das Widget liest den Datenpunkt dann so, wie das Auswählen im Editor sie eingestellt hätte. Er setzt sie nur, wenn du eine andere Lesart verlangst.
+- Eine Terminliste bindet er nur, wenn du sie nennst: Termine sind privat.
 - Ein Symbol wählst du selbst im Editor; er lässt es leer.
 - „Seit der letzten Änderung“ und „Aktualisierung“ zählen nach der Uhr des Prozesses, der den Datenpunkt schrieb. Geht die Uhr des Geräts falsch, setzt er `zeitquelle` `server`.
 - Sekunden gibt es nur mit `aufloesung1` `sekunden`, gedacht für einen laufenden Countdown.
@@ -245,6 +270,7 @@ Beispiel-Prompts:
 - „Setz aus dem Widget-Set `vis-2-widgets-collection-datetime` ein Widget auf die View, das zeigt, seit wann das Fenster offen ist, nur solange es offen ist. Der Datenpunkt ist 0_userdata.0.kueche.fenster.“
 - „Setz aus dem Widget-Set `vis-2-widgets-collection-datetime` einen Countdown mit Sekunden für 0_userdata.0.backofen.restzeit auf die View. Das Tablet geht falsch, nimm die Uhrzeit vom Server.“
 - „Setz aus dem Widget-Set `vis-2-widgets-collection-datetime` ein Widget mit zwei Einträgen auf die View: ‚Sonnenuntergang‘ aus javascript.0.variables.astro.sunset und ‚Restmüll‘ aus trashschedule.0.type.restmuell.nextDate, nach Zeit sortiert. Den Rahmen lass so, wie er im Theme steht.“
+- „Setz aus dem Widget-Set `vis-2-widgets-collection-datetime` einen Countdown bis zum nächsten Urlaub auf die View. Die Termine stehen in ical.0.data.table, der Titel enthält ‚Urlaub‘.“
 
 Nenne die Datenpunkte mit ihrer vollen ID. Wie der Assistent Deutung und Form einstellt, siehst du danach im Panel; das Widget liest sie auch ohne.
 
@@ -254,6 +280,7 @@ Nenne die Datenpunkte mit ihrer vollen ID. Wie der Assistent Deutung und Form ei
 - **Verzögert geschriebene Restdauer:** Eine Restdauer zählt ab dem Schreiben. Schreibt der Adapter verzögert, liegt das Ende um diese Verzögerung daneben.
 - **Nicht gedeckte Formen:** zwei Datenpunkte für eine Restdauer (lg-thinq) und ISO-Dauern.
 - **Falsche Deutung:** Ist eine kleine Zahl als Zeitpunkt gedeutet, zeigt der Eintrag „vor 999+ Tg.“ mit dem 1. Januar 1970 darunter. Das stimmt für die eingestellte Deutung; einen Hinweis gibt es nicht.
+- **Termine nur so weit, wie die Liste reicht:** Ein Termin jenseits der Tage, die ical liefert, zählt noch nicht; der Eintrag zeigt bis dahin „nichts“.
 - **ISO-Text ohne Uhrzeit:** Dass er keine Uhrzeit hat, zeigt erst der Wert. Das Feld „Auflösung“ bleibt sichtbar und wirkt nicht.
 - **Werte der Adapter:** Was trashschedule, homeconnect, miele, heatingcontrol und der javascript-Adapter schreiben, stammt aus ihrem Quelltext, nicht aus echten Installationen.
 - **Abkürzungen** wie „Min.“, „Std.“ oder „Tg.“ und Monatsnamen kommen aus dem Browser und können sich je Browser unterscheiden.
