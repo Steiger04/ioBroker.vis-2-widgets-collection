@@ -4,19 +4,6 @@
     "version": "3.5.1",
     "news": {
       "3.5.1": {
-        "en": "Same content as 3.5.0, whose release build failed before it reached npm",
-        "de": "Derselbe Inhalt wie 3.5.0, dessen Release-Build scheiterte, bevor es npm erreichte",
-        "ru": "То же содержимое, что и в версии 3.5.0, релизная сборка которой завершилась ошибкой до публикации в npm",
-        "pt": "Mesmo conteúdo da versão 3.5.0, cujo build de lançamento falhou antes de chegar ao npm",
-        "nl": "Zelfde inhoud als 3.5.0, waarvan de release-build mislukte voordat deze npm bereikte",
-        "fr": "Même contenu que la version 3.5.0, dont le build de publication a échoué avant d'atteindre npm",
-        "it": "Stesso contenuto della 3.5.0, la cui build di rilascio è fallita prima di arrivare su npm",
-        "es": "El mismo contenido que la 3.5.0, cuya compilación de lanzamiento falló antes de llegar a npm",
-        "pl": "Ta sama zawartość co 3.5.0, której kompilacja wydania nie powiodła się, zanim trafiła do npm",
-        "uk": "Той самий вміст, що й у 3.5.0, збірка випуску якої завершилася помилкою до публікації в npm",
-        "zh-cn": "与 3.5.0 内容相同，3.5.0 的发布构建在到达 npm 之前失败了"
-      },
-      "3.5.0": {
         "en": "Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon\nThe vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`\nMany fixes across all widgets",
         "de": "Acht neue Widgets für Zeit und Datum: Uhr und Tagesblick, Tagesring, Zeitpunkte, Weltzeit, Kalender, Wecker, Zeitraum, Sonne und Mond\nDer KI-Assistent von vis-2 kann sie bauen, wenn man das Set `vis-2-widgets-collection-datetime` nennt\nViele Fehlerbehebungen in allen Widgets",
         "ru": "Восемь новых виджетов времени и даты: часы и обзор дня, кольцо дня, моменты времени, мировое время, календарь, будильник, период, солнце и луна\nИИ-ассистент vis-2 может создавать их, если указать набор `vis-2-widgets-collection-datetime`\nМножество исправлений во всех виджетах",
