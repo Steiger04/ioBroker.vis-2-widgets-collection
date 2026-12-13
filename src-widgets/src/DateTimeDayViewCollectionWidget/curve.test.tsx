@@ -41,6 +41,31 @@ describe('the Tageskurve', () => {
         expect(from + size).toBeLessThanOrEqual(room);
     });
 
+    it('cuts the sun at the horizon while it rises, and lets it go below whole', async () => {
+        const clipAt = async (time: string): Promise<string> => {
+            setDeviceClock(Date.parse(`2026-09-04T${time}+02:00`));
+            const { container } = await mountDayView();
+            const { clipPath } = sunOf(container)?.style ?? {};
+            return clipPath ?? '';
+        };
+        const cutOf = (clip: string): number =>
+            parseFloat(/inset\(0(?:px)? 0(?:px)? ([\d.]+)px/.exec(clip)?.[1] ?? 'NaN');
+
+        expect(cutOf(await clipAt('06:25'))).toBeGreaterThan(0);
+        expect(cutOf(await clipAt('12:00'))).toBe(0);
+        expect(await clipAt('03:00')).toBe('');
+    });
+
+    it('draws every Jahresspur where it is high, every other where it is low', async () => {
+        const tracksOf = (container: HTMLElement): number =>
+            (container.querySelector('[data-datetime-tracks]')?.getAttribute('d')?.match(/M/g) ?? []).length;
+
+        const large = await mountDayView({ box: { width: 800, height: 800 } });
+        const small = await mountDayView({ box: { width: 360, height: 200 } });
+        expect(tracksOf(large.container)).toBe(13);
+        expect(tracksOf(small.container)).toBe(7);
+    });
+
     it('is gone with „keine“, and so are the times', async () => {
         const { container } = await mountDayView({ data: { sonnendarstellung: 'keine' } });
 

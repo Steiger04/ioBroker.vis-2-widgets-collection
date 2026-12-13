@@ -7,18 +7,22 @@ import type { DayViewSettings, SunForm } from './dayViewPart';
 
 /**
  * The Tageskurve at Maßstab 1, in px: its height, large and small, the room the sun takes of it above and below the
- * line, the sun and the line.
+ * line, the sun by day and at night with its rim and its light, the line where the sun has shone and all along, a
+ * Jahresspur, and the light along the horizon.
  */
 export const CURVE = {
     height: 76,
     small: 48,
     above: 8,
     below: 7,
-    sun: 12,
-    nightSun: 9,
-    rim: 1.5,
-    halo: 36,
-    line: 2.5,
+    sun: 13,
+    nightSun: 8,
+    rim: 1.25,
+    halo: 60,
+    line: 2.6,
+    thin: 1.6,
+    track: 0.5,
+    flare: { width: 110, height: 6 },
 } as const;
 
 /**
