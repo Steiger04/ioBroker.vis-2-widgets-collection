@@ -93,7 +93,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.5.0 (2026-12-13)
 
 - (steiger04) Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon
 - (steiger04) The vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`
@@ -123,16 +123,6 @@ reads them from there.
 
 - (steiger04) Node.js 22 or newer is required
 - (steiger04) Light: new light type `dimmer` for lamps that only dim (#22)
-
-### 3.1.0 (2026-11-15)
-
-- (steiger04) The vis-2 AI assistant can now build pages with these widgets
-- (steiger04) The vis-2 AI assistant can now also change the theme if you name the set `vis-2-widgets-collection`
-- (steiger04) Every widget shows a short tooltip in the palette
-- (steiger04) Grid layout: widgets keep the height of their grid rows
-- (steiger04) The theme now accepts only hex, `rgb()` and `hsl()` colors
-- (steiger04) An open theme studio without unsaved changes now follows theme changes made elsewhere
-- (steiger04) Many fixes across all widgets
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

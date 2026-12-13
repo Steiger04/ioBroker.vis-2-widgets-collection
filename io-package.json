@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-collection",
-    "version": "3.4.0",
+    "version": "3.5.0",
     "news": {
+      "3.5.0": {
+        "en": "Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon\nThe vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`\nMany fixes across all widgets",
+        "de": "Acht neue Widgets für Zeit und Datum: Uhr und Tagesblick, Tagesring, Zeitpunkte, Weltzeit, Kalender, Wecker, Zeitraum, Sonne und Mond\nDer KI-Assistent von vis-2 kann sie bauen, wenn man das Set `vis-2-widgets-collection-datetime` nennt\nViele Fehlerbehebungen in allen Widgets",
+        "ru": "Восемь новых виджетов времени и даты: часы и обзор дня, кольцо дня, моменты времени, мировое время, календарь, будильник, период, солнце и луна\nИИ-ассистент vis-2 может создавать их, если указать набор `vis-2-widgets-collection-datetime`\nМножество исправлений во всех виджетах",
+        "pt": "Oito novos widgets de hora e data: relógio e visão do dia, anel do dia, pontos no tempo, relógio mundial, calendário, despertador, período, sol e lua\nO assistente de IA do vis-2 pode criá-los se indicar o conjunto `vis-2-widgets-collection-datetime`\nMuitas correções em todos os widgets",
+        "nl": "Acht nieuwe widgets voor tijd en datum: klok en dagoverzicht, dagring, tijdstippen, wereldklok, kalender, wekker, periode, zon en maan\nDe AI-assistent van vis-2 kan ze bouwen als u de set `vis-2-widgets-collection-datetime` noemt\nVeel oplossingen in alle widgets",
+        "fr": "Huit nouveaux widgets d'heure et de date : horloge et aperçu du jour, anneau du jour, échéances, horloge mondiale, calendrier, réveil, période, soleil et lune\nL'assistant IA de vis-2 peut les créer si vous nommez le set `vis-2-widgets-collection-datetime`\nDe nombreuses corrections dans tous les widgets",
+        "it": "Otto nuovi widget di ora e data: orologio e panoramica del giorno, anello del giorno, punti nel tempo, orologio mondiale, calendario, sveglia, periodo, sole e luna\nL'assistente IA di vis-2 può crearli se si indica il set `vis-2-widgets-collection-datetime`\nMolte correzioni in tutti i widget",
+        "es": "Ocho nuevos widgets de fecha y hora: reloj y vista del día, anillo del día, puntos en el tiempo, reloj mundial, calendario, despertador, período, sol y luna\nEl asistente de IA de vis-2 puede crearlos si se indica el conjunto `vis-2-widgets-collection-datetime`\nMuchas correcciones en todos los widgets",
+        "pl": "Osiem nowych widżetów czasu i daty: zegar i przegląd dnia, pierścień dnia, punkty w czasie, zegar światowy, kalendarz, budzik, okres, słońce i księżyc\nAsystent AI w vis-2 może je utworzyć, jeśli podasz zestaw `vis-2-widgets-collection-datetime`\nWiele poprawek we wszystkich widżetach",
+        "uk": "Вісім нових віджетів часу та дати: годинник і огляд дня, кільце дня, моменти часу, світовий час, календар, будильник, період, сонце та місяць\nШІ-асистент vis-2 може створити їх, якщо вказати набір `vis-2-widgets-collection-datetime`\nБагато виправлень у всіх віджетах",
+        "zh-cn": "八个新的时间和日期小部件：时钟与今日概览、日环、时间点、世界时钟、日历、闹钟、时段、太阳和月亮\n如果您指定集合 `vis-2-widgets-collection-datetime`，vis-2 AI 助手就能创建它们\n修复了所有小部件中的许多问题"
+      },
       "3.4.0": {
         "en": "vis-2 2.20.5 or newer is required\nSeven new heating widgets: room thermostat, room overview, floor heating, boost and holiday, history, device status and service messages; picking a set point fills in the other data points of the device\nThe vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`\nTheme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents\nMany fixes across all widgets",
         "de": "vis-2 2.20.5 oder neuer ist erforderlich\nSieben neue Heizungs-Widgets: Raumthermostat, Raumübersicht, Fußbodenheizung, Boost und Urlaub, Verlauf, Gerätestatus und Servicemeldungen; die Wahl eines Sollwerts füllt die übrigen Datenpunkte des Geräts aus\nDer KI-Assistent von vis-2 baut die Heizungs-Widgets, wenn man das Set `vis-2-widgets-collection-heating` nennt\nTheme Studio: 20 Vorlagen, Glas-Optik und Farbverläufe; große abgerundete Ecken schneiden den Inhalt nicht mehr ab\nViele Fehlerbehebungen in allen Widgets",
