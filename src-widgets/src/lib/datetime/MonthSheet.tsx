@@ -667,20 +667,10 @@ export default function MonthSheet({
                 onBack={backToHome}
             />
             <Box sx={{ height: plan.head, flex: 'none', display: 'flex', alignItems: 'center' }}>
-                <IconButton
-                    data-sheet-page="back"
-                    aria-label={translate('datetime_monatsblatt_zurueck')}
-                    disableRipple={reducedMotion}
-                    onClick={() => page(shown - 1)}
-                    sx={arrowSx}
-                >
-                    <ChevronLeft sx={iconSx} />
-                </IconButton>
                 <Box
                     sx={{
                         flex: '1 1 0',
                         minWidth: 0,
-                        textAlign: 'center',
                         fontSize: plan.title,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -689,15 +679,6 @@ export default function MonthSheet({
                 >
                     {title}
                 </Box>
-                <IconButton
-                    data-sheet-page="forward"
-                    aria-label={translate('datetime_monatsblatt_vor')}
-                    disableRipple={reducedMotion}
-                    onClick={() => page(shown + 1)}
-                    sx={arrowSx}
-                >
-                    <ChevronRight sx={iconSx} />
-                </IconButton>
                 <Button
                     data-sheet-heute=""
                     variant="text"
@@ -719,6 +700,24 @@ export default function MonthSheet({
                 >
                     {translate('datetime_monatsblatt_heute')}
                 </Button>
+                <IconButton
+                    data-sheet-page="back"
+                    aria-label={translate('datetime_monatsblatt_zurueck')}
+                    disableRipple={reducedMotion}
+                    onClick={() => page(shown - 1)}
+                    sx={arrowSx}
+                >
+                    <ChevronLeft sx={iconSx} />
+                </IconButton>
+                <IconButton
+                    data-sheet-page="forward"
+                    aria-label={translate('datetime_monatsblatt_vor')}
+                    disableRipple={reducedMotion}
+                    onClick={() => page(shown + 1)}
+                    sx={arrowSx}
+                >
+                    <ChevronRight sx={iconSx} />
+                </IconButton>
             </Box>
             <Box
                 role="grid"

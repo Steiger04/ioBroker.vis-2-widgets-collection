@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe('the Monatsblatt, keyboard after APG', () => {
-    it('goes arrows, „Heute“, then the grid as one tab stop', async () => {
+    it('goes „Heute“, the arrows, as they stand, then the grid as one tab stop', async () => {
         at('2026-09-04T12:05:00Z');
         const { container } = await mountMonthSheet({}, { system: MONDAY });
         const order = [...container.querySelectorAll<HTMLElement>('button')]
@@ -78,7 +78,7 @@ describe('the Monatsblatt, keyboard after APG', () => {
                     button.dataset.sheetPage ?? (button.dataset.sheetHeute === '' ? 'heute' : button.dataset.sheetDay),
             );
 
-        expect(order).toEqual(['back', 'forward', 'heute', '2026-09-04']);
+        expect(order).toEqual(['heute', 'back', 'forward', '2026-09-04']);
     });
 
     it('puts the tab stop on the Wahl, else today, else the 1st', async () => {
