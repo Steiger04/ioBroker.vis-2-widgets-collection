@@ -240,7 +240,57 @@ if (active && from <= today && today <= until) {
 - **`today <= until`** includes the Until day, matching the widget. `formatDate` of the javascript adapter works out `today` in the time zone of the server.
 - **`tag` and the time zone:** `tag` stores midnight in the time zone of the widget. If the server runs in another time zone, a script may read the day before from it. The default `YYYY-MM-DD` avoids that.
 - **Times of day:** if Until lies before From, the period runs over midnight. The weekdays apply to the day on which it begins; `JSON.parse(wochentage)` returns the list, 0 = Sunday.
-- **Status:** whether the period is running is in no data point; the script works it out itself.
+- **Status:** the widget writes to no data point whether the period is running; the script works it out itself.
+
+### Triggering at the Beginning and End
+
+The widget triggers nothing. This script in the javascript adapter does it for times of day, also over midnight. It remembers in the data point `laeuft` whether the period is running, and acts when that changes:
+
+```js
+const Z = '0_userdata.0.nachtruhe'; // From, Until, weekdays and active of the widget
+
+function isRunning() {
+    if (getState(`${Z}.aktiv`).val !== true) return false; // off
+    const from = getState(`${Z}.von`).val; // e.g. "22:00"
+    const until = getState(`${Z}.bis`).val; // e.g. "06:00"
+    if (!from || !until || from === until) return false; // not set or invalid
+    const now = new Date();
+    const clock = formatDate(now, 'hh:mm');
+    const overnight = until < from;
+    const sinceYesterday = overnight && clock < until;
+    if (!sinceYesterday && (clock < from || (!overnight && clock >= until))) return false;
+    let days;
+    try {
+        days = JSON.parse(getState(`${Z}.wochentage`).val); // e.g. [1,2,3,4,5], 0 = Sunday
+    } catch {
+        return false; // unreadable: on no day
+    }
+    const begin = (now.getDay() + (sinceYesterday ? 6 : 0)) % 7; // the day on which it began
+    return Array.isArray(days) && days.includes(begin);
+}
+
+function check() {
+    const running = isRunning();
+    if (getState(`${Z}.laeuft`).val === running) return; // nothing changed
+    setState(`${Z}.laeuft`, running, true);
+    if (running) {
+        log('Beginning'); // your action here, e.g. turn the heating down
+    } else {
+        log('End'); // your action here, e.g. turn the heating up
+    }
+}
+
+createState(`${Z}.laeuft`, false, { type: 'boolean', role: 'indicator', read: true, write: false });
+schedule('* * * * *', check); // every minute
+on({ id: ['von', 'bis', 'wochentage', 'aktiv'].map(name => `${Z}.${name}`), change: 'ne' }, check); // at once after setting
+```
+
+- **When it triggers:** at the minute of From and Until, and at once when someone sets the period or turns it off and on. Turning it off while it runs is therefore an end.
+- **Restart:** `laeuft` is kept. If the script restarts, it does not trigger again; if it missed the beginning or the end, it makes up for it in the next minute. If both fall into the pause, nothing happens.
+- **`laeuft`** is created by the script. Blockly, another adapter or a widget on the view can follow the data point too.
+- **Data points:** the script reads the forms `HH:mm` and `liste`. If a data point is not bound, its query is left out: without Active the first line of `isRunning()`, without weekdays everything from `let days` on; `return true;` takes its place.
+- **Days:** if `isRunning()` returns `active === true && from <= today && today <= until` from the example above instead, the same script triggers at the beginning of the From day and after the end of the Until day.
+- **Time zone and clock change:** the clock of the server counts. Only if From or Until lies in the hour in which the clocks change (in Central Europe between 2 and 3 o'clock) does the script differ from the widget in those two nights, and in autumn it may trigger twice.
 
 ## AI Assistant
 

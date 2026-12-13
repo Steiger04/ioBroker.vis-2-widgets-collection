@@ -240,7 +240,57 @@ if (aktiv && von <= heute && heute <= bis) {
 - **`heute <= bis`** schließt den Bis-Tag ein, passend zum Widget. `formatDate` des javascript-Adapters rechnet `heute` in der Zeitzone des Servers.
 - **`tag` und die Zeitzone:** `tag` speichert Mitternacht in der Zeitzone des Widgets. Läuft der Server in einer anderen Zeitzone, liest ein Skript daraus womöglich den Vortag. Die Vorgabe `YYYY-MM-DD` vermeidet das.
 - **Uhrzeiten:** Liegt Bis vor Von, läuft der Zeitraum über Mitternacht. Die Wochentage gelten für den Tag, an dem er beginnt; `JSON.parse(wochentage)` liefert die Liste, 0 = Sonntag.
-- **Lage:** Ob der Zeitraum gerade läuft, steht in keinem Datenpunkt; das Skript rechnet es selbst.
+- **Lage:** Ob der Zeitraum gerade läuft, schreibt das Widget in keinen Datenpunkt; das Skript rechnet es selbst.
+
+### Anfang und Ende auslösen
+
+Das Widget löst nichts aus. Dieses Skript im javascript-Adapter tut es für Uhrzeiten, auch über Mitternacht. Es merkt sich im Datenpunkt `laeuft`, ob der Zeitraum läuft, und handelt, wenn sich das ändert:
+
+```js
+const Z = '0_userdata.0.nachtruhe'; // Von, Bis, Wochentage und Aktiv des Widgets
+
+function laeuft() {
+    if (getState(`${Z}.aktiv`).val !== true) return false; // aus
+    const von = getState(`${Z}.von`).val; // z. B. "22:00"
+    const bis = getState(`${Z}.bis`).val; // z. B. "06:00"
+    if (!von || !bis || von === bis) return false; // nicht gesetzt oder ungültig
+    const jetzt = new Date();
+    const uhr = formatDate(jetzt, 'hh:mm');
+    const ueberNacht = bis < von;
+    const seitGestern = ueberNacht && uhr < bis;
+    if (!seitGestern && (uhr < von || (!ueberNacht && uhr >= bis))) return false;
+    let tage;
+    try {
+        tage = JSON.parse(getState(`${Z}.wochentage`).val); // z. B. [1,2,3,4,5], 0 = Sonntag
+    } catch {
+        return false; // unlesbar: an keinem Tag
+    }
+    const beginn = (jetzt.getDay() + (seitGestern ? 6 : 0)) % 7; // der Tag, an dem er begann
+    return Array.isArray(tage) && tage.includes(beginn);
+}
+
+function pruefen() {
+    const jetzt = laeuft();
+    if (getState(`${Z}.laeuft`).val === jetzt) return; // nichts geändert
+    setState(`${Z}.laeuft`, jetzt, true);
+    if (jetzt) {
+        log('Anfang'); // hier deine Aktion, z. B. Heizung absenken
+    } else {
+        log('Ende'); // hier deine Aktion, z. B. Heizung anheben
+    }
+}
+
+createState(`${Z}.laeuft`, false, { type: 'boolean', role: 'indicator', read: true, write: false });
+schedule('* * * * *', pruefen); // jede Minute
+on({ id: ['von', 'bis', 'wochentage', 'aktiv'].map(name => `${Z}.${name}`), change: 'ne' }, pruefen); // sofort nach dem Stellen
+```
+
+- **Wann es auslöst:** zur Minute von Von und Bis, außerdem sofort, wenn jemand den Zeitraum stellt oder aus- und einschaltet. Ausschalten im laufenden Zeitraum ist also ein Ende.
+- **Neustart:** `laeuft` bleibt erhalten. Startet das Skript neu, löst es nicht noch einmal aus; hat es Anfang oder Ende verpasst, holt es das in der nächsten Minute nach. Liegt beides in der Pause, geschieht nichts.
+- **`laeuft`** legt das Skript an. Auch Blockly, ein anderer Adapter oder ein Widget auf der View kann dem Datenpunkt folgen.
+- **Datenpunkte:** Das Skript liest die Formen `HH:mm` und `liste`. Ist ein Datenpunkt nicht gebunden, entfällt seine Abfrage: ohne Aktiv die erste Zeile von `laeuft()`, ohne Wochentage alles ab `let tage`; an dessen Stelle steht `return true;`.
+- **Kalendertage:** Gibt `laeuft()` stattdessen `aktiv === true && von <= heute && heute <= bis` aus dem Beispiel oben zurück, löst dasselbe Skript am Anfang des Von-Tags und nach dem Ende des Bis-Tags aus.
+- **Zeitzone und Uhrwechsel:** Es gilt die Uhr des Servers. Nur wenn Von oder Bis in der Stunde liegt, in der die Uhr umgestellt wird (in Mitteleuropa zwischen 2 und 3 Uhr), weicht das Skript in diesen beiden Nächten vom Widget ab und kann im Herbst doppelt auslösen.
 
 ## KI-Assistent
 
