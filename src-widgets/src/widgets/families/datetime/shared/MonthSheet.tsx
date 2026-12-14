@@ -29,7 +29,7 @@ import {
     type RefObject,
 } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { translate } from '@/lib/translate';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { onBeat } from './beat';

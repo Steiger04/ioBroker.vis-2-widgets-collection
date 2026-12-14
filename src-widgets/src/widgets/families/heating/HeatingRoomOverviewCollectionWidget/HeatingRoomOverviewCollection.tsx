@@ -12,7 +12,7 @@
 import { useContext, type ReactElement } from 'react';
 
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import { ROOM_OVERVIEW_TYPE } from './roomOverviewFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';

@@ -26,7 +26,7 @@
  */
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 import isNumber from '../lib/helper/isNumber';
 import isOidReadOnly from '../lib/helper/isOidReadOnly';
 import useDebounce from './useDebounce';

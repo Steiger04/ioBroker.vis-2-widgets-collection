@@ -10,7 +10,7 @@
  */
 import { useContext } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 
 /**
  * The widget's own text colour.

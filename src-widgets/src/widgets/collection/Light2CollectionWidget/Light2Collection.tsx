@@ -7,7 +7,7 @@
 import { Box, Divider, IconButton, SvgIcon } from '@mui/material';
 import { useContext, useMemo, useState } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import type { Light2CollectionContextProps } from '@/types';
 import Light2ButtonMode from './Light2ButtonMode';
 import useData from '@/hooks/useData';

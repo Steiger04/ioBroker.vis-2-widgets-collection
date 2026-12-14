@@ -9,7 +9,7 @@ import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { Box, FormControlLabel, Radio, Stack, Typography } from '@mui/material';
 import { useContext } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import { ANY_VALUE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';
 import useValueState from '@/hooks/useValueState';

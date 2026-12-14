@@ -39,7 +39,7 @@ import { CustomChart, LineChart } from 'echarts/charts';
 import { use } from 'echarts/core';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';

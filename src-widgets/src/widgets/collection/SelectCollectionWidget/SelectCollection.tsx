@@ -8,7 +8,7 @@ import { Box, MenuItem, Select, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import React, { useCallback, useContext } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import useStyles from '@/hooks/useStyles';
 import { ANY_VALUE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';

@@ -36,7 +36,7 @@ import SettingsInputAntennaOutlined from '@mui/icons-material/SettingsInputAnten
 import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useClock } from './clock';
 import { countTileContent } from './CountTileContent';
 import { useDeviceFinding, useListedFinding, type OwnFinding } from './useDeviceFinding';

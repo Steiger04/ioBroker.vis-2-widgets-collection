@@ -17,7 +17,7 @@
 import { Box } from '@mui/material';
 import React, { useCallback, useContext, useMemo, useState } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import type { GaugeCollectionContextProps } from '@/types';
 import useData from '@/hooks/useData';
 import useContentBox from '@/hooks/useContentBox';

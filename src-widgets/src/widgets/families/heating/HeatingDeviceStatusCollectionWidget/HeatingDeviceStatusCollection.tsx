@@ -14,7 +14,7 @@
 import { useContext, type ReactElement } from 'react';
 
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import { DEVICE_STATUS_TYPE } from './deviceStatusFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';

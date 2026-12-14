@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import { CollectionContext } from './components/CollectionProvider';
+import { CollectionContext } from './components/CollectionContext';
 import { entryListDeclarationOf } from '@/widgets/families/heating/shared/entryListShape';
 import { numberedMeaningPickFields } from '@/widgets/families/heating/shared/meaningPick';
 import {

@@ -10,7 +10,7 @@
  */
 
 import { useContext, useState, useMemo, type RefObject } from 'react';
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 import useElementDimensions from './useElementDimensions';
 
 /**

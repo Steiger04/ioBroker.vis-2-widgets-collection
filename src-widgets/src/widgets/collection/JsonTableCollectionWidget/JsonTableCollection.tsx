@@ -48,7 +48,7 @@ import { useCallback, useContext, useMemo, useRef, useState, useEffect, useLayou
 import type { FC } from 'react';
 
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import Generic from '@/Generic';
 import { JSON_TABLE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';

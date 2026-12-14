@@ -10,7 +10,8 @@
 import { useContext, type FC } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import CollectionProvider, { CollectionContext } from './CollectionProvider';
+import CollectionProvider from './CollectionProvider';
+import { CollectionContext } from './CollectionContext';
 import { buildPreviewContext } from '../preview/mockContext';
 import { collectionScene } from '@/testing/collectionScene';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';

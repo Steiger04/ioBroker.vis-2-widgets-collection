@@ -17,7 +17,7 @@
 
 import { useContext, useEffect, useRef, useState } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useValueState, { convertToOidType } from '@/hooks/useValueState';
 import type { CommonObjectFieldsRxData, OidObject } from '@/types';
 import { NO_SESSION, sessionStep } from './inlineEditSession';

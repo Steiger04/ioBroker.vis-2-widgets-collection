@@ -15,7 +15,7 @@ import type React from 'react';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import Generic from '@/Generic';
 import useData from '@/hooks/useData';
 import type { EchartsCollectionContextProps } from '@/types';

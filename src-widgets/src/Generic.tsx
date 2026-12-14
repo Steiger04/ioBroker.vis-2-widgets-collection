@@ -28,7 +28,7 @@ import { Box } from '@mui/material';
 import type { VisRxWidgetState, RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 import type VisRxWidget from '@iobroker/types-vis-2/visRxWidget';
 import withCollectionProvider from './components/withCollectionProvider';
-import { CollectionContext } from './components/CollectionProvider';
+import { CollectionContext } from './components/CollectionContext';
 import { I18N_PREFIX } from './lib/translate';
 import { usableWidgetData } from './lib/usableWidgetData';
 import { fieldReadingOf } from './lib/fieldReading';

@@ -12,7 +12,7 @@ import { act, createElement, StrictMode, type FC } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 import type { AllCollectionContextProps, DelayFieldsRxData, OidObject } from '../types';
 import useDebounce, { type UseDebounceReturn } from './useDebounce';
 

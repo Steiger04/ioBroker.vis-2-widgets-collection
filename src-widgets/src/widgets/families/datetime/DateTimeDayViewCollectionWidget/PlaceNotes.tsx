@@ -5,7 +5,7 @@
  */
 import { useContext } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useCardSurface, { type CardSurface } from '@/hooks/useCardSurface';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';

@@ -7,7 +7,7 @@
 import { Box } from '@mui/material';
 import React, { useContext } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData/useData';
 import type { TemplateCollectionContextProps } from '@/types';
 

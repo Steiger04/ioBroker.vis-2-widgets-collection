@@ -2,7 +2,7 @@ import { Box, Button } from '@mui/material';
 import React, { useContext } from 'react';
 import CollectionBase from '@/components/CollectionBase';
 import CollectionValueDisplay from '@/components/CollectionValueDisplay';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { translate } from '@/lib/translate';
 import useData from '@/hooks/useData';
 import useValueState from '@/hooks/useValueState';

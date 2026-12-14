@@ -13,7 +13,7 @@
 import { useContext, type ReactElement } from 'react';
 
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import { THERMOSTAT_TYPE } from './thermostatFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';

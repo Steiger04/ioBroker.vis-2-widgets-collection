@@ -11,7 +11,7 @@
 import { act, useContext, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { collectionScene, testScopedMount } from '@/testing/collectionScene';
 import { setpointSteps, stepSetpoint, useSetpointWrite } from './setpointSteps';
 import { SetpointStepButton } from './SetpointStepButton';

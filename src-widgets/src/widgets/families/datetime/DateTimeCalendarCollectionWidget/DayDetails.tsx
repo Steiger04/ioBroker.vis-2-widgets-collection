@@ -13,7 +13,7 @@ import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, IconButton, Typography, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import type { Appointment } from '@/widgets/families/datetime/shared/appointments';
 import { wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';
 import { countedText } from '@/widgets/families/datetime/shared/framedUnits';

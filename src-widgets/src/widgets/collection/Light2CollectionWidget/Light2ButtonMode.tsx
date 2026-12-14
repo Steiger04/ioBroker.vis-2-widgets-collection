@@ -14,7 +14,7 @@
 import { Box, Button, Modal } from '@mui/material';
 import React, { useContext, useState } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import CollectionValueDisplay from '@/components/CollectionValueDisplay';
 import useData from '@/hooks/useData/useData';
 import { useLongPress } from './useLongPress';

@@ -17,7 +17,7 @@ import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import type { SheetDayInfo } from '@/widgets/families/datetime/shared/MonthSheet';

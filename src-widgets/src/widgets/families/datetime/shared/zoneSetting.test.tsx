@@ -7,7 +7,7 @@
 import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
 import { renderComponent } from '@/testing/testHarness';
 import { setWebServer } from '@/testing/webServer';

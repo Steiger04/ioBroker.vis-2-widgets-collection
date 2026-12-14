@@ -21,7 +21,7 @@ import { act, useContext, useState, type FC, type ReactNode } from 'react';
 import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { ContentBoxContext } from '@/hooks/useContentBox';
 import useData from '@/hooks/useData';
 import EntryDialog from './EntryDialog';

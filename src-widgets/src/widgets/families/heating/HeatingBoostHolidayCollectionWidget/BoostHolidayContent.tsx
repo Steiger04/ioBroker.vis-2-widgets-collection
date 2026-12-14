@@ -42,7 +42,7 @@ import RocketLaunchOutlined from '@mui/icons-material/RocketLaunchOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import HintLine from '@/widgets/families/heating/shared/HintLine';

@@ -32,7 +32,7 @@ import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';

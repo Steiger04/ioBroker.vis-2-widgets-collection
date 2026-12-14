@@ -29,7 +29,7 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import isOidReadOnly from '@/lib/helper/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '@/hooks/useValueState';

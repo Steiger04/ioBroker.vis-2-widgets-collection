@@ -12,7 +12,7 @@
 import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { dateOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
 import { useStellmeldungColour, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';

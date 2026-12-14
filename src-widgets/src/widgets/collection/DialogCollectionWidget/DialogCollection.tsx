@@ -8,7 +8,7 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import React, { useContext, useMemo } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData/useData';
 import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
 import ViewDialog from './ViewDialog';

@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useContext, useMemo } from 'react';
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 
 /**
  * DOM element shape for signal icons.

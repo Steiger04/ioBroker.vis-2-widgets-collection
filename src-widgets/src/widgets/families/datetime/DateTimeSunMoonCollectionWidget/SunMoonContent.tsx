@@ -9,7 +9,7 @@
  */
 import { useContext, useMemo, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { readSunMoonData } from './sunMoonFields';

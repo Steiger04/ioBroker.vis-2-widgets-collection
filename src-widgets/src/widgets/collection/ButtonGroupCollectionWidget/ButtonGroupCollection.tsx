@@ -7,7 +7,7 @@
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import React, { useCallback, useContext } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import SafeImg from '@/components/SafeImg';
 import useData from '@/hooks/useData';
 import { ANY_VALUE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';

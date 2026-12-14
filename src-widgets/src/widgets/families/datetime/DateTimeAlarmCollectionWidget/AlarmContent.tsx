@@ -12,7 +12,7 @@
  */
 import { useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { readAlarmData } from './alarmFields';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { useLocation } from '@/widgets/families/datetime/shared/location';

@@ -41,7 +41,7 @@ import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';

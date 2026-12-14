@@ -1,5 +1,5 @@
 import { useCallback, useContext, useMemo } from 'react';
-import { CollectionContext } from '../../components/CollectionProvider';
+import { CollectionContext } from '../../components/CollectionContext';
 import useStyles from '../useStyles';
 import { getDynamicProperty } from '../../types/utility-types';
 import { formatSizeRem } from '../../lib/helper/formatSizeRem';

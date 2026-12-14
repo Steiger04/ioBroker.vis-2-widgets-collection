@@ -12,7 +12,7 @@
 
 import { useCallback, useContext, useState } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useValueState from '@/hooks/useValueState';
 import type { CommonObjectFieldsRxData } from '@/types';
 

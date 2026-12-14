@@ -8,7 +8,7 @@ import { Box } from '@mui/material';
 import Switch from '@mui/material/Switch';
 import React, { useContext, useState } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useContentBox from '@/hooks/useContentBox';
 import useData from '@/hooks/useData';
 import { sameStateValue } from '@/hooks/useData/stateValueEquality';

@@ -13,7 +13,7 @@
  */
 import { useContext, type PropsWithChildren, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import type { CollectionContextProps } from '@/types';
 import type { DateTimeClockFieldsRxData } from '@/types/field-definitions/date-time-fields';
 import { translate } from '@/lib/translate';

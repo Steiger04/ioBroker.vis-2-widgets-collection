@@ -7,7 +7,7 @@
 import { Box, Checkbox, FormControlLabel } from '@mui/material';
 import React, { useContext, useMemo } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import CollectionValueText from '@/components/CollectionValueText';
 import useData from '@/hooks/useData/useData';
 import { sameStateValue } from '@/hooks/useData/stateValueEquality';

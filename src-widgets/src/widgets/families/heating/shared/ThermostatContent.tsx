@@ -40,7 +40,7 @@ import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useClock } from './clock';
 import type { DialogDescription } from './EntryDialog';
 import Kartenkopf from './Kartenkopf';

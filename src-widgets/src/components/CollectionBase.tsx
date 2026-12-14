@@ -31,7 +31,7 @@
 
 import { Box, Paper, Typography } from '@mui/material';
 import { useContext, useMemo, useState, type JSX } from 'react';
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 import { ContentBoxContext, useMeasuredContentBox } from '../hooks/useContentBox';
 import CornerIcon from './CornerIcon';
 import { translate } from '../lib/translate';

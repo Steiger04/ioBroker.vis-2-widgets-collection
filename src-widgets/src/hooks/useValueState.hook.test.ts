@@ -15,7 +15,7 @@ import { act } from 'react';
 import { createElement, type FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
 import writeSequence, { type SequenceResult } from '@/widgets/families/datetime/shared/writeSequence';

@@ -7,7 +7,7 @@
 import { Box, Slider } from '@mui/material';
 import { useMemo, useContext, type FC } from 'react';
 import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import CollectionMark from './CollectionMark';
 import { buildScale } from './scale';

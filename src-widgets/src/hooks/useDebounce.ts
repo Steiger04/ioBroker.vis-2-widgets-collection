@@ -27,7 +27,7 @@
 
 import { useContext, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
 import { Subject, debounceTime, tap, throttleTime, type Subscription } from 'rxjs';
-import { CollectionContext } from '../components/CollectionProvider';
+import { CollectionContext } from '../components/CollectionContext';
 import { DEFAULT_SAMPLE_INTERVAL_MS, DEFAULT_WRITE_DELAY_MS } from '../lib/constants';
 import optionalNumber from '../lib/helper/optionalNumber';
 import type { DelayFieldsRxData, OidObject } from '../types';

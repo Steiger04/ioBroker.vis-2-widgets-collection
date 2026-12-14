@@ -18,7 +18,7 @@ import { useContext, useMemo, useState, type ReactElement } from 'react';
 import { StellwertDialogLiveRegion, StellwertLiveRegion } from '@/widgets/families/datetime/shared/stellwerte';
 import { useMeldungLine } from '@/widgets/families/datetime/shared/meldungLine';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import type { AllDayAppointment } from '@/widgets/families/datetime/shared/appointments';
 import { calendarDayOf, wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';

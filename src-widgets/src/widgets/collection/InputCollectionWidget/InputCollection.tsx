@@ -8,7 +8,7 @@ import { Box, Button, InputAdornment, TextField } from '@mui/material';
 import { useContext, type FC } from 'react';
 import CollectionBase from '@/components/CollectionBase';
 import CollectionValueDisplay from '@/components/CollectionValueDisplay';
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import useData from '@/hooks/useData';
 import { INPUT_ENTRY_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';
 import { displayText } from '@/lib/displayText';

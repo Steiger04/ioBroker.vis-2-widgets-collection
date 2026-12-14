@@ -10,7 +10,7 @@
 import { useContext, useMemo, type ReactElement } from 'react';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useListOutageNote } from '@/widgets/families/datetime/shared/listOutage';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '@/widgets/families/datetime/shared/listPlan';

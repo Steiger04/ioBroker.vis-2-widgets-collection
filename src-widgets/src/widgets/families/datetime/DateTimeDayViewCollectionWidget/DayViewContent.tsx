@@ -10,7 +10,7 @@
 import { Box } from '@mui/material';
 import { Fragment, useContext, useMemo, type ComponentType, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import type { CardSurface } from '@/hooks/useCardSurface';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import { calendarNamesOf } from '@/widgets/families/datetime/shared/holidayDays';

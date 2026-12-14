@@ -8,7 +8,7 @@
  */
 import { useContext, useMemo, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { readDayRingData } from './dayRingFields';

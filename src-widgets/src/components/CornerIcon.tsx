@@ -12,7 +12,7 @@
 
 import React, { useContext } from 'react';
 import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
-import { CollectionContext } from './CollectionProvider';
+import { CollectionContext } from './CollectionContext';
 
 import { type StyleData } from '../hooks/useData/types';
 import SafeImg from './SafeImg';

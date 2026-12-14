@@ -4,7 +4,8 @@
  * @module components/CollectionProvider
  * @remarks
  * This module provides:
- * - `CollectionContext`: the shared runtime context for all collection widgets
+ * - the provider of `CollectionContext` ({@link module:components/CollectionContext}), the shared
+ *   runtime context for all collection widgets
  * - stages 2–4 of the Lese-Naht (stage 1, the Rückfall-Regel, runs in `Generic`): the widget data
  *   with the editor's OID pick read in for an id field without its object (2) and the palette's
  *   defaults for the unset keys (3) ({@link module:hooks/usePickedWidgetData}, KI-Integration), then
@@ -17,12 +18,13 @@
  *   {@link module:hooks/useCollectionTheme.useCollectionTheme}.
  */
 
-import { createContext, useMemo, type JSX } from 'react';
+import { useMemo, type JSX } from 'react';
 import { GlobalStyles, ThemeProvider } from '@mui/material';
 
 import useStyles from '../hooks/useStyles';
 import { useCollectionThemeFrom } from '../hooks/useCollectionTheme';
 import usePickedWidgetData from '../hooks/usePickedWidgetData';
+import { CollectionContext } from './CollectionContext';
 
 import type { AllCollectionContextProps } from '../types';
 import type { WidgetDataReading } from '../lib/pickedWidgetData';
@@ -33,11 +35,6 @@ import { widgetFramePresetsOf, withWidgetFrame, type WidgetFrameKey } from '../l
 
 /** No frame settings: the data reads as it is. */
 const NO_FRAME_KEYS: readonly WidgetFrameKey[] = [];
-
-/**
- * Runtime context used by all Collection widgets.
- */
-const CollectionContext = createContext<AllCollectionContextProps>({} as AllCollectionContextProps);
 
 /**
  * What the provider reads besides the context — the widget's reading of its fields and the host's
@@ -170,5 +167,4 @@ function CollectionProvider({
     );
 }
 
-export { CollectionContext };
 export default CollectionProvider;

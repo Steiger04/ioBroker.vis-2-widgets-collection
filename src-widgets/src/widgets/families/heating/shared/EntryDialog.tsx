@@ -22,7 +22,7 @@
 import { useTheme } from '@mui/material';
 import { useContext, useEffect, useRef, useState, type ComponentType, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionProvider';
+import { CollectionContext } from '@/components/CollectionContext';
 import { translate } from '@/lib/translate';
 import { entryName } from './entryName';
 import MiniDialog from '@/widgets/families/shared/MiniDialog';
