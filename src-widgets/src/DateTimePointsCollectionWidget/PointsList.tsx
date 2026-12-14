@@ -18,7 +18,7 @@ import { memo, type ReactElement } from 'react';
 import ListGrid from '../lib/datetime/ListGrid';
 import OpenSign from '../lib/datetime/OpenSign';
 import type { ListPlan } from '../lib/datetime/listPlan';
-import type { TimeText } from '../lib/datetime/timeAndDate';
+import type { DigitsText } from '../lib/datetime/timeAndDate';
 import { translate } from '../lib/translate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
@@ -48,7 +48,7 @@ export interface PointsListProps {
     /** The entries set up: none is a list without entries, else the rows left are hidden. */
     readonly count: number;
     readonly lang: string;
-    readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
+    readonly textWidths: TextWidths<DigitsText>;
     /** The width of the widest value in em of its size, as the plan counts it. */
     readonly valueWidth: number;
     /** What the entries hold beside name and value by their settings; what a row shows of it is the plan's. */

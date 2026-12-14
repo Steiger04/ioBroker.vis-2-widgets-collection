@@ -41,6 +41,8 @@ describe('the fields of the Weltzeit', () => {
             'unterzeileZeigen',
             'nachtsAbdunkeln',
             'ortAnzahl',
+            'doppelpunktBlinken',
+            'blinktempo',
             'stundenformat',
             'zeitzone',
             'zeitquelle',
@@ -52,6 +54,8 @@ describe('the fields of the Weltzeit', () => {
             tagesleisteZeigen: true,
             unterzeileZeigen: true,
             nachtsAbdunkeln: true,
+            doppelpunktBlinken: false,
+            blinktempo: 'normal',
             stundenformat: 'sprache',
             zeitzone: '',
             zeitquelle: 'geraet',
@@ -68,13 +72,15 @@ describe('the fields of the Weltzeit', () => {
 
     it('have the fields of the clock that act in it: no seconds, no date', () => {
         expect(fieldsOf('clock').map(({ name }) => name)).toEqual([
+            'doppelpunktBlinken',
+            'blinktempo',
             'stundenformat',
             'zeitzone',
             'hinweis:zeitzone',
             'zeitquelle',
             'hinweis:zeitquelle',
         ]);
-        expect(fieldsOf('clock')[1].tooltip).toBe('datetime_weltzeit_zeitzone_tooltip');
+        expect(fieldsOf('clock')[3].tooltip).toBe('datetime_weltzeit_zeitzone_tooltip');
     });
 
     it('show the list of places between the switches above it and the detail of a place, its note right under it, the Platzhinweis last', () => {

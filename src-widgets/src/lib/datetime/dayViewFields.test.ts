@@ -34,6 +34,21 @@ describe('the fields of the Tagesblick', () => {
             })),
         ).toEqual([
             { name: 'sekundenZeigen', type: 'checkbox', label: 'datetime_sekunden', preset: false, hides: false },
+            {
+                name: 'doppelpunktBlinken',
+                type: 'checkbox',
+                label: 'datetime_doppelpunkt_blinken',
+                preset: false,
+                hides: false,
+            },
+            {
+                name: 'blinktempo',
+                type: 'select',
+                label: 'datetime_blinktempo',
+                preset: 'normal',
+                hides: true,
+                tooltip: 'datetime_blinktempo_tooltip',
+            },
             { name: 'stundenformat', type: 'select', label: 'datetime_stundenformat', preset: 'sprache', hides: false },
             { name: 'datumZeigen', type: 'checkbox', label: 'datetime_datum', preset: true, hides: false },
             { name: 'datumsformat', type: 'custom', label: 'datetime_datumsformat', preset: 'lang', hides: true },
@@ -70,6 +85,8 @@ describe('the fields of the Tagesblick', () => {
 
         expect(preset.map(({ name }) => name)).toEqual([
             'sekundenZeigen',
+            'doppelpunktBlinken',
+            'blinktempo',
             'stundenformat',
             'datumZeigen',
             'datumsformat',

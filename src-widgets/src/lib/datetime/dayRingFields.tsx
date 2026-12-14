@@ -22,7 +22,7 @@
  * the default of its field (`lib/datetime/readData`, ADR-0114), so no reading site has a fallback of its own.
  */
 import { appointmentFields } from './appointmentFields';
-import { clockSourceFields, hoursField, secondsField, zoneFields } from './clockFields';
+import { blinkFields, clockSourceFields, hoursField, secondsField, zoneFields } from './clockFields';
 import { dateFields } from './dateFields';
 import { locationFields } from './locationFields';
 import { noteField } from './PanelNote';
@@ -150,6 +150,8 @@ export function dayRingFieldGroups(): RxWidgetInfoGroup[] {
             label: 'datetime_group_clock',
             fields: [
                 secondsField(),
+                // The clock face has no digits; the Lichtphasen show the time as the ring does.
+                ...blinkFields({ hidden: showsDial }),
                 hoursField(),
                 ...ringDateFields(),
                 ...zoneFields(),
@@ -204,6 +206,8 @@ const PRESET = [
     'darstellung',
     'ziffern',
     'sekundenZeigen',
+    'doppelpunktBlinken',
+    'blinktempo',
     'stundenformat',
     'datumZeigen',
     'datumsformat',

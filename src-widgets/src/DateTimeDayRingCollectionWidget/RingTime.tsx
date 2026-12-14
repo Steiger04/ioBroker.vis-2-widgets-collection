@@ -9,6 +9,7 @@
 import { Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import { colonBlink } from '../lib/datetime/blink';
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
@@ -72,6 +73,7 @@ export default function RingTime({ font, seconds: showsSeconds, input }: RingTim
                 line={TIME_LINE}
                 textWidths={textWidths}
                 blank={blank}
+                blink={colonBlink(input.data)}
             />
             {showsSeconds && (
                 <>

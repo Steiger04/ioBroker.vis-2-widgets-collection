@@ -31,6 +31,23 @@ const textOf = (container: HTMLElement, part: string): string | undefined =>
 
 beforeEach(() => setDeviceClock());
 
+/** Whether each colon of a running clock is lit. */
+const colonsOf = (container: HTMLElement): boolean[] =>
+    Array.from(
+        container.querySelectorAll<HTMLElement>('[data-datetime-clock] [data-datetime-colon]'),
+        ({ style }) => style.visibility !== 'hidden',
+    );
+
+describe('the colon of the Tagesring', () => {
+    it.each(['ring', 'lichtphasen'])('blinks where that is set (`%s`)', async darstellung => {
+        const { container } = await mountDayRing({ data: { darstellung, doppelpunktBlinken: true } });
+        expect(colonsOf(container)).toEqual([true]);
+
+        pass(500);
+        expect(colonsOf(container)).toEqual([false]);
+    });
+});
+
 describe('a freshly placed Tagesring', () => {
     it('shows the day as a ring, noon at the top: the Jetzt-Marke at 14:05, the time and the date in its centre', async () => {
         const { container } = await mountDayRing();

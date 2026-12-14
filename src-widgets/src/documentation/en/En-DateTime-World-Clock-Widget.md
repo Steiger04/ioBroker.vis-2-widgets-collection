@@ -78,11 +78,13 @@ In large zones the principal place lies far from the place. Kashgar in the west 
 
 ## Time
 
-| Field                          | Default   | Description                                                                                                                                                                                                        |
-| ------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 12 or 24 hours `stundenformat` | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours                                                                                      |
-| Time zone `zeitzone`           | -         | The reference for the time difference and for "today"; places without a time zone of their own show it. Left empty, the time zone of the device applies. See [Time zone](En-DateTime-Day-View-Widget.md#time-zone) |
-| Time from `zeitquelle`         | `geraet`  | `geraet` = this device, `server` = the ioBroker server, for tablets whose clock is wrong. See [Time of the server](En-DateTime-Day-View-Widget.md#time-of-the-server)                                              |
+| Field                               | Default   | Description                                                                                                                                                                                                        |
+| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Blinking colon `doppelpunktBlinken` | off       | The colon between hours and minutes blinks, in all lines at once                                                                                                                                                   |
+| Blinking speed `blinktempo`         | `normal`  | Only with "Blinking colon". `ruhig` = Calm, 1 s on and 1 s off; `normal` = Normal, ½ s each; `schnell` = Fast, ¼ s each. With reduced motion set on the device it stands still                                     |
+| 12 or 24 hours `stundenformat`      | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours                                                                                      |
+| Time zone `zeitzone`                | -         | The reference for the time difference and for "today"; places without a time zone of their own show it. Left empty, the time zone of the device applies. See [Time zone](En-DateTime-Day-View-Widget.md#time-zone) |
+| Time from `zeitquelle`              | `geraet`  | `geraet` = this device, `server` = the ioBroker server, for tablets whose clock is wrong. See [Time of the server](En-DateTime-Day-View-Widget.md#time-of-the-server)                                              |
 
 The widget shows no seconds and no date. If the browser does not know the time zone of the widget, places without a zone of their own show no time and no place shows a time difference; places with a zone of their own keep their time. If the time of the server has not come yet, the widget shows none. The panel says both.
 

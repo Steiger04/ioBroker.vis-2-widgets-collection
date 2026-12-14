@@ -58,15 +58,17 @@ You choose the display, not the size: no size turns the ring into a clock face, 
 
 ## Clock and Date
 
-| Field                          | Default   | Description                                                                                                                                                           |
-| ------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seconds `sekundenZeigen`       | off       | With the ring small seconds beside the time, with the clock face a second hand                                                                                        |
-| 12 or 24 hours `stundenformat` | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours                                         |
-| Date `datumZeigen`             | on        | Date in the centre of the ring or below the centre of the clock face; not with the light phases                                                                       |
-| Date format `datumsformat`     | `lang`    | As with the day view, see [Date format](En-DateTime-Day-View-Widget.md#date-format). With little room the short form appears                                          |
-| Custom pattern `datumsmuster`  | -         | Only with the date format "Custom pattern", see [Custom pattern](En-DateTime-Day-View-Widget.md#custom-pattern)                                                       |
-| Time zone `zeitzone`           | -         | Left empty, the time zone of the device applies. See [Time zone](En-DateTime-Day-View-Widget.md#time-zone)                                                            |
-| Time from `zeitquelle`         | `geraet`  | `geraet` = this device, `server` = the ioBroker server, for tablets whose clock is wrong. See [Time of the server](En-DateTime-Day-View-Widget.md#time-of-the-server) |
+| Field                               | Default   | Description                                                                                                                                                                    |
+| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Seconds `sekundenZeigen`            | off       | With the ring small seconds beside the time, with the clock face a second hand                                                                                                 |
+| Blinking colon `doppelpunktBlinken` | off       | The colon between hours and minutes blinks, with the ring and the light phases. Hidden with the clock face                                                                     |
+| Blinking speed `blinktempo`         | `normal`  | Only with "Blinking colon". `ruhig` = Calm, 1 s on and 1 s off; `normal` = Normal, ½ s each; `schnell` = Fast, ¼ s each. With reduced motion set on the device it stands still |
+| 12 or 24 hours `stundenformat`      | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours                                                  |
+| Date `datumZeigen`                  | on        | Date in the centre of the ring or below the centre of the clock face; not with the light phases                                                                                |
+| Date format `datumsformat`          | `lang`    | As with the day view, see [Date format](En-DateTime-Day-View-Widget.md#date-format). With little room the short form appears                                                   |
+| Custom pattern `datumsmuster`       | -         | Only with the date format "Custom pattern", see [Custom pattern](En-DateTime-Day-View-Widget.md#custom-pattern)                                                                |
+| Time zone `zeitzone`                | -         | Left empty, the time zone of the device applies. See [Time zone](En-DateTime-Day-View-Widget.md#time-zone)                                                                     |
+| Time from `zeitquelle`              | `geraet`  | `geraet` = this device, `server` = the ioBroker server, for tablets whose clock is wrong. See [Time of the server](En-DateTime-Day-View-Widget.md#time-of-the-server)          |
 
 If the browser does not know the time zone or the time of the server has not come yet, the ring shows "––:––" without the now mark, date, sunrise and sunset and appointments; the clock face then shows only ticks and numerals, without hands and date.
 

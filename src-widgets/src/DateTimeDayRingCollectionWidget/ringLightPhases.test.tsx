@@ -105,6 +105,7 @@ describe('the measuring of the texts', () => {
         'digitLeft',
         'digitRight',
         'colon',
+        'colonRise',
         'period',
         'date',
         'dateShort',

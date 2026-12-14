@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { clockSourceFields, hoursField, secondsField, zoneFields } from './clockFields';
+import { blinkFields, clockSourceFields, hoursField, secondsField, zoneFields } from './clockFields';
 import { dateFields, weekAndMoonFields } from './dateFields';
 
 interface Field {
@@ -21,6 +21,19 @@ describe('the family fields of the clock', () => {
         expect(namesOf([secondsField(), hoursField()])).toEqual(['sekundenZeigen', 'stundenformat']);
         expect(namesOf(zoneFields())).toEqual(['zeitzone', 'hinweis:zeitzone']);
         expect(namesOf(clockSourceFields())).toEqual(['zeitquelle', 'hinweis:zeitquelle']);
+    });
+
+    it('ask for the tempo only of a colon that blinks or may blink', () => {
+        const [blinks, tempo] = blinkFields() as Field[];
+
+        expect(namesOf([blinks, tempo])).toEqual(['doppelpunktBlinken', 'blinktempo']);
+        expect(blinks.hidden).toBeUndefined();
+        expect(
+            [{}, { doppelpunktBlinken: false }, { doppelpunktBlinken: '' }].map(data => tempo.hidden?.(data)),
+        ).toEqual([true, true, true]);
+        expect(
+            [{ doppelpunktBlinken: true }, { doppelpunktBlinken: '{a.b}' }].map(data => tempo.hidden?.(data)),
+        ).toEqual([false, false]);
     });
 
     it('give the date without the calendar week and the moon, which come apart', () => {

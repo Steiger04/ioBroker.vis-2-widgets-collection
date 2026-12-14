@@ -58,15 +58,17 @@ Die Darstellung wählst du, nicht die Größe: Keine Größe macht aus dem Ring 
 
 ## Uhr und Datum
 
-| Feld                               | Standard  | Beschreibung                                                                                                                                                                 |
-| ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sekunden `sekundenZeigen`          | aus       | Beim Ring Sekunden klein neben der Uhrzeit, beim Zifferblatt ein Sekundenzeiger                                                                                              |
-| 12 oder 24 Stunden `stundenformat` | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden                                  |
-| Datum `datumZeigen`                | an        | Datum in der Ringmitte bzw. unter der Mitte des Zifferblatts; nicht bei den Lichtphasen                                                                                      |
-| Datumsformat `datumsformat`        | `lang`    | Wie beim Tagesblick, siehe [Datumsformat](De-DateTime-Day-View-Widget.md#datumsformat). Bei wenig Platz steht die Kurzform                                                   |
-| Eigenes Muster `datumsmuster`      | -         | Nur beim Datumsformat „Eigenes Muster“, siehe [Eigenes Muster](De-DateTime-Day-View-Widget.md#eigenes-muster)                                                                |
-| Zeitzone `zeitzone`                | -         | Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](De-DateTime-Day-View-Widget.md#zeitzone)                                                                                 |
-| Uhrzeit von `zeitquelle`           | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server, für Tablets, deren Uhr falsch geht. Siehe [Uhrzeit des Servers](De-DateTime-Day-View-Widget.md#uhrzeit-des-servers) |
+| Feld                                    | Standard  | Beschreibung                                                                                                                                                                        |
+| --------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sekunden `sekundenZeigen`               | aus       | Beim Ring Sekunden klein neben der Uhrzeit, beim Zifferblatt ein Sekundenzeiger                                                                                                     |
+| Doppelpunkt blinkt `doppelpunktBlinken` | aus       | Der Doppelpunkt zwischen Stunden und Minuten blinkt, beim Ring und bei den Lichtphasen. Beim Zifferblatt ausgeblendet                                                               |
+| Blinktempo `blinktempo`                 | `normal`  | Nur mit „Doppelpunkt blinkt“. `ruhig` = Ruhig, je 1 s an und aus; `normal` = Normal, je ½ s; `schnell` = Schnell, je ¼ s. Ist am Gerät weniger Bewegung eingestellt, steht er still |
+| 12 oder 24 Stunden `stundenformat`      | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden                                         |
+| Datum `datumZeigen`                     | an        | Datum in der Ringmitte bzw. unter der Mitte des Zifferblatts; nicht bei den Lichtphasen                                                                                             |
+| Datumsformat `datumsformat`             | `lang`    | Wie beim Tagesblick, siehe [Datumsformat](De-DateTime-Day-View-Widget.md#datumsformat). Bei wenig Platz steht die Kurzform                                                          |
+| Eigenes Muster `datumsmuster`           | -         | Nur beim Datumsformat „Eigenes Muster“, siehe [Eigenes Muster](De-DateTime-Day-View-Widget.md#eigenes-muster)                                                                       |
+| Zeitzone `zeitzone`                     | -         | Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](De-DateTime-Day-View-Widget.md#zeitzone)                                                                                        |
+| Uhrzeit von `zeitquelle`                | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server, für Tablets, deren Uhr falsch geht. Siehe [Uhrzeit des Servers](De-DateTime-Day-View-Widget.md#uhrzeit-des-servers)        |
 
 Kennt der Browser die Zeitzone nicht oder ist die Uhrzeit des Servers noch nicht da, steht beim Ring „––:––“ ohne Jetzt-Marke, Datum, Sonnenzeiten und Termine; das Zifferblatt zeigt dann nur Striche und Ziffern, ohne Zeiger und Datum.
 

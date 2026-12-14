@@ -23,17 +23,19 @@ Its own settings sit in four groups: "Clock and date", "Sun", "Appointments and 
 
 ## Clock and Date
 
-| Field                               | Default   | Description                                                                                                                                                        |
-| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Seconds `sekundenZeigen`            | off       | Small seconds beside the time                                                                                                                                      |
-| 12 or 24 hours `stundenformat`      | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours. Applies to every time in the widget |
-| Date `datumZeigen`                  | on        | Without the date, the calendar week and the phase of the moon go as well                                                                                           |
-| Date format `datumsformat`          | `lang`    | See [Date format](#date-format)                                                                                                                                    |
-| Custom pattern `datumsmuster`       | -         | Only with the date format "Custom pattern"                                                                                                                         |
-| Calendar week `kalenderwocheZeigen` | on        | Counted by ISO, the week starts on Monday                                                                                                                          |
-| Phase of the moon `mondZeigen`      | on        | Small picture of the moon at the end of the date line, see [Moon sign](#moon-sign)                                                                                 |
-| Time zone `zeitzone`                | -         | Left empty, the time zone of the device applies. See [Time zone](#time-zone)                                                                                       |
-| Time from `zeitquelle`              | `geraet`  | `geraet` = this device, `server` = the ioBroker server. See [Time of the server](#time-of-the-server)                                                              |
+| Field                               | Default   | Description                                                                                                                                                                    |
+| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Seconds `sekundenZeigen`            | off       | Small seconds beside the time                                                                                                                                                  |
+| Blinking colon `doppelpunktBlinken` | off       | The colon between hours and minutes blinks. Where the hours stand above the minutes there is none                                                                              |
+| Blinking speed `blinktempo`         | `normal`  | Only with "Blinking colon". `ruhig` = Calm, 1 s on and 1 s off; `normal` = Normal, ½ s each; `schnell` = Fast, ¼ s each. With reduced motion set on the device it stands still |
+| 12 or 24 hours `stundenformat`      | `sprache` | `sprache` = As in the language: English with AM and PM, all other languages with 24 hours; `h24` = 24 hours; `h12` = 12 hours. Applies to every time in the widget             |
+| Date `datumZeigen`                  | on        | Without the date, the calendar week and the phase of the moon go as well                                                                                                       |
+| Date format `datumsformat`          | `lang`    | See [Date format](#date-format)                                                                                                                                                |
+| Custom pattern `datumsmuster`       | -         | Only with the date format "Custom pattern"                                                                                                                                     |
+| Calendar week `kalenderwocheZeigen` | on        | Counted by ISO, the week starts on Monday                                                                                                                                      |
+| Phase of the moon `mondZeigen`      | on        | Small picture of the moon at the end of the date line, see [Moon sign](#moon-sign)                                                                                             |
+| Time zone `zeitzone`                | -         | Left empty, the time zone of the device applies. See [Time zone](#time-zone)                                                                                                   |
+| Time from `zeitquelle`              | `geraet`  | `geraet` = this device, `server` = the ioBroker server. See [Time of the server](#time-of-the-server)                                                                          |
 
 ### Date Format
 

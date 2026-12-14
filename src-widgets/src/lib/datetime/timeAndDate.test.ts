@@ -145,8 +145,8 @@ describe('what a screen reader gets', () => {
 describe('the widths of a time, in Ziffernplätze', () => {
     const SIZES = { digits: 64, period: 20 };
 
-    it('are a Ziffernplatz, how far digits reach out of it, the colon, each in the size of the time', () => {
-        const { digit, digitLeft, digitRight, colon } = timeTexts(settingsOf('de'), SIZES);
+    it('are a Ziffernplatz, how far digits reach out of it, the colon and how far it rises, each in the size of the time', () => {
+        const { digit, digitLeft, digitRight, colon, colonRise } = timeTexts(settingsOf('de'), SIZES);
         const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
         expect(digit).toMatchObject({ font: 64, sx: TIME_TEXT });
@@ -158,6 +158,8 @@ describe('the widths of a time, in Ziffernplätze', () => {
         expect(digitRight.texts()).toEqual(DIGITS);
         expect(colon).toMatchObject({ font: 64, sx: TIME_TEXT });
         expect(colon.texts()).toEqual([':']);
+        expect(colonRise).toMatchObject({ font: 64, sx: TIME_TEXT, reach: 'up' });
+        expect(colonRise.texts()).toEqual(['H', ':']);
     });
 
     it('have AM and PM as the language writes them, in their own size, whatever the Stundenformat', () => {

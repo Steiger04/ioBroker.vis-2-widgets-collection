@@ -17,7 +17,7 @@ import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
 import { useMomentReading } from '../lib/datetime/now';
-import { TIME_TEXT, type TimeText } from '../lib/datetime/timeAndDate';
+import { TIME_TEXT, type DigitsText } from '../lib/datetime/timeAndDate';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import { DASH, shownAt, type PointSettings, type Shown } from './pointCourse';
@@ -36,7 +36,7 @@ export interface PointValueProps {
     /** The size of the value in px. */
     readonly font: number;
     readonly lang: string;
-    readonly textWidths: TextWidths<Extract<TimeText, 'digit' | 'digitLeft' | 'digitRight'>>;
+    readonly textWidths: TextWidths<DigitsText>;
     /** Whether the value holds the room of the Warnkapsel: its entry has a Warnschwelle. */
     readonly capsule?: boolean;
     /** Whether the value may break onto a second line, between its words: on a small tile. */

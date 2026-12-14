@@ -9,6 +9,7 @@
 import { Box, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import { colonBlink } from '../lib/datetime/blink';
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import { useNow } from '../lib/datetime/now';
@@ -116,6 +117,7 @@ export default function ClockFace({ timeFont: font, shown, input, stacked }: Par
                         line={CLOCK_LINE}
                         textWidths={textWidths}
                         blank={blank}
+                        blink={colonBlink(input.data)}
                     />
                     {asides}
                 </>

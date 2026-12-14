@@ -9,6 +9,7 @@ export const NARROW_RING_WIDTHS = {
     digitLeft: 0,
     digitRight: 0,
     colon: 0.2,
+    colonRise: 0.1,
     period: 1.5,
     date: 12,
     dateShort: 8,

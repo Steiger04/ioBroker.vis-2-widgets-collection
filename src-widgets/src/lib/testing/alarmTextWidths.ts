@@ -9,6 +9,7 @@ export const NARROW_ALARM_WIDTHS = {
     digitLeft: 0,
     digitRight: 0,
     colon: 0.2,
+    colonRise: 0.1,
     period: 1.5,
     days: 8,
     next: 12,

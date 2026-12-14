@@ -134,8 +134,14 @@ const DIGITS = [...'0123456789'];
 /** A morning and an evening. */
 const HALVES = [Date.UTC(2026, 0, 1, 9), Date.UTC(2026, 0, 1, 21)];
 
-/** The widths a time consists of: a Ziffernplatz, how far digits reach out of theirs, the colon, AM or PM. */
-export type TimeText = 'digit' | 'digitLeft' | 'digitRight' | 'colon' | 'period';
+/**
+ * The widths a time consists of: a Ziffernplatz, how far digits reach out of theirs, the colon and how far it rises to
+ * the middle of the digits, AM or PM.
+ */
+export type TimeText = 'digit' | 'digitLeft' | 'digitRight' | 'colon' | 'colonRise' | 'period';
+
+/** Those of them digits are drawn by ({@link module:lib/datetime/Digits}). */
+export type DigitsText = Exclude<TimeText, 'colon' | 'period'>;
 
 /** The sizes of a time at Maßstab 1, in px. */
 export interface TimeSizes {
@@ -161,6 +167,8 @@ export const timeTexts = ({ lang }: TimeAndDateSettings, sizes: TimeSizes): Meas
     digitLeft: { texts: () => DIGITS, font: sizes.digits, sx: sizes.text ?? TIME_TEXT, reach: 'left', fixed: 0 },
     digitRight: { texts: () => DIGITS, font: sizes.digits, sx: sizes.text ?? TIME_TEXT, reach: 'right', fixed: 0 },
     colon: { texts: () => [':'], font: sizes.digits, sx: sizes.text ?? TIME_TEXT, fixed: 0.26 },
+    // Capitals are as high as the digits; a canvas would measure the old-style digits of some fonts instead.
+    colonRise: { texts: () => ['H', ':'], font: sizes.digits, sx: sizes.text ?? TIME_TEXT, reach: 'up', fixed: 0.1 },
     period: {
         texts: () => HALVES.map(at => timeOfDayParts(at, { lang, zone: 'UTC', hours: 'h12' }).period ?? ''),
         font: sizes.period,

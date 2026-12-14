@@ -40,7 +40,7 @@ import type { TextWidths } from '../widgetFamily/stageChoice';
 import { useReducedMotion } from '../widgetFamily/motion';
 import { useNeutralColors } from '../widgetFamily/neutralSurface';
 import { CONTROL_EDGE } from './controlEdge';
-import Digits from './Digits';
+import Digits, { Colon } from './Digits';
 import { formatterOf } from './formatters';
 import { framedUnitText } from './framedUnits';
 import { SET_TIME_TEXT, TIME_TEXT, type TimeText } from './timeAndDate';
@@ -728,7 +728,7 @@ export default function TimeSetter({
                 component="span"
                 sx={{ fontSize: sizes.digits, lineHeight: sizes.line }}
             >
-                :
+                <Colon rise={textWidths.colonRise} />
             </Typography>
             {column('minute')}
             {shown.periodFirst ? null : period}

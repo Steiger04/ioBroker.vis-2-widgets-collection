@@ -20,7 +20,7 @@
  * {@link readPlace}: what is unset is the default of its field (`lib/datetime/readData`, ADR-0114), so no reading
  * site has a fallback of its own.
  */
-import { clockSourceFields, hoursField, zoneFields } from './clockFields';
+import { blinkFields, clockSourceFields, hoursField, zoneFields } from './clockFields';
 import { familyListFields, type FamilyList } from './listFields';
 import { noteField } from './PanelNote';
 import { cityOfZone } from './placeName';
@@ -166,6 +166,7 @@ export function worldClockFieldGroups(): RxWidgetInfoGroup[] {
             name: 'clock',
             label: 'datetime_group_time',
             fields: [
+                ...blinkFields(),
                 hoursField(),
                 ...zoneFields({ tooltip: 'datetime_weltzeit_zeitzone_tooltip' }),
                 ...clockSourceFields(),
@@ -185,6 +186,8 @@ const PRESET = [
     'unterzeileZeigen',
     'nachtsAbdunkeln',
     'ortAnzahl',
+    'doppelpunktBlinken',
+    'blinktempo',
     'stundenformat',
     'zeitzone',
     'zeitquelle',

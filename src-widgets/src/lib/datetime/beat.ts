@@ -1,6 +1,6 @@
 /**
  * The Takt of the date-and-time family: one for all of its widgets, on the change of the second
- * (ADR-0129).
+ * (ADR-0129), and the finer ones of the same kind a blinking colon goes by ({@link module:lib/datetime/blink}).
  *
  * @module lib/datetime/beat
  * @remarks
@@ -17,40 +17,52 @@
  */
 import { SECOND } from './durations';
 
-const listeners = new Set<() => void>();
-
-let timer: ReturnType<typeof setTimeout> | undefined;
-
-/** Tells every widget and waits for the next change of the second. */
-function beat(): void {
-    clearTimeout(timer);
-    timer = setTimeout(beat, SECOND - (Date.now() % SECOND));
-    listeners.forEach(listener => listener());
-}
-
-const beatWhenVisible = (): void => {
-    if (document.visibilityState === 'visible') {
-        beat();
-    }
-};
+/** Calls back on every beat; returns what ends it. */
+export type Beat = (listener: () => void) => () => void;
 
 /**
- * Calls back on every beat. The Takt runs only while somebody listens.
+ * A beat for everybody who listens to it, on every change of its step of the device's clock. Made once per step, in
+ * a module: its timer is shared.
  *
- * @param listener - Called on every beat.
- * @returns Ends it.
+ * @param step - The step in ms, a part of a second or a second.
+ * @returns The beat. It runs only while somebody listens.
  */
-export function onBeat(listener: () => void): () => void {
-    listeners.add(listener);
-    if (listeners.size === 1) {
-        timer = setTimeout(beat, SECOND - (Date.now() % SECOND));
-        document.addEventListener('visibilitychange', beatWhenVisible);
+export function createBeat(step: number): Beat {
+    const listeners = new Set<() => void>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const wait = (): void => {
+        timer = setTimeout(beat, step - (Date.now() % step));
+    };
+
+    /** Tells every listener and waits for the next change of the step. */
+    function beat(): void {
+        clearTimeout(timer);
+        wait();
+        listeners.forEach(listener => listener());
     }
-    return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) {
-            clearTimeout(timer);
-            document.removeEventListener('visibilitychange', beatWhenVisible);
+
+    const beatWhenVisible = (): void => {
+        if (document.visibilityState === 'visible') {
+            beat();
         }
     };
+
+    return listener => {
+        listeners.add(listener);
+        if (listeners.size === 1) {
+            wait();
+            document.addEventListener('visibilitychange', beatWhenVisible);
+        }
+        return () => {
+            listeners.delete(listener);
+            if (listeners.size === 0) {
+                clearTimeout(timer);
+                document.removeEventListener('visibilitychange', beatWhenVisible);
+            }
+        };
+    };
 }
+
+/** The Takt: calls back on every change of the second. */
+export const onBeat: Beat = createBeat(SECOND);

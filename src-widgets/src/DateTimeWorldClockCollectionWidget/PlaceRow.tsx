@@ -11,6 +11,7 @@
 import { Box, Typography } from '@mui/material';
 import { useState, type ReactElement } from 'react';
 
+import { colonBlink } from '../lib/datetime/blink';
 import Digits from '../lib/datetime/Digits';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import OpenSign from '../lib/datetime/OpenSign';
@@ -244,6 +245,7 @@ export default function PlaceRow(props: PlaceRowProps): ReactElement {
                                     font={timeFont}
                                     line={TIME_LINE}
                                     textWidths={input.textWidths}
+                                    blink={now && colonBlink(input.data)}
                                 />
                                 {!periodFirst && period && <> {halfOfDay}</>}
                             </>

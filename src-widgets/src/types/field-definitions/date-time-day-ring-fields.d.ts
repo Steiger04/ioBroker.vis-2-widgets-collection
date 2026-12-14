@@ -13,6 +13,8 @@ export interface DateTimeDayRingFieldsRxData
         Pick<
             DateTimeClockFieldsRxData,
             | 'sekundenZeigen'
+            | 'doppelpunktBlinken'
+            | 'blinktempo'
             | 'stundenformat'
             | 'datumZeigen'
             | 'datumsformat'

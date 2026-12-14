@@ -14,6 +14,7 @@ export const NARROW_POINTS_WIDTHS = {
     digitLeft: 0,
     digitRight: 0,
     colon: 0.2,
+    colonRise: 0.1,
     period: 1.5,
     value: Math.max(NARROW_POINT_VALUES.longest, NARROW_POINT_VALUES.far),
     subline: 9,

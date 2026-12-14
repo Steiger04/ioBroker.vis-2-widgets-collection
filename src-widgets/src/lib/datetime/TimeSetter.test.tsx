@@ -21,7 +21,7 @@ const mountBody = testScopedMount();
 /** A Tageszeit in minutes after midnight. */
 const at = (hour: number, minute: number): number => hour * 60 + minute;
 
-const WIDTHS = { digit: 0.6, digitLeft: 0, digitRight: 0, colon: 0.3, period: 1.7 };
+const WIDTHS = { digit: 0.6, digitLeft: 0, digitRight: 0, colon: 0.3, colonRise: 0.1, period: 1.7 };
 const SIZES = { key: 44, neighbour: 20, digits: 48, period: 16, line: 1.1 };
 
 /** What a mounted Steller hands out: its parts and the final values it reported. */

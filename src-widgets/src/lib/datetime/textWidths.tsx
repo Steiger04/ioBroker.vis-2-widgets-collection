@@ -28,8 +28,11 @@ export interface MeasuredText {
     readonly font: number;
     /** What it inherits beside the theme's font (weight, digits), as the element around the drawn text has it. */
     readonly sx?: SystemStyleObject<Theme>;
-    /** Instead of the width: how far the texts reach out of a place as wide as the widest, each centred in it. */
-    readonly reach?: 'left' | 'right';
+    /**
+     * Instead of the width: how far the texts reach out of a place as wide as the widest, each centred in it; `up`:
+     * how far the second text has to rise for its middle to stand at that of the first.
+     */
+    readonly reach?: 'left' | 'right' | 'up';
     /** Its width in em while nothing is measured, and for the start size. */
     readonly fixed: number;
 }
@@ -56,20 +59,27 @@ export const fixedTextWidths = <Name extends string>(texts: MeasuredTexts<Name>)
     >;
 
 /**
- * How far letters reach out of a place, in px: only a canvas knows where the ink ends.
+ * How far letters reach out of a place or have to rise, in px: only a canvas knows where the ink ends.
  *
  * @param probe - The measured texts, each an element of its own.
  * @param place - The width of the place.
- * @param side - The side they reach out on.
- * @returns The px; 0 when they stay inside.
+ * @param side - The side they reach out on; `up`: how far the second rises to the middle of the first.
+ * @returns The px, 0 when they stay inside; `undefined` where there is no canvas.
  */
-function reachOut(probe: HTMLElement, place: number, side: string): number {
+function reachOut(probe: HTMLElement, place: number, side: string): number | undefined {
     const pen = document.createElement('canvas').getContext('2d');
     if (!pen) {
-        return 0;
+        return undefined;
     }
     const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(probe);
     pen.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+    if (side === 'up') {
+        const [middle, own] = Array.from(probe.children, ({ textContent }) => {
+            const { actualBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText(textContent);
+            return (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
+        });
+        return middle - own;
+    }
     return Math.max(
         0,
         ...Array.from(probe.children, ({ textContent }) => {
@@ -87,11 +97,12 @@ const readWidths = (entries: readonly ResizeObserverEntry[]): Record<string, num
         entries
             // A hidden view reports 0.
             .filter(({ contentRect }) => contentRect.width > 0)
-            .map(({ target, contentRect: { width } }) => {
+            .flatMap(({ target, contentRect: { width } }) => {
                 const probe = target as HTMLElement;
                 const { datetimeText = '', reach } = probe.dataset;
                 const px = reach ? reachOut(probe, width, reach) : width;
-                return [datetimeText, px / parseFloat(probe.style.fontSize)];
+                // Where there is nothing to measure with, the fixed width holds.
+                return px === undefined ? [] : [[datetimeText, px / parseFloat(probe.style.fontSize)]];
             }),
     );
 

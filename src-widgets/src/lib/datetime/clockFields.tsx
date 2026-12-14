@@ -7,6 +7,8 @@
  * Stored in user projects from the first release on: a value may join, none disappears or changes its
  * meaning, and every later type uses the same names. An unknown stored value reads as the default.
  * - `sekundenZeigen` — the seconds in the time of day ({@link secondsField});
+ * - `doppelpunktBlinken` and `blinktempo` — whether the colon of the running time blinks, and how fast
+ *   (`lib/datetime/blink`, {@link blinkFields}): only in a type that shows the present time in digits;
  * - `stundenformat` — the Stundenformat of every time in the widget (`lib/datetime/timeOfDay`, {@link hoursField});
  * - the fields of the date (`lib/datetime/dateFields`);
  * - `zeitzone` — the IANA name of the zone everything in the widget is shown in; without one the device's
@@ -32,6 +34,13 @@ const CLOCKS = [
     { value: 'server', label: 'datetime_zeitquelle_server' },
 ];
 
+/** The values of `blinktempo` with their label keys. */
+const TEMPOS = [
+    { value: 'ruhig', label: 'datetime_blinktempo_ruhig' },
+    { value: 'normal', label: 'datetime_blinktempo_normal' },
+    { value: 'schnell', label: 'datetime_blinktempo_schnell' },
+];
+
 /** What a type adds to a family field: when it hides, what explains it. */
 export interface FieldInType {
     readonly hidden?: (data: WidgetData) => boolean;
@@ -49,6 +58,36 @@ export const secondsField = (): RxWidgetInfoAttributesField => ({
     label: 'datetime_sekunden',
     default: false,
 });
+
+/**
+ * The blinking of the colon between hours and minutes.
+ *
+ * @param inType - What the type adds.
+ * @param inType.hidden - Where the type shows no time in digits.
+ * @returns `doppelpunktBlinken`, off, and with it `blinktempo`, `normal`.
+ */
+export const blinkFields = ({ hidden }: Pick<FieldInType, 'hidden'> = {}): (
+    RxWidgetInfoAttributesField | ExtendedField
+)[] => [
+    {
+        name: 'doppelpunktBlinken',
+        type: 'checkbox',
+        label: 'datetime_doppelpunkt_blinken',
+        default: false,
+        ...(hidden && { hidden }),
+    },
+    {
+        name: 'blinktempo',
+        type: 'select',
+        label: 'datetime_blinktempo',
+        // Not in the options: the host widens the panel's table for a long one and cuts off every field.
+        tooltip: 'datetime_blinktempo_tooltip',
+        options: TEMPOS,
+        default: 'normal',
+        emptiedReadsUnset: true,
+        hidden: (data: WidgetData) => !data.doppelpunktBlinken || !!hidden?.(data),
+    },
+];
 
 /**
  * The Stundenformat.

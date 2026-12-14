@@ -17,7 +17,37 @@ const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
 const timeOf = (container: HTMLElement): string =>
     (container.querySelector('[data-datetime-clock]')?.textContent ?? '').replace(/\s/g, ' ');
 
+/** Whether each colon of a running clock is lit. */
+const colonsOf = (container: HTMLElement): boolean[] =>
+    Array.from(
+        container.querySelectorAll<HTMLElement>('[data-datetime-clock] [data-datetime-colon]'),
+        ({ style }) => style.visibility !== 'hidden',
+    );
+
 describe('the time of day in the Tagesblick', () => {
+    it('blinks its colon only where that is set, in the tempo set', async () => {
+        const { container, update } = await mountDayView();
+        pass(500);
+        expect(colonsOf(container)).toEqual([true]);
+
+        await update({ data: { doppelpunktBlinken: true } });
+        expect(colonsOf(container)).toEqual([false]);
+        pass(500);
+        expect(colonsOf(container)).toEqual([true]);
+
+        await update({ data: { doppelpunktBlinken: true, blinktempo: 'ruhig' } });
+        expect(colonsOf(container)).toEqual([false]);
+        pass(1000);
+        expect(colonsOf(container)).toEqual([true]);
+        expect(timeOf(container)).toBe('14:05');
+
+        // Switched off in the dark half it shows again.
+        pass(1000);
+        expect(colonsOf(container)).toEqual([false]);
+        await update({ data: {} });
+        expect(colonsOf(container)).toEqual([true]);
+    });
+
     it('is the device’s, without seconds, as a placed widget starts', async () => {
         const { container } = await mountDayView();
 

@@ -17,6 +17,18 @@ export interface DateTimeClockFieldsRxData {
      */
     sekundenZeigen?: boolean;
     /**
+     * Whether the colon between the hours and minutes of the running time blinks.
+     *
+     * @default false
+     */
+    doppelpunktBlinken?: boolean;
+    /**
+     * How fast it blinks: lit and out a second each, half a second or a quarter.
+     *
+     * @default 'normal'
+     */
+    blinktempo?: 'ruhig' | 'normal' | 'schnell';
+    /**
      * The Stundenformat of every time in the widget: as its language writes it, 24 or 12 hours.
      *
      * @default 'sprache'

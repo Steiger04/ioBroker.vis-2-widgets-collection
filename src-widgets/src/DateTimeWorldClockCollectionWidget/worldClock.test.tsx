@@ -32,6 +32,27 @@ const placesOf = (...places: [string, string][]): Record<string, unknown> =>
 
 beforeEach(() => setDeviceClock());
 
+/** Whether each colon of a running clock is lit. */
+const colonsOf = (container: HTMLElement): boolean[] =>
+    Array.from(
+        container.querySelectorAll<HTMLElement>('[data-datetime-clock] [data-datetime-colon]'),
+        ({ style }) => style.visibility !== 'hidden',
+    );
+
+describe('the colons of the Weltzeit', () => {
+    it('blink as one where that is set', async () => {
+        const data = placesOf(['Oma', 'Asia/Tokyo'], ['', 'America/New_York']);
+        const { container, update } = await mountWorldClock({ data });
+        pass(500);
+        expect(colonsOf(container)).toEqual([true, true]);
+
+        await update({ data: { ...data, doppelpunktBlinken: true } });
+        expect(colonsOf(container)).toEqual([false, false]);
+        pass(500);
+        expect(colonsOf(container)).toEqual([true, true]);
+    });
+});
+
 describe('a freshly placed Weltzeit', () => {
     it('shows one Ort: the own time with the city of the device’s zone', async () => {
         // The palette stores the count alone: no city, no zone, no language.

@@ -78,11 +78,13 @@ In großen Zonen liegt der Hauptort weit vom Ort entfernt. Kashgar im Westen Chi
 
 ## Uhrzeit
 
-| Feld                               | Standard  | Beschreibung                                                                                                                                                                 |
-| ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 12 oder 24 Stunden `stundenformat` | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden                                  |
-| Zeitzone `zeitzone`                | -         | Bezug für Zeitunterschied und „heute“; Orte ohne eigene Zone zeigen sie. Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](De-DateTime-Day-View-Widget.md#zeitzone)        |
-| Uhrzeit von `zeitquelle`           | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server, für Tablets, deren Uhr falsch geht. Siehe [Uhrzeit des Servers](De-DateTime-Day-View-Widget.md#uhrzeit-des-servers) |
+| Feld                                    | Standard  | Beschreibung                                                                                                                                                                        |
+| --------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Doppelpunkt blinkt `doppelpunktBlinken` | aus       | Der Doppelpunkt zwischen Stunden und Minuten blinkt, in allen Zeilen zugleich                                                                                                       |
+| Blinktempo `blinktempo`                 | `normal`  | Nur mit „Doppelpunkt blinkt“. `ruhig` = Ruhig, je 1 s an und aus; `normal` = Normal, je ½ s; `schnell` = Schnell, je ¼ s. Ist am Gerät weniger Bewegung eingestellt, steht er still |
+| 12 oder 24 Stunden `stundenformat`      | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden                                         |
+| Zeitzone `zeitzone`                     | -         | Bezug für Zeitunterschied und „heute“; Orte ohne eigene Zone zeigen sie. Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](De-DateTime-Day-View-Widget.md#zeitzone)               |
+| Uhrzeit von `zeitquelle`                | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server, für Tablets, deren Uhr falsch geht. Siehe [Uhrzeit des Servers](De-DateTime-Day-View-Widget.md#uhrzeit-des-servers)        |
 
 Das Widget zeigt keine Sekunden und kein Datum. Kennt der Browser die Zeitzone des Widgets nicht, zeigen Orte ohne eigene Zone keine Uhrzeit und kein Ort einen Zeitunterschied; Orte mit eigener Zone behalten ihre Uhrzeit. Ist die Uhrzeit des Servers noch nicht da, zeigt das Widget keine. Das Panel sagt beides.
 

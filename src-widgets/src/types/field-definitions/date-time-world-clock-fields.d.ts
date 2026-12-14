@@ -16,7 +16,7 @@ export interface WorldClockPlace {
  */
 export interface DateTimeWorldClockFieldsRxData extends Pick<
     DateTimeClockFieldsRxData,
-    'stundenformat' | 'zeitzone' | 'zeitquelle'
+    'doppelpunktBlinken' | 'blinktempo' | 'stundenformat' | 'zeitzone' | 'zeitquelle'
 > {
     /**
      * Whether a strip of day and night stands below each Ort, after the sun at the principal place of its zone.

@@ -39,6 +39,8 @@ describe('the fields of the Tagesring', () => {
             'darstellung',
             'ziffern',
             'sekundenZeigen',
+            'doppelpunktBlinken',
+            'blinktempo',
             'stundenformat',
             'datumZeigen',
             'datumsformat',
@@ -55,6 +57,8 @@ describe('the fields of the Tagesring', () => {
             darstellung: 'ring',
             ziffern: 'vier',
             sekundenZeigen: false,
+            doppelpunktBlinken: false,
+            blinktempo: 'normal',
             stundenformat: 'sprache',
             datumZeigen: true,
             datumsformat: 'lang',
@@ -139,6 +143,15 @@ const shownOf = (data: Record<string, unknown>): string[] => TABLE.filter(name =
 const but = (...left: string[]): string[] => TABLE.filter(name => !left.includes(name));
 
 describe('the panel of the Tagesring', () => {
+    it.each<[string, Record<string, unknown>, string[]]>([
+        ['the ring that blinks', { doppelpunktBlinken: true }, ['doppelpunktBlinken', 'blinktempo']],
+        ['the ring that does not', {}, ['doppelpunktBlinken']],
+        ['a bound switch, which may be on', { doppelpunktBlinken: '{a.b}' }, ['doppelpunktBlinken', 'blinktempo']],
+        ['the clock face, without digits', { darstellung: 'zifferblatt', doppelpunktBlinken: true }, []],
+    ])('shows the blinking of the colon where there is one: %s', (_case, data, shown) => {
+        expect(['doppelpunktBlinken', 'blinktempo'].filter(name => shows(data, name))).toEqual(shown);
+    });
+
     it.each<[string, Record<string, unknown>, string[]]>([
         ['unset, as the ring', {}, but('ziffern', 'datumsmuster', 'termineAnzahl', 'legendeZeigen')],
         ['the ring', { darstellung: 'ring' }, but('ziffern', 'datumsmuster', 'termineAnzahl', 'legendeZeigen')],

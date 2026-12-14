@@ -23,17 +23,19 @@ Eigene Einstellungen stehen in vier Gruppen: „Uhr und Datum“, „Sonne“, �
 
 ## Uhr und Datum
 
-| Feld                                | Standard  | Beschreibung                                                                                                                                                                 |
-| ----------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sekunden `sekundenZeigen`           | aus       | Sekunden klein neben der Uhrzeit                                                                                                                                             |
-| 12 oder 24 Stunden `stundenformat`  | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden. Gilt für jede Uhrzeit im Widget |
-| Datum `datumZeigen`                 | an        | Ohne Datum entfallen auch Kalenderwoche und Mondphase                                                                                                                        |
-| Datumsformat `datumsformat`         | `lang`    | Siehe [Datumsformat](#datumsformat)                                                                                                                                          |
-| Eigenes Muster `datumsmuster`       | -         | Nur beim Datumsformat „Eigenes Muster“                                                                                                                                       |
-| Kalenderwoche `kalenderwocheZeigen` | an        | Gezählt nach ISO, die Woche beginnt am Montag                                                                                                                                |
-| Mondphase `mondZeigen`              | an        | Kleines Mondbild am Ende der Datumszeile, siehe [Mondzeichen](#mondzeichen)                                                                                                  |
-| Zeitzone `zeitzone`                 | -         | Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](#zeitzone)                                                                                                               |
-| Uhrzeit von `zeitquelle`            | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server. Siehe [Uhrzeit des Servers](#uhrzeit-des-servers)                                                                   |
+| Feld                                    | Standard  | Beschreibung                                                                                                                                                                        |
+| --------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sekunden `sekundenZeigen`               | aus       | Sekunden klein neben der Uhrzeit                                                                                                                                                    |
+| Doppelpunkt blinkt `doppelpunktBlinken` | aus       | Der Doppelpunkt zwischen Stunden und Minuten blinkt. Stehen die Stunden über den Minuten, gibt es keinen                                                                            |
+| Blinktempo `blinktempo`                 | `normal`  | Nur mit „Doppelpunkt blinkt“. `ruhig` = Ruhig, je 1 s an und aus; `normal` = Normal, je ½ s; `schnell` = Schnell, je ¼ s. Ist am Gerät weniger Bewegung eingestellt, steht er still |
+| 12 oder 24 Stunden `stundenformat`      | `sprache` | `sprache` = Wie in der Sprache üblich: Englisch mit AM und PM, alle anderen Sprachen mit 24 Stunden; `h24` = 24 Stunden; `h12` = 12 Stunden. Gilt für jede Uhrzeit im Widget        |
+| Datum `datumZeigen`                     | an        | Ohne Datum entfallen auch Kalenderwoche und Mondphase                                                                                                                               |
+| Datumsformat `datumsformat`             | `lang`    | Siehe [Datumsformat](#datumsformat)                                                                                                                                                 |
+| Eigenes Muster `datumsmuster`           | -         | Nur beim Datumsformat „Eigenes Muster“                                                                                                                                              |
+| Kalenderwoche `kalenderwocheZeigen`     | an        | Gezählt nach ISO, die Woche beginnt am Montag                                                                                                                                       |
+| Mondphase `mondZeigen`                  | an        | Kleines Mondbild am Ende der Datumszeile, siehe [Mondzeichen](#mondzeichen)                                                                                                         |
+| Zeitzone `zeitzone`                     | -         | Leer gilt die Zeitzone des Geräts. Siehe [Zeitzone](#zeitzone)                                                                                                                      |
+| Uhrzeit von `zeitquelle`                | `geraet`  | `geraet` = diesem Gerät, `server` = dem ioBroker-Server. Siehe [Uhrzeit des Servers](#uhrzeit-des-servers)                                                                          |
 
 ### Datumsformat
 
