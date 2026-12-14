@@ -12,10 +12,10 @@
  */
 import type { ReactElement } from 'react';
 
-import DateTimeWorldClockCollection from '../../DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollection';
-import DateTimeWorldClockCollectionWidget from '../../DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollectionWidget';
-import { WORLD_CLOCK_START } from '../../DateTimeWorldClockCollectionWidget/worldClockPlan';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimeWorldClockCollection from '@/widgets/families/datetime/DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollection';
+import DateTimeWorldClockCollectionWidget from '@/widgets/families/datetime/DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollectionWidget';
+import { WORLD_CLOCK_START } from '@/widgets/families/datetime/DateTimeWorldClockCollectionWidget/worldClockPlan';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

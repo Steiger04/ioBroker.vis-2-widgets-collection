@@ -17,7 +17,7 @@
  * Most properties are optional and map directly to `canvas-gauges` options. Choose
  * a minimal subset for simple gauges or combine advanced styling for rich dashboards.
  *
- * Defaults live in ONE place: the field definitions in `GaugeCollectionWidget/gaugeFields.tsx` (the
+ * Defaults live in ONE place: the field definitions in `widgets/collection/GaugeCollectionWidget/gaugeFields.tsx` (the
  * Options-Builder reads them from there). This file deliberately carries no
  * `@default` docs — duplicated default lists have historically drifted out of sync.
  */

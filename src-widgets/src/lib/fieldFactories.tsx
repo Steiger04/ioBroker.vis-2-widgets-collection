@@ -245,7 +245,7 @@ export interface PlainColorFieldOptions {
  * `noGradient: true` keeps the adapter solid only (read like on a contract field). Marked
  * `plainColor: true` so runtime consumers that walk a field list read it like the former vis-2
  * `type: 'color'` field — stored value, else the schema default
- * (`GaugeCollectionWidget/gaugeOptions`). It carries no `terminal`/`fallbackFields`, and its
+ * (`widgets/collection/GaugeCollectionWidget/gaugeOptions`). It carries no `terminal`/`fallbackFields`, and its
  * component is not the contract adapter, so the terminal parity test does not cover it.
  * @param options - Field configuration options
  * @returns ExtendedField definition ready for use in field arrays

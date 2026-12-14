@@ -6,7 +6,7 @@
  */
 import { afterAll } from 'vitest';
 
-import type { MeasuredBox } from '@/lib/widgetFamily/stageRule';
+import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 
 /** What the fake reports; `undefined` from a reader reports nothing for that element. */
 export interface DialogBoxSizes {

@@ -7,7 +7,7 @@
 // Before the class: it extends the host's base class.
 import './hostWidgetClass';
 
-import DateTimeDayRingCollectionWidget from '@/DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget';
+import DateTimeDayRingCollectionWidget from '@/widgets/families/datetime/DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget';
 import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from './dateTimeScene';
 
 /**

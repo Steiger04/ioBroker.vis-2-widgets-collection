@@ -1,11 +1,11 @@
 /**
  * The fields of the date-and-time family, typed by the source that reads them: a type is made of the groups it
- * names (`lib/datetime/WidgetSources`), and a source reads its group alone. What only one type has is that
+ * names (`widgets/families/datetime/shared/WidgetSources`), and a source reads its group alone. What only one type has is that
  * type's own (ADR-0127).
  */
 
 /**
- * The family fields of the clock (`lib/datetime/clockFields`, `lib/datetime/dateFields`): every type of the family
+ * The family fields of the clock (`widgets/families/datetime/shared/clockFields`, `widgets/families/datetime/shared/dateFields`): every type of the family
  * has a group of them (ADR-0129), made of those that act in it; `stundenformat`, `zeitzone` and `zeitquelle` are
  * in each. A type that lacks a field reads it as unset.
  */

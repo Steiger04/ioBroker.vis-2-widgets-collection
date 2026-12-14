@@ -10,7 +10,7 @@
  *
  * One remote bundle, a palette set per roster (ADR-0118 addendum): the collection widgets
  * are the components of the `vis2CollectionWidget` entry, those of each family the components
- * of an entry keyed by the family's set id (`lib/heating/heatingSet`, `lib/datetime/datetimeSet`),
+ * of an entry keyed by the family's set id (`widgets/families/heating/shared/heatingSet`, `widgets/families/datetime/shared/datetimeSet`),
  * with the same remote `name` and URL. All rosters are exposed alike.
  *
  * Membership note: this is the *module* roster, not the `tpl…` type-id roster in

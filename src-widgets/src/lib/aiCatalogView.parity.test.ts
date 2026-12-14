@@ -34,9 +34,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import en from '../i18n/en.json';
-import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
-import { CONTENT_INSET } from './widgetFamily/contentInset';
-import { entryListDeclarationOf } from './heating/entryListShape';
+import { STUDIO_COLOR_FIELDS } from '@/widgets/collection/ThemeConfigWizard/studioColorFields';
+import { CONTENT_INSET } from '@/widgets/families/shared/contentInset';
+import { entryListDeclarationOf } from '@/widgets/families/heating/shared/entryListShape';
 import {
     BOOST_HOLIDAY,
     DEVICE,
@@ -46,20 +46,23 @@ import {
     VALVE_LIST,
     VALVE_STATE,
     type MeaningSubset,
-} from './heating/meaningCatalog';
-import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
-import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
-import { POINT_LIST, pointFieldsOf } from '@/DateTimePointsCollectionWidget/pointsFields';
-import { PLACE_FIELDS, PLACE_LIST } from '@/DateTimeWorldClockCollectionWidget/worldClockFields';
+} from '@/widgets/families/heating/shared/meaningCatalog';
+import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from '@/widgets/families/heating/shared/valveListShape';
+import { CENTRAL_SWITCH, SEARCH_RANGE } from '@/widgets/families/heating/shared/centralServiceMessagesFields';
+import { POINT_LIST, pointFieldsOf } from '@/widgets/families/datetime/DateTimePointsCollectionWidget/pointsFields';
+import {
+    PLACE_FIELDS,
+    PLACE_LIST,
+} from '@/widgets/families/datetime/DateTimeWorldClockCollectionWidget/worldClockFields';
 import { aiGuideExampleOf } from '@/testing/aiGuideExample';
-import { HINT_TABLE } from './heating/hintTable';
-import { recognisePair, recogniseState } from './heating/recognition';
-import type { NumberedList } from './widgetFamily/numberedList';
-import type { MeasuredBox } from './widgetFamily/stageRule';
-import type { StartArrangement } from './widgetFamily/startArrangement';
-import { ROLE_TABLE } from './heating/roleTable';
+import { HINT_TABLE } from '@/widgets/families/heating/shared/hintTable';
+import { recognisePair, recogniseState } from '@/widgets/families/heating/shared/recognition';
+import type { NumberedList } from '@/widgets/families/shared/numberedList';
+import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
+import { ROLE_TABLE } from '@/widgets/families/heating/shared/roleTable';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
-import { THEME_PRESETS } from '@/ThemeConfigWizard/presets';
+import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
 import { parentIdOf } from './commonObjectFields';
 import { decodeBlob } from './encoding';
 import {
@@ -89,8 +92,8 @@ vi.mock('../Generic', () => ({ default: class {} }));
 vi.mock('../components/ContractColorField', () => ({ default: () => null }));
 vi.mock('../components/PlainColorField', () => ({ default: () => null }));
 vi.mock('../components/CollectionDivider', () => ({ default: () => null }));
-vi.mock('../JsonTableCollectionWidget/JsonTableColumnEditor', () => ({ default: () => null }));
-vi.mock('../EchartsCollectionWidget/EchartsConfigEditor', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/JsonTableCollectionWidget/JsonTableColumnEditor', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/EchartsCollectionWidget/EchartsConfigEditor', () => ({ default: () => null }));
 
 /** The render body each placeable type's module imports (mocked: it contributes no field). */
 const WIDGET_BODIES: Record<WidgetName, string> = {

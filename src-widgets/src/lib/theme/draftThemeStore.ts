@@ -4,13 +4,13 @@
  * @module lib/theme/draftThemeStore
  * @remarks
  * The studio panel (its own React root under `document.body`, opened from vis-2's
- * `customPalette` button — {@link module:ThemeConfigWizard/studioHost}) and the
+ * `customPalette` button — {@link module:widgets/collection/ThemeConfigWizard/studioHost}) and the
  * per-widget {@link module:components/CollectionProvider.CollectionProvider}s
  * (one per canvas widget) live in DIFFERENT React trees, so there is no shared
  * provider the panel could use to push its in-memory draft to the widgets via
  * React context. This singleton
  * bridges that gap: the panel's Studio session
- * ({@link module:ThemeConfigWizard/useStudioSession}) writes the draft here; the shared
+ * ({@link module:widgets/collection/ThemeConfigWizard/useStudioSession}) writes the draft here; the shared
  * {@link module:hooks/useCollectionTheme.useCollectionTheme} hook reads it
  * (merged over the persisted ioBroker state) so every canvas widget re-themes
  * live while the panel is open, and snaps back when it is closed/discarded.

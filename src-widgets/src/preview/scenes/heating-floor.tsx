@@ -16,8 +16,8 @@
  * and elevation.
  */
 
-import HeatingFloorCollection from '../../HeatingFloorCollectionWidget/HeatingFloorCollection';
-import { FLOOR_HEATING_START } from '../../HeatingFloorCollectionWidget/floorHeatingStages';
+import HeatingFloorCollection from '@/widgets/families/heating/HeatingFloorCollectionWidget/HeatingFloorCollection';
+import { FLOOR_HEATING_START } from '@/widgets/families/heating/HeatingFloorCollectionWidget/floorHeatingStages';
 import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';

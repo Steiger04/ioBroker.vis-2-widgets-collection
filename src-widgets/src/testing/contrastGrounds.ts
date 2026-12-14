@@ -16,7 +16,7 @@ import type { Theme } from '@mui/material/styles';
 import { readGradient } from '@/lib/helper/gradientReading';
 import { GLASS_BACKDROPS, glassMix, solidMix } from '@/lib/theme/contrast';
 import { setDraftTheme } from '@/lib/theme/draftThemeStore';
-import { THEME_PRESETS } from '@/ThemeConfigWizard/presets';
+import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
 import { surfacePaintOf } from '@/lib/theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
 import type { UserTheme } from '@/lib/theme/themeTypes';

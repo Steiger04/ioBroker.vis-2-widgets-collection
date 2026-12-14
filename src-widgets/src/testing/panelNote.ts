@@ -1,5 +1,5 @@
 /**
- * Reads a note of a date-and-time widget in its attribute panel (`lib/datetime/PanelNote`).
+ * Reads a note of a date-and-time widget in its attribute panel (`widgets/families/datetime/shared/PanelNote`).
  *
  * @module testing/panelNote
  */

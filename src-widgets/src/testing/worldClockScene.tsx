@@ -7,7 +7,7 @@
 // Before the class: it extends the host's base class.
 import './hostWidgetClass';
 
-import DateTimeWorldClockCollectionWidget from '@/DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollectionWidget';
+import DateTimeWorldClockCollectionWidget from '@/widgets/families/datetime/DateTimeWorldClockCollectionWidget/DateTimeWorldClockCollectionWidget';
 import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from './dateTimeScene';
 
 /**

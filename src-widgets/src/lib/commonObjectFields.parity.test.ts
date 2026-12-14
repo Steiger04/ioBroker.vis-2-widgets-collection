@@ -34,19 +34,19 @@ const fakeSocket = {
 const CASES = [
     {
         name: 'Input',
-        load: () => import('../InputCollectionWidget/InputCollectionWidget'),
+        load: () => import('@/widgets/collection/InputCollectionWidget/InputCollectionWidget'),
         minValue: undefined,
         maxValue: undefined,
     },
     {
         name: 'Slider',
-        load: () => import('../SliderCollectionWidget/SliderCollectionWidget'),
+        load: () => import('@/widgets/collection/SliderCollectionWidget/SliderCollectionWidget'),
         minValue: 0,
         maxValue: 100,
     },
     {
         name: 'Gauge',
-        load: () => import('../GaugeCollectionWidget/GaugeCollectionWidget'),
+        load: () => import('@/widgets/collection/GaugeCollectionWidget/GaugeCollectionWidget'),
         minValue: 0,
         maxValue: 100,
     },

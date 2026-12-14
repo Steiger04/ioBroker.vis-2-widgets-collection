@@ -6,15 +6,15 @@
  * Demo story: the Prüfmoment, Friday, 4 September 2026, 14:05 in Berlin, at the start size, so the image shows the
  * Start-Anordnung as it is meant to be read: the ring with day and night, the Jetzt-Marke, the hours, the time,
  * the date and sunrise and sunset in its centre, and three appointments of today as arcs with their legend below.
- * They are made up, and the list has no more than what a script must write (`lib/datetime/appointments`).
+ * They are made up, and the list has no more than what a script must write (`widgets/families/datetime/shared/appointments`).
  */
 import type { ReactElement } from 'react';
 
-import DateTimeDayRingCollection from '../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollection';
-import DateTimeDayRingCollectionWidget from '../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget';
-import { DAY_RING_START } from '../../DateTimeDayRingCollectionWidget/dayRingPlan';
-import { DAY_RING_LOCATION } from '@/DateTimeDayRingCollectionWidget/dayRingFields';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimeDayRingCollection from '@/widgets/families/datetime/DateTimeDayRingCollectionWidget/DateTimeDayRingCollection';
+import DateTimeDayRingCollectionWidget from '@/widgets/families/datetime/DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget';
+import { DAY_RING_START } from '@/widgets/families/datetime/DateTimeDayRingCollectionWidget/dayRingPlan';
+import { DAY_RING_LOCATION } from '@/widgets/families/datetime/DateTimeDayRingCollectionWidget/dayRingFields';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

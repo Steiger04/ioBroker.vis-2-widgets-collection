@@ -66,8 +66,8 @@ import {
 } from '@/testing/widgetFixtures';
 import { familyWidgets } from '../widgetsRegistry';
 import { InjectedContentBoxContext } from '../hooks/useContentBox';
-import { meaningIdField } from './heating/bindingFields';
-import { ENTRY_LIST, MEANINGS, VALVE_LIST, type MeaningField } from './heating/meaningCatalog';
+import { meaningIdField } from '@/widgets/families/heating/shared/bindingFields';
+import { ENTRY_LIST, MEANINGS, VALVE_LIST, type MeaningField } from '@/widgets/families/heating/shared/meaningCatalog';
 import {
     AXIS_KINDS,
     CHART_CONFIG_KINDS,
@@ -77,7 +77,7 @@ import {
     SERIES_META_KINDS,
     TOOLBOX_KINDS,
     X_AXIS_KINDS,
-} from '../EchartsCollectionWidget/storedConfig';
+} from '@/widgets/collection/EchartsCollectionWidget/storedConfig';
 
 // The host base class with what renderWidgetBody reaches: props, state, the signal check. Its `t`
 // reads `this` like the host's (see testing/visRxWidgetStub).
@@ -122,7 +122,7 @@ vi.hoisted(() => {
 });
 
 // canvas-gauges needs a real canvas: the gauge shows the option set it is handed instead.
-vi.mock('../GaugeCollectionWidget/Gauge', () => ({
+vi.mock('@/widgets/collection/GaugeCollectionWidget/Gauge', () => ({
     default: ({ options }: { options: unknown }) => <pre data-gauge-options="">{JSON.stringify(options)}</pre>,
 }));
 
@@ -713,7 +713,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
 
         it('draws its own fields with broken, null or empty values like the unset ones', async () => {
             const widget = (
-                (await import('../InputCollectionWidget/InputCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/InputCollectionWidget/InputCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const fixture = FIXTURES.InputCollectionWidget!;
             const valuesOf = ownFieldValues(widget);
@@ -770,8 +772,11 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         let widget: WidgetClass;
 
         beforeAll(async () => {
-            widget = ((await import('../Light2CollectionWidget/Light2CollectionWidget')) as { default: WidgetClass })
-                .default;
+            widget = (
+                (await import('@/widgets/collection/Light2CollectionWidget/Light2CollectionWidget')) as {
+                    default: WidgetClass;
+                }
+            ).default;
         });
 
         measureLampControl();
@@ -818,7 +823,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             expect(html).toContain('IroWheel');
         });
 
-        // The switch pick's own steps (Zustandszeilen, Kanalerkennung, CT range, Light2CollectionWidget/light2Fields
+        // The switch pick's own steps (Zustandszeilen, Kanalerkennung, CT range, widgets/collection/Light2CollectionWidget/light2Fields
         // loadStatesAsync) are not derived at runtime (ticket 12): a lamp the assistant writes has
         // only what it sets. Unset, they read like unset — no rows, no channel, the default range.
         it.each([
@@ -924,7 +929,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
 
         it('draws its own fields broken, null or emptied like the unset ones', async () => {
             const widget = (
-                (await import('../DialogCollectionWidget/DialogCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/DialogCollectionWidget/DialogCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const valuesOf = ownFieldValues(widget);
 
@@ -951,7 +958,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
     describe('JsonTableCollectionWidget: its own fields', () => {
         it('draws its own fields broken, null or emptied like the unset ones', async () => {
             const widget = (
-                (await import('../JsonTableCollectionWidget/JsonTableCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/JsonTableCollectionWidget/JsonTableCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const fixture = FIXTURES.JsonTableCollectionWidget!;
             const valuesOf = ownFieldValues(widget);
@@ -1005,7 +1014,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
 
         beforeAll(async () => {
             widget = (
-                (await import('../JsonTableCollectionWidget/JsonTableCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/JsonTableCollectionWidget/JsonTableCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
         });
 
@@ -1138,8 +1149,11 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         let widget: WidgetClass;
 
         beforeAll(async () => {
-            widget = ((await import('../EchartsCollectionWidget/EchartsCollectionWidget')) as { default: WidgetClass })
-                .default;
+            widget = (
+                (await import('@/widgets/collection/EchartsCollectionWidget/EchartsCollectionWidget')) as {
+                    default: WidgetClass;
+                }
+            ).default;
         });
 
         /** One stored configuration: where it acts, a sample of its content and how it is built. */
@@ -1419,7 +1433,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
     describe('EchartsCollectionWidget: a number field stored as a numeric string', () => {
         it('draws the chart like the number', async () => {
             const widget = (
-                (await import('../EchartsCollectionWidget/EchartsCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/EchartsCollectionWidget/EchartsCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const fixture = FIXTURES.EchartsCollectionWidget!;
             const numberFields = [...fieldRulesOf(widget.getWidgetInfo().visAttrs ?? []).named]
@@ -1452,7 +1468,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
     describe('EchartsCollectionWidget: its text fields', () => {
         it('draws for any value the assistant may write into one', async () => {
             const widget = (
-                (await import('../EchartsCollectionWidget/EchartsCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/EchartsCollectionWidget/EchartsCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const fixture = FIXTURES.EchartsCollectionWidget!;
             const textFields = (widget.getWidgetInfo().visAttrs ?? [])
@@ -1502,8 +1520,11 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         let rules: FieldRules;
 
         beforeAll(async () => {
-            widget = ((await import('../EchartsCollectionWidget/EchartsCollectionWidget')) as { default: WidgetClass })
-                .default;
+            widget = (
+                (await import('@/widgets/collection/EchartsCollectionWidget/EchartsCollectionWidget')) as {
+                    default: WidgetClass;
+                }
+            ).default;
             rules = fieldRulesOf(widget.getWidgetInfo().visAttrs ?? []);
         });
 
@@ -1621,7 +1642,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
 
         it('draws the Verlauf of each series, with or without series settings, and reads no object for the chart', async () => {
             const widget = (
-                (await import('../EchartsCollectionWidget/EchartsCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/EchartsCollectionWidget/EchartsCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const data = { ...CHROME, mode: 'history', timeRange: '1d', series_count: 1, oid1: NUMBER_OID };
 
@@ -1644,7 +1667,9 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             ['stays unlocked for a binding resolved to "false"', 'false', false],
         ])('%s (onlyDisplay as text, lib/helper/isOidReadOnly)', async (_case, resolved, disabled) => {
             const widget = (
-                (await import('../SwitchCollectionWidget/SwitchCollectionWidget')) as { default: WidgetClass }
+                (await import('@/widgets/collection/SwitchCollectionWidget/SwitchCollectionWidget')) as {
+                    default: WidgetClass;
+                }
             ).default;
             const fixture = FIXTURES.SwitchCollectionWidget!;
             const html = await renderWidget(widget, { ...fixture.data, onlyDisplay: resolved }, fixture.values, {

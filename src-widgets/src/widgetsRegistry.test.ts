@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import { DATETIME_SET } from './lib/datetime/datetimeSet';
-import { HEATING_SET } from './lib/heating/heatingSet';
+import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
+import { HEATING_SET } from '@/widgets/families/heating/shared/heatingSet';
 import {
     buildExposes,
     collectionWidgets,

@@ -24,7 +24,7 @@ import type { Connection } from '@iobroker/gui-components';
 import type { Project } from '@iobroker/types-vis-2';
 
 import en from '../i18n/en.json';
-import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
+import { STUDIO_COLOR_FIELDS } from '@/widgets/collection/ThemeConfigWizard/studioColorFields';
 import { THEME_STATE_ID } from './constants';
 import { mountEditor, stateServer, type EditorStandIn, type StateServer } from '@/testing/editorStandIn';
 import { renderComponent } from '@/testing/testHarness';
@@ -32,8 +32,8 @@ import { createTestRoot } from '@/testing/testRoots';
 import { themeStateDescription } from '@/testing/themeStateDescription';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
 import { lastStoredTheme, noteSavedTheme } from './theme/canvasTheme';
-import { applyPreset, THEME_PRESETS } from '@/ThemeConfigWizard/presets';
-import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
+import { applyPreset, THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
+import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from './theme/resolveCollectionTheme';
 import { surfaceGradientOf } from './theme/surfaceGradient';
 import type { UserTheme } from './theme/themeTypes';
@@ -47,10 +47,10 @@ await vi.hoisted(async () => {
     installHostWidgetClass();
 });
 
-import { THEME_ORDER_PATIENCE_MS } from '../ThemeConfigWizard/carryOutThemeOrder';
-import ThemeConfigWizard from '../ThemeConfigWizard/ThemeConfigWizard';
-import ThemeWizardButton from '../ThemeConfigWizard/ThemeWizardButton';
-import { applyThemeOrder } from '../ThemeConfigWizard/themeOrder';
+import { THEME_ORDER_PATIENCE_MS } from '@/widgets/collection/ThemeConfigWizard/carryOutThemeOrder';
+import ThemeConfigWizard from '@/widgets/collection/ThemeConfigWizard/ThemeConfigWizard';
+import ThemeWizardButton from '@/widgets/collection/ThemeConfigWizard/ThemeWizardButton';
+import { applyThemeOrder } from '@/widgets/collection/ThemeConfigWizard/themeOrder';
 
 /** The type the assistant places for a Theme-Auftrag. */
 const ORDER_TYPE = 'tplCollectionThemeWizard';

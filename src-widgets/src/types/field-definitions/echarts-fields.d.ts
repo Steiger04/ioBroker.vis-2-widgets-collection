@@ -402,7 +402,7 @@ export interface EchartsSeriesMeta {
      * empty/null target is a DELIBERATE gap (nullMode never fills it — „bewusst verworfen" ≠
      * „unlesbar"), a miss leaves the raw value to the normal coercion. Empty/absent map = off.
      * Never emitted to echarts — a pure intake stage. Type twin: `SeriesValueMap` in
-     * EchartsCollectionWidget/historyLogic.ts (kept inline — this module is deliberately
+     * widgets/collection/EchartsCollectionWidget/historyLogic.ts (kept inline — this module is deliberately
      * import-free; keep the two shapes identical).
      */
     valueMap?: Record<string, number | null>;

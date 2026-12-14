@@ -21,7 +21,7 @@ import { act, type ReactElement } from 'react';
 import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
-import { InjectedTextWidthsContext } from '@/lib/datetime/textWidths';
+import { InjectedTextWidthsContext } from '@/widgets/families/datetime/shared/textWidths';
 import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
 import { installInertResizeObserver } from './collectionScene';
 import { createTestRoot } from './testRoots';

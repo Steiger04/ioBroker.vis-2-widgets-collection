@@ -15,7 +15,7 @@ vi.mock('@mui/icons-material', () => ({ ExpandMore: () => null }));
 import { act, createElement } from 'react';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { SectionTabs, type SectionTab } from './controls';
-import BehaviorSection from '../EchartsCollectionWidget/editor/sections/BehaviorSection';
+import BehaviorSection from '@/widgets/collection/EchartsCollectionWidget/editor/sections/BehaviorSection';
 
 type TabsProps = Parameters<typeof SectionTabs>[0];
 

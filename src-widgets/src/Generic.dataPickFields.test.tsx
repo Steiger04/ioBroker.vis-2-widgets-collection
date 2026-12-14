@@ -19,8 +19,8 @@ import { Theme } from '@iobroker/gui-components';
 import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import { CollectionContext } from './components/CollectionProvider';
-import { entryListDeclarationOf } from './lib/heating/entryListShape';
-import { numberedMeaningPickFields } from './lib/heating/meaningPick';
+import { entryListDeclarationOf } from '@/widgets/families/heating/shared/entryListShape';
+import { numberedMeaningPickFields } from '@/widgets/families/heating/shared/meaningPick';
 import {
     ANLAGE_WTH2,
     HEATING_TEST_PREFIX,

@@ -76,7 +76,7 @@ vi.hoisted(() => {
 });
 
 // canvas-gauges needs a real canvas: the gauge shows the option set it is handed instead.
-vi.mock('../GaugeCollectionWidget/Gauge', () => ({
+vi.mock('@/widgets/collection/GaugeCollectionWidget/Gauge', () => ({
     default: ({ options }: { options: unknown }) => <pre data-gauge-options="">{JSON.stringify(options)}</pre>,
 }));
 
@@ -683,7 +683,11 @@ describe('ticket 03: what Light2 and the button group read of the Widget-Rahmen 
 // would leave the widget without a shadow and log errors. It is unusable and falls away alone.
 describe('ticket 07: a shadow preset that is no whole number', () => {
     const load = async (): Promise<WidgetClass> =>
-        ((await import('../SwitchCollectionWidget/SwitchCollectionWidget')) as { default: WidgetClass }).default;
+        (
+            (await import('@/widgets/collection/SwitchCollectionWidget/SwitchCollectionWidget')) as {
+                default: WidgetClass;
+            }
+        ).default;
     const fixture = FIXTURES.SwitchCollectionWidget!;
 
     it('falls away from the stored theme: the standard 4 shows, the other presets hold', async () => {
@@ -713,7 +717,11 @@ describe('ticket 07: a shadow preset that is no whole number', () => {
 // like such a Rahmenvorgabe: the widget inherits. Nothing is written.
 describe('review: an own shadow the widget cannot use', () => {
     const load = async (): Promise<WidgetClass> =>
-        ((await import('../SwitchCollectionWidget/SwitchCollectionWidget')) as { default: WidgetClass }).default;
+        (
+            (await import('@/widgets/collection/SwitchCollectionWidget/SwitchCollectionWidget')) as {
+                default: WidgetClass;
+            }
+        ).default;
     const fixture = FIXTURES.SwitchCollectionWidget!;
 
     it.each<[string, unknown]>([

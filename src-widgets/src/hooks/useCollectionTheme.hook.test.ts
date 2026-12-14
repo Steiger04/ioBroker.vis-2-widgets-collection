@@ -37,7 +37,7 @@ import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import { createTestRoot } from '@/testing/testRoots';
 import type { UserTheme } from '../lib/theme/themeTypes';
-import useStudioSession, { type StudioSession } from '../ThemeConfigWizard/useStudioSession';
+import useStudioSession, { type StudioSession } from '@/widgets/collection/ThemeConfigWizard/useStudioSession';
 import useCollectionTheme from './useCollectionTheme';
 
 /** The host theme the collection theme resolves onto (MUI's default light theme). */

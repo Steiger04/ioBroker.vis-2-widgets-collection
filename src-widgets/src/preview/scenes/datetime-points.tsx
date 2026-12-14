@@ -12,10 +12,10 @@
  */
 import type { ReactElement } from 'react';
 
-import DateTimePointsCollection from '../../DateTimePointsCollectionWidget/DateTimePointsCollection';
-import DateTimePointsCollectionWidget from '../../DateTimePointsCollectionWidget/DateTimePointsCollectionWidget';
-import { POINTS_START } from '../../DateTimePointsCollectionWidget/pointsPlan';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimePointsCollection from '@/widgets/families/datetime/DateTimePointsCollectionWidget/DateTimePointsCollection';
+import DateTimePointsCollectionWidget from '@/widgets/families/datetime/DateTimePointsCollectionWidget/DateTimePointsCollectionWidget';
+import { POINTS_START } from '@/widgets/families/datetime/DateTimePointsCollectionWidget/pointsPlan';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

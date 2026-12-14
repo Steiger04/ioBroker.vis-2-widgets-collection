@@ -16,8 +16,8 @@ vi.mock('../Generic', () => ({ default: class {} }));
 vi.mock('../components/ContractColorField', () => ({ default: () => null }));
 vi.mock('../components/PlainColorField', () => ({ default: () => null }));
 vi.mock('../components/CollectionDivider', () => ({ default: () => null }));
-vi.mock('../ButtonGroupCollectionWidget/ButtonGroupCollection', () => ({ default: () => null }));
-vi.mock('../SliderCollectionWidget/SliderCollection', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/ButtonGroupCollectionWidget/ButtonGroupCollection', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/SliderCollectionWidget/SliderCollection', () => ({ default: () => null }));
 
 /** The named fields of the widget's Active group, in field order. */
 const activeFieldsOf = (info: RxWidgetInfo): (string | undefined)[] =>
@@ -30,8 +30,8 @@ let slider: (string | undefined)[];
 
 beforeAll(async () => {
     const [buttonGroupWidget, sliderWidget] = await Promise.all([
-        import('../ButtonGroupCollectionWidget/ButtonGroupCollectionWidget'),
-        import('../SliderCollectionWidget/SliderCollectionWidget'),
+        import('@/widgets/collection/ButtonGroupCollectionWidget/ButtonGroupCollectionWidget'),
+        import('@/widgets/collection/SliderCollectionWidget/SliderCollectionWidget'),
     ]);
     buttonGroup = activeFieldsOf(buttonGroupWidget.default.getWidgetInfo());
     slider = activeFieldsOf(sliderWidget.default.getWidgetInfo());

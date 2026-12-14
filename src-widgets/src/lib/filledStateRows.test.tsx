@@ -11,7 +11,7 @@ import type { FC } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import useData from '../hooks/useData/useData';
-import { NO_OPEN_PRESS, triggerStep } from '../StateCollectionWidget/stateTrigger';
+import { NO_OPEN_PRESS, triggerStep } from '@/widgets/collection/StateCollectionWidget/stateTrigger';
 import { filledStateRowCount, isBlankStateValue, pushButtonModeActive, pushButtonModeOffered } from './filledStateRows';
 import { collectionScene, testScopedMount } from '@/testing/collectionScene';
 

@@ -9,7 +9,7 @@
  * getPropertyValue, …) is supplied by {@link module:preview/mockContext.buildPreviewContext}.
  */
 
-import InputCollection from '../../InputCollectionWidget/InputCollection';
+import InputCollection from '@/widgets/collection/InputCollectionWidget/InputCollection';
 
 import type { PreviewScene } from '../types';
 

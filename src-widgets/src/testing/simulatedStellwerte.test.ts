@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readCalendarDay, readMoment, readTimeOfDay } from '@/lib/datetime/valueForms';
-import { readWeekdays } from '@/lib/datetime/weekdays';
+import { readCalendarDay, readMoment, readTimeOfDay } from '@/widgets/families/datetime/shared/valueForms';
+import { readWeekdays } from '@/widgets/families/datetime/shared/weekdays';
 import {
     SIMULATED_STELLWERT_IDS as S,
     simulatedStellwerte,

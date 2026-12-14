@@ -58,8 +58,8 @@ vi.mock('../components/PlainColorField', () => ({ default: () => null }));
 vi.mock('../components/CollectionDivider', () => ({ default: () => null }));
 // Custom editors referenced directly as field components: heavy module chains (TanStack,
 // ECharts editor), and called like vis-2 calls a field component they would run hooks.
-vi.mock('../JsonTableCollectionWidget/JsonTableColumnEditor', () => ({ default: () => null }));
-vi.mock('../EchartsCollectionWidget/EchartsConfigEditor', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/JsonTableCollectionWidget/JsonTableColumnEditor', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/EchartsCollectionWidget/EchartsConfigEditor', () => ({ default: () => null }));
 
 /**
  * The render body each widget module imports. Mocked because the bodies contribute no field

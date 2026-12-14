@@ -36,7 +36,7 @@ const host = vi.hoisted(() => {
 });
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
-import CheckboxCollectionWidget from './CheckboxCollectionWidget/CheckboxCollectionWidget';
+import CheckboxCollectionWidget from '@/widgets/collection/CheckboxCollectionWidget/CheckboxCollectionWidget';
 import Generic from './Generic';
 
 class FirstWidget extends Generic<Record<string, unknown>> {

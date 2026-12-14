@@ -13,11 +13,11 @@
  */
 import type { ReactElement } from 'react';
 
-import DateTimeCalendarCollection from '../../DateTimeCalendarCollectionWidget/DateTimeCalendarCollection';
-import DateTimeCalendarCollectionWidget from '../../DateTimeCalendarCollectionWidget/DateTimeCalendarCollectionWidget';
-import { CALENDAR_START } from '../../DateTimeCalendarCollectionWidget/calendarPlan';
-import { weekStartOf } from '../../lib/datetime/weekdays';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimeCalendarCollection from '@/widgets/families/datetime/DateTimeCalendarCollectionWidget/DateTimeCalendarCollection';
+import DateTimeCalendarCollectionWidget from '@/widgets/families/datetime/DateTimeCalendarCollectionWidget/DateTimeCalendarCollectionWidget';
+import { CALENDAR_START } from '@/widgets/families/datetime/DateTimeCalendarCollectionWidget/calendarPlan';
+import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

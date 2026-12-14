@@ -27,8 +27,8 @@ import type { Theme } from '@mui/material/styles';
 import { channelsOf } from '@/lib/helper/colorDerivation';
 import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
 import type { UserTheme } from '@/lib/theme/themeTypes';
-import { neutralColors } from '@/lib/widgetFamily/neutralColors';
-import { wakeTheme } from '@/DateTimeAlarmCollectionWidget/wakeScene';
+import { neutralColors } from '@/widgets/families/shared/neutralColors';
+import { wakeTheme } from '@/widgets/families/datetime/DateTimeAlarmCollectionWidget/wakeScene';
 import { cardsOf, dialogPaperOf, groundsUnder, showOnCanvas, type Ground } from './contrastGrounds';
 import { contrastOrThrow } from './contrastOracle';
 

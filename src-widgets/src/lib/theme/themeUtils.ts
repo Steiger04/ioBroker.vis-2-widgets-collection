@@ -74,7 +74,7 @@ export const CORNER_RADIUS_MAX = 96;
 
 /**
  * The colour modes a theme can fix — the one place they are written: read by the theme schema
- * and by the Theme-Auftrag ({@link module:ThemeConfigWizard/themeOrder}).
+ * and by the Theme-Auftrag ({@link module:widgets/collection/ThemeConfigWizard/themeOrder}).
  */
 export const THEME_MODES = ['light', 'dark'] as const;
 
@@ -84,7 +84,7 @@ export const THEME_MODES = ['light', 'dark'] as const;
  *
  * @remarks
  * Read by the studio's sliders, by the Theme-Auftrag (it takes what the studio would save,
- * {@link module:ThemeConfigWizard/themeOrder}) and by the test that holds the KI-Leitfaden and
+ * {@link module:widgets/collection/ThemeConfigWizard/themeOrder}) and by the test that holds the KI-Leitfaden and
  * the description of the theme state to them. The theme schema is wider on purpose where a
  * hand-written theme may go further (`typography.fontSize` 1–100, any `spacing`); only the
  * radius ends where the schema ends ({@link CORNER_RADIUS_MAX}).

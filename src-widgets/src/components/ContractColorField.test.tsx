@@ -50,7 +50,7 @@ import { lastLibraryProps, resetFakeLibrary } from './colorPicker/testing/fakeCo
 import type { ExtendedField } from '../types/field-definitions/extended-field';
 import ContractColorField from './ContractColorField';
 import commonFields from '../lib/commonFields';
-import { jsonTableColorContracts } from '@/JsonTableCollectionWidget/jsonTableColorContracts';
+import { jsonTableColorContracts } from '@/widgets/collection/JsonTableCollectionWidget/jsonTableColorContracts';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 
 type Props = ComponentProps<typeof ContractColorField>;

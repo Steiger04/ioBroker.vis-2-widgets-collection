@@ -7,7 +7,7 @@
 // Before the class: it extends the host's base class.
 import './hostWidgetClass';
 
-import DateTimeDayViewCollectionWidget from '@/DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
+import DateTimeDayViewCollectionWidget from '@/widgets/families/datetime/DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
 import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from './dateTimeScene';
 
 /** What a Tagesblick is rendered from. */

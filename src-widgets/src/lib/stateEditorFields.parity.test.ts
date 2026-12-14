@@ -23,8 +23,8 @@ vi.mock('../Generic', () => ({ default: class {} }));
 vi.mock('../components/ContractColorField', () => ({ default: () => null }));
 vi.mock('../components/PlainColorField', () => ({ default: () => null }));
 vi.mock('../components/CollectionDivider', () => ({ default: () => null }));
-vi.mock('../JsonTableCollectionWidget/JsonTableColumnEditor', () => ({ default: () => null }));
-vi.mock('../EchartsCollectionWidget/EchartsConfigEditor', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/JsonTableCollectionWidget/JsonTableColumnEditor', () => ({ default: () => null }));
+vi.mock('@/widgets/collection/EchartsCollectionWidget/EchartsConfigEditor', () => ({ default: () => null }));
 
 /** Every widget module the test loads, with the render body it imports (mocked). */
 const BODIES: Record<string, string> = {

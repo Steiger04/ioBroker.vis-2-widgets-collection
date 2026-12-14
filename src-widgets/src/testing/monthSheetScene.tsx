@@ -6,7 +6,7 @@
  * @module testing/monthSheetScene
  * @remarks
  * Kalender and Zeitraum hand the sheet their days, their Auswahl and their home month; until they are there, the
- * stand-in does. It reads the Wochenbeginn as a type does (`lib/datetime/weekdays`).
+ * stand-in does. It reads the Wochenbeginn as a type does (`widgets/families/datetime/shared/weekdays`).
  */
 // Before the class: it extends the host's base class.
 import './hostWidgetClass';
@@ -18,10 +18,10 @@ import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 import CollectionBase from '@/components/CollectionBase';
 import Generic from '@/Generic';
 import useData from '@/hooks/useData';
-import { DATETIME_SET } from '@/lib/datetime/datetimeSet';
-import MonthSheet, { type MonthSheetProps } from '@/lib/datetime/MonthSheet';
-import { weekStartOf } from '@/lib/datetime/weekdays';
-import WidgetSources from '@/lib/datetime/WidgetSources';
+import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
+import MonthSheet, { type MonthSheetProps } from '@/widgets/families/datetime/shared/MonthSheet';
+import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from './dateTimeScene';
 
 /** What the test hands the sheet as its type would; its room is 280 × 304 px (Maßstab 1) by default. */

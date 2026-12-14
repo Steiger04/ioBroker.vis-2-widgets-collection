@@ -230,7 +230,7 @@ export interface JsonTableFieldsRxData {
      * @remarks
      * Stores per-column configuration as a JSON string. Edited via the custom
      * {@link JsonTableColumnEditor} modal dialog. Structure defined by
-     * `ColumnConfigEntry` from `JsonTableCollectionWidget/types.ts`.
+     * `ColumnConfigEntry` from `widgets/collection/JsonTableCollectionWidget/types.ts`.
      *
      * Each entry includes:
      * - `path`: Dot-path column identifier
@@ -242,7 +242,7 @@ export interface JsonTableFieldsRxData {
      * - `cellStyle`: Optional conditional styling rules (first match wins)
      * - `sortable`/`filterable`: Per-column feature overrides
      *
-     * @see ColumnConfigEntry in JsonTableCollectionWidget/types.ts
+     * @see ColumnConfigEntry in widgets/collection/JsonTableCollectionWidget/types.ts
      */
     columnConfig?: string;
 

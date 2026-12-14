@@ -6,7 +6,7 @@
  * The theme lives as JSON text in one ioBroker state
  * ({@link module:lib/constants.THEME_STATE_ID}). Whoever holds that state's value — the canvas
  * widgets ({@link module:hooks/useCollectionTheme}), the Studio session
- * ({@link module:ThemeConfigWizard/useStudioSession}) — turns it into a user theme here, and
+ * ({@link module:widgets/collection/ThemeConfigWizard/useStudioSession}) — turns it into a user theme here, and
  * only here, so they never read the same state differently. JSON is touched only at this
  * boundary; what counts as a usable value is decided by
  * {@link module:lib/theme/validateTheme.validateThemeOptions} alone. How they come by the
@@ -24,7 +24,7 @@
  *
  * A branch left empty by this falls away too, as it does when the Studio clears a field.
  * Writing stays strict: the Studio validates a draft before it saves
- * ({@link module:ThemeConfigWizard/studioSessionSteps.validateDraft}).
+ * ({@link module:widgets/collection/ThemeConfigWizard/studioSessionSteps.validateDraft}).
  */
 
 import { THEME_STATE_ID } from '../constants';

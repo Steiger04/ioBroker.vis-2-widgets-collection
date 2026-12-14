@@ -14,8 +14,8 @@
  * always ends at 17:30.
  */
 
-import HeatingHistoryCollection from '../../HeatingHistoryCollectionWidget/HeatingHistoryCollection';
-import HeatingHistoryCollectionWidget from '../../HeatingHistoryCollectionWidget/HeatingHistoryCollectionWidget';
+import HeatingHistoryCollection from '@/widgets/families/heating/HeatingHistoryCollectionWidget/HeatingHistoryCollection';
+import HeatingHistoryCollectionWidget from '@/widgets/families/heating/HeatingHistoryCollectionWidget/HeatingHistoryCollectionWidget';
 import { NEUTRAL_DEVICE } from '@/testing/heatingTestDevices';
 import { historyOver, type RecordedValue } from '@/testing/historyRecords';
 import {
@@ -28,7 +28,7 @@ import {
     previewSizeOf,
     previewValues,
 } from '../heatingFixtures';
-import { HISTORY_START } from '../../HeatingHistoryCollectionWidget/historyStages';
+import { HISTORY_START } from '@/widgets/families/heating/HeatingHistoryCollectionWidget/historyStages';
 
 import type { PreviewScene } from '../types';
 

@@ -17,7 +17,7 @@
  *   surface — the answer to „lesbar?“, never a probe measurement;
  * - {@link solidRatio}, {@link solidLuminance} and {@link solidMix}: ratio, luminance and mix of
  *   opaque solid colours, and {@link translucentMix}, two translucent tints as one, for a calculation
- *   that builds its own colours step by step (the Neutralstufe, `lib/widgetFamily/colorStepping`) — the same
+ *   that builds its own colours step by step (the Neutralstufe, `widgets/families/shared/colorStepping`) — the same
  *   formulas, no second one.
  *
  * Colours are read as the colour helpers read them: a solid by its Repräsentative Vollfarbe
@@ -180,7 +180,7 @@ export function glassMix(tint: string, opacity: number, backdrop: string): strin
 /**
  * Every opaque colour a glass tint shows at an opacity over pure black and pure white — stop by stop
  * on a Theme-Verlauf: the backdrops {@link glassContrast} measures a text on, for a calculation that
- * steps its own colours over them (the Neutralstufe under Glas, `lib/widgetFamily/colorStepping`).
+ * steps its own colours over them (the Neutralstufe under Glas, `widgets/families/shared/colorStepping`).
  *
  * @param tint - The glass tint (the Widget-Fläche): a solid or a gradient.
  * @param opacity - Glass opacity 0..1.
@@ -321,7 +321,7 @@ export function solidMix(top: string, under: string, opacity = 1): string | unde
 /**
  * Two solid colours laid one over the other, as one colour: drawn over any surface it gives what
  * `top` over `under` over that surface gives (source-over composes) — for two translucent tints that
- * paint as one (a tint on a translucent level, `lib/heating/tones`). The mixing formula of
+ * paint as one (a tint on a translucent level, `widgets/families/heating/shared/tones`). The mixing formula of
  * {@link solidMix}, without an opaque ground.
  *
  * @param top - A solid colour, translucent or opaque; an alpha past 0..1 is clamped, as CSS paints it.

@@ -33,8 +33,8 @@ import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroke
 
 import en from '../i18n/en.json';
 import useCollectionTheme from '../hooks/useCollectionTheme';
-import StateCollectionWidget from '../StateCollectionWidget/StateCollectionWidget';
-import SliderCollectionWidget from '../SliderCollectionWidget/SliderCollectionWidget';
+import StateCollectionWidget from '@/widgets/collection/StateCollectionWidget/StateCollectionWidget';
+import SliderCollectionWidget from '@/widgets/collection/SliderCollectionWidget/SliderCollectionWidget';
 import { THEME_STATE_ID } from './constants';
 import { setDraftTheme } from './theme/draftThemeStore';
 import { renderComponent, renderHook, type RenderComponentHandle } from '@/testing/testHarness';
@@ -66,7 +66,7 @@ let page: Page = THIS_PAGE;
 const onFreshPage = async (): Promise<void> => {
     vi.resetModules();
     const [{ default: slider }, { default: useTheme }] = await Promise.all([
-        import('../SliderCollectionWidget/SliderCollectionWidget'),
+        import('@/widgets/collection/SliderCollectionWidget/SliderCollectionWidget'),
         import('../hooks/useCollectionTheme'),
     ]);
     page = { slider, useTheme };
