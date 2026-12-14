@@ -20,7 +20,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..'); // src-widgets
-const TARGET = resolve(SRC, 'src/DateTimeWorldClockCollectionWidget/principalPlaceTable.ts');
+const TARGET = resolve(SRC, 'src/widgets/families/datetime/DateTimeWorldClockCollectionWidget/principalPlaceTable.ts');
 
 const zoneTab = process.argv[2] ?? '/usr/share/zoneinfo/zone.tab';
 const version = process.argv[3] ?? readFileSync(resolve(dirname(zoneTab), '+VERSION'), 'utf8').trim();
@@ -71,7 +71,7 @@ const entries = [...places, ...aliases].sort(([a], [b]) => (a < b ? -1 : 1));
 const header = `/**
  * The principal place of each time zone: latitude and longitude in degrees, to 0.1°.
  *
- * @module DateTimeWorldClockCollectionWidget/principalPlaceTable
+ * @module widgets/families/datetime/DateTimeWorldClockCollectionWidget/principalPlaceTable
  * @remarks
  * Source: \`zone.tab\` of tzdb ${version}, in the public domain (https://www.iana.org/time-zones).
  * Its ${places.size} zones, and under their CLDR names the ${aliases.size} of them that browsers built on ICU list

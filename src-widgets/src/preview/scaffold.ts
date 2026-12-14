@@ -23,8 +23,12 @@ interface WidgetInfoLike {
     visAttrs?: VisAttrsGroupLike[];
 }
 
-// All widget class modules, keyed by their path relative to src/preview/.
-const widgetClassModules = import.meta.glob('../[A-Z]*/*CollectionWidget.tsx');
+// All widget class modules, keyed by their path relative to src/preview/: each set keeps its module
+// folders in a folder of its own (ADR-0146).
+const widgetClassModules = import.meta.glob([
+    '../widgets/collection/*/*CollectionWidget.tsx',
+    '../widgets/families/*/*/*CollectionWidget.tsx',
+]);
 
 /**
  * Derives the fixture/PNG slug from a widget class name.
@@ -39,11 +43,13 @@ export function slugFor(widgetName: string): string {
  * Builds the starter fixture source for a widget.
  */
 export async function buildScaffoldSource(widgetName: string): Promise<string> {
-    const key = `../${widgetName}/${widgetName}.tsx`;
-    const loader = widgetClassModules[key];
-    if (!loader) {
-        throw new Error(`No widget class module found for ${widgetName} (looked for ${key})`);
+    const key = Object.keys(widgetClassModules).find(path => path.endsWith(`/${widgetName}/${widgetName}.tsx`));
+    const loader = key ? widgetClassModules[key] : undefined;
+    if (!key || !loader) {
+        throw new Error(`No widget class module found for ${widgetName} (looked in the set folders below widgets/)`);
     }
+    // The module's folder below src/, e.g. widgets/collection/InputCollectionWidget.
+    const folder = key.slice('../'.length, key.lastIndexOf('/'));
     const mod = (await loader()) as { default: { getWidgetInfo: () => WidgetInfoLike } };
     const info = mod.default.getWidgetInfo();
 
@@ -70,7 +76,7 @@ export async function buildScaffoldSource(widgetName: string): Promise<string> {
         ' * TODO: fill the demo story (value/icon/scenario) marked below. Every',
         ' * field default was auto-filled from getWidgetInfo() — adjust as needed.',
         ' */',
-        `import ${body} from '../../${widgetName}/${body}';`,
+        `import ${body} from '@/${folder}/${body}';`,
         '',
         "import type { PreviewScene } from '../types';",
         '',
