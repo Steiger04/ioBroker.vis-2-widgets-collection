@@ -39,7 +39,47 @@ const { visWidgets } = ioPackage.common;
 const collectionEntry = visWidgets.vis2CollectionWidget;
 const components = collectionEntry.components;
 
+// The host loads every module by its MF expose key, and saved projects name the widgets by it:
+// the keys are a published contract. Written out by hand (not derived from the roster), so a key
+// that goes missing, comes in or changes fails here, whatever happens to folders and paths.
+const PUBLISHED_EXPOSE_KEYS = [
+    './StateCollectionWidget',
+    './SliderCollectionWidget',
+    './InputCollectionWidget',
+    './ButtonGroupCollectionWidget',
+    './SwitchCollectionWidget',
+    './CheckboxCollectionWidget',
+    './DialogCollectionWidget',
+    './SelectCollectionWidget',
+    './RadioGroupCollectionWidget',
+    './GaugeCollectionWidget',
+    './Light2CollectionWidget',
+    './JsonTableCollectionWidget',
+    './EchartsCollectionWidget',
+    './ThemeConfigWizard',
+    './HeatingThermostatCollectionWidget',
+    './HeatingRoomOverviewCollectionWidget',
+    './HeatingFloorCollectionWidget',
+    './HeatingBoostHolidayCollectionWidget',
+    './HeatingHistoryCollectionWidget',
+    './HeatingDeviceStatusCollectionWidget',
+    './HeatingServiceMessagesCollectionWidget',
+    './DateTimeDayViewCollectionWidget',
+    './DateTimeDayRingCollectionWidget',
+    './DateTimePointsCollectionWidget',
+    './DateTimeWorldClockCollectionWidget',
+    './DateTimeCalendarCollectionWidget',
+    './DateTimeAlarmCollectionWidget',
+    './DateTimePeriodCollectionWidget',
+    './DateTimeSunMoonCollectionWidget',
+    './translations',
+];
+
 describe('widgetsRegistry', () => {
+    it('exposes exactly the published keys, none missing, added or renamed', () => {
+        expect(Object.keys(buildExposes()).sort()).toEqual([...PUBLISHED_EXPOSE_KEYS].sort());
+    });
+
     it('buildExposes follows the structural contract (keys + paths)', () => {
         const exposes = buildExposes();
 
