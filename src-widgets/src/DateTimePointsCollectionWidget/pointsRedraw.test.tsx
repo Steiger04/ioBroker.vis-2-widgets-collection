@@ -53,9 +53,9 @@ vi.mock('./PointsList', async importOriginal => {
     };
 });
 
-import { mountPoints } from '../lib/testing/pointsScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedState } from '../lib/testing/reportedState';
+import { mountPoints } from '@/testing/pointsScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { reportedState } from '@/testing/reportedState';
 
 const MINUTE = 60_000;
 

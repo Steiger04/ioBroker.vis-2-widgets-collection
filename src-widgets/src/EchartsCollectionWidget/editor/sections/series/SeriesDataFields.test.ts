@@ -67,7 +67,7 @@ vi.hoisted(() => {
     };
 });
 
-import { renderComponent, type RenderComponentHandle } from '../../../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { SeriesDataFields, xOffsetMode } from './tabs/DatenTab';
 
 // The card module's heavy leaves, stubbed to keep this a card-logic test: `shared` pulls

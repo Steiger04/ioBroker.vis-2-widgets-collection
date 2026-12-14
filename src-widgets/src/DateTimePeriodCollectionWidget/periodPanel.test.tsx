@@ -9,9 +9,9 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountDateTimeWidget, type DateTimeScene } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
+import { mountDateTimeWidget, type DateTimeScene } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';

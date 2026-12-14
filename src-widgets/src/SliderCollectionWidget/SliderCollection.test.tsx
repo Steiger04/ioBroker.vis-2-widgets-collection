@@ -16,13 +16,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { act } from 'react';
 
-import {
-    collectionScene as rawScene,
-    installInertResizeObserver,
-    testScopedMount,
-} from '../lib/testing/collectionScene';
-import sliderFields from '../lib/sliderFields';
-import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
+import { collectionScene as rawScene, installInertResizeObserver, testScopedMount } from '@/testing/collectionScene';
+import sliderFields from './sliderFields';
+import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
 import SliderCollection from './SliderCollection';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 

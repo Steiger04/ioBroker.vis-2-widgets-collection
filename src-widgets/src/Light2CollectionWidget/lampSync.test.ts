@@ -10,8 +10,8 @@
 import iro from '@jaames/iro';
 import { describe, expect, it } from 'vitest';
 
-import { LIGHT2_CHANNEL_FIELDS } from '../lib/light2Channels';
-import type { Light2ChannelField } from '../lib/light2Channels';
+import { LIGHT2_CHANNEL_FIELDS } from './light2Channels';
+import type { Light2ChannelField } from './light2Channels';
 import type { SyncChannel } from './backendSyncKey';
 import type { Light2WidgetData } from './channelMapping';
 import {

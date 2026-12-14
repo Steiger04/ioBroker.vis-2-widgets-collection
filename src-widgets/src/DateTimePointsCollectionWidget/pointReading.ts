@@ -16,9 +16,9 @@
  */
 import { readAppointments, unreadableEntries, type Appointment } from '../lib/datetime/appointments';
 import { isWithoutValue } from '../lib/datetime/missing';
-import type { PointEntry } from '../lib/datetime/pointsFields';
+import type { PointEntry } from './pointsFields';
 import { readDuration, type DurationUnit } from '../lib/widgetFamily/timeFormat';
-import type { Behind } from '../lib/datetime/distance';
+import type { Behind } from './distance';
 import { reportsNothing } from '../lib/datetime/valueForms';
 import { readMoment } from './momentForms';
 

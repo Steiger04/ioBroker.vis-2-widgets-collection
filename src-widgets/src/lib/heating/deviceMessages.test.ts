@@ -25,7 +25,7 @@ vi.hoisted(() => {
     };
 });
 
-import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, valuesOf } from '../testing/heatingTestDevices';
+import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, valuesOf } from '@/testing/heatingTestDevices';
 import {
     circuitMessagesOf,
     deviceRows,

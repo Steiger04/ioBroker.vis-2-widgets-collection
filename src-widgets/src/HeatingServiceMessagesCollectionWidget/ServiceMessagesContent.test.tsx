@@ -15,8 +15,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ContentBox } from '../hooks/useContentBox';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import { DEVICE_STATUS_START } from '../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';
 

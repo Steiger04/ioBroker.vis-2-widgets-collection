@@ -9,7 +9,7 @@ import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { SHOWS_NO_TIME, type MissingTimeSays } from '../lib/datetime/WidgetTime';
-import { worldClockFieldGroups } from '../lib/datetime/worldClockFields';
+import { worldClockFieldGroups } from './worldClockFields';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 
 import DateTimeWorldClockCollection from './DateTimeWorldClockCollection';

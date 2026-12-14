@@ -3,11 +3,11 @@
  *
  * @module lib/datetime/whenText.test
  */
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { describe, expect, it } from 'vitest';
 
-import { LANGUAGES, speak } from '../testing/hostLanguage';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
 import type { Appointment } from './appointments';
 import { longestWhen, whenText } from './whenText';
 

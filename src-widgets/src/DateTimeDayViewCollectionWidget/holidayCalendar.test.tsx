@@ -8,17 +8,11 @@ import { createTheme } from '@mui/material';
 import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-    APPOINTMENTS_ID,
-    HOLIDAY_CALENDAR,
-    HOLIDAY_FIELDS,
-    HOLIDAY_IDS,
-    icalTable,
-} from '../lib/testing/calendarSource';
-import { mountDayView } from '../lib/testing/dayViewScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { renderComponent } from '../lib/testing/testHarness';
+import { APPOINTMENTS_ID, HOLIDAY_CALENDAR, HOLIDAY_FIELDS, HOLIDAY_IDS, icalTable } from '@/testing/calendarSource';
+import { mountDayView } from '@/testing/dayViewScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { reportedStates } from '@/testing/reportedStates';
+import { renderComponent } from '@/testing/testHarness';
 import DateTimeDayViewCollectionWidget from './DateTimeDayViewCollectionWidget';
 
 beforeEach(() => setDeviceClock());

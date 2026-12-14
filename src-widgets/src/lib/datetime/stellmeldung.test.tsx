@@ -4,19 +4,19 @@
  *
  * @module lib/datetime/stellmeldung.test
  */
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { createTheme, getOverlayAlpha, type Theme } from '@mui/material/styles';
 import { Theme as HostTheme } from '@iobroker/gui-components';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { groundOf } from '../widgetFamily/colorStepping';
-import { THEMES, cardsOf } from '../testing/contrastGrounds';
-import { contrastOrThrow } from '../testing/contrastOracle';
+import { THEMES, cardsOf } from '@/testing/contrastGrounds';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 import { solidMix } from '../theme/contrast';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
-import { speak } from '../testing/hostLanguage';
-import { renderHook } from '../testing/testHarness';
+import { speak } from '@/testing/hostLanguage';
+import { renderHook } from '@/testing/testHarness';
 import { stellmeldungErrorColour, stellmeldungOf, useStellmeldungColour } from './stellmeldung';
 
 beforeEach(() => speak('en'));

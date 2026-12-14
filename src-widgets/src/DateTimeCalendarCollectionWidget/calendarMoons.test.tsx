@@ -9,13 +9,13 @@ import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { moonInk, moonPhase } from '../lib/datetime/moon';
-import { icalMonateTable, MONTHS_ID } from '../lib/testing/calendarSource';
-import { mountCalendar } from '../lib/testing/calendarScene';
-import type { MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { panelNote } from '../lib/testing/panelNote';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { icalMonateTable, MONTHS_ID } from '@/testing/calendarSource';
+import { mountCalendar } from './calendarScene';
+import type { MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
 const MOONS = { mondtageZeigen: true };

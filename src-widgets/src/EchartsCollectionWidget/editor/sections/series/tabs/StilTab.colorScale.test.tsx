@@ -30,7 +30,7 @@ vi.mock('../../../colorFields', () => ({
 }));
 
 import { act, createElement, useState } from 'react';
-import { createTestRoot } from '../../../../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import { StilTab } from './StilTab';
 import type { EchartsAxisConfig, EchartsSeriesMeta } from '../../../../../types/field-definitions/echarts-fields';
 import type { ValueExtent } from '../../../../seriesColorScale';

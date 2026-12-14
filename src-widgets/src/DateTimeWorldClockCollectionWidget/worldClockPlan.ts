@@ -22,7 +22,7 @@ import {
 } from '../lib/datetime/listPlan';
 import { fixedTextWidths, type MeasuredTexts } from '../lib/datetime/textWidths';
 import { hasPeriod, timeTexts, type TimeAndDateSettings, type TimeText } from '../lib/datetime/timeAndDate';
-import { PLACE_LIST, readWorldClockData, type WorldClockData } from '../lib/datetime/worldClockFields';
+import { PLACE_LIST, readWorldClockData, type WorldClockData } from './worldClockFields';
 import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';

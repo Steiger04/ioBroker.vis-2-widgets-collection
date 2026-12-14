@@ -30,8 +30,8 @@
  * colour with the view, as entering switches it to white.
  */
 import iro from '@jaames/iro';
-import { channelsOf, hasView, mainColorSyncFields, offersViewSwitch } from '../lib/light2Channels';
-import type { Light2ChannelField } from '../lib/light2Channels';
+import { channelsOf, hasView, mainColorSyncFields, offersViewSwitch } from './light2Channels';
+import type { Light2ChannelField } from './light2Channels';
 import { backendSyncKey } from './backendSyncKey';
 import type { SyncChannel } from './backendSyncKey';
 import {

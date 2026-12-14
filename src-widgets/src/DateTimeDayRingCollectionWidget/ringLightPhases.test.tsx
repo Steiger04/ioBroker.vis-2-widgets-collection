@@ -2,22 +2,22 @@
  * The Lichtphasen of the Tagesring, rendered from raw data: the six phases on the band of the ring by the clock in
  * the widget's zone, the current one in the Ringmitte, the next changes instead of the Ringlegende — also over
  * midnight and on days a phase never comes —, what it leaves out by size, what stands without a Standort and what a
- * screen reader gets. The changes are those of the family's calculation (`lib/datetime/lightPhases`, its USNO test).
+ * screen reader gets. The changes are those of the family's calculation (`DateTimeDayRingCollectionWidget/lightPhases`, its USNO test).
  *
  * @module DateTimeDayRingCollectionWidget/ringLightPhases.test
  */
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import { NARROW_RING_WIDTHS } from '../lib/testing/dayRingTextWidths';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
-import { panelNote } from '../lib/testing/panelNote';
-import { readAloud } from '../lib/testing/readAloud';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { mountDayRing } from '@/testing/dayRingScene';
+import { NARROW_RING_WIDTHS } from '@/testing/dayRingTextWidths';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { panelNote } from '@/testing/panelNote';
+import { readAloud } from '@/testing/readAloud';
+import { reportedStates } from '@/testing/reportedStates';
 import DateTimeDayRingCollectionWidget from './DateTimeDayRingCollectionWidget';
 
 /** The host's stand-in: without a catalog it writes the key and its values. */

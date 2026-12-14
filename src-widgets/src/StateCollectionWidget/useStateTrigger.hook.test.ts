@@ -10,7 +10,7 @@
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { renderHook } from '../lib/testing/testHarness';
+import { renderHook } from '@/testing/testHarness';
 import { useStateTrigger } from './useStateTrigger';
 import type { StateTrigger, StateTriggerOptions, StateTriggerPointerEvent } from './useStateTrigger';
 

@@ -16,7 +16,7 @@ vi.mock('@iobroker/gui-components', () => ({ SelectID: () => null }));
 
 import { decodeBlob, encodeBlob } from '../../lib/encoding';
 import { DEFAULT_EDITOR_STATE, loadEditorState, saveEditorState } from './editorState';
-import echartsFields from '../../lib/echartsFields';
+import echartsFields from '../echartsFields';
 import { fieldDefaultsOf } from '../../lib/fieldDefaults';
 import { fullDataPathReset } from '../families/dataPath';
 import { composeActiveSnippets } from './snippetComposition';

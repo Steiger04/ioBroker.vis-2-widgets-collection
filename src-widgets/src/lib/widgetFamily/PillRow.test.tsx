@@ -8,7 +8,7 @@ import { act, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useTheme, type Theme } from '@mui/material';
 
-import { collectionScene, testScopedMount } from '../testing/collectionScene';
+import { collectionScene, testScopedMount } from '@/testing/collectionScene';
 import { accentColors } from './accentColors';
 import PillRow, { type PillRowProps } from './PillRow';
 import { pillSizes } from './pillSizes';

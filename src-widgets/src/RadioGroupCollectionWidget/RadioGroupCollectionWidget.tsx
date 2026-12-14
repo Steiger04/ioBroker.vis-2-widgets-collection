@@ -11,7 +11,7 @@ import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import delayFields from '../lib/delayFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import radioGroupFields from '../lib/radioGroupFields';
+import radioGroupFields from './radioGroupFields';
 import { ANY_VALUE_TYPES } from '../lib/allowedOidTypes';
 import RadioGroupCollection from './RadioGroupCollection';
 

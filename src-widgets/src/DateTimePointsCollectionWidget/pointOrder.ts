@@ -15,7 +15,7 @@
 import { MINUTE } from '../lib/datetime/durations';
 import type { Reported } from '../lib/datetime/missing';
 import type { Moment } from '../lib/datetime/now';
-import type { PointsData } from '../lib/datetime/pointsFields';
+import type { PointsData } from './pointsFields';
 import { courseAt, hidesAt } from './pointCourse';
 import { currentPoint } from './pointAppointment';
 import { hasReference } from './pointReference';

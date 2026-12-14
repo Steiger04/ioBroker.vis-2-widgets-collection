@@ -16,7 +16,7 @@ import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { useNow } from '../lib/datetime/now';
 import { useOwnTextColour } from '../lib/datetime/ownTextColour';
-import type { DayRingData } from '../lib/datetime/dayRingFields';
+import type { DayRingData } from './dayRingFields';
 import { arcSpanOf, ringAppointmentsOf } from './ringAppointments';
 import { angleOfClock } from './ringAxis';
 

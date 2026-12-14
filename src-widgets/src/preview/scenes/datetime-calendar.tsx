@@ -8,7 +8,7 @@
  * every day with appointments (one of them over the end of the month), the bound date stored as Saturday,
  * 12 September, and below the sheet the details of that day with its holiday from the holiday calendar, three rows
  * and the count of its four appointments. The data
- * follow the list over months of the tests (`lib/testing/calendarSource`, a holiday calendar in it) and are made up;
+ * follow the list over months of the tests (`testing/calendarSource`, a holiday calendar in it) and are made up;
  * the binding is stored with its object and form, so the Lese-Naht reads nothing through the socket.
  */
 import type { ReactElement } from 'react';

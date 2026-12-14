@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor } from '@mui/material/styles';
 
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -25,15 +25,9 @@ import { toneColors } from '../lib/heating/tones';
 import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
-import { installInertResizeObserver } from '../lib/testing/collectionScene';
-import {
-    heatingTestDevices,
-    NEUTRAL_DEVICE,
-    ANLAGE_FALMOT,
-    ANLAGE_WTH2,
-    valuesOf,
-} from '../lib/testing/heatingTestDevices';
-import { createTestRoot } from '../lib/testing/testRoots';
+import { installInertResizeObserver } from '@/testing/collectionScene';
+import { heatingTestDevices, NEUTRAL_DEVICE, ANLAGE_FALMOT, ANLAGE_WTH2, valuesOf } from '@/testing/heatingTestDevices';
+import { createTestRoot } from '@/testing/testRoots';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import HeatingThermostatCollectionWidget from './HeatingThermostatCollectionWidget';

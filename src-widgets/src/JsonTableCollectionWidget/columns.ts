@@ -11,7 +11,7 @@
 
 import { analyzeJsonTable, type FlatRow, type JsonTableColumn } from '../hooks/useJsonTableAnalysis';
 import optionalNumber from '../lib/helper/optionalNumber';
-import { TABLE_MAX_DEPTH_DEFAULT } from '../lib/jsonTableDefaults';
+import { TABLE_MAX_DEPTH_DEFAULT } from './jsonTableDefaults';
 import { effectiveType, type EffectiveType } from './capabilities';
 import { dateReader, type DateReader } from './dateReader';
 import type { ColumnConfigEntry } from './types';

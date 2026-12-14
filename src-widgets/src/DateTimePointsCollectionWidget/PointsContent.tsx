@@ -15,7 +15,7 @@ import { useListOutageNote } from '../lib/datetime/listOutage';
 import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '../lib/datetime/listPlan';
 import { useTellPanel } from '../lib/datetime/panelReport';
-import { pointEntryOf, pointsCountOf, readPointsData } from '../lib/datetime/pointsFields';
+import { pointEntryOf, pointsCountOf, readPointsData } from './pointsFields';
 import { useMomentReading } from '../lib/datetime/now';
 import ListPlaceNotes from '../lib/datetime/ListPlaceNotes';
 import { useTextWidths } from '../lib/datetime/textWidths';

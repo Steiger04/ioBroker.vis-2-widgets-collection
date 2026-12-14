@@ -5,7 +5,7 @@
  * @remarks
  * ADR-0108 Nr. 2: the one conversion between an `iro.Color` and the lamp's Kanäle. Which
  * Kanäle a Lichttyp binds in a view comes from the Lichttyp channel table
- * (`lib/light2Channels`); this module adds what needs iro and the Kanal values, so iro stays
+ * (`Light2CollectionWidget/light2Channels`); this module adds what needs iro and the Kanal values, so iro stays
  * out of `lib/` and of the editor path. The Hue-Skala runs through `hueScale`.
  *
  * - **Read** (`readChannelsIntoColor`): Kanal values → picker colour, on picker init and on
@@ -18,14 +18,14 @@
  */
 import type iro from '@jaames/iro';
 import type { VisRxData } from '@iobroker/types-vis-2';
-import { channelsOf } from '../lib/light2Channels';
+import { channelsOf } from './light2Channels';
 import type {
     Light2CctPicker,
     Light2Channel,
     Light2ChannelField,
     Light2PickerProperty,
     Light2View,
-} from '../lib/light2Channels';
+} from './light2Channels';
 import type {
     CommonFieldsRxData,
     CommonObjectFieldsRxData,

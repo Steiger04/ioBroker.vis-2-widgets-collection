@@ -35,9 +35,9 @@ import {
     mountCollectionBody,
     withContentBox,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import { ruleValue, shadowsOf } from '../lib/testing/cssRules';
+import { ruleValue, shadowsOf } from '@/testing/cssRules';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import SelectCollection from './SelectCollection';

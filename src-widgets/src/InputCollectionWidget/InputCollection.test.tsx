@@ -24,15 +24,15 @@ import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoFieldChangeHandler, WidgetData } from '@iobroker/types-vis-2';
 
 import commonObjectFields from '../lib/commonObjectFields';
-import inputFields from '../lib/inputFields';
-import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
+import inputFields from './inputFields';
+import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
 import { DEFAULT_WRITE_DELAY_MS } from '../lib/constants';
 import {
     collectionScene,
     installInertResizeObserver,
     testScopedMount,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import InputCollection from './InputCollection';
 
 installInertResizeObserver();
@@ -334,7 +334,7 @@ describe('InputCollection field attributes', () => {
     });
 
     // The vis-2 select offers only the option values; '' and null come only from raw data (the vis-2
-    // assistant, ADR-0114) and read like the unset field (lib/inputFields: emptiedReadsUnset).
+    // assistant, ADR-0114) and read like the unset field (InputCollectionWidget/inputFields: emptiedReadsUnset).
     it.each([
         ['empty', ''],
         ['null', null],

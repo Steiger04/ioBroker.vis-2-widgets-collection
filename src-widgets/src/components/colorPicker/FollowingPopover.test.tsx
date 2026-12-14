@@ -10,7 +10,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import FollowingPopover, { type FollowingPopoverProps } from './FollowingPopover';
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 
 /** The ResizeObserver callbacks of the observed contents, newest last. */
 let observers: ResizeObserverCallback[] = [];

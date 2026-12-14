@@ -13,7 +13,7 @@
 import { useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { readAlarmData } from '../lib/datetime/alarmFields';
+import { readAlarmData } from './alarmFields';
 import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { useLocation } from '../lib/datetime/location';
 import { minuteStepOf } from '../lib/datetime/minuteStep';

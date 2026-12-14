@@ -6,10 +6,10 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { paletteInsertData } from '../lib/testing/aiSeams';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountWorldClock } from '../lib/testing/worldClockScene';
+import { paletteInsertData } from '@/testing/aiSeams';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountWorldClock } from '@/testing/worldClockScene';
 import DateTimeWorldClockCollectionWidget from './DateTimeWorldClockCollectionWidget';
 
 type Data = Record<string, unknown>;

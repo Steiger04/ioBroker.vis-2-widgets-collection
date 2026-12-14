@@ -11,7 +11,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook } from '../lib/testing/testHarness';
+import { renderHook } from '@/testing/testHarness';
 import { DIALOG_OID, sessionOidData } from './dialogTestFixture';
 import useDialogSession, { type DialogSessionInputs } from './useDialogSession';
 

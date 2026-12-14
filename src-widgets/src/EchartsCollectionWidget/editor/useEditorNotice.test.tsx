@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { act, createElement, useState } from 'react';
-import { createTestRoot } from '../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 
 import { useEditorNotice, type EditorNoticeHost } from './useEditorNotice';
 

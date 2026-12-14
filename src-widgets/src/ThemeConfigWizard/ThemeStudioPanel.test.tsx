@@ -44,14 +44,14 @@ vi.mock('../lib/theme/googleFonts', async importOriginal => ({
 
 import { lastLibraryProps } from '../components/colorPicker/testing/fakeColorPickerLibrary';
 import { THEME_STATE_ID } from '../lib/constants';
-import { createChromeTheme } from '../lib/theme/chromeTheme';
+import { createChromeTheme } from './chromeTheme';
 import { BUNDLED_FONTS, CUSTOM_FONT_VALUE } from '../lib/theme/fontCatalogue';
 import { clearDraftTheme, getDraftTheme } from '../lib/theme/draftThemeStore';
 import { noteSavedTheme } from '../lib/theme/canvasTheme';
-import { THEME_PRESETS, applyPreset } from '../lib/theme/presets';
+import { THEME_PRESETS, applyPreset } from './presets';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { getNestedValue } from '../lib/theme/themeUtils';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import ThemeStudioPanel from './ThemeStudioPanel';
 

@@ -11,8 +11,8 @@ import { getOverlayAlpha, type Theme } from '@mui/material/styles';
 
 import { Theme as HostTheme } from '@iobroker/gui-components';
 
-import { THEMES, cardsOf } from '../testing/contrastGrounds';
-import { contrastOrThrow } from '../testing/contrastOracle';
+import { THEMES, cardsOf } from '@/testing/contrastGrounds';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 import { solidMix } from '../theme/contrast';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { monthSheetColors } from './monthSheetColors';

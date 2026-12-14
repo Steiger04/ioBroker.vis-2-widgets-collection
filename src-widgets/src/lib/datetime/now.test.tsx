@@ -6,8 +6,8 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT as MOMENT, setDeviceClock, setDeviceZone } from '../testing/deviceClock';
-import { renderHook } from '../testing/testHarness';
+import { PRUEFMOMENT as MOMENT, setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
+import { renderHook } from '@/testing/testHarness';
 import type { Reported } from './missing';
 import { useNow, type Now } from './now';
 

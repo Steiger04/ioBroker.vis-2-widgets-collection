@@ -23,7 +23,7 @@
  * like a widget. Its block checks what sets it apart: the attribute panel shows nothing of it,
  * whatever its data, and no field has a default — only what the assistant sets counts.
  *
- * Roster: `lib/testing/aiSeams`. Like the other introspection tests it runs
+ * Roster: `testing/aiSeams`. Like the other introspection tests it runs
  * isolated (`DOM_TS_TESTS`): it mocks `Generic`, the widget bodies and the heavy editors, none of
  * which contributes a field.
  */
@@ -49,9 +49,9 @@ import {
 } from './heating/meaningCatalog';
 import { CIRCUIT_LIST, VALVE_NUMBERED_LIST, valveKeys } from './heating/valveListShape';
 import { CENTRAL_SWITCH, SEARCH_RANGE } from './heating/centralServiceMessagesFields';
-import { POINT_LIST, pointFieldsOf } from './datetime/pointsFields';
-import { PLACE_FIELDS, PLACE_LIST } from './datetime/worldClockFields';
-import { aiGuideExampleOf } from './testing/aiGuideExample';
+import { POINT_LIST, pointFieldsOf } from '@/DateTimePointsCollectionWidget/pointsFields';
+import { PLACE_FIELDS, PLACE_LIST } from '@/DateTimeWorldClockCollectionWidget/worldClockFields';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
 import { HINT_TABLE } from './heating/hintTable';
 import { recognisePair, recogniseState } from './heating/recognition';
 import type { NumberedList } from './widgetFamily/numberedList';
@@ -59,7 +59,7 @@ import type { MeasuredBox } from './widgetFamily/stageRule';
 import type { StartArrangement } from './widgetFamily/startArrangement';
 import { ROLE_TABLE } from './heating/roleTable';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
-import { THEME_PRESETS } from './theme/presets';
+import { THEME_PRESETS } from '@/ThemeConfigWizard/presets';
 import { parentIdOf } from './commonObjectFields';
 import { decodeBlob } from './encoding';
 import {
@@ -71,9 +71,9 @@ import {
     SHARED_FIELD_NAMES,
     UI_ONLY_CUSTOM_FIELDS,
     type WidgetName,
-} from './testing/aiSeams';
-import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from './testing/heatingTestDevices';
-import { fieldDefaultOf } from './testing/widgetReading';
+} from '@/testing/aiSeams';
+import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from '@/testing/heatingTestDevices';
+import { fieldDefaultOf } from '@/testing/widgetReading';
 import { I18N_PREFIX } from './translate';
 import { datetimeWidgets, familyWidgets, type heatingWidgets } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';

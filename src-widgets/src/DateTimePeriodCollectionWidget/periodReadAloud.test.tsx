@@ -7,15 +7,15 @@
  *
  * @module DateTimePeriodCollectionWidget/periodReadAloud.test
  */
-import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
+import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
 
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { readAloud } from '../lib/testing/readAloud';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { readAloud } from '@/testing/readAloud';
 import { translate } from '../lib/translate';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 

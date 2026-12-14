@@ -17,12 +17,12 @@ import type { UseValueStateReturn } from '../hooks/useValueState';
 import LightPicker from './Light2Picker';
 import { POWER_ICON_SIZE_PX, pickerGeometry } from './pickerGeometry';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
-import ColorWheelSvg from '../img/colorWheel.svg?react';
-import CctWhiteSvg from '../img/cctWhite.svg?react';
+import ColorWheelSvg from './colorWheel.svg?react';
+import CctWhiteSvg from './cctWhite.svg?react';
 import optionalNumber from '../lib/helper/optionalNumber';
-import { LIGHT2_CHANNEL_FIELDS, colorModelOf, hasAnyView, offersViewSwitch } from '../lib/light2Channels';
+import { LIGHT2_CHANNEL_FIELDS, colorModelOf, hasAnyView, offersViewSwitch } from './light2Channels';
 import { translate } from '../lib/translate';
-import type { Light2ChannelField } from '../lib/light2Channels';
+import type { Light2ChannelField } from './light2Channels';
 import type { SyncChannel } from './backendSyncKey';
 import { isCctViewActive } from './lampSync';
 import { useLampSync } from './useLampSync';
@@ -140,7 +140,7 @@ function LampControl({ isValidType, onOffValue, onToggle }: LampControlProps): R
                     cctView,
                     sliderWidth: rxData.colorLightSliderWidth,
                     // iro computes with the bounds: a numeric string as its number. An unset or
-                    // emptied bound reads its default (lib/light2Fields: emptiedReadsUnset).
+                    // emptied bound reads its default (Light2CollectionWidget/light2Fields: emptiedReadsUnset).
                     ctMin: Number(rxData.colorLightCtMin),
                     ctMax: Number(rxData.colorLightCtMax),
                 },

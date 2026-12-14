@@ -4,7 +4,7 @@
  *
  * @module lib/datetime/wakeSky
  * @remarks
- * Fixed colours, as the Himmelstöne (`lib/datetime/sky`): a painting, not the physics of `lib/datetime/sceneSky`. Text
+ * Fixed colours, as the Himmelstöne (`lib/datetime/sky`): a painting, not the physics of `DateTimeDayViewCollectionWidget/sceneSky`. Text
  * stands on it, so from the top down to its lowest line the sky is never brighter than {@link WAKE_PAPER}, on which the
  * texts of the scene hold 4.5:1; only the strip over the horizon, where nothing is written, takes the full light of
  * the sun. The ground is dark at every hour: the Wochentag keys stand on it. It follows the height of the sun alone.

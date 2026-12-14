@@ -6,14 +6,14 @@
  * @module lib/datetime/MonthSheet.test
  */
 // Before the classes: they extend the host's base class.
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { contrastOrThrow } from '../testing/contrastOracle';
-import { setDeviceClock } from '../testing/deviceClock';
-import { mountMonthSheet } from '../testing/monthSheetScene';
+import { contrastOrThrow } from '@/testing/contrastOracle';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountMonthSheet } from '@/testing/monthSheetScene';
 
 /** The device in Berlin at a moment. */
 const at = (iso: string): void => setDeviceClock(Date.parse(iso));

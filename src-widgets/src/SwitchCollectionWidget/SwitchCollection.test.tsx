@@ -19,10 +19,10 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import switchFields from '../lib/switchFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import switchFields from './switchFields';
+import { readWidgetData } from '@/testing/widgetReading';
 import SwitchCollection from './SwitchCollection';
 import type { PreviewScene } from '../preview/types';
 
@@ -82,7 +82,7 @@ describe('SwitchCollection height budget (Content-Box)', () => {
 
     it('draws the switch with the schema thumb size when the stored size was emptied', () => {
         // The number box beside the vis-2 slider stores '' when cleared: it reads as unset
-        // (lib/switchFields: emptiedReadsUnset), the track size's too.
+        // (SwitchCollectionWidget/switchFields: emptiedReadsUnset), the track size's too.
         const { container } = mountBody(SwitchCollection, scene({ thumbSize: '' }));
 
         expect(getComputedStyle(thumb(container)).height).toBe('62px');

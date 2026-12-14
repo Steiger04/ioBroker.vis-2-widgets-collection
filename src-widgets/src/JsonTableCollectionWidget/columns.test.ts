@@ -14,8 +14,8 @@ import { describe, expect, it, vi } from 'vitest';
 // absent outside vis-2). The depth test reads only the field data.
 vi.mock('./JsonTableColumnEditor', () => ({ default: () => null }));
 
-import jsonTableFields from '../lib/jsonTableFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import jsonTableFields from './jsonTableFields';
+import { readWidgetData } from '@/testing/widgetReading';
 import {
     depthWarningText,
     emptyState,

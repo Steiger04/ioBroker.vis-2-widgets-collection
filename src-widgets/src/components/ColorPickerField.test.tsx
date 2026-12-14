@@ -28,7 +28,7 @@ import { createTheme, ThemeProvider } from '@mui/material';
 import { act, type ComponentProps } from 'react';
 import type React from 'react';
 
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { lastLibraryProps, resetFakeLibrary } from './colorPicker/testing/fakeColorPickerLibrary';
 import ColorPickerField from './ColorPickerField';
 

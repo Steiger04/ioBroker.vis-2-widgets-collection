@@ -3,7 +3,7 @@
  *
  * @module lib/heating/tones.test
  * @remarks
- * Contrast is measured with the Kontrastprüfung (`lib/testing/contrastOracle`, the one WCAG 2.2
+ * Contrast is measured with the Kontrastprüfung (`testing/contrastOracle`, the one WCAG 2.2
  * contrast rule of the collection), calibrated below against published values, never with the
  * module's own arithmetic. The themes are
  * resolved the way the canvas widgets resolve them: host stand-in (vis-2 modern, verbatim
@@ -14,13 +14,13 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme, decomposeColor, getOverlayAlpha } from '@mui/material/styles';
 
-import { contrastOrThrow, luminanceOrThrow } from '../testing/contrastOracle';
+import { contrastOrThrow, luminanceOrThrow } from '@/testing/contrastOracle';
 
 import { readGradient } from '../helper/gradientReading';
 
-import { createChromeTheme } from '../theme/chromeTheme';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
-import { THEME_PRESETS } from '../theme/presets';
+import { THEME_PRESETS } from '@/ThemeConfigWizard/presets';
 import { GLASS_BACKDROPS, glassMix } from '../theme/contrast';
 import { surfacePaintOf } from '../theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '../theme/surfaceMaterial';
@@ -397,7 +397,7 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
 
     /**
      * The worst case beneath the inner tint (ADR-0126 no. 3, as the AA gate measures the Widget-Fläche
-     * under Glas, `lib/theme/textPairs`): the glass card is its tint at the effective glass opacity over
+     * under Glas, `ThemeConfigWizard/textPairs`): the glass card is its tint at the effective glass opacity over
      * pure black and over pure white — both darkened under dark glass (white × 0.6 = #999999) —, mixed by
      * the Kontrastprüfung; the inner tint lies over each.
      */

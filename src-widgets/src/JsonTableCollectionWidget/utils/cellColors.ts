@@ -19,7 +19,7 @@
  */
 import type { Theme } from '@mui/material';
 import { resolveEffectiveColor, type StyleColor } from '../../lib/helper/resolveEffectiveColor';
-import { jsonTableCellTextColorContract } from '../../lib/jsonTableColorContracts';
+import { jsonTableCellTextColorContract } from '../jsonTableColorContracts';
 import type { ColumnFormatConfig } from '../types';
 import { staticStringTextColor } from './cellFormatters';
 

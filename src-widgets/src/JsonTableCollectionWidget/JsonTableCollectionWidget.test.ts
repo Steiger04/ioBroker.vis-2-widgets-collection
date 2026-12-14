@@ -20,7 +20,7 @@ vi.mock('../components/ContractColorField', () => ({ default: () => null }));
 vi.mock('../components/PlainColorField', () => ({ default: () => null }));
 
 import JsonTableCollectionWidget from './JsonTableCollectionWidget';
-import jsonTableFields from '../lib/jsonTableFields';
+import jsonTableFields from './jsonTableFields';
 
 type OnChange = (
     field: RxWidgetInfoAttributesField,

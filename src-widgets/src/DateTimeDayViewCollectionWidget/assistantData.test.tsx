@@ -6,12 +6,12 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { paletteInsertData } from '../lib/testing/aiSeams';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { APPOINTMENTS_ID, HOLIDAY_FIELDS, holidayStates, icalTable } from '../lib/testing/calendarSource';
-import { mountDayView } from '../lib/testing/dayViewScene';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { setDeviceClock } from '../lib/testing/deviceClock';
+import { paletteInsertData } from '@/testing/aiSeams';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, holidayStates, icalTable } from '@/testing/calendarSource';
+import { mountDayView } from '@/testing/dayViewScene';
+import { reportedStates } from '@/testing/reportedStates';
+import { setDeviceClock } from '@/testing/deviceClock';
 import DateTimeDayViewCollectionWidget from './DateTimeDayViewCollectionWidget';
 
 beforeEach(() => setDeviceClock());

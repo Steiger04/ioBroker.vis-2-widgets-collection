@@ -8,10 +8,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountCalendar } from '../lib/testing/calendarScene';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
+import { mountCalendar } from './calendarScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */
 const seenText = (element: Element): string => {

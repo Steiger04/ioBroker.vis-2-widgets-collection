@@ -6,7 +6,7 @@
 
 import React from 'react';
 import Generic from '../Generic';
-import checkboxFields from '../lib/checkboxFields';
+import checkboxFields from './checkboxFields';
 import commonFields from '../lib/commonFields';
 import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';

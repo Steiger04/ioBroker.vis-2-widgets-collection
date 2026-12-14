@@ -12,7 +12,7 @@ import {
     deviceStatusBindingFields,
     deviceStatusCentralFields,
     deviceStatusValueFields,
-} from '../lib/heating/deviceStatusFields';
+} from './deviceStatusFields';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';

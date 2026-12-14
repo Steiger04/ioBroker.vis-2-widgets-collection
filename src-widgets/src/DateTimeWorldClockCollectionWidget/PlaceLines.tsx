@@ -12,7 +12,7 @@ import { Typography, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import ListGrid from '../lib/datetime/ListGrid';
-import { PLACE_LIST, readPlace } from '../lib/datetime/worldClockFields';
+import { PLACE_LIST, readPlace } from './worldClockFields';
 import { numberedListCountOf } from '../lib/widgetFamily/numberedList';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';

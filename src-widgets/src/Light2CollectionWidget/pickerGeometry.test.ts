@@ -119,7 +119,7 @@ describe('pickerGeometry: the single brightness slider of dimmer (ADR-0116 Nr. 2
 });
 
 describe('pickerGeometry: slider size', () => {
-    // An unset or emptied width reads its default before the geometry (lib/light2Fields).
+    // An unset or emptied width reads its default before the geometry (Light2CollectionWidget/light2Fields).
     it('is the slider width in 28px units, a width of 0 counting as one unit', () => {
         expect(pickerGeometry(config({ sliderWidth: 1 }), box()).sliderSize).toBe(28);
         expect(pickerGeometry(config({ sliderWidth: 2 }), box()).sliderSize).toBe(56);
@@ -224,7 +224,7 @@ describe('modalSizeOf (Button-Modus modal size)', () => {
         ).toBe(380);
     });
 
-    // An unset or emptied height reads its default before the geometry (lib/light2Fields).
+    // An unset or emptied height reads its default before the geometry (Light2CollectionWidget/light2Fields).
     it('opens the modal at the configured height, 300px for a height of 0', () => {
         expect(modalSizeOf({ colorLightModalHeight: 400 }).height).toBe(400);
         expect(modalSizeOf({ colorLightModalWidth: 640, colorLightModalHeight: 400 }).height).toBe(400);

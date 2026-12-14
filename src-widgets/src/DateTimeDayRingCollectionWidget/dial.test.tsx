@@ -9,10 +9,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { drawnAngleOf } from '../lib/testing/drawnAngle';
-import { setWebServer } from '../lib/testing/webServer';
+import { mountDayRing } from '@/testing/dayRingScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { drawnAngleOf } from './drawnAngle';
+import { setWebServer } from '@/testing/webServer';
 import { channelsOf } from '../lib/helper/colorDerivation';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';

@@ -13,7 +13,7 @@ import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import delayFields from '../lib/delayFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import inputFields from '../lib/inputFields';
+import inputFields from './inputFields';
 import stateFields from '../lib/stateFields';
 import { INPUT_ENTRY_TYPES } from '../lib/allowedOidTypes';
 import InputCollection from './InputCollection';

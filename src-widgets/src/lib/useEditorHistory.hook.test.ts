@@ -12,7 +12,7 @@
 import { act, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook, type RenderHookHandle } from './testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import { COALESCE_WINDOW_MS, useEditorHistory, useEditorHistoryKeys, type EditorHistory } from './useEditorHistory';
 
 const history = (): EditorHistory<number> => ({

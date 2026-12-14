@@ -16,9 +16,9 @@ import { createElement, type FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CollectionContext } from '../components/CollectionProvider';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import writeSequence, { type SequenceResult } from './writeSequence';
+import writeSequence, { type SequenceResult } from '@/lib/datetime/writeSequence';
 import useValueState, { type UseValueStateOptions, type UseValueStateReturn, type WriteTicket } from './useValueState';
 import type { AllCollectionContextProps } from '../types';
 

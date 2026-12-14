@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import { createTestRoot } from './lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 
 const host = vi.hoisted(() => {
     /** The host's row rule (Vis/visGridLayout.ts getRowSpan), enough for the cases below. */

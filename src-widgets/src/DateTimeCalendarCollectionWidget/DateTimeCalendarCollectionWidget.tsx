@@ -7,7 +7,7 @@
 
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
-import { calendarFieldGroups } from '../lib/datetime/calendarFields';
+import { calendarFieldGroups } from './calendarFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import type { LocationNaming } from '../lib/datetime/WidgetLocation';

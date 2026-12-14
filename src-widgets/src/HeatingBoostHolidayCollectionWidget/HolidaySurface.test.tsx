@@ -14,8 +14,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import MiniDialog from '../lib/widgetFamily/MiniDialog';
 import BoostHolidayContent from './BoostHolidayContent';
 import HeatingBoostHolidayCollection from './HeatingBoostHolidayCollection';

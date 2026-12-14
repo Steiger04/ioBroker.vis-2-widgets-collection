@@ -6,21 +6,21 @@
  *
  * @module DateTimeAlarmCollectionWidget/assistantData.test
  */
-import { mountAlarm } from '../lib/testing/alarmScene';
+import { mountAlarm } from './alarmScene';
 
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import type { MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
-import { fromPanel } from '../lib/testing/panelSettings';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import type { MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { fromPanel } from '@/testing/panelSettings';
 import {
     SIMULATED_STELLWERT_IDS as S,
     simulatedStellwertObject,
     simulatedStellwertValues,
-} from '../lib/testing/simulatedStellwerte';
+} from '@/testing/simulatedStellwerte';
 import DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 
 type Data = Record<string, unknown>;

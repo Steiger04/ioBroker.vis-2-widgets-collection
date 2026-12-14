@@ -15,7 +15,7 @@ import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider } from '@mui/material';
 
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
-import { createTestRoot } from '../testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import HintLine, { hintLineHeight, type HintLineProps, type HintLineSizes } from './HintLine';
 import { OnRaisedSurface } from '../widgetFamily/neutralSurface';
 import { neutralColors } from '../widgetFamily/neutralColors';

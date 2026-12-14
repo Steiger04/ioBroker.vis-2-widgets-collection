@@ -8,7 +8,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
-import { DAY_RING_LOCATION, dayRingFieldGroups, readDayRingData } from '../lib/datetime/dayRingFields';
+import { DAY_RING_LOCATION, dayRingFieldGroups, readDayRingData } from './dayRingFields';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 

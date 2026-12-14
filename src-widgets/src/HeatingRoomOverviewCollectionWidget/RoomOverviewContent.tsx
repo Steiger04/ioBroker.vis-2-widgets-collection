@@ -39,7 +39,7 @@ import Kartenkopf from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
 import { themeMeasures } from '../lib/widgetFamily/SizeStages';
-import { ROOM_OVERVIEW_ENTRIES } from '../lib/heating/roomOverviewFields';
+import { ROOM_OVERVIEW_ENTRIES } from './roomOverviewFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import { thermostatDialog } from '../HeatingThermostatCollectionWidget/ThermostatContent';

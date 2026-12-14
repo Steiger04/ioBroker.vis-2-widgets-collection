@@ -3,14 +3,14 @@
  *
  * @module lib/datetime/TimeZoneField.test
  */
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { act, type ReactElement } from 'react';
 import { createTheme } from '@mui/material';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setDeviceClock } from '../testing/deviceClock';
-import { renderComponent } from '../testing/testHarness';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { renderComponent } from '@/testing/testHarness';
 import { zoneFields } from './clockFields';
 import { placeZoneField } from './zoneFields';
 

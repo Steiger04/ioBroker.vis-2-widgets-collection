@@ -7,7 +7,7 @@
  * Without words, so nothing is read out and nothing of the main display stands on it: the times of the sun beside
  * it say it all. It shows the whole round of the horizon, looking south from the northern hemisphere and north from
  * the southern, east on the left or on the right; the height over the horizon goes up to the zenith at the top.
- * The sky is painted only when the sun's height has moved by a tenth of a degree (`lib/datetime/sceneSky`), the moon
+ * The sky is painted only when the sun's height has moved by a tenth of a degree (`DateTimeDayViewCollectionWidget/sceneSky`), the moon
  * only for a new phase step (`lib/datetime/MoonPicture`); a new minute moves only what is placed. The sky of a sun
  * looks the same from every side of it, so the painted round is only moved across, round the 360°, after the sun's
  * azimuth: its brightness stays with the sun while it moves on at one height.
@@ -29,8 +29,8 @@ import {
     type Rgb,
     type SkyDirection,
     type SunDisc,
-} from '../lib/datetime/sceneSky';
-import { starsOver } from '../lib/datetime/stars';
+} from './sceneSky';
+import { starsOver } from './stars';
 import { sunAzimuth, sunHeight, type GeoPoint } from '../lib/datetime/sun';
 import type { DaySun } from '../lib/datetime/sunCore';
 import { HORIZON } from './sunViews';

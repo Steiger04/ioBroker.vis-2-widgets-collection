@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import CollectionValueDisplay, { type CollectionValueDisplayProps } from './CollectionValueDisplay';
 import type { StyleData } from '../hooks/useData/types';
 

@@ -19,7 +19,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 import { act } from 'react';
 import type React from 'react';
 
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import CollectionColorPicker, { type CollectionColorPickerProps } from './CollectionColorPicker';
 import { lastLibraryProps, resetFakeLibrary, type FAKE_PICKS } from './testing/fakeColorPickerLibrary';
 

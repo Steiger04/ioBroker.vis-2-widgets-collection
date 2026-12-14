@@ -19,14 +19,14 @@
  *   again; changing a running one leaves its past Beginn out (Ende, temperature, trigger — ADR-0120
  *   Nachtrag 2026-11-30: how a device takes a Beginn rewritten in the past is unchecked). The sequence holds only steps that exist (the write module's step question,
  *   ADR-0120 Nachtrag 2026-11-30 K5): a set-point that is not writable is left out.
- * - **The trigger and the way off** come from `lib/heating/holidayWrites`: `urlaub` = an / aus where
+ * - **The trigger and the way off** come from `HeatingBoostHolidayCollectionWidget/holidayWrites`: `urlaub` = an / aus where
  *   it is writable, else the operating mode — Urlaub through the target that maps it, off as a return
  *   to Auto (else Manuell) like the Raumthermostat; switching off discards a geplant Urlaub the same way.
  * - **Without a writable Ende in a time format or without a trigger** the surface only shows.
  * - **Plausibility:** an Ende at least one hour after the Beginn; a Beginn not more than five minutes
  *   in the past (devices drop times behind them). The switch stays locked with the reason otherwise.
  */
-import { holidayOff, holidayPlannable, holidayTimeFormat, holidayTrigger } from '../lib/heating/holidayWrites';
+import { holidayOff, holidayPlannable, holidayTimeFormat, holidayTrigger } from './holidayWrites';
 import { deviceTimePoint } from '../lib/heating/timePoint';
 import { setpointScale, snap, type SetpointScale } from '../lib/heating/setpointScale';
 import { stepExists, type WriteStep } from '../lib/heating/useOrderedWrite';

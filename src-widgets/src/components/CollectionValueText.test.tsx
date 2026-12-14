@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import CollectionValueText, { type CollectionValueTextProps } from './CollectionValueText';
 
 const mount = (overrides: Partial<CollectionValueTextProps> = {}): RenderComponentHandle<CollectionValueTextProps> => {

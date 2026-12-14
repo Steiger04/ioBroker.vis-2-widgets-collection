@@ -21,7 +21,7 @@ vi.hoisted(() => {
 });
 
 import { act, createElement } from 'react';
-import { createTestRoot } from '../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 
 import TypeBadgeChip from './TypeBadgeChip';
 import { typeBadgeOf } from './typeBadge';

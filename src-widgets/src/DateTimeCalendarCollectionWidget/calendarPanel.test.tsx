@@ -7,11 +7,11 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { icalMonateTable, icalWocheTable, MONTHS_ID, WEEK_ID } from '../lib/testing/calendarSource';
-import { mountCalendar } from '../lib/testing/calendarScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { icalMonateTable, icalWocheTable, MONTHS_ID, WEEK_ID } from '@/testing/calendarSource';
+import { mountCalendar } from './calendarScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
 beforeEach(() => setDeviceClock());

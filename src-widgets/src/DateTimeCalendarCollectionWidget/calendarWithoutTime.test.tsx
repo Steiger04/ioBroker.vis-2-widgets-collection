@@ -12,16 +12,16 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { icalWocheTable, WEEK_ID } from '../lib/testing/calendarSource';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
-import { setWebServer } from '../lib/testing/webServer';
+import { icalWocheTable, WEEK_ID } from '@/testing/calendarSource';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
+import { setWebServer } from '@/testing/webServer';
 
 import type DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
-import type { mountCalendar as mountCalendarOf } from '../lib/testing/calendarScene';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
+import type { mountCalendar as mountCalendarOf } from './calendarScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */
 const seenText = (element: Element | null | undefined): string => {
@@ -46,7 +46,7 @@ let widgetType: typeof DateTimeCalendarCollectionWidget;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountCalendar } = await import('../lib/testing/calendarScene'));
+    ({ mountCalendar } = await import('./calendarScene'));
     ({ default: widgetType } = await import('./DateTimeCalendarCollectionWidget'));
     setDeviceClock();
 });

@@ -9,13 +9,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { readAloud } from '../lib/testing/readAloud';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { mountDayRing } from '@/testing/dayRingScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { readAloud } from '@/testing/readAloud';
+import { reportedStates } from '@/testing/reportedStates';
 
 /** The host's stand-in: without a catalog it writes the key and its values. */
 const HOST_T = window.visRxWidget.t;

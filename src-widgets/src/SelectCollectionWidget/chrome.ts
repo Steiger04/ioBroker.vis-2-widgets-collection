@@ -14,7 +14,7 @@
  * state background MUI cannot parse tints nothing on hover instead of
  * throwing; the tests pin the results. Like the Button-Group-Chrome it is NOT
  * a colour contract — except the arrow, which resolves the one arrow contract
- * the `arrowColor` field declares too (`lib/selectColorContract`, ADR-0004).
+ * the `arrowColor` field declares too (`SelectCollectionWidget/selectColorContract`, ADR-0004).
  * The icon/label content of a state is not chrome and stays in the renderer.
  */
 
@@ -28,7 +28,7 @@ import { extractColorFromValue } from '../lib/helper/extractColorFromValue';
 import { gradientColor } from '../lib/helper/gradientColor';
 import { resolveEffectiveColor, type StyleColor } from '../lib/helper/resolveEffectiveColor';
 import { cleanSx } from '../lib/helper/sxUtils';
-import { arrowColorContract } from '../lib/selectColorContract';
+import { arrowColorContract } from './selectColorContract';
 import { opaqueOverGlass } from '../lib/theme/surfaceMaterial';
 
 /**

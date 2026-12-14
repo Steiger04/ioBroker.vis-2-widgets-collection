@@ -6,15 +6,15 @@
  *
  * @module lib/datetime/stellwerte.test
  */
-import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '../testing/dateTimeScene';
+import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
 
 import { act, useContext, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
 import Generic from '../../Generic';
-import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
-import { speak } from '../testing/hostLanguage';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
 import { stellwertFields } from './stellwertFields';
 import { stellmeldungOf, useStellmeldungColour } from './stellmeldung';
 import { StellwertLiveRegion, useStellwert, useStellwertWriting } from './stellwerte';

@@ -7,8 +7,8 @@
 import { act, createElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
-import { renderComponent } from '../testing/testHarness';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { renderComponent } from '@/testing/testHarness';
 import { useDaySun } from './daySun';
 import { DEVICE_ZONE, ZoneContext } from './now';
 import { LocationContext } from './location';

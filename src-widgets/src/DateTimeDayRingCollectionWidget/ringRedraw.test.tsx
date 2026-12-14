@@ -48,10 +48,10 @@ vi.mock('./RingDate', async importOriginal => {
     return { ...original, default: counted('date', original.default) };
 });
 
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { drawnAngleOf } from '../lib/testing/drawnAngle';
+import { mountDayRing } from '@/testing/dayRingScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { drawnAngleOf } from './drawnAngle';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

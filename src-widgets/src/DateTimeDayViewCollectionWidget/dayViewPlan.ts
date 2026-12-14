@@ -22,7 +22,7 @@ import {
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';
 
-import { readDayViewData } from '../lib/datetime/dayViewFields';
+import { readDayViewData } from './dayViewFields';
 import {
     ARRANGEMENTS,
     arrangementNeed,

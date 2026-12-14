@@ -7,10 +7,10 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_FIELDS, holidayStates, icalTable } from '../lib/testing/calendarSource';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, holidayStates, icalTable } from '@/testing/calendarSource';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
+import { reportedStates } from '@/testing/reportedStates';
 
 beforeEach(() => setDeviceClock());
 

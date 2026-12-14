@@ -9,10 +9,10 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { reportedState } from '../lib/testing/reportedState';
-import { SIMULATED_IDS, simulatedValues } from '../lib/testing/simulatedTimes';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountPoints } from '@/testing/pointsScene';
+import { reportedState } from '@/testing/reportedState';
+import { SIMULATED_IDS, simulatedValues } from '@/testing/simulatedTimes';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

@@ -28,9 +28,9 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../testing/collectionScene';
-import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
-import { mockReducedMotion } from '../testing/reducedMotion';
+} from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { mockReducedMotion } from '@/testing/reducedMotion';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import type { ContentBox } from '../../hooks/useContentBox';

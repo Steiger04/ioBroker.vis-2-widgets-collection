@@ -12,7 +12,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 import { CollectionContext } from '../components/CollectionProvider';
 import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { useLocation } from '../lib/datetime/location';
-import { readSunMoonData } from '../lib/datetime/sunMoonFields';
+import { readSunMoonData } from './sunMoonFields';
 import { useTextWidths } from '../lib/datetime/textWidths';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';

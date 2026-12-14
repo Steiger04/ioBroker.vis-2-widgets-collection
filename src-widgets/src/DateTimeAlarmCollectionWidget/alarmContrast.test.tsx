@@ -2,20 +2,20 @@
  * The Kontrast-Orakel of the Wecker (spec „Wecker“ → Töne, „Theme und Farbe“; ADR-0124, ADR-0136, ADR-0143 Nr. 4):
  * every part it draws — Tageszeit, neighbours, Wochentag-Knöpfe, Schalter, Nächste-Zeile, Stellmeldung — on, off and with an
  * unreadable time, in vis-2 without a Collection-Theme and under every Vorlage, Glas among them
- * ({@link module:lib/testing/drawnContrast}).
+ * ({@link module:testing/drawnContrast}).
  *
  * @module DateTimeAlarmCollectionWidget/alarmContrast.test
  */
-import { mountAlarm } from '../lib/testing/alarmScene';
+import { mountAlarm } from './alarmScene';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { THEMES } from '../lib/testing/contrastGrounds';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { drawnContrastIn } from '../lib/testing/drawnContrast';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
+import { THEMES } from '@/testing/contrastGrounds';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { drawnContrastIn } from '@/testing/drawnContrast';
+import { reportedStates } from '@/testing/reportedStates';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 
 const { wecker: W, wochentage: WT } = SIMULATED_STELLWERT_IDS;
 

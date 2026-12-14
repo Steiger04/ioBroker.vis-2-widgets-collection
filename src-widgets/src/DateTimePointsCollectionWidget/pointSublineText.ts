@@ -13,7 +13,7 @@
  * are joined by a comma there, as the Zeitangabe of an appointment is read. Pure, but for the catalog.
  */
 import { calendarDayOf } from '../lib/datetime/calendarDay';
-import { todayWord } from '../lib/datetime/distance';
+import { todayWord } from './distance';
 import { DAY } from '../lib/datetime/durations';
 import { formatterOf } from '../lib/datetime/formatters';
 import type { Now } from '../lib/datetime/now';

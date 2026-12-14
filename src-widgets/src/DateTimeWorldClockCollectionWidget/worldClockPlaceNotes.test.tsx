@@ -6,12 +6,12 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { panelNote } from '../lib/testing/panelNote';
-import { NARROW_WORLD_CLOCK_WIDTHS } from '../lib/testing/worldClockTextWidths';
-import { mountWorldClock } from '../lib/testing/worldClockScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { panelNote } from '@/testing/panelNote';
+import { NARROW_WORLD_CLOCK_WIDTHS } from '@/testing/worldClockTextWidths';
+import { mountWorldClock } from '@/testing/worldClockScene';
 import DateTimeWorldClockCollectionWidget from './DateTimeWorldClockCollectionWidget';
 
 installDialogBoxObserver({ box: () => ({ width: 280, height: 312 }) });

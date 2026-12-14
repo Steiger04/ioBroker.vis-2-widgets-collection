@@ -16,7 +16,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { BOOST_HOLIDAY_TYPE } from '../lib/heating/boostHolidayFields';
+import { BOOST_HOLIDAY_TYPE } from './boostHolidayFields';
 import { typeNoticeKey } from '../lib/heating/typeDeclaration';
 import { translate } from '../lib/translate';
 import BoostHolidayContent from './BoostHolidayContent';

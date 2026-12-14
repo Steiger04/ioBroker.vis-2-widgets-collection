@@ -11,12 +11,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '../lib/testing/deviceClock';
-import { setWebServer } from '../lib/testing/webServer';
-import { NARROW_WORLD_CLOCK_WIDTHS } from '../lib/testing/worldClockTextWidths';
+import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
+import { setWebServer } from '@/testing/webServer';
+import { NARROW_WORLD_CLOCK_WIDTHS } from '@/testing/worldClockTextWidths';
 
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import type { mountWorldClock as mountWorldClockOf } from '../lib/testing/worldClockScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import type { mountWorldClock as mountWorldClockOf } from '@/testing/worldClockScene';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -30,7 +30,7 @@ let mountWorldClock: typeof mountWorldClockOf;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountWorldClock } = await import('../lib/testing/worldClockScene'));
+    ({ mountWorldClock } = await import('@/testing/worldClockScene'));
     setDeviceClock();
 });
 

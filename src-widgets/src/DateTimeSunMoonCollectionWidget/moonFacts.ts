@@ -13,7 +13,7 @@ import { calendarDayOf, daySpanOf } from '../lib/datetime/calendarDay';
 import { moonNameOf } from '../lib/datetime/moon';
 import { mainPhasesFrom, type MainPhaseName } from '../lib/datetime/moonPhases';
 import { moonLightOf, SYNODIC_MONTH } from '../lib/datetime/moonPosition';
-import { moonTimesOn, type MoonTimes } from '../lib/datetime/moonTimes';
+import { moonTimesOn, type MoonTimes } from './moonTimes';
 import { moonWord } from '../lib/datetime/moonWords';
 import type { Now } from '../lib/datetime/now';
 import type { GeoPoint } from '../lib/datetime/sun';

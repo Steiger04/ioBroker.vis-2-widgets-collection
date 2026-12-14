@@ -7,13 +7,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { panelNote } from '../lib/testing/panelNote';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { NARROW_POINTS_WIDTHS } from '../lib/testing/pointsTextWidths';
-import { reportedState } from '../lib/testing/reportedState';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { panelNote } from '@/testing/panelNote';
+import { mountPoints } from '@/testing/pointsScene';
+import { NARROW_POINTS_WIDTHS } from '@/testing/pointsTextWidths';
+import { reportedState } from '@/testing/reportedState';
 import DateTimePointsCollectionWidget from './DateTimePointsCollectionWidget';
 
 installDialogBoxObserver({ box: () => ({ width: 456, height: 600 }) });

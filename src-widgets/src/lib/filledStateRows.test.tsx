@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import useData from '../hooks/useData/useData';
 import { NO_OPEN_PRESS, triggerStep } from '../StateCollectionWidget/stateTrigger';
 import { filledStateRowCount, isBlankStateValue, pushButtonModeActive, pushButtonModeOffered } from './filledStateRows';
-import { collectionScene, testScopedMount } from './testing/collectionScene';
+import { collectionScene, testScopedMount } from '@/testing/collectionScene';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 import type { StateStyleData } from '../hooks/useData/types';

@@ -9,7 +9,7 @@
  * background. The sliders show the glass as the canvas paints it: an unset opacity at its lower
  * bound, an unset blur at its standard ({@link module:lib/theme/surfaceMaterial}). Path, range, unit,
  * label, writer and error paths of each control are the glass settings table's
- * ({@link module:lib/theme/glassSettings}); each control reports the error of its value, like the
+ * ({@link module:ThemeConfigWizard/glassSettings}); each control reports the error of its value, like the
  * frame settings.
  */
 
@@ -25,7 +25,7 @@ import {
     shownGlassRange,
     shownGlassValue,
     type GlassSettingKey,
-} from '../../lib/theme/glassSettings';
+} from '../glassSettings';
 import {
     GLASS_BLUR_STANDARD,
     glassLowerBound,

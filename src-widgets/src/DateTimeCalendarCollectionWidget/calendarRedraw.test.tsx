@@ -46,10 +46,10 @@ vi.mock('./DayDetails', async importOriginal => {
     return { ...original, default: counted('details', original.default) };
 });
 
-import { APPOINTMENTS_ID, holidayStates, HOLIDAY_FIELDS, icalTable } from '../lib/testing/calendarSource';
-import { mountCalendar, type CalendarScene, type MountedCalendar } from '../lib/testing/calendarScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, holidayStates, HOLIDAY_FIELDS, icalTable } from '@/testing/calendarSource';
+import { mountCalendar, type CalendarScene, type MountedCalendar } from './calendarScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { reportedStates } from '@/testing/reportedStates';
 
 const MINUTE = 60_000;
 

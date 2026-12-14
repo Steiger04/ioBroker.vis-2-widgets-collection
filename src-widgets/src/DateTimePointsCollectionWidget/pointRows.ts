@@ -13,7 +13,7 @@ import { useMemo } from 'react';
 
 import { DAY, HOUR, MINUTE } from '../lib/datetime/durations';
 import { useReportedEach, type Reported } from '../lib/datetime/missing';
-import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from '../lib/datetime/pointsFields';
+import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from './pointsFields';
 import { translate } from '../lib/translate';
 import type { PointSettings } from './pointCourse';
 import { readPoint, searchWordOf, type PointReading, type PointState } from './pointReading';

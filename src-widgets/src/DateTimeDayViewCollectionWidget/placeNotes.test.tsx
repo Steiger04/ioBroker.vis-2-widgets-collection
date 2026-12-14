@@ -3,15 +3,15 @@
  *
  * @module DateTimeDayViewCollectionWidget/placeNotes.test
  */
-import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
+import { NARROW_TEXT_WIDTHS } from '@/testing/dayViewTextWidths';
 import { act } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_IDS } from '../lib/testing/calendarSource';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { mountDayView, type DayViewScene, type MountedDayView } from '../lib/testing/dayViewScene';
-import { panelNote } from '../lib/testing/panelNote';
+import { APPOINTMENTS_ID, HOLIDAY_IDS } from '@/testing/calendarSource';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { mountDayView, type DayViewScene, type MountedDayView } from '@/testing/dayViewScene';
+import { panelNote } from '@/testing/panelNote';
 import { I18N_PREFIX } from '../lib/translate';
 import DateTimeDayViewCollectionWidget from './DateTimeDayViewCollectionWidget';
 

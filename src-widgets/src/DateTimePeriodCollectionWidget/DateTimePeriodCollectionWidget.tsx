@@ -8,7 +8,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
-import { periodFieldGroups, periodPickFieldsOf } from '../lib/datetime/periodFields';
+import { periodFieldGroups, periodPickFieldsOf } from './periodFields';
 import { weekStartOf } from '../lib/datetime/weekdays';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import type { MissingTimeSays } from '../lib/datetime/WidgetTime';

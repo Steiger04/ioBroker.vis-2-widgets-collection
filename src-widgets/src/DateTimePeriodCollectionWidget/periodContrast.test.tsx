@@ -2,23 +2,23 @@
  * The Kontrast-Orakel of the Zeitraum and its Stellfläche (spec „Zeitraum: Fläche und Stellfläche“ → Töne, „Theme und
  * Farbe“; ADR-0124, ADR-0138, ADR-0143 Nr. 4): the face running, past and ungültig, the Stellfläche of Kalendertage,
  * Zeitpunkte and Tageszeiten on the Mini-Dialog's paper — in vis-2 without a Collection-Theme and under every Vorlage, Glas
- * among them ({@link module:lib/testing/drawnContrast}). Under Glas the Stellfläche stays opaque, with the theme's
+ * among them ({@link module:testing/drawnContrast}). Under Glas the Stellfläche stays opaque, with the theme's
  * corners.
  *
  * @module DateTimePeriodCollectionWidget/periodContrast.test
  */
-import { mountDateTimeWidget, type DateTimeScene } from '../lib/testing/dateTimeScene';
+import { mountDateTimeWidget, type DateTimeScene } from '@/testing/dateTimeScene';
 
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { channelsOf } from '../lib/helper/colorDerivation';
-import { THEMES, showOnCanvas } from '../lib/testing/contrastGrounds';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { drawnContrastIn } from '../lib/testing/drawnContrast';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
+import { THEMES, showOnCanvas } from '@/testing/contrastGrounds';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { drawnContrastIn } from '@/testing/drawnContrast';
+import { reportedStates } from '@/testing/reportedStates';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const { tage: TAGE, nacht: NACHT, punkte: PUNKTE } = SIMULATED_STELLWERT_IDS.zeitraum;

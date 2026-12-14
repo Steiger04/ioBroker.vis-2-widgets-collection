@@ -6,10 +6,10 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import { mountDayRing } from '@/testing/dayRingScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { reportedStates } from '@/testing/reportedStates';
 
 beforeEach(() => setDeviceClock());
 

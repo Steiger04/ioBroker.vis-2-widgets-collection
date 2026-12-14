@@ -12,9 +12,9 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ANLAGE_FALMOT, ANLAGE_WTH2 } from '../testing/heatingTestDevices';
-import { serviceMessageSocket, type ServiceMessageSocket } from '../testing/serviceMessageSocket';
-import { renderHook } from '../testing/testHarness';
+import { ANLAGE_FALMOT, ANLAGE_WTH2 } from '@/testing/heatingTestDevices';
+import { serviceMessageSocket, type ServiceMessageSocket } from '@/testing/serviceMessageSocket';
+import { renderHook } from '@/testing/testHarness';
 import { useCentralServiceMessages, type CentralServiceMessages } from './useCentralServiceMessages';
 
 const PREFIX = 'hz.';

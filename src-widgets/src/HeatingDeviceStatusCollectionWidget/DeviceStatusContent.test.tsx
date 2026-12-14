@@ -16,8 +16,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { act, useContext, useState, type FC } from 'react';
 
-import { collectionScene, testScopedMount, withContentBox } from '../lib/testing/collectionScene';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';

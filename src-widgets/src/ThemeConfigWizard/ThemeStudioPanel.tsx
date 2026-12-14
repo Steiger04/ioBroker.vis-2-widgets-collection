@@ -20,7 +20,7 @@
  * - **Honest dirty state** — the session's dirty flag (undo all the way back reads clean
  *   again), shown as a dot next to the title.
  * - **Resizable like an OS window** — 8 Resize grips (4 edges + 4 corners) plus header
- *   drag via {@link module:hooks/useFloatingPanel}; the geometry `{x, y, w, h|null}`
+ *   drag via {@link module:ThemeConfigWizard/useFloatingPanel}; the geometry `{x, y, w, h|null}`
  *   persists as ONE localStorage entry (`h: null` = Auto height). Clamped live and on
  *   browser-window resize; the stored intent survives clamping.
  * - **Field-level validation** — colour and CSS-variables-prefix errors render at their field;
@@ -32,7 +32,7 @@
  * (`themeType`), not the theme object, and the palette React tree does not reliably provide the
  * editor theme by context — so the chrome theme is REBUILT in the editor's family
  * (modernDark/modernLight since the React-19 host update; the palette constants are mirrored
- * locally in `lib/theme/chromeTheme`). It stays unaffected by the theme being EDITED — the draft only flows to the
+ * locally in `ThemeConfigWizard/chromeTheme`). It stays unaffected by the theme being EDITED — the draft only flows to the
  * canvas widgets via the draft store, never back into the panel; the canvas is the preview
  * (ADR-0020 decision 2).
  */
@@ -58,13 +58,13 @@ import type { Theme as MuiTheme } from '@mui/material/styles';
 import Generic from '../Generic';
 import ConfirmDiscardDialog from '../components/ConfirmDiscardDialog';
 import EditorHistoryButtons from '../components/EditorHistoryButtons';
-import FloatingPanelGrips from '../components/FloatingPanelGrips';
+import FloatingPanelGrips from './FloatingPanelGrips';
 import SectionCard from '../components/SectionCard';
-import useFloatingPanel, { PANEL_DEFAULT_W } from '../hooks/useFloatingPanel';
+import useFloatingPanel, { PANEL_DEFAULT_W } from './useFloatingPanel';
 import { ensureBundledFontFaces } from '../lib/theme/fontCatalogue';
-import { createChromeTheme } from '../lib/theme/chromeTheme';
-import { GLASS_ERROR_PATHS, GLASS_SETTINGS, glassIssueParams } from '../lib/theme/glassSettings';
-import { applyPreset, type ThemePreset } from '../lib/theme/presets';
+import { createChromeTheme } from './chromeTheme';
+import { GLASS_ERROR_PATHS, GLASS_SETTINGS, glassIssueParams } from './glassSettings';
+import { applyPreset, type ThemePreset } from './presets';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import type { ThemeValidationIssue } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
@@ -187,7 +187,7 @@ function ThemeStudioPanel({ onClose, socket, themeType }: ThemeStudioPanelProps)
 
     // Panel chrome follows the vis-2 host mode in the modern admin family (ADR-0038):
     // the editor itself renders modernDark/modernLight since the React-19 host update;
-    // the palette is mirrored locally (see lib/theme/chromeTheme). Independent of the theme being edited.
+    // the palette is mirrored locally (see ThemeConfigWizard/chromeTheme). Independent of the theme being edited.
     const chromeTheme = useMemo(() => createChromeTheme(themeType), [themeType]);
 
     // Effective colours for the swatches: the canvas resolution itself, against the chrome

@@ -7,7 +7,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
-import { HISTORY_TYPE, historyBindingFields, historyValueFields } from '../lib/heating/historyFields';
+import { HISTORY_TYPE, historyBindingFields, historyValueFields } from './historyFields';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';

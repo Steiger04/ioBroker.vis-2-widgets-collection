@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { Theme } from '@mui/material/styles';
 
-import { CARD_THEMES } from '../testing/cardThemes';
-import { graphicGrounds, groundsUnder, shortOf } from '../testing/contrastGrounds';
-import { contrastOrThrow } from '../testing/contrastOracle';
-import { createChromeTheme } from '../theme/chromeTheme';
+import { CARD_THEMES } from './cardThemes';
+import { graphicGrounds, groundsUnder, shortOf } from '@/testing/contrastGrounds';
+import { contrastOrThrow } from '@/testing/contrastOracle';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { courseColors } from './courseColors';
 import { compassGround, sunColors } from './sunColors';

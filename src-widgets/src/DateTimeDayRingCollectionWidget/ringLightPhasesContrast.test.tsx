@@ -16,12 +16,12 @@ import { describe, expect, it } from 'vitest';
 
 import { Theme as HostTheme } from '@iobroker/gui-components';
 
-import { LIGHT_PHASES } from '../lib/datetime/lightPhases';
+import { LIGHT_PHASES } from './lightPhases';
 import { NOW_MARK } from '../lib/datetime/sky';
-import { deltaE2000, labOf } from '../lib/testing/colorDifference';
-import { THEMES, graphicGrounds } from '../lib/testing/contrastGrounds';
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
-import { createChromeTheme } from '../lib/theme/chromeTheme';
+import { deltaE2000, labOf } from '@/testing/colorDifference';
+import { THEMES, graphicGrounds } from '@/testing/contrastGrounds';
+import { contrastOrThrow } from '@/testing/contrastOracle';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { LIGHT_PHASE_COLORS } from './ringLightPhases';
 

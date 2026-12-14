@@ -22,11 +22,11 @@ import {
     heatingTestDevices,
     NEUTRAL_DEVICE,
     NEUTRAL_MAINTENANCE_DEVICE,
-} from '../testing/heatingTestDevices';
+} from '@/testing/heatingTestDevices';
 import { heatingBindingFields } from './bindingFields';
-import { FLOOR_HEATING_ENTRIES } from './floorHeatingFields';
+import { FLOOR_HEATING_ENTRIES } from '@/HeatingFloorCollectionWidget/floorHeatingFields';
 import { mainPickPatchAsync } from './mainPickPrefill';
-import { ROOM_OVERVIEW_ENTRIES } from './roomOverviewFields';
+import { ROOM_OVERVIEW_ENTRIES } from '@/HeatingRoomOverviewCollectionWidget/roomOverviewFields';
 import { SERVICE_MESSAGES_ENTRIES } from './serviceMessagesFields';
 
 import type { EntryListDeclaration } from './entryListShape';

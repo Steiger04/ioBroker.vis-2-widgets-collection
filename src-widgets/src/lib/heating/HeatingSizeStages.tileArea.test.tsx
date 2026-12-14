@@ -20,7 +20,7 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../testing/collectionScene';
+} from '@/testing/collectionScene';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages, { type TileArea } from './HeatingSizeStages';

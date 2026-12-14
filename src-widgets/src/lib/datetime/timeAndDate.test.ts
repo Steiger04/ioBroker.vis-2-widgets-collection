@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { speak } from '../testing/hostLanguage';
+import { speak } from '@/testing/hostLanguage';
 
 import { dayOfDate } from './calendarDay';
 import {

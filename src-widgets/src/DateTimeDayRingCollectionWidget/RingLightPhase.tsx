@@ -13,7 +13,7 @@ import type { ReactElement } from 'react';
 
 import { useDaySun } from '../lib/datetime/daySun';
 import DrawnPart from '../lib/datetime/DrawnPart';
-import type { LightPhase } from '../lib/datetime/lightPhases';
+import type { LightPhase } from './lightPhases';
 import type { Reported } from '../lib/datetime/missing';
 import { translate } from '../lib/translate';
 import { useNeutralColors } from '../lib/widgetFamily/neutralSurface';

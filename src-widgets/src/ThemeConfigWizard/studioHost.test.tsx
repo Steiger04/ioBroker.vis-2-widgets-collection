@@ -18,8 +18,8 @@ import type { CustomPaletteProperties } from '@iobroker/types-vis-2';
 import { clearDraftTheme, getDraftTheme } from '../lib/theme/draftThemeStore';
 import { THEME_STATE_ID } from '../lib/constants';
 import { noteSavedTheme } from '../lib/theme/canvasTheme';
-import { stateServer } from '../lib/testing/editorStandIn';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { stateServer } from '@/testing/editorStandIn';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import ThemeWizardButton from './ThemeWizardButton';
 import { STUDIO_CONTAINER_ID, closeStudio, openStudio } from './studioHost';
 

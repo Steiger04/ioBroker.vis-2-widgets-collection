@@ -14,7 +14,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { ROOM_OVERVIEW_TYPE } from '../lib/heating/roomOverviewFields';
+import { ROOM_OVERVIEW_TYPE } from './roomOverviewFields';
 import { typeNoticeKey } from '../lib/heating/typeDeclaration';
 import { translate } from '../lib/translate';
 import RoomOverviewContent from './RoomOverviewContent';

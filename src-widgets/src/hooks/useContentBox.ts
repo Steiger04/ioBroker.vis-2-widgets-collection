@@ -67,7 +67,7 @@ export const ContentBoxContext = createContext<ContentBox>(UNMEASURED);
 
 /**
  * Test seam: the box the frame publishes instead of measuring — exactly as given, its Eckeneinzug
- * per side optional. Provided only by the test scene (`withContentBox` in lib/testing/collectionScene)
+ * per side optional. Provided only by the test scene (`withContentBox` in testing/collectionScene)
  * — DOM tests run on an inert ResizeObserver; production never sets it.
  */
 export const InjectedContentBoxContext = createContext<ContentBox | undefined>(undefined);

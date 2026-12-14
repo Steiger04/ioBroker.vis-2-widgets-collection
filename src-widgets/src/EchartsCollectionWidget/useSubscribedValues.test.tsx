@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
 
 import { useSubscribedValues, type SubscribedValues } from './useSubscribedValues';
-import { renderHook, type RenderHookHandle } from '../lib/testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 
 const mounted: RenderHookHandle<SubscribedValues>[] = [];
 afterEach(() => {

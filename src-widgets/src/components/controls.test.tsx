@@ -12,7 +12,7 @@ import type { FC, ReactNode } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material';
 
 import { FieldLabel, SectionLabel } from './controls';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 
 const SECONDARY = '#123456';
 const theme = createTheme({ palette: { text: { secondary: SECONDARY } } });

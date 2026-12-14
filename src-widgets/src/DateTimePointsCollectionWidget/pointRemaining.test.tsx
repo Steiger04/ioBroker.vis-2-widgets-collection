@@ -12,16 +12,16 @@ import { decomposeColor, type Theme as MuiTheme } from '@mui/material/styles';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { createChromeTheme } from '../lib/theme/chromeTheme';
-import { THEME_PRESETS } from '../lib/theme/presets';
+import { contrastOrThrow } from '@/testing/contrastOracle';
+import { mountPoints } from '@/testing/pointsScene';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
+import { THEME_PRESETS } from '@/ThemeConfigWizard/presets';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import { neutralColors, raisedBackdrops } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedState } from '../lib/testing/reportedState';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { reportedState } from '@/testing/reportedState';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

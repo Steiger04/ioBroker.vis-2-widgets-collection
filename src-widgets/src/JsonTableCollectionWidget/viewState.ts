@@ -19,7 +19,7 @@ import type {
 
 import type { EffectiveType, TableCapabilities } from './capabilities';
 import { filterFits } from './columnFilter';
-import { TABLE_PAGE_SIZE_OPTIONS_DEFAULT } from '../lib/jsonTableDefaults';
+import { TABLE_PAGE_SIZE_OPTIONS_DEFAULT } from './jsonTableDefaults';
 
 /** The persisted parts of a table's view, in TanStack's state shapes. */
 export type TableView = {

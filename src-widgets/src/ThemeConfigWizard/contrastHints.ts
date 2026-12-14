@@ -21,7 +21,7 @@ import type { Theme } from '@mui/material/styles';
 
 import { isMeasurable } from '../lib/theme/contrast';
 import { palettePathOf, themeColorAt } from '../lib/theme/surfaceGradient';
-import { textPairs, type ThemeText } from '../lib/theme/textPairs';
+import { textPairs, type ThemeText } from './textPairs';
 import type { ThemeSurface, UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';
 

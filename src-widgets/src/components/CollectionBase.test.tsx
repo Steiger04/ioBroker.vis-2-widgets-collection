@@ -50,11 +50,11 @@ import {
     testScopedMount,
     withContentBox,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import type { PreviewScene } from '../preview/types';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
-import { ruleValue } from '../lib/testing/cssRules';
+import { ruleValue } from '@/testing/cssRules';
 
 installInertResizeObserver();
 

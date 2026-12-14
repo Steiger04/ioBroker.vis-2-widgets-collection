@@ -8,11 +8,11 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { NARROW_WORLD_CLOCK_WIDTHS } from '../lib/testing/worldClockTextWidths';
-import { mountWorldClock } from '../lib/testing/worldClockScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { NARROW_WORLD_CLOCK_WIDTHS } from '@/testing/worldClockTextWidths';
+import { mountWorldClock } from '@/testing/worldClockScene';
 import { miniDialogAreaOf } from '../lib/widgetFamily/startArrangement';
 import { WORLD_CLOCK_START } from './worldClockPlan';
 

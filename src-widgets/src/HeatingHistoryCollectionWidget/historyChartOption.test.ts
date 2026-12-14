@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme, decomposeColor } from '@mui/material/styles';
 
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 
 import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';

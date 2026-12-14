@@ -24,7 +24,7 @@
  */
 import { appointmentCountOf } from '../lib/datetime/appointmentFields';
 import { showsLess, type LeavingOut } from '../lib/datetime/leftOutReasons';
-import { readCalendarData, type CalendarData } from '../lib/datetime/calendarFields';
+import { readCalendarData, type CalendarData } from './calendarFields';
 import { MONTH_SHEET_LEAST_SCALE, monthSheetNeed } from '../lib/datetime/monthSheetPlan';
 import { SCALE_BOUNDS, fittingScale, headScale } from '../lib/widgetFamily/scaleRule';
 import type { DrawnStage, MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';

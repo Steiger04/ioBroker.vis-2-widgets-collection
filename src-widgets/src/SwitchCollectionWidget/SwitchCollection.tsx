@@ -16,7 +16,7 @@ import useElementDimensions from '../hooks/useElementDimensions';
 import useValueState from '../hooks/useValueState';
 import { buildSwitchChrome } from './chrome';
 import type { SwitchChromeInput } from './chrome';
-import { TRACK_SIZE_DEFAULT } from '../lib/switchFields';
+import { TRACK_SIZE_DEFAULT } from './switchFields';
 import type { SwitchCollectionContextProps } from '../types';
 
 /** The Schalter-Chrome input minus the height budget, which the switch reads itself, plus the toggle. */

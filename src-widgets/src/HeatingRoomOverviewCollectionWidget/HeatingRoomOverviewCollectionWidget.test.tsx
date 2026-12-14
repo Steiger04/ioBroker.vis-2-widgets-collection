@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor } from '@mui/material/styles';
 
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
@@ -35,10 +35,10 @@ import {
     NEUTRAL_DEVICE,
     STUMP_DEVICE,
     valuesOf,
-} from '../lib/testing/heatingTestDevices';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { createTestRoot } from '../lib/testing/testRoots';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+} from '@/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { createTestRoot } from '@/testing/testRoots';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
 import { ROOM_OVERVIEW_START } from './roomOverviewStages';

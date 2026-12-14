@@ -19,7 +19,7 @@
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
 import { hasPeriod, type TimeAndDateSettings } from '../lib/datetime/timeAndDate';
-import { readDayRingData, type DayRingData } from '../lib/datetime/dayRingFields';
+import { readDayRingData, type DayRingData } from './dayRingFields';
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { startArrangementOf } from '../lib/widgetFamily/startArrangement';

@@ -12,9 +12,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildSliderChrome, type SliderChromeInput } from './chrome';
-import { sliderColorContracts } from '../lib/sliderColorContract';
-import sliderFields from '../lib/sliderFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import { sliderColorContracts } from './sliderColorContract';
+import sliderFields from './sliderFields';
+import { readWidgetData } from '@/testing/widgetReading';
 
 import type { SliderFieldsRxData } from '../types';
 import type { Theme } from '@mui/material';
@@ -400,7 +400,7 @@ describe('buildSliderChrome — label containers', () => {
 });
 
 // vis-2's number field stores '' once the user empties it (and an assistant may write it): a
-// thumb, track or rail length reads like the unset field (lib/sliderFields: emptiedReadsUnset)
+// thumb, track or rail length reads like the unset field (SliderCollectionWidget/sliderFields: emptiedReadsUnset)
 // instead of the invalid CSS `px`. The mark lengths keep their own reading (see the marks above).
 describe('buildSliderChrome — emptied lengths', () => {
     const LENGTHS = ['thumbWidth', 'thumbHeight', 'trackLength', 'railLength'] as const;

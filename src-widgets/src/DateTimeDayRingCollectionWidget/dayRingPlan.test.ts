@@ -9,9 +9,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readDayRingData } from '../lib/datetime/dayRingFields';
+import { readDayRingData } from './dayRingFields';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import { NARROW_RING_WIDTHS } from '../lib/testing/dayRingTextWidths';
+import { NARROW_RING_WIDTHS } from '@/testing/dayRingTextWidths';
 import { cappedStage, type SizeStage } from '../lib/widgetFamily/stageRule';
 import { dayRingPlan, dayRingStage, type DayRingInput, type DayRingPlan } from './dayRingPlan';
 import { dayRingTexts } from './dayRingTexts';

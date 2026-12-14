@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { skyAt } from '../lib/datetime/sky';
 import { channelsOf } from '../lib/helper/colorDerivation';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
 import { solidMix, solidRatio } from '../lib/theme/contrast';
 
 beforeEach(() => setDeviceClock());

@@ -5,13 +5,13 @@
  *
  * @module lib/datetime/WeekdayKeys.test
  */
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { act, useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { collectionScene, testScopedMount } from '../testing/collectionScene';
-import { speak } from '../testing/hostLanguage';
+import { collectionScene, testScopedMount } from '@/testing/collectionScene';
+import { speak } from '@/testing/hostLanguage';
 import { pillSizes } from '../widgetFamily/pillSizes';
 import { weekStartOf } from './weekdays';
 import WeekdayKeys, { weekdayKeysNeed, type WeekdayKeysProps } from './WeekdayKeys';

@@ -9,7 +9,7 @@
  */
 import type { TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
-import type { DayViewData } from '../lib/datetime/dayViewFields';
+import type { DayViewData } from './dayViewFields';
 import type { DayViewText } from './dayViewTexts';
 
 /** What the texts of the date and the list are drawn in. */

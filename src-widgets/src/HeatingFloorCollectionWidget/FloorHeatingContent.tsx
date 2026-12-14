@@ -43,7 +43,7 @@ import Kartenkopf, { type KartenkopfChip } from '../lib/heating/Kartenkopf';
 import { NO_VALUE } from '../lib/heating/readingFormat';
 import HeatingSizeStages from '../lib/heating/HeatingSizeStages';
 import { themeMeasures } from '../lib/widgetFamily/SizeStages';
-import { FLOOR_HEATING_ENTRIES } from '../lib/heating/floorHeatingFields';
+import { FLOOR_HEATING_ENTRIES } from './floorHeatingFields';
 import { useHouseType } from '../lib/heating/useHouseType';
 import { translate } from '../lib/translate';
 import CircuitBar, { circuitBarsShown } from './CircuitBar';

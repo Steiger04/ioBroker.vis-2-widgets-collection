@@ -14,7 +14,7 @@
  * unchanged.
  *
  * Colours implement the Chrome-Farbvertrag: the cascade of thumb, track, rail
- * and marks is DECLARED once in the component-free contract module (`lib/sliderColorContract`
+ * and marks is DECLARED once in the component-free contract module (`SliderCollectionWidget/sliderColorContract`
  * → `sliderColorContracts`, which the fields spread) and resolved here through
  * `resolveEffectiveColor` — no hand-rolled `a || b || theme.x` chains. Label chains (value
  * label, mark label) are NOT chrome: their colour and size come in already resolved by the
@@ -40,7 +40,7 @@ import type { StyleData } from '../hooks/useData';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import optionalNumber from '../lib/helper/optionalNumber';
 import { resolveEffectiveColor, resolveEffectiveSolidColor } from '../lib/helper/resolveEffectiveColor';
-import { sliderColorContracts, type SliderColorField } from '../lib/sliderColorContract';
+import { sliderColorContracts, type SliderColorField } from './sliderColorContract';
 import type { SliderFieldsRxData } from '../types';
 import { MARK_LABEL_SPACE, railOffset } from './railOffset';
 
@@ -76,7 +76,7 @@ export interface SliderChrome {
 /**
  * A length as the widget reads it, as a px string: a number or a numeric string its number. An
  * unset or emptied thumb, track or rail length reads its default before the chrome
- * (lib/sliderFields: emptiedReadsUnset).
+ * (SliderCollectionWidget/sliderFields: emptiedReadsUnset).
  *
  * @param length - The field value as the widget reads it.
  * @returns The CSS length.

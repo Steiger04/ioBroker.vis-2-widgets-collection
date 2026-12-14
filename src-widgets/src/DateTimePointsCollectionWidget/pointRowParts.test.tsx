@@ -11,11 +11,11 @@ import { decomposeColor } from '@mui/material/styles';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedState } from '../lib/testing/reportedState';
-import { createChromeTheme } from '../lib/theme/chromeTheme';
+import { contrastOrThrow } from '@/testing/contrastOracle';
+import { mountPoints } from '@/testing/pointsScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { reportedState } from '@/testing/reportedState';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { tintedSurface } from '../lib/widgetFamily/tintedSurface';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';

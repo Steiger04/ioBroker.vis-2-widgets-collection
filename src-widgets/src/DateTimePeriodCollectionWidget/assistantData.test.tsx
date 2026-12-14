@@ -6,21 +6,21 @@
  *
  * @module DateTimePeriodCollectionWidget/assistantData.test
  */
-import '../lib/testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { mountDateTimeWidget, type MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
-import { fromPanel } from '../lib/testing/panelSettings';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { mountDateTimeWidget, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { fromPanel } from '@/testing/panelSettings';
 import {
     SIMULATED_STELLWERT_IDS as S,
     simulatedStellwertObject,
     simulatedStellwertValues,
-} from '../lib/testing/simulatedStellwerte';
+} from '@/testing/simulatedStellwerte';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 type Data = Record<string, unknown>;

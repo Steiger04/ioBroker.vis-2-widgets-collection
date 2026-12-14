@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { icalTable } from '../testing/calendarSource';
+import { icalTable } from '@/testing/calendarSource';
 import { readAppointments } from './appointments';
 
 const listOf = (...entries: unknown[]): string => JSON.stringify(entries);

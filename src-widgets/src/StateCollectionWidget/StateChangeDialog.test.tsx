@@ -16,9 +16,9 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import type { StateStyleData } from '../hooks/useData/types';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
-import { paddingSides } from '../lib/testing/paddingSides';
+import { paddingSides } from '@/testing/paddingSides';
 import type { UserTheme } from '../lib/theme/themeTypes';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import StateChangeDialog, { type StateChangeDialogProps } from './StateChangeDialog';
 
 /** One resolved state row the way useData publishes it; its Feldnummer follows its position here. */

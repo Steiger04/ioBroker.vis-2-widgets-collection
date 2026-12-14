@@ -7,7 +7,7 @@ import { createTheme } from '@mui/material';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { channelsOf } from '../helper/colorDerivation';
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { neutralColors } from '../widgetFamily/neutralColors';
 import SkyStrip, { type SkyStripProps } from './SkyStrip';
 

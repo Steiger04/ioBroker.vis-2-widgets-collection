@@ -12,8 +12,8 @@ import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { channelsOf } from '../lib/helper/colorDerivation';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountWorldClock } from '../lib/testing/worldClockScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountWorldClock } from '@/testing/worldClockScene';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 

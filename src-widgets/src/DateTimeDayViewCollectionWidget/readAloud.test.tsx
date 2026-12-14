@@ -6,12 +6,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_FIELDS, HOLIDAY_IDS } from '../lib/testing/calendarSource';
-import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { readAloud } from '../lib/testing/readAloud';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, HOLIDAY_IDS } from '@/testing/calendarSource';
+import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
+import { reportedStates } from '@/testing/reportedStates';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { readAloud } from '@/testing/readAloud';
 
 beforeEach(() => setDeviceClock());
 

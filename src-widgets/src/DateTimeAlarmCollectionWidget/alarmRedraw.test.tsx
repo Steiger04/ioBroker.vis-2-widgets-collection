@@ -24,9 +24,9 @@ vi.mock('./AlarmFace', async importOriginal => {
     };
 });
 
-import { mountAlarm } from '../lib/testing/alarmScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
+import { mountAlarm } from './alarmScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
 
 const TAGESZEIT = '0_userdata.0.collection-test-states.zeit-datum.wecker.tageszeit';
 /** Friday, 4 September 2026, 23:59 in Berlin. */

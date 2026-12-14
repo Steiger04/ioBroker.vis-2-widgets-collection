@@ -6,16 +6,16 @@
  *
  * @module DateTimeAlarmCollectionWidget/alarmReadAloud.test
  */
-import { mountAlarm } from '../lib/testing/alarmScene';
+import { mountAlarm } from './alarmScene';
 
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
-import { readAloud } from '../lib/testing/readAloud';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { NARROW_ALARM_WIDTHS } from '@/testing/alarmTextWidths';
+import { readAloud } from '@/testing/readAloud';
 import { translate } from '../lib/translate';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';

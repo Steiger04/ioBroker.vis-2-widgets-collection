@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { icalTable } from '../testing/calendarSource';
+import { icalTable } from '@/testing/calendarSource';
 import { readAppointments, type Appointment } from './appointments';
 import { upcomingAppointments } from './upcoming';
 

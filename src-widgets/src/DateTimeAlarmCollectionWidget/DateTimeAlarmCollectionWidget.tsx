@@ -7,7 +7,7 @@
 
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
-import { alarmFieldGroups } from '../lib/datetime/alarmFields';
+import { alarmFieldGroups } from './alarmFields';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
 import type { LocationNaming } from '../lib/datetime/WidgetLocation';
 import WidgetSources from '../lib/datetime/WidgetSources';

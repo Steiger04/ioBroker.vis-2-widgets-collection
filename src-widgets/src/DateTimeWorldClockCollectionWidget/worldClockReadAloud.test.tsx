@@ -10,11 +10,11 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { readAloud } from '../lib/testing/readAloud';
-import { mountWorldClock } from '../lib/testing/worldClockScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { readAloud } from '@/testing/readAloud';
+import { mountWorldClock } from '@/testing/worldClockScene';
 
 /** The host's stand-in: without a catalog it writes the key and its values. */
 const HOST_T = window.visRxWidget.t;

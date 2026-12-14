@@ -18,9 +18,9 @@
 import { act } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import echartsFields from '../lib/echartsFields';
+import echartsFields from './echartsFields';
 import { fieldDefaultsOf } from '../lib/fieldDefaults';
-import { installInertResizeObserver, mountCollectionBody } from '../lib/testing/collectionScene';
+import { installInertResizeObserver, mountCollectionBody } from '@/testing/collectionScene';
 import { buildPreviewContext } from '../preview/mockContext';
 import EchartsCollection from './EchartsCollection';
 import { entryRequestOptions, fetchMultiSeries, toSeriesData } from './historyLogic';

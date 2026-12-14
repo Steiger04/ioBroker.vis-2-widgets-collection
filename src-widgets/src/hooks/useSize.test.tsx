@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement, useEffect, useState, type FC } from 'react';
 
 import useSize from './useSize';
-import { collectionScene, installInertResizeObserver, testScopedMount } from '../lib/testing/collectionScene';
+import { collectionScene, installInertResizeObserver, testScopedMount } from '@/testing/collectionScene';
 
 installInertResizeObserver();
 

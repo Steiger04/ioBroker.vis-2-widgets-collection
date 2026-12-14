@@ -6,14 +6,14 @@
  *
  * @module lib/datetime/TimeSetter.test
  */
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { act, useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { collectionScene, testScopedMount } from '../testing/collectionScene';
-import { speak } from '../testing/hostLanguage';
-import { setterText } from '../testing/setterText';
+import { collectionScene, testScopedMount } from '@/testing/collectionScene';
+import { speak } from '@/testing/hostLanguage';
+import { setterText } from '@/testing/setterText';
 import TimeSetter, { type TimeSetterProps, type TimeSetterValue } from './TimeSetter';
 
 const mountBody = testScopedMount();

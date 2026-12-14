@@ -8,14 +8,14 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { setWebServer } from '../lib/testing/webServer';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { setWebServer } from '@/testing/webServer';
 
 import type DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
-import type { mountAlarm as mountAlarmOf } from '../lib/testing/alarmScene';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setterText } from '../lib/testing/setterText';
+import type { mountAlarm as mountAlarmOf } from './alarmScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setterText } from '@/testing/setterText';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const TAGESZEIT = `${P}.wecker.tageszeit`;
@@ -32,7 +32,7 @@ let widgetType: typeof DateTimeAlarmCollectionWidget;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountAlarm } = await import('../lib/testing/alarmScene'));
+    ({ mountAlarm } = await import('./alarmScene'));
     ({ default: widgetType } = await import('./DateTimeAlarmCollectionWidget'));
     setDeviceClock();
 });

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Theme } from '@mui/material/styles';
 
 import { resolveEffectiveColor } from '../lib/helper/resolveEffectiveColor';
-import { jsonTableColorContracts } from '../lib/jsonTableColorContracts';
+import { jsonTableColorContracts } from './jsonTableColorContracts';
 import type { ExtendedField } from '../types/field-definitions/extended-field';
 import { GLASS_UNSUPPORTED, REDUCED_TRANSPARENCY } from '../lib/theme/surfaceMaterial';
 import { buildTableChrome } from './chrome';
@@ -13,8 +13,8 @@ import type { TableChromeSettings } from './chrome';
 // absent outside vis-2). The parity test reads only the field data.
 vi.mock('./JsonTableColumnEditor', () => ({ default: () => null }));
 
-import jsonTableFields from '../lib/jsonTableFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import jsonTableFields from './jsonTableFields';
+import { readWidgetData } from '@/testing/widgetReading';
 
 const DIVIDER = 'rgba(0, 0, 0, 0.12)';
 const PAPER = '#fafafa';

@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
-import '../testing/hostWidgetClass';
-import { SIMULATED_STELLWERT_IDS as S, simulatedStellwertObject } from '../testing/simulatedStellwerte';
+import '@/testing/hostWidgetClass';
+import { SIMULATED_STELLWERT_IDS as S, simulatedStellwertObject } from '@/testing/simulatedStellwerte';
 import { loadPickedObjectAsync } from '../commonObjectFields';
 import { awaitedObjectsOf, oidPickFieldsOf, pickedWidgetData, type OidPickField } from '../pickedWidgetData';
 import { stellwertFields, stellwertOnlyDisplayField, stellwertPickField } from './stellwertFields';

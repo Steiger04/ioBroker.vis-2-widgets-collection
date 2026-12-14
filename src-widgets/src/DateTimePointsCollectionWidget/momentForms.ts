@@ -11,7 +11,7 @@
  * (ADR-0133), so it stays unreadable there. A missing form, a form of a later version and a value that does not
  * read in its form leave the entry unreadable, each named as such. Pure.
  */
-import type { PointEntry } from '../lib/datetime/pointsFields';
+import type { PointEntry } from './pointsFields';
 import { isKnownForm, readInForm, readIso, reportsNothing } from '../lib/datetime/valueForms';
 import { unreadable, type PointReading, type PointState } from './pointReading';
 

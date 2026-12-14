@@ -35,11 +35,11 @@ import type {
 } from '@iobroker/types-vis-2';
 
 import { oidPickFieldsOf } from '../pickedWidgetData';
-import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '../testing/heatingTestDevices';
-import { objectViewOver } from '../testing/objectView';
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
-import { historyBindingFields } from './historyFields';
+import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '@/testing/heatingTestDevices';
+import { objectViewOver } from '@/testing/objectView';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
+import { historyBindingFields } from '@/HeatingHistoryCollectionWidget/historyFields';
 import { heatingValveListFields } from './valveListFields';
 
 const VALVE_1 = 'hm-rpc.1.0031A0C9A4F0D2.2.LEVEL';

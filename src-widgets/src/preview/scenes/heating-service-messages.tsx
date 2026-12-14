@@ -15,7 +15,7 @@
 
 import HeatingServiceMessagesCollection from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
 import HeatingServiceMessagesCollectionWidget from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollectionWidget';
-import { NEUTRAL_DEVICE, NEUTRAL_MAINTENANCE_DEVICE, NEUTRAL_PAIR_DEVICE } from '../../lib/testing/heatingTestDevices';
+import { NEUTRAL_DEVICE, NEUTRAL_MAINTENANCE_DEVICE, NEUTRAL_PAIR_DEVICE } from '@/testing/heatingTestDevices';
 import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
 import { SERVICE_MESSAGES_START } from '../../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 

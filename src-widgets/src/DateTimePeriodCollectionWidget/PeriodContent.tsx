@@ -24,7 +24,7 @@ import type { SheetDayInfo } from '../lib/datetime/MonthSheet';
 import { useNowReading, useWidgetZone, type Now } from '../lib/datetime/now';
 import { clockAt, momentOnClock } from '../lib/datetime/zoneClock';
 import { DAY, MINUTE } from '../lib/datetime/durations';
-import { ART_KINDS, artAsStored, readPeriodData } from '../lib/datetime/periodFields';
+import { ART_KINDS, artAsStored, readPeriodData } from './periodFields';
 import { stellmeldungOf, useStellmeldungColour } from '../lib/datetime/stellmeldung';
 import {
     activeSaysOf,

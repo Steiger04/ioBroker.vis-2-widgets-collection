@@ -15,7 +15,7 @@ import { translate, translateFieldLabel } from '../lib/translate';
 import { appointmentCount } from './appointmentsNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';
-import { SUN_VIEWS } from '../lib/datetime/dayViewSunFields';
+import { SUN_VIEWS } from './dayViewSunFields';
 import { sunViewName } from './sunViews';
 
 /** Props of {@link PlaceNotes}. */

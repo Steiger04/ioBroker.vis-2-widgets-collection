@@ -13,7 +13,7 @@ import type { ReactElement } from 'react';
 import DateTimeDayRingCollection from '../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollection';
 import DateTimeDayRingCollectionWidget from '../../DateTimeDayRingCollectionWidget/DateTimeDayRingCollectionWidget';
 import { DAY_RING_START } from '../../DateTimeDayRingCollectionWidget/dayRingPlan';
-import { DAY_RING_LOCATION } from '../../lib/datetime/dayRingFields';
+import { DAY_RING_LOCATION } from '@/DateTimeDayRingCollectionWidget/dayRingFields';
 import WidgetSources from '../../lib/datetime/WidgetSources';
 
 import type { PreviewScene } from '../types';

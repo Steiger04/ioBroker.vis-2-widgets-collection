@@ -8,11 +8,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
-import {
-    FLOOR_HEATING_TYPE,
-    floorHeatingBindingFields,
-    floorHeatingValueFields,
-} from '../lib/heating/floorHeatingFields';
+import { FLOOR_HEATING_TYPE, floorHeatingBindingFields, floorHeatingValueFields } from './floorHeatingFields';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';

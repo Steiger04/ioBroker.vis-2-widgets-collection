@@ -30,7 +30,7 @@ import {
     installInertResizeObserver,
     testScopedMount,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
 import StateCollection from './StateCollection';
 

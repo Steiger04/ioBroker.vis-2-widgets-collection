@@ -11,7 +11,7 @@ import commonFields from '../lib/commonFields';
 import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import gaugeFields from '../lib/gaugeFields';
+import gaugeFields from './gaugeFields';
 import GaugeCollection from './GaugeCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps, RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

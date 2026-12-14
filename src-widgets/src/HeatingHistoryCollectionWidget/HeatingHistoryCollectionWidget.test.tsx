@@ -6,7 +6,7 @@
  * @remarks
  * The frame publishes the injected Content-Box (the scene's test seam). The fake socket answers the
  * objects of the heating test devices — a data point records where its `common.custom` names a
- * history instance — and the history fetch over fixed records (`lib/testing/historyRecords`). The
+ * history instance — and the history fetch over fixed records (`testing/historyRecords`). The
  * chart runs in echarts itself (SVG); its option is read from the instance. Pinned here: the type's
  * own notice without its main Bedeutung `ist`, its Kartenkopf, the fetch per series with its
  * instance, window and step, the series without an Aufzeichnung, the notice without one for Ist, the
@@ -19,11 +19,11 @@ import { getInstanceByDom } from 'echarts/core';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
-import { installInertResizeObserver } from '../lib/testing/collectionScene';
-import { heatingTestDevices, NEUTRAL_DEVICE } from '../lib/testing/heatingTestDevices';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { historyOver, type HistoryOver, type RecordedValue } from '../lib/testing/historyRecords';
-import { createTestRoot } from '../lib/testing/testRoots';
+import { installInertResizeObserver } from '@/testing/collectionScene';
+import { heatingTestDevices, NEUTRAL_DEVICE } from '@/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { historyOver, type HistoryOver, type RecordedValue } from '@/testing/historyRecords';
+import { createTestRoot } from '@/testing/testRoots';
 import HeatingHistoryCollectionWidget from './HeatingHistoryCollectionWidget';
 
 import type { EChartsOption } from 'echarts';

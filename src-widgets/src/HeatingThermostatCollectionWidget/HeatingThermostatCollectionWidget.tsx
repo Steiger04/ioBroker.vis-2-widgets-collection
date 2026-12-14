@@ -8,7 +8,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
-import { THERMOSTAT_TYPE, thermostatBindingFields, thermostatValueFields } from '../lib/heating/thermostatFields';
+import { THERMOSTAT_TYPE, thermostatBindingFields, thermostatValueFields } from './thermostatFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';

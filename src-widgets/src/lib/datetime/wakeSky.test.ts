@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { contrastOrThrow } from '../testing/contrastOracle';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 import { heightWithoutPlace, WAKE_PAPER, wakeSkyAt } from './wakeSky';
 
 const HEIGHTS = Array.from({ length: 361 }, (_, index) => index / 2 - 90);

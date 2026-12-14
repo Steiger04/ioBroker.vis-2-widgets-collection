@@ -12,8 +12,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import CollectionProvider, { CollectionContext } from './CollectionProvider';
 import { buildPreviewContext } from '../preview/mockContext';
-import { collectionScene } from '../lib/testing/collectionScene';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { collectionScene } from '@/testing/collectionScene';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 
 const mounted: RenderComponentHandle<object>[] = [];
 

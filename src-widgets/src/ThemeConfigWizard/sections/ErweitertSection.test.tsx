@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import type { StudioSectionProps } from '../../lib/theme/themeTypes';
 import { THEME_CONTROL_RANGES } from '../../lib/theme/themeUtils';
 import ErweitertSection from './ErweitertSection';

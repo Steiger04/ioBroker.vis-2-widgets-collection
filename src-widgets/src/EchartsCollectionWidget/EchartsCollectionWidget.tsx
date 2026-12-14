@@ -8,7 +8,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 
 import commonFields from '../lib/commonFields';
-import echartsFields from '../lib/echartsFields';
+import echartsFields from './echartsFields';
 import { createAiGuideField } from '../lib/fieldFactories';
 import EchartsCollection from './EchartsCollection';
 

@@ -13,7 +13,7 @@ import { getInstanceByDom, use } from 'echarts/core';
 import type { ECharts } from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 
-import { renderComponent } from '../testing/testHarness';
+import { renderComponent } from '@/testing/testHarness';
 import EChart, { type EChartProps } from './EChart';
 
 // The hull registers only its basis (renderers, presentation components and the non-series

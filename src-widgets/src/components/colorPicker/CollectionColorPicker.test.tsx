@@ -19,7 +19,7 @@ import { Dialog, ThemeProvider, createTheme } from '@mui/material';
 import { act } from 'react';
 import type React from 'react';
 
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import CollectionColorPicker, { type CollectionColorPickerProps } from './CollectionColorPicker';
 import { FAKE_PICKS, lastLibraryProps, resetFakeLibrary } from './testing/fakeColorPickerLibrary';
 import { installPopoverLayoutStubs, layout, paperTop, resizeContent } from './testing/popoverLayoutStubs';

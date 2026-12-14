@@ -14,7 +14,7 @@
  * styled callback did, so the specificity is unchanged (a DOM test guards it).
  *
  * The thumb and track colours and the track alpha come from `resolveSwitchColors`
- * ({@link module:lib/switchColorContract}, tested there): the same contracts the colour
+ * ({@link module:SwitchCollectionWidget/switchColorContract}, tested there): the same contracts the colour
  * fields' swatches resolve, with the MUI Switch defaults, the fixed track alpha and the
  * Sperre painted explicitly — MUI's own checked/disabled thumb colour (`currentColor`) and
  * track styling no longer decide. Both track rules hang off the switch base
@@ -33,8 +33,8 @@ import type { CSSObject, Theme } from '@mui/material/styles';
 
 import type { StyleData } from '../hooks/useData';
 import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
-import { resolveSwitchColors } from '../lib/switchColorContract';
-import type { SwitchColorData, SwitchStateColors } from '../lib/switchColorContract';
+import { resolveSwitchColors } from './switchColorContract';
+import type { SwitchColorData, SwitchStateColors } from './switchColorContract';
 import type { SwitchFieldsRxData } from '../types';
 
 /**
@@ -130,7 +130,7 @@ export function buildSwitchChrome(input: SwitchChromeInput): CSSObject {
     const { data, icon, width, contentBoxHeight, locked, theme } = input;
 
     // Unset or emptied ('', the cleared number box of the vis-2 slider), the thumb size reads its
-    // default (lib/switchFields: emptiedReadsUnset). A numeric string (binding, assistant) is a
+    // default (SwitchCollectionWidget/switchFields: emptiedReadsUnset). A numeric string (binding, assistant) is a
     // usable stored value (lib/usableWidgetData) and reads as its number.
     const thumbSize = Number(data.thumbSize);
     const colors = resolveSwitchColors(data, theme, locked);

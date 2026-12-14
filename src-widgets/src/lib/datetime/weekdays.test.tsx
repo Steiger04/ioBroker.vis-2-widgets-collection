@@ -5,12 +5,12 @@
  *
  * @module lib/datetime/weekdays.test
  */
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { de, enUS, es, fr, it as italian, nl, pl, pt, ru, uk, zhCN, type Locale } from 'date-fns/locale';
 import { describe, expect, it } from 'vitest';
 
-import { LANGUAGES, speak } from '../testing/hostLanguage';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
 
 import {
     readWeekdays,

@@ -14,7 +14,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { FLOOR_HEATING_TYPE } from '../lib/heating/floorHeatingFields';
+import { FLOOR_HEATING_TYPE } from './floorHeatingFields';
 import { typeNoticeKey } from '../lib/heating/typeDeclaration';
 import { translate } from '../lib/translate';
 import FloorHeatingContent from './FloorHeatingContent';

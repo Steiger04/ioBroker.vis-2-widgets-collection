@@ -7,13 +7,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID } from '../lib/testing/calendarSource';
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { NARROW_RING_WIDTHS } from '../lib/testing/dayRingTextWidths';
-import { panelNote } from '../lib/testing/panelNote';
+import { APPOINTMENTS_ID } from '@/testing/calendarSource';
+import { mountDayRing } from '@/testing/dayRingScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { NARROW_RING_WIDTHS } from '@/testing/dayRingTextWidths';
+import { panelNote } from '@/testing/panelNote';
 import DateTimeDayRingCollectionWidget from './DateTimeDayRingCollectionWidget';
 
 installDialogBoxObserver({ box: () => ({ width: 304, height: 436 }) });

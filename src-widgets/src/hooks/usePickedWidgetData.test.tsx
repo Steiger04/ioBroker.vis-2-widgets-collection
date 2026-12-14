@@ -18,7 +18,7 @@ import { ANY_VALUE_TYPES } from '../lib/allowedOidTypes';
 import { createIdField, type PickedObject } from '../lib/commonObjectFields';
 import { NO_FIELD_DEFAULTS } from '../lib/fieldDefaults';
 import { oidPickFieldsOf, type WidgetDataReading } from '../lib/pickedWidgetData';
-import { createTestRoot } from '../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import usePickedWidgetData from './usePickedWidgetData';
 
 // React 18+ requires the act-environment flag when driving updates outside react-dom/test-utils.

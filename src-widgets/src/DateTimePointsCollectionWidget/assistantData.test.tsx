@@ -8,12 +8,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { pointFieldsOf } from '../lib/datetime/pointsFields';
-import { paletteInsertData } from '../lib/testing/aiSeams';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { SIMULATED_IDS, simulatedObject, simulatedValues } from '../lib/testing/simulatedTimes';
+import { pointFieldsOf } from './pointsFields';
+import { paletteInsertData } from '@/testing/aiSeams';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountPoints } from '@/testing/pointsScene';
+import { SIMULATED_IDS, simulatedObject, simulatedValues } from '@/testing/simulatedTimes';
 import DateTimePointsCollectionWidget from './DateTimePointsCollectionWidget';
 
 type Data = Record<string, unknown>;

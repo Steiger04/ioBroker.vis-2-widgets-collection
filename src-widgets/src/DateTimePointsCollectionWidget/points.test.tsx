@@ -8,10 +8,10 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountPoints } from '../lib/testing/pointsScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { reportedState } from '../lib/testing/reportedState';
-import { LANGUAGES } from '../lib/testing/hostLanguage';
+import { mountPoints } from '@/testing/pointsScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { reportedState } from '@/testing/reportedState';
+import { LANGUAGES } from '@/testing/hostLanguage';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

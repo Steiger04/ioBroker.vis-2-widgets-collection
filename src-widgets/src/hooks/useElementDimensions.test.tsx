@@ -10,7 +10,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useElementDimensions, { type ElementDimensions } from './useElementDimensions';
-import { renderHook, type RenderHookHandle } from '../lib/testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 
 /** Content rect every observed element reports on observe. */
 let contentRect = { width: 120.4, height: 80.6 };

@@ -17,9 +17,9 @@ import iro from '@jaames/iro';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LIGHT2_CHANNEL_FIELDS } from '../lib/light2Channels';
-import type { Light2ChannelField } from '../lib/light2Channels';
-import { renderHook } from '../lib/testing/testHarness';
+import { LIGHT2_CHANNEL_FIELDS } from './light2Channels';
+import type { Light2ChannelField } from './light2Channels';
+import { renderHook } from '@/testing/testHarness';
 import type { SyncChannel } from './backendSyncKey';
 import type { Light2WidgetData } from './channelMapping';
 import type { LampPicker } from './lampSync';

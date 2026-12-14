@@ -4,7 +4,7 @@
  *
  * @module DateTimeDayRingCollectionWidget/ringLightPhases
  * @remarks
- * The phases and their changes are the family's (`lib/datetime/lightPhases`). The band goes by the clock in the
+ * The phases and their changes are the family's (`DateTimeDayRingCollectionWidget/lightPhases`). The band goes by the clock in the
  * widget's zone, as the sky of the 24-hour ring does (`ringAxis`): midnight at the bottom, noon at the top; an hour the
  * clock repeats keeps the colours it had the first time. The colours are the same in every theme and never the
  * theme's: Tag light blue, Goldene Stunde orange, Blaue Stunde blue, the twilights and the night darker and darker
@@ -12,7 +12,7 @@
  * small store of the days last counted.
  */
 import { daySpanOf } from '../lib/datetime/calendarDay';
-import { lightPhasesOf, type LightPhase, type LightPhaseChange } from '../lib/datetime/lightPhases';
+import { lightPhasesOf, type LightPhase, type LightPhaseChange } from './lightPhases';
 import type { DaySun } from '../lib/datetime/sunCore';
 import { clockMinutesOf } from './ringAxis';
 

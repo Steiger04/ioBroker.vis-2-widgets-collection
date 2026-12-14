@@ -8,13 +8,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { reportedState } from '../lib/testing/reportedState';
-import { setWebServer } from '../lib/testing/webServer';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { reportedState } from '@/testing/reportedState';
+import { setWebServer } from '@/testing/webServer';
 
 import type DateTimePointsCollectionWidget from './DateTimePointsCollectionWidget';
-import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '../lib/testing/dateTimeScene';
+import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '@/testing/dateTimeScene';
 
 const MINUTE = 60_000;
 
@@ -24,7 +24,7 @@ let widgetType: typeof DateTimePointsCollectionWidget;
 beforeEach(async () => {
     // A page just opened: nothing is known of the server yet.
     vi.resetModules();
-    ({ mountDateTimeWidget } = await import('../lib/testing/dateTimeScene'));
+    ({ mountDateTimeWidget } = await import('@/testing/dateTimeScene'));
     ({ default: widgetType } = await import('./DateTimePointsCollectionWidget'));
     setDeviceClock();
 });

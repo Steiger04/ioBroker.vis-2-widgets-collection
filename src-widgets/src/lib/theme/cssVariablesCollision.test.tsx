@@ -14,7 +14,7 @@ import type React from 'react';
 import { ThemeProvider, createTheme } from '@mui/material';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { renderComponent } from '../testing/testHarness';
+import { renderComponent } from '@/testing/testHarness';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
 import type { UserTheme } from './themeTypes';
 

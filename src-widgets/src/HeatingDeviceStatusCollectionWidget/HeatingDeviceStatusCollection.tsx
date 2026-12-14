@@ -16,7 +16,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { DEVICE_STATUS_TYPE } from '../lib/heating/deviceStatusFields';
+import { DEVICE_STATUS_TYPE } from './deviceStatusFields';
 import { typeNoticeKey } from '../lib/heating/typeDeclaration';
 import { translate } from '../lib/translate';
 import DeviceStatusContent from './DeviceStatusContent';

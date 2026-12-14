@@ -12,9 +12,9 @@ import type {
     WidgetData,
 } from '@iobroker/types-vis-2';
 
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
-import { readWidgetData } from '../testing/widgetReading';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
+import { readWidgetData } from '@/testing/widgetReading';
 import { resetEntrySelection } from '../widgetFamily/entrySelection';
 import { numberedListCountOf } from '../widgetFamily/numberedList';
 import { familyListFields, type FamilyList } from './listFields';

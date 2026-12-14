@@ -14,10 +14,10 @@
  * - **One source per value.** The settings are built from the stocks of the Theme Studio and
  *   keep no list of their own: one colour setting per entry of the colour register
  *   ({@link module:ThemeConfigWizard/studioColorFields}), the Vorlagen and their Farbwelt
- *   ({@link module:lib/theme/presets}), the font catalogue
+ *   ({@link module:ThemeConfigWizard/presets}), the font catalogue
  *   ({@link module:lib/theme/fontCatalogue}), one Rahmenvorgabe per row of the Widget-Rahmen
  *   table ({@link module:lib/widgetFrame}), one glass setting per row of the glass settings table
- *   ({@link module:lib/theme/glassSettings}). A setting writes what the studio writes for the
+ *   ({@link module:ThemeConfigWizard/glassSettings}). A setting writes what the studio writes for the
  *   same control: a font's stack, one radius into all four corners, a Rahmenvorgabe under the
  *   name of its widget field, a glass setting through the table's writer.
  * - **Sequence.** The settings are worked in in the order of the list: the reset first (the
@@ -40,9 +40,9 @@
  */
 
 import { FONT_CATALOGUE } from '../lib/theme/fontCatalogue';
-import { applyPreset, THEME_PRESETS } from '../lib/theme/presets';
+import { applyPreset, THEME_PRESETS } from './presets';
 import { setThemeValue } from '../lib/theme/surfaceGradient';
-import { GLASS_SETTINGS, glassWrite, type GlassSettingKey } from '../lib/theme/glassSettings';
+import { GLASS_SETTINGS, glassWrite, type GlassSettingKey } from './glassSettings';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import type { ThemeOrderFieldsRxData } from '../types';
 import { setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '../lib/theme/themeUtils';
@@ -147,7 +147,7 @@ const frameSetting = (key: WidgetFrameKey): ThemeOrderSetting => {
 
 /**
  * A setting of the glass (ADR-0126 no. 4) from its row of the glass settings table
- * ({@link module:lib/theme/glassSettings}): the material as a selection of the studio's switch,
+ * ({@link module:ThemeConfigWizard/glassSettings}): the material as a selection of the studio's switch,
  * opacity and blur as numbers — also written as text — in the unit and range their sliders show. It
  * writes what the studio writes, through the table's one writer.
  */

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { renderComponent } from '../testing/testHarness';
+import { renderComponent } from '@/testing/testHarness';
 import Digits from './Digits';
 
 const WIDTHS = { digit: 0.6, digitLeft: 0.05, digitRight: 0.1, colonRise: 0.09 };

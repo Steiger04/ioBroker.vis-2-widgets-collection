@@ -34,8 +34,8 @@ import type {
     WidgetData,
 } from '@iobroker/types-vis-2';
 
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
 import {
     AMBIGUOUS_DEVICE,
     ANLAGE_FALMOT,
@@ -44,7 +44,7 @@ import {
     heatingTestDevices,
     NEUTRAL_DEVICE,
     NEUTRAL_PAIR_DEVICE,
-} from '../testing/heatingTestDevices';
+} from '@/testing/heatingTestDevices';
 import { mergeStateRowPatch } from '../stateRows';
 import { heatingBindingFields } from './bindingFields';
 import { mainPickPatchAsync } from './mainPickPrefill';

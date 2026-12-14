@@ -6,10 +6,10 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { setWebServer } from '../lib/testing/webServer';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { setWebServer } from '@/testing/webServer';
 
-import type { mountDayView as mountDayViewOf } from '../lib/testing/dayViewScene';
+import type { mountDayView as mountDayViewOf } from '@/testing/dayViewScene';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -25,7 +25,7 @@ let mountDayView: typeof mountDayViewOf;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountDayView } = await import('../lib/testing/dayViewScene'));
+    ({ mountDayView } = await import('@/testing/dayViewScene'));
     setDeviceClock();
 });
 

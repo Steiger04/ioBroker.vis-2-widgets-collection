@@ -15,7 +15,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { THERMOSTAT_TYPE } from '../lib/heating/thermostatFields';
+import { THERMOSTAT_TYPE } from './thermostatFields';
 import { typeNoticeKey } from '../lib/heating/typeDeclaration';
 import { translate } from '../lib/translate';
 import ThermostatContent, { type ThermostatContentProps } from './ThermostatContent';

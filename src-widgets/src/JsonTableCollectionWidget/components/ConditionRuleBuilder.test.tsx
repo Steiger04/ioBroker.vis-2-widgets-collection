@@ -11,7 +11,7 @@ import { act } from 'react';
 
 import ConditionRuleBuilder from './ConditionRuleBuilder';
 import { buildFromState, type JsonLogicRule } from '../utils/jsonLogicEngine';
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 
 type Props = Parameters<typeof ConditionRuleBuilder>[0];
 

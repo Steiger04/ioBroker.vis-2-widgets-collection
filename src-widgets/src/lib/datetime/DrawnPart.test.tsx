@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readAloud } from '../testing/readAloud';
-import { renderComponent } from '../testing/testHarness';
+import { readAloud } from '@/testing/readAloud';
+import { renderComponent } from '@/testing/testHarness';
 import type { Reported } from './missing';
 import DrawnPart from './DrawnPart';
 

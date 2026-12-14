@@ -12,7 +12,7 @@
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { installInertResizeObserver, testScopedMount } from '../lib/testing/collectionScene';
+import { installInertResizeObserver, testScopedMount } from '@/testing/collectionScene';
 import { buildPreviewContext } from '../preview/mockContext';
 import EchartsCollection from './EchartsCollection';
 import type { PreviewScene } from '../preview/types';

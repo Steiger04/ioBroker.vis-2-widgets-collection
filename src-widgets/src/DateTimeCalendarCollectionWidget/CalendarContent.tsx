@@ -22,7 +22,7 @@ import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import type { AllDayAppointment } from '../lib/datetime/appointments';
 import { calendarDayOf, wholeDateText } from '../lib/datetime/calendarDay';
-import { readCalendarData } from '../lib/datetime/calendarFields';
+import { readCalendarData } from './calendarFields';
 import { formatDate } from '../lib/datetime/dateFormat';
 import { holidaysOf } from '../lib/datetime/holiday';
 import { calendarNamesOf } from '../lib/datetime/holidayDays';

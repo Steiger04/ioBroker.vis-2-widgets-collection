@@ -10,10 +10,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Typography } from '@mui/material';
 import { act, type FC } from 'react';
 
-import { collectionScene, testScopedMount, withContentBox } from '../testing/collectionScene';
-import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
-import { ruleValue } from '../testing/cssRules';
-import { mockReducedMotion } from '../testing/reducedMotion';
+import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { ruleValue } from '@/testing/cssRules';
+import { mockReducedMotion } from '@/testing/reducedMotion';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import useCardSurface, { type CardSurface } from '../../hooks/useCardSurface';

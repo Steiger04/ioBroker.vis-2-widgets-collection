@@ -3,7 +3,7 @@
  *
  * @module DateTimeSunMoonCollectionWidget/sunMoonSettings
  */
-import type { SunMoonData } from '../lib/datetime/sunMoonFields';
+import type { SunMoonData } from './sunMoonFields';
 import type { TimeAndDateSettings } from '../lib/datetime/timeAndDate';
 
 /** What Sonne & Mond writes and shows by. */

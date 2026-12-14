@@ -45,12 +45,12 @@ import { createTheme } from '@mui/material';
 import { act, type ComponentProps } from 'react';
 
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { lastLibraryProps, resetFakeLibrary } from './colorPicker/testing/fakeColorPickerLibrary';
 import type { ExtendedField } from '../types/field-definitions/extended-field';
 import ContractColorField from './ContractColorField';
 import commonFields from '../lib/commonFields';
-import { jsonTableColorContracts } from '../lib/jsonTableColorContracts';
+import { jsonTableColorContracts } from '@/JsonTableCollectionWidget/jsonTableColorContracts';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 
 type Props = ComponentProps<typeof ContractColorField>;

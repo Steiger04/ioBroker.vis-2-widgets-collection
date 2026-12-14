@@ -5,17 +5,17 @@
  *
  * @module DateTimeAlarmCollectionWidget/wakeScene.test
  */
-import { mountAlarm } from '../lib/testing/alarmScene';
+import { mountAlarm } from './alarmScene';
 
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { wakeSkyAt } from '../lib/datetime/wakeSky';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { reportedStates } from '@/testing/reportedStates';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 
 installDialogBoxObserver({ box: () => ({ width: 400, height: 440 }) });
 

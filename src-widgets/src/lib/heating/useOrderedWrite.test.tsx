@@ -13,7 +13,7 @@ import { act, useContext, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import { collectionScene, testScopedMount } from '../testing/collectionScene';
+import { collectionScene, testScopedMount } from '@/testing/collectionScene';
 import { stepWrite, useOrderedWrite, type OrderedWrite, type StepWrite, type WriteStep } from './useOrderedWrite';
 import { readZone, type StateValues } from './zoneReading';
 

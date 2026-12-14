@@ -8,7 +8,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { DATETIME_SET } from '../lib/datetime/datetimeSet';
-import { SUN_MOON_LOCATION, sunMoonFieldGroups } from '../lib/datetime/sunMoonFields';
+import { SUN_MOON_LOCATION, sunMoonFieldGroups } from './sunMoonFields';
 import WidgetSources from '../lib/datetime/WidgetSources';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 

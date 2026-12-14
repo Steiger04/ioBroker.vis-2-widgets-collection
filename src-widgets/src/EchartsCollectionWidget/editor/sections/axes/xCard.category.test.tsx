@@ -17,7 +17,7 @@ vi.mock('../../colorFields', () => ({
 
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
-import { createTestRoot } from '../../../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import XCard from './XCard';
 
 /** Mount any component; returns the live container. */

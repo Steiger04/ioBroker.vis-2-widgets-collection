@@ -6,7 +6,7 @@
  * (`GaugeCollectionWidget/gaugeOptions.ts`) produces — it is the single type home
  * for everything we pass into a gauge instance (the retired hand-written
  * `GaugeProps` duplicated this list at the wrong seam). Adding a canvas-gauges
- * option means: field in `lib/gaugeFields.tsx` + key here if the library types
+ * option means: field in `GaugeCollectionWidget/gaugeFields.tsx` + key here if the library types
  * are stricter than `unknown`.
  */
 declare module 'canvas-gauges' {

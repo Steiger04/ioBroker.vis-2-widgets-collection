@@ -1,6 +1,6 @@
 /**
  * One ± key of a Heizzone's set-point (stage-1 spec „Bedienen → Sollwert“): the shared ± key
- * (`lib/widgetFamily/StepButton`) with the heating's accessible names and its test marker
+ * (`lib/heating/StepButton`) with the heating's accessible names and its test marker
  * `data-heating-step`.
  *
  * @module lib/heating/SetpointStepButton
@@ -11,7 +11,7 @@
 import type { ReactElement } from 'react';
 
 import { translate } from '../translate';
-import { StepButton, type StepButtonProps } from '../widgetFamily/StepButton';
+import { StepButton, type StepButtonProps } from './StepButton';
 
 /** Props of {@link SetpointStepButton}: the shared key's, without name and marker. */
 export type SetpointStepButtonProps = Omit<StepButtonProps, 'label' | 'marker'>;

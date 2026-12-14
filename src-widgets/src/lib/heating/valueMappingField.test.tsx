@@ -25,9 +25,9 @@ import type React from 'react';
 
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
-import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, NEUTRAL_DEVICE } from '../testing/heatingTestDevices';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
+import { ANLAGE_WTH2, HEATING_TEST_PREFIX, heatingTestDevices, NEUTRAL_DEVICE } from '@/testing/heatingTestDevices';
 import { heatingBindingFields } from './bindingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 

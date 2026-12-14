@@ -9,7 +9,7 @@
  * and text, and the even/odd row backgrounds (the Select/Button-Group chrome pattern).
  * Behaviour is frozen: every rule reproduces the legacy inline sx of the renderer; the
  * tests pin the results. The colours of frame, lines and header are colour contracts
- * (ADR-0004, `lib/jsonTableColorContracts`): their fields declare the terminals the
+ * (ADR-0004, `JsonTableCollectionWidget/jsonTableColorContracts`): their fields declare the terminals the
  * runtime has always fallen back to — `divider` for the four lines (resolved as a solid
  * colour), `paper` for the header bar, `text` for the header text — and this module
  * resolves the same contracts. With `noCard` the header bar stays transparent and the swatch
@@ -31,7 +31,7 @@ import {
     terminalColor,
     type ColorFieldContract,
 } from '../lib/helper/resolveEffectiveColor';
-import { jsonTableColorContracts } from '../lib/jsonTableColorContracts';
+import { jsonTableColorContracts } from './jsonTableColorContracts';
 import { innerGlassStyle, type Glass } from '../lib/theme/surfaceMaterial';
 import type { JsonTableFieldsRxData } from '../types';
 

@@ -16,8 +16,8 @@
 
 import HeatingHistoryCollection from '../../HeatingHistoryCollectionWidget/HeatingHistoryCollection';
 import HeatingHistoryCollectionWidget from '../../HeatingHistoryCollectionWidget/HeatingHistoryCollectionWidget';
-import { NEUTRAL_DEVICE } from '../../lib/testing/heatingTestDevices';
-import { historyOver, type RecordedValue } from '../../lib/testing/historyRecords';
+import { NEUTRAL_DEVICE } from '@/testing/heatingTestDevices';
+import { historyOver, type RecordedValue } from '@/testing/historyRecords';
 import {
     objectsSocket,
     PREVIEW_DEVICES,

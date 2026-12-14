@@ -7,9 +7,9 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { drawnAngleOf } from '../lib/testing/drawnAngle';
+import { mountDayRing } from '@/testing/dayRingScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { drawnAngleOf } from './drawnAngle';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

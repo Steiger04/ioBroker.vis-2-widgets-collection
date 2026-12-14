@@ -9,7 +9,7 @@ import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 
 import commonFields from '../lib/commonFields';
-import dialogFields from '../lib/dialogFields';
+import dialogFields from './dialogFields';
 import { createAiGuideField } from '../lib/fieldFactories';
 import DialogCollection from './DialogCollection';
 

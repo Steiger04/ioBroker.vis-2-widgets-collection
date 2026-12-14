@@ -11,7 +11,7 @@ import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import delayFields from '../lib/delayFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import switchFields from '../lib/switchFields';
+import switchFields from './switchFields';
 import SwitchCollection from './SwitchCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps, RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

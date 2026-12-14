@@ -13,9 +13,9 @@ import { act, createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { createTheme, Menu, MenuItem, ThemeProvider } from '@mui/material';
 
-import { ruleValue, shadowsOf } from '../testing/cssRules';
-import { paddingSides } from '../testing/paddingSides';
-import { createTestRoot } from '../testing/testRoots';
+import { ruleValue, shadowsOf } from '@/testing/cssRules';
+import { paddingSides } from '@/testing/paddingSides';
+import { createTestRoot } from '@/testing/testRoots';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
 import type { UserTheme } from './themeTypes';
 

@@ -16,7 +16,7 @@
 
 import HeatingBoostHolidayCollection from '../../HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollection';
 import HeatingBoostHolidayCollectionWidget from '../../HeatingBoostHolidayCollectionWidget/HeatingBoostHolidayCollectionWidget';
-import { NEUTRAL_BOOST_HOLIDAY_DEVICE } from '../../lib/testing/heatingTestDevices';
+import { NEUTRAL_BOOST_HOLIDAY_DEVICE } from '@/testing/heatingTestDevices';
 import {
     objectsSocket,
     PREVIEW_FRAME,

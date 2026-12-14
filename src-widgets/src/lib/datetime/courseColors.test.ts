@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { CARD_THEMES } from '../testing/cardThemes';
-import { graphicGrounds, shortOf } from '../testing/contrastGrounds';
+import { CARD_THEMES } from './cardThemes';
+import { graphicGrounds, shortOf } from '@/testing/contrastGrounds';
 import { courseColors } from './courseColors';
 
 /** Every height the sun may stand at, also between two colours of the line. */

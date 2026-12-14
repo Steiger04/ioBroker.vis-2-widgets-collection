@@ -14,10 +14,10 @@ import { describe, expect, it } from 'vitest';
 
 import { act } from 'react';
 
-import { collectionScene, mountCollectionBody, type MountedCollectionBody } from '../lib/testing/collectionScene';
+import { collectionScene, mountCollectionBody, type MountedCollectionBody } from '@/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import buttonGroupFields from '../lib/buttonGroupFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import buttonGroupFields from './buttonGroupFields';
+import { readWidgetData } from '@/testing/widgetReading';
 import ButtonGroupCollection from './ButtonGroupCollection';
 import type { PreviewScene } from '../preview/types';
 
@@ -156,7 +156,7 @@ describe('ButtonGroupCollection wiring', () => {
 describe('ButtonGroupCollection orientation', () => {
     // The vis-2 select offers only horizontal and vertical: null and '' come from raw data (the
     // assistant) or a binding. The widget reads both like the unset field, its default horizontal
-    // (lib/buttonGroupFields: emptiedReadsUnset); the body is mounted over the data as read.
+    // (ButtonGroupCollectionWidget/buttonGroupFields: emptiedReadsUnset); the body is mounted over the data as read.
     it.each([
         ['stored as null', null, undefined],
         ['stored empty', '', undefined],

@@ -7,7 +7,7 @@
  */
 import { longestDate, SHORT_DATE } from '../lib/datetime/dateFormat';
 import { formatterOf } from '../lib/datetime/formatters';
-import { LIGHT_PHASES } from '../lib/datetime/lightPhases';
+import { LIGHT_PHASES } from './lightPhases';
 import { polarNames } from '../lib/datetime/sunTimes';
 import type { MeasuredText, MeasuredTexts } from '../lib/datetime/textWidths';
 import {

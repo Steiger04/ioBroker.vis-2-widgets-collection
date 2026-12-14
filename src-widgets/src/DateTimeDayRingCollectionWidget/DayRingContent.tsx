@@ -11,7 +11,7 @@ import { useContext, useMemo, type ReactElement } from 'react';
 import { CollectionContext } from '../components/CollectionProvider';
 import { useAppointments } from '../lib/datetime/appointmentSource';
 import { leftOutPer } from '../lib/datetime/leftOutReasons';
-import { readDayRingData } from '../lib/datetime/dayRingFields';
+import { readDayRingData } from './dayRingFields';
 import { useLocation } from '../lib/datetime/location';
 import TapDescription from '../lib/datetime/TapDescription';
 import { useTextWidths } from '../lib/datetime/textWidths';

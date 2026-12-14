@@ -8,7 +8,7 @@
  * The body runs on the real CollectionProvider; the frame publishes the injected Content-Box, a
  * ResizeObserver fake measures the Mini-Dialog's content area at the Voll design size. The fake
  * socket answers the heating test devices' objects — a data point records where its `common.custom`
- * names an instance — and the history fetch over fixed records (`lib/testing/historyRecords`). The
+ * names an instance — and the history fetch over fixed records (`testing/historyRecords`). The
  * charts run in echarts itself (SVG); their options are read from the instances.
  */
 import { act } from 'react';
@@ -20,10 +20,10 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../lib/testing/collectionScene';
-import { heatingTestDevices, NEUTRAL_DEVICE } from '../lib/testing/heatingTestDevices';
-import { historyOver, type HistoryOver, type RecordedValue } from '../lib/testing/historyRecords';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+} from '@/testing/collectionScene';
+import { heatingTestDevices, NEUTRAL_DEVICE } from '@/testing/heatingTestDevices';
+import { historyOver, type HistoryOver, type RecordedValue } from '@/testing/historyRecords';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import HeatingHistoryCollection from './HeatingHistoryCollection';
 import { HISTORY_START } from './historyStages';
 

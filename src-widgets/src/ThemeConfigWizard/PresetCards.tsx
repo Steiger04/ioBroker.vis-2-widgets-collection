@@ -21,14 +21,7 @@ import type React from 'react';
 import Generic from '../Generic';
 import { tintOf } from '../lib/helper/colorDerivation';
 import { SubGroup } from '../components/controls';
-import {
-    FARBWELT_PATHS,
-    THEME_PRESETS,
-    isPresetActive,
-    presetColors,
-    presetGroups,
-    type ThemePreset,
-} from '../lib/theme/presets';
+import { FARBWELT_PATHS, THEME_PRESETS, isPresetActive, presetColors, presetGroups, type ThemePreset } from './presets';
 import { GLASS_DARKENING } from '../lib/theme/surfaceMaterial';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import { getNestedValue } from '../lib/theme/themeUtils';

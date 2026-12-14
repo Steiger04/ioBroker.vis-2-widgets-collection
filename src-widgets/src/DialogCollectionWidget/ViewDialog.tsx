@@ -48,7 +48,7 @@ export default function ViewDialog({
     getWidgetView,
 }: ViewDialogProps): React.ReactElement {
     const headerAsTitle = !!widget.data.dialogHeaderAsTitle;
-    // An unset or emptied size reads as its default (lib/dialogFields: emptiedReadsUnset); a numeric
+    // An unset or emptied size reads as its default (DialogCollectionWidget/dialogFields: emptiedReadsUnset); a numeric
     // string sizes as its number.
     const unit = widget.data.dialogInPixel ? 'px' : '%';
     const width = `${Number(widget.data.dialogWidth)}${unit}`;

@@ -19,7 +19,7 @@ import { INITIAL_IRO_GEOMETRY, type PickerGeometry } from './pickerGeometry';
 import type { ColorChanges } from './channelMapping';
 import type { LampPicker } from './lampSync';
 import { CollectionContext } from '../components/CollectionProvider';
-import { resolveLight2BorderColor } from '../lib/light2ColorContract';
+import { resolveLight2BorderColor } from './light2ColorContract';
 
 /**
  * Assigns a value to a forwarded ref (callback or object ref).

@@ -7,11 +7,7 @@
 import type { WidgetRegistry } from '../types';
 import Generic from '../Generic';
 import { createAiGuideField } from '../lib/fieldFactories';
-import {
-    BOOST_HOLIDAY_TYPE,
-    boostHolidayBindingFields,
-    boostHolidayValueFields,
-} from '../lib/heating/boostHolidayFields';
+import { BOOST_HOLIDAY_TYPE, boostHolidayBindingFields, boostHolidayValueFields } from './boostHolidayFields';
 import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';

@@ -11,9 +11,9 @@
  * over. So `weiter` makes the column of the values wide, `fertig` narrow. Pure.
  */
 import { DAY, HOUR, MINUTE, SECOND } from '../lib/datetime/durations';
-import { distanceText, type Resolution } from '../lib/datetime/distance';
+import { distanceText, type Resolution } from './distance';
 import type { Now } from '../lib/datetime/now';
-import type { PointEntry } from '../lib/datetime/pointsFields';
+import type { PointEntry } from './pointsFields';
 import { translate } from '../lib/translate';
 import { behindOf } from './pointReading';
 

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { LANGUAGES } from '../testing/hostLanguage';
+import { LANGUAGES } from '@/testing/hostLanguage';
 import { formatDate, hasShortForm, longestDate, type DateFormat } from './dateFormat';
 
 /** A calendar day. */

@@ -13,7 +13,7 @@
  * as every picture with Kennzeilen (`pictureWithLines`). Pure; all sizes in px.
  */
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import { readSunMoonData } from '../lib/datetime/sunMoonFields';
+import { readSunMoonData } from './sunMoonFields';
 import { leastScale } from '../lib/widgetFamily/scaleRule';
 import { arrangementLeastBox, boxStage, type TextWidths } from '../lib/widgetFamily/stageChoice';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';

@@ -41,7 +41,7 @@ import type { Connection } from '@iobroker/gui-components';
 import EchartsConfigEditorModal from './EchartsConfigEditorModal';
 import { DEFAULT_EDITOR_STATE, saveEditorState, type EditorState } from './editor/editorState';
 import { useEchartsEditorLifecycle, useJsonAxisReconcile } from './editor/useEchartsEditorLifecycle';
-import { renderComponent, renderHook, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, renderHook, type RenderComponentHandle } from '@/testing/testHarness';
 
 type Props = Parameters<typeof EchartsConfigEditorModal>[0];
 

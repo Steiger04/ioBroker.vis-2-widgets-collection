@@ -16,7 +16,7 @@ vi.mock('@iobroker/gui-components', () => ({ SelectID: () => null }));
 
 import { act } from 'react';
 import type { WidgetData } from '@iobroker/types-vis-2';
-import { renderHook, type RenderHookHandle } from '../../lib/testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import { applyStructureEvent, type StructureEvent } from './structureEvents';
 import { DEFAULT_EDITOR_STATE, saveEditorState, type EditorState } from './editorState';
 import {

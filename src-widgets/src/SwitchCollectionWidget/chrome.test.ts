@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme } from '@mui/material/styles';
 
-import switchFields from '../lib/switchFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import switchFields from './switchFields';
+import { readWidgetData } from '@/testing/widgetReading';
 import { buildSwitchChrome } from './chrome';
 import type { SwitchChromeInput } from './chrome';
 
@@ -80,7 +80,7 @@ describe('buildSwitchChrome — thumb travel (sign off/on, frozen 4px inset)', (
         );
     });
 
-    // The widget reads an unset, null or emptied thumb size as its default (lib/switchFields).
+    // The widget reads an unset, null or emptied thumb size as its default (SwitchCollectionWidget/switchFields).
     it('draws the schema thumb size (62) when none is stored, as the widget reads it', () => {
         for (const thumbSize of [undefined, null, '']) {
             const data = readWidgetData(switchFields(), { thumbSize }) as SwitchChromeInput['data'];

@@ -12,7 +12,7 @@ import type { Connection } from '@iobroker/gui-components';
 
 import JsonTableColumnEditorModal from './JsonTableColumnEditorModal';
 import type { ColumnConfigEntry } from '../types';
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 
 type Props = Parameters<typeof JsonTableColumnEditorModal>[0];
 

@@ -10,11 +10,11 @@ import type React from 'react';
 
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
-import '../testing/hostWidgetClass';
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
+import '@/testing/hostWidgetClass';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
 import { resetEntrySelection } from '../widgetFamily/entrySelection';
-import { pointsFieldGroups } from './pointsFields';
+import { pointsFieldGroups } from '@/DateTimePointsCollectionWidget/pointsFields';
 
 const ENTRIES = pointsFieldGroups().find(({ name }) => name === 'entries')?.fields as Vis2PanelField[];
 

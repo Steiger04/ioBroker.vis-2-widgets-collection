@@ -2,7 +2,7 @@
  * Characterisation of the 27 Schlichte Farbfelder (ADR-0102): the colour fields without a
  * Field-Vertrag — Gauge 25, `dialogCloseButtonColor`, `markerIconColor`. `colorLightBorderColor`,
  * the 28th of the former vis-2 colour fields, became a Field-Vertrag (ADR-0102 Nachtrag
- * 2026-11-07, `lib/light2ColorContract.test`).
+ * 2026-11-07, `Light2CollectionWidget/light2ColorContract.test`).
  *
  * @module lib/plainColorFields.test
  * @remarks
@@ -13,11 +13,11 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import dialogFields from './dialogFields';
+import dialogFields from '@/DialogCollectionWidget/dialogFields';
 import { createColorField, createPlainColorField } from './fieldFactories';
-import gaugeFields from './gaugeFields';
-import light2Fields from './light2Fields';
-import sliderFields from './sliderFields';
+import gaugeFields from '@/GaugeCollectionWidget/gaugeFields';
+import light2Fields from '@/Light2CollectionWidget/light2Fields';
+import sliderFields from '@/SliderCollectionWidget/sliderFields';
 
 interface FieldLike {
     name?: string;

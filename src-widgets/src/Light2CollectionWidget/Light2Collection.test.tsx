@@ -15,9 +15,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { act } from 'react';
 
-import { collectionScene, installInertResizeObserver, testScopedMount } from '../lib/testing/collectionScene';
-import light2Fields from '../lib/light2Fields';
-import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
+import { collectionScene, installInertResizeObserver, testScopedMount } from '@/testing/collectionScene';
+import light2Fields from './light2Fields';
+import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
 import Light2Collection from './Light2Collection';
 import type { PickerGeometry } from './pickerGeometry';
 import type { PreviewScene } from '../preview/types';
@@ -566,7 +566,7 @@ describe('Light2Collection Kelvin range of the CCT-Ansicht', () => {
 
     // The OID pick stores the schema defaults, so an unset range comes only from raw data: iro took
     // the missing bound as NaN and drew no Kelvin gradient. Unset, null or emptied, the widget reads
-    // the default (lib/light2Fields: emptiedReadsUnset).
+    // the default (Light2CollectionWidget/light2Fields: emptiedReadsUnset).
     it.each([
         ['unset', {}],
         ['stored as null', { colorLightCtMin: null, colorLightCtMax: null }],

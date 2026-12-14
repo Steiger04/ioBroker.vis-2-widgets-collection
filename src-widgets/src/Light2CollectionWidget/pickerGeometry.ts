@@ -9,16 +9,16 @@
  * size of the Button-Modus modal. The 28px slider unit and the 12px gap live only here. The widget
  * hands the configuration as it reads it: an unset or emptied field already reads its default
  * (`lib/fieldDefaults`, `emptiedReadsUnset`); a slider width or modal height of 0 reads the default
- * from `lib/light2Defaults`, the one source of the field definitions too.
+ * from `Light2CollectionWidget/light2Defaults`, the one source of the field definitions too.
  *
  * Pure: the body measures its picker box itself (callback ref + useElementDimensions, no
  * Content-Box — ADR-0098 Nr. 3/4) and hands the box in; `Light2Picker` draws the result.
  */
 import iro from '@jaames/iro';
 import optionalNumber from '../lib/helper/optionalNumber';
-import { COLOR_LIGHT_MODAL_HEIGHT_DEFAULT, COLOR_LIGHT_SLIDER_WIDTH_DEFAULT } from '../lib/light2Defaults';
+import { COLOR_LIGHT_MODAL_HEIGHT_DEFAULT, COLOR_LIGHT_SLIDER_WIDTH_DEFAULT } from './light2Defaults';
 import type { ElementDimensions } from '../hooks/useElementDimensions';
-import { colorModelOf, drawsOwnPicker, type Light2ColorModel, type Light2OwnPickerModel } from '../lib/light2Channels';
+import { colorModelOf, drawsOwnPicker, type Light2ColorModel, type Light2OwnPickerModel } from './light2Channels';
 import type { BaseFieldsRxData, Light2FieldsRxData } from '../types';
 import type { LampPicker } from './lampSync';
 

@@ -19,18 +19,18 @@ import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { formatSince } from '../lib/heating/readingFormat';
-import { installInertResizeObserver } from '../lib/testing/collectionScene';
+import { installInertResizeObserver } from '@/testing/collectionScene';
 import {
     ANLAGE_FALMOT,
     ANLAGE_WTH2,
     heatingTestDevices,
     NEUTRAL_MAINTENANCE_DEVICE,
     valuesOf,
-} from '../lib/testing/heatingTestDevices';
+} from '@/testing/heatingTestDevices';
 import { DEVICE } from '../lib/heating/meaningCatalog';
-import { serviceMessageSocket, type ServiceMessageSocket } from '../lib/testing/serviceMessageSocket';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { createTestRoot } from '../lib/testing/testRoots';
+import { serviceMessageSocket, type ServiceMessageSocket } from '@/testing/serviceMessageSocket';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { createTestRoot } from '@/testing/testRoots';
 import HeatingDeviceStatusCollectionWidget from './HeatingDeviceStatusCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).

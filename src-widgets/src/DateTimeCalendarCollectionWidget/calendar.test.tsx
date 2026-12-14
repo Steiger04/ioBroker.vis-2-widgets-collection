@@ -6,11 +6,11 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { icalMonateTable, icalWocheTable, MONTHS_ID, WEEK_ID } from '../lib/testing/calendarSource';
-import { mountCalendar } from '../lib/testing/calendarScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { icalMonateTable, icalWocheTable, MONTHS_ID, WEEK_ID } from '@/testing/calendarSource';
+import { mountCalendar } from './calendarScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { reportedStates } from '@/testing/reportedStates';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */
 const seenText = (element: Element): string => {

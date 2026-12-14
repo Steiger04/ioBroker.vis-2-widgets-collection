@@ -8,8 +8,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { readDayViewData } from '../lib/datetime/dayViewFields';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { readDayViewData } from './dayViewFields';
 import { dayViewTexts } from './dayViewTexts';
 
 const widthOf = (text: string): number =>

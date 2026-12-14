@@ -16,7 +16,7 @@
 
 import HeatingDeviceStatusCollection from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollection';
 import HeatingDeviceStatusCollectionWidget from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget';
-import { NEUTRAL_MAINTENANCE_DEVICE } from '../../lib/testing/heatingTestDevices';
+import { NEUTRAL_MAINTENANCE_DEVICE } from '@/testing/heatingTestDevices';
 import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
 import { DEVICE_STATUS_START } from '../../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
 

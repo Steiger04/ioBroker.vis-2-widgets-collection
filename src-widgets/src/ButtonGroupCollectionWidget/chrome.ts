@@ -21,7 +21,7 @@
 
 import type { CSSObject, Theme } from '@mui/material/styles';
 
-import { buttonGroupColorContract } from '../lib/buttonGroupColorContract';
+import { buttonGroupColorContract } from './buttonGroupColorContract';
 import { alphaOf, lightenOf, solidOf } from '../lib/helper/colorDerivation';
 import { extractColorFromValue } from '../lib/helper/extractColorFromValue';
 import { gradientColor } from '../lib/helper/gradientColor';

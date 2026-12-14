@@ -11,7 +11,7 @@ import { getInstanceByDom, use } from 'echarts/core';
 import type { ECharts } from 'echarts/core';
 import { LineChart } from 'echarts/charts';
 
-import { renderComponent } from '../testing/testHarness';
+import { renderComponent } from '@/testing/testHarness';
 import EChart, { type EChartProps } from './EChart';
 
 // eslint-disable-next-line react-hooks/rules-of-hooks

@@ -22,7 +22,7 @@ import { createTheme } from '@mui/material';
 import { act, type ComponentProps } from 'react';
 import type React from 'react';
 
-import { renderComponent, type RenderComponentHandle } from '../../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { resetFakeLibrary } from '../../../components/colorPicker/testing/fakeColorPickerLibrary';
 import type { CellColorInheritance } from '../../utils/cellColors';
 import ConditionalStyleEditor from './ConditionalStyleEditor';

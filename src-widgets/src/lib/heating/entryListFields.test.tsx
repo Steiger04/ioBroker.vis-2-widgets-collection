@@ -55,16 +55,16 @@ import {
     NEUTRAL_DEVICE,
     NEUTRAL_MAINTENANCE_DEVICE,
     STUMP_DEVICE,
-} from '../testing/heatingTestDevices';
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../testing/vis2GroupBody';
+} from '@/testing/heatingTestDevices';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
 import { heatingEntryListFields, type EntryListOptions } from './entryListFields';
 import { entryListDeclarationOf, type EntryListDeclaration } from './entryListShape';
 import { resetEntrySelection } from '../widgetFamily/entrySelection';
-import { floorHeatingBindingFields } from './floorHeatingFields';
+import { floorHeatingBindingFields } from '@/HeatingFloorCollectionWidget/floorHeatingFields';
 import { ROOM_THERMOSTAT } from './meaningCatalog';
 import { resetOpenCandidates } from './prefillCandidates';
-import { roomOverviewBindingFields } from './roomOverviewFields';
+import { roomOverviewBindingFields } from '@/HeatingRoomOverviewCollectionWidget/roomOverviewFields';
 import { SERVICE_MESSAGES_ENTRIES, serviceMessagesBindingFields } from './serviceMessagesFields';
 
 /** What the list editor hands the ID dialog, as far as the test reads it. */

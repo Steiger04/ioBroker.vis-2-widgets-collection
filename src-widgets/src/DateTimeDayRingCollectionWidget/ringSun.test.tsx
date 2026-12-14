@@ -8,10 +8,10 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
+import { mountDayRing } from '@/testing/dayRingScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
 import DateTimeDayRingCollectionWidget from './DateTimeDayRingCollectionWidget';
 
 beforeEach(() => setDeviceClock());

@@ -14,9 +14,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { STUDIO_COLOR_FIELDS } from '../../ThemeConfigWizard/studioColorFields';
-import { themeStateDescription } from '../testing/themeStateDescription';
+import { themeStateDescription } from '@/testing/themeStateDescription';
 import { WIDGET_FRAME_KEYS, WIDGET_FRAME_SETTINGS } from '../widgetFrame';
-import { createChromeTheme } from './chromeTheme';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { BUNDLED_FONTS } from './fontCatalogue';
 import { resolveCollectionTheme } from './resolveCollectionTheme';
 import { GLASS_BLUR_STANDARD } from './surfaceMaterial';

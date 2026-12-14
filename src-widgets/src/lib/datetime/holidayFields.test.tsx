@@ -7,8 +7,8 @@ import type { ReactElement } from 'react';
 import { createTheme } from '@mui/material';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HOLIDAY_IDS } from '../testing/calendarSource';
-import { renderComponent } from '../testing/testHarness';
+import { HOLIDAY_IDS } from '@/testing/calendarSource';
+import { renderComponent } from '@/testing/testHarness';
 import { holidayFields } from './holidayFields';
 
 type Data = Record<string, unknown>;

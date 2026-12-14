@@ -6,22 +6,22 @@
  *
  * @module DateTimeCalendarCollectionWidget/assistantData.test
  */
-import { mountCalendar } from '../lib/testing/calendarScene';
+import { mountCalendar } from './calendarScene';
 
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
-import type { MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
-import { fromPanel } from '../lib/testing/panelSettings';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import type { MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { fromPanel } from '@/testing/panelSettings';
 import {
     SIMULATED_STELLWERT_IDS as S,
     simulatedStellwertObject,
     simulatedStellwertValues,
-} from '../lib/testing/simulatedStellwerte';
+} from '@/testing/simulatedStellwerte';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
 type Data = Record<string, unknown>;

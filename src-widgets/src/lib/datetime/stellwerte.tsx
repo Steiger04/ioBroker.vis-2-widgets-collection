@@ -14,7 +14,7 @@
  * on mount, by a timer or an effect, and never retries.
  *
  * - **Way:** each Stellwert through its Schreibkette with `ack: false`, confirmed within the family's five seconds
- *   (ADR-0144); several Stellwerte of one action as one sequence on the chain (`hooks/writeSequence`), each further
+ *   (ADR-0144); several Stellwerte of one action as one sequence on the chain (`lib/datetime/writeSequence`), each further
  *   step once the one before is taken, a rejected step ending it.
  * - **When:** a discrete action at once, a stepping one after the chain's rest (ADR-0134 Nr. 3).
  * - **What:** the steps the action touched, also unchanged; „switch on when changed“ adds Aktiv = on as the last
@@ -33,7 +33,7 @@ import { CollectionContext } from '../../components/CollectionProvider';
 import { InMiniDialogContext } from '../widgetFamily/MiniDialog';
 import isOidReadOnly from '../helper/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '../../hooks/useValueState';
-import writeSequence from '../../hooks/writeSequence';
+import writeSequence from './writeSequence';
 import { translate } from '../translate';
 import { PATIENCE, useReported } from './missing';
 import { useWidgetZone } from './now';

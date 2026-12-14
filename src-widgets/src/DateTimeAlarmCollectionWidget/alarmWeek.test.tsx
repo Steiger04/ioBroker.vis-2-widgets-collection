@@ -6,16 +6,16 @@
  *
  * @module DateTimeAlarmCollectionWidget/alarmWeek.test
  */
-import { mountAlarm } from '../lib/testing/alarmScene';
+import { mountAlarm } from './alarmScene';
 
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
-import { panelNote } from '../lib/testing/panelNote';
-import { setterText } from '../lib/testing/setterText';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { panelNote } from '@/testing/panelNote';
+import { setterText } from '@/testing/setterText';
 import DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';

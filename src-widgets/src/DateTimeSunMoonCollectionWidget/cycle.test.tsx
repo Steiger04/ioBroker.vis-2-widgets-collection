@@ -16,11 +16,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { moonInk } from '../lib/datetime/moon';
 import { moonLightOf } from '../lib/datetime/moonPosition';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { readAloud } from '../lib/testing/readAloud';
-import { mountSunMoon } from '../lib/testing/sunMoonScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { readAloud } from '@/testing/readAloud';
+import { mountSunMoon } from './sunMoonScene';
 import DateTimeSunMoonCollectionWidget from './DateTimeSunMoonCollectionWidget';
 
 beforeEach(() => setDeviceClock());

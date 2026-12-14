@@ -7,13 +7,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_FIELDS, icalTable } from '../lib/testing/calendarSource';
-import { ruleValue } from '../lib/testing/cssRules';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { NARROW_TEXT_WIDTHS } from '../lib/testing/dayViewTextWidths';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, icalTable } from '@/testing/calendarSource';
+import { ruleValue } from '@/testing/cssRules';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
+import { reportedStates } from '@/testing/reportedStates';
+import { NARROW_TEXT_WIDTHS } from '@/testing/dayViewTextWidths';
 import { DAY_VIEW_START } from './dayViewPlan';
 
 /** The area of the Mini-Dialog. */

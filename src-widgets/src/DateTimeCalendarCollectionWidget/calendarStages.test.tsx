@@ -8,15 +8,15 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { icalMonateTable, MONTHS_ID } from '../lib/testing/calendarSource';
-import { mountCalendar } from '../lib/testing/calendarScene';
-import type { MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
-import { CALENDAR_TEXT_WIDTHS } from '../lib/testing/calendarTextWidths';
+import { icalMonateTable, MONTHS_ID } from '@/testing/calendarSource';
+import { mountCalendar } from './calendarScene';
+import type { MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { reportedStates } from '@/testing/reportedStates';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
+import { CALENDAR_TEXT_WIDTHS } from '@/testing/calendarTextWidths';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */

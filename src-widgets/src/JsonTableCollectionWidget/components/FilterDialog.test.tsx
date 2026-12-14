@@ -11,8 +11,8 @@ import { act, type FC } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import FilterDialog, { type FilterDialogProps } from './FilterDialog';
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
-import { paddingSides } from '../../lib/testing/paddingSides';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { paddingSides } from '@/testing/paddingSides';
 import { resolveCollectionTheme } from '../../lib/theme/resolveCollectionTheme';
 import type { UserTheme } from '../../lib/theme/themeTypes';
 

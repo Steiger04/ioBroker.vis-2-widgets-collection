@@ -18,10 +18,10 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../lib/testing/collectionScene';
-import { FIXTURES, SETPOINT_OID } from '../lib/testing/widgetFixtures';
-import { readWidgetData } from '../lib/testing/widgetReading';
-import { thermostatBindingFields, thermostatValueFields } from '../lib/heating/thermostatFields';
+} from '@/testing/collectionScene';
+import { FIXTURES, SETPOINT_OID } from '@/testing/widgetFixtures';
+import { readWidgetData } from '@/testing/widgetReading';
+import { thermostatBindingFields, thermostatValueFields } from './thermostatFields';
 import HeatingThermostatCollection from './HeatingThermostatCollection';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import type { PreviewScene } from '../preview/types';

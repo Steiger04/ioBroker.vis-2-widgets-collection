@@ -32,8 +32,8 @@ vi.mock('../lib/datetime/StripSky', async importOriginal => {
     return { ...original, default: counting };
 });
 
-import { mountWorldClock } from '../lib/testing/worldClockScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
+import { mountWorldClock } from '@/testing/worldClockScene';
+import { setDeviceClock } from '@/testing/deviceClock';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

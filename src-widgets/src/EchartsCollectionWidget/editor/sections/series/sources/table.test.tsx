@@ -19,7 +19,7 @@ vi.mock('../../../colorFields', () => ({
 }));
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
-import { createTestRoot } from '../../../../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import { TableSeriesList } from './table';
 import { DEFAULT_EDITOR_STATE, type EditorState } from '../../../editorState';
 import { axisLayout } from '../../../structureEvents';

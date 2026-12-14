@@ -4,7 +4,7 @@
  * @module DateTimeWorldClockCollectionWidget/PlaceRow
  * @remarks
  * Only the row reads „now“, by the minute, so a new minute draws the rows alone and nothing between two minutes. A
- * name left empty is the city of the zone (`lib/datetime/placeName`); an Ort whose zone the browser does not know
+ * name left empty is the city of the zone (`DateTimeWorldClockCollectionWidget/placeName`); an Ort whose zone the browser does not know
  * keeps its name and has no time. The Unterzeile counts from the widget's zone (`placeSubline`) and is worked out with
  * the minute, too.
  */
@@ -18,9 +18,9 @@ import OpenSign from '../lib/datetime/OpenSign';
 import SkyStrip from '../lib/datetime/SkyStrip';
 import type { Reported } from '../lib/datetime/missing';
 import { DEVICE_ZONE, useNow, type Now } from '../lib/datetime/now';
-import { cityOfZone } from '../lib/datetime/placeName';
+import { cityOfZone } from './placeName';
 import { TIME_TEXT, spokenTime, timeParts } from '../lib/datetime/timeAndDate';
-import type { PlaceData } from '../lib/datetime/worldClockFields';
+import type { PlaceData } from './worldClockFields';
 import { deviceZone } from '../lib/datetime/zones';
 import type { ListForm } from '../lib/datetime/listPlan';
 import { translate } from '../lib/translate';

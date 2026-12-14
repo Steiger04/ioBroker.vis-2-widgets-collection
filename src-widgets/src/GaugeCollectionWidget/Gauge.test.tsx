@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { GaugeOptions } from 'canvas-gauges';
 
-import { renderComponent } from '../lib/testing/testHarness';
+import { renderComponent } from '@/testing/testHarness';
 import Gauge from './Gauge';
 
 /** Recording fake for a canvas-gauges instance. */

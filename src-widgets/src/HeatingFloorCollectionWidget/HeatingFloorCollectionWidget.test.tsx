@@ -20,16 +20,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { decomposeColor } from '@mui/material/styles';
 
-import { contrastOrThrow } from '../lib/testing/contrastOracle';
-import { ruleValue } from '../lib/testing/cssRules';
-import { mockReducedMotion } from '../lib/testing/reducedMotion';
+import { contrastOrThrow } from '@/testing/contrastOracle';
+import { ruleValue } from '@/testing/cssRules';
+import { mockReducedMotion } from '@/testing/reducedMotion';
 
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '../hooks/useContentBox';
 import { naturalIdOrder } from '../lib/heating/naturalIdOrder';
 import { numberedListPatch } from '../lib/widgetFamily/numberedList';
-import { pickedCircuitsAsync } from '../lib/heating/pickedCircuits';
+import { pickedCircuitsAsync } from './pickedCircuits';
 import { stackedTint, toneColors } from '../lib/heating/tones';
 import { accentColors } from '../lib/widgetFamily/accentColors';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
@@ -43,10 +43,10 @@ import {
     NEUTRAL_DEVICE,
     STUMP_DEVICE,
     valuesOf,
-} from '../lib/testing/heatingTestDevices';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { createTestRoot } from '../lib/testing/testRoots';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+} from '@/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { createTestRoot } from '@/testing/testRoots';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
 

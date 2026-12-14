@@ -9,11 +9,11 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { readAloud } from '../lib/testing/readAloud';
-import { reportedState } from '../lib/testing/reportedState';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { mountPoints } from '@/testing/pointsScene';
+import { readAloud } from '@/testing/readAloud';
+import { reportedState } from '@/testing/reportedState';
 import DateTimePointsCollectionWidget from './DateTimePointsCollectionWidget';
 
 const MINUTE = 60_000;

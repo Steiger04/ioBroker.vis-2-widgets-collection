@@ -24,7 +24,7 @@
 import { useEffect, useInsertionEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import type iro from '@jaames/iro';
-import type { Light2ChannelField } from '../lib/light2Channels';
+import type { Light2ChannelField } from './light2Channels';
 import type { SyncChannel } from './backendSyncKey';
 import { readChannelsIntoColor } from './channelMapping';
 import type { ChannelWrite, ColorChanges, Light2WidgetData } from './channelMapping';

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
+import { NARROW_ALARM_WIDTHS } from '@/testing/alarmTextWidths';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { alarmPlan, alarmStage, alarmTexts, type AlarmContent, type AlarmInput, type AlarmPlan } from './alarmPlan';
 

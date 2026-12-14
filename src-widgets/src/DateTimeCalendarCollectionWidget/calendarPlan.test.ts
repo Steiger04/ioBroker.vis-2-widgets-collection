@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readCalendarData } from '../lib/datetime/calendarFields';
-import { CALENDAR_TEXT_WIDTHS } from '../lib/testing/calendarTextWidths';
+import { readCalendarData } from './calendarFields';
+import { CALENDAR_TEXT_WIDTHS } from '@/testing/calendarTextWidths';
 import { LARGEST_CORNER_INSET, ruleBoxOf } from '../lib/widgetFamily/standardFrame';
 import type { MeasuredBox } from '../lib/widgetFamily/stageRule';
 import { CALENDAR_START, calendarPlan, calendarStage, type CalendarInput } from './calendarPlan';

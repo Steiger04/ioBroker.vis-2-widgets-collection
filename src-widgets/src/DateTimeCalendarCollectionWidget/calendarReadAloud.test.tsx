@@ -6,19 +6,19 @@
  *
  * @module DateTimeCalendarCollectionWidget/calendarReadAloud.test
  */
-import { mountCalendar } from '../lib/testing/calendarScene';
+import { mountCalendar } from './calendarScene';
 
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { icalWocheTable, MONTHS_ID, WEEK_ID } from '../lib/testing/calendarSource';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { readAloud } from '../lib/testing/readAloud';
+import { icalWocheTable, MONTHS_ID, WEEK_ID } from '@/testing/calendarSource';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { readAloud } from '@/testing/readAloud';
 import { translate } from '../lib/translate';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
+import { reportedStates } from '@/testing/reportedStates';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 
 const { datum: DATUM } = SIMULATED_STELLWERT_IDS.kalender;
 const BEFORE = PRUEFMOMENT - 60_000;

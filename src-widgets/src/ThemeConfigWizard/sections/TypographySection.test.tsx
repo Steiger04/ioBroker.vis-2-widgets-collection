@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { act } from 'react';
 
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import type { GoogleFontsMap } from '../../lib/theme/themeTypes';
 import { CORNER_RADIUS_MAX, THEME_CONTROL_RANGES } from '../../lib/theme/themeUtils';
 import type { TypographySectionProps } from './TypographySection';

@@ -61,11 +61,11 @@ vi.mock('./dayViewPlan', async importOriginal => {
 });
 
 import { readGradient } from '../lib/helper/gradientReading';
-import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
-import { ruleValue } from '../lib/testing/cssRules';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountDayView, type DayViewScene, type MountedDayView } from '../lib/testing/dayViewScene';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import { ruleValue } from '@/testing/cssRules';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountDayView, type DayViewScene, type MountedDayView } from '@/testing/dayViewScene';
+import { reportedStates } from '@/testing/reportedStates';
 
 /** Lets time pass; the Prüfmoment is seven seconds past a minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

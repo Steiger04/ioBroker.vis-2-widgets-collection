@@ -15,7 +15,7 @@ import type { Theme } from '@mui/material';
 
 import { isBase64Icon } from '../lib/helper/isBase64Icon';
 import { resolveStoredChromeColor, type ColorFieldContract } from '../lib/helper/resolveEffectiveColor';
-import { sliderColorContracts } from '../lib/sliderColorContract';
+import { sliderColorContracts } from './sliderColorContract';
 import type { SliderFieldsRxData } from '../types';
 import type { SliderOrientation } from './chrome';
 

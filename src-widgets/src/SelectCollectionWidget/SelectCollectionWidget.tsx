@@ -11,7 +11,7 @@ import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import delayFields from '../lib/delayFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import selectFields from '../lib/selectFields';
+import selectFields from './selectFields';
 import { ANY_VALUE_TYPES } from '../lib/allowedOidTypes';
 import SelectCollection from './SelectCollection';
 

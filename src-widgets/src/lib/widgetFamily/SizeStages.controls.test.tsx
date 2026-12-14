@@ -18,8 +18,8 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../testing/collectionScene';
-import { installDialogBoxObserver } from '../testing/dialogBoxObserver';
+} from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import SizeStages, { type SizeStagesProps } from './SizeStages';

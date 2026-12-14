@@ -41,8 +41,8 @@ vi.mock('../lib/datetime/moonPictureCore', async importOriginal => {
     return { ...original, moonPixels: counting };
 });
 
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountDayView } from '../lib/testing/dayViewScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountDayView } from '@/testing/dayViewScene';
 
 /** Lets time pass, and what it brought settle. */
 async function pass(ms: number): Promise<void> {

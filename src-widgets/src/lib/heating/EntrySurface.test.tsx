@@ -16,7 +16,7 @@ import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider } from '@mui/material';
 
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
-import { createTestRoot } from '../testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import EntrySurface, { Raised, type EntrySurfaceProps } from './EntrySurface';
 
 const theme = resolveCollectionTheme(Theme('light'), undefined, {});

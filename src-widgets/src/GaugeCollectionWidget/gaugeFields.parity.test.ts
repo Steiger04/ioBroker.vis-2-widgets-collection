@@ -19,7 +19,7 @@ const theme = {
     palette: { primary: { main: '#1976d2' }, text: { primary: 'rgba(0,0,0,0.87)' }, background: { paper: '#fff' } },
 } as unknown as Theme;
 
-import gaugeFields from '../lib/gaugeFields';
+import gaugeFields from './gaugeFields';
 import { buildGaugeOptions, isEditorChrome } from './gaugeOptions';
 
 /**

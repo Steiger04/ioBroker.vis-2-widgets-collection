@@ -74,7 +74,7 @@ vi.mock('../../hooks/useCollectionTheme', () => {
 
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
-import { createTestRoot } from '../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import EchartsEditorSections, { type FocusSectionRequest } from './EchartsEditorSections';
 import { DEFAULT_EDITOR_STATE, type EditorState } from './editorState';
 import { firstIssueTabOf, validateEditor, type SectionIssues } from './validation';

@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import type { ListPlan } from '../lib/datetime/listPlan';
 import { fixedTextWidths } from '../lib/datetime/textWidths';
-import { readWorldClockData } from '../lib/datetime/worldClockFields';
-import { NARROW_WORLD_CLOCK_WIDTHS } from '../lib/testing/worldClockTextWidths';
+import { readWorldClockData } from './worldClockFields';
+import { NARROW_WORLD_CLOCK_WIDTHS } from '@/testing/worldClockTextWidths';
 import { cappedStage } from '../lib/widgetFamily/stageRule';
 import {
     DAY_STRIP,

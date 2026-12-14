@@ -11,7 +11,7 @@
  * Bezeichnung, else the type name, the Unterzeile and the count of Meldungen as second line, the
  * Meldungs-Chip —, one row per (device, cause) in its order, the device's name, „Keine Meldungen“, the
  * duty-cycle footer, and that nothing is written. With the Homematic-Zusatz (the socket serves the
- * object view and the subscription of the Servicemeldungen, `lib/testing/serviceMessageSocket`): no
+ * object view and the subscription of the Servicemeldungen, `testing/serviceMessageSocket`): no
  * enumeration while off, the Servicemeldungen of the Suchbereich at listed and foreign devices, one
  * row per cause, Quittieren per row and for all open ones, „Quittiert“, a new enumeration for a new
  * Suchbereich, the line for an unreachable central unit, and the panel group.
@@ -31,11 +31,11 @@ import {
     NEUTRAL_MAINTENANCE_DEVICE,
     NEUTRAL_PAIR_DEVICE,
     valuesOf,
-} from '../lib/testing/heatingTestDevices';
-import { serviceMessageSocket, type ServiceMessageSocket } from '../lib/testing/serviceMessageSocket';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { createTestRoot } from '../lib/testing/testRoots';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+} from '@/testing/heatingTestDevices';
+import { serviceMessageSocket, type ServiceMessageSocket } from '@/testing/serviceMessageSocket';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { createTestRoot } from '@/testing/testRoots';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import HeatingServiceMessagesCollectionWidget from './HeatingServiceMessagesCollectionWidget';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).

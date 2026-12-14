@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
-import { createTestRoot } from '../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import { JsonKindSelect } from './controls';
 import { DEFAULT_EDITOR_STATE, type EditorState, type SetEditor } from './editorState';
 

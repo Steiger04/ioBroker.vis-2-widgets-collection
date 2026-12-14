@@ -54,9 +54,9 @@ vi.mock('./PeriodBar', async importOriginal => {
     return { ...original, default: memo(counted('bar', inner)) };
 });
 
-import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
+import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const MINUTE = 60_000;

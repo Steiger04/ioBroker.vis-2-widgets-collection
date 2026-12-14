@@ -21,7 +21,7 @@ import { createTheme, ThemeProvider } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { lastLibraryProps, resetFakeLibrary } from '../../components/colorPicker/testing/fakeColorPickerLibrary';
 import ColorField, { ColorListField } from './colorFields';
 import type { OidPickerCtx } from './OidPicker';

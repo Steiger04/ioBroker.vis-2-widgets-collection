@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 
-import { renderHook, type RenderHookHandle } from '../lib/testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import { tableCapabilities, type TableCapabilities } from './capabilities';
 import type { ColumnConfigEntry } from './types';
 import { useViewState, type UseViewStateOptions, type ViewState } from './useViewState';

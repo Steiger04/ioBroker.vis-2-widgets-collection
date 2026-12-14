@@ -28,8 +28,8 @@ import { act, useState } from 'react';
 import type React from 'react';
 
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
-import { renderComponent, type RenderComponentHandle } from '../../lib/testing/testHarness';
-import { Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '../../lib/testing/vis2GroupBody';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
 import { stateEditorGroup } from '../../lib/stateEditorFields';
 import { stateEditorSpec, type StateEditorParams } from '../../lib/stateEditorConfig';
 import { mergeStateRowPatch } from '../../lib/stateRows';

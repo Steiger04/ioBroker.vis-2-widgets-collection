@@ -21,7 +21,7 @@ import {
     heatingTestDevices,
     NEUTRAL_DEVICE,
     NEUTRAL_PAIR_DEVICE,
-} from '../testing/heatingTestDevices';
+} from '@/testing/heatingTestDevices';
 import { heatingBindingFields } from './bindingFields';
 import { HINT_TABLE } from './hintTable';
 import { BOOST_HOLIDAY, DEVICE, ROOM_THERMOSTAT } from './meaningCatalog';

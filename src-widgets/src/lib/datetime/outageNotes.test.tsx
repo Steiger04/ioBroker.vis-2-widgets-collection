@@ -6,14 +6,14 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_IDS, holidayValues, icalTable } from '../testing/calendarSource';
-import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
-import { panelNote } from '../testing/panelNote';
-import { reportedStates } from '../testing/reportedStates';
-import { setWebServer } from '../testing/webServer';
+import { APPOINTMENTS_ID, HOLIDAY_IDS, holidayValues, icalTable } from '@/testing/calendarSource';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
+import { setWebServer } from '@/testing/webServer';
 
 import type DateTimeDayViewCollectionWidget from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
-import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '../testing/dateTimeScene';
+import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '@/testing/dateTimeScene';
 
 const MINUTE = 60_000;
 
@@ -24,7 +24,7 @@ let widgetType: typeof DateTimeDayViewCollectionWidget;
 beforeEach(async () => {
     // A page just opened: nothing is known of the server yet.
     vi.resetModules();
-    ({ mountDateTimeWidget } = await import('../testing/dateTimeScene'));
+    ({ mountDateTimeWidget } = await import('@/testing/dateTimeScene'));
     ({ default: widgetType } = await import('../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget'));
     setDeviceClock();
 });

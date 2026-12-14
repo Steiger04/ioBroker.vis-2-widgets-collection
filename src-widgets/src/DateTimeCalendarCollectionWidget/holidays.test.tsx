@@ -9,18 +9,12 @@ import { createTheme } from '@mui/material';
 import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-    HOLIDAY_CALENDAR,
-    HOLIDAY_FIELDS,
-    HOLIDAY_IDS,
-    icalMonateTable,
-    MONTHS_ID,
-} from '../lib/testing/calendarSource';
-import { mountCalendar } from '../lib/testing/calendarScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { renderComponent } from '../lib/testing/testHarness';
+import { HOLIDAY_CALENDAR, HOLIDAY_FIELDS, HOLIDAY_IDS, icalMonateTable, MONTHS_ID } from '@/testing/calendarSource';
+import { mountCalendar } from './calendarScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
+import { renderComponent } from '@/testing/testHarness';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */

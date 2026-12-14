@@ -13,7 +13,7 @@ import { leftOutPer } from '../lib/datetime/leftOutReasons';
 import { useListOutageNote } from '../lib/datetime/listOutage';
 import { useTellPanel } from '../lib/datetime/panelReport';
 import { useTextWidths } from '../lib/datetime/textWidths';
-import { readWorldClockData } from '../lib/datetime/worldClockFields';
+import { readWorldClockData } from './worldClockFields';
 import { translate } from '../lib/translate';
 import SizeStages from '../lib/widgetFamily/SizeStages';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';

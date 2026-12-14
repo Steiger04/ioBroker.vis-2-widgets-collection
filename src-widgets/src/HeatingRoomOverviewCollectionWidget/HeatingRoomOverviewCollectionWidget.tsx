@@ -11,11 +11,7 @@ import { familyCommonFields } from '../lib/widgetFamily/familyCommonFields';
 import { HEATING_SET } from '../lib/heating/heatingSet';
 import { startStyleOf } from '../lib/widgetFamily/startArrangement';
 import { typePickFieldsOf } from '../lib/heating/typeDeclaration';
-import {
-    ROOM_OVERVIEW_TYPE,
-    roomOverviewBindingFields,
-    roomOverviewValueFields,
-} from '../lib/heating/roomOverviewFields';
+import { ROOM_OVERVIEW_TYPE, roomOverviewBindingFields, roomOverviewValueFields } from './roomOverviewFields';
 
 import HeatingRoomOverviewCollection from './HeatingRoomOverviewCollection';
 import { ROOM_OVERVIEW_START } from './roomOverviewStages';

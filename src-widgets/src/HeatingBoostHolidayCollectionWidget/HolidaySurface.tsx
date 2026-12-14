@@ -11,7 +11,7 @@
  * - **Status line** „Geplant ab … bis …“, „Läuft bis …“, else none.
  * - **VON / BIS** as date-time fields (MUI X `DateTimePicker`, only value, change, earliest time and
  *   the 12-hour clock by language; month and weekday names and the pickers' texts in the vis-2
- *   language, `lib/heating/pickerLocale`) on the surface; inside the Mini-Dialog the mobile form
+ *   language, `HeatingBoostHolidayCollectionWidget/pickerLocale`) on the surface; inside the Mini-Dialog the mobile form
  *   (`MobileDateTimePicker`, ADR-0122 Nachtrag 2026-11-29), elsewhere the responsive picker, whose
  *   mobile form opens on a touch device.
  * - **Pills** (`lib/widgetFamily/PillRow`) set BIS; the one matching BIS in the Bedienakzent.
@@ -28,7 +28,7 @@ import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { useContext, type ReactElement } from 'react';
 
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';
-import { pickerLocale } from '../lib/heating/pickerLocale';
+import { pickerLocale } from './pickerLocale';
 import { useAccentColors } from '../lib/widgetFamily/accentSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '../lib/widgetFamily/neutralSurface';
 import PillRow, { type Pill } from '../lib/widgetFamily/PillRow';

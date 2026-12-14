@@ -6,15 +6,15 @@
  * @module lib/datetime/MonthSheet.operation.test
  */
 // Before the classes: they extend the host's base class.
-import '../testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { setDeviceClock } from '../testing/deviceClock';
-import { speak } from '../testing/hostLanguage';
-import { mountMonthSheet } from '../testing/monthSheetScene';
-import { mockReducedMotion } from '../testing/reducedMotion';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
+import { mountMonthSheet } from '@/testing/monthSheetScene';
+import { mockReducedMotion } from '@/testing/reducedMotion';
 
 const MINUTE = 60_000;
 const MONDAY = { firstDayOfWeek: 'monday' };

@@ -12,7 +12,7 @@ import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import delayFields from '../lib/delayFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import sliderFields from '../lib/sliderFields';
+import sliderFields from './sliderFields';
 import SliderCollection from './SliderCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';

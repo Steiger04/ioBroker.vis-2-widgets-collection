@@ -7,7 +7,7 @@
  * A pure module over the Heizzonen-Lesung and the zone's status (`lib/heating/zoneStatus`):
  * - **Duration pills** 5, 10, 15 and 30 min exist only while a writable Boost-Dauer with its unit is
  *   bound (ADR-0120 Nachtrag 2026-11-29): each writes its minutes in that unit
- *   (`lib/heating/duration`), and a pill whose device value lies outside the duration's own limits
+ *   (`HeatingBoostHolidayCollectionWidget/duration`), and a pill whose device value lies outside the duration's own limits
  *   does not exist — the device would refuse it.
  *   Without them the card says „Dauer wie am Gerät eingestellt“.
  * - **The reported duration** (Boost-Dauer reported, with its unit) preselects its pill and gives the
@@ -25,7 +25,7 @@
  * Without a writable start or end the surface only shows (guard rail „Gemeldet statt behauptet“).
  */
 import { boostStep } from '../lib/heating/boostStep';
-import { deviceDuration } from '../lib/heating/duration';
+import { deviceDuration } from './duration';
 import { stepWrite, type WriteStep } from '../lib/heating/useOrderedWrite';
 import type { ZoneReading } from '../lib/heating/zoneReading';
 import type { ZoneStatus } from '../lib/heating/zoneStatus';

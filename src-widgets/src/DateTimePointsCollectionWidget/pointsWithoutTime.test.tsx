@@ -10,12 +10,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '../lib/testing/deviceClock';
-import { reportedState } from '../lib/testing/reportedState';
-import { setWebServer } from '../lib/testing/webServer';
+import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
+import { reportedState } from '@/testing/reportedState';
+import { setWebServer } from '@/testing/webServer';
 
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import type { mountPoints as mountPointsOf } from '../lib/testing/pointsScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import type { mountPoints as mountPointsOf } from '@/testing/pointsScene';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -30,7 +30,7 @@ let mountPoints: typeof mountPointsOf;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountPoints } = await import('../lib/testing/pointsScene'));
+    ({ mountPoints } = await import('@/testing/pointsScene'));
     setDeviceClock();
 });
 

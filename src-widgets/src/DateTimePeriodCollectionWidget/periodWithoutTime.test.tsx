@@ -11,17 +11,17 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { panelNote } from '../lib/testing/panelNote';
-import { setWebServer } from '../lib/testing/webServer';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { panelNote } from '@/testing/panelNote';
+import { setWebServer } from '@/testing/webServer';
 
 import type DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 import type {
     DateTimeScene,
     MountedDateTimeWidget,
     mountDateTimeWidget as mountDateTimeWidgetOf,
-} from '../lib/testing/dateTimeScene';
+} from '@/testing/dateTimeScene';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */
 const seenText = (element: Element | null | undefined): string => {
@@ -51,7 +51,7 @@ let widgetType: typeof DateTimePeriodCollectionWidget;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountDateTimeWidget } = await import('../lib/testing/dateTimeScene'));
+    ({ mountDateTimeWidget } = await import('@/testing/dateTimeScene'));
     ({ default: widgetType } = await import('./DateTimePeriodCollectionWidget'));
     setDeviceClock();
 });

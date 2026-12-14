@@ -6,7 +6,7 @@
  * The assistant places the type of the Theme Studio with theme data, as it places any widget
  * (vis-2 `AiChat/aiTools.ts` add_widget: the data it was asked for plus `bindings: []`, no
  * defaults, nothing checked). The widget is mounted the way the editor mounts it
- * (`lib/testing/editorStandIn`): with the project, the function that changes it and a socket.
+ * (`testing/editorStandIn`): with the project, the function that changes it and a socket.
  * In go the raw data of an order and a stored theme; checked is what comes out — the theme the
  * state holds afterwards and the project afterwards.
  *
@@ -26,14 +26,14 @@ import type { Project } from '@iobroker/types-vis-2';
 import en from '../i18n/en.json';
 import { STUDIO_COLOR_FIELDS } from '../ThemeConfigWizard/studioColorFields';
 import { THEME_STATE_ID } from './constants';
-import { mountEditor, stateServer, type EditorStandIn, type StateServer } from './testing/editorStandIn';
-import { renderComponent } from './testing/testHarness';
-import { createTestRoot } from './testing/testRoots';
-import { themeStateDescription } from './testing/themeStateDescription';
+import { mountEditor, stateServer, type EditorStandIn, type StateServer } from '@/testing/editorStandIn';
+import { renderComponent } from '@/testing/testHarness';
+import { createTestRoot } from '@/testing/testRoots';
+import { themeStateDescription } from '@/testing/themeStateDescription';
 import { FONT_CATALOGUE } from './theme/fontCatalogue';
 import { lastStoredTheme, noteSavedTheme } from './theme/canvasTheme';
-import { applyPreset, THEME_PRESETS } from './theme/presets';
-import { createChromeTheme } from './theme/chromeTheme';
+import { applyPreset, THEME_PRESETS } from '@/ThemeConfigWizard/presets';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from './theme/resolveCollectionTheme';
 import { surfaceGradientOf } from './theme/surfaceGradient';
 import type { UserTheme } from './theme/themeTypes';
@@ -43,7 +43,7 @@ import { WIDGET_FRAME_KEYS, WIDGET_FRAME_SETTINGS } from './widgetFrame';
 
 // The host's widget base class has to stand before `Generic` is loaded.
 await vi.hoisted(async () => {
-    const { installHostWidgetClass } = await import('./testing/editorStandIn');
+    const { installHostWidgetClass } = await import('@/testing/editorStandIn');
     installHostWidgetClass();
 });
 

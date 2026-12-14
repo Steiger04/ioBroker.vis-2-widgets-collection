@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { hasMiniDialog } from '../lib/datetime/leftOutReasons';
 import { listPlan, listStage, type ListPlan } from '../lib/datetime/listPlan';
-import { NARROW_POINTS_WIDTHS } from '../lib/testing/pointsTextWidths';
+import { NARROW_POINTS_WIDTHS } from '@/testing/pointsTextWidths';
 import { ruleBoxOf } from '../lib/widgetFamily/standardFrame';
 import { cappedStage } from '../lib/widgetFamily/stageRule';
 import {

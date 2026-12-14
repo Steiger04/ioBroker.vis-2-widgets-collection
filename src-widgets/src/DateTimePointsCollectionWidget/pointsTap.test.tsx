@@ -8,12 +8,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { NARROW_POINTS_WIDTHS } from '../lib/testing/pointsTextWidths';
-import { reportedState } from '../lib/testing/reportedState';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { mountPoints } from '@/testing/pointsScene';
+import { NARROW_POINTS_WIDTHS } from '@/testing/pointsTextWidths';
+import { reportedState } from '@/testing/reportedState';
 import { miniDialogAreaOf } from '../lib/widgetFamily/startArrangement';
 import { POINTS_START } from './pointsPlan';
 

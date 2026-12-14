@@ -18,7 +18,7 @@ import {
     installInertResizeObserver,
     testScopedMount,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import DialogCollection from './DialogCollection';
 import { DIALOG_OID, getWidgetView, sessionOidData } from './dialogTestFixture';
 import type { PreviewScene } from '../preview/types';

@@ -12,7 +12,7 @@ import { useContext, type FC } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import { collectionScene, mountCollectionBody, type MountedCollectionBody } from '../../lib/testing/collectionScene';
+import { collectionScene, mountCollectionBody, type MountedCollectionBody } from '@/testing/collectionScene';
 import useData from './useData';
 import type { StateStyleData, UseDataResult } from './types';
 import type { PreviewScene } from '../../preview/types';

@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Theme } from '@mui/material/styles';
 
-import { buttonGroupColorContract } from '../lib/buttonGroupColorContract';
+import { buttonGroupColorContract } from './buttonGroupColorContract';
 import { alphaOf } from '../lib/helper/colorDerivation';
 import { resolveEffectiveColor, resolveEffectiveSolidColor } from '../lib/helper/resolveEffectiveColor';
 import type { ExtendedField } from '../types/field-definitions/extended-field';
 import { buildButtonChrome, buildGroupChrome } from './chrome';
 import type { ButtonGroupChromeInput } from './chrome';
 
-import buttonGroupFields from '../lib/buttonGroupFields';
+import buttonGroupFields from './buttonGroupFields';
 
 /** Minimal theme: chrome only reads palette.text.primary (the separator fallback). */
 const theme = { palette: { text: { primary: '#2f3e51' } } } as unknown as Theme;

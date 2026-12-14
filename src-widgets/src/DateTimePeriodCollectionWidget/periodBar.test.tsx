@@ -26,9 +26,9 @@ vi.mock('./PeriodBar', async importOriginal => {
     };
 });
 
-import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { speak } from '../lib/testing/hostLanguage';
+import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { speak } from '@/testing/hostLanguage';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';

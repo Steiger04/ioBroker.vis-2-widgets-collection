@@ -24,17 +24,17 @@ import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
 import { THEME_STATE_ID } from './constants';
 import { clearDraftTheme, setDraftTheme } from './theme/draftThemeStore';
-import { installInertResizeObserver } from './testing/collectionScene';
-import { FRAME_DEFAULTS_BEFORE_ADR_0117, paletteInsertData, PLACEABLE_WIDGETS } from './testing/aiSeams';
-import { createTestRoot } from './testing/testRoots';
-import { FIXTURES } from './testing/widgetFixtures';
+import { installInertResizeObserver } from '@/testing/collectionScene';
+import { FRAME_DEFAULTS_BEFORE_ADR_0117, paletteInsertData, PLACEABLE_WIDGETS } from '@/testing/aiSeams';
+import { createTestRoot } from '@/testing/testRoots';
+import { FIXTURES } from '@/testing/widgetFixtures';
 import type { UserTheme } from './theme/themeTypes';
-import type { WidgetName } from './testing/aiSeams';
+import type { WidgetName } from '@/testing/aiSeams';
 import type { WidgetFrameKey } from './widgetFrame';
 import { familyWidgets } from '../widgetsRegistry';
 
 // The host base class with what renderWidgetBody reaches (as in Naht 2): props, state, the signal
-// check. Its `t` reads `this` like the host's (see lib/testing/visRxWidgetStub).
+// check. Its `t` reads `this` like the host's (see testing/visRxWidgetStub).
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
         static getI18nPrefix(): string {

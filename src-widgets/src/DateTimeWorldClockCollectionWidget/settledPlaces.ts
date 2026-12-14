@@ -6,8 +6,8 @@
  * Both notes on the Orte go through the list this way: the Ausfallhinweis on the zones the browser does not know
  * (`placeOutage`) and the Platzhinweis on the zones without a principal place (`PlaceNotes`). Pure.
  */
-import { cityOfZone } from '../lib/datetime/placeName';
-import { PLACE_LIST, readPlace, type PlaceData } from '../lib/datetime/worldClockFields';
+import { cityOfZone } from './placeName';
+import { PLACE_LIST, readPlace, type PlaceData } from './worldClockFields';
 import { settleZone } from '../lib/datetime/zoneSetting';
 import { translate } from '../lib/translate';
 import { numberedListCountOf } from '../lib/widgetFamily/numberedList';

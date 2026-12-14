@@ -19,7 +19,7 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import GaugeCollection from './GaugeCollection';
 import type { PreviewScene } from '../preview/types';
 

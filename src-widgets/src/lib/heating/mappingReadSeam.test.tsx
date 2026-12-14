@@ -22,8 +22,8 @@ import {
     HEATING_TEST_PREFIX,
     heatingTestDevices,
     NEUTRAL_PAIR_DEVICE,
-} from '../testing/heatingTestDevices';
-import { createTestRoot } from '../testing/testRoots';
+} from '@/testing/heatingTestDevices';
+import { createTestRoot } from '@/testing/testRoots';
 import { heatingBindingFields } from './bindingFields';
 import { BOOST_HOLIDAY, DEVICE, ROOM_THERMOSTAT } from './meaningCatalog';
 

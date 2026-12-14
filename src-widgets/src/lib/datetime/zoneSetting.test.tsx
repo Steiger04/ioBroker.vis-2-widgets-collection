@@ -8,9 +8,9 @@ import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import { setDeviceClock, setDeviceZone } from '../testing/deviceClock';
-import { renderComponent } from '../testing/testHarness';
-import { setWebServer } from '../testing/webServer';
+import { setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
+import { renderComponent } from '@/testing/testHarness';
+import { setWebServer } from '@/testing/webServer';
 import { useNow, ZoneContext } from './now';
 import WidgetSources from './WidgetSources';
 import { usePlaceZone } from './zoneSetting';

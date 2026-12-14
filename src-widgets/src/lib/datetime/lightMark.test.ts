@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { rgbOf } from '../widgetFamily/colorStepping';
-import { contrastOrThrow } from '../testing/contrastOracle';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 import { lightMarkOf } from './lightMark';
 
 describe('the mark of „now“', () => {

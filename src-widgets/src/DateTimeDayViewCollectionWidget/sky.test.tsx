@@ -6,9 +6,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { readGradient } from '../lib/helper/gradientReading';
-import { ruleValue } from '../lib/testing/cssRules';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountDayView, type DayViewScene } from '../lib/testing/dayViewScene';
+import { ruleValue } from '@/testing/cssRules';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
 import { solidRatio } from '../lib/theme/contrast';
 
 beforeEach(() => setDeviceClock());

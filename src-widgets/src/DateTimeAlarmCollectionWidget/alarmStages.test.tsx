@@ -6,17 +6,17 @@
  *
  * @module DateTimeAlarmCollectionWidget/alarmStages.test
  */
-import { mountAlarm } from '../lib/testing/alarmScene';
+import { mountAlarm } from './alarmScene';
 
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NARROW_ALARM_WIDTHS } from '../lib/testing/alarmTextWidths';
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { speak } from '../lib/testing/hostLanguage';
-import { panelNote } from '../lib/testing/panelNote';
+import { NARROW_ALARM_WIDTHS } from '@/testing/alarmTextWidths';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { speak } from '@/testing/hostLanguage';
+import { panelNote } from '@/testing/panelNote';
 import DateTimeAlarmCollectionWidget from './DateTimeAlarmCollectionWidget';
 
 installDialogBoxObserver({ box: () => ({ width: 400, height: 440 }) });

@@ -6,7 +6,7 @@
  * @remarks
  * The framing words are keys (here the keys themselves, their argument in brackets).
  */
-import '../lib/testing/hostWidgetClass';
+import '@/testing/hostWidgetClass';
 
 import { describe, expect, it } from 'vitest';
 

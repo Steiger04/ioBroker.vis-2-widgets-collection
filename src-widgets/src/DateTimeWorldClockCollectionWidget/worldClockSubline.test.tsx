@@ -8,8 +8,8 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountWorldClock } from '../lib/testing/worldClockScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
+import { mountWorldClock } from '@/testing/worldClockScene';
+import { setDeviceClock } from '@/testing/deviceClock';
 
 /** Lets time pass. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

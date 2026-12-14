@@ -10,15 +10,15 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, icalTable } from '../lib/testing/calendarSource';
-import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '../lib/testing/deviceClock';
-import { NARROW_RING_WIDTHS } from '../lib/testing/dayRingTextWidths';
-import { drawnAngleOf } from '../lib/testing/drawnAngle';
-import { reportedStates } from '../lib/testing/reportedStates';
-import { setWebServer } from '../lib/testing/webServer';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
+import { NARROW_RING_WIDTHS } from '@/testing/dayRingTextWidths';
+import { drawnAngleOf } from './drawnAngle';
+import { reportedStates } from '@/testing/reportedStates';
+import { setWebServer } from '@/testing/webServer';
 
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import type { mountDayRing as mountDayRingOf } from '../lib/testing/dayRingScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import type { mountDayRing as mountDayRingOf } from '@/testing/dayRingScene';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -32,7 +32,7 @@ let mountDayRing: typeof mountDayRingOf;
 
 beforeEach(async () => {
     vi.resetModules();
-    ({ mountDayRing } = await import('../lib/testing/dayRingScene'));
+    ({ mountDayRing } = await import('@/testing/dayRingScene'));
     setDeviceClock();
 });
 

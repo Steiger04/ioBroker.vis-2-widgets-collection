@@ -6,8 +6,8 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '../lib/testing/deviceClock';
-import { mountDayView } from '../lib/testing/dayViewScene';
+import { PRUEFMOMENT, setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
+import { mountDayView } from '@/testing/dayViewScene';
 
 beforeEach(() => setDeviceClock());
 

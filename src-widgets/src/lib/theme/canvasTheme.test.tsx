@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
 
 import { THEME_STATE_ID } from '../constants';
-import { renderHook, type RenderHookHandle } from '../testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import * as canvasThemeModule from './canvasTheme';
 import { canvasUserTheme, followStoredTheme, lastStoredTheme, noteSavedTheme, useCanvasTheme } from './canvasTheme';
 import { setDraftTheme } from './draftThemeStore';

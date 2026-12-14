@@ -11,7 +11,7 @@
 import type { ReactElement } from 'react';
 
 import type { LeavingOut } from '../lib/datetime/leftOutReasons';
-import type { SunMoonView } from '../lib/datetime/sunMoonFields';
+import type { SunMoonView } from './sunMoonFields';
 import type { MeasuredBox, SizeRule, SizeStage } from '../lib/widgetFamily/stageRule';
 import { compassDialogHeight, compassStage } from './compassPlan';
 import CompassView from './CompassView';

@@ -24,7 +24,7 @@ import useContentBox from '../hooks/useContentBox';
 import useStyles from '../hooks/useStyles';
 import Gauge from './Gauge';
 import SafeImg from '../components/SafeImg';
-import gaugeFields from '../lib/gaugeFields';
+import gaugeFields from './gaugeFields';
 import { getIconColorStyles } from '../lib/helper/getIconColorStyles';
 import { buildGaugeOptions, resolveGaugeZone } from './gaugeOptions';
 

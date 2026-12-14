@@ -47,7 +47,7 @@ vi.mock('./shared', () => ({
 }));
 
 import { act, createElement, useState, type ReactElement } from 'react';
-import { createTestRoot } from '../../../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import { HistorySeriesList } from './sources/history';
 import { JsonSeriesList } from './sources/json';
 import { TableSeriesList } from './sources/table';

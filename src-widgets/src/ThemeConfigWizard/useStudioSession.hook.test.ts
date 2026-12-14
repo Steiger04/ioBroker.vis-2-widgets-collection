@@ -24,7 +24,7 @@ vi.mock('../lib/theme/draftThemeStore', async importOriginal => {
 import { THEME_STATE_ID } from '../lib/constants';
 import { clearDraftTheme, getDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import { lastStoredTheme, noteSavedTheme } from '../lib/theme/canvasTheme';
-import { renderHook, type RenderHookHandle } from '../lib/testing/testHarness';
+import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import type { UserTheme } from '../lib/theme/themeTypes';
 import useStudioSession, { type StudioSession } from './useStudioSession';
 

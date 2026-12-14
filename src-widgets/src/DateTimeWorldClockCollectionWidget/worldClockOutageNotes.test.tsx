@@ -7,12 +7,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { setWebServer } from '../lib/testing/webServer';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { setWebServer } from '@/testing/webServer';
 
 import type DateTimeWorldClockCollectionWidget from './DateTimeWorldClockCollectionWidget';
-import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '../lib/testing/dateTimeScene';
+import type { DateTimeScene, mountDateTimeWidget as mountDateTimeWidgetOf } from '@/testing/dateTimeScene';
 
 let mountDateTimeWidget: typeof mountDateTimeWidgetOf;
 let widgetType: typeof DateTimeWorldClockCollectionWidget;
@@ -20,7 +20,7 @@ let widgetType: typeof DateTimeWorldClockCollectionWidget;
 beforeEach(async () => {
     // A page just opened: nothing is known of the server yet.
     vi.resetModules();
-    ({ mountDateTimeWidget } = await import('../lib/testing/dateTimeScene'));
+    ({ mountDateTimeWidget } = await import('@/testing/dateTimeScene'));
     ({ default: widgetType } = await import('./DateTimeWorldClockCollectionWidget'));
     setDeviceClock();
 });

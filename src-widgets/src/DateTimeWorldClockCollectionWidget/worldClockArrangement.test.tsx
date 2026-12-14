@@ -9,10 +9,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
-import type { DateTimeScene, MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { NARROW_WORLD_CLOCK_WIDTHS } from '../lib/testing/worldClockTextWidths';
-import { mountWorldClock } from '../lib/testing/worldClockScene';
+import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { NARROW_WORLD_CLOCK_WIDTHS } from '@/testing/worldClockTextWidths';
+import { mountWorldClock } from '@/testing/worldClockScene';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 
 beforeEach(() => setDeviceClock());

@@ -16,8 +16,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Theme as HostTheme } from '@iobroker/gui-components';
 
 import { channelsOf } from '../helper/colorDerivation';
-import { APPOINTMENTS_ID, icalTable } from '../testing/calendarSource';
-import { contrastOrThrow } from '../testing/contrastOracle';
+import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
+import { contrastOrThrow } from '@/testing/contrastOracle';
 import {
     THEMES,
     cardsOf,
@@ -27,14 +27,14 @@ import {
     showOnCanvas,
     textGrounds,
     type Ground,
-} from '../testing/contrastGrounds';
-import { mountDayRing } from '../testing/dayRingScene';
-import { PRUEFMOMENT, setDeviceClock } from '../testing/deviceClock';
-import { mountPoints } from '../testing/pointsScene';
-import { reportedState } from '../testing/reportedState';
-import { reportedStates } from '../testing/reportedStates';
-import { mountWorldClock } from '../testing/worldClockScene';
-import { createChromeTheme } from '../theme/chromeTheme';
+} from '@/testing/contrastGrounds';
+import { mountDayRing } from '@/testing/dayRingScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { mountPoints } from '@/testing/pointsScene';
+import { reportedState } from '@/testing/reportedState';
+import { reportedStates } from '@/testing/reportedStates';
+import { mountWorldClock } from '@/testing/worldClockScene';
+import { createChromeTheme } from '@/ThemeConfigWizard/chromeTheme';
 import { resolveCollectionTheme } from '../theme/resolveCollectionTheme';
 import { MIN_GRAPHIC_CONTRAST } from '../widgetFamily/colorStepping';
 import { neutralColors } from '../widgetFamily/neutralColors';

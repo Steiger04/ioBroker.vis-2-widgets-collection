@@ -11,7 +11,7 @@ import commonFields from '../lib/commonFields';
 import { stateEditorGroup } from '../lib/stateEditorFields';
 import delayFields from '../lib/delayFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import light2Fields from '../lib/light2Fields';
+import light2Fields from './light2Fields';
 
 import Light2Collection from './Light2Collection';
 

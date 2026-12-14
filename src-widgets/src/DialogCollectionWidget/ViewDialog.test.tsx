@@ -21,12 +21,12 @@ import {
     installInertResizeObserver,
     testScopedMount,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
-import dialogFields from '../lib/dialogFields';
-import { ruleValue } from '../lib/testing/cssRules';
+} from '@/testing/collectionScene';
+import dialogFields from './dialogFields';
+import { ruleValue } from '@/testing/cssRules';
 import { clearDraftTheme, setDraftTheme } from '../lib/theme/draftThemeStore';
 import type { UserTheme } from '../lib/theme/themeTypes';
-import { fieldDefaultOf, readWidgetData } from '../lib/testing/widgetReading';
+import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
 import ViewDialog from './ViewDialog';
 import { DIALOG_OID, getWidgetView, sessionOidData } from './dialogTestFixture';
 import type { DialogCollectionContextProps } from '../types';
@@ -333,7 +333,7 @@ describe('ViewDialog size', () => {
     });
 
     // The palette stores the defaults, so an unset size comes only from raw data; emptied, the
-    // number field keeps '' (lib/dialogFields: emptiedReadsUnset). Each reads the default.
+    // number field keeps '' (DialogCollectionWidget/dialogFields: emptiedReadsUnset). Each reads the default.
     it.each([
         ['unset', {}],
         ['stored as null', { dialogWidth: null, dialogHeight: null }],

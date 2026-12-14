@@ -29,20 +29,20 @@ import {
     type LineParts,
     type WorldClockInput,
 } from '../../DateTimeWorldClockCollectionWidget/worldClockPlan';
-import { NARROW_ALARM_WIDTHS } from '../testing/alarmTextWidths';
-import { CALENDAR_TEXT_WIDTHS } from '../testing/calendarTextWidths';
-import { NARROW_RING_WIDTHS } from '../testing/dayRingTextWidths';
-import { NARROW_TEXT_WIDTHS } from '../testing/dayViewTextWidths';
-import { NARROW_POINTS_WIDTHS } from '../testing/pointsTextWidths';
-import { NARROW_WORLD_CLOCK_WIDTHS } from '../testing/worldClockTextWidths';
+import { NARROW_ALARM_WIDTHS } from '@/testing/alarmTextWidths';
+import { CALENDAR_TEXT_WIDTHS } from '@/testing/calendarTextWidths';
+import { NARROW_RING_WIDTHS } from '@/testing/dayRingTextWidths';
+import { NARROW_TEXT_WIDTHS } from '@/testing/dayViewTextWidths';
+import { NARROW_POINTS_WIDTHS } from '@/testing/pointsTextWidths';
+import { NARROW_WORLD_CLOCK_WIDTHS } from '@/testing/worldClockTextWidths';
 import { cappedStage, type MeasuredBox } from '../widgetFamily/stageRule';
-import { readCalendarData } from './calendarFields';
-import { readDayRingData } from './dayRingFields';
-import { readDayViewData } from './dayViewFields';
+import { readCalendarData } from '@/DateTimeCalendarCollectionWidget/calendarFields';
+import { readDayRingData } from '@/DateTimeDayRingCollectionWidget/dayRingFields';
+import { readDayViewData } from '@/DateTimeDayViewCollectionWidget/dayViewFields';
 import { hasMiniDialog, leftOutByReason, type LeavingOut, type LeftOutParts } from './leftOutReasons';
 import type { ListLeftOut } from './listLeftOut';
 import { listPlan, type PlannedList } from './listPlan';
-import { readWorldClockData } from './worldClockFields';
+import { readWorldClockData } from '@/DateTimeWorldClockCollectionWidget/worldClockFields';
 
 /** A row: the box, the Ansicht, the settings and whether a Stellwert can be written. */
 interface Row<Input> {

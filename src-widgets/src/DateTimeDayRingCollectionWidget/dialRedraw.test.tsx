@@ -58,9 +58,9 @@ vi.mock('./SecondHand', async importOriginal => {
     return { ...original, default: counted('second', original.default) };
 });
 
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
+import { mountDayRing } from '@/testing/dayRingScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
 
 /** Lets time pass; the Prüfmoment is on the minute. */
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));

@@ -18,8 +18,8 @@ import {
     installInertResizeObserver,
     testScopedMount,
     withContentBox,
-} from '../lib/testing/collectionScene';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
+} from '@/testing/collectionScene';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
 import { DEVICE_STATUS_START } from './deviceStatusStages';
 

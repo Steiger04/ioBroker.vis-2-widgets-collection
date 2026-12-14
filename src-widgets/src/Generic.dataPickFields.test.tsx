@@ -26,8 +26,8 @@ import {
     HEATING_TEST_PREFIX,
     heatingTestDevices,
     NEUTRAL_PAIR_DEVICE,
-} from './lib/testing/heatingTestDevices';
-import { createTestRoot } from './lib/testing/testRoots';
+} from '@/testing/heatingTestDevices';
+import { createTestRoot } from '@/testing/testRoots';
 
 // The host base class with what renderWidgetBody reaches: props, state, the signal check.
 vi.hoisted(() => {

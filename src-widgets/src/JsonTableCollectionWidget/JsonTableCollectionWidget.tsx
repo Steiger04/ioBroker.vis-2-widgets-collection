@@ -15,7 +15,7 @@ import Generic from '../Generic';
 import commonFields from '../lib/commonFields';
 import commonObjectFields from '../lib/commonObjectFields';
 import { createAiGuideField } from '../lib/fieldFactories';
-import jsonTableFields from '../lib/jsonTableFields';
+import jsonTableFields from './jsonTableFields';
 import { JSON_TABLE_TYPES } from '../lib/allowedOidTypes';
 import JsonTableCollection from './JsonTableCollection';
 

@@ -11,10 +11,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement, type FC } from 'react';
 import { ThemeProvider } from '@mui/material';
 
-import { createChromeTheme } from '../lib/theme/chromeTheme';
-import { THEME_PRESETS, applyPreset, presetColors, presetGroups } from '../lib/theme/presets';
+import { createChromeTheme } from './chromeTheme';
+import { THEME_PRESETS, applyPreset, presetColors, presetGroups } from './presets';
 import type { UserTheme } from '../lib/theme/themeTypes';
-import { renderComponent, type RenderComponentHandle } from '../lib/testing/testHarness';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import PresetCards from './PresetCards';
 
 let handle: RenderComponentHandle<object> | null = null;

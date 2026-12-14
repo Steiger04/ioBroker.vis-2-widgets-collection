@@ -7,13 +7,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPOINTMENTS_ID, HOLIDAY_FIELDS, HOLIDAY_IDS, icalTable } from '../lib/testing/calendarSource';
-import { mountDayRing } from '../lib/testing/dayRingScene';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { drawnArcOf, type DrawnArc } from '../lib/testing/drawnArc';
-import { panelNote } from '../lib/testing/panelNote';
-import { reportedStates } from '../lib/testing/reportedStates';
+import { APPOINTMENTS_ID, HOLIDAY_FIELDS, HOLIDAY_IDS, icalTable } from '@/testing/calendarSource';
+import { mountDayRing } from '@/testing/dayRingScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { drawnArcOf, type DrawnArc } from './drawnArc';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
 import DateTimeDayRingCollectionWidget from './DateTimeDayRingCollectionWidget';
 
 beforeEach(() => setDeviceClock());

@@ -7,12 +7,12 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setDeviceClock } from '../testing/deviceClock';
-import { panelNote } from '../testing/panelNote';
-import { setWebServer } from '../testing/webServer';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { setWebServer } from '@/testing/webServer';
 
-import type { mountDateTimeWidget as mountDateTimeWidgetOf } from '../testing/dateTimeScene';
-import type { speak as speakOf } from '../testing/hostLanguage';
+import type { mountDateTimeWidget as mountDateTimeWidgetOf } from '@/testing/dateTimeScene';
+import type { speak as speakOf } from '@/testing/hostLanguage';
 
 let mountDateTimeWidget: typeof mountDateTimeWidgetOf;
 let speak: typeof speakOf;
@@ -20,8 +20,8 @@ let speak: typeof speakOf;
 beforeEach(async () => {
     // A page just opened: nothing is known of the server yet.
     vi.resetModules();
-    ({ mountDateTimeWidget } = await import('../testing/dateTimeScene'));
-    ({ speak } = await import('../testing/hostLanguage'));
+    ({ mountDateTimeWidget } = await import('@/testing/dateTimeScene'));
+    ({ speak } = await import('@/testing/hostLanguage'));
     setDeviceClock();
 });
 

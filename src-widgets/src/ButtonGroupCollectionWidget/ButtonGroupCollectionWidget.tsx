@@ -6,7 +6,7 @@
 
 import React from 'react';
 import Generic from '../Generic';
-import buttonGroupFields from '../lib/buttonGroupFields';
+import buttonGroupFields from './buttonGroupFields';
 import commonFields from '../lib/commonFields';
 import { stateEditorGroup } from '../lib/stateEditorFields';
 import commonObjectFields from '../lib/commonObjectFields';

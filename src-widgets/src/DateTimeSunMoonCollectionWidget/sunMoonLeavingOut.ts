@@ -10,7 +10,7 @@
  * writes. The Mondzyklus has the tile of the Mond: there it leaves out its age and its main phases.
  */
 import { withShortDate } from '../lib/datetime/leftOutReasons';
-import { sunMoonViewOf, type SunMoonView } from '../lib/datetime/sunMoonFields';
+import { sunMoonViewOf, type SunMoonView } from './sunMoonFields';
 import type { MeasuredBox, SizeStage } from '../lib/widgetFamily/stageRule';
 import { compassPlan, type CompassInput, type CompassLeftOut } from './compassPlan';
 import { MAIN_PHASES } from './cycleFacts';

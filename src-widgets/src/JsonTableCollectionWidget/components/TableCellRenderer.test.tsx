@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
-import { createTestRoot } from '../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { CellImageContent, ColumnConfigEntry } from '../types';

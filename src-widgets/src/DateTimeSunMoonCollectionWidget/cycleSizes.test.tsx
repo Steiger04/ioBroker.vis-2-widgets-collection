@@ -10,11 +10,11 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { panelNote } from '../lib/testing/panelNote';
-import { mountSunMoon } from '../lib/testing/sunMoonScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { panelNote } from '@/testing/panelNote';
+import { mountSunMoon } from './sunMoonScene';
 import { miniDialogAreaOf } from '../lib/widgetFamily/startArrangement';
 import DateTimeSunMoonCollectionWidget from './DateTimeSunMoonCollectionWidget';
 import { MOON_START } from './moonPlan';

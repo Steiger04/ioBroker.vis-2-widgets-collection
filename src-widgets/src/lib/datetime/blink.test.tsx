@@ -6,9 +6,9 @@
 import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT as MOMENT, setDeviceClock } from '../testing/deviceClock';
-import { mockReducedMotion } from '../testing/reducedMotion';
-import { renderComponent } from '../testing/testHarness';
+import { PRUEFMOMENT as MOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { mockReducedMotion } from '@/testing/reducedMotion';
+import { renderComponent } from '@/testing/testHarness';
 import { colonBlink, useBlink, type BlinkTempo } from './blink';
 
 /** Lets time pass as it does in an open page. */

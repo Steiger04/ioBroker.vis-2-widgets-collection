@@ -8,8 +8,8 @@
 import { act, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { panelNote } from '../testing/panelNote';
-import { renderComponent } from '../testing/testHarness';
+import { panelNote } from '@/testing/panelNote';
+import { renderComponent } from '@/testing/testHarness';
 import { ReportingWidgetContext, useTellPanel, type NoteTopic } from './panelReport';
 import { noteField } from './PanelNote';
 import { stellwertFields, useTellStellwertNote, type StellwertNotes } from './stellwertFields';

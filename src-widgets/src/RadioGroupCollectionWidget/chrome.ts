@@ -22,8 +22,8 @@
 
 import type { CSSObject, Theme } from '@mui/material/styles';
 
-import { resolveRadioColors } from '../lib/radioColorContract';
-import type { RadioColorData } from '../lib/radioColorContract';
+import { resolveRadioColors } from './radioColorContract';
+import type { RadioColorData } from './radioColorContract';
 import type { RadioGroupFieldsRxData } from '../types/field-definitions/radio-group-fields';
 
 /** Input for {@link buildRadioGroupChrome}. */

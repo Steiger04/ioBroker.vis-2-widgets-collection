@@ -10,17 +10,17 @@
  * `moon/phases/date`, fetched 2026-12-11): Berlin 52.52° N 13.405° E on 4 September 2026 — last quarter 07:51 UTC,
  * moonset 15:57 and moonrise 22:28 CEST, 49 % lit; new moon 11 September, full moon 26 September —, Berlin on
  * 6 September 2026 — no moonrise, moonset 17:50 CEST —, Tromsø 69.65° N 18.96° E on 15 June 2026 — continuously above
- * the horizon. The family's calculation is good to three minutes (`lib/datetime/moonTimes`): times are compared so.
+ * the horizon. The family's calculation is good to three minutes (`DateTimeSunMoonCollectionWidget/moonTimes`): times are compared so.
  */
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { moonInk, moonPhase } from '../lib/datetime/moon';
-import { mountSunMoon } from '../lib/testing/sunMoonScene';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { readAloud } from '../lib/testing/readAloud';
+import { mountSunMoon } from './sunMoonScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { readAloud } from '@/testing/readAloud';
 import DateTimeSunMoonCollectionWidget from './DateTimeSunMoonCollectionWidget';
 
 beforeEach(() => setDeviceClock());

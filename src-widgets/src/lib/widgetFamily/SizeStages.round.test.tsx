@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type FC } from 'react';
 
-import { collectionScene, testScopedMount, withContentBox } from '../testing/collectionScene';
+import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
 import CollectionBase from '../../components/CollectionBase';
 import useData from '../../hooks/useData';
 import { roundInsetOf, type ContentBox } from '../../hooks/useContentBox';

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Theme } from '@mui/material/styles';
 
 import { resolveEffectiveColor, type StyleColor } from '../../lib/helper/resolveEffectiveColor';
-import { jsonTableCellTextColorContract, jsonTableColorContracts } from '../../lib/jsonTableColorContracts';
+import { jsonTableCellTextColorContract, jsonTableColorContracts } from '../jsonTableColorContracts';
 import { tableTextColor } from './cellColors';
 
 /** Minimal theme: the text contracts read only the theme text colour. */

@@ -53,7 +53,7 @@ import useData from '../hooks/useData';
 import Generic from '../Generic';
 import { JSON_TABLE_TYPES, isAllowedOidType } from '../lib/allowedOidTypes';
 import optionalNumber from '../lib/helper/optionalNumber';
-import { TABLE_PAGE_SIZE_DEFAULT } from '../lib/jsonTableDefaults';
+import { TABLE_PAGE_SIZE_DEFAULT } from './jsonTableDefaults';
 
 import { parseColumnConfig } from './utils/columnConfig';
 import { TableCellRenderer } from './components/TableCellRenderer';

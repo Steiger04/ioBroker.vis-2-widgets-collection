@@ -12,7 +12,7 @@ import { useContext, type ReactElement } from 'react';
 import CollectionBase from '../components/CollectionBase';
 import { CollectionContext } from '../components/CollectionProvider';
 import useData from '../hooks/useData';
-import { useSkySurface } from '../lib/datetime/useSkySurface';
+import { useSkySurface } from './useSkySurface';
 import type { DateTimeDayViewCollectionContextProps } from '../types';
 import DayViewContent, { type DayViewHost } from './DayViewContent';
 

@@ -3,7 +3,7 @@
  *
  * @module GaugeCollectionWidget/gaugeOptions
  * @remarks
- * Single seam between the widget's field definitions (`lib/gaugeFields.tsx`) and
+ * Single seam between the widget's field definitions (`GaugeCollectionWidget/gaugeFields.tsx`) and
  * the canvas-gauges instance: it derives the complete option object from the
  * injected fields + rxData, so the option surface exists exactly once. Field
  * names follow the `gauge` + capitalized-option-name convention

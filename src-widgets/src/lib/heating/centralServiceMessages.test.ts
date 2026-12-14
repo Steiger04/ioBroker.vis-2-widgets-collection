@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { ANLAGE_FALMOT, ANLAGE_WTH2, heatingTestDevices } from '../testing/heatingTestDevices';
+import { ANLAGE_FALMOT, ANLAGE_WTH2, heatingTestDevices } from '@/testing/heatingTestDevices';
 import {
     belongsToDevice,
     deviceSearchRange,

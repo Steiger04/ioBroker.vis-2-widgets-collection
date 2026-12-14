@@ -18,7 +18,7 @@ import useCardSurface from '../hooks/useCardSurface';
 import { useDaySun } from '../lib/datetime/daySun';
 import DrawnPart from '../lib/datetime/DrawnPart';
 import type { Reported } from '../lib/datetime/missing';
-import { houseTurnOf } from '../lib/datetime/sunMoonFields';
+import { houseTurnOf } from './sunMoonFields';
 import { spokenSunTimes } from '../lib/datetime/sunTimes';
 import { translate } from '../lib/translate';
 import { InMiniDialogContext } from '../lib/widgetFamily/MiniDialog';

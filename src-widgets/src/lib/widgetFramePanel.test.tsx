@@ -6,7 +6,7 @@
  * @remarks
  * The groups of a real widget (the slider: Allgemein and the Active group, which both carry
  * header and footer fields) go through the replica of vis-2's group body
- * (`lib/testing/vis2GroupBody`): a field whose `hidden` predicate holds for every selected widget's
+ * (`testing/vis2GroupBody`): a field whose `hidden` predicate holds for every selected widget's
  * stored data is left out. vis-2 hands the predicates the raw stored data only; what is checked is
  * that they hide by the value the widget renders — the Rückfall-Regel, then the cascade own value →
  * Rahmenvorgabe → standard — never where that value is read.
@@ -37,9 +37,9 @@ import StateCollectionWidget from '../StateCollectionWidget/StateCollectionWidge
 import SliderCollectionWidget from '../SliderCollectionWidget/SliderCollectionWidget';
 import { THEME_STATE_ID } from './constants';
 import { setDraftTheme } from './theme/draftThemeStore';
-import { renderComponent, renderHook, type RenderComponentHandle } from './testing/testHarness';
+import { renderComponent, renderHook, type RenderComponentHandle } from '@/testing/testHarness';
 import type { UserTheme } from './theme/themeTypes';
-import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from './testing/vis2GroupBody';
+import { vis2CommonValues, Vis2GroupBody, vis2HostTheme, type Vis2PanelField } from '@/testing/vis2GroupBody';
 
 /**
  * The modules through which a page knows the theme: the slider whose fields the panel shows (their

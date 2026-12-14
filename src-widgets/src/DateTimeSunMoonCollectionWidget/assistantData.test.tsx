@@ -6,10 +6,10 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { paletteInsertData } from '../lib/testing/aiSeams';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { setDeviceClock } from '../lib/testing/deviceClock';
-import { mountSunMoon } from '../lib/testing/sunMoonScene';
+import { paletteInsertData } from '@/testing/aiSeams';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { mountSunMoon } from './sunMoonScene';
 import DateTimeSunMoonCollectionWidget from './DateTimeSunMoonCollectionWidget';
 
 beforeEach(() => setDeviceClock());

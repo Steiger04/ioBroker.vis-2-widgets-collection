@@ -42,15 +42,15 @@ import { oidChangeHandlerAsync } from './commonObjectFields';
 import { encodeBlob, utf8ToBase64 } from './encoding';
 import { fieldRulesOf, type FieldRule, type FieldRules } from './usableWidgetData';
 import type { Kind } from './usableJson';
-import { collectionScene, installInertResizeObserver, mountCollectionBody } from './testing/collectionScene';
+import { collectionScene, installInertResizeObserver, mountCollectionBody } from '@/testing/collectionScene';
 import {
     FRAME_DEFAULTS_BEFORE_ADR_0117,
     paletteInsertData,
     PLACEABLE_WIDGETS,
     SHARED_FIELD_NAMES,
     type WidgetName,
-} from './testing/aiSeams';
-import { createTestRoot } from './testing/testRoots';
+} from '@/testing/aiSeams';
+import { createTestRoot } from '@/testing/testRoots';
 import { THEME_STATE_ID } from './constants';
 import { WIDGET_FRAME_KEYS, type WidgetFramePresets } from './widgetFrame';
 import {
@@ -63,7 +63,7 @@ import {
     SWITCH_OID,
     TABLE_OID,
     type WidgetFixture,
-} from './testing/widgetFixtures';
+} from '@/testing/widgetFixtures';
 import { familyWidgets } from '../widgetsRegistry';
 import { InjectedContentBoxContext } from '../hooks/useContentBox';
 import { meaningIdField } from './heating/bindingFields';
@@ -80,7 +80,7 @@ import {
 } from '../EchartsCollectionWidget/storedConfig';
 
 // The host base class with what renderWidgetBody reaches: props, state, the signal check. Its `t`
-// reads `this` like the host's (see lib/testing/visRxWidgetStub).
+// reads `this` like the host's (see testing/visRxWidgetStub).
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
         static getI18nPrefix(): string {
@@ -818,7 +818,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             expect(html).toContain('IroWheel');
         });
 
-        // The switch pick's own steps (Zustandszeilen, Kanalerkennung, CT range, lib/light2Fields
+        // The switch pick's own steps (Zustandszeilen, Kanalerkennung, CT range, Light2CollectionWidget/light2Fields
         // loadStatesAsync) are not derived at runtime (ticket 12): a lamp the assistant writes has
         // only what it sets. Unset, they read like unset — no rows, no channel, the default range.
         it.each([

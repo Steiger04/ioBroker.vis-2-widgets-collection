@@ -9,11 +9,11 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountCalendar } from '../lib/testing/calendarScene';
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { panelNote } from '../lib/testing/panelNote';
-import { SIMULATED_STELLWERT_IDS } from '../lib/testing/simulatedStellwerte';
+import { mountCalendar } from './calendarScene';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 import DateTimeCalendarCollectionWidget from './DateTimeCalendarCollectionWidget';
 
 const { datum: DATUM } = SIMULATED_STELLWERT_IDS.kalender;

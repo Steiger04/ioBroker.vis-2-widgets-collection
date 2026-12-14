@@ -22,7 +22,7 @@ vi.mock('../useEditorTheme', () => ({
 
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
-import { createTestRoot } from '../../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import AxesZoomSection from './AxesZoomSection';
 import Generic from '../../../Generic';
 import { axisLayout } from '../structureEvents';

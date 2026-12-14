@@ -27,7 +27,7 @@ import { MIN_GRAPHIC_CONTRAST } from '../lib/widgetFamily/colorStepping';
 import { neutralColors } from '../lib/widgetFamily/neutralColors';
 import { werttextOn } from '../lib/widgetFamily/werttext';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
-import { installInertResizeObserver } from '../lib/testing/collectionScene';
+import { installInertResizeObserver } from '@/testing/collectionScene';
 import {
     ANLAGE_FALMOT,
     ANLAGE_WTH2,
@@ -35,9 +35,9 @@ import {
     NEUTRAL_BOOST_HOLIDAY_DEVICE,
     NEUTRAL_DEVICE,
     valuesOf,
-} from '../lib/testing/heatingTestDevices';
-import { aiGuideExampleOf } from '../lib/testing/aiGuideExample';
-import { createTestRoot } from '../lib/testing/testRoots';
+} from '@/testing/heatingTestDevices';
+import { aiGuideExampleOf } from '@/testing/aiGuideExample';
+import { createTestRoot } from '@/testing/testRoots';
 import HeatingBoostHolidayCollectionWidget from './HeatingBoostHolidayCollectionWidget';
 import { BOOST_HOLIDAY_START } from './boostHolidayStages';
 

@@ -6,16 +6,16 @@
  *
  * @module DateTimePeriodCollectionWidget/periodStellflaecheArten.test
  */
-import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
+import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
 
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { speak } from '../lib/testing/hostLanguage';
-import { PERIOD_TEXT_WIDTHS } from '../lib/testing/periodTextWidths';
-import { setterText } from '../lib/testing/setterText';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { speak } from '@/testing/hostLanguage';
+import { PERIOD_TEXT_WIDTHS } from './periodTextWidths';
+import { setterText } from '@/testing/setterText';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';

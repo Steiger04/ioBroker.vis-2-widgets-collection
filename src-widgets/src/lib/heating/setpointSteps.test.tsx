@@ -12,7 +12,7 @@ import { act, useContext, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import { collectionScene, testScopedMount } from '../testing/collectionScene';
+import { collectionScene, testScopedMount } from '@/testing/collectionScene';
 import { setpointSteps, stepSetpoint, useSetpointWrite } from './setpointSteps';
 import { SetpointStepButton } from './SetpointStepButton';
 import { readZone, type StateValues } from './zoneReading';

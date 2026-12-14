@@ -21,10 +21,10 @@ import {
     mountCollectionBody,
     withContentBox,
     type MountedCollectionBody,
-} from '../lib/testing/collectionScene';
+} from '@/testing/collectionScene';
 import { VALUE_NOT_CHANGED_TIMESTAMP } from '../lib/constants';
-import radioGroupFields from '../lib/radioGroupFields';
-import { readWidgetData } from '../lib/testing/widgetReading';
+import radioGroupFields from './radioGroupFields';
+import { readWidgetData } from '@/testing/widgetReading';
 import RadioGroupCollection from './RadioGroupCollection';
 import type { PreviewScene } from '../preview/types';
 
@@ -184,7 +184,7 @@ describe('RadioGroupCollection item size (Content-Box)', () => {
 
 describe('RadioGroupCollection label placement', () => {
     // The vis-2 select offers only start and end: null and '' come from raw data (the assistant) or
-    // a binding. The widget reads both like the missing key (lib/radioGroupFields: emptiedReadsUnset;
+    // a binding. The widget reads both like the missing key (RadioGroupCollectionWidget/radioGroupFields: emptiedReadsUnset;
     // keepUnset leaves it unset), MUI's default end; the body is mounted over the data as read.
     it.each([
         ['stored as null', null, undefined],

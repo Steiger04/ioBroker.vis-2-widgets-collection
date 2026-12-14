@@ -37,7 +37,7 @@ vi.mock('../shared', () => ({
 }));
 
 import { act, createElement } from 'react';
-import { createTestRoot } from '../../../../../lib/testing/testRoots';
+import { createTestRoot } from '@/testing/testRoots';
 import { HistorySeriesList } from './history';
 import { DEFAULT_EDITOR_STATE, type EditorSeries } from '../../../editorState';
 

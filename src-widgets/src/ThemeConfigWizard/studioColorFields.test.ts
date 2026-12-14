@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import en from '../i18n/en.json';
 import de from '../i18n/de.json';
-import { createChromeTheme } from '../lib/theme/chromeTheme';
+import { createChromeTheme } from './chromeTheme';
 import { resolveCollectionTheme } from '../lib/theme/resolveCollectionTheme';
 import { THEME_OPTIONS_SCHEMA, type SchemaNode } from '../lib/theme/themeSchema';
 import type { UserTheme } from '../lib/theme/themeTypes';

@@ -8,11 +8,11 @@ import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CollectionContext } from '../../components/CollectionProvider';
-import { APPOINTMENTS_ID } from '../testing/calendarSource';
-import { setDeviceClock } from '../testing/deviceClock';
-import { panelNote } from '../testing/panelNote';
-import { reportedStates } from '../testing/reportedStates';
-import { renderComponent } from '../testing/testHarness';
+import { APPOINTMENTS_ID } from '@/testing/calendarSource';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { panelNote } from '@/testing/panelNote';
+import { reportedStates } from '@/testing/reportedStates';
+import { renderComponent } from '@/testing/testHarness';
 import { useAppointments, type AppointmentSource } from './appointmentSource';
 import { noteField } from './PanelNote';
 import WidgetSources, { type NamedSources } from './WidgetSources';

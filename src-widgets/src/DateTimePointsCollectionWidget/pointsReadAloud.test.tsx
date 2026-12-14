@@ -9,13 +9,13 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DateTimeScene } from '../lib/testing/dateTimeScene';
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { LANGUAGES, speak } from '../lib/testing/hostLanguage';
-import { mountPoints } from '../lib/testing/pointsScene';
-import { NARROW_POINTS_WIDTHS } from '../lib/testing/pointsTextWidths';
-import { readAloud } from '../lib/testing/readAloud';
-import { reportedState } from '../lib/testing/reportedState';
+import type { DateTimeScene } from '@/testing/dateTimeScene';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
+import { mountPoints } from '@/testing/pointsScene';
+import { NARROW_POINTS_WIDTHS } from '@/testing/pointsTextWidths';
+import { readAloud } from '@/testing/readAloud';
+import { reportedState } from '@/testing/reportedState';
 
 const pass = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
 

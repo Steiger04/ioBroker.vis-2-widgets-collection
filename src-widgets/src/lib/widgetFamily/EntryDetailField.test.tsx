@@ -12,8 +12,8 @@ import type {
     WidgetData,
 } from '@iobroker/types-vis-2';
 
-import { renderComponent, type RenderComponentHandle } from '../testing/testHarness';
-import { vis2CommonValues, vis2HostTheme } from '../testing/vis2GroupBody';
+import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
+import { vis2CommonValues, vis2HostTheme } from '@/testing/vis2GroupBody';
 import EntryDetailField, { entryDetailGroups } from './EntryDetailField';
 import { resetEntrySelection } from './entrySelection';
 import { useEntryList } from './useEntryList';

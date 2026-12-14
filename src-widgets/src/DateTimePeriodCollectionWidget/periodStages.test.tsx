@@ -6,15 +6,15 @@
  *
  * @module DateTimePeriodCollectionWidget/periodStages.test
  */
-import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '../lib/testing/dateTimeScene';
+import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } from '@/testing/dateTimeScene';
 
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PRUEFMOMENT, setDeviceClock } from '../lib/testing/deviceClock';
-import { installDialogBoxObserver } from '../lib/testing/dialogBoxObserver';
-import { panelNote } from '../lib/testing/panelNote';
-import { PERIOD_TEXT_WIDTHS } from '../lib/testing/periodTextWidths';
+import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
+import { panelNote } from '@/testing/panelNote';
+import { PERIOD_TEXT_WIDTHS } from './periodTextWidths';
 import DateTimePeriodCollectionWidget from './DateTimePeriodCollectionWidget';
 
 /** The text the eye sees: without what lies over a drawing for a screen reader. */

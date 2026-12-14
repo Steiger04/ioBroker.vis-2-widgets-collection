@@ -7,9 +7,9 @@ import { act } from 'react';
 import { createTheme } from '@mui/material';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mountDayView } from '../testing/dayViewScene';
-import { setDeviceClock } from '../testing/deviceClock';
-import { renderComponent } from '../testing/testHarness';
+import { mountDayView } from '@/testing/dayViewScene';
+import { setDeviceClock } from '@/testing/deviceClock';
+import { renderComponent } from '@/testing/testHarness';
 import { dateFields, weekAndMoonFields } from './dateFields';
 
 beforeEach(() => setDeviceClock());
