@@ -122,7 +122,7 @@ export default defineConfig({
                     testTimeout: TIMEOUT,
                     hookTimeout: TIMEOUT,
                     include: ['src/**/*.test.tsx', ...DOM_TS_TESTS],
-                    setupFiles: ['src/testing/visRxWidgetStub.ts'],
+                    setupFiles: ['src/testing/visRxWidgetStub.ts', 'src/testing/emotionSheetReset.ts'],
                     pool: 'threads',
                     isolate: true,
                 },
