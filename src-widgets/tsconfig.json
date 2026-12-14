@@ -21,7 +21,7 @@
             "@/*": ["./src/*"]
         }
     },
-    "include": ["src/**/*"],
+    "include": ["src/**/*", "documentation/**/*.ts"],
     "exclude": [],
     "references": [
         {

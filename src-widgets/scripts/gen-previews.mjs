@@ -47,7 +47,7 @@ const PREVIEW_HTML = `${BASE}/preview.html`;
 const outputPaths = slug => [
     resolve(SRC, 'public/img', `prev-collection-${slug}.png`), // vite build source
     resolve(REPO, 'widgets/vis-2-widgets-collection/img', `prev-collection-${slug}.png`), // shipped visPrev
-    resolve(SRC, 'src/documentation/img', `collection-${slug}.png`), // docs (no prev- prefix)
+    resolve(SRC, 'documentation/img', `collection-${slug}.png`), // docs (no prev- prefix)
 ];
 
 const slugFor = widgetName => {
