@@ -1,0 +1,9 @@
+# Commits that git blame skips: pure moves of source files (git mv plus mechanically rewritten
+# import, vi.mock and comment paths, no other content change). Skipping them shows the commit
+# that really wrote a line instead of the one that moved its file.
+#
+# Use it locally once per clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view reads this file on its own.
+#
+# One full commit SHA per line, a comment line above each naming what it moved.
