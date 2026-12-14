@@ -2,7 +2,7 @@
  * The sizes of the Gerätestatus: its size rule, its stages and the plan of a box (ADR-0122 Nr. 1,
  * Nachtrag „Maßstab und Anordnungswahl“, Nachtrag 2026-11-29 grilling of stage 3).
  *
- * @module widgets/families/heating/HeatingDeviceStatusCollectionWidget/deviceStatusStages
+ * @module widgets/families/heating/shared/deviceStatusStages
  * @remarks
  * The one place the type's sizes come from; no part sets a size of its own. The thresholds follow
  * from the content's need at the least Maßstab (Nr. 6), not from the canvas's outer sizes (voll from
@@ -27,22 +27,18 @@
  * are in the theme's spacing units, the others in px; the plan counts the units with the theme's
  * spacing (`ThemeMeasures`). Pure; no component.
  */
-import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
-import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from '@/widgets/families/heating/shared/HintLine';
-import {
-    kartenkopfNeed,
-    type KartenkopfChipText,
-    type KartenkopfLines,
-} from '@/widgets/families/heating/shared/Kartenkopf';
+import { countTilePlan, type CountTilePlan, type CountTileText } from './countTile';
+import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from './HintLine';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from './Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/partSizes';
+} from './partSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import type { TileArea } from './HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementHolds,
@@ -51,7 +47,7 @@ import {
     chooseArrangement,
     type Arrangement,
 } from '@/widgets/families/shared/stageChoice';
-import { MESSAGE_CAUSES } from '@/widgets/families/heating/shared/deviceMessages';
+import { MESSAGE_CAUSES } from './deviceMessages';
 import {
     largestBox,
     showsVoll,

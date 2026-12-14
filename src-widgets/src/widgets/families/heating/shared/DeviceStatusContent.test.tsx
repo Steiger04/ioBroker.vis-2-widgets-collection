@@ -2,7 +2,7 @@
  * The Gerätestatus-Inhalt in the entry dialog of a list type (stage-3 spec „Gerätestatus (Typ)“,
  * ADR-0121, ADR-0122 Nr. 10 and Nachtrag 2026-11-28 K6).
  *
- * @module widgets/families/heating/HeatingDeviceStatusCollectionWidget/DeviceStatusContent.test
+ * @module widgets/families/heating/shared/DeviceStatusContent.test
  * @remarks
  * A stand-in list type — the Servicemeldungen to come — draws its own Collection frame and opens the
  * content of its entry 3 through the entry dialog by the content's dialog description, knowing
@@ -21,7 +21,7 @@ import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import CollectionBase from '@/components/CollectionBase';
 import { CollectionContext } from '@/components/CollectionProvider';
 import useData from '@/hooks/useData';
-import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';
+import EntryDialog from './EntryDialog';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { deviceStatusDialog } from './DeviceStatusContent';
 import { DEVICE_STATUS_START } from './deviceStatusStages';

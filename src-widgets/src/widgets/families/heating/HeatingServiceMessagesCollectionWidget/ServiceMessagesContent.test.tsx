@@ -17,7 +17,7 @@ import type { ContentBox } from '@/hooks/useContentBox';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import { DEVICE_STATUS_START } from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/deviceStatusStages';
+import { DEVICE_STATUS_START } from '@/widgets/families/heating/shared/deviceStatusStages';
 import HeatingServiceMessagesCollection from './HeatingServiceMessagesCollection';
 
 /** The box the ResizeObserver fake reports for a dialog's content area. */

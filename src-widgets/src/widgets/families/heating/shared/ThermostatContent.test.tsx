@@ -2,7 +2,7 @@
  * The Raumthermostat-Inhalt in the entry dialog of a house type (ADR-0122 Nr. 10, Nachtrag K1 and
  * 2026-11-28).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/ThermostatContent.test
+ * @module widgets/families/heating/shared/ThermostatContent.test
  * @remarks
  * A stand-in house type draws its own Collection frame and opens the content of its entry 3 through
  * the entry dialog by the content's dialog description — knowing nothing of its sizes. Pinned: the
@@ -24,7 +24,7 @@ import CollectionBase from '@/components/CollectionBase';
 import { CollectionContext } from '@/components/CollectionProvider';
 import { ContentBoxContext } from '@/hooks/useContentBox';
 import useData from '@/hooks/useData';
-import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';
+import EntryDialog from './EntryDialog';
 import MiniDialog from '@/widgets/families/shared/MiniDialog';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import ThermostatContent, { thermostatDialog } from './ThermostatContent';

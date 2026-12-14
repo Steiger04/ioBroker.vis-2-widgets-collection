@@ -21,7 +21,7 @@ import {
 } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
-import { DEVICE_STATUS_START } from './deviceStatusStages';
+import { DEVICE_STATUS_START } from '@/widgets/families/heating/shared/deviceStatusStages';
 
 import type { ContentBox } from '@/hooks/useContentBox';
 

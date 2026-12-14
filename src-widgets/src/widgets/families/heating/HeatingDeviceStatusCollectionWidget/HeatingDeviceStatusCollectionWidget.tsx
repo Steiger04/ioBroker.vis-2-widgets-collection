@@ -19,7 +19,7 @@ import { startStyleOf } from '@/widgets/families/shared/startArrangement';
 import { typePickFieldsOf } from '@/widgets/families/heating/shared/typeDeclaration';
 
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
-import { DEVICE_STATUS_START } from './deviceStatusStages';
+import { DEVICE_STATUS_START } from '@/widgets/families/heating/shared/deviceStatusStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 

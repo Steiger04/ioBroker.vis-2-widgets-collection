@@ -1,7 +1,7 @@
 /**
  * The Raumthermostat's size-stage rule at its interface (ADR-0122 Nr. 1, 9).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/thermostatStages.test
+ * @module widgets/families/heating/shared/thermostatStages.test
  * @remarks
  * The design's thresholds (`layout()` of the design canvas) are outer sizes; the rule works on the
  * Content-Box. The start size and its Start-Anordnung follow from the start-size rule and are checked
@@ -23,7 +23,7 @@ import {
     type ThermostatTilePlan,
 } from './thermostatStages';
 import { headScale } from '@/widgets/families/shared/scaleRule';
-import { tileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { tileArea } from './HeatingSizeStages';
 
 /**
  * The drawn sizes the fit counts with, measured in the browser (acceptance, vis-2 :3000): the

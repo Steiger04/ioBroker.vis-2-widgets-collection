@@ -2,7 +2,7 @@
  * The condition rows of the Gerätestatus in its two groups (stage-3 spec „Gerätestatus (Typ)“,
  * ADR-0119 Nachtrag 2026-11-29, ADR-0124 Nachtrag 2026-11-29).
  *
- * @module widgets/families/heating/HeatingDeviceStatusCollectionWidget/deviceStatusGroups
+ * @module widgets/families/heating/shared/deviceStatusGroups
  * @remarks
  * What a row says comes from the Meldungs-Regel (`widgets/families/heating/shared/deviceMessages`): its displayable value
  * (`deviceRows`) and the level of the Meldung it makes — for a valve the Meldung of its Ventilzustand
@@ -20,18 +20,12 @@
  * row says it, the radio level at the device, and the valves' mean level, toned by the worst Meldung
  * of their Ventilzustand. The content and the plan's input share it. Pure; no component.
  */
-import {
-    deviceRows,
-    valveMessagesOf,
-    type DeviceRow,
-    type MeaningSource,
-    type MessageLevel,
-} from '@/widgets/families/heating/shared/deviceMessages';
-import { formatReading, NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
+import { deviceRows, valveMessagesOf, type DeviceRow, type MeaningSource, type MessageLevel } from './deviceMessages';
+import { formatReading, NO_VALUE } from './readingFormat';
 import { translate } from '@/lib/translate';
 
-import type { MeaningField } from '@/widgets/families/heating/shared/meaningCatalog';
-import type { ValveReading, ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
+import type { MeaningField } from './meaningCatalog';
+import type { ValveReading, ZoneReading } from './zoneReading';
 
 /** One value part of a row: its text and the level of the Meldung it makes. */
 export interface DeviceStatusValue {

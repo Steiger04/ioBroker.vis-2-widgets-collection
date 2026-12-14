@@ -14,7 +14,7 @@
  */
 
 import HeatingThermostatCollection from '@/widgets/families/heating/HeatingThermostatCollectionWidget/HeatingThermostatCollection';
-import { THERMOSTAT_START } from '@/widgets/families/heating/HeatingThermostatCollectionWidget/thermostatStages';
+import { THERMOSTAT_START } from '@/widgets/families/heating/shared/thermostatStages';
 import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';

@@ -2,7 +2,7 @@
  * The Gerätestatus-Inhalt: the Gerätestatus of one device without the Collection frame (stage-3 spec
  * „Gerätestatus (Typ)“; ADR-0119, ADR-0122, ADR-0123 and ADR-0124 Nachträge 2026-11-29).
  *
- * @module widgets/families/heating/HeatingDeviceStatusCollectionWidget/DeviceStatusContent
+ * @module widgets/families/heating/shared/DeviceStatusContent
  * @remarks
  * The counterpart of the Raumthermostat-Inhalt: it takes the entry number and renders nothing of the
  * frame. The Gerätestatus widget shows it inside its frame without a number; the Servicemeldungen show
@@ -37,24 +37,20 @@ import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/components/CollectionProvider';
-import { useClock } from '@/widgets/families/heating/shared/clock';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
-import {
-    useDeviceFinding,
-    useListedFinding,
-    type OwnFinding,
-} from '@/widgets/families/heating/shared/useDeviceFinding';
-import type { DialogDescription } from '@/widgets/families/heating/shared/EntryDialog';
-import HintLine from '@/widgets/families/heating/shared/HintLine';
-import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/heating/shared/Kartenkopf';
-import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
+import { useClock } from './clock';
+import { countTileContent } from './CountTileContent';
+import { useDeviceFinding, useListedFinding, type OwnFinding } from './useDeviceFinding';
+import type { DialogDescription } from './EntryDialog';
+import HintLine from './HintLine';
+import Kartenkopf, { type KartenkopfChip } from './Kartenkopf';
+import { headerKeys } from './meaningCatalog';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { formatSince } from '@/widgets/families/heating/shared/readingFormat';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { formatSince } from './readingFormat';
+import HeatingSizeStages from './HeatingSizeStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
-import { readZone, type ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
-import { dimmedSx, type ZoneHint } from '@/widgets/families/heating/shared/zoneStatus';
+import { readZone, type ZoneReading } from './zoneReading';
+import { dimmedSx, type ZoneHint } from './zoneStatus';
 import { translate } from '@/lib/translate';
 import { ConditionGroup, DeviceValues, MessageBox } from './DeviceStatusParts';
 import { deviceStatusGroups, deviceStatusValues } from './deviceStatusGroups';

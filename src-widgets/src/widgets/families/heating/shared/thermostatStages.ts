@@ -2,7 +2,7 @@
  * The Raumthermostat's size-stage rule, its arrangements and the arrangement plan of a box
  * (ADR-0122 Nr. 1, 9, Nachtrag K7).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/thermostatStages
+ * @module widgets/families/heating/shared/thermostatStages
  * @remarks
  * The thresholds follow from the content's need at the least Maßstab (ADR-0122 Nachtrag „Maßstab
  * und Anordnungswahl“ Nr. 6), not from the design's outer sizes. The rule reads the box inside the
@@ -45,17 +45,12 @@ import {
     segmentWidth,
     type KartenkopfSizes,
     type SegmentSizes,
-} from '@/widgets/families/heating/shared/partSizes';
+} from './partSizes';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '@/widgets/families/shared/pillSizes';
-import {
-    HINT_LINE_DESIGN,
-    hintLineHeight,
-    type HintKind,
-    type HintLineSizes,
-} from '@/widgets/families/heating/shared/HintLine';
-import { kartenkopfNeed, type KartenkopfShown } from '@/widgets/families/heating/shared/Kartenkopf';
+import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from './HintLine';
+import { kartenkopfNeed, type KartenkopfShown } from './Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import type { TileArea } from './HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementLeastBox,

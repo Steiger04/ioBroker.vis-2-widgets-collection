@@ -19,7 +19,7 @@ import useData from '@/hooks/useData';
 import { DEVICE_STATUS_TYPE } from './deviceStatusFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';
 import { translate } from '@/lib/translate';
-import DeviceStatusContent from './DeviceStatusContent';
+import DeviceStatusContent from '@/widgets/families/heating/shared/DeviceStatusContent';
 import type { HeatingDeviceStatusCollectionContextProps } from '@/types';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

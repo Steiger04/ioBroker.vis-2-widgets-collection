@@ -18,7 +18,7 @@ import HeatingDeviceStatusCollection from '@/widgets/families/heating/HeatingDev
 import HeatingDeviceStatusCollectionWidget from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget';
 import { NEUTRAL_MAINTENANCE_DEVICE } from '@/testing/heatingTestDevices';
 import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
-import { DEVICE_STATUS_START } from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/deviceStatusStages';
+import { DEVICE_STATUS_START } from '@/widgets/families/heating/shared/deviceStatusStages';
 
 import type { PreviewScene } from '../types';
 

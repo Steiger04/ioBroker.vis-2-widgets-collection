@@ -31,7 +31,7 @@ import { createTestRoot } from '@/testing/testRoots';
 import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
 import type { UserTheme } from '@/lib/theme/themeTypes';
 import HeatingThermostatCollectionWidget from './HeatingThermostatCollectionWidget';
-import { THERMOSTAT_START, thermostatPlan, vollLeastBox } from './thermostatStages';
+import { THERMOSTAT_START, thermostatPlan, vollLeastBox } from '@/widgets/families/heating/shared/thermostatStages';
 
 // The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.

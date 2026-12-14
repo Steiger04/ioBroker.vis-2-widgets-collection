@@ -2,7 +2,7 @@
  * The Raumthermostat's actions: what each of its keys writes where, and whether it may (stage-1 spec
  * „Bedienen“; ADR-0120 with its Nachträge, ADR-0118 Nachtrag 2026-11-27 K4).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/thermostatActions
+ * @module widgets/families/heating/shared/thermostatActions
  * @remarks
  * A pure module over the Heizzonen-Lesung, the status and the widget values `komfort` / `absenk`.
  * Every action names its target Bedeutung, the device value a tap writes, whether it is lit and
@@ -35,18 +35,14 @@
  *   reported.
  */
 import optionalNumber from '@/lib/helper/optionalNumber';
-import { boostStep } from '@/widgets/families/heating/shared/boostStep';
-import {
-    setpointSteps,
-    type SetpointStepKey,
-    type SetpointSteps,
-} from '@/widgets/families/heating/shared/setpointSteps';
-import { stepWrite, type WriteStep } from '@/widgets/families/heating/shared/useOrderedWrite';
-import { operatingModeTarget, zoneOff } from '@/widgets/families/heating/shared/zoneOff';
-import type { MeaningField, NeutralKey } from '@/widgets/families/heating/shared/meaningCatalog';
-import type { DeviceValue } from '@/widgets/families/heating/shared/valueMapping';
-import type { ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
-import type { ZoneStatus } from '@/widgets/families/heating/shared/zoneStatus';
+import { boostStep } from './boostStep';
+import { setpointSteps, type SetpointStepKey, type SetpointSteps } from './setpointSteps';
+import { stepWrite, type WriteStep } from './useOrderedWrite';
+import { operatingModeTarget, zoneOff } from './zoneOff';
+import type { MeaningField, NeutralKey } from './meaningCatalog';
+import type { DeviceValue } from './valueMapping';
+import type { ZoneReading } from './zoneReading';
+import type { ZoneStatus } from './zoneStatus';
 
 /** The Bedeutungen an action of the Raumthermostat writes. */
 export type ActionField = Extract<

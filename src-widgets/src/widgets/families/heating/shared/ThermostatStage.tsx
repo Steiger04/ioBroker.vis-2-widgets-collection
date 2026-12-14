@@ -2,7 +2,7 @@
  * The Raumthermostat's arrangements: where each part of its content sits per size stage
  * (ADR-0122 Nr. 1, Nachtrag K7; ADR-0123 Nr. 2).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/ThermostatStage
+ * @module widgets/families/heating/shared/ThermostatStage
  * @remarks
  * The content hands over all of its parts, drawn at the plan's sizes, whatever the arrangement; the
  * plan of the box (`thermostatPlan`) names the arrangement and its sizes, and the placement here
@@ -26,9 +26,9 @@ import { Box } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { ThermostatDial, ThermostatStagePlan, ThermostatTilePlan } from './thermostatStages';
-import type { KartenkopfForm } from '@/widgets/families/heating/shared/Kartenkopf';
-import type { TileContent } from '@/widgets/families/heating/shared/HeatingSizeStages';
-import type { HintLineProps } from '@/widgets/families/heating/shared/HintLine';
+import type { KartenkopfForm } from './Kartenkopf';
+import type { TileContent } from './HeatingSizeStages';
+import type { HintLineProps } from './HintLine';
 
 /** How the Meldung's hint line looks in a place (its sizes come with the parts). */
 export type MessageLook = Omit<HintLineProps, 'hint' | 'sizes'>;

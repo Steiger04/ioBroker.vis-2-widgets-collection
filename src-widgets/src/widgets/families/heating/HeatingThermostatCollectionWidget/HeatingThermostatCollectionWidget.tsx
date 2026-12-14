@@ -14,7 +14,7 @@ import { startStyleOf } from '@/widgets/families/shared/startArrangement';
 import { typePickFieldsOf } from '@/widgets/families/heating/shared/typeDeclaration';
 
 import HeatingThermostatCollection from './HeatingThermostatCollection';
-import { THERMOSTAT_START } from './thermostatStages';
+import { THERMOSTAT_START } from '@/widgets/families/heating/shared/thermostatStages';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';
 

@@ -1,7 +1,7 @@
 /**
  * The Raumthermostat's arrangement plan at its interface (ADR-0122 Nachtrag K7).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/thermostatStages.plan.test
+ * @module widgets/families/heating/shared/thermostatStages.plan.test
  * @remarks
  * One pure function from the drawn stage, the box and whether the set-point is writable to the
  * whole plan: arrangement, the operating-mode segment in Quer, dial size and font, the set-point
@@ -20,7 +20,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { tileArea } from './HeatingSizeStages';
 import { thermostatPlan, vollLeastBox } from './thermostatStages';
 
 describe('thermostatPlan: Voll fills its box (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“)', () => {

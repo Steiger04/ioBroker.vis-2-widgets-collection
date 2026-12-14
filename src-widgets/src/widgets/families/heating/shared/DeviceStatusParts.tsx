@@ -2,7 +2,7 @@
  * The parts of the Gerätestatus below its Kartenkopf: the Meldungsbox and the condition groups
  * (stage-3 spec „Gerätestatus (Typ)“, „Farbregel in den neuen Teilen“; ADR-0124 Nachträge 2026-11-29).
  *
- * @module widgets/families/heating/HeatingDeviceStatusCollectionWidget/DeviceStatusParts
+ * @module widgets/families/heating/shared/DeviceStatusParts
  * @remarks
  * - **Meldungsbox:** each active Meldung toned as the family tones a Meldung — a Störung filled, a
  *   Hinweis tinted, both with the warning triangle (as the Hinweiszeile) — with its „seit“ line; without
@@ -25,15 +25,15 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { RowAcknowledge } from '@/widgets/families/heating/shared/AcknowledgeButton';
+import { RowAcknowledge } from './AcknowledgeButton';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { useToneColors } from '@/widgets/families/heating/shared/toneSurface';
+import { useToneColors } from './toneSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
-import { formatSince } from '@/widgets/families/heating/shared/readingFormat';
+import { formatSince } from './readingFormat';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { dimmedSx } from '@/widgets/families/heating/shared/zoneStatus';
+import { dimmedSx } from './zoneStatus';
 import { translate } from '@/lib/translate';
-import type { FindingRow } from '@/widgets/families/heating/shared/deviceFinding';
+import type { FindingRow } from './deviceFinding';
 import type { DeviceStatusGroup, DeviceStatusReading, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
 import type { DeviceStatusPartSizes } from './deviceStatusStages';
 

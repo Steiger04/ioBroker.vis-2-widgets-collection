@@ -2,7 +2,7 @@
  * The writes of the Bedeutungen the Raumthermostat's actions target (ADR-0120: one state per
  * action).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/useThermostatWrites
+ * @module widgets/families/heating/shared/useThermostatWrites
  * @remarks
  * One write chain (`widgets/families/heating/shared/useMeaningWrite`) per {@link ActionField}, bound to the Bedeutung as
  * the Heizzonen-Lesung reads it: the content hangs the write of an action's target on the action and
@@ -10,9 +10,9 @@
  * (`widgets/families/heating/shared/setpointSteps`), so ±, ring and pills share one chain. The record's type follows the action module's target list, so a new
  * target cannot be left without its write.
  */
-import { useSetpointWrite } from '@/widgets/families/heating/shared/setpointSteps';
-import { useMeaningWrite, type MeaningWrite } from '@/widgets/families/heating/shared/useMeaningWrite';
-import type { ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
+import { useSetpointWrite } from './setpointSteps';
+import { useMeaningWrite, type MeaningWrite } from './useMeaningWrite';
+import type { ZoneReading } from './zoneReading';
 import type { ActionField } from './thermostatActions';
 
 /**

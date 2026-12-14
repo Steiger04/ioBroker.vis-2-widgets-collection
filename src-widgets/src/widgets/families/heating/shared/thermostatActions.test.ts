@@ -2,7 +2,7 @@
  * The Raumthermostat's actions at the module's interface: what each key writes where, and whether it
  * may (ADR-0118 Nachtrag 2026-11-27 K4, ADR-0120).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/thermostatActions.test
+ * @module widgets/families/heating/shared/thermostatActions.test
  * @remarks
  * Runs in the dom project (`DOM_TS_TESTS`): the Heizzonen-Lesung translates display texts. Widget
  * data and values are written by hand, as the pick stores them (`<field>`, `<field>Object`,
@@ -10,9 +10,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readZone, type StateValues } from '@/widgets/families/heating/shared/zoneReading';
+import { readZone, type StateValues } from './zoneReading';
 import { thermostatActions, type ThermostatAction, type ThermostatActions } from './thermostatActions';
-import type { ZoneStatus } from '@/widgets/families/heating/shared/zoneStatus';
+import type { ZoneStatus } from './zoneStatus';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 

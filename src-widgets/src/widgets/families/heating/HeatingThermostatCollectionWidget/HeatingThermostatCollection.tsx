@@ -18,7 +18,7 @@ import useData from '@/hooks/useData';
 import { THERMOSTAT_TYPE } from './thermostatFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';
 import { translate } from '@/lib/translate';
-import ThermostatContent, { type ThermostatContentProps } from './ThermostatContent';
+import ThermostatContent, { type ThermostatContentProps } from '@/widgets/families/heating/shared/ThermostatContent';
 import type { HeatingThermostatCollectionContextProps } from '@/types';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

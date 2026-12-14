@@ -62,7 +62,7 @@ import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRul
 import { readMeaning } from '@/widgets/families/heating/shared/zoneReading';
 import { translate } from '@/lib/translate';
 import AcknowledgeButton from '@/widgets/families/heating/shared/AcknowledgeButton';
-import { deviceStatusDialog } from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/DeviceStatusContent';
+import { deviceStatusDialog } from '@/widgets/families/heating/shared/DeviceStatusContent';
 import QuietDeviceList from './QuietDeviceList';
 import ServiceMessageRow from './ServiceMessageRow';
 import {

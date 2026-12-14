@@ -2,7 +2,7 @@
  * The Gerätestatus' size rule and plan at their interface (ADR-0122 Nachtrag „Maßstab und
  * Anordnungswahl“, Nachtrag 2026-11-29 grilling of stage 3).
  *
- * @module widgets/families/heating/HeatingDeviceStatusCollectionWidget/deviceStatusStages.plan.test
+ * @module widgets/families/heating/shared/deviceStatusStages.plan.test
  * @remarks
  * One pure function from the stage, the box and what the content shows (chip, second line, Meldungen,
  * rows per group, Einfach's values, the tile's text) to the Maßstab and the sizes of every part. The
@@ -28,7 +28,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { tileArea } from './HeatingSizeStages';
 import {
     DEVICE_STATUS_START_SHAPE,
     deviceStatusLeastBox,

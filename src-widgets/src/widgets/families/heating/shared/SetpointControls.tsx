@@ -2,7 +2,7 @@
  * The Raumthermostat's set-point controls: the ring of the dial, holding the ± buttons of the
  * Heizzone (`widgets/families/heating/shared/SetpointStepButton`) below its centre (stage-1 spec „Bedienen → Sollwert“).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/SetpointControls
+ * @module widgets/families/heating/shared/SetpointControls
  * @remarks
  * The ring draws the scale (`widgets/families/heating/shared/setpointScale`) with its ticks, the track and the arc up to
  * the shown value and its handle. Dragging along the ring shows the value under the pointer
@@ -21,13 +21,7 @@ import { Box, useTheme } from '@mui/material';
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import {
-    fractionOf,
-    RING_START,
-    RING_SWEEP,
-    valueAtAngle,
-    type SetpointScale,
-} from '@/widgets/families/heating/shared/setpointScale';
+import { fractionOf, RING_START, RING_SWEEP, valueAtAngle, type SetpointScale } from './setpointScale';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { translate } from '@/lib/translate';

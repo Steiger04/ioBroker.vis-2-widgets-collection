@@ -42,7 +42,7 @@ import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { ROOM_OVERVIEW_ENTRIES } from './roomOverviewFields';
 import { useHouseType } from '@/widgets/families/heating/shared/useHouseType';
 import { translate } from '@/lib/translate';
-import { thermostatDialog } from '@/widgets/families/heating/HeatingThermostatCollectionWidget/ThermostatContent';
+import { thermostatDialog } from '@/widgets/families/heating/shared/ThermostatContent';
 import CompactEntryCard, { compactCardsShown } from './CompactEntryCard';
 import EntryCard, { entryCardsShown } from './EntryCard';
 import { roomOverviewSummary, summaryText } from './roomOverviewSummary';

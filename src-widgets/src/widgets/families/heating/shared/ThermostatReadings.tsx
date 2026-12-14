@@ -2,7 +2,7 @@
  * The Raumthermostat's readings (Messwerte): humidity, valve, window and battery for the readings
  * bar, and the actual temperature (stage-1 spec „Messwerte“, ADR-0119, ADR-0120, ADR-0124).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/ThermostatReadings
+ * @module widgets/families/heating/shared/ThermostatReadings
  * @remarks
  * Everything reads through the Heizzonen-Lesung (`widgets/families/heating/shared/zoneReading`). An unbound Bedeutung
  * leaves its element out; a bound one without a value or not yet reported shows „–“. The valve is
@@ -19,11 +19,11 @@ import WindowOutlined from '@mui/icons-material/WindowOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import { formatReading, NO_VALUE, type ReadingKind } from '@/widgets/families/heating/shared/readingFormat';
-import { toneColors, type HeatingTone } from '@/widgets/families/heating/shared/tones';
+import { formatReading, NO_VALUE, type ReadingKind } from './readingFormat';
+import { toneColors, type HeatingTone } from './tones';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { translate } from '@/lib/translate';
-import type { MeaningReading, ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
+import type { MeaningReading, ZoneReading } from './zoneReading';
 import { ACTUAL_VALUE_EM, type ReadingSizes } from './thermostatStages';
 
 /** What an element of the readings bar shows: a Bedeutung, or `ventil` for the valve mean. */

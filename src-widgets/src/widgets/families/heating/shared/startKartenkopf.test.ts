@@ -19,7 +19,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { BOOST_HOLIDAY_START_HEAD } from '@/widgets/families/heating/HeatingBoostHolidayCollectionWidget/boostHolidayStages';
-import { DEVICE_STATUS_START_HEAD } from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/deviceStatusStages';
+import { DEVICE_STATUS_START_HEAD } from './deviceStatusStages';
 import { FLOOR_HEATING_START_HEAD } from '@/widgets/families/heating/HeatingFloorCollectionWidget/floorHeatingStages';
 import { HISTORY_START_HEAD } from '@/widgets/families/heating/HeatingHistoryCollectionWidget/historyStages';
 import { ROOM_OVERVIEW_START_HEAD } from '@/widgets/families/heating/HeatingRoomOverviewCollectionWidget/roomOverviewStages';

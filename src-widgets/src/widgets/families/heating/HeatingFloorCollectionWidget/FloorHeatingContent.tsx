@@ -34,7 +34,7 @@ import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/components/CollectionProvider';
-import { thermostatDialog } from '@/widgets/families/heating/HeatingThermostatCollectionWidget/ThermostatContent';
+import { thermostatDialog } from '@/widgets/families/heating/shared/ThermostatContent';
 import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import { messageChip } from '@/widgets/families/heating/shared/deviceMessages';

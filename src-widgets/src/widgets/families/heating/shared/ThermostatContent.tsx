@@ -2,7 +2,7 @@
  * The Raumthermostat-Inhalt: the Raumthermostat without the Collection frame (ADR-0122 Nr. 10,
  * Nachtrag K1).
  *
- * @module widgets/families/heating/HeatingThermostatCollectionWidget/ThermostatContent
+ * @module widgets/families/heating/shared/ThermostatContent
  * @remarks
  * Takes the entry number and renders nothing of the frame: the Raumthermostat widget shows it inside
  * its frame, a house type shows it for one of its entries in the entry dialog
@@ -41,26 +41,26 @@ import { Box, Typography, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/components/CollectionProvider';
-import { useClock } from '@/widgets/families/heating/shared/clock';
-import type { DialogDescription } from '@/widgets/families/heating/shared/EntryDialog';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
-import { entryName } from '@/widgets/families/heating/shared/entryName';
-import { headerKeys, NEUTRAL_LABELS } from '@/widgets/families/heating/shared/meaningCatalog';
-import { formatReading, formatUntil, NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
+import { useClock } from './clock';
+import type { DialogDescription } from './EntryDialog';
+import Kartenkopf from './Kartenkopf';
+import { entryName } from './entryName';
+import { headerKeys, NEUTRAL_LABELS } from './meaningCatalog';
+import { formatReading, formatUntil, NO_VALUE } from './readingFormat';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import PillRow, { type Pill } from '@/widgets/families/shared/PillRow';
-import Segment, { type SegmentPart, type SegmentSymbol } from '@/widgets/families/heating/shared/Segment';
-import { setpointScale } from '@/widgets/families/heating/shared/setpointScale';
-import { stepSetpoint, type SetpointStepKey } from '@/widgets/families/heating/shared/setpointSteps';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import Segment, { type SegmentPart, type SegmentSymbol } from './Segment';
+import { setpointScale } from './setpointScale';
+import { stepSetpoint, type SetpointStepKey } from './setpointSteps';
+import HeatingSizeStages from './HeatingSizeStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
-import { SetpointStepButton } from '@/widgets/families/heating/shared/SetpointStepButton';
-import { readZone } from '@/widgets/families/heating/shared/zoneReading';
-import { dimmedSx, zoneStatus } from '@/widgets/families/heating/shared/zoneStatus';
+import { SetpointStepButton } from './SetpointStepButton';
+import { readZone } from './zoneReading';
+import { dimmedSx, zoneStatus } from './zoneStatus';
 import { translate } from '@/lib/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
-import HintLine from '@/widgets/families/heating/shared/HintLine';
+import HintLine from './HintLine';
 import { SetpointDial } from './SetpointControls';
 import { thermostatActions, type ModeKey, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
