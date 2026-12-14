@@ -15,15 +15,18 @@ const LOCAL_TEST_SCENES = [
     `^${SRC}/widgets/families/datetime/DateTimeSunMoonCollectionWidget/sunMoonScene\\.tsx$`,
 ];
 const NOT_PRODUCTION = [TEST_FILE, TESTING, PREVIEW, ...LOCAL_TEST_SCENES];
+// The widget families below widgets/families/ (besides their common shared/), as a regex
+// alternation without a group of its own: the rules wrap it as they need.
+const FAMILIES = ['heating', 'datetime'].join('|');
 
 // A widget folder: a module of the collection's Set or of a family (the families' shared/
 // folders are excluded where the rules use this).
-const WIDGET = `${SRC}/widgets/(?:collection|families/(?:heating|datetime))/[^/]+`;
+const WIDGET = `${SRC}/widgets/(?:collection|families/(?:${FAMILIES}))/[^/]+`;
 const FAMILY_SHARED = `^${SRC}/widgets/families/[^/]+/shared/`;
 
-// Core areas from bottom to top: an area imports only areas below it. The order is the layering
-// of today's area graph, where every higher area reaches every lower one, so any edge against
-// it would close a cycle between areas. history has no core dependents and sits on top.
+// Core areas from bottom to top: an area imports only areas below it. A higher area may reach
+// every lower one, so an edge against the order would close a cycle between areas. history has
+// no core dependents and sits on top.
 const CORE_AREAS = ['util', 'theme', 'state', 'ui', 'fields', 'widget', 'history'];
 
 const coreAreaRules = CORE_AREAS.slice(0, -1).map((area, i) => ({
@@ -37,7 +40,10 @@ const coreAreaRules = CORE_AREAS.slice(0, -1).map((area, i) => ({
 // Import form (ADR-0146 rule 5): inside one's own unit relative, across units `@/`. A unit is a
 // widget folder, a family's shared/, widgets/families/shared, a core area or one of the folders
 // below; the entry files directly in src/ form a unit of their own.
-const UNIT = `(${SRC}/(?:core/[^/]+|widgets/collection/[^/]+|widgets/families/(?:heating|datetime)/[^/]+|widgets/families/shared|testing|preview|types|i18n))`;
+// UNIT is wrapped in a capturing group: dependency-cruiser fills `$1` in a rule's `to` with the
+// first group its `from.path` matched, so `^$1/` there means the importer's own unit. That holds
+// while UNIT opens the first group of `from.path`.
+const UNIT = `(${SRC}/(?:core/[^/]+|widgets/collection/[^/]+|widgets/families/(?:${FAMILIES})/[^/]+|widgets/families/shared|testing|preview|types|i18n))`;
 const ENTRY_FILE = `^${SRC}/[^/]+$`;
 // translations.js is the module federation helper with a fixed path; its CommonJS requires of
 // i18n/ stay relative.
@@ -83,6 +89,7 @@ export default {
                 'A widget never imports another widget: code two widgets need moves to the shared/ of their family or to core/.',
             severity: 'error',
             from: { path: `^(${WIDGET})/`, pathNot: [FAMILY_SHARED, ...NOT_PRODUCTION] },
+            // `$1` is the importer's widget folder, the group around WIDGET in `from.path`.
             to: { path: `^${WIDGET}/`, pathNot: [`^$1/`, FAMILY_SHARED] },
         },
         {
@@ -97,15 +104,16 @@ export default {
             comment: 'widgets/families/shared/ serves both families and never imports from one of them.',
             severity: 'error',
             from: { path: `^${SRC}/widgets/families/shared/` },
-            to: { path: `^${SRC}/widgets/families/(?:heating|datetime)/` },
+            to: { path: `^${SRC}/widgets/families/(?:${FAMILIES})/` },
         },
         {
             name: 'no-family-to-other-family',
             comment:
                 'Heating and date & time never import each other: what both need lives in widgets/families/shared/.',
             severity: 'error',
-            from: { path: `^${SRC}/widgets/families/(heating|datetime)/` },
-            to: { path: `^${SRC}/widgets/families/(?:heating|datetime)/`, pathNot: `^${SRC}/widgets/families/$1/` },
+            // `$1` is the importer's family, the group around FAMILIES in `from.path`.
+            from: { path: `^${SRC}/widgets/families/(${FAMILIES})/` },
+            to: { path: `^${SRC}/widgets/families/(?:${FAMILIES})/`, pathNot: `^${SRC}/widgets/families/$1/` },
         },
         {
             name: 'production-not-to-testing',
