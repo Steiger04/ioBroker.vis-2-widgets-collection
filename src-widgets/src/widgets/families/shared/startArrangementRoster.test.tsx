@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import { familyWidgets, widgetFolder } from '@/widgetsRegistry';
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
+import { familyWidgets } from '@/widgetsRegistry';
 import { LARGEST_CORNER_INSET, ruleBoxOf } from './standardFrame';
 import { miniDialogAreaOf, type StartArrangement } from './startArrangement';
 
@@ -30,9 +31,7 @@ interface FamilyClass {
 /** The spacing unit the start size counts in, in px. */
 const SPACING = 8;
 
-const load = async (name: string): Promise<FamilyClass> =>
-    ((await import(/* @vite-ignore */ `../../../${widgetFolder(name)}/${name}.tsx`)) as { default: FamilyClass })
-        .default;
+const load = async (name: string): Promise<FamilyClass> => await loadWidgetClass<FamilyClass>(name);
 
 /** The outer size the host inserts the widget with: its `visDefaultStyle` in px. */
 const insertedSizeOf = (widgetClass: FamilyClass): MeasuredBox => {

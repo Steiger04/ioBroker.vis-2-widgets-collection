@@ -26,12 +26,13 @@ import { THEME_STATE_ID } from '@/core/util/constants';
 import { clearDraftTheme, setDraftTheme } from './draftThemeStore';
 import { installInertResizeObserver } from '@/testing/collectionScene';
 import { FRAME_DEFAULTS_BEFORE_ADR_0117, paletteInsertData, PLACEABLE_WIDGETS } from '@/testing/aiSeams';
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { createTestRoot } from '@/testing/testRoots';
 import { FIXTURES } from '@/testing/widgetFixtures';
 import type { UserTheme } from './themeTypes';
 import type { WidgetName } from '@/testing/aiSeams';
 import type { WidgetFrameKey } from './widgetFrame';
-import { familyWidgets, widgetFolder } from '@/widgetsRegistry';
+import { familyWidgets } from '@/widgetsRegistry';
 
 // The host base class with what renderWidgetBody reaches (as in Naht 2): props, state, the signal
 // check. Its `t` reads `this` like the host's (see testing/visRxWidgetStub).
@@ -328,9 +329,7 @@ describe('Widget-Render-Naht: the Widget-Rahmen of every placeable widget', () =
         let widget: WidgetClass;
 
         beforeAll(async () => {
-            widget = (
-                (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }
-            ).default;
+            widget = await loadWidgetClass<WidgetClass>(name);
         });
 
         const mount = (data: Record<string, unknown>, theme?: UserTheme | string): Promise<MountedWidget> =>
@@ -534,8 +533,7 @@ describe('ticket 04: the readers of noCard beside the frame', () => {
     const presetWithoutCard: UserTheme = { widgetFrame: { noCard: true } };
 
     const load = async (name: 'SelectCollectionWidget' | 'JsonTableCollectionWidget'): Promise<WidgetClass> =>
-        ((await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass })
-            .default;
+        await loadWidgetClass<WidgetClass>(name);
 
     describe('Select popup', () => {
         /** Opens the popup and returns its surface. */
@@ -597,9 +595,7 @@ describe('ticket 04: the readers of noCard beside the frame', () => {
 // context, so they follow the cascade like the frame does.
 describe('ticket 03: what Light2 and the button group read of the Widget-Rahmen themselves', () => {
     /** Imports a placeable widget's class. */
-    const widgetClass = async (name: WidgetName): Promise<WidgetClass> =>
-        ((await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass })
-            .default;
+    const widgetClass = async (name: WidgetName): Promise<WidgetClass> => await loadWidgetClass<WidgetClass>(name);
 
     describe('Light2: the modal of the single value slider is as wide as the drawn content', () => {
         const fixture = FIXTURES.Light2CollectionWidget!;

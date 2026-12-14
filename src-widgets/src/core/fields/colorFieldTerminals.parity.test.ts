@@ -44,6 +44,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { widgetFolder, widgets } from '@/widgetsRegistry';
 import { widgetFrameKeysOf } from '@/core/theme/widgetFrame';
 
@@ -182,10 +183,8 @@ let offeringNoCard = new Set<WidgetName>();
 beforeAll(async () => {
     const perWidget = await Promise.all(
         widgets.map(async name => {
-            const mod = (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as {
-                default: { getWidgetInfo: () => RxWidgetInfo };
-            };
-            const info = mod.default.getWidgetInfo();
+            const widget = await loadWidgetClass<{ getWidgetInfo: () => RxWidgetInfo }>(name);
+            const info = widget.getWidgetInfo();
             return {
                 name,
                 fields: colorFieldsOf(name, info),

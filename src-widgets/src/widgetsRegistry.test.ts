@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import { HEATING_SET } from '@/widgets/families/heating/shared/heatingSet';
 import {
@@ -13,7 +14,6 @@ import {
     familyWidgets,
     heatingWidgets,
     helpers,
-    widgetFolder,
     widgets,
 } from './widgetsRegistry';
 
@@ -187,9 +187,7 @@ describe.each(FAMILY_SETS)(
         });
 
         it.each([...roster])('%s takes set id, label key and colour from it, and no set icon', async name => {
-            const { default: widget } = (await import(/* @vite-ignore */ `./${widgetFolder(name)}/${name}.tsx`)) as {
-                default: { getWidgetInfo: () => RxWidgetInfo };
-            };
+            const widget = await loadWidgetClass<{ getWidgetInfo: () => RxWidgetInfo }>(name);
             const info = widget.getWidgetInfo();
 
             // The type id is stored with every placed widget.

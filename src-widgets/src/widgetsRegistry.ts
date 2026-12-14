@@ -73,11 +73,15 @@ export const widgets = [...collectionWidgets, ...familyWidgets] as const;
 // follow the widget path convention, so each carries an explicit path.
 export const helpers = [{ name: 'translations', path: './src/translations' }] as const;
 
+// The template widget: a tpl type that is not shipped (no module of {@link widgets}, no expose),
+// whose folder sits with the collection set's. Tests that cover every widget type load it too.
+export const templateWidget = 'TemplateCollectionWidget';
+
 // The folder below src/ that holds the module folders of each set (ADR-0146): the collection set
 // in widgets/collection, each family in widgets/families/<family>. A module folder keeps the
 // module's name, so the expose key stays `./<name>` wherever the folder sits.
 const setFolders = [
-    { folder: 'widgets/collection', roster: collectionWidgets },
+    { folder: 'widgets/collection', roster: [...collectionWidgets, templateWidget] },
     { folder: 'widgets/families/heating', roster: heatingWidgets },
     { folder: 'widgets/families/datetime', roster: datetimeWidgets },
 ] as const;
@@ -85,7 +89,7 @@ const setFolders = [
 /**
  * The folder of a module below src/, behind its set's folder.
  *
- * @param name - A module of {@link widgets}.
+ * @param name - A module of {@link widgets}, or the {@link templateWidget}.
  * @returns For example `widgets/families/heating/HeatingThermostatCollectionWidget`.
  */
 export const widgetFolder = (name: string): string => {

@@ -50,6 +50,7 @@ import {
     SHARED_FIELD_NAMES,
     type WidgetName,
 } from '@/testing/aiSeams';
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { createTestRoot } from '@/testing/testRoots';
 import { THEME_STATE_ID } from '@/core/util/constants';
 import { WIDGET_FRAME_KEYS, type WidgetFramePresets } from '@/core/theme/widgetFrame';
@@ -64,7 +65,7 @@ import {
     TABLE_OID,
     type WidgetFixture,
 } from '@/testing/widgetFixtures';
-import { familyWidgets, widgetFolder } from '@/widgetsRegistry';
+import { familyWidgets } from '@/widgetsRegistry';
 import { InjectedContentBoxContext } from './useContentBox';
 import { meaningIdField } from '@/widgets/families/heating/shared/bindingFields';
 import { ENTRY_LIST, MEANINGS, VALVE_LIST, type MeaningField } from '@/widgets/families/heating/shared/meaningCatalog';
@@ -442,9 +443,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         let rules: FieldRules;
 
         beforeAll(async () => {
-            widget = (
-                (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }
-            ).default;
+            widget = await loadWidgetClass<WidgetClass>(name);
             rules = fieldRulesOf(widget.getWidgetInfo().visAttrs ?? []);
         });
 
@@ -600,9 +599,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         'GaugeCollectionWidget',
     ] as const)('%s: an empty own option field', name => {
         it('renders an own option field stored as "" like the unset field', async () => {
-            const widget = (
-                (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }
-            ).default;
+            const widget = await loadWidgetClass<WidgetClass>(name);
             const fixture = FIXTURES[name]!;
             const optionFields = [...fieldRulesOf(widget.getWidgetInfo().visAttrs ?? []).named]
                 .filter(
@@ -637,11 +634,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         '%s: an emptied own number field',
         name => {
             it('renders an own number field stored as "" as the body reads the field missing', async () => {
-                const widget = (
-                    (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as {
-                        default: WidgetClass;
-                    }
-                ).default;
+                const widget = await loadWidgetClass<WidgetClass>(name);
                 const fixture = FIXTURES[name]!;
                 const stored = paletteInsertData(widget.getWidgetInfo().visAttrs ?? [], fixture.data);
                 const numberFields = [...fieldRulesOf(widget.getWidgetInfo().visAttrs ?? []).named]
@@ -1699,12 +1692,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
         '%s: malformed Zustandszeilen',
         name => {
             const fixture = FIXTURES[name]!;
-            const load = async (): Promise<WidgetClass> =>
-                (
-                    (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as {
-                        default: WidgetClass;
-                    }
-                ).default;
+            const load = async (): Promise<WidgetClass> => await loadWidgetClass<WidgetClass>(name);
 
             it.each([
                 ['an object', { value: 0 }],
@@ -1746,9 +1734,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
             ['0', false],
             ['true', true],
         ])('renders noHeader bound and resolved to "%s" like %s', async (resolved, flag) => {
-            const widget = (
-                (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }
-            ).default;
+            const widget = await loadWidgetClass<WidgetClass>(name);
             const fixture = FIXTURES[name]!;
             const bound = await renderWidget(widget, { ...fixture.data, noHeader: resolved }, fixture.values, {
                 ...fixture.data,
@@ -1782,9 +1768,7 @@ describe('Naht 2: widgets rendered from raw assistant data', () => {
 
         const HINT = 'collection_base_select_oid';
 
-        const load = async (name: WidgetName): Promise<WidgetClass> =>
-            ((await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass })
-                .default;
+        const load = async (name: WidgetName): Promise<WidgetClass> => await loadWidgetClass<WidgetClass>(name);
 
         /** What the assistant writes: the frame texts and the OID, nothing the pick adds. */
         const assistantData = (
@@ -2325,9 +2309,7 @@ describe('ticket 07: an assistant-inserted widget without frame settings', () =>
         let widget: WidgetClass;
 
         beforeAll(async () => {
-            widget = (
-                (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }
-            ).default;
+            widget = await loadWidgetClass<WidgetClass>(name);
         });
 
         /** The assistant's data: the fixture holds no frame setting. */

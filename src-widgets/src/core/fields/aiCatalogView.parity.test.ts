@@ -76,6 +76,7 @@ import {
     type WidgetName,
 } from '@/testing/aiSeams';
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from '@/testing/heatingTestDevices';
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { fieldDefaultOf } from '@/testing/widgetReading';
 import { I18N_PREFIX } from '@/core/util/translate';
 import { datetimeWidgets, familyWidgets, type heatingWidgets, widgetFolder } from '@/widgetsRegistry';
@@ -300,9 +301,10 @@ const isFamilyWidget = (name: string): boolean => (familyWidgets as readonly str
 
 beforeAll(async () => {
     for (const name of PLACEABLE_TYPES) {
-        const { default: widget } = (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as {
-            default: { getWidgetInfo: () => RxWidgetInfo; startArrangement?: StartArrangement };
-        };
+        const widget = await loadWidgetClass<{
+            getWidgetInfo: () => RxWidgetInfo;
+            startArrangement?: StartArrangement;
+        }>(name);
         infos.set(name, widget.getWidgetInfo());
         if (isFamilyWidget(name) && widget.startArrangement) {
             starts.set(name, widget.startArrangement);

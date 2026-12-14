@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { widgetFolder } from '@/widgetsRegistry';
 
 vi.mock('@/core/widget/Generic', () => ({ default: class {} }));
@@ -47,10 +48,8 @@ const infos = new Map<string, RxWidgetInfo>();
 
 beforeAll(async () => {
     for (const name of Object.keys(BODIES)) {
-        const mod = (await import(/* @vite-ignore */ `../../${widgetFolder(name)}/${name}.tsx`)) as {
-            default: { getWidgetInfo: () => RxWidgetInfo };
-        };
-        infos.set(name, mod.default.getWidgetInfo());
+        const widget = await loadWidgetClass<{ getWidgetInfo: () => RxWidgetInfo }>(name);
+        infos.set(name, widget.getWidgetInfo());
     }
 });
 
