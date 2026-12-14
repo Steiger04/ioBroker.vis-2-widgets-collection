@@ -31,7 +31,7 @@ import { FIXTURES } from '@/testing/widgetFixtures';
 import type { UserTheme } from './theme/themeTypes';
 import type { WidgetName } from '@/testing/aiSeams';
 import type { WidgetFrameKey } from './widgetFrame';
-import { familyWidgets } from '../widgetsRegistry';
+import { familyWidgets, widgetFolder } from '../widgetsRegistry';
 
 // The host base class with what renderWidgetBody reaches (as in Naht 2): props, state, the signal
 // check. Its `t` reads `this` like the host's (see testing/visRxWidgetStub).
@@ -328,7 +328,9 @@ describe('Widget-Render-Naht: the Widget-Rahmen of every placeable widget', () =
         let widget: WidgetClass;
 
         beforeAll(async () => {
-            widget = ((await import(`../${name}/${name}.tsx`)) as { default: WidgetClass }).default;
+            widget = (
+                (await import(/* @vite-ignore */ `../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }
+            ).default;
         });
 
         const mount = (data: Record<string, unknown>, theme?: UserTheme | string): Promise<MountedWidget> =>
@@ -532,7 +534,7 @@ describe('ticket 04: the readers of noCard beside the frame', () => {
     const presetWithoutCard: UserTheme = { widgetFrame: { noCard: true } };
 
     const load = async (name: 'SelectCollectionWidget' | 'JsonTableCollectionWidget'): Promise<WidgetClass> =>
-        ((await import(`../${name}/${name}.tsx`)) as { default: WidgetClass }).default;
+        ((await import(/* @vite-ignore */ `../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }).default;
 
     describe('Select popup', () => {
         /** Opens the popup and returns its surface. */
@@ -595,7 +597,7 @@ describe('ticket 04: the readers of noCard beside the frame', () => {
 describe('ticket 03: what Light2 and the button group read of the Widget-Rahmen themselves', () => {
     /** Imports a placeable widget's class. */
     const widgetClass = async (name: WidgetName): Promise<WidgetClass> =>
-        ((await import(`../${name}/${name}.tsx`)) as { default: WidgetClass }).default;
+        ((await import(/* @vite-ignore */ `../${widgetFolder(name)}/${name}.tsx`)) as { default: WidgetClass }).default;
 
     describe('Light2: the modal of the single value slider is as wide as the drawn content', () => {
         const fixture = FIXTURES.Light2CollectionWidget!;

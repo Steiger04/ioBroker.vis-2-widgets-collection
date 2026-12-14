@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfo, WidgetData } from '@iobroker/types-vis-2';
 
-import { widgets } from '../widgetsRegistry';
+import { widgetFolder, widgets } from '../widgetsRegistry';
 
 import { stateEditorSpec, type StateEditorParams, type StateEditorSpec } from './stateEditorConfig';
 
@@ -60,8 +60,11 @@ const BODIES: Record<string, string> = {
     DateTimeSunMoonCollectionWidget: 'DateTimeSunMoonCollection',
 };
 const ROSTER = [...widgets, 'TemplateCollectionWidget'];
+// The template is no module of the roster; its folder sits with the collection set's.
+const folderOf = (name: string): string =>
+    name === 'TemplateCollectionWidget' ? `widgets/collection/${name}` : widgetFolder(name);
 for (const name of ROSTER) {
-    vi.doMock(`../${name}/${BODIES[name]}`, () => ({ default: () => null }));
+    vi.doMock(`../${folderOf(name)}/${BODIES[name]}`, () => ({ default: () => null }));
 }
 
 /** The parameters each state widget passes to its Zustandseditor (ADR-0104 §1). */
@@ -100,7 +103,9 @@ const infos = new Map<string, RxWidgetInfo>();
 
 beforeAll(async () => {
     for (const name of ROSTER) {
-        const mod = (await import(`../${name}/${name}.tsx`)) as { default: { getWidgetInfo: () => RxWidgetInfo } };
+        const mod = (await import(/* @vite-ignore */ `../${folderOf(name)}/${name}.tsx`)) as {
+            default: { getWidgetInfo: () => RxWidgetInfo };
+        };
         infos.set(name, mod.default.getWidgetInfo());
     }
 });

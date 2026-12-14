@@ -78,7 +78,7 @@ import {
 import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from '@/testing/heatingTestDevices';
 import { fieldDefaultOf } from '@/testing/widgetReading';
 import { I18N_PREFIX } from './translate';
-import { datetimeWidgets, familyWidgets, type heatingWidgets } from '../widgetsRegistry';
+import { datetimeWidgets, familyWidgets, type heatingWidgets, widgetFolder } from '../widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from './usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -128,7 +128,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     DateTimeSunMoonCollectionWidget: 'DateTimeSunMoonCollection',
 };
 for (const name of PLACEABLE_TYPES) {
-    vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
+    vi.doMock(`../${widgetFolder(name)}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
 }
 
 /** The prefix vis-2 takes from the translations module (`translations.default.prefix`). */
@@ -300,7 +300,7 @@ const isFamilyWidget = (name: string): boolean => (familyWidgets as readonly str
 
 beforeAll(async () => {
     for (const name of PLACEABLE_TYPES) {
-        const { default: widget } = (await import(`../${name}/${name}.tsx`)) as {
+        const { default: widget } = (await import(/* @vite-ignore */ `../${widgetFolder(name)}/${name}.tsx`)) as {
             default: { getWidgetInfo: () => RxWidgetInfo; startArrangement?: StartArrangement };
         };
         infos.set(name, widget.getWidgetInfo());

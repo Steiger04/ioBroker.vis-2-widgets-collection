@@ -12,6 +12,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
+import { widgetFolder } from '@/widgetsRegistry';
+
 vi.mock('../Generic', () => ({ default: class {} }));
 vi.mock('../components/ContractColorField', () => ({ default: () => null }));
 vi.mock('../components/PlainColorField', () => ({ default: () => null }));
@@ -30,7 +32,7 @@ const BODIES: Record<string, string> = {
     InputCollectionWidget: 'InputCollection',
 };
 for (const [name, body] of Object.entries(BODIES)) {
-    vi.doMock(`../${name}/${body}`, () => ({ default: () => null }));
+    vi.doMock(`../${widgetFolder(name)}/${body}`, () => ({ default: () => null }));
 }
 
 type Data = Record<string, unknown>;
@@ -45,7 +47,9 @@ const infos = new Map<string, RxWidgetInfo>();
 
 beforeAll(async () => {
     for (const name of Object.keys(BODIES)) {
-        const mod = (await import(`../${name}/${name}.tsx`)) as { default: { getWidgetInfo: () => RxWidgetInfo } };
+        const mod = (await import(/* @vite-ignore */ `../${widgetFolder(name)}/${name}.tsx`)) as {
+            default: { getWidgetInfo: () => RxWidgetInfo };
+        };
         infos.set(name, mod.default.getWidgetInfo());
     }
 });

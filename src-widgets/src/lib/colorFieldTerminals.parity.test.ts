@@ -44,7 +44,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import { widgets } from '../widgetsRegistry';
+import { widgetFolder, widgets } from '../widgetsRegistry';
 import { widgetFrameKeysOf } from './widgetFrame';
 
 type WidgetName = (typeof widgets)[number];
@@ -98,7 +98,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     DateTimeSunMoonCollectionWidget: 'DateTimeSunMoonCollection',
 };
 for (const name of widgets) {
-    vi.doMock(`../${name}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
+    vi.doMock(`../${widgetFolder(name)}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
 }
 
 interface FieldLike {
@@ -182,7 +182,7 @@ let offeringNoCard = new Set<WidgetName>();
 beforeAll(async () => {
     const perWidget = await Promise.all(
         widgets.map(async name => {
-            const mod = (await import(`../${name}/${name}.tsx`)) as {
+            const mod = (await import(/* @vite-ignore */ `../${widgetFolder(name)}/${name}.tsx`)) as {
                 default: { getWidgetInfo: () => RxWidgetInfo };
             };
             const info = mod.default.getWidgetInfo();
