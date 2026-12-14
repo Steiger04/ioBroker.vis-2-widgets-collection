@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-collection",
-    "version": "3.5.1",
+    "version": "3.5.2",
     "news": {
+      "3.5.2": {
+        "en": "The colon of the clocks now sits in the middle of the digits\nThe colon of the day view, the day ring and the world clock can blink at three speeds",
+        "de": "Der Doppelpunkt der Uhren steht jetzt in der Mitte der Ziffern\nDer Doppelpunkt von Tagesblick, Tagesring und Weltzeit kann in drei Geschwindigkeiten blinken",
+        "ru": "Двоеточие в часах теперь расположено посередине высоты цифр\nДвоеточие в обзоре дня, кольце дня и мировом времени может мигать с тремя скоростями",
+        "pt": "Os dois-pontos dos relógios agora ficam no meio da altura dos dígitos\nOs dois-pontos da visão do dia, do anel do dia e do relógio mundial podem piscar em três velocidades",
+        "nl": "De dubbele punt van de klokken staat nu in het midden van de cijfers\nDe dubbele punt van het dagoverzicht, de dagring en de wereldklok kan met drie snelheden knipperen",
+        "fr": "Les deux-points des horloges sont désormais placés à mi-hauteur des chiffres\nLes deux-points de l'aperçu du jour, de l'anneau du jour et de l'horloge mondiale peuvent clignoter à trois vitesses",
+        "it": "I due punti degli orologi ora si trovano a metà altezza delle cifre\nI due punti della panoramica del giorno, dell'anello del giorno e dell'orologio mondiale possono lampeggiare a tre velocità",
+        "es": "Los dos puntos de los relojes están ahora a media altura de los dígitos\nLos dos puntos de la vista del día, el anillo del día y el reloj mundial pueden parpadear a tres velocidades",
+        "pl": "Dwukropek zegarów znajduje się teraz w połowie wysokości cyfr\nDwukropek w przeglądzie dnia, pierścieniu dnia i zegarze światowym może migać z trzema prędkościami",
+        "uk": "Двокрапка в годинниках тепер розташована посередині висоти цифр\nДвокрапка в огляді дня, кільці дня та світовому часі може блимати з трьома швидкостями",
+        "zh-cn": "时钟的冒号现在位于数字的垂直居中位置\n今日概览、日环和世界时钟的冒号可以以三种速度闪烁"
+      },
       "3.5.1": {
         "en": "Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon\nThe vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`\nMany fixes across all widgets",
         "de": "Acht neue Widgets für Zeit und Datum: Uhr und Tagesblick, Tagesring, Zeitpunkte, Weltzeit, Kalender, Wecker, Zeitraum, Sonne und Mond\nDer KI-Assistent von vis-2 kann sie bauen, wenn man das Set `vis-2-widgets-collection-datetime` nennt\nViele Fehlerbehebungen in allen Widgets",

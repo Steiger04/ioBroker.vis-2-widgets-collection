@@ -1,4 +1,12 @@
 # Older changes
+## 3.3.0 (2026-11-17)
+
+- (steiger04) Theme Studio: the new "Widget frame" section sets the frame of all widgets at once
+- (steiger04) Attribute panel: frame settings show the value they inherit from the theme
+- (steiger04) Existing widgets keep their frame settings and look unchanged
+- (steiger04) The vis-2 AI assistant can set the widget frame of all widgets with the theme
+- (steiger04) A widget without card no longer shows a shadow
+
 ## 3.2.0 (2026-11-15)
 
 - (steiger04) Node.js 22 or newer is required

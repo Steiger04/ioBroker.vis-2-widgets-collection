@@ -93,7 +93,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.5.2 (2026-12-14)
 
 - (steiger04) The colon of the clocks now sits in the middle of the digits
 - (steiger04) The colon of the day view, the day ring and the world clock can blink at three speeds
@@ -119,14 +119,6 @@ reads them from there.
 ### 3.3.1 (2026-11-17)
 
 - (steiger04) Same content as 3.3.0, whose release build failed before it reached npm
-
-### 3.3.0 (2026-11-17)
-
-- (steiger04) Theme Studio: the new "Widget frame" section sets the frame of all widgets at once
-- (steiger04) Attribute panel: frame settings show the value they inherit from the theme
-- (steiger04) Existing widgets keep their frame settings and look unchanged
-- (steiger04) The vis-2 AI assistant can set the widget frame of all widgets with the theme
-- (steiger04) A widget without card no longer shows a shadow
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
