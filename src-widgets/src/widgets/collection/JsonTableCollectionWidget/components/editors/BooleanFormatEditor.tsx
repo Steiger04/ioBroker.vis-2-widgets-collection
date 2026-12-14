@@ -10,7 +10,7 @@
 import { Paper, Stack, TextField, Typography } from '@mui/material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { ColumnFormatConfig } from '../../types';
 import { formatBooleanValue } from '../../utils/formatters';
 

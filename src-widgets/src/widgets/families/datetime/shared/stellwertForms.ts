@@ -12,7 +12,7 @@
  * conversion of the Schreibkette would change the value on its way, nothing is written. Each written value reads back
  * unchanged by the readers of `widgets/families/datetime/shared/valueForms` and `widgets/families/datetime/shared/weekdays`. Pure.
  */
-import isNumber from '@/lib/helper/isNumber';
+import isNumber from '@/core/util/isNumber';
 import { patternText } from '@/widgets/families/shared/timeFormat';
 import { dateOf, startOfDay } from './calendarDay';
 import { isCalendarDayForm, isMomentForm, isTimeOfDayForm } from './valueForms';
@@ -175,7 +175,7 @@ export function fitsDataPoint(kind: StellwertArt, form: string | undefined, type
 
 /**
  * Whether a value reaches its state as it was written: the Schreibkette turns text into `true`, `false` or a
- * number for a `mixed` state (`convertToOidType` in `hooks/useValueState`), which would change it (ADR-0133 no. 2).
+ * number for a `mixed` state (`convertToOidType` in `core/state/useValueState`), which would change it (ADR-0133 no. 2).
  *
  * @param value - The written value.
  * @param type - The data point's `common.type`.

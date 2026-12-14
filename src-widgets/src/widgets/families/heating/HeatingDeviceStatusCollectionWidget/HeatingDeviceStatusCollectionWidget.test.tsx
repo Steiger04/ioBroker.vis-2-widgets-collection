@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { formatSince } from '@/widgets/families/heating/shared/readingFormat';
 import { installInertResizeObserver } from '@/testing/collectionScene';
 import {
@@ -33,7 +33,7 @@ import { aiGuideExampleOf } from '@/testing/aiGuideExample';
 import { createTestRoot } from '@/testing/testRoots';
 import HeatingDeviceStatusCollectionWidget from './HeatingDeviceStatusCollectionWidget';
 
-// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).
+// The host base class with what renderWidgetBody reaches (as in core/widget/aiRawDataRender.test).
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
         static getI18nPrefix(): string {

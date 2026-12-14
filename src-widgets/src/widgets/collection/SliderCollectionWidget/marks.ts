@@ -14,8 +14,8 @@
  * presentation is written onto it — CollectionMark paints mark data only.
  */
 
-import { sameStateValue } from '@/hooks/useData/stateValueEquality';
-import type { StyleData, StateStyleData } from '@/hooks/useData/types';
+import { sameStateValue } from '@/core/state/useData/stateValueEquality';
+import type { StyleData, StateStyleData } from '@/core/state/useData/types';
 
 /** The style fields a mark paints (CollectionMark) — shared by state marks and generated marks. */
 export type SliderMarkStyle = Pick<

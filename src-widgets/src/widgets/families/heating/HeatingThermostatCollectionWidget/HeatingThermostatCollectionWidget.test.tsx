@@ -20,20 +20,20 @@ import { contrastOrThrow } from '@/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { toneColors } from '@/widgets/families/heating/shared/tones';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '@/testing/collectionScene';
 import { heatingTestDevices, NEUTRAL_DEVICE, ANLAGE_FALMOT, ANLAGE_WTH2, valuesOf } from '@/testing/heatingTestDevices';
 import { createTestRoot } from '@/testing/testRoots';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import HeatingThermostatCollectionWidget from './HeatingThermostatCollectionWidget';
 import { THERMOSTAT_START, thermostatPlan, vollLeastBox } from '@/widgets/families/heating/shared/thermostatStages';
 
-// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
+// The host base class with what renderWidgetBody reaches (as in core/widget/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
@@ -1703,7 +1703,7 @@ describe('HeatingThermostatCollectionWidget: the plan counts what the content sh
 describe('HeatingThermostatCollectionWidget: Theme-Ecken 96/0 lower the arrangement (ADR-0122 addendum 2026-11-28)', () => {
     // The preview host is gui-components' Theme('light'): vis-2 radius 4 px. The frame keeps the
     // Eckeneinzug of a 96 px corner, 92 · 0.2929 ≈ 26.95 px, and at 96/0 every side borders one
-    // (the Rahmen-Geometrie, components/frameGeometry.test): the box it publishes, and the plan
+    // (the Rahmen-Geometrie, core/widget/frameGeometry.test): the box it publishes, and the plan
     // reads, is 53.9 px smaller on both axes than the frame's surface — rounded like a measurement.
 
     /** Theme-Ecken 96/0: top left and bottom right 96 px, the other two square. */

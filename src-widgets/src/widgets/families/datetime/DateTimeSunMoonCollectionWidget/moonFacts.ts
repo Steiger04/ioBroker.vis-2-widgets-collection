@@ -18,7 +18,7 @@ import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import type { Now } from '@/widgets/families/datetime/shared/now';
 import type { GeoPoint } from '@/widgets/families/datetime/shared/sun';
 import { dateText, timeText, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 /** A main phase still to come, written. */
 export interface WrittenPhase {

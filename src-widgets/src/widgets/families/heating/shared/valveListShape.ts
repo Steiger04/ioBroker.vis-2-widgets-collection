@@ -17,17 +17,17 @@
  * 2026-11-29): the panel (zone choice, the valves of an entry, „Ventile ohne Zone“), the circuits
  * of the Fußbodenheizung and the Heizzonen-Lesung's valve mean read through it.
  */
-import { applyOidChangeAsync, commitOidChange, createIdField } from '@/lib/commonObjectFields';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import { applyOidChangeAsync, commitOidChange, createIdField } from '@/core/fields/commonObjectFields';
+import optionalNumber from '@/core/util/optionalNumber';
 import { VALVE_LIST, VALVE_STATE } from './meaningCatalog';
 import { numberedListCountOf } from '@/widgets/families/shared/numberedList';
 import { prefillValveCompanionAsync } from './companionPrefill';
 import { recogniseValveState } from './recognition';
 
-import type { PickDerivation, PickedObject } from '@/lib/commonObjectFields';
+import type { PickDerivation, PickedObject } from '@/core/fields/commonObjectFields';
 import type { ValveCompanion } from './companionPrefill';
 import type { Connection } from '@iobroker/gui-components';
-import type { DataPickFields, OidPickField } from '@/lib/pickedWidgetData';
+import type { DataPickFields, OidPickField } from '@/core/fields/pickedWidgetData';
 import type { MeaningKeys } from './meaningCatalog';
 import type { NumberedList } from '@/widgets/families/shared/numberedList';
 import type { MappedField } from './ValueMappingField';

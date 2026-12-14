@@ -5,8 +5,8 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import Generic from '@/core/widget/Generic';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import { centralServiceMessagesFields } from '@/widgets/families/heating/shared/centralServiceMessagesFields';
 import {
     SERVICE_MESSAGES_TYPE,

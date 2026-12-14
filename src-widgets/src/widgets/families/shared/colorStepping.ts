@@ -11,7 +11,7 @@
  * line or a raised surface is stepped until it stands off them. Which colour is stepped to which
  * contrast, the caller names.
  *
- * Every contrast is measured with the Kontrastprüfung (`lib/theme/contrast`), the collection's one
+ * Every contrast is measured with the Kontrastprüfung (`core/theme/contrast`), the collection's one
  * WCAG 2.2 rule, unrounded. Under the Flächenmaterial Glas every text is
  * stepped over the glass card at its worst as well (the inner tint over the glass drawn over pure black
  * and pure white, both darkened under dark glass, as the AA gate measures text under Glas, ADR-0126
@@ -22,11 +22,11 @@
 import { darken, getOverlayAlpha, lighten } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 
-import { channelsOf, solidOf } from '@/lib/helper/colorDerivation';
-import { readGradient } from '@/lib/helper/gradientReading';
-import { TEXT_ON_GLASS, glassMixes, solidLuminance, solidMix, solidRatio } from '@/lib/theme/contrast';
-import { surfacePaintOf } from '@/lib/theme/surfaceGradient';
-import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
+import { channelsOf, solidOf } from '@/core/util/colorDerivation';
+import { readGradient } from '@/core/util/gradientReading';
+import { TEXT_ON_GLASS, glassMixes, solidLuminance, solidMix, solidRatio } from '@/core/theme/contrast';
+import { surfacePaintOf } from '@/core/theme/surfaceGradient';
+import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
 
 /** WCAG AA for normal text. */
 export const MIN_CONTRAST = 4.5;

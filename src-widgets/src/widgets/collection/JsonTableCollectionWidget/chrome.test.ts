@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Theme } from '@mui/material/styles';
 
-import { resolveEffectiveColor } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveColor } from '@/core/theme/resolveEffectiveColor';
 import { jsonTableColorContracts } from './jsonTableColorContracts';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
-import { GLASS_UNSUPPORTED, REDUCED_TRANSPARENCY } from '@/lib/theme/surfaceMaterial';
+import { GLASS_UNSUPPORTED, REDUCED_TRANSPARENCY } from '@/core/theme/surfaceMaterial';
 import { buildTableChrome } from './chrome';
 import type { TableChromeSettings } from './chrome';
 
@@ -94,7 +94,7 @@ describe('buildTableChrome — header bar', () => {
         expect(chrome({ tableHeaderElevation }).headerBarSx.boxShadow).toBe(boxShadow);
     });
 
-    // A null elevation reads like the unset one (lib/fieldDefaults)
+    // A null elevation reads like the unset one (core/util/fieldDefaults)
     it('reads a null elevation like the unset one (shadow 6)', () => {
         const settings = { tableHeaderElevation: null } as unknown as TableChromeSettings;
 
@@ -274,7 +274,7 @@ describe('buildTableChrome — table layout and borders', () => {
         expect(cells(chrome(settings).tableSx)).toEqual({ borderBottom: '1px solid', borderBottomColor: DIVIDER });
     });
 
-    // A null cell border width reads like the unset one (lib/fieldDefaults)
+    // A null cell border width reads like the unset one (core/util/fieldDefaults)
     it('reads a null cell border width like the unset one (1 px)', () => {
         const settings = {
             tableShowCellBorders: true,

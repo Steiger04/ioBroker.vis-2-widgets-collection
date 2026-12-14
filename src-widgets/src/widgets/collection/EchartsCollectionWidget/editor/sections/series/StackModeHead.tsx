@@ -15,8 +15,8 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
-import { InfoBox, LabeledSelect, SwitchList, SwitchRow } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { InfoBox, LabeledSelect, SwitchList, SwitchRow } from '@/core/ui/controls';
 import type { EditorState, SetEditor } from '../../editorState';
 
 /** The head's field ownership — the two blob fields of the Stapelmodus. */

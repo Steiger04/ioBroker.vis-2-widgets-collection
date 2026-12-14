@@ -11,7 +11,7 @@
  * empty, unreadable or on a data point that takes no truth value counts as if there were none: no „Aus“. Pure, but
  * for the catalog.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { Stellmeldung, StellmeldungCandidates } from '@/widgets/families/datetime/shared/stellmeldung';
 import { stellmeldungOf } from '@/widgets/families/datetime/shared/stellmeldung';
 import { activeSaysOf, type Stellwert } from '@/widgets/families/datetime/shared/stellwerte';

@@ -20,7 +20,7 @@
  */
 import type { ContinousVisualMapComponentOption } from 'echarts';
 import type { EchartsAxisConfig, EchartsSeriesMeta } from '@/types/field-definitions/echarts-fields';
-import { toEchartsLinearGradient, type EchartsColorStop } from '@/lib/helper/extractColorFromValue';
+import { toEchartsLinearGradient, type EchartsColorStop } from '@/core/util/extractColorFromValue';
 import { mixRgba, parseSeriesColor, RGBA_BLACK, RGBA_WHITE, toRgbaString, type Rgba } from './seriesColorDerive';
 import type { ChartSeries } from './optionBuilders/types';
 import { clampAxisIndex } from './axisResolution';

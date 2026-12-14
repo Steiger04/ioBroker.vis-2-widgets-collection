@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { oidPickFieldsOf, type OidPickField } from '@/lib/pickedWidgetData';
+import { oidPickFieldsOf, type OidPickField } from '@/core/fields/pickedWidgetData';
 import { heatingBindingFields } from './bindingFields';
 import { entryListDeclarationOf } from './entryListShape';
 import { ROOM_THERMOSTAT, type MeaningSubset } from './meaningCatalog';

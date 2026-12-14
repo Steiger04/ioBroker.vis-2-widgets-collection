@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Theme } from '@mui/material';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
-import { resolveEffectiveColor } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveColor } from '@/core/theme/resolveEffectiveColor';
 import { radioUncheckedIconColorContract, resolveRadioColors } from './radioColorContract';
 
 import radioGroupFields from './radioGroupFields';

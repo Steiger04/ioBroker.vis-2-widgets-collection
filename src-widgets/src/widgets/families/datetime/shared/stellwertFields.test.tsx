@@ -12,8 +12,8 @@ import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 
 import '@/testing/hostWidgetClass';
 import { SIMULATED_STELLWERT_IDS as S, simulatedStellwertObject } from '@/testing/simulatedStellwerte';
-import { loadPickedObjectAsync } from '@/lib/commonObjectFields';
-import { awaitedObjectsOf, oidPickFieldsOf, pickedWidgetData, type OidPickField } from '@/lib/pickedWidgetData';
+import { loadPickedObjectAsync } from '@/core/fields/commonObjectFields';
+import { awaitedObjectsOf, oidPickFieldsOf, pickedWidgetData, type OidPickField } from '@/core/fields/pickedWidgetData';
 import { stellwertFields, stellwertOnlyDisplayField, stellwertPickField } from './stellwertFields';
 
 type Data = Record<string, unknown>;

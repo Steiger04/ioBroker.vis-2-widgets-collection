@@ -10,7 +10,7 @@
 import { Box, FormControl, InputLabel, MenuItem, Select } from '@mui/material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import {
     columnCapabilities,
     typeDefaults,

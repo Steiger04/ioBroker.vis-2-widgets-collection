@@ -24,11 +24,11 @@
 
 import type { Theme } from '@mui/material/styles';
 
-import { gradientColor } from '@/lib/helper/gradientColor';
-import optionalNumber from '@/lib/helper/optionalNumber';
-import { resolveEffectiveSolidColor, terminalColor, type ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import { gradientColor } from '@/core/util/gradientColor';
+import optionalNumber from '@/core/util/optionalNumber';
+import { resolveEffectiveSolidColor, terminalColor, type ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 import { jsonTableColorContracts } from './jsonTableColorContracts';
-import { innerGlassStyle, type Glass } from '@/lib/theme/surfaceMaterial';
+import { innerGlassStyle, type Glass } from '@/core/theme/surfaceMaterial';
 import type { JsonTableFieldsRxData } from '@/types';
 
 /** Row height (px) per density. */
@@ -45,7 +45,7 @@ type SxObject = Record<string, unknown>;
 /**
  * The chrome settings as the widget reads them: an unset key of a field with a default, and an
  * emptied one that declares it reads as unset (`emptiedReadsUnset`), read as the field's default
- * (`lib/fieldDefaults`); a field without a default may be missing.
+ * (`core/util/fieldDefaults`); a field without a default may be missing.
  */
 export type TableChromeSettings = Readonly<
     Pick<
@@ -258,7 +258,7 @@ function rowBackgroundSx(colorValue: string | null): SxObject | undefined {
  *
  * @param settings The widget data (its `noCard`, own or inherited, never `wrappedContent`).
  * @param theme The effective MUI theme (the shadow ladder and the contract terminals).
- * @param glass The glass of the card the table lies in (`hooks/useCardGlass`), if it lies on glass.
+ * @param glass The glass of the card the table lies in (`core/widget/useCardGlass`), if it lies on glass.
  * @returns Every sx fragment of the table's presentation shell.
  */
 export function buildTableChrome(settings: TableChromeSettings, theme: Theme, glass?: Glass): TableChrome {

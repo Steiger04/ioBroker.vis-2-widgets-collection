@@ -14,7 +14,7 @@ import { appointmentCountOf } from '@/widgets/families/datetime/shared/appointme
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import { useNow } from '@/widgets/families/datetime/shared/now';
 import { timeFormatOf } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { DayRingInput } from './dayRingPlan';
 import { ringAppointmentsOf } from './ringAppointments';
 import { spokenAppointments } from './ringSpoken';

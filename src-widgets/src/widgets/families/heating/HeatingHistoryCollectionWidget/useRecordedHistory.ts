@@ -8,14 +8,14 @@
  * the stored `…Object`, since the Aufzeichnung may be switched on after the pick. A data point
  * without one has no Aufzeichnung: it is not fetched (the server would answer from its default
  * instance, which holds nothing of it). The instance read and the fetch go through the shared
- * history fetch (`lib/history/historyFetcher`), both within its timeout; a failed or timed-out
+ * history fetch (`core/history/historyFetcher`), both within its timeout; a failed or timed-out
  * fetch makes the whole Verlauf unreachable until the next fetch. A new fetch runs on a range
  * change, at midnight and every 10 min — the 10-min beat only while the page is visible; a page
  * that turns visible again fetches at once when the last fetch is older. Fetching writes nothing.
  */
 import { useEffect, useMemo, useState } from 'react';
 
-import { createRecordedHistoryFetcher } from '@/lib/history/historyFetcher';
+import { createRecordedHistoryFetcher } from '@/core/history/historyFetcher';
 import {
     rangeWindow,
     requestOptions,

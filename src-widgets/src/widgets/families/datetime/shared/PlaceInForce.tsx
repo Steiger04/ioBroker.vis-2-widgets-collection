@@ -7,7 +7,7 @@ import { ThemeProvider, Typography } from '@mui/material';
 import type { RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
 import type { ReactElement } from 'react';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useToldBy } from './panelReport';
 
 /** Props of {@link PlaceInForce}: what vis-2 hands a custom field. */

@@ -20,7 +20,7 @@ import { useMemo } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 import type { Theme } from '@mui/material/styles';
 
-import useCollectionTheme from '@/hooks/useCollectionTheme';
+import useCollectionTheme from '@/core/theme/useCollectionTheme';
 import { echartsPalette, resolveThemeTokens, type ThemeTokens } from '../echartsTheme';
 import { resolvePalette } from '../presentation';
 import type { EditorState } from './editorState';

@@ -9,16 +9,16 @@
  * the `seriesConfig` / `toolboxConfig` / `legendConfig` blobs are hidden rxData fields (defaults still seed on
  * widget creation). Each configuration blob declares its JSON top level (`storedValue`) and seeds
  * the empty one ('[]' / '{}', strukturiert-leer: it reads like no blob) — the shape the vis-2
- * assistant sees; every decoder reads it with the shared blob readers (`lib/usableJson`) and the
+ * assistant sees; every decoder reads it with the shared blob readers (`core/util/usableJson`) and the
  * kind tables of `widgets/collection/EchartsCollectionWidget/storedConfig`. The indexed `series` group (auto-subscribed
  * `oid1..oidN`) is declared in getWidgetInfo; its OID field is hidden too (the modal writes `oidN` directly).
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/echarts-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
+import CollectionDivider from '@/core/ui/CollectionDivider';
 import EchartsConfigEditor from './EchartsConfigEditor';
-import { LIST_BLOB, OBJECT_BLOB } from '@/lib/usableJson';
-import { alwaysHidden, guardWidgetData } from '@/lib/fieldFactories';
+import { LIST_BLOB, OBJECT_BLOB } from '@/core/util/usableJson';
+import { alwaysHidden, guardWidgetData } from '@/core/fields/fieldFactories';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 

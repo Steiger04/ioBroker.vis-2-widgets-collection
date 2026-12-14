@@ -13,13 +13,13 @@ import { vi } from 'vitest';
 
 import type { Theme } from '@mui/material/styles';
 
-import { readGradient } from '@/lib/helper/gradientReading';
-import { GLASS_BACKDROPS, glassMix, solidMix } from '@/lib/theme/contrast';
-import { setDraftTheme } from '@/lib/theme/draftThemeStore';
+import { readGradient } from '@/core/util/gradientReading';
+import { GLASS_BACKDROPS, glassMix, solidMix } from '@/core/theme/contrast';
+import { setDraftTheme } from '@/core/theme/draftThemeStore';
 import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
-import { surfacePaintOf } from '@/lib/theme/surfaceGradient';
-import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { surfacePaintOf } from '@/core/theme/surfaceGradient';
+import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { contrastOrThrow } from './contrastOracle';
 
 /** MUI's strongest white overlay on a dark elevated card (elevation 24). */

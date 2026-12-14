@@ -23,10 +23,10 @@ import { act } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoFieldChangeHandler, WidgetData } from '@iobroker/types-vis-2';
 
-import commonObjectFields from '@/lib/commonObjectFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
 import inputFields from './inputFields';
 import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
-import { DEFAULT_WRITE_DELAY_MS } from '@/lib/constants';
+import { DEFAULT_WRITE_DELAY_MS } from '@/core/util/constants';
 import {
     collectionScene,
     installInertResizeObserver,
@@ -369,7 +369,7 @@ describe('InputCollection field attributes', () => {
     });
 
     // vis-2 hands a binding's resolved value as text, which the Rückfall-Regel leaves to the widget
-    // (lib/usableWidgetData): a text that names no number pads like 0, never with `NaN`.
+    // (core/util/usableWidgetData): a text that names no number pads like 0, never with `NaN`.
     it('pads the field of a bound padding that names no number like a padding of 0', () => {
         const paddingOf = (data: Record<string, unknown>, stored: Record<string, unknown> = data): string => {
             const values: Values = { [`${OID}.val`]: 40, [`${OID}.lc`]: 1000 };

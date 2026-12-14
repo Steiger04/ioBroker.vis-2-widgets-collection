@@ -25,7 +25,7 @@ import type { PointReading } from './pointReading';
 import { hasReference } from './pointReference';
 import { POINT_FONTS } from './pointsPlan';
 import WarnCapsule from './WarnCapsule';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 /** Props of {@link PointValue}. */
 export interface PointValueProps {

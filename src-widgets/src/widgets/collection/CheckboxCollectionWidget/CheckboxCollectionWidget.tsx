@@ -5,13 +5,13 @@
  */
 
 import React from 'react';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import checkboxFields from './checkboxFields';
-import commonFields from '@/lib/commonFields';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import commonObjectFields from '@/lib/commonObjectFields';
-import delayFields from '@/lib/delayFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import commonFields from '@/core/fields/commonFields';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
+import delayFields from '@/core/fields/delayFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import type { WidgetRegistry } from '@/types';
 import CheckboxCollection from './CheckboxCollection';
 

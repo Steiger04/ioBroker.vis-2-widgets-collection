@@ -25,7 +25,7 @@
  * types use the unnumbered case. The valve list is widget-wide, never per entry
  * (`widgets/families/heating/shared/valveListFields`).
  */
-import { createIdField } from '@/lib/commonObjectFields';
+import { createIdField } from '@/core/fields/commonObjectFields';
 import { mainPickPrefill } from './mainPickPrefill';
 import { meaningMappingField } from './mappingField';
 import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';

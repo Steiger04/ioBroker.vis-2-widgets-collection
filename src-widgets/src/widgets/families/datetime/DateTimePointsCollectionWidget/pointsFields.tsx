@@ -26,9 +26,9 @@ import { familyListFields, type FamilyList } from '@/widgets/families/datetime/s
 import { noteField, textField } from '@/widgets/families/datetime/shared/PanelNote';
 import { missesPick, pickPointAsync, pointPickField } from './pointPick';
 import { dataReading, type ReadData } from '@/widgets/families/datetime/shared/readData';
-import { createAiGuideField } from '@/lib/fieldFactories';
-import { I18N_PREFIX, translate } from '@/lib/translate';
-import { fieldRulesOf, isBinding, usableWidgetData } from '@/lib/usableWidgetData';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
+import { I18N_PREFIX, translate } from '@/core/util/translate';
+import { fieldRulesOf, isBinding, usableWidgetData } from '@/core/util/usableWidgetData';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { numberedListCountOf, type NumberedList } from '@/widgets/families/shared/numberedList';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
@@ -36,7 +36,7 @@ import { PATTERN_TOKENS, patternPieces } from '@/widgets/families/shared/timeFor
 
 import type { DateTimePointsFieldsRxData } from '@/types/field-definitions/date-time-points-fields';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
-import type { DataPickFields } from '@/lib/pickedWidgetData';
+import type { DataPickFields } from '@/core/fields/pickedWidgetData';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoGroup, WidgetData } from '@iobroker/types-vis-2';
 
 /** Options of a select field: a value with its label key. */

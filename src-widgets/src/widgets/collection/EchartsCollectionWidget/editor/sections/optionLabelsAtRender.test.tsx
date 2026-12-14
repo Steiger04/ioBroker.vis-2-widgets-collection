@@ -23,7 +23,7 @@ vi.mock('../useEditorTheme', () => ({
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { DEFAULT_EDITOR_STATE } from '../editorState';
 import MarkCard from './axes/MarkCard';
 import LegendSection from './LegendSection';

@@ -20,9 +20,9 @@
  */
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import { guardWidgetData } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 import { heatingBindingFields } from '@/widgets/families/heating/shared/bindingFields';
 import {

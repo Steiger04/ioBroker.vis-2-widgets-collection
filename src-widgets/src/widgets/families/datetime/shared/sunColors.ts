@@ -9,7 +9,7 @@
  */
 import type { Theme } from '@mui/material/styles';
 
-import { alphaOf } from '@/lib/helper/colorDerivation';
+import { alphaOf } from '@/core/util/colorDerivation';
 import {
     MIN_GRAPHIC_CONTRAST,
     drawnOver,

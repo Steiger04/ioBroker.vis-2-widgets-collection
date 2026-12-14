@@ -22,14 +22,14 @@ import type { WidgetStyleState } from '@iobroker/types-vis-2/visBaseWidget';
 import type { Theme } from '@mui/material';
 import { paperClasses } from '@mui/material/Paper';
 
-import { alphaOf } from '@/lib/helper/colorDerivation';
-import { isGradientColor } from '@/lib/helper/colorValidation';
-import { extractColorFromValue } from '@/lib/helper/extractColorFromValue';
-import { gradientColor } from '@/lib/helper/gradientColor';
-import { resolveEffectiveColor, type StyleColor } from '@/lib/helper/resolveEffectiveColor';
-import { cleanSx } from '@/lib/helper/sxUtils';
+import { alphaOf } from '@/core/util/colorDerivation';
+import { isGradientColor } from '@/core/util/colorValidation';
+import { extractColorFromValue } from '@/core/util/extractColorFromValue';
+import { gradientColor } from '@/core/util/gradientColor';
+import { resolveEffectiveColor, type StyleColor } from '@/core/theme/resolveEffectiveColor';
+import { cleanSx } from '@/core/util/sxUtils';
 import { arrowColorContract } from './selectColorContract';
-import { opaqueOverGlass } from '@/lib/theme/surfaceMaterial';
+import { opaqueOverGlass } from '@/core/theme/surfaceMaterial';
 
 /**
  * A plain sx object. Loosely typed on purpose: frozen legacy values include
@@ -207,7 +207,7 @@ export function buildMenuChrome(input: MenuChromeInput): MenuChrome {
  * colour (its Repräsentative Vollfarbe); without a background nothing is tinted.
  * A background without a Repräsentative Vollfarbe (a named colour, a CSS
  * variable, a gradient without hex/rgb stops) still paints the entry but tints
- * nothing on hover — it never throws (`alphaOf`, lib/helper/colorDerivation).
+ * nothing on hover — it never throws (`alphaOf`, core/util/colorDerivation).
  *
  * @param bgColor - The state's resolved background — a solid colour, a gradient or nothing.
  * @returns The entry's sx; pass it as `<MenuItem sx={…}>`.

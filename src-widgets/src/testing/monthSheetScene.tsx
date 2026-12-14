@@ -15,9 +15,9 @@ import type { ReactElement } from 'react';
 
 import type { RxRenderWidgetProps, RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import CollectionBase from '@/components/CollectionBase';
-import Generic from '@/Generic';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import Generic from '@/core/widget/Generic';
+import useData from '@/core/state/useData';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import MonthSheet, { type MonthSheetProps } from '@/widgets/families/datetime/shared/MonthSheet';
 import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';

@@ -13,7 +13,7 @@
  * Kept free of components: the field list pulls editor components (Generic), which the
  * runtime and its node tests must not import.
  */
-import type { ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import type { ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 
 /**
  * The separator colour cascade: explicit `buttonGroupColor` → theme text (terminal).

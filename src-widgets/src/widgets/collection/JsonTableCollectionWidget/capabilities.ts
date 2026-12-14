@@ -8,8 +8,8 @@
  */
 
 import type { WidgetData } from '@iobroker/types-vis-2';
-import type { DetectedType } from '@/hooks/useJsonTableAnalysis/types';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import type { DetectedType } from '@/core/util/useJsonTableAnalysis/types';
+import optionalNumber from '@/core/util/optionalNumber';
 import type { ColumnConfigEntry, ColumnFormatType } from './types';
 
 /**

@@ -26,7 +26,7 @@ import type { Reported } from '@/widgets/families/datetime/shared/missing';
 import type { Moment, Now } from '@/widgets/families/datetime/shared/now';
 import type { PointEntry } from './pointsFields';
 import { momentOnClock } from '@/widgets/families/datetime/shared/zoneClock';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { currentPoint } from './pointAppointment';
 import type { PointReading } from './pointReading';
 import { hasReference, referenceOf, type Bezugspunkt, type Reference } from './pointReference';

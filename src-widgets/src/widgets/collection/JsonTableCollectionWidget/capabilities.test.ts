@@ -19,7 +19,7 @@ describe('virtualizesRows', () => {
         expect(virtualizesRows(paged, 1000, 50)).toBe(false);
     });
 
-    // An unset threshold reads its default (50) before the table sees it (lib/fieldDefaults).
+    // An unset threshold reads its default (50) before the table sees it (core/util/fieldDefaults).
     it('virtualizes above the threshold', () => {
         expect(virtualizesRows(unpaged, 51, 50)).toBe(true);
         expect(virtualizesRows(unpaged, 50, 50)).toBe(false);

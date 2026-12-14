@@ -22,8 +22,8 @@
 import { useTheme } from '@mui/material';
 import { useContext, useEffect, useRef, useState, type ComponentType, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import { translate } from '@/lib/translate';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import { translate } from '@/core/util/translate';
 import { entryName } from './entryName';
 import MiniDialog from '@/widgets/families/shared/MiniDialog';
 import { contentInsetPx } from '@/widgets/families/shared/SizeStages';

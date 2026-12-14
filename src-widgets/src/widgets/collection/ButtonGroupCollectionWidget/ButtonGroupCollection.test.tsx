@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { act } from 'react';
 
 import { collectionScene, mountCollectionBody, type MountedCollectionBody } from '@/testing/collectionScene';
-import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/lib/constants';
+import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/core/util/constants';
 import buttonGroupFields from './buttonGroupFields';
 import { readWidgetData } from '@/testing/widgetReading';
 import ButtonGroupCollection from './ButtonGroupCollection';

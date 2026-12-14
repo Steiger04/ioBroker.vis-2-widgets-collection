@@ -34,8 +34,8 @@ import { locationFields } from '@/widgets/families/datetime/shared/locationField
 import { noteField } from '@/widgets/families/datetime/shared/PanelNote';
 import { dataReading, type ReadData } from '@/widgets/families/datetime/shared/readData';
 import type { LocationNaming } from '@/widgets/families/datetime/shared/WidgetLocation';
-import { createAiGuideField } from '@/lib/fieldFactories';
-import { isBinding } from '@/lib/usableWidgetData';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
+import { isBinding } from '@/core/util/usableWidgetData';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 

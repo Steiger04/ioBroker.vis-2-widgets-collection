@@ -16,7 +16,7 @@ import type { ReactElement } from 'react';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { spokenSunTimes, sunTimesOf } from '@/widgets/families/datetime/shared/sunTimes';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import type { DayRingInput } from './dayRingPlan';
 import { LABEL_TEXT, SUN_LINE, TEXT_LINE } from './dayRingTexts';

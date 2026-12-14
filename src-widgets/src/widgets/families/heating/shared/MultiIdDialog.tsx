@@ -15,10 +15,10 @@
 import { SelectID, type Connection } from '@iobroker/gui-components';
 import type React from 'react';
 
-import { oidTypeFilter } from '@/lib/allowedOidTypes';
+import { oidTypeFilter } from '@/core/state/allowedOidTypes';
 import { naturalIdOrder } from './naturalIdOrder';
 
-import type { AllowedType } from '@/lib/allowedOidTypes';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
 import type { VisTheme } from '@iobroker/types-vis-2';
 
 /** The props of {@link MultiIdDialog}. */

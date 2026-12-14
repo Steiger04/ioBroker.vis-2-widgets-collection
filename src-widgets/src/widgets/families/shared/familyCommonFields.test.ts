@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import commonFields from '@/lib/commonFields';
+import commonFields from '@/core/fields/commonFields';
 import { familyCommonFields, INERT_FAMILY_COMMON_FIELDS } from './familyCommonFields';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

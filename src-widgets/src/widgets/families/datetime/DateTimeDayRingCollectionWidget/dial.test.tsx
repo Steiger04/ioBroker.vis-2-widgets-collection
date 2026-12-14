@@ -13,8 +13,8 @@ import { mountDayRing } from '@/testing/dayRingScene';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { drawnAngleOf } from './drawnAngle';
 import { setWebServer } from '@/testing/webServer';
-import { channelsOf } from '@/lib/helper/colorDerivation';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { channelsOf } from '@/core/util/colorDerivation';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 
 /** Lets time pass; the Prüfmoment is on the minute. */

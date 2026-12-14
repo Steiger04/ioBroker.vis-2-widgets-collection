@@ -24,9 +24,9 @@ import type { FC } from 'react';
 import { Box, Button } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 
-import ColorTextFieldRow from '@/components/ColorTextFieldRow';
-import Generic from '@/Generic';
-import { readStoredColor } from '@/lib/helper/colorInputRules';
+import ColorTextFieldRow from '@/core/ui/ColorTextFieldRow';
+import Generic from '@/core/widget/Generic';
+import { readStoredColor } from '@/core/util/colorInputRules';
 import type { OidPickerCtx } from './OidPicker';
 
 interface ColorFieldProps {

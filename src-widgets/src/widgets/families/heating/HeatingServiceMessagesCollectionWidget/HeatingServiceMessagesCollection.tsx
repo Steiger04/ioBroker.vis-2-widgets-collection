@@ -12,12 +12,12 @@
  */
 import { useContext, type ReactElement } from 'react';
 
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
 import { SERVICE_MESSAGES_TYPE } from '@/widgets/families/heating/shared/serviceMessagesFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import ServiceMessagesContent from './ServiceMessagesContent';
 import type { HeatingServiceMessagesCollectionContextProps } from '@/types';
 

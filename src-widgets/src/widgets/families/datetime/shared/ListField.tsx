@@ -28,9 +28,9 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useLayoutEffect, useRef } from 'react';
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import StateEditorSurface from '@/components/StateEditor/StateEditorSurface';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import StateEditorSurface from '@/core/fields/StateEditor/StateEditorSurface';
+import { translate } from '@/core/util/translate';
 import { numberedListSelectionAfter } from '@/widgets/families/shared/numberedList';
 import { EditButton } from '@/widgets/families/shared/panelParts';
 import { useEntryList } from '@/widgets/families/shared/useEntryList';

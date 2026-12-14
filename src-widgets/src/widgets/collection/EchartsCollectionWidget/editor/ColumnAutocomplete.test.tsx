@@ -15,7 +15,7 @@ import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 import { createTestRoot } from '@/testing/testRoots';
 import ColumnAutocomplete from './ColumnAutocomplete';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 
 /** Mount with props; returns the live container. */
 const mount = (props: Record<string, unknown>): HTMLElement => {

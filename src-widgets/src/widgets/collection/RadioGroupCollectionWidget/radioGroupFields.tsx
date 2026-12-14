@@ -8,8 +8,8 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/radio-group-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { createColorField, createOnlyDisplayField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { createColorField, createOnlyDisplayField } from '@/core/fields/fieldFactories';
 import { radioUncheckedIconColorContract } from './radioColorContract';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';

@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Theme as HostTheme } from '@iobroker/gui-components';
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
 import { contrastOrThrow } from '@/testing/contrastOracle';
 import {
@@ -35,7 +35,7 @@ import { reportedState } from '@/testing/reportedState';
 import { reportedStates } from '@/testing/reportedStates';
 import { mountWorldClock } from '@/testing/worldClockScene';
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { tintedSurface } from '@/widgets/families/shared/tintedSurface';

@@ -16,20 +16,12 @@
 import { Box } from '@mui/material';
 import type React from 'react';
 
-import SectionCard from '@/components/SectionCard';
-import {
-    FieldWithHint,
-    InfoBox,
-    SliderField,
-    SubGroup,
-    SwitchList,
-    SwitchRow,
-    TextField2,
-} from '@/components/controls';
-import Generic from '@/Generic';
-import { COLLECTION_CSS_VAR_PREFIX } from '@/lib/theme/resolveCollectionTheme';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
-import { getNestedValue, THEME_CONTROL_RANGES } from '@/lib/theme/themeUtils';
+import SectionCard from '@/core/ui/SectionCard';
+import { FieldWithHint, InfoBox, SliderField, SubGroup, SwitchList, SwitchRow, TextField2 } from '@/core/ui/controls';
+import Generic from '@/core/widget/Generic';
+import { COLLECTION_CSS_VAR_PREFIX } from '@/core/theme/resolveCollectionTheme';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
+import { getNestedValue, THEME_CONTROL_RANGES } from '@/core/theme/themeUtils';
 
 /** "Erweitert" section: spacing + CSS vars. */
 function ErweitertSection({

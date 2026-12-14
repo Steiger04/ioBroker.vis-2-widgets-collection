@@ -112,7 +112,7 @@ const CASES: Case[] = [
     ['a switch of a type that does not fit', { ...DAYS, aktiv: S.wecker.aktivZahl }, {}, {}],
     // Not the Art: an unknown Art leaves Von and Bis unreadable rather than reading as the default (spec).
     ['values no choice has', DAYS, { minutenschritt: '7', stundenformat: '24h', ansicht: 'simple' }, {}],
-    // A choice reads only its own values and a switch only a boolean (lib/usableWidgetData): both are unset here.
+    // A choice reads only its own values and a switch only a boolean (core/util/usableWidgetData): both are unset here.
     [
         'a step as a number and a switch as text',
         NIGHT,

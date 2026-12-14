@@ -8,10 +8,10 @@
  */
 import { useContext, useMemo, type PropsWithChildren, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import type { AllCollectionContextProps, CollectionContextProps } from '@/types';
 import type { DateTimeLocationFieldsRxData } from '@/types/field-definitions/date-time-fields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { LocationContext, geoPointOf } from './location';
 import { isNotSet, useReported } from './missing';
 import { useTellPanel } from './panelReport';

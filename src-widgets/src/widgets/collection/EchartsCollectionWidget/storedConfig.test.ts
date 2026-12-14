@@ -1,11 +1,11 @@
 /**
  * The stored chart configuration as its decoders read it: a blob of another shape like no blob, a
  * list entry that is no object like an unset entry, a key not of its JSON type like the key left
- * out (KI-Integration, ADR-0114). The rendered effect is Naht 2's (`lib/aiRawDataRender.test`).
+ * out (KI-Integration, ADR-0114). The rendered effect is Naht 2's (`core/widget/aiRawDataRender.test`).
  */
 import { describe, expect, it } from 'vitest';
 
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import { parseJsonSeriesStyle, parseSeriesConfig } from './optionBuilder';
 import {
     decodeAxes,

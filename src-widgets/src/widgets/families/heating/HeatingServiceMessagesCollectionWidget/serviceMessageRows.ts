@@ -21,7 +21,7 @@
  *
  * Counted from what the devices report, never stored. Pure; no component.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import {
     messageChip,
     type MessageCause,

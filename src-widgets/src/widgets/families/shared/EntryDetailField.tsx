@@ -22,7 +22,7 @@
 import { Box } from '@mui/material';
 import type React from 'react';
 
-import { vis2EditorOf } from '@/components/StateEditor/StateDetailField';
+import { vis2EditorOf } from '@/core/fields/StateEditor/StateDetailField';
 import { EditorSlot } from './panelParts';
 import { useEntryList } from './useEntryList';
 

@@ -35,14 +35,14 @@
 import type { GaugeOptions } from 'canvas-gauges';
 import type { Theme } from '@mui/material';
 
-import { solidOf } from '@/lib/helper/colorDerivation';
-import { isGradientColor } from '@/lib/helper/colorValidation';
-import { resolveEffectiveColor, type ColorFieldContract, type StyleColor } from '@/lib/helper/resolveEffectiveColor';
+import { solidOf } from '@/core/util/colorDerivation';
+import { isGradientColor } from '@/core/util/colorValidation';
+import { resolveEffectiveColor, type ColorFieldContract, type StyleColor } from '@/core/theme/resolveEffectiveColor';
 import { resolveZones, type ZoneArc, type ZoneStyle, type Zones } from './gaugeSegments';
 // Type-only (erased at runtime): keeps the builder free of editor imports in the node test env.
 import type { ColorTerminal } from '@/types/field-definitions/extended-field';
 import type { GaugeFieldsRxData } from '@/types/field-definitions/gauge-fields';
-import type { StateStyleData } from '@/hooks/useData/types';
+import type { StateStyleData } from '@/core/state/useData/types';
 
 /**
  * Field slice the builder reads. Structurally satisfied by both plain schema
@@ -369,7 +369,7 @@ export function buildGaugeOptions(
         const key = stripGaugePrefix(field.name);
 
         // Color-contract fields (createColorField, ADR-0004): resolved through the
-        // shared cascade, stages at `cascadeCandidates` (lib/helper/resolveEffectiveColor).
+        // shared cascade, stages at `cascadeCandidates` (core/theme/resolveEffectiveColor).
         if (field.terminal !== undefined) {
             const contract: ColorFieldContract = {
                 name: field.name,

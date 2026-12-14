@@ -16,7 +16,7 @@ import type { DateTimeScene, MountedDateTimeWidget } from '@/testing/dateTimeSce
 import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
 import { LANGUAGES, speak } from '@/testing/hostLanguage';
 import { readAloud } from '@/testing/readAloud';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { reportedStates } from '@/testing/reportedStates';
 import { SIMULATED_STELLWERT_IDS } from '@/testing/simulatedStellwerte';
 

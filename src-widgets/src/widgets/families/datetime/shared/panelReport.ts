@@ -13,7 +13,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
 
-import { createKeyedStore } from '@/components/StateEditor/keyedStore';
+import { createKeyedStore } from '@/core/fields/StateEditor/keyedStore';
 import type { WidgetPlace } from './location';
 
 /** What a note of the widget in its panel may be about: a value, or what a group has switched on and is not to be seen. */

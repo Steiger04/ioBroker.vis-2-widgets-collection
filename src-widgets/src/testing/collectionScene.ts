@@ -16,8 +16,8 @@
 import { createElement, type FC } from 'react';
 import { afterEach, vi } from 'vitest';
 
-import CollectionProvider from '@/components/CollectionProvider';
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import CollectionProvider from '@/core/widget/CollectionProvider';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { buildPreviewContext } from '@/preview/mockContext';
 import { renderComponent } from './testHarness';
 import type { AllCollectionContextProps } from '@/types';

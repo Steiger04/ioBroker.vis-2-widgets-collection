@@ -5,8 +5,8 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import Generic from '@/core/widget/Generic';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import { HISTORY_TYPE, historyBindingFields, historyValueFields } from './historyFields';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { HEATING_SET } from '@/widgets/families/heating/shared/heatingSet';

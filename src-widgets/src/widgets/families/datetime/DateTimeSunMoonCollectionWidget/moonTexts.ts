@@ -10,7 +10,7 @@ import { moonWord, moonWords } from '@/widgets/families/datetime/shared/moonWord
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
 import { dateFormatOf, timeFormatOf, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
 import { longestTimes } from '@/widgets/families/datetime/shared/timeOfDay';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { ageText, litText } from './moonFacts';
 import { LINE_TEXT, NAME_TEXT } from './textStyles';
 

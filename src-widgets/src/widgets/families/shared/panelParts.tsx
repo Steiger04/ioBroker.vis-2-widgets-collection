@@ -5,7 +5,7 @@
  * @module widgets/families/shared/panelParts
  * @remarks
  * vis-2's `Editor` is a new function on every vis-2 render, so it is called, not mounted (see
- * `components/StateEditor/StateDetailField`); the caller keys the slot by the field's name. The
+ * `core/fields/StateEditor/StateDetailField`); the caller keys the slot by the field's name. The
  * buttons copy vis-2's group-head buttons (24 × 24 small `IconButton` with a tooltip, as the
  * Zustandseditor's toolbar).
  */
@@ -14,7 +14,7 @@ import type React from 'react';
 
 import { ROW_FOCUS_ATTRIBUTE } from './useNumberedListOperation';
 
-import type { Vis2Editor, Vis2EditorProps } from '@/components/StateEditor/StateDetailField';
+import type { Vis2Editor, Vis2EditorProps } from '@/core/fields/StateEditor/StateDetailField';
 import type { NumberedListEdit } from './numberedList';
 import type { NumberedListOperation } from './useNumberedListOperation';
 

@@ -17,8 +17,8 @@
  * companion added later) move the same way but enter the patch only where the data holds them, at
  * the old or the new place — a list without them writes as before.
  */
-import optionalNumber from '@/lib/helper/optionalNumber';
-import { assignStateRowPatch } from '@/lib/stateRows';
+import optionalNumber from '@/core/util/optionalNumber';
+import { assignStateRowPatch } from '@/core/state/stateRows';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
 

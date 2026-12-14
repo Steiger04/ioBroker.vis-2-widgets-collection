@@ -19,7 +19,7 @@ import { useNow, type Now } from '@/widgets/families/datetime/shared/now';
 import { timeFormatOf } from '@/widgets/families/datetime/shared/timeAndDate';
 import { isStale, upcomingAppointments } from '@/widgets/families/datetime/shared/upcoming';
 import { whenText } from '@/widgets/families/datetime/shared/whenText';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { LIST, appointmentCount, appointmentsNeed } from './appointmentsNeed';
 import { LINE_TEXT, type DayViewSettings, type PartProps } from './dayViewPart';
 import { useRuleColor } from './ruleColor';

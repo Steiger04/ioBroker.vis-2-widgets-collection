@@ -8,7 +8,7 @@
  * Each valve's id field is rendered through vis-2's `Editor`, so it looks and picks like every id
  * field of the panel; vis-2 writes the id into all selected widgets and runs the field's own
  * `onChange` (the shared pick). `Editor` is a new function on every vis-2 render, so it is called,
- * not mounted (see `components/StateEditor/StateDetailField`), in a component keyed by the valve's
+ * not mounted (see `core/fields/StateEditor/StateDetailField`), in a component keyed by the valve's
  * name.
  *
  * Below each valve its Ventilzustand (ADR-0119 Nachtrag 2026-11-29), where the list offers it: its
@@ -37,10 +37,10 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useRef } from 'react';
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
-import { vis2EditorOf } from '@/components/StateEditor/StateDetailField';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
+import { vis2EditorOf } from '@/core/fields/StateEditor/StateDetailField';
+import { translate } from '@/core/util/translate';
 import { entryCountOf } from './entryListShape';
 import { EditButton, EditorSlot } from '@/widgets/families/shared/panelParts';
 import { NO_VALUE } from './readingFormat';

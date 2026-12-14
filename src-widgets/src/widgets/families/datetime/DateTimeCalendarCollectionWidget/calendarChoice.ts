@@ -22,7 +22,7 @@ import {
     type Stellwert,
     type StellwertWriting,
 } from '@/widgets/families/datetime/shared/stellwerte';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 /** The bound date as the Kalender shows and writes it. */
 export interface CalendarChoice {

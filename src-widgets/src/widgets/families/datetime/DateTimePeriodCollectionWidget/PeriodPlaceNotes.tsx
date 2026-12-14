@@ -14,7 +14,7 @@ import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import type { LeftOutByReason } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '@/widgets/families/datetime/shared/placeNote';
 import { STELLWERT_LABELS, type StellwertName } from '@/widgets/families/datetime/shared/stellwertFields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { PeriodLeftOut } from './periodPlan';
 
 /** Props of {@link PeriodPlaceNotes}. */

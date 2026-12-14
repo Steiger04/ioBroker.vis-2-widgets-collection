@@ -20,8 +20,8 @@ import {
     withContentBox,
 } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
 import SizeStages, { type SizeStagesProps } from './SizeStages';
 import type { DrawnStage, MeasuredBox, SizeStage } from './stageRule';
 

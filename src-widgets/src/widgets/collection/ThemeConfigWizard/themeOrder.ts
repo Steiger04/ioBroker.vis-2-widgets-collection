@@ -15,8 +15,8 @@
  *   keep no list of their own: one colour setting per entry of the colour register
  *   ({@link module:widgets/collection/ThemeConfigWizard/studioColorFields}), the Vorlagen and their Farbwelt
  *   ({@link module:widgets/collection/ThemeConfigWizard/presets}), the font catalogue
- *   ({@link module:lib/theme/fontCatalogue}), one Rahmenvorgabe per row of the Widget-Rahmen
- *   table ({@link module:lib/widgetFrame}), one glass setting per row of the glass settings table
+ *   ({@link module:core/theme/fontCatalogue}), one Rahmenvorgabe per row of the Widget-Rahmen
+ *   table ({@link module:core/theme/widgetFrame}), one glass setting per row of the glass settings table
  *   ({@link module:widgets/collection/ThemeConfigWizard/glassSettings}). A setting writes what the studio writes for the
  *   same control: a font's stack, one radius into all four corners, a Rahmenvorgabe under the
  *   name of its widget field, a glass setting through the table's writer.
@@ -25,8 +25,8 @@
  *   leaves the Rahmenvorgaben), then the single values — a single colour lies on top of a preset.
  * - **Rückfall-Regel.** A value that cannot be used is skipped, the rest holds. A setting reads
  *   the form of its value (a catalogue name, a number of the studio's range); whether the resulting theme is usable is
- *   decided by the theme validator ({@link module:lib/theme/validateTheme.validateThemeOptions}),
- *   as it is when the stored theme is read ({@link module:lib/theme/storedTheme}) and when the
+ *   decided by the theme validator ({@link module:core/theme/validateTheme.validateThemeOptions}),
+ *   as it is when the stored theme is read ({@link module:core/theme/storedTheme}) and when the
  *   studio saves — so an order writes no colour the widgets cannot compute with, in any of the
  *   colour settings.
  * - **Repeatable.** The same order on the same theme yields the same theme, and on its own
@@ -39,21 +39,21 @@
  *   CSS variables.
  */
 
-import { FONT_CATALOGUE } from '@/lib/theme/fontCatalogue';
+import { FONT_CATALOGUE } from '@/core/theme/fontCatalogue';
 import { applyPreset, THEME_PRESETS } from './presets';
-import { setThemeValue } from '@/lib/theme/surfaceGradient';
+import { setThemeValue } from '@/core/theme/surfaceGradient';
 import { GLASS_SETTINGS, glassWrite, type GlassSettingKey } from './glassSettings';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import type { ThemeOrderFieldsRxData } from '@/types';
-import { setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '@/lib/theme/themeUtils';
-import { validateThemeOptions } from '@/lib/theme/validateTheme';
+import { setNestedValue, THEME_CONTROL_RANGES, THEME_MODES } from '@/core/theme/themeUtils';
+import { validateThemeOptions } from '@/core/theme/validateTheme';
 import {
     isUsableFramePreset,
     WIDGET_FRAME_KEYS,
     WIDGET_FRAME_SETTINGS,
     widgetFramePath,
     type WidgetFrameKey,
-} from '@/lib/widgetFrame';
+} from '@/core/theme/widgetFrame';
 import { STUDIO_COLOR_FIELDS } from './studioColorFields';
 
 /** How the assistant fills a setting: the kind of field, and for a selection its values. */
@@ -93,7 +93,7 @@ const numberOf = (value: unknown): number | undefined => {
 
 /**
  * A setting that stores a number of the studio's range of that name
- * ({@link module:lib/theme/themeUtils.THEME_CONTROL_RANGES}): an order takes what the studio's
+ * ({@link module:core/theme/themeUtils.THEME_CONTROL_RANGES}): an order takes what the studio's
  * control would save. The theme itself may hold more (a hand-written one) — that is the
  * validator's range, and not what an order is promised to take.
  */
@@ -127,7 +127,7 @@ const colorSettingName = (path: string): string =>
 /**
  * A setting that stores a Rahmenvorgabe of the Widget-Rahmen (`widgetFrame.<key>`, ADR-0117): a
  * boolean as it is, a number — also written as text — in the bounds of its field, a whole one for
- * the shadow. Kind, bounds and step are the one table's ({@link module:lib/widgetFrame}).
+ * the shadow. Kind, bounds and step are the one table's ({@link module:core/theme/widgetFrame}).
  */
 const frameSetting = (key: WidgetFrameKey): ThemeOrderSetting => {
     const isNumber = WIDGET_FRAME_SETTINGS[key].kind === 'number';

@@ -13,7 +13,7 @@
  */
 import { useCallback } from 'react';
 
-import useValueState, { type UpdateValueOptions } from '@/hooks/useValueState';
+import useValueState, { type UpdateValueOptions } from '@/core/state/useValueState';
 import type { DeviceValue } from './valueMapping';
 import type { MeaningReading } from './zoneReading';
 

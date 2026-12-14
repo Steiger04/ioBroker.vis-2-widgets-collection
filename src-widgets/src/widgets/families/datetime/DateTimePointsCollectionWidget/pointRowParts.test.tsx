@@ -16,7 +16,7 @@ import { mountPoints } from '@/testing/pointsScene';
 import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
 import { reportedState } from '@/testing/reportedState';
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { tintedSurface } from '@/widgets/families/shared/tintedSurface';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 

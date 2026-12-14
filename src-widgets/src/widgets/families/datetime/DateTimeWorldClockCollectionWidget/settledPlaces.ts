@@ -9,7 +9,7 @@
 import { cityOfZone } from './placeName';
 import { PLACE_LIST, readPlace, type PlaceData } from './worldClockFields';
 import { settleZone } from '@/widgets/families/datetime/shared/zoneSetting';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { numberedListCountOf } from '@/widgets/families/shared/numberedList';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

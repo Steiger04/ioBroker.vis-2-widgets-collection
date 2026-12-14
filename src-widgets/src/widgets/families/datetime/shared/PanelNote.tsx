@@ -14,8 +14,8 @@ import type {
 } from '@iobroker/types-vis-2';
 import type { ReactElement } from 'react';
 
-import { InfoBox } from '@/components/controls';
-import { guardWidgetData } from '@/lib/fieldFactories';
+import { InfoBox } from '@/core/ui/controls';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
 import { useToldBy, type NoteTopic } from './panelReport';
 
 /** What a field that only shows something may differ in. */

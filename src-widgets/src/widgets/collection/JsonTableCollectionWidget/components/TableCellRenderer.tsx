@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react';
 import type { CellImageContent, ColumnConfigEntry } from '../types';
 import { buildCellContent, type CellColumn } from '../utils/cellFormatters';
 import { paintedCellColor } from '../utils/cellColors';
-import { isUrlIcon } from '@/lib/helper/isUrlIcon';
+import { isUrlIcon } from '@/core/util/isUrlIcon';
 
 // ── Types ───────────────────────────────────────────────────────────
 

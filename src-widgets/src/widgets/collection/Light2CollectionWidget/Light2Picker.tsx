@@ -18,7 +18,7 @@ import type { Light2FieldsRxData } from '@/types';
 import { INITIAL_IRO_GEOMETRY, type PickerGeometry } from './pickerGeometry';
 import type { ColorChanges } from './channelMapping';
 import type { LampPicker } from './lampSync';
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { resolveLight2BorderColor } from './light2ColorContract';
 
 /**

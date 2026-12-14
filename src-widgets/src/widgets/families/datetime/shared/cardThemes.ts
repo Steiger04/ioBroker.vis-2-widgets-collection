@@ -7,8 +7,8 @@ import type { Theme } from '@mui/material/styles';
 
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
 import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
+import type { UserTheme } from '@/core/theme/themeTypes';
 
 /** vis-2 without a theme and every Vorlage, the glass ones also as clear as glass may be. */
 const USER_THEMES: [string, UserTheme][] = [

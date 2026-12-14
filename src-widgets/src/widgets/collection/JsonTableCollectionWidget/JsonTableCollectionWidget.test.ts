@@ -12,12 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
-vi.mock('@/Generic', () => ({ default: class {} }));
+vi.mock('@/core/widget/Generic', () => ({ default: class {} }));
 vi.mock('./JsonTableCollection', () => ({ default: () => null }));
 vi.mock('./JsonTableColumnEditor', () => ({ default: () => null }));
-vi.mock('@/components/CollectionDivider', () => ({ default: () => null }));
-vi.mock('@/components/ContractColorField', () => ({ default: () => null }));
-vi.mock('@/components/PlainColorField', () => ({ default: () => null }));
+vi.mock('@/core/ui/CollectionDivider', () => ({ default: () => null }));
+vi.mock('@/core/fields/ContractColorField', () => ({ default: () => null }));
+vi.mock('@/core/fields/PlainColorField', () => ({ default: () => null }));
 
 import JsonTableCollectionWidget from './JsonTableCollectionWidget';
 import jsonTableFields from './jsonTableFields';

@@ -32,7 +32,7 @@ import { useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { formatReading, NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { Circuit } from './floorCircuits';
 import {
     FLOOR_HEATING_DIMMED_OPACITY,

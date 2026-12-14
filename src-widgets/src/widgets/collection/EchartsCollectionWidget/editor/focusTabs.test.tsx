@@ -59,7 +59,7 @@ vi.mock('./useJsonSeriesNames', () => ({ useJsonSeriesNames: () => [] }));
 vi.mock('./useHistoryInstances', () => ({ useHistoryInstances: () => [] }));
 // Belt-and-braces: whoever reaches the REAL collection-theme hook with the empty test
 // pickerCtx gets a safe stub instead of a crash (host theme undefined).
-vi.mock('@/hooks/useCollectionTheme', () => {
+vi.mock('@/core/theme/useCollectionTheme', () => {
     const themeStub = (): object => ({
         theme: {
             name: 'light',

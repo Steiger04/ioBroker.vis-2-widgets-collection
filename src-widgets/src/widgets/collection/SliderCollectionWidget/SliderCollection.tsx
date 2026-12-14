@@ -6,19 +6,19 @@
 
 import { Box, Slider } from '@mui/material';
 import { useMemo, useContext, type FC } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
 import CollectionMark from './CollectionMark';
 import { buildScale } from './scale';
 import { buildSliderChrome } from './chrome';
 import { resolveEndSymbols, type EndSymbol } from './endSymbols';
 import useOptimisticNumber from './useOptimisticNumber';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
+import optionalNumber from '@/core/util/optionalNumber';
 
 import type { SliderCollectionContextProps } from '@/types';
-import SafeImg from '@/components/SafeImg';
+import SafeImg from '@/core/ui/SafeImg';
 
 /**
  * One end symbol in the normal layout flow beside the slider; nothing without a source icon.

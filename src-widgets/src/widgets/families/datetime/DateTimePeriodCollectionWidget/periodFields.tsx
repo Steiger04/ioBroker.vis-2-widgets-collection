@@ -30,15 +30,15 @@ import {
 } from '@/widgets/families/datetime/shared/stellwertFields';
 import { prefilledForm, type FormKind } from '@/widgets/families/datetime/shared/stellwertForms';
 import { DEFAULT_MINUTE_STEP, MINUTE_STEPS } from '@/widgets/families/datetime/shared/minuteStep';
-import { commitOidChange } from '@/lib/commonObjectFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
-import { fieldRulesOf, isBinding, usableWidgetData } from '@/lib/usableWidgetData';
+import { commitOidChange } from '@/core/fields/commonObjectFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
+import { fieldRulesOf, isBinding, usableWidgetData } from '@/core/util/usableWidgetData';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 
 import type { DateTimePeriodFieldsRxData } from '@/types/field-definitions/date-time-period-fields';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
-import type { DataPickFields, OidPickField } from '@/lib/pickedWidgetData';
+import type { DataPickFields, OidPickField } from '@/core/fields/pickedWidgetData';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoGroup, WidgetData } from '@iobroker/types-vis-2';
 
 /** The Arten of a Zeitraum and the kind of form each reads and writes (ADR-0137 Nr. 2). */

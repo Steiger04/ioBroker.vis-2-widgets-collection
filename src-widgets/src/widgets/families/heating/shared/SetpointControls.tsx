@@ -24,7 +24,7 @@ import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { fractionOf, RING_START, RING_SWEEP, valueAtAngle, type SetpointScale } from './setpointScale';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { DIAL_LABELS } from './thermostatStages';
 
 /** The SVG's coordinate box and the ring's geometry in it (the design's). */

@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider } from '@mui/material';
 
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { createTestRoot } from '@/testing/testRoots';
 import HintLine, { hintLineHeight, type HintLineProps, type HintLineSizes } from './HintLine';
 import { OnRaisedSurface } from '@/widgets/families/shared/neutralSurface';

@@ -13,15 +13,15 @@
 
 import { Box, Button, Modal } from '@mui/material';
 import React, { useContext, useState } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import CollectionValueDisplay from '@/components/CollectionValueDisplay';
-import useData from '@/hooks/useData/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import CollectionValueDisplay from '@/core/ui/CollectionValueDisplay';
+import useData from '@/core/state/useData/useData';
 import { useLongPress } from './useLongPress';
-import optionalNumber from '@/lib/helper/optionalNumber';
-import { themeSpacingPx } from '@/lib/theme/themeSpacing';
+import optionalNumber from '@/core/util/optionalNumber';
+import { themeSpacingPx } from '@/core/theme/themeSpacing';
 import { hasAnyView } from './light2Channels';
-import type { UseValueStateReturn } from '@/hooks/useValueState';
+import type { UseValueStateReturn } from '@/core/state/useValueState';
 import type { Light2CollectionContextProps } from '@/types';
 import { modalSizeOf } from './pickerGeometry';
 

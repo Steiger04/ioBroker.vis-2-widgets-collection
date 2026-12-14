@@ -11,12 +11,12 @@
  */
 import { useContext, type ReactElement } from 'react';
 
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
 import { FLOOR_HEATING_TYPE } from './floorHeatingFields';
 import { typeNoticeKey } from '@/widgets/families/heating/shared/typeDeclaration';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import FloorHeatingContent from './FloorHeatingContent';
 import type { HeatingFloorCollectionContextProps } from '@/types';
 

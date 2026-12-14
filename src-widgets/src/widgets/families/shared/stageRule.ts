@@ -10,7 +10,7 @@
  * the cap does not apply and the floor is Einfach (Nr. 7).
  */
 
-import type { ContentBox } from '@/hooks/useContentBox';
+import type { ContentBox } from '@/core/widget/useContentBox';
 
 /** The three shared stages, largest first. */
 export const SIZE_STAGES = ['voll', 'einfach', 'mini'] as const;

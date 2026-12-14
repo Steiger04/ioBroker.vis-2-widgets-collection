@@ -13,7 +13,7 @@ import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, IconButton, Typography, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import type { Appointment } from '@/widgets/families/datetime/shared/appointments';
 import { wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';
 import { countedText } from '@/widgets/families/datetime/shared/framedUnits';
@@ -22,7 +22,7 @@ import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import { useNowReading } from '@/widgets/families/datetime/shared/now';
 import { useStellmeldungColour, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';
 import { formatTimeOfDay } from '@/widgets/families/datetime/shared/timeOfDay';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { StageDialog } from '@/widgets/families/shared/SizeStages';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import type { CalendarDays } from './calendarDays';

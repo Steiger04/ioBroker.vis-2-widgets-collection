@@ -10,12 +10,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
-vi.mock('@/Generic', () => ({ default: class {} }));
+vi.mock('@/core/widget/Generic', () => ({ default: class {} }));
 vi.mock('./EchartsCollection', () => ({ default: () => null }));
 vi.mock('./EchartsConfigEditor', () => ({ default: () => null }));
-vi.mock('@/components/ContractColorField', () => ({ default: () => null }));
+vi.mock('@/core/fields/ContractColorField', () => ({ default: () => null }));
 
-import commonFields from '@/lib/commonFields';
+import commonFields from '@/core/fields/commonFields';
 import EchartsCollectionWidget from './EchartsCollectionWidget';
 
 interface FieldLike {

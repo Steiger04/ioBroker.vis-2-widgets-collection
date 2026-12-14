@@ -7,10 +7,10 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/slider-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { createColorField, createOnlyDisplayField, createPlainColorField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { createColorField, createOnlyDisplayField, createPlainColorField } from '@/core/fields/fieldFactories';
 import { sliderColorContracts } from './sliderColorContract';
-import { MAIN_OID_ROWS, stateRowCount } from '@/lib/stateRows';
+import { MAIN_OID_ROWS, stateRowCount } from '@/core/state/stateRows';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 

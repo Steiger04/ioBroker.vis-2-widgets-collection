@@ -21,7 +21,7 @@ import {
     type TextGround,
 } from '@/widgets/families/shared/colorStepping';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 /** What a place could say, each `false` or left out for nothing. */
 export interface StellmeldungCandidates {

@@ -13,8 +13,8 @@ import { Theme as HostTheme } from '@iobroker/gui-components';
 
 import { THEMES, cardsOf } from '@/testing/contrastGrounds';
 import { contrastOrThrow } from '@/testing/contrastOracle';
-import { solidMix } from '@/lib/theme/contrast';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { solidMix } from '@/core/theme/contrast';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { monthSheetColors } from './monthSheetColors';
 
 /** vis-2's light theme under a Collection-Theme, as the canvas shows it. */

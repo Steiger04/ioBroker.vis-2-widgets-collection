@@ -29,7 +29,7 @@ import type { Theme } from '@mui/material/styles';
 import type React from 'react';
 import { useState, useMemo, useCallback } from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EffectiveType } from '../capabilities';
 import {
     coerceFilterValue,
@@ -41,8 +41,8 @@ import {
     type FilterOperator,
 } from '../columnFilter';
 import { headerNameOf } from '../columns';
-import { cornerGeometryOf, cornerInset, insetPadding, type Sides } from '@/lib/theme/cornerInset';
-import { themeSpacingPx } from '@/lib/theme/themeSpacing';
+import { cornerGeometryOf, cornerInset, insetPadding, type Sides } from '@/core/theme/cornerInset';
+import { themeSpacingPx } from '@/core/theme/themeSpacing';
 
 /** Props for the FilterDialog component */
 export interface FilterDialogProps {

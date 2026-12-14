@@ -14,7 +14,7 @@
  * - the Meldungs-Chip over the Meldungen of the entries, by the Meldungs-Regel
  *   (`widgets/families/heating/shared/deviceMessages`).
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { messageChip, type MessageChip } from '@/widgets/families/heating/shared/deviceMessages';
 import { entryMessages } from '@/widgets/families/heating/shared/houseEntries';
 import type { ZoneStatus } from '@/widgets/families/heating/shared/zoneStatus';

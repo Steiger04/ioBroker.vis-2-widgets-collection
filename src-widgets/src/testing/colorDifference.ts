@@ -9,7 +9,7 @@
  * glance, above 10 colours read as different ones.
  */
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 
 /** A colour in CIELAB: lightness 0..100 and the opponent axes a and b. */
 export type Lab = readonly [number, number, number];

@@ -15,9 +15,9 @@
 import type { FC, ReactNode } from 'react';
 import { Autocomplete, Box, Chip, TextField, Typography } from '@mui/material';
 
-import Generic from '@/Generic';
-import { FieldLabel } from '@/components/controls';
-import type { DetectedType, JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import Generic from '@/core/widget/Generic';
+import { FieldLabel } from '@/core/ui/controls';
+import type { DetectedType, JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 
 /** Closed-state badge chips sit tight in the input row: reduced height, snug label padding. */
 const CLOSED_BADGE_SX = {

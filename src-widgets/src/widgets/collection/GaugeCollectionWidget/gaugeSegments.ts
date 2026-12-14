@@ -14,7 +14,7 @@
  * of it is the Options-Builder's Canvas-Farbe (ADR-0107 Nr. 3), not this model's.
  */
 
-import type { StateStyleData } from '@/hooks/useData/types';
+import type { StateStyleData } from '@/core/state/useData/types';
 
 /** A canvas arc of a Highlight-Zone — range and colour, nothing else. */
 export interface ZoneArc {

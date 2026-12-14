@@ -20,7 +20,7 @@
  * (all eight frame settings among them) and stored values stay in the widget data untouched; a
  * section divider is hidden with its section when every field of the section is inert.
  */
-import commonFields from '@/lib/commonFields';
+import commonFields from '@/core/fields/commonFields';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 

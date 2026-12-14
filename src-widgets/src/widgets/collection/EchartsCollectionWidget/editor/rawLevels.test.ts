@@ -20,7 +20,7 @@ import { describe, expect, it, vi } from 'vitest';
 // modules — they pull the adapter-react barrel (FileBrowser → icons — the focusTabs stub).
 vi.mock('@iobroker/gui-components', () => ({ SelectID: () => null }));
 
-import { decodeBlob, encodeBlob } from '@/lib/encoding';
+import { decodeBlob, encodeBlob } from '@/core/util/encoding';
 import { RAW_LEVELS, healLoadLevels, healSaveLevels, type SaveDrafts } from './rawLevels';
 import { DEFAULT_EDITOR_STATE, loadEditorState, saveEditorState, type EditorState } from './editorState';
 

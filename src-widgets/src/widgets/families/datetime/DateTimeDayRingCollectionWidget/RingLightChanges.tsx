@@ -14,7 +14,7 @@ import type { ReactElement } from 'react';
 
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import { timeText } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { DayRingInput } from './dayRingPlan';
 import { PHASE_LINE } from './dayRingTexts';
 import { PhaseDot } from './RingLightPhase';

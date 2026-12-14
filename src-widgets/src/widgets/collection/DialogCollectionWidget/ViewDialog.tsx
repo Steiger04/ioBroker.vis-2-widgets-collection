@@ -7,14 +7,14 @@
 import CloseIcon from '@mui/icons-material/Close';
 import { Box, Divider, IconButton, Modal, Typography } from '@mui/material';
 import React from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { alphaOf } from '@/lib/helper/colorDerivation';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
-import { surfacePaintOf } from '@/lib/theme/surfaceGradient';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { alphaOf } from '@/core/util/colorDerivation';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
+import { surfacePaintOf } from '@/core/theme/surfaceGradient';
 
 import type { Theme } from '@mui/material/styles';
 
-import type { StyleData } from '@/hooks/useData/types';
+import type { StyleData } from '@/core/state/useData/types';
 import type { DialogCollectionContextProps } from '@/types';
 
 interface ViewDialogProps {
@@ -24,7 +24,7 @@ interface ViewDialogProps {
     handleClose: () => void;
     /** Widget configuration and style provided by the collection context. */
     widget: DialogCollectionContextProps['widget'];
-    /** Derived style data from {@link module:hooks/useData}. */
+    /** Derived style data from {@link module:core/state/useData}. */
     data: StyleData;
     /** vis-2 view renderer callback. */
     getWidgetView: DialogCollectionContextProps['getWidgetView'];

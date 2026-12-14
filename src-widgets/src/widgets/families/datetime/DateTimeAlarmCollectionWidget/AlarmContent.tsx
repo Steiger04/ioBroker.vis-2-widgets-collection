@@ -12,7 +12,7 @@
  */
 import { useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { readAlarmData } from './alarmFields';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
@@ -35,7 +35,7 @@ import { has12Hours } from '@/widgets/families/datetime/shared/timeOfDay';
 import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
 import { heightWithoutPlace } from '@/widgets/families/datetime/shared/wakeSky';
 import { clockAt, nextOccurrence } from '@/widgets/families/datetime/shared/zoneClock';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import SizeStages from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 import type { DateTimeAlarmCollectionContextProps } from '@/types';

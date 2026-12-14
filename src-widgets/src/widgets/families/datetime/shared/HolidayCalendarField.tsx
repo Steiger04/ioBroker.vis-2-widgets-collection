@@ -17,9 +17,9 @@ import type {
 } from '@iobroker/types-vis-2';
 import type { ReactElement } from 'react';
 
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
-import { guardWidgetData } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
 import { useToldBy } from './panelReport';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';

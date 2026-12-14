@@ -21,15 +21,15 @@
  * the main pick runs {@link recogniseState} over every state of the device and
  * {@link recognisePair} beside each candidate.
  */
-import { convertToOidType } from '@/hooks/useValueState';
-import { parentIdOf } from '@/lib/commonObjectFields';
+import { convertToOidType } from '@/core/state/useValueState';
+import { parentIdOf } from '@/core/fields/commonObjectFields';
 import { HINT_TABLE, VALVE_STATE_HINTS } from './hintTable';
 import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { ROLE_TABLE } from './roleTable';
 import { booleanMapping } from './valueMapping';
 
 import type { OidType } from '@/types';
-import type { PickDerivation, PickedObject } from '@/lib/commonObjectFields';
+import type { PickDerivation, PickedObject } from '@/core/fields/commonObjectFields';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
 import type { RoleEncoding, RoleEntry } from './roleTable';
 import type { DeviceValue, ValueMapping } from './valueMapping';

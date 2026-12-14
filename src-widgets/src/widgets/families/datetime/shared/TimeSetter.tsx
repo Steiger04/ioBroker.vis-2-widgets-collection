@@ -35,7 +35,7 @@ import {
     type ReactElement,
 } from 'react';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { TextWidths } from '@/widgets/families/shared/stageChoice';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

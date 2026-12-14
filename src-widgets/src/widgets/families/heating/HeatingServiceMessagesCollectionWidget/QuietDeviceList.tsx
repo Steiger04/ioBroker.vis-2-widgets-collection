@@ -21,7 +21,7 @@ import type { ReactElement } from 'react';
 
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';
 import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { deviceLabel } from './serviceMessageRows';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';
 

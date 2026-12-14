@@ -30,15 +30,15 @@ import { Close as CloseIcon } from '@mui/icons-material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import ColumnList from './ColumnList';
 import ColumnDetailEditor from './ColumnDetailEditor';
 import { tableCapabilities } from '../capabilities';
 import { depthWarningText, readJsonTable } from '../columns';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { ColumnConfigEntry } from '../types';
 import type { CellColorInheritance } from '../utils/cellColors';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis/types';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis/types';
 import type { VisTheme, WidgetData } from '@iobroker/types-vis-2';
 
 /** Props for the JsonTableColumnEditorModal component. */

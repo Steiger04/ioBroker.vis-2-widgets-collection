@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // happy-dom has no canvas: the picker library is replaced by the shared fake.
 vi.mock(
     'react-best-gradient-color-picker',
-    async () => (await import('@/components/colorPicker/testing/fakeColorPickerLibrary')).fakeColorPickerLibrary,
+    async () => (await import('@/core/ui/colorPicker/testing/fakeColorPickerLibrary')).fakeColorPickerLibrary,
 );
 
 import { createTheme } from '@mui/material';
@@ -23,7 +23,7 @@ import { act, type ComponentProps } from 'react';
 import type React from 'react';
 
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
-import { resetFakeLibrary } from '@/components/colorPicker/testing/fakeColorPickerLibrary';
+import { resetFakeLibrary } from '@/core/ui/colorPicker/testing/fakeColorPickerLibrary';
 import type { CellColorInheritance } from '../../utils/cellColors';
 import ConditionalStyleEditor from './ConditionalStyleEditor';
 import ImageFormatEditor from './ImageFormatEditor';

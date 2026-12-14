@@ -4,15 +4,15 @@
  * @module widgets/collection/EchartsCollectionWidget/editor/controls
  * @remarks
  * The generic control kit (FieldLabel, FieldGrid, SwitchList, SliderField, …) moved to
- * `components/controls` (ADR-0020) so every configurator shares it — this module keeps only
+ * `core/ui/controls` (ADR-0020) so every configurator shares it — this module keeps only
  * the echarts-specific selectors. `ChartTypePicker` is the real family switch (replaces the v1
  * decorative disabled toggle); `ModeSelect` keeps the global data-mode toggle.
  */
 import type { FC } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 
-import Generic from '@/Generic';
-import { FieldLabel } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { FieldLabel } from '@/core/ui/controls';
 import { chartTypePickerEntries } from '../families/editorial';
 import { dispatchStructureEvent, type StructureAdvisory, type StructureEvent } from './structureEvents';
 import type { SetEditor, EditorState } from './editorState';

@@ -23,7 +23,7 @@ import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, Typography, useTheme, type Theme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/lib/theme/themeSpacing';
+import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/core/theme/themeSpacing';
 import { Raised } from './EntrySurface';
 import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';

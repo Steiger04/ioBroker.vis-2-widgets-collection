@@ -7,10 +7,10 @@ import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { skyAt } from '@/widgets/families/datetime/shared/sky';
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
-import { solidMix, solidRatio } from '@/lib/theme/contrast';
+import { solidMix, solidRatio } from '@/core/theme/contrast';
 
 beforeEach(() => setDeviceClock());
 

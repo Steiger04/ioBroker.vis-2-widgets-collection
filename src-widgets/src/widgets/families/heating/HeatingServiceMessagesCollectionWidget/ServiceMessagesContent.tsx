@@ -41,7 +41,7 @@ import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';
@@ -60,7 +60,7 @@ import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStag
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readMeaning } from '@/widgets/families/heating/shared/zoneReading';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import AcknowledgeButton from '@/widgets/families/heating/shared/AcknowledgeButton';
 import { deviceStatusDialog } from '@/widgets/families/heating/shared/DeviceStatusContent';
 import QuietDeviceList from './QuietDeviceList';

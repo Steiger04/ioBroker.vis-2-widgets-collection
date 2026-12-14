@@ -14,7 +14,7 @@ import { DAY, HOUR, MINUTE, SECOND } from '@/widgets/families/datetime/shared/du
 import { distanceText, type Resolution } from './distance';
 import type { Now } from '@/widgets/families/datetime/shared/now';
 import type { PointEntry } from './pointsFields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { behindOf } from './pointReading';
 
 /** The settings of an entry its widest values follow. */

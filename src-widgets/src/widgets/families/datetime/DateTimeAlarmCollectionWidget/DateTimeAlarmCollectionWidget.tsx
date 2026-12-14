@@ -6,7 +6,7 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { alarmFieldGroups } from './alarmFields';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import type { LocationNaming } from '@/widgets/families/datetime/shared/WidgetLocation';

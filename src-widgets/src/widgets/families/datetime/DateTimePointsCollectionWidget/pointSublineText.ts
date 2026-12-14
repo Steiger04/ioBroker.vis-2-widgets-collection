@@ -19,7 +19,7 @@ import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
 import type { Now } from '@/widgets/families/datetime/shared/now';
 import { has12Hours } from '@/widgets/families/datetime/shared/timeOfDay';
 import { spokenUntil } from '@/widgets/families/datetime/shared/whenText';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { referenceOf, type Reference } from './pointReference';
 
 /** A short date within the year of today. */

@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import iro from '@jaames/iro';
 
 import { modalSizeOf, pickerGeometry, type ModalSizeData, type PickerGeometryConfig } from './pickerGeometry';
-import type { ElementDimensions } from '@/hooks/useElementDimensions';
+import type { ElementDimensions } from '@/core/util/useElementDimensions';
 
 const config = (overrides: Partial<PickerGeometryConfig> = {}): PickerGeometryConfig => ({
     uiComponent: 'wheel',

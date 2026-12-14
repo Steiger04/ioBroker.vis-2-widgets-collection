@@ -10,7 +10,7 @@
 import type { FC } from 'react';
 import { Box, Button, IconButton, TextField } from '@mui/material';
 import { DeleteOutlineOutlined as DeleteIcon } from '@mui/icons-material';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EchartsAggregate, EchartsOffsetKey, EchartsSeriesMeta } from '@/types/field-definitions/echarts-fields';
 import {
     effectiveAggregate,
@@ -31,7 +31,7 @@ import {
     SwitchList,
     SwitchRow,
     TextField2,
-} from '@/components/controls';
+} from '@/core/ui/controls';
 import { formulaIsInvalid } from '../../../../seriesTransform';
 
 /** The X-offset calendar keys (ADR-0072) — the adapter's offset union minus its numeric members. */

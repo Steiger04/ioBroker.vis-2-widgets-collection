@@ -19,7 +19,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useEditorHistory, useEditorHistoryKeys } from '@/lib/useEditorHistory';
+import { useEditorHistory, useEditorHistoryKeys } from '@/core/util/useEditorHistory';
 import { syncSlotMemory, dispatchStructureEvent, type StructureAdvisory } from './structureEvents';
 import {
     DEFAULT_EDITOR_STATE,

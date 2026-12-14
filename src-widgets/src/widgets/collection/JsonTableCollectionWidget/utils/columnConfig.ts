@@ -37,10 +37,10 @@ export const IMAGE_FORMAT_DEFAULTS: { size: number; objectFit: ImageObjectFit } 
 
 // ── Helper: UTF-8 safe Base64 encoding/decoding ──────────────────
 
-// The encoding helpers live in the shared `lib/encoding` module (single source, also used by
+// The encoding helpers live in the shared `core/util/encoding` module (single source, also used by
 // the Echarts widget). Re-exported here so existing JsonTable import sites keep working.
-export { utf8ToBase64, base64ToUtf8 } from '@/lib/encoding';
-import { isRecord, isText, oneOf, readEntries, readListBlob, type KeyKinds } from '@/lib/usableJson';
+export { utf8ToBase64, base64ToUtf8 } from '@/core/util/encoding';
+import { isRecord, isText, oneOf, readEntries, readListBlob, type KeyKinds } from '@/core/util/usableJson';
 
 // ── Helper: parse persisted config ──────────────────────────────
 
@@ -103,7 +103,7 @@ function withUsableRules(entry: ColumnConfigEntry): ColumnConfigEntry {
  * Parse the stored column configuration: a JSON list of Column entries, as `b64:` blob (the column
  * editor's form, which vis-2's `extractBinding` cannot mistake for a binding) or as plain JSON
  * (the field declares `storedValue: LIST_BLOB`, the one rule of the KI-Integration decides the top
- * level, `lib/usableWidgetData`, ADR-0114).
+ * level, `core/util/usableWidgetData`, ADR-0114).
  *
  * The runtime reads it from the widget data the Rückfall-Regel has checked, the column editor
  * from the raw data vis-2 hands it, so the top level is judged here by the same rule: a value

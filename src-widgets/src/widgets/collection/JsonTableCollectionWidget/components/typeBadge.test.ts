@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { DetectedType } from '@/hooks/useJsonTableAnalysis/types';
+import type { DetectedType } from '@/core/util/useJsonTableAnalysis/types';
 import type { ColumnFormatType } from '../types';
 import { typeBadgeOf, typeBadgeText } from './typeBadge';
 

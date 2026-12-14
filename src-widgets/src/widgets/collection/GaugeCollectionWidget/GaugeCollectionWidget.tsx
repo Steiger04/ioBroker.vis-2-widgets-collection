@@ -5,12 +5,12 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
-import commonFields from '@/lib/commonFields';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import commonObjectFields from '@/lib/commonObjectFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import commonFields from '@/core/fields/commonFields';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import gaugeFields from './gaugeFields';
 import GaugeCollection from './GaugeCollection';
 

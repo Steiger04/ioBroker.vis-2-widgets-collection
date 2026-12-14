@@ -6,7 +6,7 @@
  * @module widgets/collection/EchartsCollectionWidget/seriesColorDerive.test
  */
 import { describe, expect, it } from 'vitest';
-import { toEchartsLinearGradient } from '@/lib/helper/extractColorFromValue';
+import { toEchartsLinearGradient } from '@/core/util/extractColorFromValue';
 import {
     RGBA_BLACK,
     RGBA_WHITE,

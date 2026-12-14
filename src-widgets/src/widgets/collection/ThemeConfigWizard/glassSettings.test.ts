@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import {
     GLASS_ERROR_PATHS,
     GLASS_SETTINGS,

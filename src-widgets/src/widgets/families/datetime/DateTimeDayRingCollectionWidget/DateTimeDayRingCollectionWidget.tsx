@@ -6,7 +6,7 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import { DAY_RING_LOCATION, dayRingFieldGroups, readDayRingData } from './dayRingFields';
 import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';

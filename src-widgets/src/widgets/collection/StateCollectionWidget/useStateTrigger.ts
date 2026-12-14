@@ -35,7 +35,7 @@ import {
 } from 'react';
 
 import { isPushButtonMode, NO_OPEN_PRESS, sliderRange, triggerStep } from './stateTrigger';
-import type { UpdateValueOptions } from '@/hooks/useValueState';
+import type { UpdateValueOptions } from '@/core/state/useValueState';
 import type { SliderRange, StateTriggerConfig, TriggerEvent } from './stateTrigger';
 
 /** What the body hands the trigger each render. */

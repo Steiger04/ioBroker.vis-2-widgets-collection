@@ -19,7 +19,7 @@ import {
     type TimeText,
 } from '@/widgets/families/datetime/shared/timeAndDate';
 import { longestTimes } from '@/widgets/families/datetime/shared/timeOfDay';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { RING_HOURS } from './ringAxis';
 import { LIGHT_PHASE_NAMES } from './ringLightPhases';
 

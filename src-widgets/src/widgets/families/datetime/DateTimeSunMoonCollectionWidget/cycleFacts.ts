@@ -15,7 +15,7 @@ import { moonLightOf } from '@/widgets/families/datetime/shared/moonPosition';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import type { Now } from '@/widgets/families/datetime/shared/now';
 import { dateText, timeText, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { ageText } from './moonFacts';
 
 /** How many main phases follow the arc. */

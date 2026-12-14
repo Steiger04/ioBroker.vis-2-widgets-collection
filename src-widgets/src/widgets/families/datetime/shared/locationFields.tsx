@@ -10,8 +10,8 @@
  * The coordinates are text fields: a number field of the host takes no „52,52“ in some browsers, and the
  * Rückfall-Regel would drop one that is stored. What cannot be used is marked and stays as it is.
  */
-import { translate } from '@/lib/translate';
-import { isBinding } from '@/lib/usableWidgetData';
+import { translate } from '@/core/util/translate';
+import { isBinding } from '@/core/util/usableWidgetData';
 import { FURTHEST, coordinateOf, isNowhere } from './location';
 import { displayField, noteField, textField } from './PanelNote';
 import PlaceInForce from './PlaceInForce';

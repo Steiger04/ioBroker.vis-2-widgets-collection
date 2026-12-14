@@ -23,7 +23,7 @@ import { TIME_TEXT, spokenTime, timeParts } from '@/widgets/families/datetime/sh
 import type { PlaceData } from './worldClockFields';
 import { deviceZone } from '@/widgets/families/datetime/shared/zones';
 import type { ListForm } from '@/widgets/families/datetime/shared/listPlan';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { placeSubline, spokenPlaceSubline } from './placeSubline';
 import { keepPlaceSun } from './placeSun';

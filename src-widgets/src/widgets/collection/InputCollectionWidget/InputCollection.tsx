@@ -6,14 +6,14 @@
 
 import { Box, Button, InputAdornment, TextField } from '@mui/material';
 import { useContext, type FC } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import CollectionValueDisplay from '@/components/CollectionValueDisplay';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
-import { INPUT_ENTRY_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';
-import { displayText } from '@/lib/displayText';
-import { solidOf } from '@/lib/helper/colorDerivation';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import CollectionBase from '@/core/widget/CollectionBase';
+import CollectionValueDisplay from '@/core/ui/CollectionValueDisplay';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
+import { INPUT_ENTRY_TYPES, isAllowedOidType } from '@/core/state/allowedOidTypes';
+import { displayText } from '@/core/state/displayText';
+import { solidOf } from '@/core/util/colorDerivation';
+import optionalNumber from '@/core/util/optionalNumber';
 import { buildEntryFieldAttributes } from './entryFieldAttributes';
 import useInlineEdit from './useInlineEdit';
 
@@ -29,7 +29,7 @@ import type { InputCollectionContextProps } from '@/types';
  * {@link module:widgets/collection/InputCollectionWidget/inlineEditSession}, behind
  * {@link module:widgets/InputCollectionWidget/useInlineEdit}:
  * - OK-button mode (`showOkButton`): keeps a local draft; Enter and OK commit it, a blur only a changed one.
- * - Otherwise: forwards every keystroke to {@link module:hooks/useValueState} (debounced write).
+ * - Otherwise: forwards every keystroke to {@link module:core/state/useValueState} (debounced write).
  *
  * The field's type, unit and spinner attributes come from
  * {@link module:widgets/collection/InputCollectionWidget/entryFieldAttributes}.

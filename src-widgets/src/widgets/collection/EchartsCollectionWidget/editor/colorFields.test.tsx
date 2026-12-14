@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // happy-dom has no canvas: the library is replaced by the Farbwähler's test fake.
 vi.mock(
     'react-best-gradient-color-picker',
-    async () => (await import('@/components/colorPicker/testing/fakeColorPickerLibrary')).fakeColorPickerLibrary,
+    async () => (await import('@/core/ui/colorPicker/testing/fakeColorPickerLibrary')).fakeColorPickerLibrary,
 );
 
 import { act, type FC } from 'react';
@@ -22,7 +22,7 @@ import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
-import { lastLibraryProps, resetFakeLibrary } from '@/components/colorPicker/testing/fakeColorPickerLibrary';
+import { lastLibraryProps, resetFakeLibrary } from '@/core/ui/colorPicker/testing/fakeColorPickerLibrary';
 import ColorField, { ColorListField } from './colorFields';
 import type { OidPickerCtx } from './OidPicker';
 

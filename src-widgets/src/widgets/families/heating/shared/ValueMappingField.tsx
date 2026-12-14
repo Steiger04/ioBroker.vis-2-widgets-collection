@@ -14,7 +14,7 @@
  * The rows show the effective mapping — what the widget reads: the stored one, else for a bound
  * Bedeutung without its stored mapping (inserted by the AI assistant, or its last chip taken out)
  * the one the pick of that field derives (the Lese-Naht, read through the same hook as the widget,
- * `hooks/usePickedWidgetData`; without a stored object its derived object supplies the value list).
+ * `core/fields/usePickedWidgetData`; without a stored object its derived object supplies the value list).
  * Showing it writes nothing; the first change stores the whole effective mapping. Taking the last
  * chip out therefore shows the derived mapping again; „nicht vorhanden“ stays the way to map a
  * neutral value to nothing.
@@ -27,12 +27,12 @@ import { Autocomplete, Box, FormControlLabel, Switch, TextField } from '@mui/mat
 import { useMemo, useState } from 'react';
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
-import usePickedWidgetData from '@/hooks/usePickedWidgetData';
-import { convertToOidType } from '@/hooks/useValueState';
-import { NO_FIELD_DEFAULTS } from '@/lib/fieldDefaults';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
+import usePickedWidgetData from '@/core/fields/usePickedWidgetData';
+import { convertToOidType } from '@/core/state/useValueState';
+import { NO_FIELD_DEFAULTS } from '@/core/util/fieldDefaults';
+import { translate } from '@/core/util/translate';
 import { NEUTRAL_LABELS } from './meaningCatalog';
 import {
     booleanMapping,
@@ -48,7 +48,7 @@ import {
 import type { MappingShape, MeaningKeys, NeutralKey } from './meaningCatalog';
 import type { DeviceValue, MappingAdditionValue, MappingUnit, NamedTimeFormat, ValueMapping } from './valueMapping';
 import type { OidType } from '@/types';
-import type { OidPickField, WidgetDataReading } from '@/lib/pickedWidgetData';
+import type { OidPickField, WidgetDataReading } from '@/core/fields/pickedWidgetData';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
 /** The stored object of a Bedeutung's pick, as far as the field reads it. */

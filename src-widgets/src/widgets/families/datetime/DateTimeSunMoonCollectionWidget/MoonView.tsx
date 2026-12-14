@@ -13,14 +13,14 @@ import MoonsetIcon from '@mui/icons-material/ArrowDownward';
 import { Box } from '@mui/material';
 import { useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import type { Reported } from '@/widgets/families/datetime/shared/missing';
 import { moonInk } from '@/widgets/families/datetime/shared/moon';
 import MoonPicture from '@/widgets/families/datetime/shared/MoonPicture';
 import { useNow } from '@/widgets/families/datetime/shared/now';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { blackOrWhite } from '@/widgets/families/shared/colorStepping';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

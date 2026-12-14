@@ -14,17 +14,9 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
-import {
-    FieldGrid,
-    InfoBox,
-    LabeledSelect,
-    SectionTabs,
-    SliderField,
-    SwitchList,
-    SwitchRow,
-} from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { FieldGrid, InfoBox, LabeledSelect, SectionTabs, SliderField, SwitchList, SwitchRow } from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';
 import type { EditorState, SetEditor } from '../editorState';
 

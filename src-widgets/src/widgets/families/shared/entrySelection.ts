@@ -11,8 +11,8 @@
  */
 import { useCallback } from 'react';
 
-import { createKeyedStore } from '@/components/StateEditor/keyedStore';
-import { clampStateRow, stateRowSelectionKey } from '@/components/StateEditor/stateRowSelection';
+import { createKeyedStore } from '@/core/fields/StateEditor/keyedStore';
+import { clampStateRow, stateRowSelectionKey } from '@/core/fields/StateEditor/stateRowSelection';
 
 import type { RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
 

@@ -14,13 +14,13 @@ import { Box, ButtonBase, CircularProgress, Typography } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import type { Connection } from '@iobroker/gui-components';
 
-import Generic from '@/Generic';
-import EChart from '@/lib/history/EChart';
+import Generic from '@/core/widget/Generic';
+import EChart from '@/core/history/EChart';
 import '../echartsRegistration';
 import { emptyPlaceholderReason, PLACEHOLDER_I18N_KEY } from '../emptyPlaceholder';
 import { frameInheritColor, resolveFrameCss } from '../frameStyle';
 import { isUsableOid } from '../useChartPipeline';
-import { parseZoomIdleSeconds } from '@/lib/history/zoomIdleReset';
+import { parseZoomIdleSeconds } from '@/core/history/zoomIdleReset';
 import { usePreviewOption } from './usePreviewOption';
 import { useEditorTheme } from './useEditorTheme';
 import { previewSeriesExtents, type PreviewExtents } from './previewExtents';

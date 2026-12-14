@@ -18,9 +18,9 @@ import { act, useContext, useState, type FC } from 'react';
 
 import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
 import EntryDialog from './EntryDialog';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { deviceStatusDialog } from './DeviceStatusContent';

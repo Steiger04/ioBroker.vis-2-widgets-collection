@@ -28,31 +28,31 @@ import { act, createElement, useState, type FC } from 'react';
 import { createTheme } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 
-import type * as GoogleFonts from '@/lib/theme/googleFonts';
+import type * as GoogleFonts from '@/core/theme/googleFonts';
 
 // happy-dom has no canvas: the picker library of the Farbwähler is replaced by the shared fake.
 vi.mock(
     'react-best-gradient-color-picker',
-    async () => (await import('@/components/colorPicker/testing/fakeColorPickerLibrary')).fakeColorPickerLibrary,
+    async () => (await import('@/core/ui/colorPicker/testing/fakeColorPickerLibrary')).fakeColorPickerLibrary,
 );
 
 // Google Fonts load over the network — stand in one face per requested family.
-vi.mock('@/lib/theme/googleFonts', async importOriginal => ({
+vi.mock('@/core/theme/googleFonts', async importOriginal => ({
     ...(await importOriginal<typeof GoogleFonts>()),
     loadGoogleFont: vi.fn((name: string) => Promise.resolve([{ weight: 400, data: `data:font/woff2;base64,${name}` }])),
 }));
 
-import { lastLibraryProps } from '@/components/colorPicker/testing/fakeColorPickerLibrary';
-import { THEME_STATE_ID } from '@/lib/constants';
+import { lastLibraryProps } from '@/core/ui/colorPicker/testing/fakeColorPickerLibrary';
+import { THEME_STATE_ID } from '@/core/util/constants';
 import { createChromeTheme } from './chromeTheme';
-import { BUNDLED_FONTS, CUSTOM_FONT_VALUE } from '@/lib/theme/fontCatalogue';
-import { clearDraftTheme, getDraftTheme } from '@/lib/theme/draftThemeStore';
-import { noteSavedTheme } from '@/lib/theme/canvasTheme';
+import { BUNDLED_FONTS, CUSTOM_FONT_VALUE } from '@/core/theme/fontCatalogue';
+import { clearDraftTheme, getDraftTheme } from '@/core/theme/draftThemeStore';
+import { noteSavedTheme } from '@/core/theme/canvasTheme';
 import { THEME_PRESETS, applyPreset } from './presets';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
+import { getNestedValue } from '@/core/theme/themeUtils';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import ThemeStudioPanel from './ThemeStudioPanel';
 
 /** Waits for the draft store's rAF flush. */

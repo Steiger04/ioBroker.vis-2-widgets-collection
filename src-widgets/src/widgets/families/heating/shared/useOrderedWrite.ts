@@ -30,8 +30,8 @@
  */
 import { useCallback, useContext, useRef, useState } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import { convertToOidType } from '@/hooks/useValueState';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import { convertToOidType } from '@/core/state/useValueState';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
 import type { DeviceValue } from './valueMapping';
 import type { ZoneReading } from './zoneReading';

@@ -12,7 +12,7 @@ import { setDeviceClock } from '@/testing/deviceClock';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import { mountDayView, type DayViewScene, type MountedDayView } from '@/testing/dayViewScene';
 import { panelNote } from '@/testing/panelNote';
-import { I18N_PREFIX } from '@/lib/translate';
+import { I18N_PREFIX } from '@/core/util/translate';
 import DateTimeDayViewCollectionWidget from './DateTimeDayViewCollectionWidget';
 
 installDialogBoxObserver({ box: () => ({ width: 352, height: 380 }) });

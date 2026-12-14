@@ -14,7 +14,7 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EchartsCartesianType } from '@/types/field-definitions/echarts-fields';
 import { editorialOf } from '../../../../families/editorial';
 import type { OidPickerCtx } from '../../../OidPicker';

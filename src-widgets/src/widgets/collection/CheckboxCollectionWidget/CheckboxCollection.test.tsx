@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
 import { installInertResizeObserver, mountCollectionBody, type MountedCollectionBody } from '@/testing/collectionScene';
-import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/lib/constants';
+import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/core/util/constants';
 import checkboxFields from './checkboxFields';
 import { readWidgetData } from '@/testing/widgetReading';
 import CheckboxCollection from './CheckboxCollection';

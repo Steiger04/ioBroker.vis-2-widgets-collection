@@ -16,9 +16,9 @@
  * resolution read as well.
  */
 
-import { isGlassMaterial } from '@/lib/theme/surfaceMaterial';
-import type { UserTheme } from '@/lib/theme/themeTypes';
-import { THEME_CONTROL_RANGES } from '@/lib/theme/themeUtils';
+import { isGlassMaterial } from '@/core/theme/surfaceMaterial';
+import type { UserTheme } from '@/core/theme/themeTypes';
+import { THEME_CONTROL_RANGES } from '@/core/theme/themeUtils';
 
 /** The unit a number setting's control shows: percent of the stored share, or px as stored. */
 type GlassUnit = '%' | 'px';

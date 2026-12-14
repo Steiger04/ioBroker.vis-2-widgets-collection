@@ -8,7 +8,7 @@ import { moonNameOf } from '@/widgets/families/datetime/shared/moon';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import type { Now } from '@/widgets/families/datetime/shared/now';
 import { spokenDate } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { Content } from './dayViewPart';
 
 /** The date with what stands beside it. */

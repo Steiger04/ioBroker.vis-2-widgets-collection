@@ -3,15 +3,15 @@
  *
  * @module testing/widgetReading
  * @remarks
- * A widget class hands its body the stored data through the Rückfall-Regel (`lib/usableWidgetData`)
- * and the palette's defaults (`lib/fieldDefaults`), so a body never reads an unset key that has a
+ * A widget class hands its body the stored data through the Rückfall-Regel (`core/util/usableWidgetData`)
+ * and the palette's defaults (`core/util/fieldDefaults`), so a body never reads an unset key that has a
  * default, nor an emptied field that declares it reads as unset. A body test that mounts the body
  * directly reads the same way through {@link readWidgetData} — the production functions over the
  * field definitions, no copy of a default. {@link fieldDefaultOf} is the one place a test reads a
  * field's default from.
  */
-import { fieldDefaultsOf, withFieldDefaults } from '@/lib/fieldDefaults';
-import { fieldRulesOf, usableWidgetData } from '@/lib/usableWidgetData';
+import { fieldDefaultsOf, withFieldDefaults } from '@/core/util/fieldDefaults';
+import { fieldRulesOf, usableWidgetData } from '@/core/util/usableWidgetData';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfo, RxWidgetInfoAttributesField, RxWidgetInfoGroup } from '@iobroker/types-vis-2';
@@ -44,7 +44,7 @@ export const readWidgetData = <T extends object>(source: FieldSource, data: T, s
 };
 
 /**
- * A field's default as the widget reads it for the unset key (`lib/fieldDefaults`): none for a
+ * A field's default as the widget reads it for the unset key (`core/util/fieldDefaults`): none for a
  * field without one and for a field that keeps its unset reading (`keepUnset`).
  *
  * @param source - The field definitions.

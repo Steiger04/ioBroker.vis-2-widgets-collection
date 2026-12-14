@@ -9,7 +9,7 @@
  * live-preview studio in its own React root outside the palette
  * ({@link module:widgets/collection/ThemeConfigWizard/studioHost}). The user edits an in-memory `UserTheme` (accent-driven,
  * with presets); on save it is validated and stored in the
- * `vis-2-widgets-collection.0.theme` state. The {@link module:components/CollectionProvider}
+ * `vis-2-widgets-collection.0.theme` state. The {@link module:core/widget/CollectionProvider}
  * subscribes to that state (and the shared draft while the studio is open) and
  * merges it into `createTheme`, so the theme applies to every widget in the
  * collection.
@@ -39,8 +39,8 @@ import { Alert } from '@mui/material';
 
 import type { RxWidgetInfo, VisRxWidgetState } from '@iobroker/types-vis-2';
 import type { VisRxWidgetProps } from '@iobroker/types-vis-2/visRxWidget';
-import Generic from '@/Generic';
-import { alwaysHidden, createAiGuideField } from '@/lib/fieldFactories';
+import Generic from '@/core/widget/Generic';
+import { alwaysHidden, createAiGuideField } from '@/core/fields/fieldFactories';
 import type { ThemeOrderFieldsRxData, WidgetRegistry } from '@/types';
 import { projectWithoutWidget, takeUpThemeOrder, type ThemeOrderSeat } from './carryOutThemeOrder';
 import themeOrderFields from './themeOrderFields';

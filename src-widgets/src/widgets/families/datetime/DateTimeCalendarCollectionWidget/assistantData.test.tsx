@@ -110,7 +110,7 @@ const CASES: Case[] = [
     ['a count as text', TEXT, { ...LIST, termineAnzahl: '2' }, { ...LIST, termineAnzahl: 2 }],
     ['the moon days', TEXT, { mondtageZeigen: true }, { mondtageZeigen: true }],
     ['values no choice has', TEXT, { stundenformat: '24h', zeitquelle: 'device', ansicht: 'simple' }, {}],
-    // A switch reads only a boolean (lib/usableWidgetData): unset here.
+    // A switch reads only a boolean (core/util/usableWidgetData): unset here.
     [
         'switches as text',
         TEXT,

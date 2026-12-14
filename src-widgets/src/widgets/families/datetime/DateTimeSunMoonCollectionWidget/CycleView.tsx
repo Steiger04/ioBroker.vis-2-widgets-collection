@@ -12,7 +12,7 @@
 import { Box } from '@mui/material';
 import { useContext, useMemo, type ReactElement } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import type { Reported } from '@/widgets/families/datetime/shared/missing';

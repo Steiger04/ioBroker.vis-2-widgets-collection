@@ -5,7 +5,7 @@
  * @remarks
  * Isolated so it can be unit-driven through the tricky cases (null/gap handling,
  * multi-series fetch + per-series error isolation) without a live ioBroker. The range→options
- * math is the shared `lib/history/historyOptions`.
+ * math is the shared `core/history/historyOptions`.
  *
  * Per map decision 02:
  *  - result entries are `{ ts (ms epoch), val }`; mapped to echarts `[ts, val]` for a time axis.

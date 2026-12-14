@@ -13,8 +13,8 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import FilterDialog, { type FilterDialogProps } from './FilterDialog';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import { paddingSides } from '@/testing/paddingSides';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
+import type { UserTheme } from '@/core/theme/themeTypes';
 
 const mounted: RenderComponentHandle<FilterDialogProps>[] = [];
 afterEach(() => {

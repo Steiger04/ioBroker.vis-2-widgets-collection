@@ -18,7 +18,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { WIDGET_FRAME_KEYS, WIDGET_FRAME_SETTINGS } from '@/lib/widgetFrame';
+import { WIDGET_FRAME_KEYS, WIDGET_FRAME_SETTINGS } from '@/core/theme/widgetFrame';
 
 const DOCS_DIR = __dirname;
 

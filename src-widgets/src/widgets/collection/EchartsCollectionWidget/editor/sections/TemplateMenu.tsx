@@ -19,7 +19,7 @@
 import { useState, type FC } from 'react';
 import { Box, Button, Checkbox, ListSubheader, Menu, MenuItem, TextField } from '@mui/material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
 /** The shape all three catalogs share (series + axis + chart-level templates). */
 export interface TemplateEntry {

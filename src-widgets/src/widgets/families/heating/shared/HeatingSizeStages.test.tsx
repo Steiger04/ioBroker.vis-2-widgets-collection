@@ -31,11 +31,11 @@ import {
 } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import { mockReducedMotion } from '@/testing/reducedMotion';
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
-import type { ContentBox } from '@/hooks/useContentBox';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
+import type { ContentBox } from '@/core/widget/useContentBox';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import SizeStages, { type TileStatus } from './HeatingSizeStages';
 import type { StageDialog } from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';

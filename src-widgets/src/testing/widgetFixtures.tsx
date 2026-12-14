@@ -4,15 +4,15 @@
  *
  * @module testing/widgetFixtures
  * @remarks
- * Naht 2 (`lib/aiRawDataRender.test.tsx`) renders every placeable widget from raw assistant data,
- * the Widget-Render-Naht (`lib/widgetFrameRender.test.tsx`) from stored data under a stored
+ * Naht 2 (`core/widget/aiRawDataRender.test.tsx`) renders every placeable widget from raw assistant data,
+ * the Widget-Render-Naht (`core/theme/widgetFrameRender.test.tsx`) from stored data under a stored
  * theme. Both render an instance of the widget's class over the same fixture, so a widget shows
  * its header, content and footer in both. A test that renders a body or a widget class with the
  * fixtures mocks what needs a real canvas itself (the gauge, the chart).
  */
 import type { FC } from 'react';
 
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import ButtonGroupCollection from '@/widgets/collection/ButtonGroupCollectionWidget/ButtonGroupCollection';
 import CheckboxCollection from '@/widgets/collection/CheckboxCollectionWidget/CheckboxCollection';
 import DateTimeDayRingCollection from '@/widgets/families/datetime/DateTimeDayRingCollectionWidget/DateTimeDayRingCollection';

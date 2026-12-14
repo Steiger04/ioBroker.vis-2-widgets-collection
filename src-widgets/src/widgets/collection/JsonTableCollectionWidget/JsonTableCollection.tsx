@@ -47,12 +47,12 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useContext, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'react';
 import type { FC } from 'react';
 
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
-import Generic from '@/Generic';
-import { JSON_TABLE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
+import Generic from '@/core/widget/Generic';
+import { JSON_TABLE_TYPES, isAllowedOidType } from '@/core/state/allowedOidTypes';
+import optionalNumber from '@/core/util/optionalNumber';
 import { TABLE_PAGE_SIZE_DEFAULT } from './jsonTableDefaults';
 
 import { parseColumnConfig } from './utils/columnConfig';
@@ -63,9 +63,9 @@ import ColumnMenu from './components/ColumnMenu';
 import { buildColumnDefs } from './utils/columnDefinitions';
 import { columnCapabilities, tableCapabilities, virtualizesRows, type EffectiveType } from './capabilities';
 import { buildTableChrome, type TableChrome } from './chrome';
-import useCardGlass from '@/hooks/useCardGlass';
+import useCardGlass from '@/core/widget/useCardGlass';
 import { depthWarningText, emptyState, readJsonTable } from './columns';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { quickFilterOptions } from './utils/quickFilter';
 
 import type { JsonTableCollectionContextProps } from '@/types';

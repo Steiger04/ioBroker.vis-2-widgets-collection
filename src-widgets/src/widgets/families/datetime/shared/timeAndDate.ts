@@ -9,7 +9,7 @@
  * nothing of a type: how a type arranges its clock is its own. No React.
  */
 import type { DateTimeClockFieldsRxData } from '@/types/field-definitions/date-time-fields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { calendarDayOf } from './calendarDay';
 import { formatDate, type DateFormat } from './dateFormat';
 import type { Now } from './now';

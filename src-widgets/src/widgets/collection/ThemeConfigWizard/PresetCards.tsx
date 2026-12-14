@@ -18,13 +18,13 @@ import LightModeIcon from '@mui/icons-material/LightMode';
 import { Box, Tooltip, Typography } from '@mui/material';
 import type React from 'react';
 
-import Generic from '@/Generic';
-import { tintOf } from '@/lib/helper/colorDerivation';
-import { SubGroup } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { tintOf } from '@/core/util/colorDerivation';
+import { SubGroup } from '@/core/ui/controls';
 import { FARBWELT_PATHS, THEME_PRESETS, isPresetActive, presetColors, presetGroups, type ThemePreset } from './presets';
-import { GLASS_DARKENING } from '@/lib/theme/surfaceMaterial';
-import type { UserTheme } from '@/lib/theme/themeTypes';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import { GLASS_DARKENING } from '@/core/theme/surfaceMaterial';
+import type { UserTheme } from '@/core/theme/themeTypes';
+import { getNestedValue } from '@/core/theme/themeUtils';
 
 /** Props for {@link PresetCards}. */
 interface PresetCardsProps {

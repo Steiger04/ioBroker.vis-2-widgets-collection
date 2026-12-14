@@ -4,7 +4,7 @@
  *
  * @module widgets/families/datetime/shared/writeSequence
  * @remarks
- * Each step names a chain ({@link module:hooks/useValueState.default} with confirmed writing) and the
+ * Each step names a chain ({@link module:core/state/useValueState.default} with confirmed writing) and the
  * value it writes. The first step goes as its control writes — at once (`immediate`) or after the
  * chain's rest; each further step goes at once as soon as the step before is taken (the socket
  * answered), never waiting for `ack` or the echo. A step that is not taken — rejected, dropped, past
@@ -12,7 +12,7 @@
  * before it stay written. Each step reports its outcome through its ticket. Locking the
  * controls while a sequence runs is the caller's (ADR-0134 Nr. 5).
  */
-import type { UpdateValueOptions, UseValueStateReturn, WriteTicket } from '@/hooks/useValueState';
+import type { UpdateValueOptions, UseValueStateReturn, WriteTicket } from '@/core/state/useValueState';
 
 /** One step: the chain of a Stellwert and the value to write. */
 export interface SequenceStep {

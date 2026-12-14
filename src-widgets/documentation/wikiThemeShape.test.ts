@@ -8,7 +8,7 @@
  * That text is hand-written Markdown and cannot import anything, so this test keeps it from
  * becoming a third truth: both pages quote the description of the theme state word for word.
  * Whether that description is a usable theme shape is checked where it is declared
- * ({@link module:lib/theme/themeStateDescription.test}); the form of the pages is checked by
+ * ({@link module:core/theme/themeStateDescription.test}); the form of the pages is checked by
  * the structure gate next to this file.
  */
 import { readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { THEME_STATE_ID } from '@/lib/constants';
+import { THEME_STATE_ID } from '@/core/util/constants';
 import { themeStateDescription } from '@/testing/themeStateDescription';
 
 const DOCS_DIR = __dirname;

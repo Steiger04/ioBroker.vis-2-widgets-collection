@@ -21,7 +21,7 @@ import {
     DeleteOutlineOutlined as DeleteIcon,
 } from '@mui/icons-material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import {
     EditorCard,
     FieldGrid,
@@ -36,7 +36,7 @@ import {
     SwitchList,
     SwitchRow,
     TextField2,
-} from '@/components/controls';
+} from '@/core/ui/controls';
 import ColorField from '../../colorFields';
 import GridStyleFields from './GridStyleFields';
 import type { OidPickerCtx } from '../../OidPicker';

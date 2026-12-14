@@ -14,7 +14,7 @@
  */
 import type { EchartsAggregate, EchartsBarInterval } from '@/types/field-definitions/echarts-fields';
 import type { SeriesPoint } from './historyLogic';
-import { windowToOptions, type RangeOptionsInput } from '@/lib/history/historyOptions';
+import { windowToOptions, type RangeOptionsInput } from '@/core/history/historyOptions';
 import type { TimeWindow } from './timeWindow';
 
 // The interval union lives in echarts-fields.d.ts (EchartsBarInterval); `'30d'` grids

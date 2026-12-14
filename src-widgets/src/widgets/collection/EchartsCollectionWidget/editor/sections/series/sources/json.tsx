@@ -15,9 +15,9 @@ import type { FC, ReactElement } from 'react';
 import { Alert, Box, Chip, IconButton, Typography } from '@mui/material';
 import { Restore as RestoreIcon, VisibilityOff as HideIcon } from '@mui/icons-material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EchartsCartesianType, EchartsSeriesMeta } from '@/types/field-definitions/echarts-fields';
-import { FieldGrid, FieldLabel, InfoBox } from '@/components/controls';
+import { FieldGrid, FieldLabel, InfoBox } from '@/core/ui/controls';
 import { editorialOf } from '../../../../families/editorial';
 import ColorField from '../../../colorFields';
 import type { OidPickerCtx } from '../../../OidPicker';

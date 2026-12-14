@@ -8,7 +8,7 @@
  * Nummernliste and the props vis-2 hands it, so they agree on entries and selection without talking
  * to each other. The hook knows the list only; what an entry holds is the caller's.
  */
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
 import { entrySelectionKey, useEntrySelection } from './entrySelection';
 import { numberedListCountOf, numberedListsDiffer } from './numberedList';
 

@@ -10,8 +10,8 @@
 import { useTheme } from '@mui/material';
 import { useLayoutEffect, useMemo, useState, type ReactElement } from 'react';
 
-import useCardSurface, { type CardSurface } from '@/hooks/useCardSurface';
-import { translate } from '@/lib/translate';
+import useCardSurface, { type CardSurface } from '@/core/widget/useCardSurface';
+import { translate } from '@/core/util/translate';
 import { readColor } from '@/widgets/families/shared/colorStepping';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';

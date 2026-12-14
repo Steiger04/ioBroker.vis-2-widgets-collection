@@ -8,7 +8,7 @@
  * (`widgets/families/datetime/shared/WidgetTime`), not a line here. A zone without a principal place is nothing set wrong. Pure.
  */
 import { outageLine, type OutageLine } from '@/widgets/families/datetime/shared/listOutage';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { placeNamedIn, settledPlaces } from './settledPlaces';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

@@ -5,11 +5,11 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
-import commonFields from '@/lib/commonFields';
+import commonFields from '@/core/fields/commonFields';
 import echartsFields from './echartsFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import EchartsCollection from './EchartsCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps, RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

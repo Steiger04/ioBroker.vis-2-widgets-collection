@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
-import { FieldGrid, FieldLabel, LabeledSelect, OptionalNumberField } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { FieldGrid, FieldLabel, LabeledSelect, OptionalNumberField } from '@/core/ui/controls';
 import ColorField from '../../colorFields';
 import type { OidPickerCtx } from '../../OidPicker';
 import type { EchartsLineStyle } from '@/types/field-definitions/echarts-fields';

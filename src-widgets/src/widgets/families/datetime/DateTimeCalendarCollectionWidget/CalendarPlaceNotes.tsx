@@ -14,7 +14,7 @@ import type { LeftOutByReason } from '@/widgets/families/datetime/shared/leftOut
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '@/widgets/families/datetime/shared/placeNote';
 import { STELLWERT_LABELS } from '@/widgets/families/datetime/shared/stellwertFields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { calendarSettings, type CalendarInput, type CalendarLeftOut } from './calendarPlan';
 
 /** Props of {@link CalendarPlaceNotes}. */

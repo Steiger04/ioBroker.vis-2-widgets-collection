@@ -18,7 +18,7 @@ import EchartsCollection from './EchartsCollection';
 import type { PreviewScene } from '@/preview/types';
 
 // echarts needs a real canvas: a marker stands in for the drawn chart.
-vi.mock('@/lib/history/EChart', () => ({ default: () => <pre data-echart="" /> }));
+vi.mock('@/core/history/EChart', () => ({ default: () => <pre data-echart="" /> }));
 
 installInertResizeObserver();
 

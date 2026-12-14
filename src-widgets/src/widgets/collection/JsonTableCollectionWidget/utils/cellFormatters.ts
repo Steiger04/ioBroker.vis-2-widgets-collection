@@ -20,9 +20,9 @@ import { readNumber } from '../columnFilter';
 import { dateReader, localDay, type DateReader } from '../dateReader';
 import { formatBooleanValue, formatDateValue, formatNumberValue, formatStringValue } from './formatters';
 import { evaluateLogic } from './jsonLogicEngine';
-import { gradientColor } from '@/lib/helper/gradientColor';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
-import { isRenderableAsImage } from '@/lib/helper/isImageReference';
+import { gradientColor } from '@/core/util/gradientColor';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
+import { isRenderableAsImage } from '@/core/util/isImageReference';
 import { IMAGE_FORMAT_DEFAULTS } from './columnConfig';
 
 // ── Result shapes ───────────────────────────────────────────────────

@@ -14,7 +14,7 @@ import type React from 'react';
 import { Box, Button } from '@mui/material';
 import { Tune as TuneIcon } from '@mui/icons-material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import EchartsConfigEditorModal from './EchartsConfigEditorModal';
 import type {
     RxWidgetInfoAttributesField,

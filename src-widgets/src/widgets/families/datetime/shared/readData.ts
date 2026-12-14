@@ -3,7 +3,7 @@
  *
  * @module widgets/families/datetime/shared/readData
  * @remarks
- * At runtime the Lese-Naht has read every unset field that has a default as it (`lib/fieldDefaults`). The start
+ * At runtime the Lese-Naht has read every unset field that has a default as it (`core/util/fieldDefaults`). The start
  * size and the plan tests read data the Lese-Naht never sees: `{}`, or only what a test sets. Through
  * {@link dataReading} they read the defaults of the same field definitions, by the same function, so a reading
  * site never answers „unset“ itself. Its type says so: the fields the type names as preset are set
@@ -15,8 +15,8 @@
  * A preset checkbox reads as a boolean: the Lese-Naht keeps a stored `''` (it means something in most fields;
  * a bound one it hands as `false`), and it reads as the default here, as its reading sites read it before.
  */
-import { fieldDefaultsOf, withFieldDefaults } from '@/lib/fieldDefaults';
-import { fieldRulesOf } from '@/lib/usableWidgetData';
+import { fieldDefaultsOf, withFieldDefaults } from '@/core/util/fieldDefaults';
+import { fieldRulesOf } from '@/core/util/usableWidgetData';
 
 import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
 

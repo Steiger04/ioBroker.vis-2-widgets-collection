@@ -15,7 +15,7 @@ import { useAppointments } from '@/widgets/families/datetime/shared/appointmentS
 import { useNow } from '@/widgets/families/datetime/shared/now';
 import { timeFormatOf } from '@/widgets/families/datetime/shared/timeAndDate';
 import { whenText } from '@/widgets/families/datetime/shared/whenText';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { DayRingInput } from './dayRingPlan';
 import { ringAppointmentsOf } from './ringAppointments';
 import RingLines, { type RingLine } from './RingLines';

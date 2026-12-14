@@ -33,7 +33,7 @@ import WavesOutlined from '@mui/icons-material/WavesOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { thermostatDialog } from '@/widgets/families/heating/shared/ThermostatContent';
 import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
@@ -45,7 +45,7 @@ import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStag
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { FLOOR_HEATING_ENTRIES } from './floorHeatingFields';
 import { useHouseType } from '@/widgets/families/heating/shared/useHouseType';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import CircuitBar, { circuitBarsShown } from './CircuitBar';
 import { circuitListText, circuitSummary, circuitSummaryText, openChip, readCircuits } from './floorCircuits';
 import {

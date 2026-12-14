@@ -21,8 +21,8 @@ import {
 } from '@/testing/collectionScene';
 import { ruleValue } from '@/testing/cssRules';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
 import SizeStages, { type SizeStagesProps } from './SizeStages';
 import type { MeasuredBox, SizeStage } from './stageRule';
 

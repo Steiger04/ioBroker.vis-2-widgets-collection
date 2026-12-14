@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Theme } from '@mui/material/styles';
 
 import { buttonGroupColorContract } from './buttonGroupColorContract';
-import { alphaOf } from '@/lib/helper/colorDerivation';
-import { resolveEffectiveColor, resolveEffectiveSolidColor } from '@/lib/helper/resolveEffectiveColor';
+import { alphaOf } from '@/core/util/colorDerivation';
+import { resolveEffectiveColor, resolveEffectiveSolidColor } from '@/core/theme/resolveEffectiveColor';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import { buildButtonChrome, buildGroupChrome } from './chrome';
 import type { ButtonGroupChromeInput } from './chrome';

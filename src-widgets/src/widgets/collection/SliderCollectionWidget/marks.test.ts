@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Theme } from '@mui/material';
 
 import { buildSliderMarks, type BuildSliderMarksParams } from './marks';
-import { createPropertyResolvers, resolveStyleEntry, type PropertyResolvers } from '@/hooks/useData/propertyResolvers';
+import {
+    createPropertyResolvers,
+    resolveStyleEntry,
+    type PropertyResolvers,
+} from '@/core/state/useData/propertyResolvers';
 
-import type { MarkerLayer, StateStyleData, StyleData } from '@/hooks/useData/types';
+import type { MarkerLayer, StateStyleData, StyleData } from '@/core/state/useData/types';
 
 const baseStyle = (overrides: Partial<StyleData> = {}): StyleData => ({
     iconSize: '24px',

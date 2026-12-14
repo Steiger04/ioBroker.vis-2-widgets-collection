@@ -8,10 +8,10 @@
  * the split the echarts editor lifecycle uses (`lifecycleGuards`, ADR-0048).
  */
 
-import { HOST_CSS_VAR_PREFIX, ownCssVarPrefix } from '@/lib/theme/resolveCollectionTheme';
-import type { ThemeValidationIssue, ThemeValidationResult, UserTheme } from '@/lib/theme/themeTypes';
-import { sameTheme } from '@/lib/theme/themeUtils';
-import { validateThemeOptions } from '@/lib/theme/validateTheme';
+import { HOST_CSS_VAR_PREFIX, ownCssVarPrefix } from '@/core/theme/resolveCollectionTheme';
+import type { ThemeValidationIssue, ThemeValidationResult, UserTheme } from '@/core/theme/themeTypes';
+import { sameTheme } from '@/core/theme/themeUtils';
+import { validateThemeOptions } from '@/core/theme/validateTheme';
 
 /**
  * Whether the draft differs from the stored theme the session knows (loaded, changed from

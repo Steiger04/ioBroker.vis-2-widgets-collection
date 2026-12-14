@@ -7,13 +7,13 @@
  */
 import type { FC, ReactNode } from 'react';
 import { Box } from '@mui/material';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type {
     EchartsAxisConfig,
     EchartsCartesianType,
     EchartsSeriesMeta,
 } from '@/types/field-definitions/echarts-fields';
-import { FieldGrid, FieldLabel, InfoBox, LabeledSelect, TextField2 } from '@/components/controls';
+import { FieldGrid, FieldLabel, InfoBox, LabeledSelect, TextField2 } from '@/core/ui/controls';
 import ColorField from '../../../colorFields';
 import OidPicker from '../../../OidPicker';
 import type { OidPickerCtx } from '../../../OidPicker';

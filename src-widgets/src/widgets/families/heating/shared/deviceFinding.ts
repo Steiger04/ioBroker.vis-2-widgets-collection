@@ -51,7 +51,7 @@ import {
 import { DEVICE, headerKeys, meaningKeys, type MeaningField } from './meaningCatalog';
 import { DEVICE_NAME } from './serviceMessagesFields';
 import { boundIdOf } from './zoneReading';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 import type { CentralServiceMessage } from './useCentralServiceMessages';
 import type { WidgetData } from '@iobroker/types-vis-2';

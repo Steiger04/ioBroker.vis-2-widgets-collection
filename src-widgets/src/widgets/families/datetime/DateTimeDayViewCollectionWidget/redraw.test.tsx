@@ -7,7 +7,7 @@
 import { act, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as CollectionBaseModule from '@/components/CollectionBase';
+import type * as CollectionBaseModule from '@/core/widget/CollectionBase';
 import type * as SizeStagesModule from '@/widgets/families/shared/SizeStages';
 import type * as ClockFaceModule from './ClockFace';
 import type * as DateLineModule from './DateLine';
@@ -32,7 +32,7 @@ const counted = vi.hoisted(
         },
 );
 
-vi.mock('@/components/CollectionBase', async importOriginal => {
+vi.mock('@/core/widget/CollectionBase', async importOriginal => {
     const original = await importOriginal<typeof CollectionBaseModule>();
     return { ...original, default: counted('frame', original.default) };
 });
@@ -60,7 +60,7 @@ vi.mock('./dayViewPlan', async importOriginal => {
     };
 });
 
-import { readGradient } from '@/lib/helper/gradientReading';
+import { readGradient } from '@/core/util/gradientReading';
 import { APPOINTMENTS_ID, icalTable } from '@/testing/calendarSource';
 import { ruleValue } from '@/testing/cssRules';
 import { setDeviceClock } from '@/testing/deviceClock';

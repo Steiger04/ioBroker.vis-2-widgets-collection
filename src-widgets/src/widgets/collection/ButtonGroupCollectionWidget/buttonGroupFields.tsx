@@ -8,9 +8,9 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/button-group-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
+import CollectionDivider from '@/core/ui/CollectionDivider';
 import { buttonGroupColorContract } from './buttonGroupColorContract';
-import { createColorField, createOnlyDisplayField } from '@/lib/fieldFactories';
+import { createColorField, createOnlyDisplayField } from '@/core/fields/fieldFactories';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 

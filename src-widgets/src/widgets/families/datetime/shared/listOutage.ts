@@ -10,7 +10,7 @@
  * the widget shows („–“) does not wait. A line whose entry already waited for its value to count as missing is told
  * at once.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useReportedEach } from './missing';
 
 /** One entry the widget cannot use. */

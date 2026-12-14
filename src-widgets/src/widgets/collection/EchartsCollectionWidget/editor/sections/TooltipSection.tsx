@@ -16,7 +16,7 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import {
     FieldGrid,
     FieldLabel,
@@ -27,8 +27,8 @@ import {
     SwitchList,
     SwitchRow,
     TextField2,
-} from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+} from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';
 import { familyOf } from '../../families/kernel';
 import { makeValueFormatter, resolveTooltipTokens } from '../../optionBuilders/tooltip';

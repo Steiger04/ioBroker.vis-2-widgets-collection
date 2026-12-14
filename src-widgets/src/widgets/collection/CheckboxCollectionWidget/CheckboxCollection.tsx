@@ -6,18 +6,18 @@
 
 import { Box, Checkbox, FormControlLabel } from '@mui/material';
 import React, { useContext, useMemo } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import CollectionValueText from '@/components/CollectionValueText';
-import useData from '@/hooks/useData/useData';
-import { sameStateValue } from '@/hooks/useData/stateValueEquality';
-import useValueState from '@/hooks/useValueState';
-import { displayText } from '@/lib/displayText';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
-import SafeImg from '@/components/SafeImg';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import CollectionValueText from '@/core/ui/CollectionValueText';
+import useData from '@/core/state/useData/useData';
+import { sameStateValue } from '@/core/state/useData/stateValueEquality';
+import useValueState from '@/core/state/useValueState';
+import { displayText } from '@/core/state/displayText';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
+import SafeImg from '@/core/ui/SafeImg';
 
 import type { CheckboxCollectionContextProps } from '@/types';
-import type { StyleData } from '@/hooks/useData/types';
+import type { StyleData } from '@/core/state/useData/types';
 import type { CSSProperties } from 'react';
 
 const defaultIconTrue =

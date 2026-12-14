@@ -34,7 +34,7 @@
  *   the pointer gives the value, so the action names none; locked while the set-point has not
  *   reported.
  */
-import optionalNumber from '@/lib/helper/optionalNumber';
+import optionalNumber from '@/core/util/optionalNumber';
 import { boostStep } from './boostStep';
 import { setpointSteps, type SetpointStepKey, type SetpointSteps } from './setpointSteps';
 import { stepWrite, type WriteStep } from './useOrderedWrite';

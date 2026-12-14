@@ -5,7 +5,7 @@
  * @remarks
  * ADR-0109 Nr. 1, 2: the thin shell around the pure transition
  * ({@link module:widgets/collection/InputCollectionWidget/inlineEditSession}) over the optimistic binding from
- * {@link module:hooks/useValueState}. It feeds the transition the events of the field, the backend
+ * {@link module:core/state/useValueState}. It feeds the transition the events of the field, the backend
  * observations, the mode, the Sperre and the conversion, and carries a value to write out through
  * `updateValue`. The backend value to display comes from `useData`.
  *
@@ -17,8 +17,8 @@
 
 import { useContext, useEffect, useRef, useState } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import useValueState, { convertToOidType } from '@/hooks/useValueState';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useValueState, { convertToOidType } from '@/core/state/useValueState';
 import type { CommonObjectFieldsRxData, OidObject } from '@/types';
 import { NO_SESSION, sessionStep } from './inlineEditSession';
 import type { InlineEditEvent } from './inlineEditSession';

@@ -25,9 +25,9 @@ import {
 import { BrokenImage as BrokenImageIcon } from '@mui/icons-material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { Connection } from '@iobroker/gui-components';
-import ColorPickerField from '@/components/ColorPickerField';
+import ColorPickerField from '@/core/ui/ColorPickerField';
 import type { CellImageContent, ColumnFormatConfig } from '../../types';
 import { ImageGraphic } from '../TableCellRenderer';
 import { buildImageContent } from '../../utils/cellFormatters';

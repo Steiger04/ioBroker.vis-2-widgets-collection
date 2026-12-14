@@ -6,7 +6,7 @@
  * The Tagesblick and the Tagesring write them alike, for the eye and for a screen reader. The sun may rise or set
  * twice a day: the next that is still to come counts, after the last of them the last.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { Reported } from './missing';
 import type { DaySun } from './sunCore';
 import { timeText, type TimeAndDateSettings } from './timeAndDate';

@@ -37,7 +37,7 @@ import { SetpointStepButton } from '@/widgets/families/heating/shared/SetpointSt
 import { OnRaisedSurface, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { hoverOnSurface } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { HouseEntry } from '@/widgets/families/heating/shared/houseEntries';
 import { dimmedSx } from '@/widgets/families/heating/shared/zoneStatus';
 import type { FloorHeatingSizes } from './floorHeatingStages';

@@ -23,7 +23,7 @@ import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import HeatingDeviceStatusCollection from './HeatingDeviceStatusCollection';
 import { DEVICE_STATUS_START } from '@/widgets/families/heating/shared/deviceStatusStages';
 
-import type { ContentBox } from '@/hooks/useContentBox';
+import type { ContentBox } from '@/core/widget/useContentBox';
 
 vi.hoisted(() => {
     // The host's `t`: the key, its arguments in brackets.

@@ -16,16 +16,16 @@
 
 import { Box } from '@mui/material';
 import React, { useCallback, useContext, useMemo, useState } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import type { GaugeCollectionContextProps } from '@/types';
-import useData from '@/hooks/useData';
-import useContentBox from '@/hooks/useContentBox';
-import useStyles from '@/hooks/useStyles';
+import useData from '@/core/state/useData';
+import useContentBox from '@/core/widget/useContentBox';
+import useStyles from '@/core/util/useStyles';
 import Gauge from './Gauge';
-import SafeImg from '@/components/SafeImg';
+import SafeImg from '@/core/ui/SafeImg';
 import gaugeFields from './gaugeFields';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
 import { buildGaugeOptions, resolveGaugeZone } from './gaugeOptions';
 
 import type { GaugeOptions } from 'canvas-gauges';

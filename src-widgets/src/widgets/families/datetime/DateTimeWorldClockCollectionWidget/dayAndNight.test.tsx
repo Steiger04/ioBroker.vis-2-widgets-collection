@@ -11,10 +11,10 @@ import { Theme } from '@iobroker/gui-components';
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { mountWorldClock } from '@/testing/worldClockScene';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 
 /** The Neutralstufe of the theme the widget draws in: the host's light theme without a user theme. */

@@ -20,7 +20,7 @@ import { collectionScene as rawScene, installInertResizeObserver, testScopedMoun
 import sliderFields from './sliderFields';
 import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
 import SliderCollection from './SliderCollection';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
 
 installInertResizeObserver();
 

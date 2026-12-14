@@ -18,8 +18,8 @@
 import { Box, ThemeProvider, Typography, type Theme } from '@mui/material';
 import { useId, useRef, type ReactElement } from 'react';
 
-import useCardElement from '@/hooks/useCardElement';
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardElement from '@/core/widget/useCardElement';
+import useCardSurface from '@/core/widget/useCardSurface';
 import ActiveSwitch from '@/widgets/families/datetime/shared/ActiveSwitch';
 import Digits from '@/widgets/families/datetime/shared/Digits';
 import { useStellmeldungColour, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';
@@ -27,7 +27,7 @@ import TimeSetter, { DayPeriod, type TimeHold } from '@/widgets/families/datetim
 import { SET_TIME_TEXT } from '@/widgets/families/datetime/shared/timeAndDate';
 import { timeOfDayParts } from '@/widgets/families/datetime/shared/timeOfDay';
 import WeekdayKeys from '@/widgets/families/datetime/shared/WeekdayKeys';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import type { TextWidths } from '@/widgets/families/shared/stageChoice';
 import WakeSky, { type WakeSun } from './WakeSky';

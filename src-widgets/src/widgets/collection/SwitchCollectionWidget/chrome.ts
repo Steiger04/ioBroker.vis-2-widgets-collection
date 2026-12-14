@@ -31,8 +31,8 @@
 
 import type { CSSObject, Theme } from '@mui/material/styles';
 
-import type { StyleData } from '@/hooks/useData';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
+import type { StyleData } from '@/core/state/useData';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
 import { resolveSwitchColors } from './switchColorContract';
 import type { SwitchColorData, SwitchStateColors } from './switchColorContract';
 import type { SwitchFieldsRxData } from '@/types';
@@ -131,7 +131,7 @@ export function buildSwitchChrome(input: SwitchChromeInput): CSSObject {
 
     // Unset or emptied ('', the cleared number box of the vis-2 slider), the thumb size reads its
     // default (widgets/collection/SwitchCollectionWidget/switchFields: emptiedReadsUnset). A numeric string (binding, assistant) is a
-    // usable stored value (lib/usableWidgetData) and reads as its number.
+    // usable stored value (core/util/usableWidgetData) and reads as its number.
     const thumbSize = Number(data.thumbSize);
     const colors = resolveSwitchColors(data, theme, locked);
     const travel = thumbTravel(thumbSize, contentBoxHeight);

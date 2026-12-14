@@ -6,14 +6,14 @@
 import { createTheme, type Theme } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
 
-import type { CardSurface } from '@/hooks/useCardSurface';
-import { readGradient } from '@/lib/helper/gradientReading';
+import type { CardSurface } from '@/core/widget/useCardSurface';
+import { readGradient } from '@/core/util/gradientReading';
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
-import { AA_TEXT, contrastRatio, glassContrast, solidMix, type Contrast } from '@/lib/theme/contrast';
+import { AA_TEXT, contrastRatio, glassContrast, solidMix, type Contrast } from '@/core/theme/contrast';
 import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
-import { surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
+import { surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { skyCard } from './skyCard';
 
 const resolved = (host: Theme, theme: UserTheme = {}): Theme => resolveCollectionTheme(host, undefined, theme);

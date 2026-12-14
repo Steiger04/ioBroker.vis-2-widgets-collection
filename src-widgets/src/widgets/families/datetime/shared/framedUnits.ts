@@ -16,7 +16,7 @@
  * keeps the form per day (`datetime_vorlesen_gerahmt_wochentag_{0…6}`, 0 = Sunday), in the other languages the
  * name as it stands alone.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { dateOf, wholeDateFormatOf } from './calendarDay';
 
 /** The units a framing word stands before. */

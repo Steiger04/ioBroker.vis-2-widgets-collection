@@ -8,8 +8,8 @@
  */
 import type { ReactElement } from 'react';
 
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
 import PeriodContent from './PeriodContent';
 
 /**

@@ -5,10 +5,10 @@
  * @module widgets/collection/ThemeConfigWizard/useStudioSession
  * @remarks
  * Owns the draft lifecycle the studio panel only renders: the seed from the last known theme
- * (the Leinwand-Theme, {@link module:lib/theme/canvasTheme}, which the session's reads and saves
+ * (the Leinwand-Theme, {@link module:core/theme/canvasTheme}, which the session's reads and saves
  * keep), the stored theme (the background load and, while the session lives, every change made
  * elsewhere — both replace the draft only while it is untouched, ADR-0115), the canvas mirror
- * through {@link module:lib/theme/draftThemeStore} with the session's SINGLE throttle (100 ms,
+ * through {@link module:core/theme/draftThemeStore} with the session's SINGLE throttle (100 ms,
  * leading + trailing — the store itself only guards against tearing), dirty against the stored
  * theme as last loaded, reported or saved, save and discard, the browser's leave-page warning
  * while dirty, and the undo/redo keyboard binding over the draft's editor history (ADR-0038).
@@ -16,7 +16,7 @@
  * The session lives exactly as long as the component calling this hook: mount starts it,
  * unmount ends it — fresh state per session. Invariant: **when the session ends, the draft
  * leaves the canvas** (discard, unmount). The one exception is a successful save: the
- * per-widget save handoff in {@link module:hooks/useCollectionTheme.useCollectionTheme}
+ * per-widget save handoff in {@link module:core/theme/useCollectionTheme.useCollectionTheme}
  * retires the draft once the stored state echoes it (clearing earlier would flicker the
  * canvas back to the old theme first). The decisions live in
  * {@link module:widgets/collection/ThemeConfigWizard/studioSessionSteps}; this hook owns the firing conditions.
@@ -28,12 +28,12 @@
 import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 
-import { THEME_STATE_ID } from '@/lib/constants';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
-import { followStoredTheme, lastStoredTheme, noteSavedTheme } from '@/lib/theme/canvasTheme';
-import type { ThemeValidationResult, UserTheme } from '@/lib/theme/themeTypes';
-import { setThemeValue } from '@/lib/theme/surfaceGradient';
-import { useEditorHistory, useEditorHistoryKeys } from '@/lib/useEditorHistory';
+import { THEME_STATE_ID } from '@/core/util/constants';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
+import { followStoredTheme, lastStoredTheme, noteSavedTheme } from '@/core/theme/canvasTheme';
+import type { ThemeValidationResult, UserTheme } from '@/core/theme/themeTypes';
+import { setThemeValue } from '@/core/theme/surfaceGradient';
+import { useEditorHistory, useEditorHistoryKeys } from '@/core/util/useEditorHistory';
 import { canSave as canSaveStep, isDirty, shouldRebase, validateDraft } from './studioSessionSteps';
 
 /** Minimum gap between two draft pushes to the canvas (the session's single throttle, ADR-0020). */
@@ -61,7 +61,7 @@ export interface StudioSession {
     /**
      * Sets one theme path; consecutive edits of the same path coalesce (one drag = one undo step). A
      * surface colour keeps one stored value: a gradient its Theme-Verlauf, a solid its palette colour
-     * (lib/theme/surfaceGradient `setThemeValue`).
+     * (core/theme/surfaceGradient `setThemeValue`).
      */
     edit: (path: string, value: unknown) => void;
     /** Applies a whole-draft transformation as ONE discrete undo step (presets, reset). */

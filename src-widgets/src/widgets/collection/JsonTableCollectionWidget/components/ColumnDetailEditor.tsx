@@ -32,13 +32,13 @@ import { ExpandMore as ExpandMoreIcon, RestartAlt as RestartAltIcon } from '@mui
 import { useCallback, useMemo, useState } from 'react';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { effectiveType, type TableCapabilities } from '../capabilities';
 import { headerNameOf } from '../columns';
 import { TYPE_COLORS } from '../utils/columnConfig';
 import type { CellColorInheritance } from '../utils/cellColors';
 import type { ColumnConfigEntry, ColumnStyleRule, ColumnFormatConfig } from '../types';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis/types';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis/types';
 
 // Sub-editor imports
 import NumberFormatEditor from './editors/NumberFormatEditor';

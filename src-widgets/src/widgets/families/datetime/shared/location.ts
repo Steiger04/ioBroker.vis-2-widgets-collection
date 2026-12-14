@@ -5,7 +5,7 @@
  */
 import { createContext, useContext } from 'react';
 
-import optionalNumber from '@/lib/helper/optionalNumber';
+import optionalNumber from '@/core/util/optionalNumber';
 import type { Reported } from './missing';
 import type { GeoPoint } from './sun';
 

@@ -13,7 +13,7 @@ import { ThemeProvider } from '@mui/material';
 
 import { createChromeTheme } from './chromeTheme';
 import { THEME_PRESETS, applyPreset, presetColors, presetGroups } from './presets';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import PresetCards from './PresetCards';
 

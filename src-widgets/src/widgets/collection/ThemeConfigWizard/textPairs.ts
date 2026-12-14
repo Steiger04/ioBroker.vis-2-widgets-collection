@@ -11,15 +11,15 @@
  * white, both darkened under dark glass (the Grundfläche never paints glass). Each pair carries the
  * minimum it must hold: 4.5:1, on glass 3:1 (ADR-0126 addendum 2026-12-01). The texts are the resolved ones — an unset text
  * primary follows the effective primary, an unset text secondary is the host's or MUI's neutral.
- * Every ratio comes from the Kontrastprüfung ({@link module:lib/theme/contrast}).
+ * Every ratio comes from the Kontrastprüfung ({@link module:core/theme/contrast}).
  */
 
 import type { Theme } from '@mui/material/styles';
 
-import { AA_TEXT, TEXT_ON_GLASS, contrastRatio, glassContrast, type Contrast } from '@/lib/theme/contrast';
-import { surfacePaintOf, THEME_SURFACES } from '@/lib/theme/surfaceGradient';
-import { surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
-import type { ThemeSurface } from '@/lib/theme/themeTypes';
+import { AA_TEXT, TEXT_ON_GLASS, contrastRatio, glassContrast, type Contrast } from '@/core/theme/contrast';
+import { surfacePaintOf, THEME_SURFACES } from '@/core/theme/surfaceGradient';
+import { surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
+import type { ThemeSurface } from '@/core/theme/themeTypes';
 
 /** The two text colours of a pair. */
 export type ThemeText = 'primary' | 'secondary';
@@ -44,7 +44,7 @@ export interface TextPair {
 /**
  * The text pairs of a resolved theme, each measured as the canvas paints it.
  *
- * @param theme - The resolved collection theme ({@link module:lib/theme/resolveCollectionTheme}).
+ * @param theme - The resolved collection theme ({@link module:core/theme/resolveCollectionTheme}).
  * @returns The four pairs, text primary first, Grundfläche first.
  */
 export function textPairs(theme: Theme): TextPair[] {

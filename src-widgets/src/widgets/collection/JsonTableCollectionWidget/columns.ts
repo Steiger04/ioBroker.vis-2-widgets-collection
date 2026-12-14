@@ -9,8 +9,8 @@
  * configuration is the same merge over an empty configuration — there is no auto mode.
  */
 
-import { analyzeJsonTable, type FlatRow, type JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import { analyzeJsonTable, type FlatRow, type JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
+import optionalNumber from '@/core/util/optionalNumber';
 import { TABLE_MAX_DEPTH_DEFAULT } from './jsonTableDefaults';
 import { effectiveType, type EffectiveType } from './capabilities';
 import { dateReader, type DateReader } from './dateReader';
@@ -148,7 +148,7 @@ function merge(saved: readonly ColumnConfigEntry[], found: readonly JsonTableCol
  * @param saved The saved column configuration (empty when none is saved).
  * @param maxDepth The flattening depth (`tableMaxDepth`; unset, 0 or not a number ⇒ 10). The column
  *   editor hands the raw stored value, the table the one the widget reads: one number reading
- *   ({@link module:lib/helper/optionalNumber}) keeps both at the same depth.
+ *   ({@link module:core/util/optionalNumber}) keeps both at the same depth.
  * @returns The rows, the merged Columns and the depth warning.
  */
 export function readJsonTable(value: unknown, saved: readonly ColumnConfigEntry[], maxDepth?: unknown): JsonTable {
@@ -184,7 +184,7 @@ export function emptyState(columns: readonly EffectiveColumn[]): EmptyStateText 
  * The depth warning as the one localized text.
  *
  * @param warning The table's depth warning.
- * @param t The translation function (`translate` from `lib/translate` — never a bare `Generic.t`, which loses `this`).
+ * @param t The translation function (`translate` from `core/util/translate` — never a bare `Generic.t`, which loses `this`).
  * @returns The text, placeholders filled.
  */
 export function depthWarningText(warning: DepthWarning, t: (key: string) => string): string {

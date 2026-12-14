@@ -9,9 +9,9 @@
  */
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 
-import { guardWidgetData } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
-import { isBinding } from '@/lib/usableWidgetData';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
+import { isBinding } from '@/core/util/usableWidgetData';
 import TimeZoneField from './TimeZoneField';
 import { deviceZone } from './zones';
 

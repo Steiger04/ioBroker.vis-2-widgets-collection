@@ -17,9 +17,9 @@
  * (ADR-0122 Nachtrag 2026-11-28). The rule box reads it through the Rahmen-Geometrie of the standard
  * frame, the same decision the frame draws by. Pure; no component.
  */
-import frameGeometry, { type SurfacePaint } from '@/components/frameGeometry';
-import { sideBySide, type CornerGeometry, type Sides } from '@/lib/theme/cornerInset';
-import { CORNER_RADIUS_MAX } from '@/lib/theme/themeUtils';
+import frameGeometry, { type SurfacePaint } from '@/core/widget/frameGeometry';
+import { sideBySide, type CornerGeometry, type Sides } from '@/core/theme/cornerInset';
+import { CORNER_RADIUS_MAX } from '@/core/theme/themeUtils';
 import { CONTENT_INSET } from './contentInset';
 
 import type { MeasuredBox } from './stageRule';

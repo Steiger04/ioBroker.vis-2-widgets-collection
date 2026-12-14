@@ -31,11 +31,11 @@ import {
 import type React from 'react';
 import { useCallback } from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { Connection } from '@iobroker/gui-components';
-import ColorPickerField from '@/components/ColorPickerField';
-import { gradientColor } from '@/lib/helper/gradientColor';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
+import ColorPickerField from '@/core/ui/ColorPickerField';
+import { gradientColor } from '@/core/util/gradientColor';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
 import type { ColumnFormatConfig, ColumnStyleRule } from '../../types';
 import { cellBaseTextColor, paintedCellColor, type CellColorInheritance } from '../../utils/cellColors';
 import ConditionRuleBuilder from '../ConditionRuleBuilder';

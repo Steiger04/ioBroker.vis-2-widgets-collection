@@ -23,8 +23,8 @@
 import { useEffect, useInsertionEffect, useRef, useState, type FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
-import { InfoBox, type SectionTabsFocus } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { InfoBox, type SectionTabsFocus } from '@/core/ui/controls';
 import StackModeHead from './series/StackModeHead';
 import { useEditorTheme } from '../useEditorTheme';
 import { effectiveChartCanvas } from '../../barLabelContrast';
@@ -45,7 +45,7 @@ import { HistorySeriesList } from './series/sources/history';
 import PieSliceRows from './series/PieSliceRows';
 import { JsonSeriesList } from './series/sources/json';
 import { TableSeriesList } from './series/sources/table';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 
 /**
  * The series section dispatcher's field ownership (ADR-0049 slice) — the widest honest

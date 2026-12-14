@@ -14,10 +14,10 @@
 import type { FC } from 'react';
 import { Alert, Box } from '@mui/material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EchartsCartesianType } from '@/types/field-definitions/echarts-fields';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
-import { InfoBox } from '@/components/controls';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
+import { InfoBox } from '@/core/ui/controls';
 import { editorialOf } from '../../../../families/editorial';
 import { familyOf } from '../../../../optionBuilder';
 import ColumnAutocomplete from '../../../ColumnAutocomplete';

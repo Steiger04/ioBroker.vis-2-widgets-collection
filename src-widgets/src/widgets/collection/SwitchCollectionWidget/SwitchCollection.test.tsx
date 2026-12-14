@@ -20,7 +20,7 @@ import {
     testScopedMount,
     withContentBox,
 } from '@/testing/collectionScene';
-import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/lib/constants';
+import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/core/util/constants';
 import switchFields from './switchFields';
 import { readWidgetData } from '@/testing/widgetReading';
 import SwitchCollection from './SwitchCollection';

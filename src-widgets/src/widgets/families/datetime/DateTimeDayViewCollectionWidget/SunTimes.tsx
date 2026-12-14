@@ -8,12 +8,12 @@ import SunsetIcon from '@mui/icons-material/ArrowDownward';
 import { Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
 import { spokenSunTimes, sunTimesOf } from '@/widgets/families/datetime/shared/sunTimes';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import type { PartProps } from './dayViewPart';
 import { SUN_LINE, SUN_TEXT, isTimesStacked, stackedTimes, sunFont } from './sunNeed';

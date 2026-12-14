@@ -13,7 +13,7 @@
  *    key, so vis-2 renders its body (`hasValues`);
  * 2. per data field of the binding building block a hull named `eintrag:<field>` — no data key, so
  *    under a multi-selection vis-2 keeps it (its name is counted once per widget, see
- *    `lib/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
+ *    `core/fields/stateEditorFields`) — rendering that field of the selected entry through vis-2's `Editor`
  *    (`widgets/families/shared/EntryDetailField`, the fields of entry n being the binding building block
  *    `heatingBindingFields(subset, n)`); hidden without entries;
  * 3. on option ({@link EntryListOptions.valves}) the valve counter `ventilAnzahl`: the valve list
@@ -30,7 +30,7 @@
  * to the counter through the Lese-Naht (`numberedMeaningPickFields`) of the same declaration, not
  * through these field declarations.
  */
-import { guardWidgetData } from '@/lib/fieldFactories';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
 import { heatingBindingFields, meaningIdField } from './bindingFields';
 import EntryDetailField, { entryDetailGroups } from '@/widgets/families/shared/EntryDetailField';
 import EntryList from './EntryList';

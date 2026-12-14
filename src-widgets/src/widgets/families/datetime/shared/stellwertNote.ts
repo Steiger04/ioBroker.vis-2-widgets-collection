@@ -17,7 +17,7 @@
  * The handle of the Stellwert tells it from its own reading (`useStellwert`): whether its value reads is the handle's,
  * so the panel and the widget never judge it apart (ADR-0142 Nachtrag 2026-12-08 no. 1); here only the words.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { outageLine, valueInLine } from './listOutage';
 import { useReportedEach } from './missing';
 import { STELLWERT_LABELS, useTellStellwertNote, type StellwertName, type StellwertNotes } from './stellwertFields';

@@ -17,7 +17,7 @@ import { Box, Button, Collapse, Typography } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 import { SelectID } from '@iobroker/gui-components';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import JsonEditor from '../../JsonEditor';
 import {
     SERIES_CATEGORY_I18N,
@@ -25,7 +25,7 @@ import {
     SERIES_TEMPLATES,
     type SeriesTemplateSlot,
 } from '../../seriesTemplates';
-import { InfoBox } from '@/components/controls';
+import { InfoBox } from '@/core/ui/controls';
 import TemplateMenu from '../TemplateMenu';
 import SnippetChips, { activeSnippetEntries, useSnippetActions } from '../SnippetChips';
 import type { ValidationIssue } from '../../validation';

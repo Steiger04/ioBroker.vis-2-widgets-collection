@@ -20,13 +20,13 @@
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import type React from 'react';
 
-import SectionCard from '@/components/SectionCard';
-import { FieldLabel } from '@/components/controls';
-import Generic from '@/Generic';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
-import { THEME_SURFACES, surfaceGradientOf } from '@/lib/theme/surfaceGradient';
-import { surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import SectionCard from '@/core/ui/SectionCard';
+import { FieldLabel } from '@/core/ui/controls';
+import Generic from '@/core/widget/Generic';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
+import { THEME_SURFACES, surfaceGradientOf } from '@/core/theme/surfaceGradient';
+import { surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
+import { getNestedValue } from '@/core/theme/themeUtils';
 import ColorFieldGroups from './ColorFieldGroups';
 import SurfaceMaterialField from './SurfaceMaterialField';
 

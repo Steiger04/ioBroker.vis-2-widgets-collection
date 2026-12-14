@@ -18,7 +18,7 @@
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import PillRow from '@/widgets/families/shared/PillRow';
 import type { PillSizes } from '@/widgets/families/shared/pillSizes';
 import { CONTROL_EDGE } from './controlEdge';

@@ -3,7 +3,7 @@
  *
  * @module widgets/families/datetime/shared/moonWords
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { MoonName } from './moon';
 
 /** The translation keys of the phases. */

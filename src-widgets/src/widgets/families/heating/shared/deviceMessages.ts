@@ -30,7 +30,7 @@
  * first Meldung) and the Meldungs-Chip ({@link messageChip}: „n Meldungen“ in the tone of the worst),
  * so a chip means the same in every type (ADR-0123 Nachtrag 2026-11-30).
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { DEVICE, type MeaningField, type NeutralKey } from './meaningCatalog';
 import { formatReading, NO_VALUE } from './readingFormat';
 

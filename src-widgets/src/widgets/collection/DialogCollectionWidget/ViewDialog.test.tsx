@@ -14,8 +14,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { act, createElement, useContext, type FC } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData/useData';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData/useData';
 import {
     collectionScene,
     installInertResizeObserver,
@@ -24,8 +24,8 @@ import {
 } from '@/testing/collectionScene';
 import dialogFields from './dialogFields';
 import { ruleValue } from '@/testing/cssRules';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { fieldDefaultOf, readWidgetData } from '@/testing/widgetReading';
 import ViewDialog from './ViewDialog';
 import { DIALOG_OID, getWidgetView, sessionOidData } from './dialogTestFixture';

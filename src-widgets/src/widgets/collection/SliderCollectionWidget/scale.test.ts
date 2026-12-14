@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildScale, type BuildScaleParams } from './scale';
 
-import type { StateStyleData, StyleData } from '@/hooks/useData/types';
+import type { StateStyleData, StyleData } from '@/core/state/useData/types';
 
 const baseStyle: StyleData = { iconSize: '24px', iconColor: '#111', textColor: '#222' };
 

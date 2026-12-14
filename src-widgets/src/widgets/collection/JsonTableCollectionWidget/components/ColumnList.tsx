@@ -37,10 +37,10 @@ import {
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { defaultColumnConfig } from '../columns';
 import type { ColumnConfigEntry } from '../types';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis/types';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis/types';
 import TypeBadgeChip from './TypeBadgeChip';
 import { typeBadgeOf } from './typeBadge';
 

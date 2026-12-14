@@ -8,10 +8,10 @@
  */
 import { useContext, useMemo, type PropsWithChildren, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import type { CollectionContextProps } from '@/types';
 import type { DateTimeEventsFieldsRxData } from '@/types/field-definitions/date-time-fields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { readAppointments, unreadableEntries } from './appointments';
 import { AppointmentsContext, type AppointmentSource } from './appointmentSource';
 import { calendarDayOf } from './calendarDay';

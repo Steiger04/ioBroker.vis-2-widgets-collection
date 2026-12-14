@@ -11,7 +11,7 @@ import { Box, Chip, Tooltip, Typography } from '@mui/material';
 import { AutoFixHigh as AutoIcon, Edit as EditIcon } from '@mui/icons-material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EffectiveType } from '../capabilities';
 
 /** Props for the EffectiveResultIndicator component. */

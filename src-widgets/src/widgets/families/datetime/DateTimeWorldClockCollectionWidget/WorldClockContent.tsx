@@ -8,13 +8,13 @@
  */
 import { useContext, useMemo, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { useListOutageNote } from '@/widgets/families/datetime/shared/listOutage';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { readWorldClockData } from './worldClockFields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import SizeStages from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 import type { DateTimeWorldClockCollectionContextProps } from '@/types';

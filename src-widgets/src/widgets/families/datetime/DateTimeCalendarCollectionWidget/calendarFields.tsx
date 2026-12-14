@@ -22,8 +22,8 @@ import {
     stellwertFields,
     stellwertOnlyDisplayField,
 } from '@/widgets/families/datetime/shared/stellwertFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 

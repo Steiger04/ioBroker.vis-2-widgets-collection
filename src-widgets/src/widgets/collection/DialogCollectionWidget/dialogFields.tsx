@@ -8,9 +8,9 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/dialog-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { createIdField } from '@/lib/commonObjectFields';
-import { createColorField, createPlainColorField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { createIdField } from '@/core/fields/commonObjectFields';
+import { createColorField, createPlainColorField } from '@/core/fields/fieldFactories';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 

@@ -9,7 +9,7 @@
  */
 import { useContext } from 'react';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import type { LeftOutByReason } from './leftOutReasons';
 import { ReportingWidgetContext } from './panelReport';

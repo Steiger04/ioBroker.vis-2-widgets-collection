@@ -17,7 +17,7 @@ import { act, useState, type FC, type ReactElement, type ReactNode } from 'react
 
 import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import useContentBox from '@/hooks/useContentBox';
+import useContentBox from '@/core/widget/useContentBox';
 import EntryDialog, { type DialogDescription } from './EntryDialog';
 import MiniDialog from '@/widgets/families/shared/MiniDialog';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';

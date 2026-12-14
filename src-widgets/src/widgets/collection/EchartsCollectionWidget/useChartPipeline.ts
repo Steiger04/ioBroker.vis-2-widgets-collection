@@ -52,13 +52,13 @@ import { effectiveNullMode, historyEntryOf } from './seriesDataOverrides';
 import { useHistory } from './useHistory';
 import { mergeGeneratedOverTheme } from './utils/mergeOption';
 import { type IgnoreNull, type Point, type SeriesPoint, type SeriesValueMap } from './historyLogic';
-import type { RangeOptionsInput } from '@/lib/history/historyOptions';
+import type { RangeOptionsInput } from '@/core/history/historyOptions';
 import { makeBarPlan, type BarFetchExtras } from './barBuckets';
 import { normalizeStackMode } from './stackMode';
 import { configuredAxes } from './axisResolution';
 import { finishValueChain, transformChainSeries } from './valueChain';
 import { chartBackgroundOverride, type ThemeTokens } from './echartsTheme';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type {
     EchartsAggregate,
     EchartsAxisConfig,

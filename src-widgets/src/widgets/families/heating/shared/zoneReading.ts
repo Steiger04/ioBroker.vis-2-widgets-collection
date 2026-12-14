@@ -40,8 +40,8 @@
  *   Ventilzustand `ventilZustand{m}` through the same one-field reading as a Bedeutung (ADR-0119
  *   Nachtrag 2026-11-29); the mean leaves the state alone.
  */
-import isOidReadOnly from '@/lib/helper/isOidReadOnly';
-import { translate } from '@/lib/translate';
+import isOidReadOnly from '@/core/state/isOidReadOnly';
+import { translate } from '@/core/util/translate';
 import {
     meaningKeys,
     MEANINGS,

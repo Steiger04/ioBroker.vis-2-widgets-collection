@@ -19,7 +19,7 @@
  * case it asks for, from the catalog's forms (`widgets/families/datetime/shared/framedUnits`: „vor 3 Tagen“, „seit mehr als 999 Tagen“,
  * ru „1 минуту назад“). Pure, but for the catalog.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
 import { DAY, HOUR, MINUTE, SECOND } from '@/widgets/families/datetime/shared/durations';

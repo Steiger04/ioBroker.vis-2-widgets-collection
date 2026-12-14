@@ -11,8 +11,8 @@ import { TextField, ThemeProvider } from '@mui/material';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 import { useState, type ReactElement } from 'react';
 
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
-import { translate } from '@/lib/translate';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
+import { translate } from '@/core/util/translate';
 
 /** Props of {@link PlaceNameField}: the stored key and what vis-2 hands a custom field. */
 interface PlaceNameFieldProps {

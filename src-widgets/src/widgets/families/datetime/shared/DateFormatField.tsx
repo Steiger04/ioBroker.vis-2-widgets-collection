@@ -10,8 +10,8 @@ import { MenuItem, Select, ThemeProvider } from '@mui/material';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 import type { ReactElement } from 'react';
 
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
-import { translate } from '@/lib/translate';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
+import { translate } from '@/core/util/translate';
 
 /** Props of {@link DateFormatField}: the stored key, its choices and what vis-2 hands a custom field. */
 interface DateFormatFieldProps {

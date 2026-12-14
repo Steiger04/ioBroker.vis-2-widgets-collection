@@ -11,15 +11,15 @@
  */
 import { Box, Typography, useTheme } from '@mui/material';
 
-import SafeImg from '@/components/SafeImg';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
+import SafeImg from '@/core/ui/SafeImg';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
 import { memo, type ReactElement } from 'react';
 
 import ListGrid from '@/widgets/families/datetime/shared/ListGrid';
 import OpenSign from '@/widgets/families/datetime/shared/OpenSign';
 import type { ListPlan } from '@/widgets/families/datetime/shared/listPlan';
 import type { DigitsText } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import type { TextWidths } from '@/widgets/families/shared/stageChoice';
 import { mayCarryProgress } from './pointReading';

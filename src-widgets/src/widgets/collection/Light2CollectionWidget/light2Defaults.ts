@@ -3,7 +3,7 @@
  *
  * @module widgets/collection/Light2CollectionWidget/light2Defaults
  * @remarks
- * An unset field reads its default before the widget sees it (`lib/fieldDefaults`). These two read
+ * An unset field reads its default before the widget sees it (`core/util/fieldDefaults`). These two read
  * 0 as their default too, and an emptied field ('') like 0 — a reading of the stored value that
  * the widget's reading does not answer. One source: the field definitions (`widgets/collection/Light2CollectionWidget/light2Fields`) take
  * their `default` from here, and the pure picker geometry reads the same constants. A plain module

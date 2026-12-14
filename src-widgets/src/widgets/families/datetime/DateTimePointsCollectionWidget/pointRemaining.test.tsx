@@ -16,7 +16,7 @@ import { contrastOrThrow } from '@/testing/contrastOracle';
 import { mountPoints } from '@/testing/pointsScene';
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
 import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';
 import { neutralColors, raisedBackdrops } from '@/widgets/families/shared/neutralColors';
 import { werttextOn } from '@/widgets/families/shared/werttext';

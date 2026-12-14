@@ -13,7 +13,7 @@
 import type { DaySun } from '@/widgets/families/datetime/shared/sunCore';
 import { HORIZON, sunAzimuth, sunHeight, type GeoPoint } from '@/widgets/families/datetime/shared/sun';
 import { timeText, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { compassPointOf, facadesOf, type Facade } from './facades';
 
 /** The eight points of the compass, from north clockwise, as their keys end. */

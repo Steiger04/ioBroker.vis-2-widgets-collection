@@ -14,9 +14,9 @@ import { collectionScene, testScopedMount, withContentBox } from '@/testing/coll
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import { ruleValue } from '@/testing/cssRules';
 import { mockReducedMotion } from '@/testing/reducedMotion';
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
-import useCardSurface, { type CardSurface } from '@/hooks/useCardSurface';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
+import useCardSurface, { type CardSurface } from '@/core/widget/useCardSurface';
 import SizeStages from './SizeStages';
 
 installDialogBoxObserver({ box: () => ({ width: 320, height: 480 }) });

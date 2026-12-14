@@ -14,10 +14,10 @@ import { describe, expect, it, vi } from 'vitest';
 // modules — they pull the adapter-react barrel (FileBrowser → icons — the focusTabs stub).
 vi.mock('@iobroker/gui-components', () => ({ SelectID: () => null }));
 
-import { decodeBlob, encodeBlob } from '@/lib/encoding';
+import { decodeBlob, encodeBlob } from '@/core/util/encoding';
 import { DEFAULT_EDITOR_STATE, loadEditorState, saveEditorState } from './editorState';
 import echartsFields from '../echartsFields';
-import { fieldDefaultsOf } from '@/lib/fieldDefaults';
+import { fieldDefaultsOf } from '@/core/util/fieldDefaults';
 import { fullDataPathReset } from '../families/dataPath';
 import { composeActiveSnippets } from './snippetComposition';
 import { SERIES_TEMPLATES } from './seriesTemplates';
@@ -949,7 +949,7 @@ describe('editorState — a broken configuration blob loads like the blob unset'
     });
 });
 
-// The rule lets a numeric string through in a number field (lib/usableWidgetData), and vis-2 reads a
+// The rule lets a numeric string through in a number field (core/util/usableWidgetData), and vis-2 reads a
 // series count as text with parseInt: the editor loads it as its number instead of its default,
 // which a save would write back over the stored scalars.
 describe('editorState — a number scalar stored as a numeric string loads as its number', () => {

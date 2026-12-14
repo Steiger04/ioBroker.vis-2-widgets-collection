@@ -10,7 +10,7 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { PALETTE_PRESETS } from '../../presentation';
 import { FRAME_STYLES, frameInheritColor } from '../../frameStyle';
 import { chartCanvasColor } from '../../echartsTheme';
@@ -22,8 +22,8 @@ import {
     SliderField,
     SwitchList,
     SwitchRow,
-} from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+} from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';
 import ColorField, { ColorListField } from '../colorFields';
 import { useEditorTheme } from '../useEditorTheme';

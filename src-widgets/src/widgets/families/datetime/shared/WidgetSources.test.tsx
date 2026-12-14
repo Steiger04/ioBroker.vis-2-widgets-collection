@@ -7,7 +7,7 @@
 import { act, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { APPOINTMENTS_ID } from '@/testing/calendarSource';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { panelNote } from '@/testing/panelNote';

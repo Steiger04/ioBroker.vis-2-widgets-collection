@@ -7,14 +7,14 @@
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import React, { useContext, useMemo } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData/useData';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData/useData';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
 import ViewDialog from './ViewDialog';
-import { gradientColor } from '@/lib/helper/gradientColor';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
-import SafeImg from '@/components/SafeImg';
+import { gradientColor } from '@/core/util/gradientColor';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
+import SafeImg from '@/core/ui/SafeImg';
 import useDialogSession from './useDialogSession';
 
 import type { DialogCollectionContextProps } from '@/types';

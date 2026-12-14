@@ -3,7 +3,7 @@
  *
  * @remarks
  * Enables importing an asset as an inlined data-URI string. Used for the
- * bundled `@fontsource` woff2 fonts in `lib/theme/fontCatalogue` so the
+ * bundled `@fontsource` woff2 fonts in `core/theme/fontCatalogue` so the
  * `@font-face` rules are self-contained and load identically in the Vite dev
  * server and the production build — with no external font fetch:
  * ```typescript

@@ -9,7 +9,7 @@
  * minute the alarm stands in has begun, so its next occurrence lies ahead; the text changes only on the change of
  * the minute. Pure, but for the catalog.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';

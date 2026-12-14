@@ -8,7 +8,7 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/gauge-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
+import CollectionDivider from '@/core/ui/CollectionDivider';
 import {
     createColorField,
     createDivider,
@@ -17,7 +17,7 @@ import {
     fontStyleOptions,
     fontWeightOptions,
     sideOptions,
-} from '@/lib/fieldFactories';
+} from '@/core/fields/fieldFactories';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 

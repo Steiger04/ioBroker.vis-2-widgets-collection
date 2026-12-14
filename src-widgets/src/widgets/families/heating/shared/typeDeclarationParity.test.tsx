@@ -19,7 +19,7 @@ import type { RxWidgetInfo, WidgetData } from '@iobroker/types-vis-2';
 import { heatingWidgets } from '@/widgetsRegistry';
 import { ENTRY_LIST, VALVE_LIST } from './meaningCatalog';
 
-import type { DataPickFields } from '@/lib/pickedWidgetData';
+import type { DataPickFields } from '@/core/fields/pickedWidgetData';
 
 /** What the roster reads from a widget class. */
 interface HeatingClass {

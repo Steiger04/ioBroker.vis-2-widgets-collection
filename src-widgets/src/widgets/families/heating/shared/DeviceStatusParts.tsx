@@ -32,7 +32,7 @@ import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/famili
 import { formatSince } from './readingFormat';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { dimmedSx } from './zoneStatus';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { FindingRow } from './deviceFinding';
 import type { DeviceStatusGroup, DeviceStatusReading, DeviceStatusRow, DeviceStatusValue } from './deviceStatusGroups';
 import type { DeviceStatusPartSizes } from './deviceStatusStages';

@@ -9,9 +9,9 @@
  * - `kalenderwocheZeigen` — the calendar week beside it, and `mondZeigen` — the phase of the moon beside it: only
  *   where they act ({@link weekAndMoonFields}).
  */
-import { guardWidgetData } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
-import { isBinding } from '@/lib/usableWidgetData';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
+import { isBinding } from '@/core/util/usableWidgetData';
 import { calendarDayOf } from './calendarDay';
 import DateFormatField from './DateFormatField';
 import { formatDate, type DateFormat } from './dateFormat';

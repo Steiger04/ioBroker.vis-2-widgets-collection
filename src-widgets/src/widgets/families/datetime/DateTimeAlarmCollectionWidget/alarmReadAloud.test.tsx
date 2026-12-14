@@ -16,7 +16,7 @@ import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
 import { LANGUAGES, speak } from '@/testing/hostLanguage';
 import { NARROW_ALARM_WIDTHS } from '@/testing/alarmTextWidths';
 import { readAloud } from '@/testing/readAloud';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 const P = '0_userdata.0.collection-test-states.zeit-datum';
 const TAGESZEIT = `${P}.wecker.tageszeit`;

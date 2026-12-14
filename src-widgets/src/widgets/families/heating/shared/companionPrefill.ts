@@ -12,11 +12,16 @@
  * state or no candidate leave the field empty. Nothing of this runs at runtime: the read seam
  * derives only what the pick of the companion itself stores.
  */
-import { applyObjectPick, loadObjectOrNoneAsync, loadPickedObjectAsync, parentIdOf } from '@/lib/commonObjectFields';
+import {
+    applyObjectPick,
+    loadObjectOrNoneAsync,
+    loadPickedObjectAsync,
+    parentIdOf,
+} from '@/core/fields/commonObjectFields';
 import { boundIdOf } from './zoneReading';
 
-import type { AllowedType } from '@/lib/allowedOidTypes';
-import type { PickDerivation } from '@/lib/commonObjectFields';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
+import type { PickDerivation } from '@/core/fields/commonObjectFields';
 import type { Connection } from '@iobroker/gui-components';
 import type { WidgetData } from '@iobroker/types-vis-2';
 

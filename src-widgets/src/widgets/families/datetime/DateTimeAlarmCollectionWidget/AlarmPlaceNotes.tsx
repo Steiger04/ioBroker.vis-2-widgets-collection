@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 import type { LeftOutByReason } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '@/widgets/families/datetime/shared/placeNote';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { AlarmLeftOut } from './alarmPlan';
 
 /** Props of {@link AlarmPlaceNotes}. */

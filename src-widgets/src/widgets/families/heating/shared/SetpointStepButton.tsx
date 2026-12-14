@@ -10,7 +10,7 @@
  */
 import type { ReactElement } from 'react';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { StepButton, type StepButtonProps } from './StepButton';
 
 /** Props of {@link SetpointStepButton}: the shared key's, without name and marker. */

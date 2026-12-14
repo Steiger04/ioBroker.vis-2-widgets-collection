@@ -14,7 +14,7 @@ import { useMemo } from 'react';
 import { DAY, HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
 import { useReportedEach, type Reported } from '@/widgets/families/datetime/shared/missing';
 import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from './pointsFields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { PointSettings } from './pointCourse';
 import { readPoint, searchWordOf, type PointReading, type PointState } from './pointReading';
 

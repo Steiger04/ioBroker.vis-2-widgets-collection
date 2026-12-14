@@ -29,11 +29,11 @@ import MultiPickIcon from '@mui/icons-material/PlaylistAdd';
 import { useRef, useState } from 'react';
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import { readSelectedWidgetDatas } from '@/components/selectedWidgets';
-import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '@/components/StateEditor/StateEditorSurface';
-import { vis2EditorOf } from '@/components/StateEditor/StateDetailField';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
+import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '@/core/fields/StateEditor/StateEditorSurface';
+import { vis2EditorOf } from '@/core/fields/StateEditor/StateDetailField';
+import { translate } from '@/core/util/translate';
 import { entryCountOf } from '@/widgets/families/heating/shared/entryListShape';
 import { entryName } from '@/widgets/families/heating/shared/entryName';
 import { VALVE_LIST } from '@/widgets/families/heating/shared/meaningCatalog';

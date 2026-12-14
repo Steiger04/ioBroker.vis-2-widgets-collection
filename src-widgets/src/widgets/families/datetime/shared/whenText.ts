@@ -6,7 +6,7 @@
  * The nearer it is, the less date it carries. The Datumsformat of the widget does not apply to it, its
  * Stundenformat does. After „bis“ never stands „morgen“: Polish would need another case.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { daysOf, lacksEnd, type Appointment } from './appointments';
 import { calendarDayOf } from './calendarDay';
 import { formatDate, longestDate } from './dateFormat';

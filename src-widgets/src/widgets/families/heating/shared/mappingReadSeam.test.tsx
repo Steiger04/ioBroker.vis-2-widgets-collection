@@ -14,9 +14,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
 
-import usePickedWidgetData from '@/hooks/usePickedWidgetData';
-import { NO_FIELD_DEFAULTS } from '@/lib/fieldDefaults';
-import { oidPickFieldsOf, type WidgetDataReading } from '@/lib/pickedWidgetData';
+import usePickedWidgetData from '@/core/fields/usePickedWidgetData';
+import { NO_FIELD_DEFAULTS } from '@/core/util/fieldDefaults';
+import { oidPickFieldsOf, type WidgetDataReading } from '@/core/fields/pickedWidgetData';
 import {
     ANLAGE_WTH2,
     HEATING_TEST_PREFIX,

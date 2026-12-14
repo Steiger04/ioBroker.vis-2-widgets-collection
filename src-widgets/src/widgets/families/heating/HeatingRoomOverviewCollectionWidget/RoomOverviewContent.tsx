@@ -32,7 +32,7 @@ import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
@@ -41,7 +41,7 @@ import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStag
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { ROOM_OVERVIEW_ENTRIES } from './roomOverviewFields';
 import { useHouseType } from '@/widgets/families/heating/shared/useHouseType';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { thermostatDialog } from '@/widgets/families/heating/shared/ThermostatContent';
 import CompactEntryCard, { compactCardsShown } from './CompactEntryCard';
 import EntryCard, { entryCardsShown } from './EntryCard';

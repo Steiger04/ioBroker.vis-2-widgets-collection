@@ -12,7 +12,7 @@ import { mountDateTimeWidget, type DateTimeScene } from '@/testing/dateTimeScene
 import { act } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 import { THEMES, showOnCanvas } from '@/testing/contrastGrounds';
 import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';

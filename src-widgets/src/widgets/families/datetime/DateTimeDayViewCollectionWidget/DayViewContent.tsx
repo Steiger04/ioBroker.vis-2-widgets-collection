@@ -10,8 +10,8 @@
 import { Box } from '@mui/material';
 import { Fragment, useContext, useMemo, type ComponentType, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import type { CardSurface } from '@/hooks/useCardSurface';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import type { CardSurface } from '@/core/widget/useCardSurface';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import { calendarNamesOf } from '@/widgets/families/datetime/shared/holidayDays';
 import { leftOutPer, type LeftOutByReason } from '@/widgets/families/datetime/shared/leftOutReasons';
@@ -21,7 +21,7 @@ import { useTellsPlace } from '@/widgets/families/datetime/shared/placeNote';
 import TapDescription from '@/widgets/families/datetime/shared/TapDescription';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { useTellTextColor } from './useSkySurface';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import SizeStages from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';

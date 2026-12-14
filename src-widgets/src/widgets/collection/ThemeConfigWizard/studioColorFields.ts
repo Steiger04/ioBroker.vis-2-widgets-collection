@@ -16,9 +16,9 @@
 
 import type { Theme } from '@mui/material/styles';
 
-import { gradientPathOf, palettePathOf } from '@/lib/theme/surfaceGradient';
-import type { UserTheme } from '@/lib/theme/themeTypes';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import { gradientPathOf, palettePathOf } from '@/core/theme/surfaceGradient';
+import type { UserTheme } from '@/core/theme/themeTypes';
+import { getNestedValue } from '@/core/theme/themeUtils';
 
 /** Studio section that renders a colour field (the panel's section keys). */
 export type StudioColorSection = 'palette' | 'statusText';

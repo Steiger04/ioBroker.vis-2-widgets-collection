@@ -28,7 +28,7 @@ import HeatingHistoryCollection from './HeatingHistoryCollection';
 import { HISTORY_START } from './historyStages';
 
 import type { EChartsOption } from 'echarts';
-import type { ContentBox } from '@/hooks/useContentBox';
+import type { ContentBox } from '@/core/widget/useContentBox';
 
 vi.hoisted(() => {
     // The host's `t`: the key, its arguments in brackets.

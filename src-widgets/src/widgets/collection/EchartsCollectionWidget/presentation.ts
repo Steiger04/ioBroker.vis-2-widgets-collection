@@ -31,8 +31,8 @@ import { applyRawOverride } from './utils/mergeOption';
 import type { ChartValueFormat, SeriesFactsByName } from './valueFormat';
 import { legendValueFormatter } from './optionBuilders/formatters';
 import { THEME_PALETTES } from './themePalettes';
-import { readListBlob, readObjectBlob, withoutBroken } from '@/lib/usableJson';
-import optionalNumber from '@/lib/helper/optionalNumber';
+import { readListBlob, readObjectBlob, withoutBroken } from '@/core/util/usableJson';
+import optionalNumber from '@/core/util/optionalNumber';
 import {
     AXIS_KINDS,
     CHART_CONFIG_KINDS,
@@ -257,7 +257,7 @@ export const PALETTE_PRESETS: Record<string, string[]> = {
 };
 
 /**
- * Field-map coercion: the one number reading of a field (`lib/helper/optionalNumber`) — a finite
+ * Field-map coercion: the one number reading of a field (`core/util/optionalNumber`) — a finite
  * number, or a numeric text as its number (the Rückfall-Regel keeps one in a number field: a binding
  * delivers text); else undefined, `''` too. Shared with the family profiles (ADR-0083), the
  * pipeline and the editor load under this name.

@@ -23,7 +23,7 @@ import { Box, IconButton, TextField } from '@mui/material';
 import { DeleteOutlineOutlined as DeleteIcon, Search as SearchIcon } from '@mui/icons-material';
 import { SelectID } from '@iobroker/gui-components';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import {
     EditorCard,
     FieldGrid,
@@ -32,7 +32,7 @@ import {
     OptionalSliderField,
     SubGroup,
     TextField2,
-} from '@/components/controls';
+} from '@/core/ui/controls';
 import ColorField from '../../colorFields';
 import { displayAxisIndex } from '../../axisSight';
 import {

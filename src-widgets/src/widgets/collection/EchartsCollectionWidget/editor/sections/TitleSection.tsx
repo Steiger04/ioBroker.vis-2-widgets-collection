@@ -10,7 +10,7 @@
 import type { FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import {
     FieldGrid,
     FieldLabel,
@@ -19,8 +19,8 @@ import {
     OptionalNumberField,
     SectionTabs,
     TextField2,
-} from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+} from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';
 import ColorField from '../colorFields';
 import { fontStyleOptions, fontWeightOptions, PositionGrid } from '../controls';

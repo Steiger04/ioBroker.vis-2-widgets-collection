@@ -5,14 +5,14 @@
  */
 
 import React from 'react';
-import Generic from '@/Generic';
-import commonFields from '@/lib/commonFields';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import commonObjectFields from '@/lib/commonObjectFields';
-import delayFields from '@/lib/delayFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import Generic from '@/core/widget/Generic';
+import commonFields from '@/core/fields/commonFields';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
+import delayFields from '@/core/fields/delayFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import radioGroupFields from './radioGroupFields';
-import { ANY_VALUE_TYPES } from '@/lib/allowedOidTypes';
+import { ANY_VALUE_TYPES } from '@/core/state/allowedOidTypes';
 import RadioGroupCollection from './RadioGroupCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps, RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

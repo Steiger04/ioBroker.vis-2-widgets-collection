@@ -8,17 +8,17 @@ import RadioButtonCheckedIcon from '@mui/icons-material/RadioButtonChecked';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { Box, FormControlLabel, Radio, Stack, Typography } from '@mui/material';
 import { useContext } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
-import { ANY_VALUE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';
-import useValueState from '@/hooks/useValueState';
-import useContentBox from '@/hooks/useContentBox';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
+import { ANY_VALUE_TYPES, isAllowedOidType } from '@/core/state/allowedOidTypes';
+import useValueState from '@/core/state/useValueState';
+import useContentBox from '@/core/widget/useContentBox';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
 import type { RadioGroupCollectionContextProps } from '@/types';
-import type { StateStyleData } from '@/hooks/useData/types';
-import SafeImg from '@/components/SafeImg';
+import type { StateStyleData } from '@/core/state/useData/types';
+import SafeImg from '@/core/ui/SafeImg';
 import { buildRadioGroupChrome, buildRadioItemChrome } from './chrome';
 
 /**

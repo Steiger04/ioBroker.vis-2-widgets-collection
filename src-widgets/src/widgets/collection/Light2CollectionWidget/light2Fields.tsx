@@ -9,14 +9,14 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/light2-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { createIdField, oidChangeHandlerAsync } from '@/lib/commonObjectFields';
-import { createColorField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { createIdField, oidChangeHandlerAsync } from '@/core/fields/commonObjectFields';
+import { createColorField } from '@/core/fields/fieldFactories';
 import { drawsColorPicker, hasAnyView, hasView, isChannelFieldVisible } from './light2Channels';
 import { COLOR_LIGHT_MODAL_HEIGHT_DEFAULT, COLOR_LIGHT_SLIDER_WIDTH_DEFAULT } from './light2Defaults';
 import { light2BorderColorContract } from './light2ColorContract';
-import { stateEditorSpec } from '@/lib/stateEditorConfig';
-import { applyStateRowOperation, assignStateRowPatch, stateRowCount } from '@/lib/stateRows';
+import { stateEditorSpec } from '@/core/fields/stateEditorConfig';
+import { applyStateRowOperation, assignStateRowPatch, stateRowCount } from '@/core/state/stateRows';
 
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';

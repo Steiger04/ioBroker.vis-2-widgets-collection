@@ -43,7 +43,7 @@
 
 import type { Theme } from '@mui/material/styles';
 
-import { translucentMix } from '@/lib/theme/contrast';
+import { translucentMix } from '@/core/theme/contrast';
 import {
     blackOrWhite,
     colorOf,

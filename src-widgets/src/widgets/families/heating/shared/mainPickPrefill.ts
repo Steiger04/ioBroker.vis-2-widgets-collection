@@ -45,8 +45,8 @@ import {
     loadObjectOrNoneAsync,
     loadPickedObjectAsync,
     parentIdOf,
-} from '@/lib/commonObjectFields';
-import { assignStateRowPatch } from '@/lib/stateRows';
+} from '@/core/fields/commonObjectFields';
+import { assignStateRowPatch } from '@/core/state/stateRows';
 import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';
 import { boundIdOf } from './zoneReading';
 import { meaningPickOptions } from './meaningPick';
@@ -54,7 +54,7 @@ import { textOf } from './objectName';
 import { recordOpenCandidates } from './prefillCandidates';
 import { recognisePair, recogniseState } from './recognition';
 
-import type { AllowedType } from '@/lib/allowedOidTypes';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
 import type { MeaningField, MeaningSubset } from './meaningCatalog';
 import type { OpenCandidates } from './prefillCandidates';
 import type { Connection } from '@iobroker/gui-components';

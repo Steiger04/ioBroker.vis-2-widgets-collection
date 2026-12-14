@@ -15,7 +15,7 @@ import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import type { LightPhase } from './lightPhases';
 import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { LABEL_TEXT, PHASE_LINE, TEXT_LINE } from './dayRingTexts';
 import { LIGHT_PHASE_COLORS, LIGHT_PHASE_NAMES, lightPhaseAt, lightPhasesAround } from './ringLightPhases';

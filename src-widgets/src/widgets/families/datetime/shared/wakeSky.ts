@@ -10,7 +10,7 @@
  * the sun. The ground is dark at every hour: the Wochentag keys stand on it. It follows the height of the sun alone.
  * Pure.
  */
-import { solidMix } from '@/lib/theme/contrast';
+import { solidMix } from '@/core/theme/contrast';
 
 /** The colours of the Weckhimmel at one height of the sun, each opaque. */
 export interface WakeSky {

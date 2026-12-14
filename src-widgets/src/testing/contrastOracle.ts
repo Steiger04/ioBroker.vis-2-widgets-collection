@@ -1,11 +1,11 @@
 /**
  * The Kontrastprüfung as a test oracle: what a test measures a colour pair with, so a test and the
- * code under test share the one contrast rule (`lib/theme/contrast`).
+ * code under test share the one contrast rule (`core/theme/contrast`).
  *
  * @module testing/contrastOracle
  */
 
-import { contrastRatio, solidLuminance } from '@/lib/theme/contrast';
+import { contrastRatio, solidLuminance } from '@/core/theme/contrast';
 
 /**
  * The WCAG 2.2 contrast ratio of a colour on a surface, by the Kontrastprüfung.

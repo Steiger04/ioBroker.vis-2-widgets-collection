@@ -8,10 +8,10 @@
  * key, the mapping lands under `<field>Zuordnung` (`widgets/families/heating/shared/valueMapping`). So the palette
  * stores no default (a missing mapping stays „not mapped“, which the Lese-Naht reads), the
  * Rückfall-Regel leaves the object alone, and under a multi-selection vis-2 keeps the field — its
- * name is counted once per widget (see `lib/stateEditorFields`). Hidden while the Bedeutung is
+ * name is counted once per widget (see `core/fields/stateEditorFields`). Hidden while the Bedeutung is
  * unbound; `hidden` gets the raw stored data.
  */
-import { guardWidgetData } from '@/lib/fieldFactories';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
 import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { meaningPickField } from './meaningPick';
 import { boundIdOf } from './zoneReading';

@@ -9,7 +9,7 @@
  * BYDAY codes of RFC 5545 with commas (`MO,TU,WE,TH,FR`), as alexa2 keeps them. Both read leniently and never as
  * daily; the short text, the spoken text and the Wochenbeginn work on the days read, not on the form. Pure.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { framedWeekdayName } from './framedUnits';
 import { formatterOf } from './formatters';
 import { reportsNothing } from './valueForms';

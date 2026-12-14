@@ -12,8 +12,8 @@ import type { FC } from 'react';
 import { Box, IconButton } from '@mui/material';
 import { DeleteOutlineOutlined as DeleteIcon } from '@mui/icons-material';
 
-import Generic from '@/Generic';
-import { FieldGrid, FieldLabel, TextField2 } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { FieldGrid, FieldLabel, TextField2 } from '@/core/ui/controls';
 import ColorField from '../../colorFields';
 import OidPicker from '../../OidPicker';
 import type { OidPickerCtx } from '../../OidPicker';

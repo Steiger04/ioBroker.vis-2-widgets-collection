@@ -5,7 +5,7 @@
  * @remarks
  * The body's readers carry fallbacks for a missing key — `'line'`, `?? 600`, `'topCenter'`,
  * the history count 500, the 24 h range, the canvas renderer … — copies of the field defaults.
- * In the widget the data's reading (`lib/fieldDefaults`) fills a missing key with its default
+ * In the widget the data's reading (`core/util/fieldDefaults`) fills a missing key with its default
  * before any of them runs; mounted here WITHOUT that reading, the body sees the raw data, so each
  * fallback is on trial. For every default of the definition the body renders a widget with the
  * default stored exactly like the same widget without the key: the same echarts init and option,
@@ -19,12 +19,12 @@ import { act } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import echartsFields from './echartsFields';
-import { fieldDefaultsOf } from '@/lib/fieldDefaults';
+import { fieldDefaultsOf } from '@/core/util/fieldDefaults';
 import { installInertResizeObserver, mountCollectionBody } from '@/testing/collectionScene';
 import { buildPreviewContext } from '@/preview/mockContext';
 import EchartsCollection from './EchartsCollection';
 import { entryRequestOptions, fetchMultiSeries, toSeriesData } from './historyLogic';
-import { windowToOptions } from '@/lib/history/historyOptions';
+import { windowToOptions } from '@/core/history/historyOptions';
 import { toPresentationBase } from './presentation';
 import type { ThemeTokens } from './echartsTheme';
 import type { PreviewScene } from '@/preview/types';

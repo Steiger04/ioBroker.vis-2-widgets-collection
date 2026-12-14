@@ -23,7 +23,7 @@ import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { LageSecond, MinuteBar, type MinuteInput } from './PeriodMinute';
 import { PERIOD_DESIGN, type PeriodPlan } from './periodPlan';
 import ActiveSwitch from '@/widgets/families/datetime/shared/ActiveSwitch';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 const D = PERIOD_DESIGN;
 

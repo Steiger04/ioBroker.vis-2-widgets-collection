@@ -13,9 +13,9 @@
  */
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import { guardWidgetData } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
 import { holidayPlannable } from './holidayWrites';
 import { meaningKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import { boundIdOf, readZone } from '@/widgets/families/heating/shared/zoneReading';

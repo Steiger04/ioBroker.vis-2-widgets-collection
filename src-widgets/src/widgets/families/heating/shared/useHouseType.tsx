@@ -16,7 +16,7 @@
  */
 import { useState, type ReactElement } from 'react';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useClock } from './clock';
 import EntryDialog, { type DialogDescription } from './EntryDialog';
 import { readHouseEntries, type HouseEntry } from './houseEntries';

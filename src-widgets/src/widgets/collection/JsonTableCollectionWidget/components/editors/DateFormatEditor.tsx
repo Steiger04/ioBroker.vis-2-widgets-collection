@@ -11,7 +11,7 @@
 import { FormControl, InputLabel, MenuItem, Paper, Select, TextField, Typography } from '@mui/material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { ColumnFormatConfig } from '../../types';
 import { dateReader } from '../../dateReader';
 import { formatDateValue, DATE_FORMAT_OPTIONS } from '../../utils/formatters';

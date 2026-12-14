@@ -10,8 +10,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
-import { THEME_CONTROL_RANGES } from '@/lib/theme/themeUtils';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
+import { THEME_CONTROL_RANGES } from '@/core/theme/themeUtils';
 import ErweitertSection from './ErweitertSection';
 
 let handle: RenderComponentHandle<StudioSectionProps> | null = null;

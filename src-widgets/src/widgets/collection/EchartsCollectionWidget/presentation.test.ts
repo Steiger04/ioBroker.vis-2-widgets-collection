@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import {
     buildLegend,
     buildTitleOption,

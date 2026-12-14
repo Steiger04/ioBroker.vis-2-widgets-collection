@@ -47,11 +47,11 @@ import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
 import { useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 
-import useCardElement from '@/hooks/useCardElement';
-import useCardSurface, { focusRingSx, type CardSurface } from '@/hooks/useCardSurface';
-import useContentBox from '@/hooks/useContentBox';
-import { insetPadding, sideBySide, type Sides } from '@/lib/theme/cornerInset';
-import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/lib/theme/themeSpacing';
+import useCardElement from '@/core/widget/useCardElement';
+import useCardSurface, { focusRingSx, type CardSurface } from '@/core/widget/useCardSurface';
+import useContentBox from '@/core/widget/useContentBox';
+import { insetPadding, sideBySide, type Sides } from '@/core/theme/cornerInset';
+import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/core/theme/themeSpacing';
 import DialogScroll from './DialogScroll';
 import MiniDialog, { InMiniDialogContext } from './MiniDialog';
 import { useReducedMotion } from './motion';

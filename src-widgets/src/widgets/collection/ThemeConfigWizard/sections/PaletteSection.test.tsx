@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
 import PaletteSection from './PaletteSection';
 
 let handle: RenderComponentHandle<StudioSectionProps> | null = null;

@@ -9,7 +9,7 @@ import { longestDate, SHORT_DATE } from '@/widgets/families/datetime/shared/date
 import { withShortDate } from '@/widgets/families/datetime/shared/leftOutReasons';
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
 import { dateFormatOf } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 import { LINE_TEXT, type DayViewInput, type DayViewSettings, type PartNeed, type PartProps } from './dayViewPart';
 

@@ -9,7 +9,7 @@ import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
 import type { TimeSetterValue } from '@/widgets/families/datetime/shared/TimeSetter';
 import { clockAt } from '@/widgets/families/datetime/shared/zoneClock';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { PeriodEnd, periodValidity } from './periodLage';
 import { valueText, type PeriodTextSettings } from './periodTexts';
 

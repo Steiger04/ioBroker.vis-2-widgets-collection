@@ -27,8 +27,8 @@ import { cityOfZone } from './placeName';
 import PlaceNameField from './PlaceNameField';
 import { dataReading, type ReadData } from '@/widgets/families/datetime/shared/readData';
 import { likeTheWidget, placeZoneField, widgetZoneOf } from '@/widgets/families/datetime/shared/zoneFields';
-import { createAiGuideField, guardWidgetData } from '@/lib/fieldFactories';
-import { translate } from '@/lib/translate';
+import { createAiGuideField, guardWidgetData } from '@/core/fields/fieldFactories';
+import { translate } from '@/core/util/translate';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 

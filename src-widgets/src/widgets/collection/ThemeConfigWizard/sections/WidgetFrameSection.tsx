@@ -8,7 +8,7 @@
  * on), while the theme stores the field's semantics (`noHeader`). A setting without a Rahmenvorgabe
  * shows the built-in standard, marked as such; a set one can be reset on its own, back to the
  * standard. The values live in the user theme (`widgetFrame`, see
- * `lib/widgetFrame`), so they share the Studio session with everything else: live preview on
+ * `core/theme/widgetFrame`), so they share the Studio session with everything else: live preview on
  * every inheriting widget, undo/redo, save, discard; a colour preset leaves them, the studio's
  * reset clears them. An unusable stored value shows its error at its control.
  *
@@ -22,11 +22,11 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { Box, IconButton } from '@mui/material';
 import type React from 'react';
 
-import SectionCard from '@/components/SectionCard';
-import { ErrorFrame, InfoBox, OptionalSliderField, SubGroup, SwitchList, SwitchRow } from '@/components/controls';
-import Generic from '@/Generic';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import SectionCard from '@/core/ui/SectionCard';
+import { ErrorFrame, InfoBox, OptionalSliderField, SubGroup, SwitchList, SwitchRow } from '@/core/ui/controls';
+import Generic from '@/core/widget/Generic';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
+import { getNestedValue } from '@/core/theme/themeUtils';
 import {
     WIDGET_FRAME_KEYS,
     WIDGET_FRAME_SETTING_COUNT,
@@ -36,7 +36,7 @@ import {
     type NumberFrameSetting,
     type WidgetFrameKey,
     type WidgetFrameSetting,
-} from '@/lib/widgetFrame';
+} from '@/core/theme/widgetFrame';
 
 /** The sub-groups of the section, as Allgemein names them, in the order the section shows them. */
 const GROUPS = {

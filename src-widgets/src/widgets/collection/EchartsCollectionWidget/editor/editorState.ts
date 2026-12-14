@@ -13,11 +13,11 @@
  * mirrored by `series_count`.
  */
 
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import { migrateLegacyRange } from '../timeWindow';
 import { normalizeStackMode } from '../stackMode';
 import { parseJsonHidden, parseJsonSeriesStyle, parseSeriesConfig } from '../optionBuilder';
-import { OBJECT_BLOB, readUsableJson } from '@/lib/usableJson';
+import { OBJECT_BLOB, readUsableJson } from '@/core/util/usableJson';
 import { familyOf } from '../families/kernel';
 import { editorialOf } from '../families/editorial';
 import {
@@ -350,7 +350,7 @@ const boolOr = (v: unknown, dft: boolean): boolean => (typeof v === 'boolean' ? 
  * Decode the Platz-Gedächtnis blob (ADR-0079 place-memory addendum): each side's value list
  * must be finite numbers — anything else drops that side; an empty/absent/unusable blob is no
  * memory at all (legacy widgets render with the plain raster until their first gesture). The blob
- * has no field; its top level is judged by the shared blob reading (`lib/usableJson`).
+ * has no field; its top level is judged by the shared blob reading (`core/util/usableJson`).
  */
 const decodeSlotMemory = (raw: unknown): AxisSlotMemory | undefined => {
     const parsed = readUsableJson(OBJECT_BLOB, raw);

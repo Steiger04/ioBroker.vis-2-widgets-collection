@@ -26,7 +26,7 @@ import { mockReducedMotion } from '@/testing/reducedMotion';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { naturalIdOrder } from '@/widgets/families/heating/shared/naturalIdOrder';
 import { numberedListPatch } from '@/widgets/families/shared/numberedList';
 import { pickedCircuitsAsync } from './pickedCircuits';
@@ -35,8 +35,8 @@ import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { werttextOn } from '@/widgets/families/shared/werttext';
 import { CIRCUIT_LIST, circuitZonePatch } from '@/widgets/families/heating/shared/valveListShape';
-import { assignStateRowPatch } from '@/lib/stateRows';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { assignStateRowPatch } from '@/core/state/stateRows';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import {
     ANLAGE_FALMOT,
     heatingTestDevices,
@@ -50,7 +50,7 @@ import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import HeatingFloorCollectionWidget from './HeatingFloorCollectionWidget';
 
-// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
+// The host base class with what renderWidgetBody reaches (as in core/widget/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {

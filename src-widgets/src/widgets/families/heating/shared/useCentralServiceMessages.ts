@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { Connection } from '@iobroker/gui-components';
 
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import {
     ACKNOWLEDGED,
     isServiceMessageObject,

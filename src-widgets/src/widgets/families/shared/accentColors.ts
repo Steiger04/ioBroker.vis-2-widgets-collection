@@ -24,7 +24,7 @@
 
 import type { Theme } from '@mui/material/styles';
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 import {
     MIN_CONTRAST,
     MIN_GRAPHIC_CONTRAST,

@@ -8,14 +8,14 @@
  */
 import { useContext, useMemo, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { readDayRingData } from './dayRingFields';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import TapDescription from '@/widgets/families/datetime/shared/TapDescription';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import SizeStages from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 import type { DateTimeDayRingCollectionContextProps } from '@/types';

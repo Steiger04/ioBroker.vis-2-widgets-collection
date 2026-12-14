@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 import { formatSampleValue, xSampleLine } from './xSampleValues';
 
 /** Local-clock ms — the formatted expectation must not depend on the runner's timezone. */

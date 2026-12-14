@@ -34,8 +34,8 @@ import {
     type SeriesPoint,
     type SeriesValueMap,
 } from './historyLogic';
-import { parseDateToMs } from '@/hooks/useJsonTableAnalysis/dateValue';
-import { detectType, resolvePrimaryType } from '@/hooks/useJsonTableAnalysis/typeDetector';
+import { parseDateToMs } from '@/core/util/useJsonTableAnalysis/dateValue';
+import { detectType, resolvePrimaryType } from '@/core/util/useJsonTableAnalysis/typeDetector';
 
 /** One table-series binding — the authored y column (dot-path, array indices supported) + name. */
 export interface JsonTableYSeries {

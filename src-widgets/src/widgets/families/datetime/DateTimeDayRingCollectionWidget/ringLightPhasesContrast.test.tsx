@@ -22,7 +22,7 @@ import { deltaE2000, labOf } from '@/testing/colorDifference';
 import { THEMES, graphicGrounds } from '@/testing/contrastGrounds';
 import { contrastOrThrow } from '@/testing/contrastOracle';
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { LIGHT_PHASE_COLORS } from './ringLightPhases';
 
 /** vis-2 dark without a Collection-Theme, then every theme of the family's oracle over vis-2 light. */

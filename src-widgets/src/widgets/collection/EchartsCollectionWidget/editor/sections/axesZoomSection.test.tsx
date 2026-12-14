@@ -24,7 +24,7 @@ import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 import { createTestRoot } from '@/testing/testRoots';
 import AxesZoomSection from './AxesZoomSection';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { axisLayout } from '../structureEvents';
 import { DEFAULT_EDITOR_STATE, type EditorState } from '../editorState';
 

@@ -18,7 +18,7 @@
  *   (`staticStringTextColor`, the runtime's static string style), {@link cellBaseTextColor}.
  */
 import type { Theme } from '@mui/material';
-import { resolveEffectiveColor, type StyleColor } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveColor, type StyleColor } from '@/core/theme/resolveEffectiveColor';
 import { jsonTableCellTextColorContract } from '../jsonTableColorContracts';
 import type { ColumnFormatConfig } from '../types';
 import { staticStringTextColor } from './cellFormatters';

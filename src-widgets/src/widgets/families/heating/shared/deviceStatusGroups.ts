@@ -22,7 +22,7 @@
  */
 import { deviceRows, valveMessagesOf, type DeviceRow, type MeaningSource, type MessageLevel } from './deviceMessages';
 import { formatReading, NO_VALUE } from './readingFormat';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 import type { MeaningField } from './meaningCatalog';
 import type { ValveReading, ZoneReading } from './zoneReading';

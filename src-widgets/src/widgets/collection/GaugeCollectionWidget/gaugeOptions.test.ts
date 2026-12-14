@@ -15,8 +15,8 @@ import type { GaugeOptions } from 'canvas-gauges';
 import type { Theme } from '@mui/material';
 
 import { buildGaugeOptions, resolveGaugeZone, type BuilderField, type GaugeOptionsContext } from './gaugeOptions';
-import { solidOf } from '@/lib/helper/colorDerivation';
-import type { StateStyleData } from '@/hooks/useData/types';
+import { solidOf } from '@/core/util/colorDerivation';
+import type { StateStyleData } from '@/core/state/useData/types';
 
 /** Minimal fake theme (same pattern as widgets/collection/SliderCollectionWidget/chrome.test.ts). */
 const theme = {

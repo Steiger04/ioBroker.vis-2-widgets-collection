@@ -8,7 +8,7 @@
  * JSON, possibly broken or reduced by a flat update. The field definitions declare each blob's
  * top level (`storedValue`, read by the Rückfall-Regel in `Generic`), and every decoder — live
  * body, option builder and configuration editor alike — reads its blob with the shared blob
- * readers (`lib/usableJson`) and the kind tables here:
+ * readers (`core/util/usableJson`) and the kind tables here:
  * - a value that is no JSON text of the blob's top level (plain or blob) reads as no blob;
  * - a list entry that is no object reads as an unset entry: an empty entry where the list is
  *   positional (`seriesConfig` pairs with `oid{n}`, `yAxes` with `yAxisIndex`), left out otherwise;
@@ -30,7 +30,7 @@ import type {
     EchartsToolboxConfig,
     EchartsXAxisConfig,
 } from '@/types/field-definitions/echarts-fields';
-import { anyOf, isFlag, isJsonNumber, isRecord, isText, isTextList, type KeyKinds } from '@/lib/usableJson';
+import { anyOf, isFlag, isJsonNumber, isRecord, isText, isTextList, type KeyKinds } from '@/core/util/usableJson';
 import type { ChartConfigBlob } from './presentation';
 
 const textOrNumber = anyOf(isText, isJsonNumber);

@@ -19,7 +19,7 @@
 import { useTheme } from '@mui/material';
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { neutralColors, type NeutralColors, type RaisedLevelName } from './neutralColors';
 import { werttextOn } from './werttext';
 

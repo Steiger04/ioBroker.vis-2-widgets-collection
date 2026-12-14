@@ -9,9 +9,9 @@
  */
 import { useContext, type ReactElement } from 'react';
 
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useData from '@/core/state/useData';
 import { useSkySurface } from './useSkySurface';
 import type { DateTimeDayViewCollectionContextProps } from '@/types';
 import DayViewContent, { type DayViewHost } from './DayViewContent';

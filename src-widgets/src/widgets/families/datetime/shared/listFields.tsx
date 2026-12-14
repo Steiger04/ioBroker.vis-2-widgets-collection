@@ -24,9 +24,9 @@
  * What a type shows between the list and the detail (notes on the entries) goes in as `below`.
  * The base fields a host needs to subscribe numbered ids stay with the type.
  */
-import { guardWidgetData } from '@/lib/fieldFactories';
-import { isUnset } from '@/lib/fieldDefaults';
-import { isUsableValue } from '@/lib/usableWidgetData';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
+import { isUnset } from '@/core/util/fieldDefaults';
+import { isUsableValue } from '@/core/util/usableWidgetData';
 import { numberedListCountOf } from '@/widgets/families/shared/numberedList';
 import ListDetailHull from './ListDetailHull';
 import ListField from './ListField';
@@ -110,7 +110,7 @@ export interface FamilyList {
     readonly fieldsOf: EntryFieldsOf;
 }
 
-/** The project map of the custom-field context, as far as the list reads it (`components/selectedWidgets`). */
+/** The project map of the custom-field context, as far as the list reads it (`core/fields/selectedWidgets`). */
 type StoredViews = Record<string, { widgets?: Record<string, { data?: WidgetData } | undefined> } | undefined>;
 
 /** What a list field reads: the data vis-2 hands it and the editor context with the stored widgets. */

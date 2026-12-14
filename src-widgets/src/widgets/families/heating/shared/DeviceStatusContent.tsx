@@ -36,7 +36,7 @@ import SettingsInputAntennaOutlined from '@mui/icons-material/SettingsInputAnten
 import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from './clock';
 import { countTileContent } from './CountTileContent';
 import { useDeviceFinding, useListedFinding, type OwnFinding } from './useDeviceFinding';
@@ -51,7 +51,7 @@ import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readZone, type ZoneReading } from './zoneReading';
 import { dimmedSx, type ZoneHint } from './zoneStatus';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { ConditionGroup, DeviceValues, MessageBox } from './DeviceStatusParts';
 import { deviceStatusGroups, deviceStatusValues } from './deviceStatusGroups';
 import {

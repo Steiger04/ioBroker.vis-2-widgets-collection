@@ -13,10 +13,10 @@
  */
 import { useContext, type PropsWithChildren, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import type { CollectionContextProps } from '@/types';
 import type { DateTimeClockFieldsRxData } from '@/types/field-definitions/date-time-fields';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { isWithoutValue, useReported } from './missing';
 import { ClockDifferenceContext, DEVICE_ZONE, ZoneContext } from './now';
 import { useTellPanel } from './panelReport';

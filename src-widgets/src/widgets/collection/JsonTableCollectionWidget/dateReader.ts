@@ -17,8 +17,8 @@
  * (shared with the ECharts table family, ADR-0075).
  */
 
-import { parseDateToMs } from '@/hooks/useJsonTableAnalysis/dateValue';
-import type { DateFormatId, JsonTableColumn } from '@/hooks/useJsonTableAnalysis/types';
+import { parseDateToMs } from '@/core/util/useJsonTableAnalysis/dateValue';
+import type { DateFormatId, JsonTableColumn } from '@/core/util/useJsonTableAnalysis/types';
 
 /** Reads one Raw value as an instant in Unix ms — `null` when the value is no date. */
 export type DateReader = (value: unknown) => number | null;

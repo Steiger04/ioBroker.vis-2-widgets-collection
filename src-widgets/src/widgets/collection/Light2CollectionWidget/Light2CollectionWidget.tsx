@@ -6,11 +6,11 @@
 
 import React from 'react';
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
-import commonFields from '@/lib/commonFields';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import delayFields from '@/lib/delayFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import Generic from '@/core/widget/Generic';
+import commonFields from '@/core/fields/commonFields';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import delayFields from '@/core/fields/delayFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import light2Fields from './light2Fields';
 
 import Light2Collection from './Light2Collection';

@@ -9,11 +9,11 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/json-table-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
+import CollectionDivider from '@/core/ui/CollectionDivider';
 import JsonTableColumnEditor from './JsonTableColumnEditor';
 import { tableCapabilities, type CapabilitySetting, type TableCapabilities } from './capabilities';
-import { LIST_BLOB } from '@/lib/usableJson';
-import { createColorField, guardWidgetData } from '@/lib/fieldFactories';
+import { LIST_BLOB } from '@/core/util/usableJson';
+import { createColorField, guardWidgetData } from '@/core/fields/fieldFactories';
 import { jsonTableColorContracts } from './jsonTableColorContracts';
 import { TABLE_MAX_DEPTH_DEFAULT, TABLE_PAGE_SIZE_DEFAULT, TABLE_PAGE_SIZE_OPTIONS_DEFAULT } from './jsonTableDefaults';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';

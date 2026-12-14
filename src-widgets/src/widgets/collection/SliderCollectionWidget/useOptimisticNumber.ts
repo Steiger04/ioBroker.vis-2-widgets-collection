@@ -4,7 +4,7 @@
  * @module widgets/SliderCollectionWidget/useOptimisticNumber
  * @remarks
  * One truth for the MUI controlled slider: the optimistic backend value from
- * {@link module:hooks/useValueState} plus a thin local copy that absorbs the
+ * {@link module:core/state/useValueState} plus a thin local copy that absorbs the
  * sync cases. The transitions are pure and exported for tests (the
  * useEditorHistory pattern); the hook itself is a thin React shell around
  * them.
@@ -12,8 +12,8 @@
 
 import { useCallback, useContext, useState } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import useValueState from '@/hooks/useValueState';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useValueState from '@/core/state/useValueState';
 import type { CommonObjectFieldsRxData } from '@/types';
 
 /** Value shape delivered by the optimistic backend binding. */

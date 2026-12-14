@@ -8,12 +8,12 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/select-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { ANY_VALUE_TYPES } from '@/lib/allowedOidTypes';
-import { createIdField } from '@/lib/commonObjectFields';
-import { createColorField, createOnlyDisplayField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { ANY_VALUE_TYPES } from '@/core/state/allowedOidTypes';
+import { createIdField } from '@/core/fields/commonObjectFields';
+import { createColorField, createOnlyDisplayField } from '@/core/fields/fieldFactories';
 import { arrowColorContract } from './selectColorContract';
-import { CONTROL_ID_FIELD, writeTargetDeniesWrite } from '@/lib/writeTarget';
+import { CONTROL_ID_FIELD, writeTargetDeniesWrite } from '@/core/state/writeTarget';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
 

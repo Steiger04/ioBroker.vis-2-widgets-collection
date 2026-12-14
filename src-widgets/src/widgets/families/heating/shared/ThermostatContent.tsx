@@ -40,7 +40,7 @@ import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { Box, Typography, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from './clock';
 import type { DialogDescription } from './EntryDialog';
 import Kartenkopf from './Kartenkopf';
@@ -57,7 +57,7 @@ import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { SetpointStepButton } from './SetpointStepButton';
 import { readZone } from './zoneReading';
 import { dimmedSx, zoneStatus } from './zoneStatus';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
 import HintLine from './HintLine';

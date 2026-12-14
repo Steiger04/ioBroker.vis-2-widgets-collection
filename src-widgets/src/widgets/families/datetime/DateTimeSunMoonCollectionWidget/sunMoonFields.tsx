@@ -25,8 +25,8 @@ import { locationFields } from '@/widgets/families/datetime/shared/locationField
 import { noteField } from '@/widgets/families/datetime/shared/PanelNote';
 import { dataReading, type ReadData } from '@/widgets/families/datetime/shared/readData';
 import type { LocationNaming } from '@/widgets/families/datetime/shared/WidgetLocation';
-import { createAiGuideField } from '@/lib/fieldFactories';
-import { isBinding } from '@/lib/usableWidgetData';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
+import { isBinding } from '@/core/util/usableWidgetData';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 
@@ -62,7 +62,7 @@ export const HOUSE_TURN = { min: 0, max: 359, step: 1, standard: 180 } as const;
 /**
  * The Hausdrehung as the Kompass reads it: the Rückfall-Regel lets a text that reads as a number through (ADR-0114,
  * the vis-2 text input and the assistant may store one), so it is read as that number here. `Number` is the reading
- * the family's number rule (`lib/helper/optionalNumber`, ADR-0109 no. 7) names for the runtime reader of a field with
+ * the family's number rule (`core/util/optionalNumber`, ADR-0109 no. 7) names for the runtime reader of a field with
  * `emptiedReadsUnset` and a default: the reading layer hands it only that rule's numbers, else the default, so a
  * fallback here would be a second copy of the default.
  *

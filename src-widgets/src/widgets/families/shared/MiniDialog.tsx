@@ -23,10 +23,10 @@ import Close from '@mui/icons-material/Close';
 import { Box, Dialog, IconButton, Typography, useTheme } from '@mui/material';
 import { createContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
-import { ContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
-import { CardElementContext } from '@/hooks/useCardElement';
-import { CardSurfaceContext, focusRingSx, surfaceTextSx, type CardSurface } from '@/hooks/useCardSurface';
-import useElementDimensions from '@/hooks/useElementDimensions';
+import { ContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
+import { CardElementContext } from '@/core/widget/useCardElement';
+import { CardSurfaceContext, focusRingSx, surfaceTextSx, type CardSurface } from '@/core/widget/useCardSurface';
+import useElementDimensions from '@/core/util/useElementDimensions';
 import {
     PAINTED_ROUNDED_SURFACE,
     cornerGeometryOf,
@@ -34,8 +34,8 @@ import {
     linePlace,
     sideBySide,
     type SurfaceShape,
-} from '@/lib/theme/cornerInset';
-import { translate } from '@/lib/translate';
+} from '@/core/theme/cornerInset';
+import { translate } from '@/core/util/translate';
 import { useReducedMotion } from './motion';
 import { measuredBoxOf, type MeasuredBox } from './stageRule';
 import { neutralColors } from './neutralColors';

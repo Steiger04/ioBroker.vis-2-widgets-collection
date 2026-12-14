@@ -27,16 +27,16 @@
  * they belong to it — and the object's name into an empty `bezeichnung{n}`; for the collection day of a bin
  * (`type.<bin>.nextDate`) the bin's name, for a list of Termine none: its row shows the title of the next Termin. A set
  * name stays. The Lese-Naht reads what is missing the same way
- * ({@link pointPickField}, through the shared pick of a list type's numbered fields, `lib/pickedWidgetData`): only
+ * ({@link pointPickField}, through the shared pick of a list type's numbered fields, `core/fields/pickedWidgetData`): only
  * into unset keys, never a name, nothing written.
  */
-import { commitOidChange, loadObjectOrNoneAsync, parentIdOf } from '@/lib/commonObjectFields';
-import { isUnset } from '@/lib/fieldDefaults';
-import { isBinding } from '@/lib/usableWidgetData';
+import { commitOidChange, loadObjectOrNoneAsync, parentIdOf } from '@/core/fields/commonObjectFields';
+import { isUnset } from '@/core/util/fieldDefaults';
+import { isBinding } from '@/core/util/usableWidgetData';
 
-import type { AllowedType } from '@/lib/allowedOidTypes';
-import type { PickDerivation, PickedObject } from '@/lib/commonObjectFields';
-import type { OidPickField } from '@/lib/pickedWidgetData';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
+import type { PickDerivation, PickedObject } from '@/core/fields/commonObjectFields';
+import type { OidPickField } from '@/core/fields/pickedWidgetData';
 import type { DurationUnit } from '@/widgets/families/shared/timeFormat';
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
@@ -289,7 +289,7 @@ const ANY_TYPE: readonly AllowedType[] = ['boolean', 'number', 'string', 'mixed'
 const pickFields = new Map<number, OidPickField>();
 
 /**
- * The data point of entry n as the Lese-Naht reads it (`lib/pickedWidgetData`): its pick fills the four keys of the
+ * The data point of entry n as the Lese-Naht reads it (`core/fields/pickedWidgetData`): its pick fills the four keys of the
  * hint table where the data leave them unset, never the name.
  *
  * @param n - The entry number.

@@ -40,11 +40,11 @@ import {
 } from '@mui/material';
 import { Close as CloseIcon, CloseFullscreen as RestoreIcon, OpenInFull as MaximizeIcon } from '@mui/icons-material';
 
-import Generic from '@/Generic';
-import { translate } from '@/lib/translate';
-import ConfirmDiscardDialog from '@/components/ConfirmDiscardDialog';
+import Generic from '@/core/widget/Generic';
+import { translate } from '@/core/util/translate';
+import ConfirmDiscardDialog from '@/core/ui/ConfirmDiscardDialog';
 import NoticeSnackbar from './components/NoticeSnackbar';
-import EditorHistoryButtons from '@/components/EditorHistoryButtons';
+import EditorHistoryButtons from '@/core/ui/EditorHistoryButtons';
 import ChartPreview from './editor/ChartPreview';
 import EchartsEditorSections, { sectionInventory, type FocusSectionRequest } from './editor/EchartsEditorSections';
 import { ChartTypeGlyph } from './editor/controls';

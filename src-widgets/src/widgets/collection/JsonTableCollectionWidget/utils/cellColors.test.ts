@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Theme } from '@mui/material/styles';
 
-import { resolveEffectiveColor, type StyleColor } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveColor, type StyleColor } from '@/core/theme/resolveEffectiveColor';
 import { jsonTableCellTextColorContract, jsonTableColorContracts } from '../jsonTableColorContracts';
 import { tableTextColor } from './cellColors';
 

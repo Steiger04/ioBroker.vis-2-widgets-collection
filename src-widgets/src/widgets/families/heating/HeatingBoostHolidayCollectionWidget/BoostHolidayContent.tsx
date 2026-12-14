@@ -42,7 +42,7 @@ import RocketLaunchOutlined from '@mui/icons-material/RocketLaunchOutlined';
 import { Box, useTheme } from '@mui/material';
 import { useContext, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import HintLine from '@/widgets/families/heating/shared/HintLine';
@@ -54,8 +54,8 @@ import { themeMeasures, type StageDialog } from '@/widgets/families/shared/SizeS
 import { useOrderedWrite } from '@/widgets/families/heating/shared/useOrderedWrite';
 import { readZone } from '@/widgets/families/heating/shared/zoneReading';
 import { zoneStatus } from '@/widgets/families/heating/shared/zoneStatus';
-import optionalNumber from '@/lib/helper/optionalNumber';
-import { translate } from '@/lib/translate';
+import optionalNumber from '@/core/util/optionalNumber';
+import { translate } from '@/core/util/translate';
 import BoostHolidayRows, { type BoostHolidayRow } from './BoostHolidayRows';
 import {
     BOOST_HOLIDAY_START,

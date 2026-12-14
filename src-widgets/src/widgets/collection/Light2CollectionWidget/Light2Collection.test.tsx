@@ -153,7 +153,7 @@ describe('Light2Collection Button-Modus', () => {
 });
 
 describe('Light2Collection Button-Modus long-press delay', () => {
-    // A delay stored as null reads like the unset one (the field default, lib/fieldDefaults).
+    // A delay stored as null reads like the unset one (the field default, core/util/fieldDefaults).
     it('toggles on a short press for a delay stored as null, like the unset delay', async () => {
         const { container, setValue } = mountBody(
             Light2Collection,

@@ -49,7 +49,7 @@
  */
 import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
 import { formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { durationClockText } from '@/widgets/families/shared/timeFormat';
 import { zoneOff } from './zoneOff';
 import type { TileStatus } from './HeatingSizeStages';

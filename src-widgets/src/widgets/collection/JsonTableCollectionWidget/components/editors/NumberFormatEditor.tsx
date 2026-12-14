@@ -11,10 +11,10 @@ import { Box, FormControlLabel, Paper, Slider, Switch, TextField, Typography } f
 import type React from 'react';
 import { useMemo } from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { ColumnFormatConfig } from '../../types';
 import { formatNumberValue } from '../../utils/formatters';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis/types';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis/types';
 
 /** Props for the NumberFormatEditor component. */
 export interface NumberFormatEditorProps {

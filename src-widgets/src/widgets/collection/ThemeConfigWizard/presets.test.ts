@@ -18,15 +18,15 @@ import {
     contrastRatio,
     glassMix,
     type Contrast,
-} from '@/lib/theme/contrast';
+} from '@/core/theme/contrast';
 import { THEME_PRESETS, applyPreset, isPresetActive, presetColors, presetGroups, type ThemePreset } from './presets';
 import { deltaE2000, labOf } from '@/testing/colorDifference';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
-import { surfacePaintOf } from '@/lib/theme/surfaceGradient';
-import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
+import { surfacePaintOf } from '@/core/theme/surfaceGradient';
+import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
 import { textPairs } from './textPairs';
-import type { UserTheme } from '@/lib/theme/themeTypes';
-import { setNestedValue } from '@/lib/theme/themeUtils';
+import type { UserTheme } from '@/core/theme/themeTypes';
+import { setNestedValue } from '@/core/theme/themeUtils';
 
 /** The order of the spec, per group: Glas first, then neutral, then around the colour wheel. */
 const SPEC_ORDER = {

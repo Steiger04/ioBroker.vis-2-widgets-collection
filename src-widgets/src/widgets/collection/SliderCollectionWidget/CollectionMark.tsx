@@ -12,10 +12,10 @@
 import { SliderMarkLabel, Box, Typography } from '@mui/material';
 import React, { type FC, type HTMLAttributes } from 'react';
 
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
 
-import SafeImg from '@/components/SafeImg';
+import SafeImg from '@/core/ui/SafeImg';
 import type { SliderOrientation } from './chrome';
 import type { SliderMark } from './marks';
 

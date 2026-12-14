@@ -8,7 +8,7 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/input-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
+import CollectionDivider from '@/core/ui/CollectionDivider';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

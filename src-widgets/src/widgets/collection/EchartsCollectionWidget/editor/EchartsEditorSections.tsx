@@ -14,10 +14,10 @@
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
-import { translate } from '@/lib/translate';
+import Generic from '@/core/widget/Generic';
+import { translate } from '@/core/util/translate';
 import { editorialOf, FAMILY_EDITORIAL, type RailSlotProps } from '../families/editorial';
-import SectionCard from '@/components/SectionCard';
+import SectionCard from '@/core/ui/SectionCard';
 import { ChartTypePicker, JsonKindSelect, ModeSelect } from './controls';
 import BehaviorSection from './sections/BehaviorSection';
 import ColorsSection from './sections/ColorsSection';
@@ -30,8 +30,8 @@ import TooltipSection from './sections/TooltipSection';
 import { sectionSummaries } from './summaries';
 import type { StructureAdvisory } from './structureEvents';
 import type { BaseSectionKey, SectionIssues, SectionKey } from './validation';
-import type { SectionTabsFocus } from '@/components/controls';
-import type { JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import type { SectionTabsFocus } from '@/core/ui/controls';
+import type { JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 import type { OidPickerCtx } from './OidPicker';
 import type { JsonTableSchema } from './useJsonTableSchema';
 import type { EditorState, SetEditor } from './editorState';

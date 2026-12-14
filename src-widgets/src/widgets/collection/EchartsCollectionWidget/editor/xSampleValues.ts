@@ -12,8 +12,8 @@
  */
 import moment from 'moment';
 
-import { parseDateToMs } from '@/hooks/useJsonTableAnalysis/dateValue';
-import type { DetectedType, JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import { parseDateToMs } from '@/core/util/useJsonTableAnalysis/dateValue';
+import type { DetectedType, JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 
 /** Per-value string cap before the ellipsis — values are confirmations, not data dumps. */
 const VALUE_CAP = 24;

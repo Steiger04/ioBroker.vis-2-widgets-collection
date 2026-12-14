@@ -7,7 +7,7 @@
  * Glas, under Glas the glass opacity (in %, the contrast-safe lower bound marked on the track) and
  * the blur (px), and the notice that glass only shows over a picture or a gradient as the view
  * background. The sliders show the glass as the canvas paints it: an unset opacity at its lower
- * bound, an unset blur at its standard ({@link module:lib/theme/surfaceMaterial}). Path, range, unit,
+ * bound, an unset blur at its standard ({@link module:core/theme/surfaceMaterial}). Path, range, unit,
  * label, writer and error paths of each control are the glass settings table's
  * ({@link module:widgets/collection/ThemeConfigWizard/glassSettings}); each control reports the error of its value, like the
  * frame settings.
@@ -16,8 +16,8 @@
 import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type React from 'react';
 
-import { ErrorFrame, FieldLabel, FieldWithHint, InfoBox, SliderField } from '@/components/controls';
-import Generic from '@/Generic';
+import { ErrorFrame, FieldLabel, FieldWithHint, InfoBox, SliderField } from '@/core/ui/controls';
+import Generic from '@/core/widget/Generic';
 import {
     GLASS_SETTINGS,
     glassErrorOf,
@@ -26,8 +26,8 @@ import {
     shownGlassValue,
     type GlassSettingKey,
 } from '../glassSettings';
-import { GLASS_BLUR_STANDARD, glassLowerBound, isGlassMaterial, surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
+import { GLASS_BLUR_STANDARD, glassLowerBound, isGlassMaterial, surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
 
 /** The Flächenmaterial controls: Deckend / Glas, and under Glas opacity, blur and the notice. */
 function SurfaceMaterialField({

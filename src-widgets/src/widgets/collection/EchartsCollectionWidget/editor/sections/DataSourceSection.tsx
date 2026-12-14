@@ -19,7 +19,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 // subpath is gone); the date-fns V2 adapter, which deep-imports
 // `date-fns/_lib/format/longFormatters` that v4 removed, moved to the V2 subpath.
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import OidPicker from '../OidPicker';
 import type { OidPickerCtx } from '../OidPicker';
 import ColumnAutocomplete from '../ColumnAutocomplete';
@@ -40,8 +40,8 @@ import {
     SectionTabs,
     SwitchList,
     SwitchRow,
-} from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+} from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';
 import type { EditorState, SetEditor } from '../editorState';
 import type {
@@ -113,7 +113,7 @@ const RELATIVE_ENDS: readonly EchartsRelativeEnd[] = [
 
 /**
  * A grouped variant of the LabeledSelect idiom for the 18 ranges (the one consumer of groups —
- * extract into components/controls on second use).
+ * extract into core/ui/controls on second use).
  */
 const GroupedRangeSelect: FC<{
     value: EchartsTimeRange;

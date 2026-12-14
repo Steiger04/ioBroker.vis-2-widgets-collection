@@ -45,7 +45,7 @@ import { SetpointStepButton } from '@/widgets/families/heating/shared/SetpointSt
 import StepperBar from '@/widgets/families/heating/shared/StepperBar';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { HouseEntry } from '@/widgets/families/heating/shared/houseEntries';
 import type { ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
 import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '@/widgets/families/heating/shared/zoneStatus';

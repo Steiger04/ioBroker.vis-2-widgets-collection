@@ -19,7 +19,7 @@ import { useState } from 'react';
 
 import { formatReading, formatUntil } from '@/widgets/families/heating/shared/readingFormat';
 import { stepDown, stepUp } from '@/widgets/families/heating/shared/setpointScale';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import {
     HOLIDAY_BEGIN_SLACK,
     HOLIDAY_MIN_LENGTH,

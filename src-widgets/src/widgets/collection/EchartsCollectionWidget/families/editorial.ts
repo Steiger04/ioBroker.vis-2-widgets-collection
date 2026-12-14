@@ -25,7 +25,7 @@ import { PIE_EDITORIAL } from './pie/editorial';
 import { familyOf } from './kernel';
 import type { EditorState, SetEditor } from '../editor/editorState';
 import type { OidPickerCtx } from '../editor/OidPicker';
-import type { SectionTabsFocus } from '@/components/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import type { IssueMap, ValidationIssue } from '../editor/issueTabs';
 import type { ValidateEditorInputs } from '../editor/validation';
 import type { TFunc } from '../editor/summaries';

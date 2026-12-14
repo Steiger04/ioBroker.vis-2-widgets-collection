@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 // pull the adapter-react barrel.
 vi.mock('@iobroker/gui-components', () => ({ SelectID: () => null }));
 
-import { decodeBlob } from '@/lib/encoding';
+import { decodeBlob } from '@/core/util/encoding';
 import { DEFAULT_EDITOR_STATE, saveEditorState, type EditorState } from './editor/editorState';
 import { applyStructureEvent } from './editor/structureEvents';
 import { cartesianPresentationFragment } from './families/cartesian/fragment';

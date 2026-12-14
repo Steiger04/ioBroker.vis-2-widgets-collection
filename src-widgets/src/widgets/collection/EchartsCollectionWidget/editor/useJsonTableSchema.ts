@@ -17,7 +17,7 @@
 import { useMemo } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 
-import { analyzeJsonTable, type JsonTableColumn } from '@/hooks/useJsonTableAnalysis';
+import { analyzeJsonTable, type JsonTableColumn } from '@/core/util/useJsonTableAnalysis';
 import { resolveRows } from '../jsonTableParse';
 import { useSubscribedValues } from './useSubscribedValues';
 

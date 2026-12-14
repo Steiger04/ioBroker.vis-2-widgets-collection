@@ -5,7 +5,7 @@
  */
 import { alpha } from '@mui/material/styles';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 
 /** How much of the text colour a line has on the sky: the grey of the cards looks brown on its blue. */

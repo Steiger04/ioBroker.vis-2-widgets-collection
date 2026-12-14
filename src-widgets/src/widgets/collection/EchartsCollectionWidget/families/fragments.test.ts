@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import { FAMILY_CORES } from './cores';
 import type { PresentationCompanions } from './types';
 import type { CartesianFragment } from '../optionBuilders/types';

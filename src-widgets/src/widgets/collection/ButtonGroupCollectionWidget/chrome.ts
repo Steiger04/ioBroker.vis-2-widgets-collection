@@ -22,10 +22,10 @@
 import type { CSSObject, Theme } from '@mui/material/styles';
 
 import { buttonGroupColorContract } from './buttonGroupColorContract';
-import { alphaOf, lightenOf, solidOf } from '@/lib/helper/colorDerivation';
-import { extractColorFromValue } from '@/lib/helper/extractColorFromValue';
-import { gradientColor } from '@/lib/helper/gradientColor';
-import { resolveEffectiveSolidColor } from '@/lib/helper/resolveEffectiveColor';
+import { alphaOf, lightenOf, solidOf } from '@/core/util/colorDerivation';
+import { extractColorFromValue } from '@/core/util/extractColorFromValue';
+import { gradientColor } from '@/core/util/gradientColor';
+import { resolveEffectiveSolidColor } from '@/core/theme/resolveEffectiveColor';
 import type { BaseFieldsRxData, ButtonGroupFieldsRxData } from '@/types';
 
 /** Alpha applied to the separator's resolved colour (explicit value or theme text). */

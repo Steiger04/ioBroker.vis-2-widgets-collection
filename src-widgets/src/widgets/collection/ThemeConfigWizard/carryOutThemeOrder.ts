@@ -41,16 +41,16 @@
  *   {@link THEME_ORDER_PATIENCE_MS} is told to the widgets the same way, and the course keeps
  *   waiting: a late answer still counts. The time is for the hint alone, no step is tied to it.
  * - The theme is read at the one place the canvas and the Theme Studio read it
- *   ({@link module:lib/theme/storedTheme}) and written in the format the studio writes
+ *   ({@link module:core/theme/storedTheme}) and written in the format the studio writes
  *   (ADR-0020): the theme as JSON text.
  * - An order that changes nothing writes nothing: the stored value stays as it is, text and all.
  */
 import type { Connection } from '@iobroker/gui-components';
 import type { AnyWidgetId, Project, ViewSettings } from '@iobroker/types-vis-2';
 
-import { THEME_STATE_ID } from '@/lib/constants';
-import { parseStoredTheme } from '@/lib/theme/storedTheme';
-import { sameTheme } from '@/lib/theme/themeUtils';
+import { THEME_STATE_ID } from '@/core/util/constants';
+import { parseStoredTheme } from '@/core/theme/storedTheme';
+import { sameTheme } from '@/core/theme/themeUtils';
 import type { ThemeOrderFieldsRxData } from '@/types';
 import { applyThemeOrder } from './themeOrder';
 

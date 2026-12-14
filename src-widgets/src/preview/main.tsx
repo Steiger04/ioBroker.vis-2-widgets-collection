@@ -14,10 +14,10 @@ import { useEffect, useState, type JSX } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Theme } from '@iobroker/gui-components';
 
-import CollectionProvider from '../components/CollectionProvider';
-import en from '../i18n/en.json';
-import { fieldReadingOf } from '../lib/fieldReading';
-import { I18N_PREFIX } from '../lib/translate';
+import CollectionProvider from '@/core/widget/CollectionProvider';
+import en from '@/i18n/en.json';
+import { fieldReadingOf } from '@/core/widget/fieldReading';
+import { I18N_PREFIX } from '@/core/util/translate';
 import { buildPreviewContext } from './mockContext';
 import { scenes, sceneSlugs } from './scenes';
 import { buildScaffoldSource, slugFor } from './scaffold';
@@ -88,7 +88,7 @@ function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dar
     // (dark canvas + dark card + visible elevation shadow), not "dark card on white".
     const canvasBg = Theme(effectiveMode).palette.background.default;
     return (
-        // The provider reads the scene's widget class as `Generic` reads it (lib/fieldReading): the id
+        // The provider reads the scene's widget class as `Generic` reads it (core/widget/fieldReading): the id
         // fields with the shared pick, the palette's defaults and the fields a list type builds.
         <CollectionProvider
             context={context}

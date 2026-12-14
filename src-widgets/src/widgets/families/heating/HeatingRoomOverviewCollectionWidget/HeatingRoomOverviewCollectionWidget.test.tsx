@@ -20,7 +20,7 @@ import { contrastOrThrow } from '@/testing/contrastOracle';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { toneColors } from '@/widgets/families/heating/shared/tones';
 import { accentColors, accentOnRaised } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
@@ -28,7 +28,7 @@ import { werttextOn } from '@/widgets/families/shared/werttext';
 import { numberedListPatch } from '@/widgets/families/shared/numberedList';
 import { frameContentBoxOf } from '@/widgets/families/shared/standardFrame';
 import { VALVE_NUMBERED_LIST } from '@/widgets/families/heating/shared/valveListShape';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import {
     ANLAGE_FALMOT,
     heatingTestDevices,
@@ -43,7 +43,7 @@ import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import HeatingRoomOverviewCollectionWidget from './HeatingRoomOverviewCollectionWidget';
 import { ROOM_OVERVIEW_START } from './roomOverviewStages';
 
-// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
+// The host base class with what renderWidgetBody reaches (as in core/widget/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {

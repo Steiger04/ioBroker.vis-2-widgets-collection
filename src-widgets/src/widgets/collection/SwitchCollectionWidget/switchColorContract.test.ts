@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTheme } from '@mui/material/styles';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
-import { resolveEffectiveColor } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveColor } from '@/core/theme/resolveEffectiveColor';
 import { resolveSwitchColors, switchColorContracts } from './switchColorContract';
 
 import switchFields from './switchFields';

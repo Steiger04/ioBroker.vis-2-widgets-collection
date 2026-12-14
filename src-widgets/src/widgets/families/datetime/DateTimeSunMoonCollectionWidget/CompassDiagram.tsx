@@ -12,13 +12,13 @@
 import { Box, useTheme } from '@mui/material';
 import { useId, useMemo, type ReactElement } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { courseColors, sunLight } from '@/widgets/families/datetime/shared/courseColors';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { lightMarkOf } from '@/widgets/families/datetime/shared/lightMark';
 import type { Reported } from '@/widgets/families/datetime/shared/missing';
 import { compassGround, sunColors } from '@/widgets/families/datetime/shared/sunColors';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { spokenCompass, type CompassFacts, type SkyPlace } from './compassFacts';
 

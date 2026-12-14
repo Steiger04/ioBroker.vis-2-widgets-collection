@@ -9,7 +9,7 @@
  * same everywhere. The default name is the list declaration's (`entryListDeclarationOf`, ADR-0121
  * Nachtrag 2026-11-29, stage 3: a list of devices names „Gerät n“). Pure; no component.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { headerKeys } from './meaningCatalog';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

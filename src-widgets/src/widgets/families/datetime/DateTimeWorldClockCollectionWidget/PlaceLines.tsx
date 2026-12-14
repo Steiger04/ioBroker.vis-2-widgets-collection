@@ -17,7 +17,7 @@ import { numberedListCountOf } from '@/widgets/families/shared/numberedList';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import PlaceLine from './PlaceLine';
 import { NAME_FONT, NAME_LINE, worldClockPlan, type WorldClockInput } from './worldClockPlan';
 

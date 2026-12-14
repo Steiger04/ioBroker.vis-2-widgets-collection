@@ -6,14 +6,14 @@
 
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import React, { useCallback, useContext } from 'react';
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import SafeImg from '@/components/SafeImg';
-import useData from '@/hooks/useData';
-import { ANY_VALUE_TYPES, isAllowedOidType } from '@/lib/allowedOidTypes';
-import useValueState from '@/hooks/useValueState';
-import { getIconColorStyles } from '@/lib/helper/getIconColorStyles';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import SafeImg from '@/core/ui/SafeImg';
+import useData from '@/core/state/useData';
+import { ANY_VALUE_TYPES, isAllowedOidType } from '@/core/state/allowedOidTypes';
+import useValueState from '@/core/state/useValueState';
+import { getIconColorStyles } from '@/core/util/getIconColorStyles';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
 import { buildButtonChrome, buildGroupChrome } from './chrome';
 
 import type { ButtonGroupCollectionContextProps } from '@/types';
@@ -48,7 +48,7 @@ function ButtonGroupCollection(): React.JSX.Element {
             <Box sx={{ width: '100%', height: '100%', display: 'flex' }}>
                 {/* MUI compares the group value against each button value with strict
                     === internally. Coercing both sides to string applies the
-                    sameStateValue contract (hooks/useData) through that strict equality —
+                    sameStateValue contract (core/state/useData) through that strict equality —
                     keep the coercion, it is not redundant. */}
                 <ToggleButtonGroup
                     exclusive

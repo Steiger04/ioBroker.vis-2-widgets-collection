@@ -28,8 +28,8 @@
  * runtime and its node tests must not import.
  */
 import type { Theme } from '@mui/material';
-import { resolveStoredChromeColor } from '@/lib/helper/resolveEffectiveColor';
-import type { ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import { resolveStoredChromeColor } from '@/core/theme/resolveEffectiveColor';
+import type { ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 import type { RadioGroupFieldsRxData } from '@/types/field-definitions/radio-group-fields';
 
 /**

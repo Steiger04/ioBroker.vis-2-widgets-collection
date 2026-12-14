@@ -6,10 +6,10 @@
 
 import React from 'react';
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
-import commonFields from '@/lib/commonFields';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import commonObjectFields from '@/lib/commonObjectFields';
+import Generic from '@/core/widget/Generic';
+import commonFields from '@/core/fields/commonFields';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
 import TemplateCollection from './TemplateCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';

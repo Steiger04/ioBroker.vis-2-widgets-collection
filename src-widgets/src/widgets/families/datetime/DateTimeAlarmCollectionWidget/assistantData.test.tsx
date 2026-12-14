@@ -126,7 +126,7 @@ const CASES: Case[] = [
         { minutenschritt: '7', stundenformat: '24h', zeitquelle: 'device', ansicht: 'simple' },
         {},
     ],
-    // A choice reads only its own values and a switch only a boolean (lib/usableWidgetData): both are unset here.
+    // A choice reads only its own values and a switch only a boolean (core/util/usableWidgetData): both are unset here.
     ['a step as a number and a switch as text', FULL, { minutenschritt: 15, beimAendernEinschalten: 'true' }, {}],
     ['emptied choices', TEXT, { minutenschritt: '', stundenformat: '', bezeichnung: null }, {}],
 ];

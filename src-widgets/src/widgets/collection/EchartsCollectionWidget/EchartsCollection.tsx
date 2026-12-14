@@ -14,13 +14,13 @@ import { useContext, useMemo, useState } from 'react';
 import type React from 'react';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
-import CollectionBase from '@/components/CollectionBase';
-import { CollectionContext } from '@/components/CollectionContext';
-import Generic from '@/Generic';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import Generic from '@/core/widget/Generic';
+import useData from '@/core/state/useData';
 import type { EchartsCollectionContextProps } from '@/types';
 
-import EChart from '@/lib/history/EChart';
+import EChart from '@/core/history/EChart';
 import './echartsRegistration';
 import {
     buildEchartsTheme,
@@ -30,13 +30,13 @@ import {
     resolveThemeTokens,
 } from './echartsTheme';
 import { frameInheritColor, resolveFrameCss } from './frameStyle';
-import { createHistoryFetcher } from '@/lib/history/historyFetcher';
+import { createHistoryFetcher } from '@/core/history/historyFetcher';
 import { useSubscribedValues } from './useSubscribedValues';
 import { familyOf, parseJsonHidden, parseJsonSeriesStyle, parseSeriesConfig } from './optionBuilder';
 import { decodeAxes, decodeChartConfig, decodeMarkLines, markBoundOids, num, resolvePalette } from './presentation';
 import { isUsableOid, useChartPipeline, type ChartPipelineSeries, type ChartPipelineTheme } from './useChartPipeline';
 import { emptyPlaceholderReason, PLACEHOLDER_I18N_KEY } from './emptyPlaceholder';
-import { parseZoomIdleSeconds } from '@/lib/history/zoomIdleReset';
+import { parseZoomIdleSeconds } from '@/core/history/zoomIdleReset';
 import { resolvePaddingSx } from './paddingStyle';
 
 type ValuesMap = Record<string, ioBroker.StateValue | undefined>;

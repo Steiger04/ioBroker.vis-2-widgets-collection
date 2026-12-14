@@ -23,7 +23,7 @@ import { holidayCalendarField } from '@/widgets/families/datetime/shared/Holiday
 import { holidayFields } from '@/widgets/families/datetime/shared/holidayFields';
 import { noteField } from '@/widgets/families/datetime/shared/PanelNote';
 import { dataReading, type ReadData } from '@/widgets/families/datetime/shared/readData';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 

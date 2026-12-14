@@ -10,13 +10,13 @@
  */
 
 import React from 'react';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
-import commonFields from '@/lib/commonFields';
-import commonObjectFields from '@/lib/commonObjectFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import commonFields from '@/core/fields/commonFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import jsonTableFields from './jsonTableFields';
-import { JSON_TABLE_TYPES } from '@/lib/allowedOidTypes';
+import { JSON_TABLE_TYPES } from '@/core/state/allowedOidTypes';
 import JsonTableCollection from './JsonTableCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps, RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';

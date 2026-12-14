@@ -26,7 +26,7 @@ import { hasReference } from './pointReference';
 import { POINT_FONTS } from './pointsPlan';
 import { spokenSublineText, spokenUntilText, sublineText, untilText } from './pointSublineText';
 import { DASH } from './pointCourse';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 /** The Unterzeile as it stands and as a screen reader reads it. */
 interface Subline {

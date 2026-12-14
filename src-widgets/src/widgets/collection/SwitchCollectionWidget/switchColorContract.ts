@@ -32,8 +32,8 @@
  */
 import type { Theme } from '@mui/material';
 import { darken, lighten } from '@mui/material/styles';
-import { resolveStoredChromeColor } from '@/lib/helper/resolveEffectiveColor';
-import type { ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import { resolveStoredChromeColor } from '@/core/theme/resolveEffectiveColor';
+import type { ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 import type { SwitchFieldsRxData } from '@/types/field-definitions/switch-fields';
 
 /**

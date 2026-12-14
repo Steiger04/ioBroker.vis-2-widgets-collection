@@ -12,8 +12,8 @@
 import { Box } from '@mui/material';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
-import useCardSurface, { focusRingSx } from '@/hooks/useCardSurface';
-import useElementDimensions from '@/hooks/useElementDimensions';
+import useCardSurface, { focusRingSx } from '@/core/widget/useCardSurface';
+import useElementDimensions from '@/core/util/useElementDimensions';
 import type { MeasuredBox } from './stageRule';
 
 /** The room for the focus ring beside the content, in px. */

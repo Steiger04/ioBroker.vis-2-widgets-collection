@@ -10,7 +10,7 @@
  * pick, then the form by the hint table of the Stellwerte and else the object's type (`prefilledForm`), overwriting a
  * set one (ADR-0142 no. 5 with its Nachtrag 2026-12-11) — the shared pick itself fills only unset keys and learns no
  * overwriting.
- * An emptied id or one without an object leaves the form. The Lese-Naht (`lib/pickedWidgetData`) reads a missing
+ * An emptied id or one without an object leaves the form. The Lese-Naht (`core/fields/pickedWidgetData`) reads a missing
  * object or form the same way: through the field's own pick derivation where the kind is fixed, through
  * {@link stellwertPickField} in the type's `dataPickFieldsOf` where the type decides the kind by its data (the
  * Zeitraum by its `art`). A missing Wochentage form, which the hint table finds by the id alone, the handle reads
@@ -24,14 +24,14 @@ import {
     createIdField,
     type PickDerivation,
     type PickedObject,
-} from '@/lib/commonObjectFields';
-import { createOnlyDisplayField } from '@/lib/fieldFactories';
+} from '@/core/fields/commonObjectFields';
+import { createOnlyDisplayField } from '@/core/fields/fieldFactories';
 import { useTellPanel } from './panelReport';
 import { noteField } from './PanelNote';
 import { FORM_OFFERS, prefilledForm, type FormArt, type FormKind } from './stellwertForms';
 
-import type { AllowedType } from '@/lib/allowedOidTypes';
-import type { OidPickField } from '@/lib/pickedWidgetData';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
+import type { OidPickField } from '@/core/fields/pickedWidgetData';
 import type { Connection } from '@iobroker/gui-components';
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 

@@ -13,8 +13,8 @@
 
 import type { Theme } from '@mui/material';
 
-import { isBase64Icon } from '@/lib/helper/isBase64Icon';
-import { resolveStoredChromeColor, type ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import { isBase64Icon } from '@/core/util/isBase64Icon';
+import { resolveStoredChromeColor, type ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 import { sliderColorContracts } from './sliderColorContract';
 import type { SliderFieldsRxData } from '@/types';
 import type { SliderOrientation } from './chrome';

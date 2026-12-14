@@ -5,7 +5,7 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 import { startStyleOf } from '@/widgets/families/shared/startArrangement';

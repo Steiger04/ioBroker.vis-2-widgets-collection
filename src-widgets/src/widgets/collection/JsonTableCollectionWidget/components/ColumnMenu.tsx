@@ -20,7 +20,7 @@ import {
 import type React from 'react';
 import { useState } from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EffectiveType, TableCapabilities } from '../capabilities';
 import FilterDialog from './FilterDialog';
 

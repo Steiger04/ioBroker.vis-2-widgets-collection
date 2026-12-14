@@ -13,7 +13,7 @@ import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
 import { formatTimeOfDay, type TimeOfDayFormat } from '@/widgets/families/datetime/shared/timeOfDay';
 import { countedText, framedDateText, framedWeekdayName } from '@/widgets/families/datetime/shared/framedUnits';
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 
 /** The widths of the Kalender's texts in em that its plan counts with (`calendarPlan`). */
 export interface CalendarTextWidths {

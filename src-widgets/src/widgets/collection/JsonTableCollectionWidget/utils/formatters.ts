@@ -12,7 +12,7 @@ import type { ColumnFormatConfig } from '../types';
 import type { DateReader } from '../dateReader';
 
 // Re-export DateFormatId for convenience
-export type { DateFormatId } from '@/hooks/useJsonTableAnalysis/types';
+export type { DateFormatId } from '@/core/util/useJsonTableAnalysis/types';
 
 /**
  * Safely convert an unknown value to a display string.

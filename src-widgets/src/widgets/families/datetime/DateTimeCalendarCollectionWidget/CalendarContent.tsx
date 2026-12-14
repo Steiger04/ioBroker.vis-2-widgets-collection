@@ -18,7 +18,7 @@ import { useContext, useMemo, useState, type ReactElement } from 'react';
 import { StellwertDialogLiveRegion, StellwertLiveRegion } from '@/widgets/families/datetime/shared/stellwerte';
 import { useMeldungLine } from '@/widgets/families/datetime/shared/meldungLine';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
 import type { AllDayAppointment } from '@/widgets/families/datetime/shared/appointments';
 import { calendarDayOf, wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';
@@ -37,7 +37,7 @@ import { countedText } from '@/widgets/families/datetime/shared/framedUnits';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { isStale } from '@/widgets/families/datetime/shared/upcoming';
 import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import SizeStages, { type StageDialog } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';

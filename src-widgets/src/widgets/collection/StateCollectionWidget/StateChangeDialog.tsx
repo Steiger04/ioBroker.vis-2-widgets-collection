@@ -40,19 +40,19 @@ import {
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import { useState, type FC, type MouseEvent } from 'react';
-import type { StateStyleData } from '@/hooks/useData/types';
-import { solidOf } from '@/lib/helper/colorDerivation';
-import { isGradientColor } from '@/lib/helper/colorValidation';
-import { gradientTextSx } from '@/lib/helper/gradientTextSx';
-import isNumber from '@/lib/helper/isNumber';
+import type { StateStyleData } from '@/core/state/useData/types';
+import { solidOf } from '@/core/util/colorDerivation';
+import { isGradientColor } from '@/core/util/colorValidation';
+import { gradientTextSx } from '@/core/util/gradientTextSx';
+import isNumber from '@/core/util/isNumber';
 import {
     PAINTED_ROUNDED_SURFACE,
     cornerGeometryOf,
     cornerInset,
     insetPadding,
     type Sides,
-} from '@/lib/theme/cornerInset';
-import { themeSpacingPx } from '@/lib/theme/themeSpacing';
+} from '@/core/theme/cornerInset';
+import { themeSpacingPx } from '@/core/theme/themeSpacing';
 import type { SliderRange } from './stateTrigger';
 
 /**

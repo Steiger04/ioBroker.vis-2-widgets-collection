@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
+import { channelsOf } from '@/core/util/colorDerivation';
 import { skyAt, skyColorAt } from './sky';
 
 const channels = (color: string): number[] => {

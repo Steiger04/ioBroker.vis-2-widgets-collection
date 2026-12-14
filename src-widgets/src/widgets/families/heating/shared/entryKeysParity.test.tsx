@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Connection } from '@iobroker/gui-components';
 
-import { oidPickFieldsOf } from '@/lib/pickedWidgetData';
+import { oidPickFieldsOf } from '@/core/fields/pickedWidgetData';
 import {
     ANLAGE_WTH2,
     HEATING_TEST_PREFIX,

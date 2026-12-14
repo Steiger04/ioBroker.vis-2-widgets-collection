@@ -11,7 +11,7 @@
  * @module widgets/collection/EchartsCollectionWidget/seriesColorDerive
  */
 import { color as zrColor } from 'echarts/core';
-import type { EchartsLinearGradient } from '@/lib/helper/extractColorFromValue';
+import type { EchartsLinearGradient } from '@/core/util/extractColorFromValue';
 
 /** A resolved colour: `[r, g, b, a]` — channels 0–255, alpha 0–1. */
 export type Rgba = readonly [number, number, number, number];

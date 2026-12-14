@@ -27,7 +27,7 @@ import { messageSignColor } from '@/widgets/families/heating/shared/tones';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
 import { useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { ZoneReading } from '@/widgets/families/heating/shared/zoneReading';
 import { dimmedSx, type ZoneChip, type ZoneHint, type ZoneStatus } from '@/widgets/families/heating/shared/zoneStatus';
 import type { CardEntry } from './EntryCard';

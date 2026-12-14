@@ -27,11 +27,11 @@ import { numberedListCountOf } from '@/widgets/families/shared/numberedList';
 import { valveStatePickFields } from './valveListShape';
 import { boundIdOf, readField } from './zoneReading';
 
-import type { AllowedType } from '@/lib/allowedOidTypes';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
 import type { EntryListDeclaration } from './entryListShape';
 import type { MeaningSubset } from './meaningCatalog';
 import type { StoredMeaningObject } from './zoneReading';
-import type { DataPickFields, OidPickField } from '@/lib/pickedWidgetData';
+import type { DataPickFields, OidPickField } from '@/core/fields/pickedWidgetData';
 import type { WidgetData } from '@iobroker/types-vis-2';
 
 /**

@@ -6,7 +6,7 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import { periodFieldGroups, periodPickFieldsOf } from './periodFields';
 import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';

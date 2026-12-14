@@ -26,7 +26,7 @@ import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidth
 import type { Now } from '@/widgets/families/datetime/shared/now';
 import { timeText } from '@/widgets/families/datetime/shared/timeAndDate';
 import { spokenWeekdaysText, weekdayName, weekdaysText } from '@/widgets/families/datetime/shared/weekdays';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';
 import type { Art, InvalidCause, PeriodEnd, PeriodLage } from './periodLage';
 import { PERIOD_DESIGN, PERIOD_FIXED_WIDTHS, type PeriodTextWidths } from './periodPlan';

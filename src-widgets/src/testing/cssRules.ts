@@ -6,7 +6,7 @@
  * @module testing/cssRules
  */
 
-import { splitTopLevel } from '@/lib/helper/splitTopLevel';
+import { splitTopLevel } from '@/core/util/splitTopLevel';
 
 /** A grouping rule with its condition: `@supports` (conditionText) or `@media` (media). */
 type ConditionRule = CSSRule & { conditionText?: string; media?: { mediaText: string }; cssRules: CSSRuleList };

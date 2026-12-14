@@ -17,8 +17,8 @@ import {
     testScopedMount,
     withContentBox,
 } from '@/testing/collectionScene';
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
 import SizeStages from './SizeStages';
 import type { MeasuredBox } from './stageRule';
 

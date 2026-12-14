@@ -29,8 +29,8 @@ import {
     type RefObject,
 } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import { translate } from '@/lib/translate';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import { translate } from '@/core/util/translate';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { onBeat } from './beat';
 import { calendarDayOf, dateOf, wholeDateText } from './calendarDay';

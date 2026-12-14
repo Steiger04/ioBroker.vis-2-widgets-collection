@@ -45,7 +45,7 @@ import {
     NEUTRAL_DEVICE,
     NEUTRAL_PAIR_DEVICE,
 } from '@/testing/heatingTestDevices';
-import { mergeStateRowPatch } from '@/lib/stateRows';
+import { mergeStateRowPatch } from '@/core/state/stateRows';
 import { heatingBindingFields } from './bindingFields';
 import { mainPickPatchAsync } from './mainPickPrefill';
 import { BOOST_HOLIDAY, DEVICE, headerKeys, meaningKeys, ROOM_THERMOSTAT } from './meaningCatalog';

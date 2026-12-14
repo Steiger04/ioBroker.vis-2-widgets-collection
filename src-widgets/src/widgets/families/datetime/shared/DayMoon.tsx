@@ -7,7 +7,7 @@
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { blackOrWhite } from '@/widgets/families/shared/colorStepping';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { moonInk } from './moon';

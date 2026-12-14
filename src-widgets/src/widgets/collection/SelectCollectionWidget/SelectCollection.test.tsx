@@ -10,7 +10,7 @@
  * main OID, or with a control ID set to the control ID ALONE: exactly one backend
  * write and no optimistic patch of the main OID
  * (Schreibziel, ADR-0090) — and the lock follows the write target. The decision
- * table itself is pinned in lib/writeTarget.test.ts as pure data.
+ * table itself is pinned in core/state/writeTarget.test.ts as pure data.
  *
  * The Select-Chrome is pinned as rendered, too — only its wiring, i.e. which inputs
  * the body feeds in: the arrow takes `arrowColor`, else the ACTIVE state's text
@@ -36,10 +36,10 @@ import {
     withContentBox,
     type MountedCollectionBody,
 } from '@/testing/collectionScene';
-import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/lib/constants';
+import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/core/util/constants';
 import { ruleValue, shadowsOf } from '@/testing/cssRules';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import SelectCollection from './SelectCollection';
 import type { PreviewScene } from '@/preview/types';
 

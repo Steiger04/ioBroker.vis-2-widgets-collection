@@ -28,7 +28,7 @@ import { Add as AddIcon, Close as CloseIcon } from '@mui/icons-material';
 import { useCallback, useState } from 'react';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import {
     OPERATORS_BY_TYPE,
     DEFAULT_OPERATORS,

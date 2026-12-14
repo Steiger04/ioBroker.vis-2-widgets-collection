@@ -9,7 +9,7 @@
  */
 import type { FC } from 'react';
 import { Box } from '@mui/material';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type {
     EchartsAreaFill,
     EchartsAxisConfig,
@@ -30,7 +30,7 @@ import {
     SwitchList,
     SwitchRow,
     TextField2,
-} from '@/components/controls';
+} from '@/core/ui/controls';
 import ColorField from '../../../colorFields';
 import { barLabelAutoColor } from '../../../../barLabelContrast';
 import { deriveAreaGradient } from '../../../../seriesColorDerive';

@@ -42,8 +42,8 @@ import type { SelectChangeEvent } from '@mui/material';
 import { useEffect, useState } from 'react';
 import type React from 'react';
 
-import Generic from '@/Generic';
-import SectionCard from '@/components/SectionCard';
+import Generic from '@/core/widget/Generic';
+import SectionCard from '@/core/ui/SectionCard';
 import {
     FieldGrid,
     FieldLabel,
@@ -53,23 +53,23 @@ import {
     noSpinnerSx,
     SliderField,
     TextField2,
-} from '@/components/controls';
+} from '@/core/ui/controls';
 import {
     BUNDLED_FONTS,
     CUSTOM_FONT_VALUE,
     FONT_CATALOGUE,
     resolveFontSelectValue,
     SYSTEM_FONTS,
-} from '@/lib/theme/fontCatalogue';
-import { injectGoogleFontFaces, loadGoogleFont } from '@/lib/theme/googleFonts';
-import type { CornerRadii, StudioSectionProps, UserTheme } from '@/lib/theme/themeTypes';
+} from '@/core/theme/fontCatalogue';
+import { injectGoogleFontFaces, loadGoogleFont } from '@/core/theme/googleFonts';
+import type { CornerRadii, StudioSectionProps, UserTheme } from '@/core/theme/themeTypes';
 import {
     CORNER_RADIUS_MAX,
     DEFAULT_CORNER_RADIUS,
     getNestedValue,
     setNestedValue,
     THEME_CONTROL_RANGES,
-} from '@/lib/theme/themeUtils';
+} from '@/core/theme/themeUtils';
 
 /** Selectable CSS font weights. */
 const FONT_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];

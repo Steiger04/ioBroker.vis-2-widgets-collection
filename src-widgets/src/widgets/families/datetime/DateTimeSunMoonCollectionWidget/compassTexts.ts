@@ -9,7 +9,7 @@
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
 import { polarNames } from '@/widgets/families/datetime/shared/sunTimes';
 import type { TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { angleText, bearingText, highText, pointWord, sidesText } from './compassFacts';
 import type { MoonText } from './moonTexts';
 import { LINE_TEXT, NAME_TEXT } from './textStyles';

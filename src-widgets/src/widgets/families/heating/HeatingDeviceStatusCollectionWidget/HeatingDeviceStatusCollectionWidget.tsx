@@ -5,8 +5,8 @@
  */
 
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import Generic from '@/core/widget/Generic';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import {
     DEVICE_STATUS_TYPE,
     deviceStatusBindingFields,

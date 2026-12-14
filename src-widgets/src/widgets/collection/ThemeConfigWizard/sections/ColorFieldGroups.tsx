@@ -21,12 +21,12 @@ import { Box } from '@mui/material';
 import type React from 'react';
 import { useMemo } from 'react';
 
-import ColorPickerField from '@/components/ColorPickerField';
-import { FieldWithHint, InfoBox, SubGroup } from '@/components/controls';
-import Generic from '@/Generic';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
-import { surfaceOfPath, surfacePaintOf, themeColorAt } from '@/lib/theme/surfaceGradient';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import ColorPickerField from '@/core/ui/ColorPickerField';
+import { FieldWithHint, InfoBox, SubGroup } from '@/core/ui/controls';
+import Generic from '@/core/widget/Generic';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
+import { surfaceOfPath, surfacePaintOf, themeColorAt } from '@/core/theme/surfaceGradient';
+import { getNestedValue } from '@/core/theme/themeUtils';
 import { formatShortfall, textContrastShortfalls, type ContrastShortfall } from '../contrastHints';
 import {
     STUDIO_COLOR_FIELDS,

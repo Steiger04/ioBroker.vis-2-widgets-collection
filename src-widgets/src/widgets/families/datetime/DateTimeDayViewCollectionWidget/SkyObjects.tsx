@@ -6,7 +6,7 @@
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import { HORIZON } from '@/widgets/families/datetime/shared/sun';
 import { sunLight } from '@/widgets/families/datetime/shared/courseColors';

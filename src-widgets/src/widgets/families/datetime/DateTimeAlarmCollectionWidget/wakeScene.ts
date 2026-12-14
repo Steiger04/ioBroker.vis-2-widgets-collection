@@ -9,9 +9,9 @@
  */
 import { createTheme, type Theme } from '@mui/material/styles';
 
-import type { CardSurface } from '@/hooks/useCardSurface';
+import type { CardSurface } from '@/core/widget/useCardSurface';
 import { wakeSkyAt } from '@/widgets/families/datetime/shared/wakeSky';
-import { RESOLVED_SURFACES_KEY } from '@/lib/theme/resolvedSurfaces';
+import { RESOLVED_SURFACES_KEY } from '@/core/theme/resolvedSurfaces';
 import { oncePerTheme } from '@/widgets/families/shared/colorStepping';
 
 /** The colour of the texts on the scene. */

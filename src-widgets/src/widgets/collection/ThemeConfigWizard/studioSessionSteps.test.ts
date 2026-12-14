@@ -7,12 +7,12 @@
  * theme may replace the draft, when the draft counts as dirty, when Save is allowed and which
  * drafts count as valid. The wiring (load, canvas mirror, end invariant) is pinned in
  * useStudioSession.hook.test.ts; how a stored state value becomes a draft is pinned in
- * lib/theme/storedTheme.test.ts.
+ * core/theme/storedTheme.test.ts.
  */
 import { describe, expect, it } from 'vitest';
 
-import type { UserTheme } from '@/lib/theme/themeTypes';
-import { setNestedValue } from '@/lib/theme/themeUtils';
+import type { UserTheme } from '@/core/theme/themeTypes';
+import { setNestedValue } from '@/core/theme/themeUtils';
 import { canSave, isDirty, shouldRebase, validateDraft } from './studioSessionSteps';
 
 const SEED: UserTheme = { palette: { primary: { main: '#ff0000' } } };

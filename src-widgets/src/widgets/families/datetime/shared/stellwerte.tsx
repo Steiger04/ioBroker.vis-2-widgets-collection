@@ -29,12 +29,12 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
-import isOidReadOnly from '@/lib/helper/isOidReadOnly';
-import useValueState, { type UseValueStateReturn, type WriteTicket } from '@/hooks/useValueState';
+import isOidReadOnly from '@/core/state/isOidReadOnly';
+import useValueState, { type UseValueStateReturn, type WriteTicket } from '@/core/state/useValueState';
 import writeSequence from './writeSequence';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { PATIENCE, useReported } from './missing';
 import { useWidgetZone } from './now';
 import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';

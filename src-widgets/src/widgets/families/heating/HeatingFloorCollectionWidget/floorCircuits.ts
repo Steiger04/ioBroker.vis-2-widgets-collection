@@ -27,7 +27,7 @@
 import { circuitMessagesOf, type MessageLevel } from '@/widgets/families/heating/shared/deviceMessages';
 import { readValves, type StateValues } from '@/widgets/families/heating/shared/zoneReading';
 import { circuitAssignmentOf, circuitLabelKey } from '@/widgets/families/heating/shared/valveListShape';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import type { KartenkopfChip } from '@/widgets/families/heating/shared/Kartenkopf';
 
 import type { WidgetData } from '@iobroker/types-vis-2';

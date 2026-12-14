@@ -11,7 +11,7 @@ import { CARD_THEMES } from './cardThemes';
 import { graphicGrounds, groundsUnder, shortOf } from '@/testing/contrastGrounds';
 import { contrastOrThrow } from '@/testing/contrastOracle';
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { courseColors } from './courseColors';
 import { compassGround, sunColors } from './sunColors';
 

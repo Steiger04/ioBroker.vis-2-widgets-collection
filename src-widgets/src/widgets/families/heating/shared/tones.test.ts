@@ -16,16 +16,16 @@ import { createTheme, decomposeColor, getOverlayAlpha } from '@mui/material/styl
 
 import { contrastOrThrow, luminanceOrThrow } from '@/testing/contrastOracle';
 
-import { readGradient } from '@/lib/helper/gradientReading';
+import { readGradient } from '@/core/util/gradientReading';
 
 import { createChromeTheme } from '@/widgets/collection/ThemeConfigWizard/chromeTheme';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { THEME_PRESETS } from '@/widgets/collection/ThemeConfigWizard/presets';
-import { GLASS_BACKDROPS, glassMix } from '@/lib/theme/contrast';
-import { surfacePaintOf } from '@/lib/theme/surfaceGradient';
-import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
+import { GLASS_BACKDROPS, glassMix } from '@/core/theme/contrast';
+import { surfacePaintOf } from '@/core/theme/surfaceGradient';
+import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
 import type { Theme } from '@mui/material/styles';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { werttextOn } from '@/widgets/families/shared/werttext';
 import { HEATING_TONES, stackedTint, toneColors } from './tones';

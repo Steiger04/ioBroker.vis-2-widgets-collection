@@ -6,16 +6,16 @@
 
 import React from 'react';
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
-import commonFields from '@/lib/commonFields';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import commonObjectFields from '@/lib/commonObjectFields';
-import delayFields from '@/lib/delayFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import commonFields from '@/core/fields/commonFields';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
+import delayFields from '@/core/fields/delayFields';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import inputFields from './inputFields';
-import stateFields from '@/lib/stateFields';
-import { INPUT_ENTRY_TYPES } from '@/lib/allowedOidTypes';
+import stateFields from '@/core/fields/stateFields';
+import { INPUT_ENTRY_TYPES } from '@/core/state/allowedOidTypes';
 import InputCollection from './InputCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps, RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

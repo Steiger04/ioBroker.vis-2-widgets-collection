@@ -15,8 +15,8 @@
 import { useState, type FC } from 'react';
 import { Box, Button, Collapse, Typography } from '@mui/material';
 
-import Generic from '@/Generic';
-import { InfoBox } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { InfoBox } from '@/core/ui/controls';
 import JsonEditor from '../JsonEditor';
 import type { RawTemplateCatalog } from '../catalog';
 import { parseRawObject } from '../snippetComposition';

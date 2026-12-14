@@ -11,8 +11,8 @@ import { mountDateTimeWidget, type DateTimeScene, type MountedDateTimeWidget } f
 import { act, useContext, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import Generic from '@/Generic';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import Generic from '@/core/widget/Generic';
 import { PRUEFMOMENT, setDeviceClock } from '@/testing/deviceClock';
 import { speak } from '@/testing/hostLanguage';
 import { stellwertFields } from './stellwertFields';

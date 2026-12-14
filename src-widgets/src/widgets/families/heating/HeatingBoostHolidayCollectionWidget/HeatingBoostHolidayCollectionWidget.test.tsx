@@ -19,14 +19,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { formatUntil } from '@/widgets/families/heating/shared/readingFormat';
 import { frameContentBoxOf } from '@/widgets/families/shared/standardFrame';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { werttextOn } from '@/widgets/families/shared/werttext';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { installInertResizeObserver } from '@/testing/collectionScene';
 import {
     ANLAGE_FALMOT,
@@ -41,7 +41,7 @@ import { createTestRoot } from '@/testing/testRoots';
 import HeatingBoostHolidayCollectionWidget from './HeatingBoostHolidayCollectionWidget';
 import { BOOST_HOLIDAY_START } from './boostHolidayStages';
 
-// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test).
+// The host base class with what renderWidgetBody reaches (as in core/widget/aiRawDataRender.test).
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {
         static getI18nPrefix(): string {

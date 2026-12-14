@@ -6,11 +6,11 @@
 
 import React from 'react';
 import type { WidgetRegistry } from '@/types';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
-import commonFields from '@/lib/commonFields';
+import commonFields from '@/core/fields/commonFields';
 import dialogFields from './dialogFields';
-import { createAiGuideField } from '@/lib/fieldFactories';
+import { createAiGuideField } from '@/core/fields/fieldFactories';
 import DialogCollection from './DialogCollection';
 
 import type { RxWidgetInfo, RxRenderWidgetProps } from '@iobroker/types-vis-2';

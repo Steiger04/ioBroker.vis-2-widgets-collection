@@ -17,11 +17,11 @@ import { Settings as SettingsIcon } from '@mui/icons-material';
 import { useCallback, useMemo, useState } from 'react';
 import type React from 'react';
 
-import Generic from '@/Generic';
-import { readFirstSelectedWidget } from '@/components/selectedWidgets';
-import useCollectionTheme from '@/hooks/useCollectionTheme';
+import Generic from '@/core/widget/Generic';
+import { readFirstSelectedWidget } from '@/core/fields/selectedWidgets';
+import useCollectionTheme from '@/core/theme/useCollectionTheme';
 import JsonTableColumnEditorModal from './components/JsonTableColumnEditorModal';
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import { parseColumnConfig } from './utils/columnConfig';
 import type { ColumnConfigEntry } from './types';
 import type { CellColorInheritance } from './utils/cellColors';

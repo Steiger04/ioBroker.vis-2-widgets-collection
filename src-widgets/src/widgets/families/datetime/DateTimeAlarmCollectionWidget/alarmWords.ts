@@ -6,7 +6,7 @@
  * @remarks
  * Asked for when they are drawn: there are no translations yet while the widget types load. Pure, but for the catalog.
  */
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
 import { weekdayName, weekdaysText } from '@/widgets/families/datetime/shared/weekdays';

@@ -10,7 +10,7 @@
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { alphaOf } from '@/lib/helper/colorDerivation';
+import { alphaOf } from '@/core/util/colorDerivation';
 import { skyAt, skyColorAt } from './sky';
 import { sunHeight, type GeoPoint } from './sun';
 

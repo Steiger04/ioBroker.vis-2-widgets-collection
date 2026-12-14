@@ -20,8 +20,8 @@
  * runtime and its node tests must not import.
  */
 import type { Theme } from '@mui/material';
-import { resolveEffectiveSolidColor, terminalColor } from '@/lib/helper/resolveEffectiveColor';
-import type { ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveSolidColor, terminalColor } from '@/core/theme/resolveEffectiveColor';
+import type { ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 import type { Light2FieldsRxData } from '@/types';
 
 /** The border colour cascade: explicit `colorLightBorderColor` → theme primary (terminal). */

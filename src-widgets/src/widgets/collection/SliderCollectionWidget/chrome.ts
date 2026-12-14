@@ -36,10 +36,10 @@
 
 import type { CSSObject, Theme } from '@mui/material/styles';
 
-import type { StyleData } from '@/hooks/useData';
-import { alphaOf } from '@/lib/helper/colorDerivation';
-import optionalNumber from '@/lib/helper/optionalNumber';
-import { resolveEffectiveColor, resolveEffectiveSolidColor } from '@/lib/helper/resolveEffectiveColor';
+import type { StyleData } from '@/core/state/useData';
+import { alphaOf } from '@/core/util/colorDerivation';
+import optionalNumber from '@/core/util/optionalNumber';
+import { resolveEffectiveColor, resolveEffectiveSolidColor } from '@/core/theme/resolveEffectiveColor';
 import { sliderColorContracts, type SliderColorField } from './sliderColorContract';
 import type { SliderFieldsRxData } from '@/types';
 import { MARK_LABEL_SPACE, railOffset } from './railOffset';

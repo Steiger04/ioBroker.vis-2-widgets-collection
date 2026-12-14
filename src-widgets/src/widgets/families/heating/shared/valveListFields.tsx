@@ -26,8 +26,8 @@
  * (`Attributes/Widget/index.tsx` onGroupMove), and `ventil{m}Object` cannot be declared under
  * that name in a group, so a removed valve would leave its object with the next valve.
  */
-import { createIdField } from '@/lib/commonObjectFields';
-import { guardWidgetData } from '@/lib/fieldFactories';
+import { createIdField } from '@/core/fields/commonObjectFields';
+import { guardWidgetData } from '@/core/fields/fieldFactories';
 import { VALVE_LIST, VALVE_STATE } from './meaningCatalog';
 import ValveList from './ValveList';
 import { VALVE_PICK_OPTIONS } from './valveListShape';
@@ -109,7 +109,7 @@ export function valveCounterField(
         noBinding: true,
         ...(hidden ? { hidden } : {}),
         // The counter: a whole number within the host's digit rule; anything else reads as unset,
-        // i.e. no valve (lib/usableWidgetData).
+        // i.e. no valve (core/util/usableWidgetData).
         default: 0,
         storedValue: { whole: { min: 0, max: VALVE_LIST.max } },
         component: guardWidgetData((_field: unknown, data, onDataChange, props) => render(data, onDataChange, props)),

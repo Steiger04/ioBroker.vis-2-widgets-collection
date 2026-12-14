@@ -23,10 +23,10 @@ import { Fragment, useState, type FC } from 'react';
 import { Box, Button, Divider, Typography } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import { useEditorTheme } from '../useEditorTheme';
-import { InfoBox, LabeledSelect, SectionTabs, SubGroup, SwitchList, SwitchRow } from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+import { InfoBox, LabeledSelect, SectionTabs, SubGroup, SwitchList, SwitchRow } from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';
 import type { OidPickerCtx } from '../OidPicker';
 import type { EchartsAxisConfig, EchartsMarkLine } from '@/types/field-definitions/echarts-fields';
@@ -47,7 +47,7 @@ import {
 } from '../axisSight';
 import { dispatchStructureEvent, type StructureAdvisory, type StructureEvent } from '../structureEvents';
 import { nextStableId } from '../stableId';
-import { ZOOM_IDLE_SECONDS } from '@/lib/history/zoomIdleReset';
+import { ZOOM_IDLE_SECONDS } from '@/core/history/zoomIdleReset';
 import XCard from './axes/XCard';
 import AxisCard from './axes/AxisCard';
 import MarkCard from './axes/MarkCard';

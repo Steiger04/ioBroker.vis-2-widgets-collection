@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { Theme } from '@mui/material';
 import type { WidgetData } from '@iobroker/types-vis-2';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
-import { resolveEffectiveColor } from '@/lib/helper/resolveEffectiveColor';
+import { resolveEffectiveColor } from '@/core/theme/resolveEffectiveColor';
 import { arrowColorContract } from './selectColorContract';
 
 import selectFields from './selectFields';

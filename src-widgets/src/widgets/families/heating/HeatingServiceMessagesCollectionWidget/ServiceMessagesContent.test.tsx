@@ -13,7 +13,7 @@
 import { act, type FC } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { ContentBox } from '@/hooks/useContentBox';
+import type { ContentBox } from '@/core/widget/useContentBox';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { collectionScene, testScopedMount, withContentBox } from '@/testing/collectionScene';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';

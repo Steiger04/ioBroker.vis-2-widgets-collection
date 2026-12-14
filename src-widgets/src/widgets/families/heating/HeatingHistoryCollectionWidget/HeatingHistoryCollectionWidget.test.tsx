@@ -18,7 +18,7 @@ import { getInstanceByDom } from 'echarts/core';
 
 import { Theme } from '@iobroker/gui-components';
 
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { installInertResizeObserver } from '@/testing/collectionScene';
 import { heatingTestDevices, NEUTRAL_DEVICE } from '@/testing/heatingTestDevices';
 import { aiGuideExampleOf } from '@/testing/aiGuideExample';
@@ -28,7 +28,7 @@ import HeatingHistoryCollectionWidget from './HeatingHistoryCollectionWidget';
 
 import type { EChartsOption } from 'echarts';
 
-// The host base class with what renderWidgetBody reaches (as in lib/aiRawDataRender.test). Its `t`
+// The host base class with what renderWidgetBody reaches (as in core/widget/aiRawDataRender.test). Its `t`
 // reads `this` like the host's and returns the key, with its arguments in brackets.
 vi.hoisted(() => {
     (window as unknown as { visRxWidget: unknown }).visRxWidget = class {

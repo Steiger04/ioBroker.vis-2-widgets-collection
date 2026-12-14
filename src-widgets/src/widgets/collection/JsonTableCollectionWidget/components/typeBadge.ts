@@ -8,7 +8,7 @@
  * showing the Detected type: that is an analysis statement, not the Column's type.
  */
 
-import type { DetectedType } from '@/hooks/useJsonTableAnalysis/types';
+import type { DetectedType } from '@/core/util/useJsonTableAnalysis/types';
 import { effectiveType, type EffectiveType } from '../capabilities';
 import type { ColumnFormatType } from '../types';
 
@@ -39,7 +39,7 @@ export function typeBadgeOf(
  * The badge's texts.
  *
  * @param badge The badge.
- * @param t The translation function (`translate` from `lib/translate` — never a bare `Generic.t`, which loses `this`).
+ * @param t The translation function (`translate` from `core/util/translate` — never a bare `Generic.t`, which loses `this`).
  * @returns The tooltip (`null` without a differing Detected type) and the accessible label,
  *   which names the Detected type too.
  */

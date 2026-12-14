@@ -5,11 +5,11 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { readGradient } from '@/lib/helper/gradientReading';
+import { readGradient } from '@/core/util/gradientReading';
 import { ruleValue } from '@/testing/cssRules';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';
-import { solidRatio } from '@/lib/theme/contrast';
+import { solidRatio } from '@/core/theme/contrast';
 
 beforeEach(() => setDeviceClock());
 

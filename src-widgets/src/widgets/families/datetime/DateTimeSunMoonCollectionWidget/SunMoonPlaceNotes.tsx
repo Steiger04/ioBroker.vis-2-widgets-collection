@@ -11,7 +11,7 @@ import type { LeftOutByReason } from '@/widgets/families/datetime/shared/leftOut
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import { listed, noteOf, reasonSentences, useTellsPlace } from '@/widgets/families/datetime/shared/placeNote';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { MAIN_PHASES } from './cycleFacts';
 import { NEXT_PHASES } from './moonPlan';
 import { viewOf, type SunMoonInput, type SunMoonLeftOut } from './sunMoonLeavingOut';

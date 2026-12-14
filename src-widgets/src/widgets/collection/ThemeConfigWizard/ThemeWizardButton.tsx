@@ -12,7 +12,7 @@
  * studio keeps the last values.
  *
  * The button also reads the stored theme, so the theme the studio opens with (the last known one
- * of the Leinwand-Theme, {@link module:lib/theme/canvasTheme}) stays the stored one: a studio
+ * of the Leinwand-Theme, {@link module:core/theme/canvasTheme}) stays the stored one: a studio
  * session follows the theme state only while it is open, and the theme changes without it — by a
  * Theme-Auftrag, an MCP client, another browser.
  */
@@ -23,8 +23,8 @@ import { Palette as PaletteIcon } from '@mui/icons-material';
 import type React from 'react';
 import type { CustomPaletteProperties } from '@iobroker/types-vis-2';
 
-import Generic from '@/Generic';
-import { followStoredTheme } from '@/lib/theme/canvasTheme';
+import Generic from '@/core/widget/Generic';
+import { followStoredTheme } from '@/core/theme/canvasTheme';
 import { openStudio, updateStudio } from './studioHost';
 
 /**

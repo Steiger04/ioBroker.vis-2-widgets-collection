@@ -22,7 +22,7 @@ import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import { InjectedTextWidthsContext } from '@/widgets/families/datetime/shared/textWidths';
-import { InjectedContentBoxContext, type ContentBox } from '@/hooks/useContentBox';
+import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { installInertResizeObserver } from './collectionScene';
 import { createTestRoot } from './testRoots';
 

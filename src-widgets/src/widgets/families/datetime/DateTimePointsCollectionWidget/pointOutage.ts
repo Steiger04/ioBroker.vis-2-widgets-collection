@@ -13,7 +13,7 @@ import { formatDate } from '@/widgets/families/datetime/shared/dateFormat';
 import { outageLine, valueInLine, type OutageLine } from '@/widgets/families/datetime/shared/listOutage';
 import type { Reported } from '@/widgets/families/datetime/shared/missing';
 import type { Moment } from '@/widgets/families/datetime/shared/now';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import { currentPoint } from './pointAppointment';
 import type { PointRow } from './pointRows';
 import { mayCarryProgress, type Unreadable } from './pointReading';

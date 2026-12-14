@@ -11,7 +11,7 @@ import { Box, Chip, Typography } from '@mui/material';
 import { Check as CheckIcon, Close as CloseIcon } from '@mui/icons-material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { TableCapabilities } from '../capabilities';
 
 /** Props for the StatusBanner component. */

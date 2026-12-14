@@ -8,8 +8,8 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/checkbox-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { createOnlyDisplayField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { createOnlyDisplayField } from '@/core/fields/fieldFactories';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

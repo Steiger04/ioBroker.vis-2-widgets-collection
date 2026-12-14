@@ -8,8 +8,8 @@
  * today's. None has a default. Picking the name fills in the other two, by the names of the data points
  * beside it; nothing else ever does.
  */
-import { commitOidChange, loadObjectOrNoneAsync } from '@/lib/commonObjectFields';
-import { translate } from '@/lib/translate';
+import { commitOidChange, loadObjectOrNoneAsync } from '@/core/fields/commonObjectFields';
+import { translate } from '@/core/util/translate';
 import { noteField, textField } from './PanelNote';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';

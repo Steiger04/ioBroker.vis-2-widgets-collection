@@ -13,7 +13,7 @@
  * the user states the Kreiszuordnung. The ids come in natural id order (`MultiIdDialog`), so the channels of one
  * actuator become circuits 1…n in channel order.
  */
-import { applyOidChangeAsync } from '@/lib/commonObjectFields';
+import { applyOidChangeAsync } from '@/core/fields/commonObjectFields';
 import { VALVE_LIST } from '@/widgets/families/heating/shared/meaningCatalog';
 import { numberedListAppend } from '@/widgets/families/shared/numberedList';
 import {

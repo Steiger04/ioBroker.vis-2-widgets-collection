@@ -15,7 +15,7 @@
  * Kept free of components: the field list pulls editor components (Generic), which the
  * runtime and its node tests must not import.
  */
-import type { ColorFieldContract } from '@/lib/helper/resolveEffectiveColor';
+import type { ColorFieldContract } from '@/core/theme/resolveEffectiveColor';
 
 /**
  * The arrow colour cascade: explicit `arrowColor` → `textColor` → vis-2 CSS colour

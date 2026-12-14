@@ -17,7 +17,7 @@ import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import type { SheetDayInfo } from '@/widgets/families/datetime/shared/MonthSheet';
@@ -37,11 +37,11 @@ import {
 import { STELLWERT_LABELS } from '@/widgets/families/datetime/shared/stellwertFields';
 import type { Pill } from '@/widgets/families/shared/PillRow';
 import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
-import { themeSpacingPx } from '@/lib/theme/themeSpacing';
-import { translate } from '@/lib/translate';
+import { themeSpacingPx } from '@/core/theme/themeSpacing';
+import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import MiniDialog from '@/widgets/families/shared/MiniDialog';
-import useCardElement from '@/hooks/useCardElement';
+import useCardElement from '@/core/widget/useCardElement';
 import SizeStages, { contentInsetPx } from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 import { useMeldungLine } from '@/widgets/families/datetime/shared/meldungLine';

@@ -24,9 +24,9 @@ import { Theme as HostTheme } from '@iobroker/gui-components';
 
 import type { Theme } from '@mui/material/styles';
 
-import { channelsOf } from '@/lib/helper/colorDerivation';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import { channelsOf } from '@/core/util/colorDerivation';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { wakeTheme } from '@/widgets/families/datetime/DateTimeAlarmCollectionWidget/wakeScene';
 import { cardsOf, dialogPaperOf, groundsUnder, showOnCanvas, type Ground } from './contrastGrounds';

@@ -14,18 +14,18 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@iobroker/gui-components';
-import type * as DraftThemeStore from '@/lib/theme/draftThemeStore';
+import type * as DraftThemeStore from '@/core/theme/draftThemeStore';
 
-vi.mock('@/lib/theme/draftThemeStore', async importOriginal => {
+vi.mock('@/core/theme/draftThemeStore', async importOriginal => {
     const original = await importOriginal<typeof DraftThemeStore>();
     return { ...original, setDraftTheme: vi.fn(original.setDraftTheme) };
 });
 
-import { THEME_STATE_ID } from '@/lib/constants';
-import { clearDraftTheme, getDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
-import { lastStoredTheme, noteSavedTheme } from '@/lib/theme/canvasTheme';
+import { THEME_STATE_ID } from '@/core/util/constants';
+import { clearDraftTheme, getDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
+import { lastStoredTheme, noteSavedTheme } from '@/core/theme/canvasTheme';
 import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import useStudioSession, { type StudioSession } from './useStudioSession';
 
 const SEED: UserTheme = { palette: { primary: { main: '#ff0000' } } };

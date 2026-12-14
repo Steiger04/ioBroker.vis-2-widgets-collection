@@ -19,7 +19,7 @@
  * not a Bedeutung of the catalogue (ADR-0119 Nachtrag 2026-11-29); its names and its Wertezuordnung
  * live in {@link VALVE_STATE}.
  */
-import type { AllowedType } from '@/lib/allowedOidTypes';
+import type { AllowedType } from '@/core/state/allowedOidTypes';
 
 /** The field names of the Thermostat-Bedeutungen (unnumbered). */
 export type MeaningField =

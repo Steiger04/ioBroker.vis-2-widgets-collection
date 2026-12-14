@@ -12,7 +12,7 @@
  * `terminal` declare a field's Auflösungskaskade — layered general → specific,
  * resolved from the most specific stage: override → fallback
  * fields → vis-2 style → terminal. The stages and the values each one skips
- * are documented once, at `cascadeCandidates` (`lib/helper/resolveEffectiveColor`).
+ * are documented once, at `cascadeCandidates` (`core/theme/resolveEffectiveColor`).
  *
  * Who walks that cascade whole, through `resolveEffectiveColor` /
  * `resolveEffectiveSolidColor`: the editor swatch (`ContractColorField`), the Gauge's color options and
@@ -21,7 +21,7 @@
  * Radio's unchecked icon — go through `resolveStoredChromeColor`: the field, then
  * its fallback fields, as stored, else a Sperre default, else the terminal, without
  * the vis-2 style stage. Others build their own chain and share only the terminal
- * mapping (`terminalColor`): the state resolvers (`hooks/useData/propertyResolvers`)
+ * mapping (`terminalColor`): the state resolvers (`core/state/useData/propertyResolvers`)
  * and the table's header bar, which paints its explicit value raw over the
  * terminal. The Button-Group separator takes the stored value raw
  * wherever a color calculation reads it, before it walks the cascade. The cascade
@@ -68,7 +68,7 @@
  */
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
-import type { StoredValue } from '../../lib/usableWidgetData';
+import type { StoredValue } from '@/core/util/usableWidgetData';
 
 /**
  * Extended field definition with the color resolution contract
@@ -85,7 +85,7 @@ export type ExtendedField = RxWidgetInfoAttributesField & {
      * Fallback stage of the resolution cascade (ADR 0004): field names whose
      * stored colors stand in, in order, when this field has none of its own.
      * `undefined` and `[]` behave the same — no fallback fields. Which entries and
-     * values the stage skips: `cascadeCandidates` (`lib/helper/resolveEffectiveColor`).
+     * values the stage skips: `cascadeCandidates` (`core/theme/resolveEffectiveColor`).
      */
     fallbackFields?: string[];
 
@@ -142,22 +142,22 @@ export type ExtendedField = RxWidgetInfoAttributesField & {
     /**
      * What a data-bearing `custom` field stores under its name (KI-Integration, ADR-0114), or a
      * `text` field that holds a configuration blob (JSON text). The Rückfall-Regel
-     * (`lib/usableWidgetData`) reads a stored value of another kind as unset; a custom field that
+     * (`core/util/usableWidgetData`) reads a stored value of another kind as unset; a custom field that
      * stores nothing under its name declares none.
      */
     storedValue?: StoredValue;
 
     /**
-     * A Zustandseditor detail field (`lib/stateEditorFields`): the per-state field definition it
+     * A Zustandseditor detail field (`core/fields/stateEditorFields`): the per-state field definition it
      * edits as `name{n}` of every Zustandszeile. The Rückfall-Regel reads each `name{n}` with that
-     * field's rule (`lib/usableWidgetData`); vis-2 ignores the key.
+     * field's rule (`core/util/usableWidgetData`); vis-2 ignores the key.
      */
     perStateField?: RxWidgetInfoAttributesField;
 
     /**
      * Why this field's key, when missing, keeps the widget's own unset reading instead of the
      * field's `default` (KI-Integration, ADR-0114): a missing key reads as the palette would have
-     * stored it (`lib/fieldDefaults`), except for a field declared here — one added after its widget
+     * stored it (`core/util/fieldDefaults`), except for a field declared here — one added after its widget
      * was released, so that stored widgets of earlier releases lack the key and their look must not
      * change, or a field whose unset reading is a deliberate cascade. vis-2 ignores the key.
      */
@@ -166,8 +166,8 @@ export type ExtendedField = RxWidgetInfoAttributesField & {
     /**
      * Whether this field's emptied value — the `''` vis-2's number field stores once the user
      * empties it — reads as unset (KI-Integration, ADR-0114): the Rückfall-Regel
-     * (`lib/usableWidgetData`) reads its `''` and `null` as unset, stored or bound, and a bound
-     * text its rule rejects too; the field then reads its `default` (`lib/fieldDefaults`), or the
+     * (`core/util/usableWidgetData`) reads its `''` and `null` as unset, stored or bound, and a bound
+     * text its rule rejects too; the field then reads its `default` (`core/util/fieldDefaults`), or the
      * widget's unset reading without one. Declared where the widget read `''` like the unset field
      * already; without it, `''` is a stored value with the meaning its reader gives it (e.g. a
      * padding of 0). Its `default` is never `''`. vis-2 ignores the key.

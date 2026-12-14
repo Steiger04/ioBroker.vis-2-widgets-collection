@@ -35,9 +35,9 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 
-import { InfoBox } from '@/components/controls';
-import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '@/components/StateEditor/StateEditorSurface';
-import { translate } from '@/lib/translate';
+import { InfoBox } from '@/core/ui/controls';
+import StateEditorSurface, { STATE_EDITOR_ROW_HEIGHT } from '@/core/fields/StateEditor/StateEditorSurface';
+import { translate } from '@/core/util/translate';
 import { entryName } from './entryName';
 import { MEANINGS } from './meaningCatalog';
 import MultiIdDialog from './MultiIdDialog';

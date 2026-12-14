@@ -5,13 +5,13 @@
  */
 import { useContext } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
-import useCardSurface, { type CardSurface } from '@/hooks/useCardSurface';
+import { CollectionContext } from '@/core/state/CollectionContext';
+import useCardSurface, { type CardSurface } from '@/core/widget/useCardSurface';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import type { LeftOutByReason } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { listed, noteOf, reasonSentences } from '@/widgets/families/datetime/shared/placeNote';
-import { translate, translateFieldLabel } from '@/lib/translate';
+import { translate, translateFieldLabel } from '@/core/util/translate';
 import { appointmentCount } from './appointmentsNeed';
 import type { LeftOut } from './dayViewLeftOut';
 import type { DayViewInput } from './dayViewPart';

@@ -6,7 +6,7 @@
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { moonInk, moonPhase } from '@/widgets/families/datetime/shared/moon';
 import MoonPicture from '@/widgets/families/datetime/shared/MoonPicture';

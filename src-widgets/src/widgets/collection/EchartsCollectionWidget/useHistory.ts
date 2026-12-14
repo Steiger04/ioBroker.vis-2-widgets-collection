@@ -16,7 +16,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { fetchMultiSeries, sanitizeStep, type FetchedSeries, type IgnoreNull, type Point } from './historyLogic';
-import { windowToOptions } from '@/lib/history/historyOptions';
+import { windowToOptions } from '@/core/history/historyOptions';
 import { resolveTimeWindow, type TimeWindow, type TimeWindowSpec } from './timeWindow';
 
 export interface UseHistoryEntry {

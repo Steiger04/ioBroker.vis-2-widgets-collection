@@ -10,7 +10,7 @@
  *   Heute / 7 Tage (`widgets/families/heating/shared/Segment`), a view state that starts at Heute and is never stored.
  * - **Fetch** (`useRecordedHistory`): each series at the instance its object records with; the end
  *   of each series follows the host's subscribed values live (`withLiveEnd`) without a new fetch.
- * - **Chart** through the shared `EChart` hull (`lib/history/EChart`, SVG) with the option of
+ * - **Chart** through the shared `EChart` hull (`core/history/EChart`, SVG) with the option of
  *   `historyChartOption`; the type registers its own chart types (line, custom for the valve bars).
  * - **Legend**: per bound series its name and its value under the axis pointer — set by the mouse or
  *   a tap, lifted by a tap outside the chart — else its newest value; a series without an
@@ -39,7 +39,7 @@ import { CustomChart, LineChart } from 'echarts/charts';
 import { use } from 'echarts/core';
 import { useContext, useMemo, useState, type ReactElement } from 'react';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';
@@ -51,8 +51,8 @@ import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStag
 import { themeMeasures, type StageDialog } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readZone } from '@/widgets/families/heating/shared/zoneReading';
-import EChart from '@/lib/history/EChart';
-import { translate } from '@/lib/translate';
+import EChart from '@/core/history/EChart';
+import { translate } from '@/core/util/translate';
 import { historyColors, historyChartOption, todayCurveOption, type HistoryColors } from './historyChartOption';
 import {
     latestValue,

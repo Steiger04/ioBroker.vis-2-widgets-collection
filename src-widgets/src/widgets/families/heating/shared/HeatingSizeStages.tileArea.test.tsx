@@ -21,12 +21,12 @@ import {
     testScopedMount,
     withContentBox,
 } from '@/testing/collectionScene';
-import CollectionBase from '@/components/CollectionBase';
-import useData from '@/hooks/useData';
+import CollectionBase from '@/core/widget/CollectionBase';
+import useData from '@/core/state/useData';
 import SizeStages, { type TileArea } from './HeatingSizeStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
-import type { ContentBox } from '@/hooks/useContentBox';
-import { clearDraftTheme, setDraftTheme } from '@/lib/theme/draftThemeStore';
+import type { ContentBox } from '@/core/widget/useContentBox';
+import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
 
 installInertResizeObserver();
 

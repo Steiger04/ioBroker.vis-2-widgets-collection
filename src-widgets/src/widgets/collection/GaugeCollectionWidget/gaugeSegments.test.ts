@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { resolveZones } from './gaugeSegments';
-import type { StateStyleData } from '@/hooks/useData/types';
+import type { StateStyleData } from '@/core/state/useData/types';
 
 /** A state as useData publishes it (`useData.tsx` states mapping). */
 const state = (value: number, style: Partial<StateStyleData> = {}): StateStyleData => ({

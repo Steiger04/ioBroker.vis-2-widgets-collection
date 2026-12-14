@@ -14,10 +14,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, type FC } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
-import type { StateStyleData } from '@/hooks/useData/types';
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import type { StateStyleData } from '@/core/state/useData/types';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { paddingSides } from '@/testing/paddingSides';
-import type { UserTheme } from '@/lib/theme/themeTypes';
+import type { UserTheme } from '@/core/theme/themeTypes';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import StateChangeDialog, { type StateChangeDialogProps } from './StateChangeDialog';
 

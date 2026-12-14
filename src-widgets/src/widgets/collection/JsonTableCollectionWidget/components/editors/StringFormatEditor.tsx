@@ -22,9 +22,9 @@ import {
 } from '@mui/material';
 import type React from 'react';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { Connection } from '@iobroker/gui-components';
-import ColorPickerField from '@/components/ColorPickerField';
+import ColorPickerField from '@/core/ui/ColorPickerField';
 import type { ColumnFormatConfig } from '../../types';
 import { formatStringValue } from '../../utils/formatters';
 import { tableTextColor, type CellColorInheritance } from '../../utils/cellColors';

@@ -11,9 +11,9 @@ import { act } from 'react';
 import { createElement, useLayoutEffect, type FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
-import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/lib/constants';
+import { VALUE_NOT_CHANGED_TIMESTAMP } from '@/core/util/constants';
 import useInlineEdit, { type UseInlineEditOptions, type UseInlineEditReturn } from './useInlineEdit';
 import type { AllCollectionContextProps } from '@/types';
 

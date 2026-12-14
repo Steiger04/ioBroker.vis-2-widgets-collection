@@ -3,7 +3,7 @@
  *
  * @module widgets/collection/JsonTableCollectionWidget/jsonTableDefaults
  * @remarks
- * An unset field reads its default before the widget sees it (`lib/fieldDefaults`). These three are
+ * An unset field reads its default before the widget sees it (`core/util/fieldDefaults`). These three are
  * read besides: the page size and the Flattening-Tiefe for 0 and for an emptied field (''), which
  * they read like 0, the page sizes for text that names none, and the Flattening-Tiefe by the column
  * editor, which reads the raw data. One source: the field definitions (`widgets/collection/JsonTableCollectionWidget/jsonTableFields`) take their

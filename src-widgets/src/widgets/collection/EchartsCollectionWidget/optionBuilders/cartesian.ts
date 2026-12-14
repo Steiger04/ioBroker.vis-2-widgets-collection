@@ -28,7 +28,7 @@ import type {
     EchartsStep,
     EchartsXAxisConfig,
 } from '@/types/field-definitions/echarts-fields';
-import { toEchartsLinearGradient } from '@/lib/helper/extractColorFromValue';
+import { toEchartsLinearGradient } from '@/core/util/extractColorFromValue';
 import { deriveAreaGradient } from '../seriesColorDerive';
 import { buildColorScaleEntry, colorScaleAxis } from '../seriesColorScale';
 import { effectiveSeriesColor, effectiveSeriesName, markerHostIndex, resolveAxisPlan } from '../axisResolution';

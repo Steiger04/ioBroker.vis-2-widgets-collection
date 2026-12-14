@@ -19,11 +19,11 @@
 
 import type { Theme } from '@mui/material/styles';
 
-import { isMeasurable } from '@/lib/theme/contrast';
-import { palettePathOf, themeColorAt } from '@/lib/theme/surfaceGradient';
+import { isMeasurable } from '@/core/theme/contrast';
+import { palettePathOf, themeColorAt } from '@/core/theme/surfaceGradient';
 import { textPairs, type ThemeText } from './textPairs';
-import type { ThemeSurface, UserTheme } from '@/lib/theme/themeTypes';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import type { ThemeSurface, UserTheme } from '@/core/theme/themeTypes';
+import { getNestedValue } from '@/core/theme/themeUtils';
 
 /** One text pair that reads below its minimum (4.5:1, on glass 3:1). */
 export interface ContrastShortfall {

@@ -9,8 +9,8 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import Generic from '@/Generic';
-import { translate } from '@/lib/translate';
+import Generic from '@/core/widget/Generic';
+import { translate } from '@/core/util/translate';
 
 describe('the host stub', () => {
     it('throws on an unbound Generic.t, with the error the host shows', () => {

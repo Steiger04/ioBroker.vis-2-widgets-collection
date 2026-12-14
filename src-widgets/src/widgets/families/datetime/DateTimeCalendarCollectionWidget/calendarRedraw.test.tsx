@@ -8,7 +8,7 @@
 import { act, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as CollectionBaseModule from '@/components/CollectionBase';
+import type * as CollectionBaseModule from '@/core/widget/CollectionBase';
 import type * as MonthSheetModule from '@/widgets/families/datetime/shared/MonthSheet';
 import type * as SizeStagesModule from '@/widgets/families/shared/SizeStages';
 import type * as DayDetailsModule from './DayDetails';
@@ -29,7 +29,7 @@ const counted = vi.hoisted(
         },
 );
 
-vi.mock('@/components/CollectionBase', async importOriginal => {
+vi.mock('@/core/widget/CollectionBase', async importOriginal => {
     const original = await importOriginal<typeof CollectionBaseModule>();
     return { ...original, default: counted('frame', original.default) };
 });

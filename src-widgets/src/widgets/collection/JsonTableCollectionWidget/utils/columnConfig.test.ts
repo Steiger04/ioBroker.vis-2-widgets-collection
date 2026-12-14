@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { encodeBlob } from '@/lib/encoding';
+import { encodeBlob } from '@/core/util/encoding';
 import { parseColumnConfig } from './columnConfig';
 
 /** A Column entry as the column editor stores it. */

@@ -6,11 +6,11 @@
  * @remarks
  * Pure (ADR-0109 Nr. 6): the body hands in the range fields of the widget data, the bound object
  * and the draft, and paints the result. Which OID types may bind at all stays the rule of
- * {@link module:lib/allowedOidTypes}; this module only tells a number field from a text field. The
+ * {@link module:core/state/allowedOidTypes}; this module only tells a number field from a text field. The
  * text style is not an attribute, it stays in the body's `sx`.
  */
 
-import optionalNumber from '@/lib/helper/optionalNumber';
+import optionalNumber from '@/core/util/optionalNumber';
 
 import type { InputCollectionContextProps } from '@/types';
 

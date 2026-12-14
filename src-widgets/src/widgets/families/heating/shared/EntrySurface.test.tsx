@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider } from '@mui/material';
 
-import { resolveCollectionTheme } from '@/lib/theme/resolveCollectionTheme';
+import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { createTestRoot } from '@/testing/testRoots';
 import EntrySurface, { Raised, type EntrySurfaceProps } from './EntrySurface';
 

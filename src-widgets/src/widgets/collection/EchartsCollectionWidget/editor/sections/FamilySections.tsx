@@ -12,9 +12,9 @@ import type { FC } from 'react';
 
 import { Box } from '@mui/material';
 
-import Generic from '@/Generic';
-import { FieldGrid, FieldLabel, InfoBox, LabeledSelect, SectionTabs, SliderField } from '@/components/controls';
-import type { SectionTabsFocus } from '@/components/controls';
+import Generic from '@/core/widget/Generic';
+import { FieldGrid, FieldLabel, InfoBox, LabeledSelect, SectionTabs, SliderField } from '@/core/ui/controls';
+import type { SectionTabsFocus } from '@/core/ui/controls';
 import ColorField from '../colorFields';
 import { pieLabelColorOf } from '../../presentation';
 import { issueCountsByTab, type ValidationIssue } from '../issueTabs';

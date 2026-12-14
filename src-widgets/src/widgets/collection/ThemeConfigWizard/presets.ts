@@ -13,13 +13,13 @@
  * superseding ADR-0020 no. 3's palette-only merge). Every Vorlage holds WCAG 2.2 AA: a test over
  * the catalogue measures each resolved Vorlage as the canvas paints it — the text pairs of the
  * theme layer ({@link module:widgets/collection/ThemeConfigWizard/textPairs}), the accents, contrast texts and divider through
- * the Kontrastprüfung ({@link module:lib/theme/contrast}).
+ * the Kontrastprüfung ({@link module:core/theme/contrast}).
  */
 
-import { palettePathOf, themeColorAt } from '@/lib/theme/surfaceGradient';
-import { isGlassMaterial } from '@/lib/theme/surfaceMaterial';
-import type { ThemeSurface, UserTheme } from '@/lib/theme/themeTypes';
-import { getNestedValue, sameTheme, setNestedValue } from '@/lib/theme/themeUtils';
+import { palettePathOf, themeColorAt } from '@/core/theme/surfaceGradient';
+import { isGlassMaterial } from '@/core/theme/surfaceMaterial';
+import type { ThemeSurface, UserTheme } from '@/core/theme/themeTypes';
+import { getNestedValue, sameTheme, setNestedValue } from '@/core/theme/themeUtils';
 
 /** One selectable Vorlage. */
 export interface ThemePreset {

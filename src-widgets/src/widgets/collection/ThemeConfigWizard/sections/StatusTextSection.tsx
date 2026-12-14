@@ -13,10 +13,10 @@
 
 import type React from 'react';
 
-import SectionCard from '@/components/SectionCard';
-import Generic from '@/Generic';
-import type { StudioSectionProps } from '@/lib/theme/themeTypes';
-import { getNestedValue } from '@/lib/theme/themeUtils';
+import SectionCard from '@/core/ui/SectionCard';
+import Generic from '@/core/widget/Generic';
+import type { StudioSectionProps } from '@/core/theme/themeTypes';
+import { getNestedValue } from '@/core/theme/themeUtils';
 import { colorFieldsOfSection } from '../studioColorFields';
 import ColorFieldGroups from './ColorFieldGroups';
 

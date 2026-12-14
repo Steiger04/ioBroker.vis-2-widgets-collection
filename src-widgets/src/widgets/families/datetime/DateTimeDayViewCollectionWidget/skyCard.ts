@@ -9,9 +9,9 @@
  */
 import type { Theme } from '@mui/material/styles';
 
-import type { CardSurface } from '@/hooks/useCardSurface';
-import { AA_TEXT, contrastRatio, glassMixes, solidMix } from '@/lib/theme/contrast';
-import { surfaceMaterialOf } from '@/lib/theme/surfaceMaterial';
+import type { CardSurface } from '@/core/widget/useCardSurface';
+import { AA_TEXT, contrastRatio, glassMixes, solidMix } from '@/core/theme/contrast';
+import { surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
 import { drawnOver, groundOf, readColor, readableOnGrounds, readsOn } from '@/widgets/families/shared/colorStepping';
 import { fittingScale } from '@/widgets/families/shared/scaleRule';
 import { skyAt } from '@/widgets/families/datetime/shared/sky';

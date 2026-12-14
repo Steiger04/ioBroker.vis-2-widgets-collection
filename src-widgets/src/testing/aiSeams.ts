@@ -3,26 +3,26 @@
  *
  * @module testing/aiSeams
  * @remarks
- * Naht 1 (`lib/aiCatalogView.parity.test.ts`) projects every placeable type's `getWidgetInfo()`
- * the way the vis-2 host hands it to the Bauzeit-KI; Naht 2 (`lib/aiRawDataRender.test.tsx`)
+ * Naht 1 (`core/fields/aiCatalogView.parity.test.ts`) projects every placeable type's `getWidgetInfo()`
+ * the way the vis-2 host hands it to the Bauzeit-KI; Naht 2 (`core/widget/aiRawDataRender.test.tsx`)
  * renders the widgets from raw data an assistant may write. Both check every placeable widget,
  * so a new widget fails them without a one-sentence `visHelp`, without exactly one KI-Leitfaden
  * field or without a structured-empty default.
  *
  * - A type the assistant places as an order ({@link ORDER_TYPES}) passes Naht 1 like a widget.
  *   It renders nothing from its data, so Naht 2 leaves it out; what it does has its own seam
- *   (`lib/aiThemeOrder.test.tsx`).
+ *   (`core/theme/aiThemeOrder.test.tsx`).
  * - The shared field modules ({@link SHARED_FIELD_NAMES}) are told apart from a widget's own fields.
  * - A named `custom` field that stores nothing under its name goes on
  *   {@link UI_ONLY_CUSTOM_FIELDS}, with the reason.
  */
 
-import commonFields from '@/lib/commonFields';
-import commonObjectFields from '@/lib/commonObjectFields';
-import delayFields from '@/lib/delayFields';
-import { createOnlyDisplayField } from '@/lib/fieldFactories';
-import { stateEditorGroup } from '@/lib/stateEditorFields';
-import type { WidgetFramePresets } from '@/lib/widgetFrame';
+import commonFields from '@/core/fields/commonFields';
+import commonObjectFields from '@/core/fields/commonObjectFields';
+import delayFields from '@/core/fields/delayFields';
+import { createOnlyDisplayField } from '@/core/fields/fieldFactories';
+import { stateEditorGroup } from '@/core/fields/stateEditorFields';
+import type { WidgetFramePresets } from '@/core/theme/widgetFrame';
 import { widgets } from '@/widgetsRegistry';
 
 import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
@@ -134,7 +134,7 @@ export const isUiOnlyCustomField = (name: string): boolean =>
 
 /**
  * The defaults the vis-2 palette stored for the frame settings on every dropped widget before
- * ADR-0117 — what an existing widget holds. Since then the fields have none (`lib/widgetFrame`), so
+ * ADR-0117 — what an existing widget holds. Since then the fields have none (`core/theme/widgetFrame`), so
  * these are literals: the reference a widget leaving them unset is measured against.
  *
  * @remarks

@@ -10,7 +10,7 @@
 import { useContext, useMemo, type ReactElement } from 'react';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 
-import { CollectionContext } from '@/components/CollectionContext';
+import { CollectionContext } from '@/core/state/CollectionContext';
 import { useListOutageNote } from '@/widgets/families/datetime/shared/listOutage';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '@/widgets/families/datetime/shared/listPlan';
@@ -20,7 +20,7 @@ import { useMomentReading } from '@/widgets/families/datetime/shared/now';
 import ListPlaceNotes from '@/widgets/families/datetime/shared/ListPlaceNotes';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { TIME_TEXT, timeTexts } from '@/widgets/families/datetime/shared/timeAndDate';
-import { translate } from '@/lib/translate';
+import { translate } from '@/core/util/translate';
 import SizeStages from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 import type { DateTimePointsCollectionContextProps } from '@/types';

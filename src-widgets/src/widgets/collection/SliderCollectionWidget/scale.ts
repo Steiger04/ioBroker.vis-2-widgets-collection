@@ -11,8 +11,8 @@
  */
 
 import { buildSliderMarks, type SliderMark } from './marks';
-import optionalNumber from '@/lib/helper/optionalNumber';
-import type { MarkBaseStyle, StateStyleData } from '@/hooks/useData/types';
+import optionalNumber from '@/core/util/optionalNumber';
+import type { MarkBaseStyle, StateStyleData } from '@/core/state/useData/types';
 import type { SliderCollectionContextProps } from '@/types';
 
 /** The slider fields of the widget data the Skala reads. */

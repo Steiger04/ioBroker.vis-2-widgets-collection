@@ -7,9 +7,9 @@
 import type { FC } from 'react';
 import { Box, Button, IconButton } from '@mui/material';
 import { DeleteOutlineOutlined as DeleteIcon } from '@mui/icons-material';
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type { EchartsSeriesMeta } from '@/types/field-definitions/echarts-fields';
-import { FieldGrid, FieldLabel, OptionalNumberField, TextField2 } from '@/components/controls';
+import { FieldGrid, FieldLabel, OptionalNumberField, TextField2 } from '@/core/ui/controls';
 
 /**
  * The Werte tab content of a cartesian series card (ADR-0057/0058, parity Build B) — the

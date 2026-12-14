@@ -34,7 +34,7 @@ import type {
     WidgetData,
 } from '@iobroker/types-vis-2';
 
-import { oidPickFieldsOf } from '@/lib/pickedWidgetData';
+import { oidPickFieldsOf } from '@/core/fields/pickedWidgetData';
 import { ANLAGE_FALMOT, HEATING_TEST_PREFIX, heatingTestDevices } from '@/testing/heatingTestDevices';
 import { objectViewOver } from '@/testing/objectView';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';

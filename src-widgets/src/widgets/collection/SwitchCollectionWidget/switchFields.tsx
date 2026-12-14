@@ -7,8 +7,8 @@
  *
  * Types: import from `vis-2-widgets-collection/types/field-definitions/switch-fields`.
  */
-import CollectionDivider from '@/components/CollectionDivider';
-import { createColorField, createOnlyDisplayField } from '@/lib/fieldFactories';
+import CollectionDivider from '@/core/ui/CollectionDivider';
+import { createColorField, createOnlyDisplayField } from '@/core/fields/fieldFactories';
 import { switchColorContracts } from './switchColorContract';
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

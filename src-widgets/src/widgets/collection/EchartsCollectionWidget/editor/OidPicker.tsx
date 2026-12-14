@@ -17,7 +17,7 @@ import { Search as SearchIcon } from '@mui/icons-material';
 import { SelectID, type Connection, type ThemeType } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 
 /** Context the SelectID dialog needs, drilled down from the custom field component. */
 export interface OidPickerCtx {

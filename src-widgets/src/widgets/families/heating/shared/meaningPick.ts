@@ -14,8 +14,8 @@ import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { numberedListCountOf } from '@/widgets/families/shared/numberedList';
 import { mappingPickDerivation } from './recognition';
 
-import type { PickDerivation } from '@/lib/commonObjectFields';
-import type { DataPickFields, OidPickField } from '@/lib/pickedWidgetData';
+import type { PickDerivation } from '@/core/fields/commonObjectFields';
+import type { DataPickFields, OidPickField } from '@/core/fields/pickedWidgetData';
 import type { EntryListDeclaration } from './entryListShape';
 import type { MeaningField } from './meaningCatalog';
 import type { WidgetData } from '@iobroker/types-vis-2';

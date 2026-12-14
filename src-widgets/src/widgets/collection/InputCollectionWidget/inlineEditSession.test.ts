@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { convertToOidType } from '@/hooks/useValueState';
+import { convertToOidType } from '@/core/state/useValueState';
 import type { OidType } from '@/types';
 import { NO_SESSION, sessionStep } from './inlineEditSession';
 import type { InlineEditEvent, InlineEditInputs, InlineEditSession } from './inlineEditSession';

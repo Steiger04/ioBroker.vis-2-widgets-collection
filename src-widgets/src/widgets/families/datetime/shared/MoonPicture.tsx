@@ -7,7 +7,7 @@
 import { useTheme } from '@mui/material';
 import { useEffect, useReducer, type ReactElement, type ReactNode } from 'react';
 
-import useCardSurface from '@/hooks/useCardSurface';
+import useCardSurface from '@/core/widget/useCardSurface';
 import { blackOrWhite } from '@/widgets/families/shared/colorStepping';
 import { encodePicture, loadMoonMaps } from './moonCanvas';
 import {

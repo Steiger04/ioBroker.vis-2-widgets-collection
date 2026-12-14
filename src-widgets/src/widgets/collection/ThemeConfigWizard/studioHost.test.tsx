@@ -15,9 +15,9 @@ import { act, type FC } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 import type { CustomPaletteProperties } from '@iobroker/types-vis-2';
 
-import { clearDraftTheme, getDraftTheme } from '@/lib/theme/draftThemeStore';
-import { THEME_STATE_ID } from '@/lib/constants';
-import { noteSavedTheme } from '@/lib/theme/canvasTheme';
+import { clearDraftTheme, getDraftTheme } from '@/core/theme/draftThemeStore';
+import { THEME_STATE_ID } from '@/core/util/constants';
+import { noteSavedTheme } from '@/core/theme/canvasTheme';
 import { stateServer } from '@/testing/editorStandIn';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 import ThemeWizardButton from './ThemeWizardButton';

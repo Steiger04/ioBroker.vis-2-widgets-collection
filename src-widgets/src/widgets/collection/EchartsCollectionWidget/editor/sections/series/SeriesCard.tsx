@@ -23,14 +23,14 @@ import {
     VisibilityOff as HideIcon,
 } from '@mui/icons-material';
 
-import Generic from '@/Generic';
+import Generic from '@/core/widget/Generic';
 import type {
     EchartsAxisConfig,
     EchartsCartesianType,
     EchartsSeriesMeta,
     EchartsStackMode,
 } from '@/types/field-definitions/echarts-fields';
-import { EditorCard, SectionTabs, type SectionTabsFocus } from '@/components/controls';
+import { EditorCard, SectionTabs, type SectionTabsFocus } from '@/core/ui/controls';
 import type { OidPickerCtx } from '../../OidPicker';
 import type { SeriesTemplateSlot } from '../../seriesTemplates';
 import type { EditorState } from '../../editorState';
