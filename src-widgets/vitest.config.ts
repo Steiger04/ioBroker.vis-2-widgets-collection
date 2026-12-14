@@ -15,38 +15,38 @@ import { fileURLToPath } from 'node:url';
 // when a test starts touching the DOM (it fails loudly under node — then move
 // it here, or give it a happy-dom docblock if it joins the dom project).
 const DOM_TS_TESTS = [
-    'src/components/SectionTabs.test.ts',
+    'src/core/ui/SectionTabs.test.ts',
     'src/widgets/collection/DialogCollectionWidget/useDialogSession.hook.test.ts',
-    'src/lib/history/EChart.legendSelect.test.ts',
+    'src/core/history/EChart.legendSelect.test.ts',
     'src/widgets/collection/EchartsCollectionWidget/editor/sections/series/SeriesDataFields.test.ts',
     'src/widgets/collection/EchartsCollectionWidget/timeFormat.test.ts',
     'src/widgets/collection/EchartsCollectionWidget/editor/useSplitPane.test.ts',
     'src/widgets/collection/EchartsCollectionWidget/optionBuilder.test.ts',
     'src/widgets/collection/EchartsCollectionWidget/useChartPipeline.hook.test.ts',
     'src/widgets/collection/EchartsCollectionWidget/useHistory.test.ts',
-    'src/hooks/useCollectionTheme.hook.test.ts',
-    'src/hooks/useData/useData.hook.test.ts',
-    'src/hooks/useDebounce.hook.test.ts',
+    'src/core/theme/useCollectionTheme.hook.test.ts',
+    'src/core/state/useData/useData.hook.test.ts',
+    'src/core/state/useDebounce.hook.test.ts',
     'src/widgets/collection/ThemeConfigWizard/useFloatingPanel.test.ts',
-    'src/hooks/useValueState.hook.test.ts',
+    'src/core/state/useValueState.hook.test.ts',
     'src/widgets/collection/InputCollectionWidget/useInlineEdit.hook.test.ts',
     'src/widgets/collection/JsonTableCollectionWidget/useViewState.hook.test.ts',
     'src/widgets/collection/Light2CollectionWidget/useLampSync.hook.test.ts',
-    'src/lib/allowedOidTypes.parity.test.ts',
-    'src/lib/commonObjectFields.parity.test.ts',
+    'src/core/state/allowedOidTypes.parity.test.ts',
+    'src/core/fields/commonObjectFields.parity.test.ts',
     'src/testing/visRxWidgetStub.test.ts',
-    'src/lib/useEditorHistory.hook.test.ts',
+    'src/core/util/useEditorHistory.hook.test.ts',
     'src/widgets/collection/StateCollectionWidget/useStateTrigger.hook.test.ts',
     'src/widgets/collection/ThemeConfigWizard/useStudioSession.hook.test.ts',
     // Mocks Generic and every widget body (vi.mock / vi.doMock) to introspect getWidgetInfo():
     // it needs its own module registry, which the shared node cache (isolate: false) lacks.
-    'src/lib/colorFieldTerminals.parity.test.ts',
+    'src/core/fields/colorFieldTerminals.parity.test.ts',
     // Same introspection for the Zustandseditor's „Werte" group of the 11 state widgets.
-    'src/lib/stateEditorFields.parity.test.ts',
+    'src/core/fields/stateEditorFields.parity.test.ts',
     // Same introspection for the delay block of the widgets using delayFields.
-    'src/lib/delayFields.parity.test.ts',
+    'src/core/fields/delayFields.parity.test.ts',
     // Same introspection: what the vis-2 assistant reads from each getWidgetInfo() (KI-Integration Naht 1).
-    'src/lib/aiCatalogView.parity.test.ts',
+    'src/core/fields/aiCatalogView.parity.test.ts',
     // Since ADR-0083 these load the editorial record (rail slots/summaries/heal read the
     // family profiles, which import the section modules) — DOM territory now. The chain
     // reaches them via editorState's heal dispatch and summaries' slot dispatch.

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 // Federation — that plugin is build-only and crashes a non-build
 // (createServer / Node) context. Keeping this isolated means
 // vite.config.ts stays byte-for-byte unchanged, so the production MF build is
-// untouched. `?inline` (used by lib/theme/fontCatalogue for bundled woff2)
+// untouched. `?inline` (used by core/theme/fontCatalogue for bundled woff2)
 // stays active because it is a Vite default.
 export default defineConfig({
     plugins: [react()],
