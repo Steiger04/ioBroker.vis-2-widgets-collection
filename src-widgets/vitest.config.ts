@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // Vitest uses this file in preference to vite.config.ts, so the Module Federation
 // plugin (build-time only, it crashes the node test env) never loads. Only the plugins tests actually need are wired here.
@@ -85,12 +86,19 @@ const DOM_TS_TESTS = [
 // (36 s for the slowest test), so the limit stands far above all of them.
 const TIMEOUT = 120_000;
 
+// `@/…` names a module by its path under src/ (ADR-0146), as in tsconfig.json and vite.config.ts. Inline projects
+// do not inherit the root config, so each project carries it.
+const resolve = {
+    alias: [{ find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) }],
+};
+
 export default defineConfig({
     test: {
         globals: true,
         projects: [
             {
                 plugins: [react()],
+                resolve,
                 test: {
                     name: 'node',
                     environment: 'node',
@@ -105,6 +113,7 @@ export default defineConfig({
             },
             {
                 plugins: [react()],
+                resolve,
                 test: {
                     name: 'dom',
                     environment: 'happy-dom',

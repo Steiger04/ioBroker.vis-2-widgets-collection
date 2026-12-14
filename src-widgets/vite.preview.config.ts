@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // Standalone config for the preview-image generator (scripts/gen-previews.mjs).
 //
@@ -11,4 +12,8 @@ import react from '@vitejs/plugin-react';
 // stays active because it is a Vite default.
 export default defineConfig({
     plugins: [react()],
+    // `@/…` names a module by its path under src/ (ADR-0146), as in tsconfig.json and vite.config.ts.
+    resolve: {
+        alias: [{ find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) }],
+    },
 });
