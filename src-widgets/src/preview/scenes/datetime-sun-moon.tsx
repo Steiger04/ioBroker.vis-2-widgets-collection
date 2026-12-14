@@ -10,11 +10,11 @@
  */
 import type { ReactElement } from 'react';
 
-import DateTimeSunMoonCollection from '../../DateTimeSunMoonCollectionWidget/DateTimeSunMoonCollection';
-import DateTimeSunMoonCollectionWidget from '../../DateTimeSunMoonCollectionWidget/DateTimeSunMoonCollectionWidget';
-import { MOON_START } from '../../DateTimeSunMoonCollectionWidget/moonPlan';
-import { SUN_MOON_LOCATION } from '../../lib/datetime/sunMoonFields';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimeSunMoonCollection from '@/widgets/families/datetime/DateTimeSunMoonCollectionWidget/DateTimeSunMoonCollection';
+import DateTimeSunMoonCollectionWidget from '@/widgets/families/datetime/DateTimeSunMoonCollectionWidget/DateTimeSunMoonCollectionWidget';
+import { MOON_START } from '@/widgets/families/datetime/DateTimeSunMoonCollectionWidget/moonPlan';
+import { SUN_MOON_LOCATION } from '@/widgets/families/datetime/DateTimeSunMoonCollectionWidget/sunMoonFields';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

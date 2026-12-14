@@ -4,11 +4,17 @@ import commonjs from 'vite-plugin-commonjs';
 import { federation } from '@module-federation/vite';
 import { moduleFederationShared } from '@iobroker/types-vis-2/modulefederation.vis.config';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildExposes } from './src/widgetsRegistry';
 
 const pack = JSON.parse(readFileSync('./package.json').toString());
 
 const config = {
+    // `@/…` names a module by its path under src/ (ADR-0146); tsconfig.json, vitest.config.ts and
+    // vite.preview.config.ts resolve it the same way.
+    resolve: {
+        alias: [{ find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) }],
+    },
     // This project has no index.html, so without entries Vite would not
     // pre-bundle anything on startup. Deps would be discovered lazily on
     // first request, and every discovery run invalidates all dep hashes —

@@ -16,7 +16,7 @@
  * The rest of the CollectionContext (host theme, socket stub, getPropertyValue, …) is supplied
  * by {@link module:preview/mockContext.buildPreviewContext}.
  */
-import EchartsCollection from '../../EchartsCollectionWidget/EchartsCollection';
+import EchartsCollection from '@/widgets/collection/EchartsCollectionWidget/EchartsCollection';
 
 import type { PreviewScene } from '../types';
 

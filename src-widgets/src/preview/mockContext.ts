@@ -3,8 +3,8 @@
  *
  * @module preview/mockContext
  * @remarks
- * Reuses the real {@link module:components/CollectionProvider.default}, which runs
- * {@link module:hooks/useCollectionTheme.useCollectionTheme} on the supplied host
+ * Reuses the real {@link module:core/widget/CollectionProvider.default}, which runs
+ * {@link module:core/theme/useCollectionTheme.useCollectionTheme} on the supplied host
  * theme — so the palette derivations (`withPrimaryAsText` → blue text,
  * `withDerivedSecondary`) apply exactly as in production. The only socket
  * touchpoint is that hook's mount effect; the stub below (getState → null) keeps
@@ -13,7 +13,7 @@
 
 import { Theme } from '@iobroker/gui-components';
 
-import type { AllCollectionContextProps } from '../types';
+import type { AllCollectionContextProps } from '@/types';
 import type { PreviewScene } from './types';
 
 /**

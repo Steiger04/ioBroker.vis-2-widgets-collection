@@ -283,7 +283,7 @@ declare module 'vis-2-widgets-collection/types' {
  * New code should use types from types/ instead.
  *
  * Migration guide:
- * - Old: import type { CommonFieldsRxData } from '../lib/commonFields'
+ * - Old: import type { CommonFieldsRxData } from '@/core/fields/commonFields'
  * - New: import type { CommonFieldsRxData } from 'vis-2-widgets-collection/types'
  *
  * **Important for Widget-Specific Fields (Phase 3):**
@@ -297,7 +297,7 @@ declare module 'vis-2-widgets-collection/types' {
  * Example migration:
  * ```typescript
  * // ❌ Old (legacy, will be removed in Phase 10)
- * import type { DialogFieldsRxData } from '../lib/dialogFields';
+ * import type { DialogFieldsRxData } from '@/DialogCollectionWidget/dialogFields';
  *
  * // ✅ New (recommended, use this for all new code)
  * import type { DialogFieldsRxData } from 'vis-2-widgets-collection/types';
@@ -305,6 +305,6 @@ declare module 'vis-2-widgets-collection/types' {
  *
  * These aliases will be removed in Phase 10 (final cleanup).
  */
-// export type LegacyCommonFieldsRxData = import('../lib/commonFields').CommonFieldsRxData;
-// export type LegacyCommonObjectFieldsRxData = import('../lib/commonObjectFields').CommonObjectFieldsRxData;
+// export type LegacyCommonFieldsRxData = import('@/core/fields/commonFields').CommonFieldsRxData;
+// export type LegacyCommonObjectFieldsRxData = import('@/core/fields/commonObjectFields').CommonObjectFieldsRxData;
 // ... etc. (to be added as needed during migration)

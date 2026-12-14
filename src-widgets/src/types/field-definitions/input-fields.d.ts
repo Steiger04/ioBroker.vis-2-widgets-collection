@@ -13,7 +13,7 @@ export interface InputFieldsRxData {
      *
      * @default false
      * @remarks
-     * When `false` (default), every keystroke is forwarded to {@link module:hooks/useValueState},
+     * When `false` (default), every keystroke is forwarded to {@link module:core/state/useValueState},
      * which debounces the backend write according to the delay fields. When `true`, the
      * widget keeps a local draft and writes only when the user commits.
      */

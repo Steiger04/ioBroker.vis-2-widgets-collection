@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // Vitest uses this file in preference to vite.config.ts, so the Module Federation
 // plugin (build-time only, it crashes the node test env) never loads. Only the plugins tests actually need are wired here.
@@ -14,70 +15,70 @@ import react from '@vitejs/plugin-react';
 // when a test starts touching the DOM (it fails loudly under node — then move
 // it here, or give it a happy-dom docblock if it joins the dom project).
 const DOM_TS_TESTS = [
-    'src/components/SectionTabs.test.ts',
-    'src/DialogCollectionWidget/useDialogSession.hook.test.ts',
-    'src/lib/history/EChart.legendSelect.test.ts',
-    'src/EchartsCollectionWidget/editor/sections/series/SeriesDataFields.test.ts',
-    'src/EchartsCollectionWidget/timeFormat.test.ts',
-    'src/EchartsCollectionWidget/editor/useSplitPane.test.ts',
-    'src/EchartsCollectionWidget/optionBuilder.test.ts',
-    'src/EchartsCollectionWidget/useChartPipeline.hook.test.ts',
-    'src/EchartsCollectionWidget/useHistory.test.ts',
-    'src/hooks/useCollectionTheme.hook.test.ts',
-    'src/hooks/useData/useData.hook.test.ts',
-    'src/hooks/useDebounce.hook.test.ts',
-    'src/hooks/useFloatingPanel.test.ts',
-    'src/hooks/useValueState.hook.test.ts',
-    'src/InputCollectionWidget/useInlineEdit.hook.test.ts',
-    'src/JsonTableCollectionWidget/useViewState.hook.test.ts',
-    'src/Light2CollectionWidget/useLampSync.hook.test.ts',
-    'src/lib/allowedOidTypes.parity.test.ts',
-    'src/lib/commonObjectFields.parity.test.ts',
-    'src/lib/testing/visRxWidgetStub.test.ts',
-    'src/lib/useEditorHistory.hook.test.ts',
-    'src/StateCollectionWidget/useStateTrigger.hook.test.ts',
-    'src/ThemeConfigWizard/useStudioSession.hook.test.ts',
+    'src/core/ui/SectionTabs.test.ts',
+    'src/widgets/collection/DialogCollectionWidget/useDialogSession.hook.test.ts',
+    'src/core/history/EChart.legendSelect.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/sections/series/SeriesDataFields.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/timeFormat.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/useSplitPane.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/optionBuilder.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/useChartPipeline.hook.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/useHistory.test.ts',
+    'src/core/theme/useCollectionTheme.hook.test.ts',
+    'src/core/state/useData/useData.hook.test.ts',
+    'src/core/state/useDebounce.hook.test.ts',
+    'src/widgets/collection/ThemeConfigWizard/useFloatingPanel.test.ts',
+    'src/core/state/useValueState.hook.test.ts',
+    'src/widgets/collection/InputCollectionWidget/useInlineEdit.hook.test.ts',
+    'src/widgets/collection/JsonTableCollectionWidget/useViewState.hook.test.ts',
+    'src/widgets/collection/Light2CollectionWidget/useLampSync.hook.test.ts',
+    'src/core/state/allowedOidTypes.parity.test.ts',
+    'src/core/fields/commonObjectFields.parity.test.ts',
+    'src/testing/visRxWidgetStub.test.ts',
+    'src/core/util/useEditorHistory.hook.test.ts',
+    'src/widgets/collection/StateCollectionWidget/useStateTrigger.hook.test.ts',
+    'src/widgets/collection/ThemeConfigWizard/useStudioSession.hook.test.ts',
     // Mocks Generic and every widget body (vi.mock / vi.doMock) to introspect getWidgetInfo():
     // it needs its own module registry, which the shared node cache (isolate: false) lacks.
-    'src/lib/colorFieldTerminals.parity.test.ts',
+    'src/core/fields/colorFieldTerminals.parity.test.ts',
     // Same introspection for the Zustandseditor's „Werte" group of the 11 state widgets.
-    'src/lib/stateEditorFields.parity.test.ts',
+    'src/core/fields/stateEditorFields.parity.test.ts',
     // Same introspection for the delay block of the widgets using delayFields.
-    'src/lib/delayFields.parity.test.ts',
+    'src/core/fields/delayFields.parity.test.ts',
     // Same introspection: what the vis-2 assistant reads from each getWidgetInfo() (KI-Integration Naht 1).
-    'src/lib/aiCatalogView.parity.test.ts',
+    'src/core/fields/aiCatalogView.parity.test.ts',
     // Since ADR-0083 these load the editorial record (rail slots/summaries/heal read the
     // family profiles, which import the section modules) — DOM territory now. The chain
     // reaches them via editorState's heal dispatch and summaries' slot dispatch.
-    'src/EchartsCollectionWidget/families/editorial.test.ts',
-    'src/EchartsCollectionWidget/editor/editorState.test.ts',
-    'src/EchartsCollectionWidget/editor/summaries.test.ts',
-    'src/EchartsCollectionWidget/editor/lifecycleGuards.test.ts',
-    'src/EchartsCollectionWidget/editor/rawLevels.test.ts',
-    'src/EchartsCollectionWidget/editor/validation.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/families/editorial.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/editorState.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/summaries.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/lifecycleGuards.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/rawLevels.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/validation.test.ts',
     // The structure-event characterisation and the ticket-10 stack reproduction reach
     // editorState's heal dispatch — same chain.
-    'src/EchartsCollectionWidget/editor/structureEvents.characterization.test.ts',
-    'src/EchartsCollectionWidget/stackModeAcrossModes.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/editor/structureEvents.characterization.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/stackModeAcrossModes.test.ts',
     // Calls the moment-header tooltip with a hovered axisValue — the time header reads `window`.
-    'src/EchartsCollectionWidget/tooltipPercentGap.test.ts',
+    'src/widgets/collection/EchartsCollectionWidget/tooltipPercentGap.test.ts',
     // Loads the heating widget modules to tie each type's visSet to its io-package entry (Generic
     // extends window.visRxWidget, the dom project's stub).
     'src/widgetsRegistry.test.ts',
     // Runs the host's translation steps against the real I18n, which keeps its dictionary on `window`.
     'src/translations.test.ts',
     // The Heizzonen-Lesung translates a neutral value's display text (`translate` reads `window`).
-    'src/lib/heating/zoneReading.test.ts',
+    'src/widgets/families/heating/shared/zoneReading.test.ts',
     // The status rule of a Heizzone reads through the Heizzonen-Lesung and translates (same reason).
-    'src/lib/heating/zoneStatus.test.ts',
+    'src/widgets/families/heating/shared/zoneStatus.test.ts',
     // The Gerätelesung and the Meldungs-Regel read through the same one-field reading (same reason).
-    'src/lib/heating/deviceMessages.test.ts',
+    'src/widgets/families/heating/shared/deviceMessages.test.ts',
     // The Gerätebefund reads its devices through the same reading and the Meldungs-Regel (same reason).
-    'src/lib/heating/deviceFinding.test.ts',
+    'src/widgets/families/heating/shared/deviceFinding.test.ts',
     // The Raumthermostat's actions read through the Heizzonen-Lesung (same reason).
-    'src/HeatingThermostatCollectionWidget/thermostatActions.test.ts',
+    'src/widgets/families/heating/shared/thermostatActions.test.ts',
     // The steps of the Boost and the Urlaub surface read through the Heizzonen-Lesung (same reason).
-    'src/HeatingBoostHolidayCollectionWidget/surfaceSteps.test.ts',
+    'src/widgets/families/heating/HeatingBoostHolidayCollectionWidget/surfaceSteps.test.ts',
 ];
 
 // How long a test or a hook may take, in ms. The limit only ends what hangs; it measures nothing. A loaded CI runner
@@ -85,19 +86,27 @@ const DOM_TS_TESTS = [
 // (36 s for the slowest test), so the limit stands far above all of them.
 const TIMEOUT = 120_000;
 
+// `@/…` names a module by its path under src/ (ADR-0146), as in tsconfig.json and vite.config.ts. Inline projects
+// do not inherit the root config, so each project carries it.
+const resolve = {
+    alias: [{ find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) }],
+};
+
 export default defineConfig({
     test: {
         globals: true,
         projects: [
             {
                 plugins: [react()],
+                resolve,
                 test: {
                     name: 'node',
                     environment: 'node',
                     globals: true,
                     testTimeout: TIMEOUT,
                     hookTimeout: TIMEOUT,
-                    include: ['src/**/*.test.ts'],
+                    // The wiki pages live outside src/; their structure tests run here too (ADR-0146).
+                    include: ['src/**/*.test.ts', 'documentation/**/*.test.ts'],
                     exclude: DOM_TS_TESTS,
                     pool: 'threads',
                     isolate: false,
@@ -105,6 +114,7 @@ export default defineConfig({
             },
             {
                 plugins: [react()],
+                resolve,
                 test: {
                     name: 'dom',
                     environment: 'happy-dom',
@@ -112,7 +122,7 @@ export default defineConfig({
                     testTimeout: TIMEOUT,
                     hookTimeout: TIMEOUT,
                     include: ['src/**/*.test.tsx', ...DOM_TS_TESTS],
-                    setupFiles: ['src/lib/testing/visRxWidgetStub.ts'],
+                    setupFiles: ['src/testing/visRxWidgetStub.ts'],
                     pool: 'threads',
                     isolate: true,
                 },

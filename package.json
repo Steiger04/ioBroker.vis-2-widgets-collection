@@ -28,6 +28,7 @@
     "@iobroker/testing": "^6.3.4",
     "@iobroker/vis-2-widgets-testing": "^2.0.1",
     "@types/node": "^26.6.6",
+    "dependency-cruiser": "18.9.0",
     "dotenv": "^18.0.10"
   },
   "main": "widgets/vis-2-widgets-collection/customWidgets.js",
@@ -59,7 +60,8 @@
     "update-packages": "ncu --upgrade && cd src-widgets && ncu --upgrade && cd ..",
     "npm": "npm i && cd src-widgets && npm i",
     "check": "cd src-widgets && npx tsc",
-    "lint": "eslint src-widgets \"*.{js,mjs}\" && npm run format",
+    "lint": "eslint src-widgets \"*.{js,mjs}\" && npm run lint:deps && npm run format",
+    "lint:deps": "depcruise src-widgets/src --config dependency-cruiser.config.mjs --output-type err-long",
     "lintfix": "eslint src-widgets \"*.{js,mjs}\" --fix && npm run formatfix",
     "format": "prettier --check src-widgets .github/workflows .vscode scripts test README.md .releaseconfig.json \"*.{js,mjs}\"",
     "formatfix": "prettier --write src-widgets .github/workflows .vscode scripts test README.md .releaseconfig.json \"*.{js,mjs}\"",

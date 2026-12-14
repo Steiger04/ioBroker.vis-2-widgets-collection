@@ -4,15 +4,15 @@
  * @module preview/heatingFixtures
  * @remarks
  * The scenes of Gerätestatus, Servicemeldungen, Boost und Urlaub and Verlauf bind the heating test
- * devices the widget tests render over (`lib/testing/heatingTestDevices`): the stored data holds
+ * devices the widget tests render over (`testing/heatingTestDevices`): the stored data holds
  * the ids, and the objects come through the socket's `getObject`, as the read seam reads them for
  * an inserted widget. So the images follow the tests' devices instead of a second set of demo data.
  * All four run on one clock, a Thursday afternoon after the test devices reported.
  */
 
-import { heatingTestDevices, valuesOf } from '../lib/testing/heatingTestDevices';
+import { heatingTestDevices, valuesOf } from '@/testing/heatingTestDevices';
 
-import type { StartArrangement } from '../lib/widgetFamily/startArrangement';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
 
 /** Where the test devices live in the scenes. */
 export const PREVIEW_PREFIX = 'demo.0.heating.';

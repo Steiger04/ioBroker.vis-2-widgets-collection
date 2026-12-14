@@ -3,7 +3,7 @@
  *
  * @remarks
  * The ECharts Time format registers the widget languages with moment by importing its locale
- * files for their side effect (ADR-0052, `EchartsCollectionWidget/timeFormat`):
+ * files for their side effect (ADR-0052, `widgets/collection/EchartsCollectionWidget/timeFormat`):
  * ```typescript
  * import 'moment/locale/de';
  * ```

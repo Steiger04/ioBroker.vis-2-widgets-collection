@@ -15,8 +15,8 @@
  * its standard padding and elevation.
  */
 
-import HeatingRoomOverviewCollection from '../../HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
-import { ROOM_OVERVIEW_START } from '../../HeatingRoomOverviewCollectionWidget/roomOverviewStages';
+import HeatingRoomOverviewCollection from '@/widgets/families/heating/HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
+import { ROOM_OVERVIEW_START } from '@/widgets/families/heating/HeatingRoomOverviewCollectionWidget/roomOverviewStages';
 import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';

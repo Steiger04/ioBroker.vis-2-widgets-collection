@@ -59,7 +59,7 @@ export default [
         // the rule only reports that the compiler would skip this component. The build runs
         // without the React Compiler, and the library has no compatible API; rules-of-hooks and
         // exhaustive-deps still check the component.
-        files: ['src-widgets/src/JsonTableCollectionWidget/JsonTableCollection.tsx'],
+        files: ['src-widgets/src/widgets/collection/JsonTableCollectionWidget/JsonTableCollection.tsx'],
         rules: {
             'react-hooks/incompatible-library': 'off',
         },

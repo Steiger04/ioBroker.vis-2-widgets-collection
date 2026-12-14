@@ -4,8 +4,9 @@ import { resolve } from 'node:path';
 
 import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 
-import { DATETIME_SET } from './lib/datetime/datetimeSet';
-import { HEATING_SET } from './lib/heating/heatingSet';
+import { loadWidgetClass } from '@/testing/loadWidgetClass';
+import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
+import { HEATING_SET } from '@/widgets/families/heating/shared/heatingSet';
 import {
     buildExposes,
     collectionWidgets,
@@ -19,7 +20,15 @@ import {
 // vitest is launched with cwd = src-widgets (npm scripts and CI all cd here
 // first), so repo root is one level up and widget sources live under ./src.
 const repoRoot = resolve(process.cwd(), '..');
-const widgetSrc = (name: string): string => resolve(process.cwd(), 'src', name, `${name}.tsx`);
+
+// Where each set keeps its module folders below src/ (ADR-0146), written out by hand.
+const SET_FOLDERS: [readonly string[], string][] = [
+    [collectionWidgets, 'widgets/collection'],
+    [heatingWidgets, 'widgets/families/heating'],
+    [datetimeWidgets, 'widgets/families/datetime'],
+];
+const setFolderOf = (name: string): string | undefined => SET_FOLDERS.find(([roster]) => roster.includes(name))?.[1];
+const widgetSrc = (name: string): string => resolve(process.cwd(), 'src', setFolderOf(name) ?? '', name, `${name}.tsx`);
 
 /** One entry of `common.visWidgets`: a collection of components out of one remote bundle. */
 interface VisWidgetsEntry {
@@ -39,13 +48,53 @@ const { visWidgets } = ioPackage.common;
 const collectionEntry = visWidgets.vis2CollectionWidget;
 const components = collectionEntry.components;
 
+// The host loads every module by its MF expose key, and saved projects name the widgets by it:
+// the keys are a published contract. Written out by hand (not derived from the roster), so a key
+// that goes missing, comes in or changes fails here, whatever happens to folders and paths.
+const PUBLISHED_EXPOSE_KEYS = [
+    './StateCollectionWidget',
+    './SliderCollectionWidget',
+    './InputCollectionWidget',
+    './ButtonGroupCollectionWidget',
+    './SwitchCollectionWidget',
+    './CheckboxCollectionWidget',
+    './DialogCollectionWidget',
+    './SelectCollectionWidget',
+    './RadioGroupCollectionWidget',
+    './GaugeCollectionWidget',
+    './Light2CollectionWidget',
+    './JsonTableCollectionWidget',
+    './EchartsCollectionWidget',
+    './ThemeConfigWizard',
+    './HeatingThermostatCollectionWidget',
+    './HeatingRoomOverviewCollectionWidget',
+    './HeatingFloorCollectionWidget',
+    './HeatingBoostHolidayCollectionWidget',
+    './HeatingHistoryCollectionWidget',
+    './HeatingDeviceStatusCollectionWidget',
+    './HeatingServiceMessagesCollectionWidget',
+    './DateTimeDayViewCollectionWidget',
+    './DateTimeDayRingCollectionWidget',
+    './DateTimePointsCollectionWidget',
+    './DateTimeWorldClockCollectionWidget',
+    './DateTimeCalendarCollectionWidget',
+    './DateTimeAlarmCollectionWidget',
+    './DateTimePeriodCollectionWidget',
+    './DateTimeSunMoonCollectionWidget',
+    './translations',
+];
+
 describe('widgetsRegistry', () => {
+    it('exposes exactly the published keys, none missing, added or renamed', () => {
+        expect(Object.keys(buildExposes()).sort()).toEqual([...PUBLISHED_EXPOSE_KEYS].sort());
+    });
+
     it('buildExposes follows the structural contract (keys + paths)', () => {
         const exposes = buildExposes();
 
-        // Every widget maps to ./${name} → ./src/${name}/${name}
+        // Every widget maps to ./${name} → ./src/<set folder>/${name}/${name}
         for (const name of widgets) {
-            expect(exposes[`./${name}`]).toBe(`./src/${name}/${name}`);
+            expect(exposes[`./${name}`]).toBe(`./src/${setFolderOf(name)}/${name}/${name}`);
         }
         // Every helper maps to ./${name} → its explicit path
         for (const helper of helpers) {
@@ -72,7 +121,7 @@ describe('widgetsRegistry', () => {
 
     it('every widget source file exists at the conventional path', () => {
         for (const name of widgets) {
-            expect(existsSync(widgetSrc(name)), `missing src/${name}/${name}.tsx`).toBe(true);
+            expect(existsSync(widgetSrc(name)), `missing src/${setFolderOf(name)}/${name}/${name}.tsx`).toBe(true);
         }
     });
 
@@ -138,9 +187,7 @@ describe.each(FAMILY_SETS)(
         });
 
         it.each([...roster])('%s takes set id, label key and colour from it, and no set icon', async name => {
-            const { default: widget } = (await import(`./${name}/${name}.tsx`)) as {
-                default: { getWidgetInfo: () => RxWidgetInfo };
-            };
+            const widget = await loadWidgetClass<{ getWidgetInfo: () => RxWidgetInfo }>(name);
             const info = widget.getWidgetInfo();
 
             // The type id is stored with every placed widget.

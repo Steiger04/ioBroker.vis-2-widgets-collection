@@ -22,7 +22,7 @@ export interface BaseFieldsRxData {
      * Used in CollectionBase and other base components for global header visibility control.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard false (lib/widgetFrame).
+     * the built-in standard false (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -40,7 +40,7 @@ export interface BaseFieldsRxData {
      * Used in CollectionBase for global header icon visibility control.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard false (lib/widgetFrame).
+     * the built-in standard false (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -58,7 +58,7 @@ export interface BaseFieldsRxData {
      * Used in CollectionBase for global footer visibility control.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard false (lib/widgetFrame).
+     * the built-in standard false (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -140,7 +140,7 @@ export interface BaseFieldsRxData {
      * Removes the Material-UI Card wrapper for a flat appearance.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard `false` (lib/widgetFrame).
+     * the built-in standard `false` (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -191,7 +191,7 @@ export interface BaseFieldsRxData {
      * Applies outlined variant to Material-UI Card.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard false (lib/widgetFrame).
+     * the built-in standard false (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -209,7 +209,7 @@ export interface BaseFieldsRxData {
      * Applies border to frame elements within the widget.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard false (lib/widgetFrame).
+     * the built-in standard false (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -227,7 +227,7 @@ export interface BaseFieldsRxData {
      * Global padding applied to the widget's main container.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard 1 (lib/widgetFrame).
+     * the built-in standard 1 (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {
@@ -245,7 +245,7 @@ export interface BaseFieldsRxData {
      * Controls shadow depth of the card container.
      *
      * No field default (ADR-0117): unset, it reads the Rahmenvorgabe of the collection theme, else
-     * the built-in standard 4 (lib/widgetFrame).
+     * the built-in standard 4 (core/theme/widgetFrame).
      * @example
      * ```typescript
      * const config: BaseFieldsRxData = {

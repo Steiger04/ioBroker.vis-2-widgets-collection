@@ -6,8 +6,8 @@
  * One value per setting the vis-2 assistant filled, as it wrote it — beside keys that are no
  * setting (the host adds `bindings`). No value has a promised type: nothing between the
  * assistant and the project checks what it writes, so every setting reads the form of its own
- * value. Which settings exist is the one list in `ThemeConfigWizard/themeOrder`; the fields
- * the assistant reads are built from it (`ThemeConfigWizard/themeOrderFields`), and so no
+ * value. Which settings exist is the one list in `widgets/collection/ThemeConfigWizard/themeOrder`; the fields
+ * the assistant reads are built from it (`widgets/collection/ThemeConfigWizard/themeOrderFields`), and so no
  * setting is named here a second time.
  */
 export interface ThemeOrderFieldsRxData {

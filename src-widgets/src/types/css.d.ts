@@ -3,7 +3,7 @@
  *
  * @remarks
  * Enables side-effect imports of stylesheets such as the bundled `@fontsource`
- * `@font-face` rules pulled in from `lib/theme/fontCatalogue`:
+ * `@font-face` rules pulled in from `core/theme/fontCatalogue`:
  * ```typescript
  * import '@fontsource/roboto/latin-400.css';
  * ```

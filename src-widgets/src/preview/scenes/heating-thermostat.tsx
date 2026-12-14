@@ -13,8 +13,8 @@
  * frame keeps its standard padding and elevation.
  */
 
-import HeatingThermostatCollection from '../../HeatingThermostatCollectionWidget/HeatingThermostatCollection';
-import { THERMOSTAT_START } from '../../HeatingThermostatCollectionWidget/thermostatStages';
+import HeatingThermostatCollection from '@/widgets/families/heating/HeatingThermostatCollectionWidget/HeatingThermostatCollection';
+import { THERMOSTAT_START } from '@/widgets/families/heating/shared/thermostatStages';
 import { previewSizeOf } from '../heatingFixtures';
 
 import type { PreviewScene } from '../types';

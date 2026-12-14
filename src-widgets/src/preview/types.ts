@@ -6,7 +6,7 @@
 
 import type { FC } from 'react';
 
-import type { FieldReadingClass } from '../lib/fieldReading';
+import type { FieldReadingClass } from '@/core/widget/fieldReading';
 
 /**
  * The per-scene demo data a fixture supplies. {@link module:preview/mockContext.buildPreviewContext}

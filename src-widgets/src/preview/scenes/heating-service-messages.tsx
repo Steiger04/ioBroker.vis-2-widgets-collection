@@ -13,11 +13,11 @@
  * it. The Homematic-Zusatz stays off, as it starts.
  */
 
-import HeatingServiceMessagesCollection from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
-import HeatingServiceMessagesCollectionWidget from '../../HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollectionWidget';
-import { NEUTRAL_DEVICE, NEUTRAL_MAINTENANCE_DEVICE, NEUTRAL_PAIR_DEVICE } from '../../lib/testing/heatingTestDevices';
+import HeatingServiceMessagesCollection from '@/widgets/families/heating/HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
+import HeatingServiceMessagesCollectionWidget from '@/widgets/families/heating/HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollectionWidget';
+import { NEUTRAL_DEVICE, NEUTRAL_MAINTENANCE_DEVICE, NEUTRAL_PAIR_DEVICE } from '@/testing/heatingTestDevices';
 import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
-import { SERVICE_MESSAGES_START } from '../../HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
+import { SERVICE_MESSAGES_START } from '@/widgets/families/heating/HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 
 import type { PreviewScene } from '../types';
 

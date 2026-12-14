@@ -11,11 +11,11 @@
  */
 import type { ReactElement } from 'react';
 
-import DateTimePeriodCollection from '../../DateTimePeriodCollectionWidget/DateTimePeriodCollection';
-import DateTimePeriodCollectionWidget from '../../DateTimePeriodCollectionWidget/DateTimePeriodCollectionWidget';
-import { PERIOD_START } from '../../DateTimePeriodCollectionWidget/periodPlan';
-import { weekStartOf } from '../../lib/datetime/weekdays';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimePeriodCollection from '@/widgets/families/datetime/DateTimePeriodCollectionWidget/DateTimePeriodCollection';
+import DateTimePeriodCollectionWidget from '@/widgets/families/datetime/DateTimePeriodCollectionWidget/DateTimePeriodCollectionWidget';
+import { PERIOD_START } from '@/widgets/families/datetime/DateTimePeriodCollectionWidget/periodPlan';
+import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

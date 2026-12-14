@@ -6,15 +6,15 @@
  * Demo story: the Prüfmoment, Friday, 4 September 2026, 14:05 in Berlin, at the start size, so the image
  * shows the Start-Anordnung as it is meant to be read: the time, the date with the calendar week and the
  * moon, the Tageskurve with its times, three appointments and the next holiday. They are made up, and the
- * list has no more than what a script must write (`lib/datetime/appointments`).
+ * list has no more than what a script must write (`widgets/families/datetime/shared/appointments`).
  */
 import type { ReactElement } from 'react';
 
-import DateTimeDayViewCollection from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
-import DateTimeDayViewCollectionWidget from '../../DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
-import { DAY_VIEW_START } from '../../DateTimeDayViewCollectionWidget/dayViewPlan';
-import { DAY_VIEW_LOCATION } from '../../lib/datetime/dayViewSunFields';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimeDayViewCollection from '@/widgets/families/datetime/DateTimeDayViewCollectionWidget/DateTimeDayViewCollection';
+import DateTimeDayViewCollectionWidget from '@/widgets/families/datetime/DateTimeDayViewCollectionWidget/DateTimeDayViewCollectionWidget';
+import { DAY_VIEW_START } from '@/widgets/families/datetime/DateTimeDayViewCollectionWidget/dayViewPlan';
+import { DAY_VIEW_LOCATION } from '@/widgets/families/datetime/DateTimeDayViewCollectionWidget/dayViewSunFields';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

@@ -19,19 +19,19 @@ jobs:
                   mkdir -p /tmp/wiki-sync/img
 
                   # Copy main entry point
-                  cp src-widgets/src/documentation/Home.md /tmp/wiki-sync/
+                  cp src-widgets/documentation/Home.md /tmp/wiki-sync/
 
                   # Copy wiki sidebar
-                  cp src-widgets/src/documentation/_Sidebar.md /tmp/wiki-sync/
+                  cp src-widgets/documentation/_Sidebar.md /tmp/wiki-sync/
 
                   # Copy German documentation files
-                  cp src-widgets/src/documentation/de/De-*.md /tmp/wiki-sync/
+                  cp src-widgets/documentation/de/De-*.md /tmp/wiki-sync/
 
                   # Copy English documentation files
-                  cp src-widgets/src/documentation/en/En-*.md /tmp/wiki-sync/
+                  cp src-widgets/documentation/en/En-*.md /tmp/wiki-sync/
 
                   # Copy images
-                  cp src-widgets/src/documentation/img/* /tmp/wiki-sync/img/
+                  cp src-widgets/documentation/img/* /tmp/wiki-sync/img/
 
                   # Adjust image paths for wiki (../img/ → img/)
                   find /tmp/wiki-sync -name "*.md" -type f -exec sed -i 's|../img/|img/|g' {} +

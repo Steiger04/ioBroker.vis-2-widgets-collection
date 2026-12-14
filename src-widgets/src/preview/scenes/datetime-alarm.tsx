@@ -11,11 +11,11 @@
  */
 import type { ReactElement } from 'react';
 
-import DateTimeAlarmCollection from '../../DateTimeAlarmCollectionWidget/DateTimeAlarmCollection';
-import { weekStartOf } from '../../lib/datetime/weekdays';
-import DateTimeAlarmCollectionWidget from '../../DateTimeAlarmCollectionWidget/DateTimeAlarmCollectionWidget';
-import { ALARM_START } from '../../DateTimeAlarmCollectionWidget/alarmPlan';
-import WidgetSources from '../../lib/datetime/WidgetSources';
+import DateTimeAlarmCollection from '@/widgets/families/datetime/DateTimeAlarmCollectionWidget/DateTimeAlarmCollection';
+import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';
+import DateTimeAlarmCollectionWidget from '@/widgets/families/datetime/DateTimeAlarmCollectionWidget/DateTimeAlarmCollectionWidget';
+import { ALARM_START } from '@/widgets/families/datetime/DateTimeAlarmCollectionWidget/alarmPlan';
+import WidgetSources from '@/widgets/families/datetime/shared/WidgetSources';
 
 import type { PreviewScene } from '../types';
 

@@ -14,11 +14,11 @@
  * panel. The Homematic-Zusatz stays off, as it starts.
  */
 
-import HeatingDeviceStatusCollection from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollection';
-import HeatingDeviceStatusCollectionWidget from '../../HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget';
-import { NEUTRAL_MAINTENANCE_DEVICE } from '../../lib/testing/heatingTestDevices';
+import HeatingDeviceStatusCollection from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollection';
+import HeatingDeviceStatusCollectionWidget from '@/widgets/families/heating/HeatingDeviceStatusCollectionWidget/HeatingDeviceStatusCollectionWidget';
+import { NEUTRAL_MAINTENANCE_DEVICE } from '@/testing/heatingTestDevices';
 import { objectsSocket, PREVIEW_FRAME, PREVIEW_NOW, previewId, previewSizeOf, previewValues } from '../heatingFixtures';
-import { DEVICE_STATUS_START } from '../../HeatingDeviceStatusCollectionWidget/deviceStatusStages';
+import { DEVICE_STATUS_START } from '@/widgets/families/heating/shared/deviceStatusStages';
 
 import type { PreviewScene } from '../types';
 
