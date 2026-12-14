@@ -19,8 +19,8 @@
  * deliberately kept separate.
  */
 
-// Modules exposed as vis-2 components of the collection set. Each follows the path
-// convention `./src/${name}/${name}` (see widgetPath). Order mirrors io-package.json.
+// Modules exposed as vis-2 components of the collection set. Each lives in its set's folder
+// (see widgetFolder). Order mirrors io-package.json.
 export const collectionWidgets = [
     'StateCollectionWidget',
     'SliderCollectionWidget',
@@ -38,7 +38,7 @@ export const collectionWidgets = [
     'ThemeConfigWizard',
 ] as const;
 
-// Modules exposed as vis-2 components of the heating set, same path convention.
+// Modules exposed as vis-2 components of the heating set.
 export const heatingWidgets = [
     'HeatingThermostatCollectionWidget',
     'HeatingRoomOverviewCollectionWidget',
@@ -49,7 +49,7 @@ export const heatingWidgets = [
     'HeatingServiceMessagesCollectionWidget',
 ] as const;
 
-// Modules exposed as vis-2 components of the date-and-time set, same path convention.
+// Modules exposed as vis-2 components of the date-and-time set.
 export const datetimeWidgets = [
     'DateTimeDayViewCollectionWidget',
     'DateTimeDayRingCollectionWidget',
@@ -73,7 +73,30 @@ export const widgets = [...collectionWidgets, ...familyWidgets] as const;
 // follow the widget path convention, so each carries an explicit path.
 export const helpers = [{ name: 'translations', path: './src/translations' }] as const;
 
-const widgetPath = (name: string): string => `./src/${name}/${name}`;
+// The folder below src/ that holds the module folders of each set (ADR-0146): the collection set
+// in widgets/collection, each family in widgets/families/<family>. A module folder keeps the
+// module's name, so the expose key stays `./<name>` wherever the folder sits.
+const setFolders = [
+    { folder: 'widgets/collection', roster: collectionWidgets },
+    { folder: 'widgets/families/heating', roster: heatingWidgets },
+    { folder: 'widgets/families/datetime', roster: datetimeWidgets },
+] as const;
+
+/**
+ * The folder of a module below src/, behind its set's folder.
+ *
+ * @param name - A module of {@link widgets}.
+ * @returns For example `widgets/families/heating/HeatingThermostatCollectionWidget`.
+ */
+export const widgetFolder = (name: string): string => {
+    const set = setFolders.find(({ roster }) => (roster as readonly string[]).includes(name));
+    if (!set) {
+        throw new Error(`${name} is no module of the roster`);
+    }
+    return `${set.folder}/${name}`;
+};
+
+const widgetPath = (name: string): string => `./src/${widgetFolder(name)}/${name}`;
 
 // Builds the Module-Federation `exposes` map from the roster. Lives here (not in
 // vite.config.ts) so the test can exercise it without importing vite.config,
