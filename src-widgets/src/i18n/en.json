@@ -2172,7 +2172,7 @@
     "datetime_vorlesen_sonnenstand_unbekannt": "Position of the sun unknown",
     "house_overview_collection_widget": "House",
     "house_overview_collection_widget_help": "Shows what is open, on or unlocked in your house, and where a smoke detector goes off.",
-    "house_overview_collection_widget_ai_guide": "Shows the house at a glance from what its devices report: how many windows are open, whether the front door is locked, how many lamps are on, devices that report nothing readable, and on a smoke alarm the room and the emergency number, a type of the widget set \"vis-2-widgets-collection-house\". It needs no state ID and takes none: the devices, their rooms and the emergency number stand in one device list for the whole installation, which the user sets up in the window \"Set up house\", opened from the attributes of this widget. Never look for devices for it and never write that list: insert the widget and tell the user to add the devices in \"Set up house\"; until then it shows \"Not set up yet\". Set only what the user asks for and leave out every other field. \"bezeichnung\" is the name in its head; left empty, it shows \"House\" in the language of the interface. Leave \"header\" and \"footer\" empty unless the user explicitly asks for them. \"inhaltsabstand\" is the space inside the card around the content, in the theme's spacing units from 0 to 4 (1.5 when unset); set it only when the user asks for more or less space. Insert it at its start size of 656 × 472 px (width × height): on a page without sections give its style this width and height. Set the frame fields \"noHeader\", \"noFooter\", \"noCard\", \"outlined\", \"outlinedFrame\", \"basePadding\" and \"baseElevation\" only when the user explicitly asks for them on this widget; left unset, they follow the theme of the widget collection, which sets the frame of all widgets (tplCollectionThemeWizard). When asked, the five on/off fields take true or false as their names say (\"noCard\": true removes the card), \"basePadding\" a number from 0 to 10 and \"baseElevation\" a whole number from 0 to 24.",
+    "house_overview_collection_widget_ai_guide": "Shows the house as a drawing with its rooms, where light burns in the windows and open windows stand open, under the sky of the hour at the location of the system, and says what its devices report: how many windows are open, whether the front door is locked, how many lamps are on, devices that report nothing readable, and on a smoke alarm the room and the emergency number, a type of the widget set \"vis-2-widgets-collection-house\". It needs no state ID and takes none: the devices, their rooms and the emergency number stand in one device list for the whole installation, which the user sets up in the window \"Set up house\", opened from the attributes of this widget. Never look for devices for it and never write that list: insert the widget and tell the user to add the devices in \"Set up house\"; until then it shows \"Not set up yet\". Set only what the user asks for and leave out every other field. \"bezeichnung\" is the name in its head; left empty, it shows \"House\" in the language of the interface. Leave \"header\" and \"footer\" empty unless the user explicitly asks for them. \"inhaltsabstand\" is the space inside the card around the content, in the theme's spacing units from 0 to 4 (1.5 when unset); set it only when the user asks for more or less space. Insert it at its start size of 656 × 520 px (width × height): on a page without sections give its style this width and height. Set the frame fields \"noHeader\", \"noFooter\", \"noCard\", \"outlined\", \"outlinedFrame\", \"basePadding\" and \"baseElevation\" only when the user explicitly asks for them on this widget; left unset, they follow the theme of the widget collection, which sets the frame of all widgets (tplCollectionThemeWizard). When asked, the five on/off fields take true or false as their names say (\"noCard\": true removes the card), \"basePadding\" a number from 0 to 10 and \"baseElevation\" a whole number from 0 to 24.",
     "house_bezeichnung": "Name",
     "house_alles_zu": "Everything closed, everything off",
     "house_chip_alles_zu": "All closed",
@@ -2324,5 +2324,16 @@
     "house_temperaturen_one": "%s temperature",
     "house_temperaturen_few": "%s temperatures",
     "house_temperaturen_many": "%s temperatures",
-    "house_temperaturen_other": "%s temperatures"
+    "house_temperaturen_other": "%s temperatures",
+    "house_bild": "Picture of the house",
+    "house_raum_licht_an": "light on",
+    "house_raum_licht_aus": "light off",
+    "house_raum_fenster_offen": "window open",
+    "house_raum_fenster_gekippt": "window tilted",
+    "house_raum_fenster_zu": "window closed",
+    "house_raum_rauch": "smoke",
+    "house_raum_kein_rauch": "no smoke",
+    "house_zustand_unbekannt": "state unknown",
+    "house_zustand_nicht_lesbar": "not readable",
+    "house_ohne_standort": "Without a location in the system settings of ioBroker the picture shows a neutral day without a sun."
 }

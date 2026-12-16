@@ -17,7 +17,7 @@ import { useLabelCell } from '@/core/fields/StateEditor/useLabelCell';
 import { translate } from '@/core/util/translate';
 import EntryDetailField, { type EntryFieldsOf } from '@/widgets/families/shared/EntryDetailField';
 import { useEntryList, type EntryListSource } from '@/widgets/families/shared/useEntryList';
-import { SilentRow } from './PanelNote';
+import { SilentRow } from '@/widgets/families/shared/panelDisplay';
 
 import type { RxWidgetInfoAttributesField, WidgetData } from '@iobroker/types-vis-2';
 

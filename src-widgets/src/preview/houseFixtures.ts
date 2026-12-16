@@ -1,0 +1,172 @@
+/**
+ * The data of the house scenes: an invented house and the ioBroker behind it.
+ *
+ * @module preview/houseFixtures
+ * @remarks
+ * The Haus-Widgets follow their device list over the socket and take nothing from the scene's values, so a scene
+ * hands them a socket that holds the list and answers for its devices. Every room has its place in all three
+ * Bauformen as far as there are places.
+ *
+ * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
+ * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
+ * `names=long`, `lamps=<number>` more lamps in the hall.
+ */
+import {
+    HOUSE_STATE_ID,
+    type DeviceList,
+    type HouseDevice,
+    type HouseRoom,
+} from '@/widgets/families/house/shared/deviceList';
+
+/** The clock of the scenes by the light outside: in Berlin on 4 September 2026 the sun sets at 19:46. */
+const TIMES = {
+    day: Date.parse('2026-09-04T13:10:00+02:00'),
+    evening: Date.parse('2026-09-04T19:20:00+02:00'),
+    night: Date.parse('2026-09-04T22:30:00+02:00'),
+} as const;
+
+const BERLIN = { latitude: 52.52, longitude: 13.405 };
+
+const asked = new URLSearchParams(location.search);
+
+/** One of some values as the address of the page names it, else the first. */
+const choice = <Value extends string>(name: string, values: readonly [Value, ...Value[]]): Value =>
+    values.find(value => value === asked.get(name)) ?? values[0];
+
+const building = choice('building', ['house', 'bungalow', 'flat']);
+const state = choice('state', ['open', 'calm', 'smoke', 'offline', 'empty']);
+
+/** The clock of the scene. */
+export const HOUSE_NOW = TIMES[choice('time', ['night', 'evening', 'day'])];
+
+/** A room: its name and its place in the house, the bungalow and the flat. */
+const room = (id: string, name: string, ...[house, bungalow, flat]: (string | undefined)[]): HouseRoom => ({
+    id,
+    name: asked.get('names') === 'long' ? `${name} of the grandparents upstairs` : name,
+    places: { ...(house && { house }), ...(bungalow && { bungalow }), ...(flat && { flat }) },
+});
+
+const ROOMS: readonly HouseRoom[] = [
+    room('study', 'Study', 'attic'),
+    room('bath', 'Bathroom', 'upperLeft', 'left', 'left'),
+    room('bedroom', 'Bedroom', 'upperMiddle', 'farLeft', 'middle'),
+    room('children', 'Children', 'upperRight', undefined, 'right'),
+    room('kitchen', 'Kitchen', 'lowerLeft', 'middle', 'farLeft'),
+    room('hall', 'Hall', 'besideDoor', 'besideDoor'),
+    room('living', 'Living room', 'lowerRight', 'right', 'farRight'),
+    room('laundry', 'Laundry', 'cellar'),
+    room('garage', 'Garage', 'garage', 'garage'),
+];
+
+const DEVICES: readonly HouseDevice[] = ROOMS.flatMap(({ id }): HouseDevice[] => [
+    {
+        id: `${id}-light`,
+        room: id,
+        name: 'Lamp',
+        kind: 'light',
+        oid: `demo.0.${id}.light`,
+        mapping: { on: [true], off: [false] },
+    },
+    {
+        id: `${id}-window`,
+        room: id,
+        name: 'Window',
+        kind: 'window',
+        oid: `demo.0.${id}.window`,
+        mapping: { closed: [0], tilted: [1], open: [2] },
+    },
+    {
+        id: `${id}-smoke`,
+        room: id,
+        name: 'Smoke detector',
+        kind: 'smoke',
+        oid: `demo.0.${id}.smoke`,
+        mapping: { clear: [false], smoke: [true] },
+    },
+]).concat(
+    Array.from({ length: Number(asked.get('lamps')) || 0 }, (_, index) => ({
+        id: `lamp-${index}`,
+        room: 'hall',
+        name: `Lamp ${index + 1}`,
+        kind: 'light',
+        oid: `demo.0.lamp-${index}`,
+        mapping: { on: [true], off: [false] },
+    })),
+    {
+        id: 'door',
+        room: 'hall',
+        name: 'Front door',
+        kind: 'lock',
+        oid: 'demo.0.door',
+        mapping: { locked: [true], unlocked: [false] },
+    },
+);
+
+const LIST: DeviceList = {
+    version: 1,
+    building,
+    emergencyNumber: '112',
+    unlockAllowed: false,
+    rooms: ROOMS,
+    devices: DEVICES,
+    weather: { snowHours: 12 },
+};
+
+/** What is not at rest, by data point. */
+const OPEN: Readonly<Record<string, ioBroker.StateValue>> = {
+    'demo.0.kitchen.light': true,
+    'demo.0.study.light': true,
+    'demo.0.laundry.light': true,
+    'demo.0.bedroom.window': 2,
+    'demo.0.bath.window': 1,
+    'demo.0.door': false,
+};
+const SMOKE: Readonly<Record<string, ioBroker.StateValue>> = {
+    ...Object.fromEntries(ROOMS.map(({ id }) => [`demo.0.${id}.light`, true])),
+    'demo.0.kitchen.smoke': true,
+    'demo.0.bedroom.window': 2,
+    'demo.0.door': false,
+};
+
+const valueOf = (id: string): ioBroker.StateValue => {
+    if (id === HOUSE_STATE_ID) {
+        return state === 'empty' ? null : JSON.stringify(LIST);
+    }
+    const reported = { open: OPEN, smoke: SMOKE, calm: {}, offline: OPEN, empty: {} }[state] as typeof OPEN;
+    return reported[id] ?? (id === 'demo.0.door' ? true : id.endsWith('.window') ? 0 : false);
+};
+const stateOf = (id: string): ioBroker.State => ({
+    val: valueOf(id),
+    ack: true,
+    ts: HOUSE_NOW,
+    lc: HOUSE_NOW,
+    q: 0,
+    from: 'demo',
+});
+
+/** Those who listen to the devices. `window.__houseReport(id, value)` lets one report, to watch a change. */
+const listeners = new Map<string, (id: string, state: ioBroker.State) => void>();
+(window as unknown as { __houseReport: (id: string, value: ioBroker.StateValue) => void }).__houseReport = (id, val) =>
+    listeners.get(id)?.(id, { ...stateOf(id), val });
+
+/** The socket of the scenes: the device list, its devices and the location of the system. */
+export const houseSocket = (): Record<string, unknown> => ({
+    // The theme is read over the same socket and holds nothing here.
+    getState: (id: string) => Promise.resolve(id === HOUSE_STATE_ID || id.startsWith('demo.') ? stateOf(id) : null),
+    subscribeState: (id: string, handler: (id: string, state: ioBroker.State) => void) => {
+        if (id.startsWith('demo.')) {
+            listeners.set(id, handler);
+            handler(id, stateOf(id));
+        }
+        return Promise.resolve();
+    },
+    getObject: (id: string) => Promise.resolve({ _id: id, type: 'state', common: { name: id }, native: {} }),
+    subscribeObject: () => Promise.resolve(),
+    unsubscribeObject: () => Promise.resolve(),
+    registerConnectionHandler: (handler: (connected: boolean) => void) => {
+        if (state === 'offline') {
+            setTimeout(() => handler(false), 400);
+        }
+    },
+    getSystemConfig: () => Promise.resolve({ common: asked.get('location') === 'none' ? {} : BERLIN, native: {} }),
+});

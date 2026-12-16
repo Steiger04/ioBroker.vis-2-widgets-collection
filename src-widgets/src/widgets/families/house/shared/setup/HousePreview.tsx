@@ -33,6 +33,7 @@ const READING = [
     'unsubscribeObject',
     'registerConnectionHandler',
     'unregisterConnectionHandler',
+    'getSystemConfig',
 ] as const satisfies readonly (keyof Connection)[];
 
 /**

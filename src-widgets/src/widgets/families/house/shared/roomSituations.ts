@@ -1,0 +1,98 @@
+/**
+ * The Lage des Hauses by room (ADR-0147): what the devices of one room say together, for everything that shows a
+ * room as one picture or one line.
+ *
+ * @module widgets/families/house/shared/roomSituations
+ * @remarks
+ * Several devices make one state: a room is lit as soon as one lamp burns, also one that „stays on“; its window is
+ * as open as the most open one; one detector is enough for smoke. The good end of each — off, closed, no smoke — is
+ * said only when every device of it has reported so. Without a connection only smoke is left of what was known.
+ * Pure.
+ */
+import type { DeviceStateOf } from './deviceList';
+import type { DeviceSituation, DeviceState, HouseSituation } from './houseSituation';
+
+/** What the devices of a room say together. A state is missing where there is no device or nobody knows. */
+export interface RoomSituation {
+    readonly light?: DeviceStateOf<'light'>;
+    readonly window?: DeviceStateOf<'window'>;
+    readonly smoke?: DeviceStateOf<'smoke'>;
+    /** How many of its devices report nothing readable. */
+    readonly unreadable: number;
+    /** How many devices it has. */
+    readonly devices: number;
+}
+
+/** What the locks say together: `unknown` while one has not answered, or without a connection. */
+export type DoorSituation = DeviceStateOf<'lock'> | 'unreadable' | 'unknown';
+
+/** The states of each Geräteart a room shows, the one that shows first in front; the last is the good end. */
+const ORDER = { light: ['on', 'off'], window: ['open', 'tilted', 'closed'], smoke: ['smoke', 'clear'] } as const;
+
+/** The first of the states that a device reports; the last one only when all do. */
+function together<State extends DeviceState>(
+    devices: readonly DeviceSituation[],
+    order: readonly State[],
+): State | undefined {
+    const found = order.find(state => devices.some(device => device.state === state));
+    return found === order[order.length - 1] && devices.some(({ state }) => state === undefined) ? undefined : found;
+}
+
+/**
+ * What the devices of each room say.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.devices - Its devices.
+ * @param situation.current - Whether what they say is of now.
+ * @returns The rooms that have a device, by their id.
+ */
+export function roomSituations({ devices, current }: HouseSituation): ReadonlyMap<string, RoomSituation> {
+    const byRoom = new Map<string, DeviceSituation[]>();
+    for (const device of devices) {
+        if (device.room) {
+            const { id } = device.room;
+            byRoom.set(id, [...(byRoom.get(id) ?? []), device]);
+        }
+    }
+    const roomOf = (all: readonly DeviceSituation[]): RoomSituation => {
+        const ofKind = (kind: keyof typeof ORDER): DeviceSituation[] =>
+            all.filter(({ device }) => device.kind === kind);
+        const light = current ? together(ofKind('light'), ORDER.light) : undefined;
+        const window = current ? together(ofKind('window'), ORDER.window) : undefined;
+        const alarm = together(ofKind('smoke'), ORDER.smoke);
+        const smoke = current || alarm === 'smoke' ? alarm : undefined;
+        return {
+            ...(light && { light }),
+            ...(window && { window }),
+            ...(smoke && { smoke }),
+            unreadable: current ? all.filter(({ state, pending }) => state === undefined && !pending).length : 0,
+            devices: all.length,
+        };
+    };
+    return new Map([...byRoom].map(([id, all]) => [id, roomOf(all)]));
+}
+
+/**
+ * What the locks of the front door say.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.devices - Its devices.
+ * @param situation.current - Whether what they say is of now.
+ * @returns Their state; `undefined` without a lock.
+ */
+export function doorSituation({ devices, current }: HouseSituation): DoorSituation | undefined {
+    const locks = devices.filter(({ device }) => device.kind === 'lock');
+    if (!locks.length) {
+        return undefined;
+    }
+    if (!current) {
+        return 'unknown';
+    }
+    if (locks.some(({ state }) => state === 'unlocked')) {
+        return 'unlocked';
+    }
+    if (locks.some(({ pending }) => pending)) {
+        return 'unknown';
+    }
+    return locks.some(({ state }) => state === undefined) ? 'unreadable' : 'locked';
+}

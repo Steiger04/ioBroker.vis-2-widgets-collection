@@ -123,6 +123,8 @@ export interface HouseScene {
     values?: Readonly<Record<string, ioBroker.StateValue | undefined>>;
     /** Changes the server before the widget is mounted. */
     before?: (server: HouseServer) => void;
+    /** The location in the system settings; by default none is set. */
+    location?: { readonly latitude: number; readonly longitude: number };
 }
 
 /** A callback of a subscription. */
@@ -165,6 +167,9 @@ export class HouseServer {
 
     #rooms: Readonly<Record<string, ioBroker.StringOrTranslated>> | 'refused' = {};
 
+    /** The location in the system settings. */
+    location: HouseScene['location'];
+
     /** Every write the widget sent. */
     readonly writes: { readonly id: string; readonly value: unknown }[] = [];
 
@@ -201,6 +206,7 @@ export class HouseServer {
             },
             unsubscribeState: (id: string, handler: Handler<ioBroker.State>): void =>
                 void this.#stateHandlers.get(id)?.delete(handler),
+            getSystemConfig: () => Promise.resolve({ common: { ...this.location }, native: {} }),
             getObject: (id: string) => answer(id, () => this.#objects.get(id) ?? null),
             subscribeObject: (id: string, handler: Handler<ioBroker.Object>): Promise<void> => {
                 subscribe(this.#objectHandlers, id, handler);
@@ -372,13 +378,14 @@ export interface MountedHouseWidget {
 const PAGE_THEME = createTheme({ cssVariables: { disableCssColorScheme: true } });
 
 /** The ioBroker of a scene. */
-function serverOf({ list = DEMO_HOUSE, values, before }: HouseScene): HouseServer {
+function serverOf({ list = DEMO_HOUSE, values, before, location }: HouseScene): HouseServer {
     const server = new HouseServer();
     server.hold(HOUSE_STATE_ID, storedOf(list) ?? undefined);
     for (const [id, value] of Object.entries({ ...DEMO_VALUES, ...values })) {
         server.hold(id, value);
         server.holdObject(id, { name: id, ...(id === 'demo.0.sensor' ? { unit: '°C' } : {}) });
     }
+    server.location = location;
     before?.(server);
     return server;
 }
