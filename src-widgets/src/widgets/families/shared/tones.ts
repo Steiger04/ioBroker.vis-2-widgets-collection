@@ -1,7 +1,7 @@
 /**
  * Heating tones: the one place that turns a Tönung into colours (ADR-0124).
  *
- * @module widgets/families/heating/shared/tones
+ * @module widgets/families/shared/tones
  * @remarks
  * Chip, status sign and hint line name only the tone; which palette slot, which mode and which
  * contrast step stay in here. Source is the resolved collection theme's palette only (cascade
@@ -56,14 +56,9 @@ import {
     readableOnGrounds,
     readsOn,
     rgbOf,
-} from '@/widgets/families/shared/colorStepping';
-import {
-    MIN_RAISED_CONTRAST,
-    raisedBackdrops,
-    raisedTextBackdrops,
-    type RaisedLevelName,
-} from '@/widgets/families/shared/neutralColors';
-import { tintedSurface } from '@/widgets/families/shared/tintedSurface';
+} from './colorStepping';
+import { MIN_RAISED_CONTRAST, raisedBackdrops, raisedTextBackdrops, type RaisedLevelName } from './neutralColors';
+import { tintedSurface } from './tintedSurface';
 
 /** The five tones. */
 export type Tone = 'neutral' | 'heizt' | 'kühl' | 'störung' | 'hinweis';

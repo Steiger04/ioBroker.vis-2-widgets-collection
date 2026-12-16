@@ -25,7 +25,7 @@ import { HISTORY_START_HEAD } from '@/widgets/families/heating/HeatingHistoryCol
 import { ROOM_OVERVIEW_START_HEAD } from '@/widgets/families/heating/HeatingRoomOverviewCollectionWidget/roomOverviewStages';
 import { SERVICE_MESSAGES_START_HEAD } from '@/widgets/families/heating/HeatingServiceMessagesCollectionWidget/serviceMessagesStages';
 
-import type { KartenkopfLines } from './Kartenkopf';
+import type { KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 
 const I18N_DIR = resolve(__dirname, '../../../../i18n');
 const LANGUAGES = readdirSync(I18N_DIR).filter(file => file.endsWith('.json'));

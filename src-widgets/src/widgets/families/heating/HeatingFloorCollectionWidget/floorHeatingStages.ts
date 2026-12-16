@@ -28,14 +28,14 @@
  * in the theme's spacing units, the others in px; the plan counts the units with the theme's spacing
  * (`ThemeMeasures`). Pure; no component.
  */
-import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/heating/shared/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/kartenkopfSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';

@@ -2,7 +2,7 @@
  * The Kartenkopf's need at its interface (ADR-0123 Nachtrag 2026-11-29 K3): what it shows and its
  * sizes in, width and height out.
  *
- * @module widgets/families/heating/shared/Kartenkopf.need.test
+ * @module widgets/families/shared/Kartenkopf.need.test
  * @remarks
  * Worked by hand at the design (factor 1) in the standard theme (spacing 8 px, a text line of 1.5):
  * the name keeps 4 em of its 19 px (76 px) before its ellipsis; a chip takes its text at 0.6 em per

@@ -26,7 +26,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { RowAcknowledge } from '@/widgets/families/heating/shared/AcknowledgeButton';
 import EntrySurface, { Raised } from '@/widgets/families/heating/shared/EntrySurface';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { useToneColors } from '@/widgets/families/heating/shared/toneSurface';
+import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { dimmedSx } from '@/widgets/families/heating/shared/zoneStatus';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';

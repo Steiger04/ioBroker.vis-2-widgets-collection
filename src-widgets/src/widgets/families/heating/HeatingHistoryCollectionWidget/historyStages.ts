@@ -29,14 +29,14 @@
  * in px; the plan counts the units with the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
-import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/heating/shared/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/kartenkopfSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import {
     SEGMENT_DESIGN,
     segmentSizes,

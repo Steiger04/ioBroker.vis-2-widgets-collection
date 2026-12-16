@@ -2,13 +2,13 @@
  * The design measures of the Kartenkopf (ADR-0123), its sizes at a factor (ADR-0122 Nachtrag „Maßstab und
  * Anordnungswahl“) and the estimate of a text's width its need counts with.
  *
- * @module widgets/families/heating/shared/kartenkopfSizes
+ * @module widgets/families/shared/kartenkopfSizes
  * @remarks
  * A type's plan hands the Kartenkopf its sizes at the damped factor of the Maßstab
  * (`widgets/families/shared/scaleRule`); the part sets none of its own. Measures named `…Units` are in the
  * theme's spacing units, the others in px. Pure; no component.
  */
-import { scaled } from '@/widgets/families/shared/scaleRule';
+import { scaled } from './scaleRule';
 
 /** The Kartenkopf's design measures. */
 export const KARTENKOPF_DESIGN = {

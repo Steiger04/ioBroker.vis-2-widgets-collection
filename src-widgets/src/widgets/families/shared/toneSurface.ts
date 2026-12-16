@@ -2,7 +2,7 @@
  * The Tönung on the surface the calling part lies on (ADR-0124 Nachtrag 2026-11-29 design review); the
  * Bedienakzent's counterpart is `widgets/families/shared/accentSurface`.
  *
- * @module widgets/families/heating/shared/toneSurface
+ * @module widgets/families/shared/toneSurface
  * @remarks
  * On a level of the Erhöhte Fläche it is mixed over that level, not against the paper: a chip or the
  * Hinweiszeile on an entry card. The part need not know where it lies; the
@@ -10,7 +10,7 @@
  */
 import { useTheme } from '@mui/material';
 
-import { useRaisedLevel } from '@/widgets/families/shared/neutralSurface';
+import { useRaisedLevel } from './neutralSurface';
 import { toneColors, type Tone, type ToneColors } from './tones';
 
 /**

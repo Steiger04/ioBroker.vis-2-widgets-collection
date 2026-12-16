@@ -16,7 +16,7 @@
  * Everything reads through the Gerätelesung (`widgets/families/heating/shared/zoneReading` `readZone`) and the device's
  * Gerätebefund (`widgets/families/heating/shared/useDeviceFinding` `useDeviceFinding`: its rows, the worst and its name) —
  * nothing is written by reading or rendering.
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the Gerätebefund's name — the Bezeichnung, else the
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the Gerätebefund's name — the Bezeichnung, else the
  *   name of the device above the main Bedeutung's data point, else the translated type name; the chip
  *   of the worst Meldung in its tone, none without a Meldung. Voll adds the symbol and the Unterzeile.
  * - **Voll:** the Meldungsbox and the condition groups (`DeviceStatusParts`, `deviceStatusGroups`),
@@ -42,7 +42,7 @@ import { countTileContent } from './CountTileContent';
 import { useDeviceFinding, useListedFinding, type OwnFinding } from './useDeviceFinding';
 import type { DialogDescription } from './EntryDialog';
 import HintLine from './HintLine';
-import Kartenkopf, { type KartenkopfChip } from './Kartenkopf';
+import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from './meaningCatalog';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { formatSince } from './readingFormat';

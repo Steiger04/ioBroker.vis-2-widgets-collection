@@ -8,7 +8,7 @@
  * - Entries n = 1 … `eintragAnzahl`, read by the house types' shared reading
  *   (`widgets/families/heating/shared/houseEntries`: the Heizzonen-Lesung bound to n and the shared status rule), through
  *   the house types' shell (`widgets/families/heating/shared/useHouseType`) with name, second line and entry dialog.
- * - The Kartenkopf (`widgets/families/heating/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
+ * - The Kartenkopf (`widgets/families/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; the Meldungs-Chip (`widgets/families/heating/shared/deviceMessages`). In Voll with the fixed type symbol and as second
  *   line the Unterzeile and the Zusammenfassung; in Einfach a row of name and chip.
  * - The arrangements and every size come from the plan (`roomOverviewStages`, ADR-0122 Nachtrag K7),
@@ -35,7 +35,7 @@ import { useContext, type ReactElement } from 'react';
 import { CollectionContext } from '@/core/state/CollectionContext';
 import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
 import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';

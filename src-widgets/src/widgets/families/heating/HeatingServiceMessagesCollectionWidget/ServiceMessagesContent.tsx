@@ -9,7 +9,7 @@
  *   Gerätelesung; what the list says of each — its rows, its name — is its Gerätebefund
  *   (`widgets/families/heating/shared/useDeviceFinding`, `useListedFindings`): named by its Bezeichnung, else by its device
  *   object (the device of its `erreichbarkeit{n}`), else „Gerät n“.
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
  * - **List:** one row per (device, cause), Störungen first, then the newest (`serviceMessageRows`),
  *   „Gerät · seit“ by the family's clock; without a row „Keine Meldungen“.
@@ -48,7 +48,7 @@ import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';
 import { CENTRAL_SWITCH } from '@/widgets/families/heating/shared/centralServiceMessagesFields';
 import { ListedFindingsContext, useListedFindings } from '@/widgets/families/heating/shared/useDeviceFinding';
 import { readListEntries } from '@/widgets/families/heating/shared/houseEntries';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { formatSince } from '@/widgets/families/heating/shared/readingFormat';

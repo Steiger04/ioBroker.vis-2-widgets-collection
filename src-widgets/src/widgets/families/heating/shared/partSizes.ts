@@ -11,7 +11,7 @@
  */
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';
 import { scaled } from '@/widgets/families/shared/scaleRule';
-import { textWidth } from './kartenkopfSizes';
+import { textWidth } from '@/widgets/families/shared/kartenkopfSizes';
 
 /**
  * The least hit area of a Stepper-Leiste key in px (`widgets/families/heating/shared/StepperBar`; ADR-0124 Nachtrag

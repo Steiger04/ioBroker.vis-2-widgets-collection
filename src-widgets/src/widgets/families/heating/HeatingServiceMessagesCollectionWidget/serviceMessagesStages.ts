@@ -30,13 +30,13 @@
  * the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
-import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/heating/shared/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/kartenkopfSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
 import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';

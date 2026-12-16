@@ -26,7 +26,7 @@ import { Box } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { ThermostatDial, ThermostatStagePlan, ThermostatTilePlan } from './thermostatStages';
-import type { KartenkopfForm } from './Kartenkopf';
+import type { KartenkopfForm } from '@/widgets/families/shared/Kartenkopf';
 import type { TileContent } from './HeatingSizeStages';
 import type { HintLineProps } from './HintLine';
 

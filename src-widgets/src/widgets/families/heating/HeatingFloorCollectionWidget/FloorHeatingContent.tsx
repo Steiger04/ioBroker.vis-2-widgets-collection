@@ -9,7 +9,7 @@
  * - Zones n = 1 … `eintragAnzahl`, read by the house types' shared reading
  *   (`widgets/families/heating/shared/houseEntries`) through the house types' shell (`widgets/families/heating/shared/useHouseType`) with
  *   name, second line and entry dialog; circuits in circuit order (`floorCircuits`).
- * - The Kartenkopf (`widgets/families/heating/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
+ * - The Kartenkopf (`widgets/families/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; the chip „k von b Kreisen geöffnet“ and the Meldungs-Chip (`widgets/families/heating/shared/deviceMessages`).
  *   In Voll as a row with the fixed type symbol and as second line the Unterzeile and „n Heizkreise
  *   · b belegt“; in Einfach a row of name and chips that stands above the scrolling zone rows.
@@ -39,7 +39,7 @@ import type { CountTileText } from '@/widgets/families/heating/shared/countTile'
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import { messageChip } from '@/widgets/families/heating/shared/deviceMessages';
 import { entryMessages } from '@/widgets/families/heating/shared/houseEntries';
-import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
 import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';

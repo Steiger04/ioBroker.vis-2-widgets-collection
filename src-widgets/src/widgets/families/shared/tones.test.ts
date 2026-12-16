@@ -1,7 +1,7 @@
 /**
  * Heating tones — tone → colours at the function's interface (ADR-0124).
  *
- * @module widgets/families/heating/shared/tones.test
+ * @module widgets/families/shared/tones.test
  * @remarks
  * Contrast is measured with the Kontrastprüfung (`testing/contrastOracle`, the one WCAG 2.2
  * contrast rule of the collection), calibrated below against published values, never with the
@@ -26,10 +26,10 @@ import { surfacePaintOf } from '@/core/theme/surfaceGradient';
 import { GLASS_INNER_TINT, surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
 import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '@/core/theme/themeTypes';
-import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { werttextOn } from '@/widgets/families/shared/werttext';
+import { neutralColors } from './neutralColors';
+import { werttextOn } from './werttext';
 import { TONES, stackedTint, toneColors } from './tones';
-import { accentColors, accentOnRaised } from '@/widgets/families/shared/accentColors';
+import { accentColors, accentOnRaised } from './accentColors';
 
 /** WCAG AA for normal text. */
 const AA = 4.5;

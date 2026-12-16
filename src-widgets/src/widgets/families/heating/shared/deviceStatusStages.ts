@@ -29,14 +29,14 @@
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from './countTile';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from './HintLine';
-import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from './Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from './kartenkopfSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
 import type { TileArea } from './HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';

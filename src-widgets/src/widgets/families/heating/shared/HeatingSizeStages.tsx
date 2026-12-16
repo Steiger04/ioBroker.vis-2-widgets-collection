@@ -29,7 +29,7 @@ import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '@/widgets/famili
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
-import { messageSignColor, type Tone } from './tones';
+import { messageSignColor, type Tone } from '@/widgets/families/shared/tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {

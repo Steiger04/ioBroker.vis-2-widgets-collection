@@ -37,17 +37,13 @@ import {
     type HintKind,
     type HintLineSizes,
 } from '@/widgets/families/heating/shared/HintLine';
-import {
-    kartenkopfNeed,
-    type KartenkopfChipText,
-    type KartenkopfLines,
-} from '@/widgets/families/heating/shared/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/kartenkopfSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import { STEPPER_KEY_MIN } from '@/widgets/families/heating/shared/partSizes';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';

@@ -32,7 +32,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import EntrySurface, { Raised } from '@/widgets/families/heating/shared/EntrySurface';
 import HintLine from '@/widgets/families/heating/shared/HintLine';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '@/widgets/families/heating/shared/readingFormat';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import {

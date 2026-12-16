@@ -14,7 +14,7 @@
  * arrangement, its Maßstab and the sizes of every part; the content draws all of its parts at those
  * sizes alike — none sets a size of its own — and the arrangements (`ThermostatStage`) alone place
  * them, Mini is the module's tile filled with the set-point. The parts: the Kartenkopf
- * (`widgets/families/heating/shared/Kartenkopf`: symbol, Bezeichnung, Unterzeile and status chip in Groß; name and chip
+ * (`widgets/families/shared/Kartenkopf`: symbol, Bezeichnung, Unterzeile and status chip in Groß; name and chip
  * in Mittel and Kompakt; stacked in Quer), the set-point in the dial and big set-point places, the
  * actual temperature below it in the dial, the Hinweiszeile (`widgets/families/heating/shared/HintLine`: always in Groß, only for a
  * Meldung in Mittel; in Quer, Kompakt and the tile's footer a Meldung replaces the actual
@@ -43,7 +43,7 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from './clock';
 import type { DialogDescription } from './EntryDialog';
-import Kartenkopf from './Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { entryName } from './entryName';
 import { headerKeys, NEUTRAL_LABELS } from './meaningCatalog';
 import { formatReading, formatUntil, NO_VALUE } from './readingFormat';

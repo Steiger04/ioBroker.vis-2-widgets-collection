@@ -6,7 +6,7 @@
  * @remarks
  * The one place the type's sizes come from; no part sets a size of its own. The thresholds follow
  * from the content's need at the least Maßstab (Nr. 6), computed from the parts' design measures
- * (`widgets/families/heating/shared/kartenkopfSizes`, `widgets/families/heating/shared/partSizes`, the short line,
+ * (`widgets/families/shared/kartenkopfSizes`, `widgets/families/heating/shared/partSizes`, the short line,
  * the cards below), not from the design canvas's 190 / 92 px cards. The Kartenkopf and the cards' head rows count by the Kartenkopf's need (`kartenkopfNeed`:
  * the family's name reserve, the chips from their texts); widths of the cards' other texts whose
  * content varies (temperatures, the humidity, the label „Soll“) count as reserves in em of their font
@@ -31,16 +31,8 @@
  */
 import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
 import { hintLineHeight, type HintKind, type HintLineSizes } from '@/widgets/families/heating/shared/HintLine';
-import {
-    kartenkopfNeed,
-    type KartenkopfChipText,
-    type KartenkopfLines,
-} from '@/widgets/families/heating/shared/Kartenkopf';
-import {
-    KARTENKOPF_DESIGN,
-    kartenkopfSizes,
-    type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/kartenkopfSizes';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
+import { KARTENKOPF_DESIGN, kartenkopfSizes, type KartenkopfSizes } from '@/widgets/families/shared/kartenkopfSizes';
 import { STEPPER_KEY_MIN } from '@/widgets/families/heating/shared/partSizes';
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';

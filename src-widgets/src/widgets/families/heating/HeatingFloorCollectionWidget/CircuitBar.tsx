@@ -25,7 +25,7 @@
 import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { messageSignColor } from '@/widgets/families/heating/shared/tones';
+import { messageSignColor } from '@/widgets/families/shared/tones';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useWerttext } from '@/widgets/families/shared/neutralSurface';

@@ -54,7 +54,7 @@ import { durationClockText } from '@/widgets/families/shared/timeFormat';
 import { zoneOff } from './zoneOff';
 import type { TileStatus } from './HeatingSizeStages';
 import type { NeutralKey } from './meaningCatalog';
-import type { Tone } from './tones';
+import type { Tone } from '@/widgets/families/shared/tones';
 import type { ZoneReading } from './zoneReading';
 
 /**

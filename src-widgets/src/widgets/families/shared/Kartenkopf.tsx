@@ -2,11 +2,11 @@
  * The Kartenkopf of the heating family (ADR-0123 Nr. 1, Nachtrag): the head inside the content,
  * shared by every heating type.
  *
- * @module widgets/families/heating/shared/Kartenkopf
+ * @module widgets/families/shared/Kartenkopf
  * @remarks
  * Interface: the name, an optional second line (sub-line or summary), zero or more chips as
  * {text, tone}, the form (`zeile` | `gestapelt`) and — in a type's full arrangement — its fixed
- * type symbol, and its sizes (`widgets/families/heating/shared/kartenkopfSizes`: the type's plan scales them with the damped
+ * type symbol, and its sizes (`widgets/families/shared/kartenkopfSizes`: the type's plan scales them with the damped
  * Maßstab, ADR-0122 Nachtrag „Maßstab und Anordnungswahl“). The type chooses what it hands over per
  * size stage; the status logic stays with it.
  *
@@ -14,7 +14,7 @@
  * stacked: name, second line, chips below), the truncation (name and second line end with an
  * ellipsis, chips keep their width), the chip's appearance (a toned capsule, the triangle for a
  * Meldung; the neutral chip quiet text in the Neutralstufe without a surface — no dots, ADR-0124
- * Nachtrag 2 2026-11-27) and tone → colour through the tone module (`widgets/families/heating/shared/tones`); the type
+ * Nachtrag 2 2026-11-27) and tone → colour through the tone module (`widgets/families/shared/tones`); the type
  * symbol stands without a surface in the Bedienakzent's line colour (ADR-0124 Nachtrag 2026-11-27,
  * Nachtrag 2). An empty name or second line shows no line. The frame's
  * `noHeader` never reaches it; the Mini tile has its own head (ADR-0122).
@@ -26,10 +26,10 @@
 import { Box, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
-import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
+import WarningTriangle from './WarningTriangle';
+import { useNeutralColors, useWerttext } from './neutralSurface';
 import { useToneColors } from './toneSurface';
-import { useAccentColors } from '@/widgets/families/shared/accentSurface';
+import { useAccentColors } from './accentSurface';
 import type { Tone } from './tones';
 import { textWidth, type KartenkopfSizes } from './kartenkopfSizes';
 

@@ -5,7 +5,7 @@
  *
  * @module widgets/families/heating/HeatingHistoryCollectionWidget/HistoryContent
  * @remarks
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the Bezeichnung, else the translated type name; the
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the Bezeichnung, else the translated type name; the
  *   second line the Unterzeile and „Ist jetzt x °C“ once Ist has reported. Beside it the segment
  *   Heute / 7 Tage (`widgets/families/heating/shared/Segment`), a view state that starts at Heute and is never stored.
  * - **Fetch** (`useRecordedHistory`): each series at the instance its object records with; the end
@@ -43,7 +43,7 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import { formatReading, NO_VALUE, type ReadingKind } from '@/widgets/families/heating/shared/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '@/widgets/families/heating/shared/Segment';

@@ -6,7 +6,7 @@
  * @remarks
  * One Heizzone, read once through the Heizzonen-Lesung (`widgets/families/heating/shared/zoneReading`) and its status rule
  * (`widgets/families/heating/shared/zoneStatus`), as the Raumthermostat reads it:
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the zone's Bezeichnung, else the translated type name,
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the zone's Bezeichnung, else the translated type name,
  *   the Unterzeile, and the status rule's chip — Boost a neutral capsule (`heizt`), Urlaub as the rule
  *   draws it. A text such as „Alle Räume senken ab“ is one of the own zone's (ADR-0121).
  * - **Hinweiszeile** (`widgets/families/heating/shared/HintLine`) as in the Raumthermostat.
@@ -46,7 +46,7 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
 import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
 import HintLine from '@/widgets/families/heating/shared/HintLine';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { HEATING_TEMPERATURE_DEFAULTS } from '@/widgets/families/heating/shared/heatingValueFields';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';

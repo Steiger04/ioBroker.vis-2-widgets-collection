@@ -19,7 +19,7 @@ import { createTestRoot } from '@/testing/testRoots';
 import HintLine, { hintLineHeight, type HintLineProps, type HintLineSizes } from './HintLine';
 import { OnRaisedSurface } from '@/widgets/families/shared/neutralSurface';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { toneColors } from './tones';
+import { toneColors } from '@/widgets/families/shared/tones';
 
 const theme = resolveCollectionTheme(Theme('light'), undefined, {});
 

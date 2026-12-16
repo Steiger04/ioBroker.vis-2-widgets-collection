@@ -17,7 +17,7 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
-import { useToneColors } from './toneSurface';
+import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { ZoneHint } from './zoneStatus';
 
 /** The sizes of the Hinweiszeile. */
