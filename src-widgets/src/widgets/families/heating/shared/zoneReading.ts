@@ -14,13 +14,8 @@
  * implementation: its Gerätelesung is the Heizzonen-Lesung of the device's binding, valve mean
  * included.
  *
- * - **Reported:** the values map is the host's — per subscribed id `<id>.val`, `.ack`, `.ts`, `.lc`
- *   and `.q`. A data point has not reported yet when its quality says so (`q = 0x20`, the device's
- *   substitute value, as a HomeMatic device holds it until its first report) — never judged by the
- *   value itself. A data point without a value has no `<id>.val`, or the host's placeholder for a
- *   state without a value (`val = 'null'` with `q = 0`). There is no age and no threshold for stale
- *   values: after a restart the last reported value stands. No other widget reads `q` today, so the
- *   check lives with the heating building blocks.
+ * - **Reported:** a bound data point reads by the rule of `widgets/families/heating/shared/dataPointReading`: its value,
+ *   not reported yet, or no value.
  * - **Neutral value and display text:** the Wertezuordnung is read n:1 (`valueMapping`); a device
  *   value without a mapping gives no neutral value, and the display text then names the
  *   `commonStates` label, else the raw value — „–“ while nothing has reported.
@@ -51,6 +46,7 @@ import {
     type MeaningKeys,
     type NeutralKey,
 } from './meaningCatalog';
+import { readDataPoint, type DataPointState } from './dataPointReading';
 import { durationMs } from '@/widgets/families/shared/timeFormat';
 import { NO_VALUE } from './readingFormat';
 import { parseTimePoint } from './timePoint';
@@ -67,9 +63,6 @@ import { circuitAssignmentOf, valveKeys, valveNumbersOf, valveStateKeys } from '
 
 import type { OidObjectMeta } from '@/types';
 import type { VisRxWidgetStateValues, WidgetData } from '@iobroker/types-vis-2';
-
-/** The quality of a substitute value from the device: the data point has not reported yet. */
-export const NOT_YET_REPORTED_QUALITY = 0x20;
 
 /** The values map of the host. */
 export type StateValues = VisRxWidgetStateValues;
@@ -90,20 +83,8 @@ export type StoredMeaningObject = Partial<
 export type MeaningState =
     /** No data point is bound: the element is left out. */
     | { readonly kind: 'unbound' }
-    /** Bound, but the data point has no value (none in the values map, or the host's placeholder). */
-    | { readonly kind: 'noValue'; readonly id: string }
-    /** Bound, the data point holds the device's substitute value (`q = 0x20`). */
-    | { readonly kind: 'notReported'; readonly id: string }
-    /** Bound and reported: the value, when it last changed and when it was last reported. */
-    | {
-          readonly kind: 'reported';
-          readonly id: string;
-          readonly value: DeviceValue;
-          /** `<id>.lc` — when the value last changed, if the host knows. */
-          readonly lc: number | undefined;
-          /** `<id>.ts` — when the value was last reported, if the host knows. */
-          readonly ts: number | undefined;
-      };
+    /** Bound: what its data point says. */
+    | DataPointState;
 
 /** What the Heizzonen-Lesung says about one Bedeutung. */
 export type MeaningReading = MeaningState & {
@@ -199,30 +180,6 @@ function storedObject(object: unknown): StoredMeaningObject {
         ...(commonStates && typeof commonStates === 'object'
             ? { commonStates: commonStates as OidObjectMeta['commonStates'] }
             : {}),
-    };
-}
-
-/** Reads what a bound data point has reported. */
-function readDataPoint(values: StateValues, id: string): Exclude<MeaningState, { kind: 'unbound' }> {
-    const value: unknown = values[`${id}.val`];
-    const quality: unknown = values[`${id}.q`];
-    if (quality === NOT_YET_REPORTED_QUALITY) {
-        return { kind: 'notReported', id };
-    }
-    if (value === undefined || value === null || (value === 'null' && (quality ?? 0) === 0)) {
-        return { kind: 'noValue', id };
-    }
-    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
-        return { kind: 'noValue', id };
-    }
-    const lc: unknown = values[`${id}.lc`];
-    const ts: unknown = values[`${id}.ts`];
-    return {
-        kind: 'reported',
-        id,
-        value,
-        lc: typeof lc === 'number' ? lc : undefined,
-        ts: typeof ts === 'number' ? ts : undefined,
     };
 }
 
