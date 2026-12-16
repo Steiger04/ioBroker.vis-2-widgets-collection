@@ -19,25 +19,14 @@ import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import { isEmptyMapping } from '@/widgets/families/shared/valueMapping';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
-import type { DeviceStateOf, HouseDevice, HouseRoom, MappedKind } from '../deviceList';
+import type { HouseDevice, HouseRoom } from '../deviceList';
 import { mappingShapeFor, type DeviceMapping } from '../deviceRecognition';
 import { KIND_LOOKS } from './deviceKinds';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
+import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
+import { STATE_LABELS } from './stateLabels';
 import type { EditHouse } from './useHouseSetup';
-
-/** The key of each neutral state's name (literal keys, complete by type). */
-const STATE_LABELS: Readonly<Record<DeviceStateOf<MappedKind>, string>> = {
-    on: 'house_setup_state_on',
-    off: 'house_setup_state_off',
-    closed: 'house_setup_state_closed',
-    tilted: 'house_setup_state_tilted',
-    open: 'house_setup_state_open',
-    clear: 'house_setup_state_clear',
-    smoke: 'house_setup_state_smoke',
-    locked: 'house_setup_state_locked',
-    unlocked: 'house_setup_state_unlocked',
-};
 
 /** A device whose state comes from a Wertezuordnung. */
 type MappedDevice = Exclude<HouseDevice, { kind: 'temperature' }>;
@@ -307,6 +296,13 @@ export default function DeviceRow({
                             device={device}
                             common={common}
                             onChange={mapping => change(current => withMapping(current, mapping))}
+                        />
+                    )}
+                    {oid && common && (
+                        <ReportedNow
+                            connection={connection}
+                            device={device}
+                            common={common}
                         />
                     )}
                     {device.kind === 'light' && (

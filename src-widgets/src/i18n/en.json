@@ -2379,5 +2379,10 @@
     "house_tipp_raum_bearbeiten": "Edit the room",
     "house_aufschliessen": "Unlock",
     "house_aufschliessen_frage": "Unlock the front door?",
-    "house_aufschliessen_frage_n": "Unlock the doors?"
+    "house_aufschliessen_frage_n": "Unlock the doors?",
+    "house_setup_reports": "Reports right now: %s",
+    "house_setup_reports_nothing": "Reports nothing readable right now",
+    "house_setup_reports_unassigned": "Reports right now: %s. This value is not assigned.",
+    "house_setup_lock_check": "Check at the door whether this is right. If the values are swapped, “Lock” unlocks the door.",
+    "house_setup_lock_differs": "The assignment is not the one the data point names. If the values are swapped, “Lock” unlocks the door. Check at the door whether what it reports is right."
 }

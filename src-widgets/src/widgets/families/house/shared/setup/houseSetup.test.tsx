@@ -335,6 +335,64 @@ describe('what the values of a data point mean', () => {
     });
 });
 
+describe('what a device reports right now', () => {
+    const row = (id: string): Element => dialog()!.querySelector(`[data-house-device="${id}"]`)!;
+    const reports = (id: string): string | null | undefined =>
+        row(id).querySelector('[data-house-reports]')?.textContent;
+
+    it('stands with its mapping, for every Geräteart, and follows both', async () => {
+        const { server } = await open({ values: { 'demo.0.porthole': 1 } });
+        await press('Galley');
+        await press('Porthole');
+        expect(reports('porthole')).toBe('Reports right now: Tilted');
+        await server.report('demo.0.porthole', 7);
+        expect(reports('porthole')).toBe('Reports right now: 7. This value is not assigned.');
+        await press('Detector');
+        expect(reports('detector')).toBe('Reports right now: No smoke');
+
+        await press('Library');
+        await press('Sensor');
+        expect(reports('sensor')).toBe('Reports right now: 20.5 °C');
+        await server.report('demo.0.sensor', undefined);
+        expect(reports('sensor')).toBe('Reports nothing readable right now');
+    });
+
+    it('is to be checked at the door for a lock, and swapped values are warned of', async () => {
+        const { server } = await open({
+            before: it => it.holdObject('demo.0.bolt', { name: 'Bolt', role: 'switch.lock', type: 'boolean' }),
+            values: { 'demo.0.bolt': false },
+        });
+        await press('Porch');
+        await press('Lock', row('lock'));
+        await press('Choose data point: Lock');
+        await pick('demo.0.bolt');
+        expect(reports('lock')).toBe('Reports right now: Locked');
+        expect(row('lock').textContent).toContain('Check at the door whether this is right.');
+        expect(row('lock').textContent).not.toContain('is not the one the data point names');
+
+        act(() => row('lock').querySelector<HTMLInputElement>('[data-invert-value] input')!.click());
+        await settled();
+
+        expect(reports('lock')).toBe('Reports right now: Unlocked');
+        expect(row('lock').textContent).toContain('The assignment is not the one the data point names.');
+        expect(server.writes).toEqual([]);
+    });
+
+    it('is not asked to be checked for a lock without a mapping: it can not be operated', async () => {
+        await open({
+            list: {
+                ...DEMO_HOUSE,
+                devices: [{ id: 'lock', room: 'porch', name: 'Bolt', kind: 'lock', oid: 'demo.0.lock' }],
+            },
+        });
+        await press('Porch');
+        await press('Bolt');
+
+        expect(reports('lock')).toBe('Reports right now: LOCKED. This value is not assigned.');
+        expect(row('lock').textContent).not.toContain('Check at the door');
+    });
+});
+
 describe('the preview', () => {
     const preview = (): HTMLElement => dialog()!.querySelector('[data-house-preview]')!;
 
