@@ -28,6 +28,7 @@ const stubSocket = {
     unsubscribeState: (): void => undefined,
     registerConnectionHandler: (): void => undefined,
     unregisterConnectionHandler: (): void => undefined,
+    getSystemConfig: (): Promise<object> => Promise.resolve({ common: {}, native: {} }),
 } as unknown as AllCollectionContextProps['socket'];
 
 const noop = (): void => undefined;
