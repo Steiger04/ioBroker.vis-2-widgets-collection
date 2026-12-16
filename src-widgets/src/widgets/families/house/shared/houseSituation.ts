@@ -7,7 +7,8 @@
  * Guard rail „no false reassurance“: missing data is never a good state. The house is `calm` only when
  * every device of the list has reported something readable, nothing is open, no smoke is reported and the
  * list itself was understood as a whole. A device that has not answered yet is `pending`: the house is
- * `loading`, and neither calm nor out of order. A device without a data point, without a value, with a
+ * `loading`, and neither calm nor out of order. Without a connection the answers are the last known ones, and
+ * the house is not calm either. A device without a data point, without a value, with a
  * value its Wertezuordnung does not know, or whose object is gone is `unreadable`.
  *
  * A lamp that „stays on“ counts as a lamp, not as an open one. Pure.
@@ -64,11 +65,12 @@ export const OPEN_KINDS = ['window', 'lock', 'light'] as const;
 /** A Geräteart that can be open. */
 export type OpenKind = (typeof OPEN_KINDS)[number];
 
-/** How many devices of a Geräteart there are, are open and report nothing readable. */
+/** How many devices of a Geräteart there are, are open, report nothing readable and have not answered yet. */
 export interface KindCount {
     readonly total: number;
     readonly open: number;
     readonly unreadable: number;
+    readonly unknown: number;
 }
 
 /** The Lage des Hauses. */
@@ -84,6 +86,8 @@ export interface HouseSituation {
     readonly unreadable: readonly DeviceSituation[];
     /** Whether a device has not answered yet. */
     readonly loading: boolean;
+    /** Whether the answers are of now; without a connection they are the last ones known. */
+    readonly current: boolean;
     /** Whether everything is closed and off, as every device of the list has said. */
     readonly calm: boolean;
 }
@@ -156,11 +160,13 @@ const isOpen = ({ device, state }: DeviceSituation): boolean =>
  *
  * @param reading - The device list as it was read.
  * @param reports - What its data points have answered so far.
+ * @param current - Whether the answers are of now: the connection stands and all were read since.
  * @returns The Lage.
  */
 export function houseSituation(
     reading: Extract<DeviceListReading, { kind: 'list' }>,
     reports: DeviceReports,
+    current: boolean,
 ): HouseSituation {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
@@ -174,6 +180,7 @@ export function houseSituation(
             total: all.length,
             open: all.filter(isOpen).length,
             unreadable: all.filter(isUnreadable).length,
+            unknown: all.filter(({ pending }) => pending).length,
         };
     };
     const open = OPEN_KINDS.flatMap(kind => ofKind(kind).filter(isOpen));
@@ -188,7 +195,9 @@ export function houseSituation(
         smoke,
         unreadable,
         loading,
+        current,
         calm:
+            current &&
             !newer &&
             !dropped &&
             !loading &&

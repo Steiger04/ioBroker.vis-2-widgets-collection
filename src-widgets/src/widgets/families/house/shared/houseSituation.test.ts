@@ -82,8 +82,9 @@ const situationOf = (
     devices: readonly HouseDevice[],
     reports: DeviceReports,
     doubt: { newer?: boolean; dropped?: number } = {},
+    current = true,
 ): ReturnType<typeof houseSituation> =>
-    houseSituation({ kind: 'list', list: houseOf(devices), newer: false, dropped: 0, ...doubt }, reports);
+    houseSituation({ kind: 'list', list: houseOf(devices), newer: false, dropped: 0, ...doubt }, reports, current);
 
 describe('deviceStateOf', () => {
     const dimmer: HouseDevice = { ...LAMP, mapping: { dimmer: true } };
@@ -127,9 +128,9 @@ describe('houseSituation', () => {
         expect(situation.open).toEqual([]);
         expect(situation.unreadable).toEqual([]);
         expect(situation.counts).toEqual({
-            window: { total: 1, open: 0, unreadable: 0 },
-            lock: { total: 1, open: 0, unreadable: 0 },
-            light: { total: 1, open: 0, unreadable: 0 },
+            window: { total: 1, open: 0, unreadable: 0, unknown: 0 },
+            lock: { total: 1, open: 0, unreadable: 0, unknown: 0 },
+            light: { total: 1, open: 0, unreadable: 0, unknown: 0 },
         });
     });
 
@@ -180,6 +181,8 @@ describe('houseSituation', () => {
         expect(situation.loading).toBe(true);
         expect(situation.calm).toBe(false);
         expect(situation.unreadable).toEqual([]);
+        expect(situation.counts.lock).toEqual({ total: 1, open: 0, unreadable: 0, unknown: 1 });
+        expect(situation.counts.window.unknown).toBe(0);
     });
 
     it('counts and names what is open: windows, then locks, then lamps', () => {
@@ -193,7 +196,7 @@ describe('houseSituation', () => {
         });
 
         expect(situation.open.map(({ device }) => device.id)).toEqual(['w1', 'w2', 'k1', 'l1']);
-        expect(situation.counts.window).toEqual({ total: 2, open: 2, unreadable: 0 });
+        expect(situation.counts.window).toEqual({ total: 2, open: 2, unreadable: 0, unknown: 0 });
         expect(situation.calm).toBe(false);
     });
 
@@ -201,7 +204,7 @@ describe('houseSituation', () => {
         const tank: HouseDevice = { ...LAMP, id: 'l2', oid: 'demo.0.tank', staysOn: true };
 
         const lit = situationOf([...ALL, tank], { ...QUIET, 'demo.0.tank': report(true) });
-        expect(lit.counts.light).toEqual({ total: 2, open: 0, unreadable: 0 });
+        expect(lit.counts.light).toEqual({ total: 2, open: 0, unreadable: 0, unknown: 0 });
         expect(lit.calm).toBe(true);
 
         const silent = situationOf([...ALL, tank], { ...QUIET, 'demo.0.tank': { state: null, exists: true } });
@@ -222,6 +225,10 @@ describe('houseSituation', () => {
 
     it.each([{ newer: true }, { dropped: 1 }])('is not calm on a list it knows only in part: %j', doubt => {
         expect(situationOf(ALL, QUIET, doubt).calm).toBe(false);
+    });
+
+    it('is not calm on answers from before the connection was lost', () => {
+        expect(situationOf(ALL, QUIET, {}, false).calm).toBe(false);
     });
 
     it('is not calm where nothing can be open: no window, no lock, no lamp', () => {
