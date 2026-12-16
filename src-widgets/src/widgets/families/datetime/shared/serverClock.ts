@@ -15,8 +15,8 @@
  */
 import { useSyncExternalStore } from 'react';
 
-import { onBeat } from './beat';
-import { HOUR, MINUTE, SECOND } from './durations';
+import { onBeat } from '@/widgets/families/shared/beat';
+import { HOUR, MINUTE, SECOND } from '@/widgets/families/shared/durations';
 
 /** An answer that took longer, in ms, tells nothing: the device may have slept meanwhile. */
 const TOO_LATE = 10 * SECOND;

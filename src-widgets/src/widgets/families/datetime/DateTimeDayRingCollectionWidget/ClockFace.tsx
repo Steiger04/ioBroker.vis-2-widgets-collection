@@ -13,7 +13,7 @@ import { useMemo, type ReactElement } from 'react';
 
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { spokenTime } from '@/widgets/families/datetime/shared/timeAndDate';
 import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 import type { DayRingInput } from './dayRingPlan';

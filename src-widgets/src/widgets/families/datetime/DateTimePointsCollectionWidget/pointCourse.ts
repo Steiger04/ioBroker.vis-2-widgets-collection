@@ -21,9 +21,9 @@ import {
     spokenDayDistanceText,
     spokenDistanceText,
 } from './distance';
-import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import type { Moment, Now } from '@/widgets/families/datetime/shared/now';
+import { DAY, MINUTE } from '@/widgets/families/shared/durations';
+import type { Reported } from '@/widgets/families/shared/missing';
+import type { Moment, Now } from '@/widgets/families/shared/now';
 import type { PointEntry } from './pointsFields';
 import { momentOnClock } from '@/widgets/families/datetime/shared/zoneClock';
 import { translate } from '@/core/util/translate';

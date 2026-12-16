@@ -2,7 +2,7 @@
  * The one “now” of a widget: its time and its zone, which everything in it reads — time of day,
  * date, sun, moon and appointments (ADR-0129).
  *
- * @module widgets/families/datetime/shared/now
+ * @module widgets/families/shared/now
  */
 import { createContext, useContext, useRef, useSyncExternalStore } from 'react';
 

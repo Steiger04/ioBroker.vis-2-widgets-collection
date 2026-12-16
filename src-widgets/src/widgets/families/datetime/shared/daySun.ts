@@ -9,12 +9,12 @@
 import { useMemo, useState } from 'react';
 
 import { useLocation } from './location';
-import type { Reported } from './missing';
-import { useNow } from './now';
+import type { Reported } from '@/widgets/families/shared/missing';
+import { useNow } from '@/widgets/families/shared/now';
 import { keepDaySun, type DaySun } from './sunCore';
 
 /**
- * The sun of the widget, by the rule for what is missing (`widgets/families/datetime/shared/missing`).
+ * The sun of the widget, by the rule for what is missing (`widgets/families/shared/missing`).
  *
  * @returns The sun; `undefined` while there is no time or the Standort is awaited, `null` without a Standort.
  */

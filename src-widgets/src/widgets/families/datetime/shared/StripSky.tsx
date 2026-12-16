@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 
 import { alphaOf } from '@/core/util/colorDerivation';
 import { skyAt, skyColorAt } from './sky';
-import { sunHeight, type GeoPoint } from './sun';
+import { sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** How many stretches of the day the colours change evenly over: one for each quarter of an hour. */
 const STRETCHES = 96;

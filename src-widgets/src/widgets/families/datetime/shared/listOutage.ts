@@ -5,13 +5,13 @@
  * @module widgets/families/datetime/shared/listOutage
  * @remarks
  * Each line starts with the entry's number and effective name, in the order of the list; five at most, then how many
- * more. A line waits for the family's patience (5 s, `widgets/families/datetime/shared/missing`) before it is told, so a note does not flicker while
+ * more. A line waits for the family's patience (5 s, `widgets/families/shared/missing`) before it is told, so a note does not flicker while
  * one types a pattern or a zone: what a line waits on is its {@link OutageLine.key}, and a new key waits anew. What
  * the widget shows („–“) does not wait. A line whose entry already waited for its value to count as missing is told
  * at once.
  */
 import { translate } from '@/core/util/translate';
-import { useReportedEach } from './missing';
+import { useReportedEach } from '@/widgets/families/shared/missing';
 
 /** One entry the widget cannot use. */
 export interface OutageLine {

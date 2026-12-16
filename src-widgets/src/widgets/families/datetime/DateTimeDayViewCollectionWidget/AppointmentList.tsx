@@ -15,7 +15,7 @@ import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { holidaysOf } from '@/widgets/families/datetime/shared/holiday';
 import { holidayDaysOf, holidayFrom } from '@/widgets/families/datetime/shared/holidayDays';
-import { useNow, type Now } from '@/widgets/families/datetime/shared/now';
+import { useNow, type Now } from '@/widgets/families/shared/now';
 import { timeFormatOf } from '@/widgets/families/datetime/shared/timeAndDate';
 import { isStale, upcomingAppointments } from '@/widgets/families/datetime/shared/upcoming';
 import { whenText } from '@/widgets/families/datetime/shared/whenText';

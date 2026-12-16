@@ -19,11 +19,11 @@
 import { calendarDayOf, dateOf, wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
 import { framedWholeDateText } from '@/widgets/families/datetime/shared/framedUnits';
-import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { DAY, MINUTE } from '@/widgets/families/shared/durations';
 import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { timeText } from '@/widgets/families/datetime/shared/timeAndDate';
 import { spokenWeekdaysText, weekdayName, weekdaysText } from '@/widgets/families/datetime/shared/weekdays';
 import { translate } from '@/core/util/translate';

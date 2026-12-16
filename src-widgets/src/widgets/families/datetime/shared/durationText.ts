@@ -7,7 +7,7 @@
  * The Abstand of the Zeitpunkte and the Zeitunterschied of the Weltzeit write their amounts here; their framing
  * words, the word of a day and „999+“ stay with the type. Pure, but for the catalog's forms of `framed`.
  */
-import { HOUR, MINUTE, SECOND } from './durations';
+import { HOUR, MINUTE, SECOND } from '@/widgets/families/shared/durations';
 import { framedUnitText } from './framedUnits';
 
 /** How a duration is written. */

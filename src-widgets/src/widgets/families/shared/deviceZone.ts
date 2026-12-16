@@ -1,7 +1,7 @@
 /**
  * The zone of the device.
  *
- * @module widgets/families/datetime/shared/deviceZone
+ * @module widgets/families/shared/deviceZone
  */
 
 /**

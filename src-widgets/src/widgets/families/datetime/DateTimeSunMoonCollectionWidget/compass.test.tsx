@@ -14,7 +14,7 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { sunAzimuth, sunHeight } from '@/widgets/families/datetime/shared/sun';
+import { sunAzimuth, sunHeight } from '@/widgets/families/shared/sun';
 import type { DateTimeScene } from '@/testing/dateTimeScene';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { panelNote } from '@/testing/panelNote';

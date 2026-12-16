@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readAloud } from '@/testing/readAloud';
 import { renderComponent } from '@/testing/testHarness';
-import type { Reported } from './missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import DrawnPart from './DrawnPart';
 
 /** A part that shows a number, and says it. */

@@ -4,15 +4,15 @@
  *
  * @module widgets/families/datetime/shared/sunCurve
  * @remarks
- * Drawn from the same height as sunrise and sunset (`widgets/families/datetime/shared/sun`), so it meets its horizon at the
+ * Drawn from the same height as sunrise and sunset (`widgets/families/shared/sun`), so it meets its horizon at the
  * times written beside it, and along the day as it passes: one of 23 or 25 hours is as wide as any other.
  * Its measure is the year of its place, not the day: the horizon stays where it is, and a day in December is
  * as low as it really is beside one in June. The Jahresspuren are the courses of the days between the solstices, as a
  * pinhole camera exposed for half a year (a solargraph) keeps them. Heights are drawn by their logarithm, for a low sun
  * to stand out; the course passes the horizon without a bend. Pure.
  */
-import { DAY, HOUR } from './durations';
-import { HORIZON, sunHeight, type GeoPoint } from './sun';
+import { DAY, HOUR } from '@/widgets/families/shared/durations';
+import { HORIZON, sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** A point of the curve, in shares of its width and, from the top, of its height. */
 export interface CurvePoint {

@@ -19,7 +19,7 @@ import { wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';
 import { countedText } from '@/widgets/families/datetime/shared/framedUnits';
 import type { MainPhase } from '@/widgets/families/datetime/shared/moonPhases';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
-import { useNowReading } from '@/widgets/families/datetime/shared/now';
+import { useNowReading } from '@/widgets/families/shared/now';
 import { useStellmeldungColour, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';
 import { formatTimeOfDay } from '@/widgets/families/datetime/shared/timeOfDay';
 import { translate } from '@/core/util/translate';

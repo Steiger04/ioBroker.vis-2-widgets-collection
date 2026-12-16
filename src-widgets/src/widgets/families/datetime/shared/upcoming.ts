@@ -8,8 +8,8 @@
  */
 import { daysOf, type Appointment } from './appointments';
 import { calendarDayOf, startOfDay } from './calendarDay';
-import { DAY } from './durations';
-import type { Now } from './now';
+import { DAY } from '@/widgets/families/shared/durations';
+import type { Now } from '@/widgets/families/shared/now';
 
 /** A list nobody has written for so long says nothing about today, in ms. */
 const STALE = DAY;

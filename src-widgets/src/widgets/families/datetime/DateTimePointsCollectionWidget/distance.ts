@@ -22,9 +22,9 @@
 import { translate } from '@/core/util/translate';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
-import { DAY, HOUR, MINUTE, SECOND } from '@/widgets/families/datetime/shared/durations';
+import { DAY, HOUR, MINUTE, SECOND } from '@/widgets/families/shared/durations';
 import { framedUnitText } from '@/widgets/families/datetime/shared/framedUnits';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 
 /** How an Abstand behind now is worded: „vor …“ (a moment, an update), „seit …“ (a change), „fertig seit …“ (a Restdauer run out). */
 export type Behind = 'vor' | 'seit' | 'fertig';

@@ -14,7 +14,7 @@
  * „Zeitzone unbekannt“ in this order; the Kalender has no „Nicht gesetzt“ (spec „Wenn etwas fehlt“).
  */
 import type { SheetSelection } from '@/widgets/families/datetime/shared/MonthSheet';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import { stellmeldungOf, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';
 import {
     useStellwert,

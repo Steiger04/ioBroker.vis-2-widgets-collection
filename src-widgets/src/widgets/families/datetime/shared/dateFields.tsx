@@ -16,7 +16,7 @@ import { calendarDayOf } from './calendarDay';
 import DateFormatField from './DateFormatField';
 import { formatDate, type DateFormat } from './dateFormat';
 import { textField } from './PanelNote';
-import { deviceZone } from './deviceZone';
+import { deviceZone } from '@/widgets/families/shared/deviceZone';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';

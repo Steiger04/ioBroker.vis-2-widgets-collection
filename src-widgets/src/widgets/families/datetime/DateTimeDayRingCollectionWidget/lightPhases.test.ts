@@ -9,9 +9,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { calendarDayOf, startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { MINUTE } from '@/widgets/families/shared/durations';
 import { lightPhaseOf, lightPhasesOf, type LightPhase } from './lightPhases';
-import { sunHeight } from '@/widgets/families/datetime/shared/sun';
+import { sunHeight } from '@/widgets/families/shared/sun';
 
 const PLACES = {
     Berlin: { latitude: 52.52, longitude: 13.405, zone: 'Europe/Berlin' },

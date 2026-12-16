@@ -18,7 +18,7 @@
  * Karte Q16). Pure: the content carries the writes out through the Schreibkette.
  */
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
-import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { DAY, MINUTE } from '@/widgets/families/shared/durations';
 import type { SheetSelection } from '@/widgets/families/datetime/shared/MonthSheet';
 import { clockAt, momentOnClock } from '@/widgets/families/datetime/shared/zoneClock';
 import { periodValidity, type Art, type PeriodEnd, type PeriodValidity } from './periodLage';

@@ -5,8 +5,8 @@
  */
 import { createContext, useContext } from 'react';
 
-import type { Reported } from './missing';
-import type { GeoPoint } from './sun';
+import type { Reported } from '@/widgets/families/shared/missing';
+import type { GeoPoint } from '@/widgets/families/shared/sun';
 
 /** The Standort a widget shows the sun of. */
 export interface WidgetPlace {

@@ -32,19 +32,19 @@ import {
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { onBeat } from './beat';
+import { onBeat } from '@/widgets/families/shared/beat';
 import { calendarDayOf, dateOf, wholeDateText } from './calendarDay';
 import DayMoon, { type SheetMoon } from './DayMoon';
-import { MINUTE } from './durations';
+import { MINUTE } from '@/widgets/families/shared/durations';
 import { formatterOf } from './formatters';
 import { firstDayOf, homeMonthOf, monthModel, monthOf, weekdayOf, type Month, type SheetDay } from './monthModel';
 import { monthSheetColors, type MonthSheetColors } from './monthSheetColors';
 import { monthSheetPlan, type MonthSheetPlan } from './monthSheetPlan';
-import { useNowReading } from './now';
+import { useNowReading } from '@/widgets/families/shared/now';
 import { useOwnTextColour } from './ownTextColour';
 import { useTextWidths, type MeasuredTexts } from './textWidths';
 import { weekdayName, weekOrder } from './weekdays';
-import { deviceZone } from './deviceZone';
+import { deviceZone } from '@/widgets/families/shared/deviceZone';
 
 /** What the type tells of a day. */
 export interface SheetDayInfo {

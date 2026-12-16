@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { calendarDayOf, startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { MINUTE } from '@/widgets/families/shared/durations';
 import { moonPosition } from '@/widgets/families/datetime/shared/moonPosition';
 import { moonTimesOf, moonTimesOn } from './moonTimes';
 

@@ -7,7 +7,7 @@ import { createContext, useContext } from 'react';
 
 import type { Appointment } from './appointments';
 import type { HolidayValues } from './holiday';
-import type { Reported } from './missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 
 /** The appointments of a widget. */
 export interface AppointmentSource {

@@ -15,8 +15,8 @@ import { createContext, useContext, useMemo, type ReactElement, type ReactNode }
 
 import Digits from '@/widgets/families/datetime/shared/Digits';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import { useMomentReading } from '@/widgets/families/datetime/shared/now';
+import type { Reported } from '@/widgets/families/shared/missing';
+import { useMomentReading } from '@/widgets/families/shared/now';
 import { TIME_TEXT, type DigitsText } from '@/widgets/families/datetime/shared/timeAndDate';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import type { TextWidths } from '@/widgets/families/shared/stageChoice';

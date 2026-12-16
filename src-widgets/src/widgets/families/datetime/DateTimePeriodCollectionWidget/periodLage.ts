@@ -19,9 +19,9 @@
  * Pure.
  */
 import { startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import { DAY } from '@/widgets/families/datetime/shared/durations';
+import { DAY } from '@/widgets/families/shared/durations';
 import { clockAt, momentOnClock } from '@/widgets/families/datetime/shared/zoneClock';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 
 /** The Arten of a Zeitraum (ADR-0137 Nr. 1), as stored. */
 export const ARTEN = ['kalendertage', 'tageszeiten', 'zeitpunkte'] as const;

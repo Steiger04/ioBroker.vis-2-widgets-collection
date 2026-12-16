@@ -6,9 +6,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { HOUR, MINUTE } from './durations';
+import { HOUR, MINUTE } from '@/widgets/families/shared/durations';
 import { keepDaySun } from './sunCore';
-import type { GeoPoint } from './sun';
+import type { GeoPoint } from '@/widgets/families/shared/sun';
 
 const BERLIN: GeoPoint = { latitude: 52.52, longitude: 13.405 };
 const TOKYO: GeoPoint = { latitude: 35.68, longitude: 139.69 };

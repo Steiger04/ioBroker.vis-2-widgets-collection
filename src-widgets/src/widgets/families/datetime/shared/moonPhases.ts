@@ -6,10 +6,10 @@
  * After Jean Meeus, „Astronomical Algorithms“, chapter 49: the mean phase, corrected by the anomalies of sun and
  * moon and by the planets; good to well under a minute. Pure; the moments are the same everywhere.
  */
-import { DAY } from './durations';
+import { DAY } from '@/widgets/families/shared/durations';
 import type { MoonName } from './moon';
 import { SYNODIC_MONTH, TERRESTRIAL_AHEAD } from './moonPosition';
-import { cos, sin } from './sun';
+import { cos, sin } from '@/widgets/families/shared/sun';
 
 /** The name of a main phase, in the order the moon passes them. */
 export type MainPhaseName = Extract<MoonName, 'new' | 'firstQuarter' | 'full' | 'lastQuarter'>;

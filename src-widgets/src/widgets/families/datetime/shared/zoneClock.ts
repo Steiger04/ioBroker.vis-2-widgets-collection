@@ -12,7 +12,7 @@
  */
 import { calendarDayOf } from './calendarDay';
 import { formatterOf } from './formatters';
-import type { Now } from './now';
+import type { Now } from '@/widgets/families/shared/now';
 
 /** A day in ms. */
 const DAY = 86_400_000;

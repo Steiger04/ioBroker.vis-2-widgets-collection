@@ -10,7 +10,7 @@
  * worked out is kept per day and per month.
  */
 import { calendarDayOf, startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import { DAY, HOUR } from '@/widgets/families/datetime/shared/durations';
+import { DAY, HOUR } from '@/widgets/families/shared/durations';
 import { moonPhase } from '@/widgets/families/datetime/shared/moon';
 import { firstDayOf, monthOf, type Month } from '@/widgets/families/datetime/shared/monthModel';
 import { mainPhasesFrom, type MainPhase } from '@/widgets/families/datetime/shared/moonPhases';

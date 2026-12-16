@@ -6,7 +6,7 @@
 import { calendarDayOf, daySpanOf, isoWeekOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { moonNameOf } from '@/widgets/families/datetime/shared/moon';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { spokenDate } from '@/widgets/families/datetime/shared/timeAndDate';
 import { translate } from '@/core/util/translate';
 import type { Content } from './dayViewPart';

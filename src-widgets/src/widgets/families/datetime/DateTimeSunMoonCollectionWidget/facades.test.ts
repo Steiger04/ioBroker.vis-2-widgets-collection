@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { HORIZON } from '@/widgets/families/datetime/shared/sun';
+import { HORIZON } from '@/widgets/families/shared/sun';
 import { compassPointOf, facadesOf, isSunlit } from './facades';
 
 describe('a facade', () => {

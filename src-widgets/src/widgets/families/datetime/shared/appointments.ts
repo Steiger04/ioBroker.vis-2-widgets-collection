@@ -12,7 +12,7 @@
  * the zones differ. Pure.
  */
 import { calendarDayOf, dayMeantBy } from './calendarDay';
-import { MINUTE } from './durations';
+import { MINUTE } from '@/widgets/families/shared/durations';
 
 /** An appointment with a time. */
 export interface TimedAppointment {

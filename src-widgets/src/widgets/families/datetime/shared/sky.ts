@@ -8,7 +8,7 @@
  */
 import { alphaOf } from '@/core/util/colorDerivation';
 import { solidMix } from '@/core/theme/contrast';
-import { sunHeight, type GeoPoint } from './sun';
+import { sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** The colours of the sky, each opaque. */
 export interface SkyTones {
@@ -33,7 +33,7 @@ const TONES: readonly (SkyTones & { readonly height: number })[] = [
 /**
  * The colours of the sky.
  *
- * @param height - The height of the sun in degrees (`widgets/families/datetime/shared/sun`).
+ * @param height - The height of the sun in degrees (`widgets/families/shared/sun`).
  * @returns Its colours.
  */
 export function skyAt(height: number): SkyTones {

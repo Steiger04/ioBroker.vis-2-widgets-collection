@@ -4,15 +4,15 @@
  * @module widgets/families/datetime/DateTimePointsCollectionWidget/pointRows
  * @remarks
  * Read once above the size stages, so a part drawn later — in the Mini-Dialog — never waits again
- * (`widgets/families/datetime/shared/missing`). An entry without a data point is set up without a source: „–“ at once, nothing to wait
+ * (`widgets/families/shared/missing`). An entry without a data point is set up without a source: „–“ at once, nothing to wait
  * for. An entry waits for its state for itself; a new data point waits anew. Its Gesamtdauer waits for nothing:
  * while it has no readable value, the place of the Fortschritt stays empty. The rows stay the same objects while
  * data, values and waiting do: the beat never reaches them.
  */
 import { useMemo } from 'react';
 
-import { DAY, HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
-import { useReportedEach, type Reported } from '@/widgets/families/datetime/shared/missing';
+import { DAY, HOUR, MINUTE } from '@/widgets/families/shared/durations';
+import { useReportedEach, type Reported } from '@/widgets/families/shared/missing';
 import { pointEntryOf, pointsCountOf, type PointEntry, type PointsData } from './pointsFields';
 import { translate } from '@/core/util/translate';
 import type { PointSettings } from './pointCourse';

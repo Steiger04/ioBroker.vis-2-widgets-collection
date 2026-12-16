@@ -2,7 +2,7 @@
  * The Takt of the date-and-time family: one for all of its widgets, on the change of the second
  * (ADR-0129), and the finer ones of the same kind a blinking colon goes by ({@link module:widgets/families/datetime/shared/blink}).
  *
- * @module widgets/families/datetime/shared/beat
+ * @module widgets/families/shared/beat
  * @remarks
  * A beat only says that a second has passed; what time it is, every reader reads anew from the clock —
  * nothing is counted on. So after a pause (a tablet asleep, a throttled tab) or a jump of the clock

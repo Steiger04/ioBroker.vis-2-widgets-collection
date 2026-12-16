@@ -12,9 +12,9 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import type { AllCollectionContextProps, CollectionContextProps } from '@/types';
 import type { DateTimeLocationFieldsRxData } from '@/types/field-definitions/date-time-fields';
 import { translate } from '@/core/util/translate';
-import { geoPointOf } from './geoPoint';
+import { geoPointOf } from '@/widgets/families/shared/geoPoint';
 import { LocationContext } from './location';
-import { isNotSet, useReported } from './missing';
+import { isNotSet, useReported } from '@/widgets/families/shared/missing';
 import { useTellPanel } from './panelReport';
 
 /** The data of a widget as the context carries them: those of any type, read through the Lese-Naht. */

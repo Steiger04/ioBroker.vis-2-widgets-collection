@@ -6,7 +6,7 @@
  * A day is counted from 1 January 1970, so days compare, and differ, as numbers. It lasts from its start to the next
  * one's: on the days the clocks change 23 or 25 hours. Pure.
  */
-import { DAY, HOUR, MINUTE } from './durations';
+import { DAY, HOUR, MINUTE } from '@/widgets/families/shared/durations';
 import { formatterOf } from './formatters';
 
 /** No zone is further from UTC, in ms. */

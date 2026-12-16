@@ -9,9 +9,9 @@
  * the elapsed one. Without a known now there is no mark and nothing elapsed; while the Zeitraum is not valid there
  * is no Zeitraum on the bar. Pure.
  */
-import { DAY } from '@/widgets/families/datetime/shared/durations';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import { DAY } from '@/widgets/families/shared/durations';
+import type { Reported } from '@/widgets/families/shared/missing';
+import type { Now } from '@/widgets/families/shared/now';
 import { clockAt } from '@/widgets/families/datetime/shared/zoneClock';
 import { periodValidity, spanOf, type Art, type PeriodEnd, type PeriodLage } from './periodLage';
 

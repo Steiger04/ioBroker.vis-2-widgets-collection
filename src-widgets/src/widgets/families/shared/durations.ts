@@ -1,7 +1,7 @@
 /**
  * Durations in ms.
  *
- * @module widgets/families/datetime/shared/durations
+ * @module widgets/families/shared/durations
  */
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;

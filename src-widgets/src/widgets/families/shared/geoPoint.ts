@@ -1,7 +1,7 @@
 /**
  * Reads a place on the earth from what is stored for it: the fields of a widget, or ioBroker's system settings.
  *
- * @module widgets/families/datetime/shared/geoPoint
+ * @module widgets/families/shared/geoPoint
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import type { GeoPoint } from './sun';

@@ -12,7 +12,7 @@
  */
 import { translate } from '@/core/util/translate';
 import { isBinding } from '@/core/util/usableWidgetData';
-import { FURTHEST, coordinateOf, isNowhere } from './geoPoint';
+import { FURTHEST, coordinateOf, isNowhere } from '@/widgets/families/shared/geoPoint';
 import { displayField, noteField, textField } from './PanelNote';
 import PlaceInForce from './PlaceInForce';
 

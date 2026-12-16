@@ -11,8 +11,8 @@ import { Typography } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { DAY } from '@/widgets/families/datetime/shared/durations';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import { DAY } from '@/widgets/families/shared/durations';
+import type { Reported } from '@/widgets/families/shared/missing';
 import { dateText, spokenDate } from '@/widgets/families/datetime/shared/timeAndDate';
 import type { DayRingInput } from './dayRingPlan';
 import { LABEL_TEXT, TEXT_LINE } from './dayRingTexts';

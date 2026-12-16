@@ -14,7 +14,7 @@ import type { ReactElement } from 'react';
 
 import { appointmentCountOf } from '@/widgets/families/datetime/shared/appointmentFields';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { useOwnTextColour } from '@/widgets/families/datetime/shared/ownTextColour';
 import type { DayRingData } from './dayRingFields';
 import { arcSpanOf, ringAppointmentsOf } from './ringAppointments';

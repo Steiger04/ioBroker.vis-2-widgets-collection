@@ -8,8 +8,8 @@
  * an offset, a zone newer than the table) has a day but no sun: never night. Pure.
  */
 import { daySpanOf } from '@/widgets/families/datetime/shared/calendarDay';
-import type { Now } from '@/widgets/families/datetime/shared/now';
-import { HORIZON, type GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import type { Now } from '@/widgets/families/shared/now';
+import { HORIZON, type GeoPoint } from '@/widgets/families/shared/sun';
 import { keepDaySun } from '@/widgets/families/datetime/shared/sunCore';
 import { principalPlaceOf } from './principalPlaces';
 

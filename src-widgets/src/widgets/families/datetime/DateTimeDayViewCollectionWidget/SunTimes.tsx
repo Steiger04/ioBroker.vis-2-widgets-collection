@@ -11,7 +11,7 @@ import type { ReactElement } from 'react';
 import useCardSurface from '@/core/widget/useCardSurface';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { HOUR, MINUTE } from '@/widgets/families/shared/durations';
 import { spokenSunTimes, sunTimesOf } from '@/widgets/families/datetime/shared/sunTimes';
 import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

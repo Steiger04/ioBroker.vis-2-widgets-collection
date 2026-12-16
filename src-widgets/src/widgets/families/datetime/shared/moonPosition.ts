@@ -8,7 +8,15 @@
  * than seen from the centre of the earth (its parallax, up to a degree), and that is where it rises and sets. Its
  * light and its age follow from how far it is ahead of the sun (ADR-0145 no. 8). Pure; ADR-0145 forbids a library.
  */
-import { azimuthOf, centuriesOf, cos, sin, siderealTimeOf, sunLongitude, type GeoPoint } from './sun';
+import {
+    azimuthOf,
+    centuriesOf,
+    cos,
+    sin,
+    siderealTimeOf,
+    sunLongitude,
+    type GeoPoint,
+} from '@/widgets/families/shared/sun';
 
 const DEGREE = Math.PI / 180;
 

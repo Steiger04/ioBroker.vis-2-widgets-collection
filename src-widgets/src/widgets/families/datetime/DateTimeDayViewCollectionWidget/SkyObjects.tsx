@@ -8,7 +8,7 @@ import type { ReactElement } from 'react';
 
 import useCardSurface from '@/core/widget/useCardSurface';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
-import { HORIZON } from '@/widgets/families/datetime/shared/sun';
+import { HORIZON } from '@/widgets/families/shared/sun';
 import { sunLight } from '@/widgets/families/datetime/shared/courseColors';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import type { DayViewPlan } from './dayViewPlan';

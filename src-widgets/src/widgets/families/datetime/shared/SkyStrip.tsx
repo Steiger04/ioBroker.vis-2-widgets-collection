@@ -13,7 +13,7 @@ import { memo, type ReactElement } from 'react';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { lightMarkOf } from './lightMark';
 import StripSky, { stripBody } from './StripSky';
-import { sunHeight, type GeoPoint } from './sun';
+import { sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** The sky, drawn again only with a new day, place, theme or size: not with each step of the Jetzt-Marke. */
 const Sky = memo(StripSky);

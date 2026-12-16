@@ -11,8 +11,8 @@
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { formatDate } from '@/widgets/families/datetime/shared/dateFormat';
 import { outageLine, valueInLine, type OutageLine } from '@/widgets/families/datetime/shared/listOutage';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import type { Moment } from '@/widgets/families/datetime/shared/now';
+import type { Reported } from '@/widgets/families/shared/missing';
+import type { Moment } from '@/widgets/families/shared/now';
 import { translate } from '@/core/util/translate';
 import { currentPoint } from './pointAppointment';
 import type { PointRow } from './pointRows';

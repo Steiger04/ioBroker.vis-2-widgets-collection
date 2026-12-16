@@ -17,7 +17,7 @@ import { readAlarmData } from './alarmFields';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { minuteStepOf } from '@/widgets/families/datetime/shared/minuteStep';
-import { useNowReading } from '@/widgets/families/datetime/shared/now';
+import { useNowReading } from '@/widgets/families/shared/now';
 import { stellmeldungOf } from '@/widgets/families/datetime/shared/stellmeldung';
 import {
     StellwertDialogLiveRegion,
@@ -28,7 +28,7 @@ import {
 } from '@/widgets/families/datetime/shared/stellwerte';
 import { STELLWERT_LABELS } from '@/widgets/families/datetime/shared/stellwertFields';
 import { useMeldungLine } from '@/widgets/families/datetime/shared/meldungLine';
-import { sunHeight } from '@/widgets/families/datetime/shared/sun';
+import { sunHeight } from '@/widgets/families/shared/sun';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { useTimeHold } from '@/widgets/families/datetime/shared/TimeSetter';
 import { has12Hours } from '@/widgets/families/datetime/shared/timeOfDay';

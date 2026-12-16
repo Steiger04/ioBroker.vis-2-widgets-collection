@@ -31,7 +31,7 @@ import {
     type SunDisc,
 } from './sceneSky';
 import { starsOver } from './stars';
-import { sunAzimuth, sunHeight, type GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import { sunAzimuth, sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 import type { DaySun } from '@/widgets/families/datetime/shared/sunCore';
 import { HORIZON } from './sunViews';
 

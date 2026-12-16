@@ -11,7 +11,7 @@ import { useId, type ReactElement } from 'react';
 
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import { lightMarkOf } from '@/widgets/families/datetime/shared/lightMark';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { angleOfMoment } from './ringAxis';
 
 /** How far its light reaches, against its own radius. */

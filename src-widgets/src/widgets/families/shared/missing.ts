@@ -1,7 +1,7 @@
 /**
  * What a widget of the date-and-time family shows where a value is missing: one rule for all its parts.
  *
- * @module widgets/families/datetime/shared/missing
+ * @module widgets/families/shared/missing
  * @remarks
  * 1. Not set ({@link isNotSet}): the part is not there and leaves its room to the others.
  * 2. Set, but without a usable value: the part keeps its room and says so („–“), or the clock would jump.

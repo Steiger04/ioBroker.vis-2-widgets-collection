@@ -17,7 +17,7 @@ import { useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 import useCardSurface from '@/core/widget/useCardSurface';
 import { useDaySun } from '@/widgets/families/datetime/shared/daySun';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import { houseTurnOf } from './sunMoonFields';
 import { spokenSunTimes } from '@/widgets/families/datetime/shared/sunTimes';
 import { translate } from '@/core/util/translate';

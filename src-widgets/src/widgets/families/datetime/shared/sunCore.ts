@@ -8,8 +8,8 @@
  * of a day takes about 0.17 ms, so a keeper does it once per place and calendar day.
  */
 import { daySpanOf } from './calendarDay';
-import type { Now } from './now';
-import { daylightOf, sunHeight, type Daylight, type GeoPoint } from './sun';
+import type { Now } from '@/widgets/families/shared/now';
+import { daylightOf, sunHeight, type Daylight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** The sun of a calendar day at a place, and now. */
 export interface DaySun {

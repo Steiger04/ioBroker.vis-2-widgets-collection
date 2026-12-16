@@ -13,7 +13,7 @@ import { moonNameOf } from '@/widgets/families/datetime/shared/moon';
 import { mainPhasesFrom, type MainPhaseName } from '@/widgets/families/datetime/shared/moonPhases';
 import { moonLightOf } from '@/widgets/families/datetime/shared/moonPosition';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { dateText, timeText, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
 import { translate } from '@/core/util/translate';
 import { ageText } from './moonFacts';

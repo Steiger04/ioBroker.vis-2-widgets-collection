@@ -3,7 +3,7 @@
  *
  * @module widgets/families/datetime/shared/blink
  * @remarks
- * Read from the device's clock on a beat all clocks share ({@link module:widgets/families/datetime/shared/beat}), so they blink as one and
+ * Read from the device's clock on a beat all clocks share ({@link module:widgets/families/shared/beat}), so they blink as one and
  * a tablet paints a colon twice per blink and nothing in between. The beat sets the element's visibility itself: rendering
  * it through React took more than twice the work. Not a CSS animation: a fade paints every frame, and
  * one in steps still keeps the compositor awake between its steps (ADR-0129, Nachtrag 2026-12-14). No tempo flashes
@@ -15,8 +15,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 import type { DateTimeClockFieldsRxData } from '@/types/field-definitions/date-time-fields';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { createBeat, onBeat, type Beat } from './beat';
-import { SECOND } from './durations';
+import { createBeat, onBeat, type Beat } from '@/widgets/families/shared/beat';
+import { SECOND } from '@/widgets/families/shared/durations';
 
 /** How fast a colon blinks, as `blinktempo` stores it. */
 export type BlinkTempo = NonNullable<DateTimeClockFieldsRxData['blinktempo']>;

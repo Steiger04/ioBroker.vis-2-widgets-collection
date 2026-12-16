@@ -21,9 +21,9 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import type { SheetDayInfo } from '@/widgets/families/datetime/shared/MonthSheet';
-import { useNowReading, useWidgetZone, type Now } from '@/widgets/families/datetime/shared/now';
+import { useNowReading, useWidgetZone, type Now } from '@/widgets/families/shared/now';
 import { clockAt, momentOnClock } from '@/widgets/families/datetime/shared/zoneClock';
-import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { DAY, MINUTE } from '@/widgets/families/shared/durations';
 import { ART_KINDS, artAsStored, readPeriodData } from './periodFields';
 import { stellmeldungOf, useStellmeldungColour } from '@/widgets/families/datetime/shared/stellmeldung';
 import {

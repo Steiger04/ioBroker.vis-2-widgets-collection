@@ -19,7 +19,7 @@
  */
 import { translate } from '@/core/util/translate';
 import { outageLine, valueInLine } from './listOutage';
-import { useReportedEach } from './missing';
+import { useReportedEach } from '@/widgets/families/shared/missing';
 import { STELLWERT_LABELS, useTellStellwertNote, type StellwertName, type StellwertNotes } from './stellwertFields';
 import { FORM_OFFERS, fitsDataPoint, isFormOf, type StellwertArt } from './stellwertForms';
 import type { StellwertStatus } from './stellwerte';

@@ -1,7 +1,7 @@
 /**
  * The sun over a place: how high it stands, in which direction, and when it rises and sets.
  *
- * @module widgets/families/datetime/shared/sun
+ * @module widgets/families/shared/sun
  * @remarks
  * One formula gives the height at any time; sunrise and sunset are where it crosses {@link HORIZON}. So
  * whatever is drawn from the height fits the times beside it, and days without a sunrise or with two

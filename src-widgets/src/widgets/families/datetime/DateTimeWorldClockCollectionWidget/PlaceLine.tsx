@@ -9,7 +9,7 @@
  */
 import { useContext, type ReactElement } from 'react';
 
-import { ZoneContext } from '@/widgets/families/datetime/shared/now';
+import { ZoneContext } from '@/widgets/families/shared/now';
 import { usePlaceZone } from '@/widgets/families/datetime/shared/zoneSetting';
 import PlaceRow, { type PlaceRowProps } from './PlaceRow';
 

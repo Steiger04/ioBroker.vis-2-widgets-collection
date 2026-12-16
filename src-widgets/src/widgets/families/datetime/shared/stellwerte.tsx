@@ -35,8 +35,8 @@ import isOidReadOnly from '@/core/state/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '@/core/state/useValueState';
 import writeSequence from './writeSequence';
 import { translate } from '@/core/util/translate';
-import { PATIENCE, useReported } from './missing';
-import { useWidgetZone } from './now';
+import { PATIENCE, useReported } from '@/widgets/families/shared/missing';
+import { useWidgetZone } from '@/widgets/families/shared/now';
 import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
 import {
     fitsDataPoint,

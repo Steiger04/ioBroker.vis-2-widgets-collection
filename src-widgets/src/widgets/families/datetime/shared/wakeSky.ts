@@ -59,7 +59,7 @@ const STARS = { all: -13, none: -5 } as const;
 /**
  * The colours of the Weckhimmel.
  *
- * @param height - The height of the sun in degrees (`widgets/families/datetime/shared/sun`).
+ * @param height - The height of the sun in degrees (`widgets/families/shared/sun`).
  * @returns Its colours.
  */
 export function wakeSkyAt(height: number): WakeSky {

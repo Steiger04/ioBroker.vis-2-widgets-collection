@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { MINUTE } from './durations';
+import { MINUTE } from '@/widgets/families/shared/durations';
 import { mainPhasesFrom } from './moonPhases';
 
 const USNO_2026 = [

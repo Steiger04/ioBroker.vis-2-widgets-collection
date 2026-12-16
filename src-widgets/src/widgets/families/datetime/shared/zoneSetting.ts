@@ -12,8 +12,8 @@
  */
 import { useContext } from 'react';
 
-import { isNotSet, type Reported } from './missing';
-import { ZoneContext } from './now';
+import { isNotSet, type Reported } from '@/widgets/families/shared/missing';
+import { ZoneContext } from '@/widgets/families/shared/now';
 import { isZone } from './zones';
 
 /**

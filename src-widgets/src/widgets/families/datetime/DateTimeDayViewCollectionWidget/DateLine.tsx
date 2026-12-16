@@ -9,7 +9,7 @@ import type { ReactElement } from 'react';
 
 import { calendarDayOf, isoWeekOf } from '@/widgets/families/datetime/shared/calendarDay';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { dateText } from '@/widgets/families/datetime/shared/timeAndDate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { DATE_HEIGHT, DATE_LINE, SIGN_STYLE, isWeekBelow, weekText } from './dateNeed';

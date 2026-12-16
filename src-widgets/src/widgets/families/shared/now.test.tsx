@@ -1,7 +1,7 @@
 /**
  * The one “now” of a widget and the shared Takt behind it (ADR-0129).
  *
- * @module widgets/families/datetime/shared/now.test
+ * @module widgets/families/shared/now.test
  */
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

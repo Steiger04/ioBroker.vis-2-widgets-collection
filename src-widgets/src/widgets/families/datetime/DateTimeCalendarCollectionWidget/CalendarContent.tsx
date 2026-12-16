@@ -32,7 +32,7 @@ import { useLocation } from '@/widgets/families/datetime/shared/location';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import MonthSheet, { type SheetDayInfo } from '@/widgets/families/datetime/shared/MonthSheet';
-import { useNowReading, useWidgetZone } from '@/widgets/families/datetime/shared/now';
+import { useNowReading, useWidgetZone } from '@/widgets/families/shared/now';
 import { countedText } from '@/widgets/families/datetime/shared/framedUnits';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { isStale } from '@/widgets/families/datetime/shared/upcoming';

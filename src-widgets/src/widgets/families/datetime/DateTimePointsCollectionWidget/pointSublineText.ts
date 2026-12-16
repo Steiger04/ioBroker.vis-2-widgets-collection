@@ -14,9 +14,9 @@
  */
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { todayWord } from './distance';
-import { DAY } from '@/widgets/families/datetime/shared/durations';
+import { DAY } from '@/widgets/families/shared/durations';
 import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { has12Hours } from '@/widgets/families/datetime/shared/timeOfDay';
 import { spokenUntil } from '@/widgets/families/datetime/shared/whenText';
 import { translate } from '@/core/util/translate';

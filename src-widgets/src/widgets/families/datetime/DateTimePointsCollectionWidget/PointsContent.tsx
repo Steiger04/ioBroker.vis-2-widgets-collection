@@ -16,7 +16,7 @@ import { leftOutPer } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { listDialogHeight, listPlan, listStage, VALUE_OVER_NAME } from '@/widgets/families/datetime/shared/listPlan';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import { pointEntryOf, pointsCountOf, readPointsData } from './pointsFields';
-import { useMomentReading } from '@/widgets/families/datetime/shared/now';
+import { useMomentReading } from '@/widgets/families/shared/now';
 import ListPlaceNotes from '@/widgets/families/datetime/shared/ListPlaceNotes';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { TIME_TEXT, timeTexts } from '@/widgets/families/datetime/shared/timeAndDate';

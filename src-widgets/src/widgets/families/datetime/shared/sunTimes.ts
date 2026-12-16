@@ -7,7 +7,7 @@
  * twice a day: the next that is still to come counts, after the last of them the last.
  */
 import { translate } from '@/core/util/translate';
-import type { Reported } from './missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import type { DaySun } from './sunCore';
 import { timeText, type TimeAndDateSettings } from './timeAndDate';
 
