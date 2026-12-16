@@ -18,6 +18,7 @@ import { useAnswers } from './useAnswers';
 import { useRecording } from './useRecording';
 import {
     asksRecording,
+    snowDepthUnitOf,
     snowLies,
     weatherReadings,
     weatherStateOf,
@@ -32,8 +33,8 @@ const LEAD_HOURS = 24;
 export interface WeatherAround {
     /** What its data points say. */
     readonly readings: WeatherReadings;
-    /** The unit the data point of the snow depth names itself; `undefined` without one, and while it has not answered. */
-    readonly depthUnit?: string;
+    /** Whether the unit of the snow depth is to be asked for: its data point names none. */
+    readonly asksUnit: boolean;
     /** Whether the weather is recorded; `undefined` while that is not known. */
     readonly recorded?: boolean;
     /** Whether the recording is needed now but could not be read. */
@@ -85,10 +86,10 @@ export function useWeather(connection: HouseConnection, weather: HouseWeather): 
     if (lies !== undefined && lies !== snow) {
         setSnow(lies);
     }
-    const depthUnit = snowDepth === undefined ? undefined : reports[snowDepth]?.unit;
+    const depth = snowDepth === undefined ? undefined : reports[snowDepth];
     return {
         readings,
-        ...(depthUnit === undefined ? {} : { depthUnit }),
+        asksUnit: !!depth && snowDepthUnitOf(depth.unit) === undefined,
         ...(recorded === undefined ? {} : { recorded }),
         recordingFailed: recording?.kind === 'failed',
         snow: lies ?? snow,

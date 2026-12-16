@@ -10,7 +10,7 @@ import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import ManageSearch from '@mui/icons-material/ManageSearch';
 import { Box, ButtonBase, Collapse, IconButton, Typography } from '@mui/material';
-import { SelectID, type Connection } from '@iobroker/gui-components';
+import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 
@@ -21,9 +21,11 @@ import { isEmptyMapping } from '@/widgets/families/shared/valueMapping';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
 import type { DeviceStateOf, HouseDevice, HouseRoom, MappedKind } from '../deviceList';
 import { mappingShapeFor, type DeviceMapping } from '../deviceRecognition';
+import DataPointBrowser from './DataPointBrowser';
 import { KIND_LOOKS } from './deviceKinds';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
 import SetupField from './SetupField';
+import { useCommon } from './useCommon';
 import type { EditHouse } from './useHouseSetup';
 
 /** The key of each neutral state's name (literal keys, complete by type). */
@@ -46,35 +48,6 @@ type MappedDevice = Exclude<HouseDevice, { kind: 'temperature' }>;
 function withMapping(device: HouseDevice, mapping: DeviceMapping | undefined): HouseDevice {
     const { mapping: _before, ...rest } = device as MappedDevice;
     return { ...rest, ...(mapping && !isEmptyMapping(mapping) ? { mapping } : {}) } as HouseDevice;
-}
-
-/**
- * Reads the object of a data point.
- *
- * @param connection - The host's connection.
- * @param oid - The id of the data point.
- * @returns Its `common`; `null` without one, `undefined` while it is read.
- */
-function useCommon(connection: Connection, oid: string): ioBroker.StateCommon | null | undefined {
-    const [read, setRead] = useState<{ oid: string; common: ioBroker.StateCommon | null }>();
-    useEffect(() => {
-        let active = true;
-        const take = (common: ioBroker.StateCommon | null): void => {
-            if (active) {
-                setRead({ oid, common });
-            }
-        };
-        if (oid) {
-            connection.getObject(oid).then(
-                object => take((object?.common as ioBroker.StateCommon | undefined) ?? null),
-                () => take(null),
-            );
-        }
-        return () => {
-            active = false;
-        };
-    }, [connection, oid]);
-    return read?.oid === oid ? read.common : undefined;
 }
 
 /** What the values of a device's data point mean. */
@@ -181,13 +154,6 @@ export default function DeviceRow({
 
     const change = (next: (current: HouseDevice) => HouseDevice, coalesceKey?: string): void =>
         edit(list => withDeviceChanged(list, id, next), coalesceKey);
-    const bind = async (chosen: string): Promise<void> => {
-        if (!chosen || chosen === oid) {
-            return;
-        }
-        const object = await connection.getObject(chosen).catch(() => null);
-        change(current => boundTo(current, chosen, object?.common as ioBroker.StateCommon | undefined));
-    };
 
     return (
         <Box
@@ -329,17 +295,13 @@ export default function DeviceRow({
                 </Box>
             </Collapse>
             {choosing && (
-                <SelectID
-                    socket={connection}
+                <DataPointBrowser
+                    connection={connection}
                     theme={theme}
-                    themeType={theme.palette.mode === 'dark' ? 'dark' : 'light'}
-                    selected={oid}
+                    oid={oid}
                     title={translate('house_setup_choose_for', name || translate(label))}
                     onClose={() => setChoosing(false)}
-                    onOk={selected => {
-                        setChoosing(false);
-                        void bind(typeof selected === 'string' ? selected : (selected?.[0] ?? ''));
-                    }}
+                    onChoose={(chosen, said) => change(current => boundTo(current, chosen, said))}
                 />
             )}
         </Box>

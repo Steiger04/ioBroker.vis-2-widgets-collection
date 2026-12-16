@@ -52,6 +52,7 @@ import SearchPanel from './SearchPanel';
 import { useDeviceSearch } from './useDeviceSearch';
 import { useHouseSetup, type HouseSetup } from './useHouseSetup';
 import { useOfferedRooms } from './useOfferedRooms';
+import WeatherCard from './WeatherCard';
 
 /** The key of what is said of each failure (literal keys, complete by type). */
 const FAILURES: Readonly<Record<StoreFailure, string>> = {
@@ -338,6 +339,12 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                         onExpandedChange={setRoomsOpen}
                                         onSearch={startSearch}
                                         searched={searched}
+                                    />
+                                    <WeatherCard
+                                        list={list}
+                                        edit={edit}
+                                        connection={connection}
+                                        theme={theme}
                                     />
                                     <InfoBox text={translate('house_setup_scope')} />
                                 </>

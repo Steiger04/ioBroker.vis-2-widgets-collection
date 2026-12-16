@@ -13,7 +13,7 @@
  */
 import { mappingOfEncoding } from '@/widgets/families/shared/mappingEncoding';
 import { booleanMapping, type MappingShape, type ValueMapping } from '@/widgets/families/shared/valueMapping';
-import { DEVICE_STATES, type DeviceStateOf, type DimmerRule, type MappedKind } from './deviceList';
+import { DEVICE_STATES, type DeviceStateOf, type DimmerRule, type MappedKind, type WeatherState } from './deviceList';
 
 /** A state of any Geräteart. */
 type AnyState = DeviceStateOf<MappedKind>;
@@ -115,6 +115,16 @@ export function recogniseMapping(
     const shape: MappingShape<AnyState | 'none'> = { keys: DEVICE_STATES[kind], additions: [] };
     return mappingOfEncoding({ kind: 'labels', labels }, shape, common);
 }
+
+/**
+ * The Wertezuordnung a data point prefills for the weather. Only a rain sensor says what its values mean; the codes of
+ * a weather adapter are its own.
+ *
+ * @param common - The `common` of the data point; `undefined` without one.
+ * @returns The mapping; `undefined` when the object does not say what its values mean.
+ */
+export const recogniseWeather = (common: ioBroker.StateCommon | undefined): ValueMapping<WeatherState> | undefined =>
+    common?.type === 'boolean' && common.role === 'sensor.rain' ? { clear: [false], rain: [true] } : undefined;
 
 /** A mapping with its keys in the order of the shape. */
 const inOrder = (

@@ -482,7 +482,9 @@ function serverOf({ list = DEMO_HOUSE, values, before, location }: HouseScene): 
  */
 export async function mountHouseField(
     field: RxWidgetInfoAttributesField,
-    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box'> & { readonly themeType?: 'light' | 'dark' } = {},
+    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box' | 'location'> & {
+        readonly themeType?: 'light' | 'dark';
+    } = {},
 ): Promise<MountedHouseWidget> {
     const server = serverOf(scene);
     const container = document.createElement('div');

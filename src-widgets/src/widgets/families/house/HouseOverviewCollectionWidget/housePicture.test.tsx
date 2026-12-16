@@ -340,7 +340,7 @@ describe('the light outside', () => {
         [
             'says so without a location',
             undefined,
-            'Without a location in the system settings of ioBroker the picture shows a neutral day without a sun.',
+            'Without a location in the system settings of ioBroker the picture shows a neutral day without a sun and without a season.',
         ],
         ['is silent with one', location, undefined],
     ])('the panel %s', async (_case, where, said) => {

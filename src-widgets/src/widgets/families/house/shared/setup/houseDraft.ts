@@ -7,7 +7,7 @@
  * list only with what the user gives it: a device, a name. It keeps the id it has in ioBroker, so a room that is
  * removed and comes back is the same one for the widget of a room. Nothing here reaches ioBroker's rooms. Pure.
  */
-import { recogniseMapping } from '../deviceRecognition';
+import { recogniseMapping, recogniseWeather } from '../deviceRecognition';
 import {
     BUILDINGS,
     DEVICE_LIST_VERSION,
@@ -17,6 +17,7 @@ import {
     type DeviceList,
     type HouseDevice,
     type HouseRoom,
+    type HouseWeather,
 } from '../deviceList';
 
 /** The house nobody has set up yet. */
@@ -199,6 +200,35 @@ export function boundTo(device: HouseDevice, oid: string, common: ioBroker.State
     const mapping = recogniseMapping(device.kind, common);
     // Recognised for the kind of this very device.
     return { ...rest, oid, ...(mapping ? { mapping } : {}) } as HouseDevice;
+}
+
+/**
+ * The list with its weather changed.
+ *
+ * @param list - The device list.
+ * @param change - Makes the new weather of the current one.
+ * @returns The new list.
+ */
+export const withWeather = (list: DeviceList, change: (weather: HouseWeather) => HouseWeather): DeviceList => ({
+    ...list,
+    weather: change(list.weather),
+});
+
+/**
+ * The weather taken from a data point, with the Wertezuordnung it prefills or none, as for a device ({@link boundTo}).
+ *
+ * @param weather - The weather.
+ * @param oid - The id of the data point.
+ * @param common - The `common` of its object; `undefined` where it could not be read.
+ * @returns The new weather.
+ */
+export function withWeatherFrom(
+    weather: HouseWeather,
+    oid: string,
+    common: ioBroker.StateCommon | undefined,
+): HouseWeather {
+    const mapping = recogniseWeather(common);
+    return { ...weather, condition: { oid, ...(mapping ? { mapping } : {}) } };
 }
 
 /**

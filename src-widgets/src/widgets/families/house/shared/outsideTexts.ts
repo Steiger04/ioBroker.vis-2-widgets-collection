@@ -1,11 +1,12 @@
 /**
- * What it is like outside, as it is read aloud.
+ * What it is like outside, in words.
  *
  * @module widgets/families/house/shared/outsideTexts
  */
 import { translate } from '@/core/util/translate';
 import type { WeatherState } from './deviceList';
 import type { Outside } from './drawing/outside';
+import type { Season } from './season';
 
 /** The name of each weather. */
 export const WEATHER_TEXTS = {
@@ -15,6 +16,14 @@ export const WEATHER_TEXTS = {
     snow: 'house_wetter_schnee',
     hail: 'house_wetter_hagel',
 } as const satisfies Readonly<Record<WeatherState, string>>;
+
+/** The name of each season. */
+export const SEASON_TEXTS = {
+    spring: 'house_jahreszeit_fruehling',
+    summer: 'house_jahreszeit_sommer',
+    autumn: 'house_jahreszeit_herbst',
+    winter: 'house_jahreszeit_winter',
+} as const satisfies Readonly<Record<Season, string>>;
 
 /**
  * The weather and the snow around the house.
