@@ -8,6 +8,9 @@
  * opening reads what is stored. The state of the session is {@link useHouseSetup}'s; this is the window around it.
  * The editor's theme holds for everything but the widget in the preview.
  *
+ * The Gerätesuche takes the place of the cards. What is ticked there shows in the preview, but belongs to the
+ * working copy only once it is taken over; until then „Anwenden“ waits, so nothing seen is left out of what is stored.
+ *
  * A list of a newer version of the adapter can be looked at, not changed: applying would drop what this version
  * does not know.
  */
@@ -45,6 +48,8 @@ import type { StoreFailure } from '../deviceListWriter';
 import BuildingCard from './BuildingCard';
 import HousePreview from './HousePreview';
 import RoomsCard, { NO_ROOM, type RoomsPlace } from './RoomsCard';
+import SearchPanel from './SearchPanel';
+import { useDeviceSearch } from './useDeviceSearch';
 import { useHouseSetup, type HouseSetup } from './useHouseSetup';
 import { useOfferedRooms } from './useOfferedRooms';
 
@@ -94,17 +99,22 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
     const [maximized, setMaximized] = useState(false);
     const [roomsOpen, setRoomsOpen] = useState(true);
     const [place, setPlace] = useState<RoomsPlace>({});
+    const search = useDeviceSearch(connection, list);
+    const searching = search.progress !== undefined;
+    const pending = (search.view?.chosen ?? 0) > 0;
+    const [searched, setSearched] = useState(false);
     const titleId = useId();
     useEditorHistoryKeys(history, !asking && !storing);
 
-    const house = useMemo(() => ({ kind: 'list' as const, list, newer, dropped: 0 }), [list, newer]);
+    const shown = search.view?.list ?? list;
+    const house = useMemo(() => ({ kind: 'list' as const, list: shown, newer, dropped: 0 }), [shown, newer]);
     const unbound = list.devices.filter(({ oid }) => !oid);
 
     const requestClose = (): void => {
         if (storing) {
             return;
         }
-        if (changed) {
+        if (changed || search.touched) {
             setAsking(true);
         } else {
             onClose();
@@ -117,6 +127,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
     };
     const showFirstUnbound = (): void => {
         const [device] = unbound;
+        search.close();
         setRoomsOpen(true);
         setPlace({
             room: list.rooms.some(({ id }) => id === device.room) ? device.room : NO_ROOM,
@@ -128,6 +139,19 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
         setRoomsOpen(true);
         setPlace({ room });
     }, []);
+
+    const startSearch = (): void => {
+        search.start();
+        setSearched(true);
+    };
+    const takeFinds = (): void => {
+        const found = search.view?.list;
+        if (found) {
+            edit(() => found);
+        }
+        setRoomsOpen(true);
+        search.close();
+    };
 
     const notice = (text: string, actions?: ReactNode): ReactElement => (
         <Alert
@@ -265,8 +289,9 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                 width: { md: 480 },
                                 flexShrink: 0,
                                 boxSizing: 'border-box',
-                                p: 2,
-                                overflowY: { md: 'auto' },
+                                ...(searching
+                                    ? { display: 'flex', flexDirection: 'column' }
+                                    : { p: 2, overflowY: { md: 'auto' } }),
                                 borderRight: { md: 1 },
                                 borderColor: { md: 'divider' },
                             }}
@@ -277,7 +302,14 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     aria-label={translate('house_wird_gelesen')}
                                 />
                             )}
-                            {basis && basis.kind !== 'failed' && !(newer && !changed) && (
+                            {searching && (
+                                <SearchPanel
+                                    search={search}
+                                    onTake={takeFinds}
+                                    onBack={search.close}
+                                />
+                            )}
+                            {basis && basis.kind !== 'failed' && !(newer && !changed) && !searching && (
                                 <>
                                     {storedNotes(session).map(note => (
                                         <Box
@@ -304,6 +336,8 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                         onPlace={setPlace}
                                         expanded={roomsOpen}
                                         onExpandedChange={setRoomsOpen}
+                                        onSearch={startSearch}
+                                        searched={searched}
                                     />
                                     <InfoBox text={translate('house_setup_scope')} />
                                 </>
@@ -325,7 +359,9 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     connection={connection}
                                     theme={theme}
                                     house={house}
-                                    onRoom={showRoom}
+                                    // While there are finds, a tap would lead to a card that is not there.
+                                    onRoom={searching ? undefined : showRoom}
+                                    note={search.view ? translate('house_setup_search_preview') : undefined}
                                 />
                             )}
                         </Box>
@@ -349,13 +385,13 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                         </Button>
                     )}
                     <Box sx={{ flex: 1 }} />
-                    {changed && (
+                    {(changed || pending) && (
                         <Typography
                             variant="caption"
                             color="textSecondary"
                             noWrap
                         >
-                            {translate('house_setup_takes_effect')}
+                            {translate(pending ? 'house_setup_take_first' : 'house_setup_takes_effect')}
                         </Typography>
                     )}
                     <Button
@@ -367,7 +403,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                     </Button>
                     <Button
                         variant="contained"
-                        disabled={!changed || conflict || newer}
+                        disabled={!changed || conflict || newer || pending}
                         loading={storing}
                         onClick={() => void apply()}
                     >

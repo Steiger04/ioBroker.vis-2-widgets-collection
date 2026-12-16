@@ -25,21 +25,13 @@ vi.mock('@iobroker/gui-components', async importOriginal => ({
     },
 }));
 
-import {
-    DEMO_HOUSE,
-    mountHouseField,
-    mountHouseWidget,
-    settled,
-    type HouseServer,
-    type MountedHouseWidget,
-} from '@/testing/houseScene';
+import { DEMO_HOUSE, mountHouseField, mountHouseWidget, settled, type HouseServer } from '@/testing/houseScene';
+import { alerts, button, dialog, open, press, pressable, storedIn, turn, type } from '@/testing/houseSetupScene';
 import { speak } from '@/testing/hostLanguage';
 import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
-import { HOUSE_STATE_ID, readDeviceList, type DeviceList } from '../deviceList';
+import { HOUSE_STATE_ID, type DeviceList } from '../deviceList';
 import { ANSWER_TIMEOUT_MS } from '../houseWatch';
 import { houseSetupField } from './houseSetupField';
-
-type Scene = Parameters<typeof mountHouseField>[1];
 
 beforeEach(() => speak('en'));
 afterEach(() => {
@@ -48,70 +40,12 @@ afterEach(() => {
     Object.assign(browser, { onOk: undefined, selected: undefined });
 });
 
-/** The window; `null` while it is closed. */
-const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"][aria-labelledby]');
-
-/** What can be pressed under a name, in the last window opened or else on the page. */
-function pressable(name: string, within: ParentNode = document): HTMLElement | undefined {
-    const dialogs = [...document.querySelectorAll('[role="dialog"]')];
-    const scope = within === document && dialogs.length ? dialogs[dialogs.length - 1] : within;
-    const named = [...scope.querySelectorAll<HTMLElement>('button, [role="button"]')].map(
-        one => [one, one.getAttribute('aria-label') ?? one.textContent ?? ''] as const,
-    );
-    return (named.find(([, text]) => text === name) ?? named.find(([, text]) => text.startsWith(name)))?.[0];
-}
-const button = (name: string, within?: ParentNode): HTMLButtonElement => {
-    const found = pressable(name, within);
-    if (!found) {
-        throw new Error(`No button „${name}“`);
-    }
-    return found as HTMLButtonElement;
-};
-async function press(name: string, within?: ParentNode): Promise<void> {
-    act(() => button(name, within).click());
-    await settled();
-}
-/** Types into the field with this caption. */
-function type(label: string, text: string): void {
-    const input = dialog()!.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
-    act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-}
-/** Turns the switch with this label. */
-async function turn(label: string): Promise<void> {
-    const name = [...dialog()!.querySelectorAll('label')].find(one => one.textContent === label)!;
-    act(() => document.getElementById(name.htmlFor)!.click());
-    await settled();
-}
 /** Picks a data point in the browser the last button opened. */
 async function pick(id: string): Promise<void> {
     act(() => browser.onOk?.(id));
     await settled();
 }
 
-/** Opens the window over a scene. */
-async function open(scene?: Scene): Promise<MountedHouseWidget> {
-    const mounted = await mountHouseField(houseSetupField(), scene);
-    await press('Set up house');
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
-    await settled();
-    return mounted;
-}
-
-/** What is stored, as the widgets read it. */
-function storedIn({ writes }: HouseServer): DeviceList {
-    expect(writes).toHaveLength(1);
-    expect(writes[0].id).toBe(HOUSE_STATE_ID);
-    const reading = readDeviceList(writes[0].value);
-    if (reading.kind !== 'list') {
-        throw new Error(`stored as ${reading.kind}`);
-    }
-    return reading.list;
-}
-
-const alerts = (): string[] => [...document.querySelectorAll('[role="alert"]')].map(one => one.textContent ?? '');
 const monitored = (within: ParentNode): string | undefined =>
     within.querySelector('[data-house-monitored]')?.textContent ?? undefined;
 /** A house without a room or a device. */
@@ -263,7 +197,7 @@ describe('rooms and devices', () => {
                 it.holdObject('demo.0.spot', { name: 'Spot', role: 'switch.light', type: 'boolean' });
             },
         });
-        expect(dialog()!.textContent).toContain('No device set up yet. Open a room');
+        expect(dialog()!.textContent).toContain('No device set up yet. The search suggests');
 
         await press('Attic');
         await press('Light');

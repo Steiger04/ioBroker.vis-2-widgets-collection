@@ -115,6 +115,19 @@ function freeName(list: DeviceList, name: string): string {
 }
 
 /**
+ * The list with a new device.
+ *
+ * @param list - The device list.
+ * @param room - Its room, the list's or one of ioBroker's.
+ * @param device - The device; its name is numbered where the house has it already.
+ * @returns The new list.
+ */
+export const withNewDevice = (list: DeviceList, room: HouseRoom, device: HouseDevice): DeviceList => ({
+    ...housing(list, room),
+    devices: [...list.devices, { ...device, room: room.id, name: freeName(list, device.name) }],
+});
+
+/**
  * The list with a new device, still without a data point.
  *
  * @param list - The device list.
@@ -125,17 +138,12 @@ function freeName(list: DeviceList, name: string): string {
  * @param given.name - Its name, numbered where the house has it already.
  * @returns The new list.
  */
-export function withDevice(
+export const withDevice = (
     list: DeviceList,
     room: HouseRoom,
     kind: DeviceKind,
     { id, name }: { readonly id: string; readonly name: string },
-): DeviceList {
-    return {
-        ...housing(list, room),
-        devices: [...list.devices, { id, room: room.id, name: freeName(list, name), kind, oid: '' }],
-    };
-}
+): DeviceList => withNewDevice(list, room, { id, room: room.id, name, kind, oid: '' });
 
 /**
  * The list with one device changed.

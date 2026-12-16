@@ -20,7 +20,8 @@ import {
     type DeviceList,
     type DeviceListReading,
 } from './deviceList';
-import { ANSWER_TIMEOUT_MS, type StoredDeviceList } from './houseWatch';
+import type { StoredDeviceList } from './houseWatch';
+import { inTime, NO_ANSWER } from './inTime';
 
 /** The part of the host's connection the list is stored over. */
 export type HouseWriter = Pick<Connection, 'getState' | 'setState'>;
@@ -41,18 +42,6 @@ export type StoreOutcome =
     /** Nothing was written: what is stored comes from a newer version, or is not what the writer knows. */
     | { readonly kind: 'kept'; readonly stored: DeviceListReading }
     | { readonly kind: 'failed'; readonly reason: StoreFailure };
-
-/** Thrown when an answer does not come in time. */
-const NO_ANSWER = new Error('noAnswer');
-
-/** An answer, or {@link NO_ANSWER} after {@link ANSWER_TIMEOUT_MS}. */
-function inTime<T>(answer: Promise<T>): Promise<T> {
-    let timer: ReturnType<typeof setTimeout>;
-    const limit = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(NO_ANSWER), ANSWER_TIMEOUT_MS);
-    });
-    return Promise.race([answer, limit]).finally(() => clearTimeout(timer));
-}
 
 /** What an error of the connection says: an `Error`, or the text the server sent. */
 function failureOf(error: unknown): StoreFailure {
