@@ -14,7 +14,7 @@
 import { useCallback } from 'react';
 
 import useValueState, { type UpdateValueOptions } from '@/core/state/useValueState';
-import type { DeviceValue } from './valueMapping';
+import type { DeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { MeaningReading } from './zoneReading';
 
 /**

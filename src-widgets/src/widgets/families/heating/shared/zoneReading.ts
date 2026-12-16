@@ -14,7 +14,7 @@
  * implementation: its Gerätelesung is the Heizzonen-Lesung of the device's binding, valve mean
  * included.
  *
- * - **Reported:** a bound data point reads by the rule of `widgets/families/heating/shared/dataPointReading`: its value,
+ * - **Reported:** a bound data point reads by the rule of `widgets/families/shared/dataPointReading`: its value,
  *   not reported yet, or no value.
  * - **Neutral value and display text:** the Wertezuordnung is read n:1 (`valueMapping`); a device
  *   value without a mapping gives no neutral value, and the display text then names the
@@ -46,7 +46,7 @@ import {
     type MeaningKeys,
     type NeutralKey,
 } from './meaningCatalog';
-import { readDataPoint, type DataPointState } from './dataPointReading';
+import { readDataPoint, type DataPointState } from '@/widgets/families/shared/dataPointReading';
 import { durationMs } from '@/widgets/families/shared/timeFormat';
 import { NO_VALUE } from './readingFormat';
 import { parseTimePoint } from './timePoint';
@@ -57,7 +57,7 @@ import {
     type DeviceValue,
     type MappingShape,
     type ValueMapping,
-} from './valueMapping';
+} from '@/widgets/families/shared/valueMapping';
 import { entryCountOf } from './entryListShape';
 import { circuitAssignmentOf, valveKeys, valveNumbersOf, valveStateKeys } from './valveListShape';
 

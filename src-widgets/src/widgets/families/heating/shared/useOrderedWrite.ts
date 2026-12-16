@@ -33,7 +33,7 @@ import { useCallback, useContext, useRef, useState } from 'react';
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { convertToOidType } from '@/core/state/useValueState';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
-import type { DeviceValue } from './valueMapping';
+import type { DeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { ZoneReading } from './zoneReading';
 
 import type { OidType } from '@/types';

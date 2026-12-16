@@ -3,7 +3,7 @@
  * switch „Wert umkehren“ for a boolean data point, one row for unit or time format, and an InfoBox
  * while there is no mapping.
  *
- * @module widgets/families/heating/shared/ValueMappingRows
+ * @module widgets/families/shared/ValueMappingRows
  * @remarks
  * Controlled, and bound to no place: they show the mapping handed in and report the whole next one.
  * Where it is read from and stored is the caller's, as are the neutral values, their labels, what a

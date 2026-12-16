@@ -13,7 +13,7 @@
  * One Bedeutung binds by no role of its own but beside its partner: „Betriebsart setzen“
  * ({@link RoleEntry.pair}, ADR-0119 Nachtrag K5).
  */
-import type { MappingEncoding } from './mappingEncoding';
+import type { MappingEncoding } from '@/widgets/families/shared/mappingEncoding';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
 
 /** One entry: the roles it recognises, the Bedeutung, and the encoding of a Bedeutung with fixed values. */

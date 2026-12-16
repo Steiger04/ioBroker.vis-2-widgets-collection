@@ -13,7 +13,7 @@
  * not recognise. The table grows per technology as data; it is not stored in widget data.
  */
 import type { MeaningField, NeutralKey } from './meaningCatalog';
-import type { ValueMapping } from './valueMapping';
+import type { ValueMapping } from '@/widgets/families/shared/valueMapping';
 
 /** One entry: which data point it recognises, and as what. */
 export interface HintEntry {

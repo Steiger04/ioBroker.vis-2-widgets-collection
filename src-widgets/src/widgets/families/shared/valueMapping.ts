@@ -2,7 +2,7 @@
  * A stored Wertezuordnung (ADR-0120): its shape, reading it, its two directions (device → neutral,
  * neutral → device) and changing it. The neutral values are the caller's: each family names its own.
  *
- * @module widgets/families/heating/shared/valueMapping
+ * @module widgets/families/shared/valueMapping
  * @remarks
  * A plain object, not JSON text: per neutral value the list of device values in their own type
  * (first = write value, empty list = „nicht vorhanden“), plus `einheit` or `zeitformat` where the

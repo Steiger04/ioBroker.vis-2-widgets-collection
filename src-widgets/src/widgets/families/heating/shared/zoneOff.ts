@@ -13,7 +13,7 @@
  *   set-point's real minimum; without either there is no Aus.
  */
 import type { MeaningField } from './meaningCatalog';
-import type { DeviceValue } from './valueMapping';
+import type { DeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { ZoneReading } from './zoneReading';
 
 /** The Bedeutungen the operating mode is written into. */

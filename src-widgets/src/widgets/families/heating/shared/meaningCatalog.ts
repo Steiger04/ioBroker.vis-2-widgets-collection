@@ -20,7 +20,7 @@
  * live in {@link VALVE_STATE}.
  */
 import type { AllowedType } from '@/core/state/allowedOidTypes';
-import type { MappingAddition, MappingShape } from './valueMapping';
+import type { MappingAddition, MappingShape } from '@/widgets/families/shared/valueMapping';
 
 /** The field names of the Thermostat-Bedeutungen (unnumbered). */
 export type MeaningField =

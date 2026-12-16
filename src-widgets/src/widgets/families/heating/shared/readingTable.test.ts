@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import type { MappingUnit } from './valueMapping';
+import type { MappingUnit } from '@/widgets/families/shared/valueMapping';
 
 /** A reported value read as a point in time: the time as UTC ISO text, `null` for no time. */
 interface TimeRow {

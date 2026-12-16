@@ -1,7 +1,7 @@
 /**
  * Whether and what a data point has reported (guard rail „Gemeldet statt behauptet“).
  *
- * @module widgets/families/heating/shared/dataPointReading
+ * @module widgets/families/shared/dataPointReading
  * @remarks
  * The values map is the host's — per subscribed id `<id>.val`, `.ack`, `.ts`, `.lc` and `.q`. A data
  * point has not reported yet when its quality says so (`q = 0x20`, the device's substitute value, as a

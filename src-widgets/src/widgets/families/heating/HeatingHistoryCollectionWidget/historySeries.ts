@@ -15,7 +15,7 @@
  * count; a record outside the window drops, except the set point's last value before the window,
  * which starts its step at the window's start. Pure; no socket, no component.
  */
-import { NOT_YET_REPORTED_QUALITY } from '@/widgets/families/heating/shared/dataPointReading';
+import { NOT_YET_REPORTED_QUALITY } from '@/widgets/families/shared/dataPointReading';
 import { windowToOptions } from '@/core/history/historyOptions';
 
 /** The range the Verlauf shows: today or the last seven days (a view state, not stored). */

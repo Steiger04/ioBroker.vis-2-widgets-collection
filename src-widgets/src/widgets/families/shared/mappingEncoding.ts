@@ -3,7 +3,7 @@
  * state: what a pick prefills from the object it picks (ADR-0120). Which role stands for which
  * encoding is knowledge of the family.
  *
- * @module widgets/families/heating/shared/mappingEncoding
+ * @module widgets/families/shared/mappingEncoding
  */
 import { convertToOidType } from '@/core/state/useValueState';
 import { booleanMapping } from './valueMapping';

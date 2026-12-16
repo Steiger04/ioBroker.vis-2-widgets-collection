@@ -10,7 +10,7 @@
  * since devices take no fractions: a chosen duration is never cut short.
  */
 import { MS_PER_UNIT } from '@/widgets/families/shared/timeFormat';
-import type { MappingUnit } from '@/widgets/families/heating/shared/valueMapping';
+import type { MappingUnit } from '@/widgets/families/shared/valueMapping';
 
 /** Below this a remainder is a floating-point error, not a fraction of a unit. */
 const FLOAT_ERROR = 1e-9;

@@ -23,15 +23,15 @@
  */
 import { parentIdOf } from '@/core/fields/commonObjectFields';
 import { HINT_TABLE, VALVE_STATE_HINTS } from './hintTable';
-import { mappingOfEncoding, valueListOf } from './mappingEncoding';
+import { mappingOfEncoding, valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { ROLE_TABLE } from './roleTable';
 
 import type { PickDerivation, PickedObject } from '@/core/fields/commonObjectFields';
-import type { MappingEncoding } from './mappingEncoding';
+import type { MappingEncoding } from '@/widgets/families/shared/mappingEncoding';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
 import type { RoleEntry } from './roleTable';
-import type { ValueMapping } from './valueMapping';
+import type { ValueMapping } from '@/widgets/families/shared/valueMapping';
 
 /** What recognition found for one data point. */
 export interface Recognition {

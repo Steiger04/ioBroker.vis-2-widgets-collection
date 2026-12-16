@@ -1,6 +1,6 @@
 /**
  * The value cell of a Bedeutung's Wertezuordnung in the attribute panel (ADR-0120 „Panel“): the
- * rows of the mapping (`widgets/families/heating/shared/ValueMappingRows`), read from and stored in the widget data
+ * rows of the mapping (`widgets/families/shared/ValueMappingRows`), read from and stored in the widget data
  * (`widgets/families/heating/shared/mappingField`).
  *
  * @module widgets/families/heating/shared/ValueMappingField
@@ -24,11 +24,11 @@ import { readSelectedWidgetDatas } from '@/core/fields/selectedWidgets';
 import usePickedWidgetData from '@/core/fields/usePickedWidgetData';
 import { NO_FIELD_DEFAULTS } from '@/core/util/fieldDefaults';
 import { NEUTRAL_LABELS } from './meaningCatalog';
-import { isEmptyMapping, readValueMapping } from './valueMapping';
-import ValueMappingRows, { type MappedObject } from './ValueMappingRows';
+import { isEmptyMapping, readValueMapping } from '@/widgets/families/shared/valueMapping';
+import ValueMappingRows, { type MappedObject } from '@/widgets/families/shared/ValueMappingRows';
 
 import type { MeaningKeys, NeutralKey } from './meaningCatalog';
-import type { MappingShape } from './valueMapping';
+import type { MappingShape } from '@/widgets/families/shared/valueMapping';
 import type { OidPickField, WidgetDataReading } from '@/core/fields/pickedWidgetData';
 import type { RxWidgetInfoCustomComponentProperties, WidgetData } from '@iobroker/types-vis-2';
 
