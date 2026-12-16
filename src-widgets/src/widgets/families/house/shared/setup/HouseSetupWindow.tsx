@@ -137,12 +137,14 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
     };
     const showRoom = useCallback((room: string) => {
         setRoomsOpen(true);
-        setPlace({ room });
+        setPlace({ room, show: true });
     }, []);
 
     const startSearch = (): void => {
         search.start();
         setSearched(true);
+        // Coming back, the focus goes to the button of the search and stays there.
+        setPlace(({ room, device }) => ({ room, device }));
     };
     const takeFinds = (): void => {
         const found = search.view?.list;

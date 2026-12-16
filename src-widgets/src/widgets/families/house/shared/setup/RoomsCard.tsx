@@ -11,7 +11,7 @@ import Search from '@mui/icons-material/Search';
 import { Box, Button, ButtonBase, Collapse, Typography } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
-import { useId, useRef, type ReactElement } from 'react';
+import { useEffect, useId, useRef, type ReactElement } from 'react';
 
 import { InfoBox } from '@/core/ui/controls';
 import SectionCard from '@/core/ui/SectionCard';
@@ -32,6 +32,8 @@ export interface RoomsPlace {
     readonly device?: string;
     /** Takes the focus to the open device. */
     readonly focus?: true;
+    /** Brings the open room into view. */
+    readonly show?: true;
 }
 
 /** Stands for the room of the devices without one. */
@@ -62,6 +64,14 @@ function RoomPanel({
     const open = place.room === key;
     const details = useId();
     const head = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (!open || !place.show) {
+            return undefined;
+        }
+        // The room has just opened, another one closed: its place is known with the next frame.
+        const frame = requestAnimationFrame(() => head.current?.scrollIntoView({ block: 'start' }));
+        return () => cancelAnimationFrame(frame);
+    }, [open, place]);
     const kinds = DEVICE_KINDS.filter(kind => devices.some(device => device.kind === kind));
 
     const add = (kind: DeviceKind): void => {

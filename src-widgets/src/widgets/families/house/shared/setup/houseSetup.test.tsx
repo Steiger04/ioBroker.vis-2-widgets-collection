@@ -353,6 +353,36 @@ describe('the preview', () => {
         expect(server.writes).toEqual([]);
     });
 
+    it('leads to the room that is tapped: it opens and comes into view, also a second time', async () => {
+        const places: Record<string, string> = { galley: 'lowerLeft', porch: 'besideDoor' };
+        await open({
+            list: {
+                ...DEMO_HOUSE,
+                rooms: DEMO_HOUSE.rooms.map(room =>
+                    places[room.id] ? { ...room, places: { house: places[room.id] } } : room,
+                ),
+            },
+        });
+        await press('Rooms and devices');
+        const shown: (string | null | undefined)[] = [];
+        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+            shown.push(this.closest('[data-house-room]')?.getAttribute('data-house-room'));
+        });
+        const tap = async (place: string): Promise<void> => {
+            const at = preview().querySelector(`[data-house-place="${place}"]`)!;
+            act(() => void at.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+            await act(async () => void (await new Promise(requestAnimationFrame)));
+        };
+
+        await tap('besideDoor');
+        expect(button('Porch', dialog()!).getAttribute('aria-expanded')).toBe('true');
+        await tap('lowerLeft');
+        await tap('lowerLeft');
+
+        expect(shown).toEqual(['porch', 'galley', 'galley']);
+        expect(button('Galley', dialog()!).getAttribute('aria-expanded')).toBe('true');
+    });
+
     it('is named as a choice of widgets', async () => {
         await open();
 
