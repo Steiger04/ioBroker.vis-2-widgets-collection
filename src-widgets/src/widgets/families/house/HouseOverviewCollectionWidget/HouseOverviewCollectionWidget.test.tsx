@@ -173,6 +173,14 @@ describe('no false reassurance', () => {
         expect(line(container)).toBe('1 device reports nothing readable');
     });
 
+    it('keeps the smoke alarm up when the connection is lost', async () => {
+        const { container, server } = await mount({ values: { 'demo.0.detector': true } });
+        await server.disconnect();
+
+        expect(line(container)).toBe('Smoke: Galley');
+        expect(textOf(container, '[role="alert"]')).toContain('Galley');
+    });
+
     it('reads the device list again too when the connection is back', async () => {
         const { container, server } = await mount();
         await server.disconnect();
