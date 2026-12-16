@@ -1,8 +1,11 @@
 /**
- * Reads what the Gerätesuche goes through: the rooms and functions of ioBroker, and the objects of the adapters
- * whose devices stand in one. Reads only.
+ * Reads what the Gerätesuche goes through: the rooms and functions of ioBroker, and all objects that make up devices.
+ * Reads only.
  *
  * @module widgets/families/house/shared/setup/searchObjects
+ * @remarks
+ * All of them, not those of some adapters: a smart name stands on a state, and no view of ioBroker tells where one
+ * is. The assistant of vis-2 reads the same.
  */
 import type { Connection } from '@iobroker/gui-components';
 
@@ -11,7 +14,7 @@ import { inTime } from '../inTime';
 /** The part of the host's connection the search reads over. */
 export type SearchConnection = Pick<Connection, 'getEnums' | 'getObjectViewSystem'>;
 
-/** How long one answer may take (ms): an adapter can have thousands of objects. */
+/** How long one answer may take (ms): an installation can have many thousand objects. */
 export const SEARCH_TIMEOUT_MS = 60_000;
 
 /** The objects that make up a device. */
@@ -25,21 +28,11 @@ const TYPES = ['state', 'channel', 'device', 'folder'] as const;
  * @returns The objects by id; rejects where ioBroker does not give them.
  */
 export async function readSearchObjects(connection: SearchConnection): Promise<Record<string, ioBroker.Object>> {
-    const enums = await Promise.all(
-        ['rooms', 'functions'].map(kind => inTime(connection.getEnums(kind, true), SEARCH_TIMEOUT_MS)),
+    const answers = await Promise.all(
+        [
+            ...['rooms', 'functions'].map(kind => connection.getEnums(kind, true)),
+            ...TYPES.map(type => connection.getObjectViewSystem(type, '', '\u9999')),
+        ].map(answer => inTime<object>(answer, SEARCH_TIMEOUT_MS)),
     );
-    const objects: Record<string, ioBroker.Object> = Object.assign({}, ...enums);
-    const members = Object.values(objects).flatMap(({ common }) => (common as ioBroker.EnumCommon).members ?? []);
-    // „adapter.instance.“: what stands above and beside a member is read with it.
-    const instances = [...new Set(members.map(id => `${id.split('.', 2).join('.')}.`))].filter(
-        instance => !instance.startsWith('system.'),
-    );
-    const views = await Promise.all(
-        instances.flatMap(instance =>
-            TYPES.map(type =>
-                inTime(connection.getObjectViewSystem(type, instance, `${instance}香`), SEARCH_TIMEOUT_MS),
-            ),
-        ),
-    );
-    return Object.assign(objects, ...views) as Record<string, ioBroker.Object>;
+    return Object.assign({}, ...answers) as Record<string, ioBroker.Object>;
 }

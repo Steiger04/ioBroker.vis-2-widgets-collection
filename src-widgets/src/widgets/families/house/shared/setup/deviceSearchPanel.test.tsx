@@ -125,6 +125,23 @@ describe('the search', () => {
         expect(server.writes).toEqual([]);
     });
 
+    it('finds the lamps of an adapter none of whose devices has a room or a function', async () => {
+        await search({
+            ...HOME,
+            ...holder('star.0.lamp', 'channel', 'Star', { on: ['switch.light', 'boolean'] }, {}, { role: 'light' }),
+            ...holder('moon.0.lamp', 'channel', 'Moon', {
+                on: ['switch.light', 'boolean', { smartName: { en: 'Moon' } }],
+            }),
+        });
+
+        expect(status()).toBe('6 devices, 3 of them without a room');
+        expect(group('Without a room').textContent).toMatch(/Moon.*Star/);
+        // Nothing is taken over before it has a room.
+        expect(button('Take over 3 devices').disabled).toBe(false);
+        await house('Star', 'Attic');
+        expect(button('Take over 4 devices').disabled).toBe(false);
+    });
+
     it('takes over what is ticked in one step, with data point and mapping', async () => {
         const { server } = await search(HOME);
         await tick(row('glow.0.globe.on'));
@@ -250,8 +267,8 @@ describe('the search', () => {
 });
 
 describe('a search that finds nothing', () => {
-    const NOTHING = 'Nothing found: no lamp, window';
-    const NO_ROOMS = 'ioBroker has no rooms, and nothing was found in its functions.';
+    const NOTHING = 'Nothing found: the search knows no lamp, window';
+    const NO_ROOMS = 'ioBroker has no rooms, and nothing was found without one either.';
     const FAILED = 'The search failed: ioBroker did not give its rooms and objects.';
     const said = (): string[] => [NOTHING, NO_ROOMS, FAILED].filter(text => rail().textContent?.includes(text));
 
@@ -289,8 +306,8 @@ describe('a search that finds nothing', () => {
         expect(said()).toEqual([]);
     });
 
-    it('says when the objects of an adapter could not be read', async () => {
-        await search(HOME, '', server => server.refuse('knob.1.'));
+    it('says when the objects could not be read', async () => {
+        await search(HOME, '', server => server.refuse('view:state'));
 
         expect(said()).toEqual([FAILED]);
     });
@@ -300,7 +317,7 @@ describe('a search that finds nothing', () => {
             list: '',
             before: server => {
                 server.holdObjects(HOME);
-                server.silence('knob.1.');
+                server.silence('view:state');
             },
         });
         vi.useFakeTimers();
@@ -319,7 +336,7 @@ describe('a search that finds nothing', () => {
             list: '',
             before: server => {
                 server.holdObjects(HOME);
-                server.silence('knob.1.');
+                server.silence('view:state');
             },
         });
         vi.useFakeTimers();

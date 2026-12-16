@@ -1,13 +1,16 @@
 /**
- * The Gerätesuche: which lamps, windows, smoke detectors, locks and temperatures of ioBroker stand in a room or in
- * a function (ADR-0147). A suggestion for the user, made in „Haus einrichten“ alone; no widget searches.
+ * The Gerätesuche: which lamps, windows, smoke detectors, locks and temperatures somebody has made known as devices
+ * in ioBroker (ADR-0147). A suggestion for the user, made in „Haus einrichten“ alone; no widget searches.
  *
  * @module widgets/families/house/shared/setup/deviceSearch
  * @remarks
  * Carries the ioBroker Type-Detector: load it with `import()` when the search starts, never statically.
  *
- * What is looked through are *places*: a channel, a device or a folder with the states of its own that a room or a
- * function reaches, or a single state that is in one itself. A place yields one device per Geräteart at most, so a
+ * Known is what a room or a function reaches or what has a smart name, for every Geräteart, and as a lamp what its
+ * adapter calls one by the role of the channel or device. Anything else would bring in keys and valves.
+ *
+ * What is looked through are *places*: a channel, a device or a folder with those of its own states that are known,
+ * or a single state that is so itself. A place yields one device per Geräteart at most, so a
  * lamp that fits several patterns is one lamp. What the detector names is then looked at once more, because it goes
  * by type and function where a role says nothing:
  *
@@ -15,7 +18,8 @@
  *   none. What a thermostat says of the window beside it is no window.
  * - A value list that can only be a window handle, a smoke detector or a lock counts without role and function; the
  *   detector takes smoke from a boolean alone.
- * - A group of lamps is none, and the virtual channels of one Homematic actuator are one device.
+ * - A group of lamps is none. The virtual channels of one Homematic actuator are one device, and so is what its
+ *   adapter calls one lamp, whatever channels it has.
  *
  * Pure.
  */
@@ -70,7 +74,11 @@ const CONTACT_ROLES: readonly string[] = ['state', 'sensor', 'sensor.contact'];
 /** The role of a set temperature: where one is, the window state belongs to the heating. */
 const SET_TEMPERATURE = /^level\.temperature(\.|$)/;
 
+/** The role of a channel or a device that its adapter calls a lamp. */
+const LAMP_ROLE = /^light(\.|$)/;
+
 /** The states a group of lamps has beside those of a lamp, and how adapters call such a group. */
+const GROUP_ROLE = /^(group|lightgroup|room|zone)$/i;
 const GROUP_STATE = /\.(any|all)_?on$/i;
 const GROUP_ID = /(^|\.)groups?(_[^.]+|\.[^.]+)?$/i;
 
@@ -86,6 +94,10 @@ interface Membership {
 interface Place {
     readonly id: string;
     readonly states: string[];
+    /** Those of them that a room or a function reaches or that have a smart name; the others are a lamp's alone. */
+    readonly known: Set<string>;
+    /** The channel or device its adapter calls a lamp. */
+    readonly lamp: string | undefined;
 }
 
 /** What the detector found at a place: the data points by Geräteart, the best first. */
@@ -138,33 +150,61 @@ const containerOf = (objects: SearchObjects, id: string): string | undefined =>
 const deviceOf = (objects: SearchObjects, id: string): string =>
     [id, ...ancestorsOf(id)].find(one => objects[one]?.type === 'device') ?? containerOf(objects, id) ?? id;
 
-/** The places of the states that a room or a function reaches. */
+/** The places of the states that are known, see the module's remarks. */
 function placesOf(objects: SearchObjects, memberships: readonly Membership[]): readonly Place[] {
-    const members = new Set(memberships.flatMap(one => [...one.members]));
+    const ids = Object.keys(objects).sort();
+    const known = new Set(memberships.flatMap(one => [...one.members]));
+    const lamps = new Set<string>();
+    for (const id of ids) {
+        const { type, common } = objects[id];
+        const { role, smartName } = common as { role?: string; smartName?: ioBroker.SmartName };
+        if (smartName && type !== 'enum') {
+            known.add(id);
+        }
+        if ((type === 'channel' || type === 'device') && LAMP_ROLE.test(role ?? '')) {
+            lamps.add(id);
+        }
+    }
     const places = new Map<string, Place>();
-    for (const id of Object.keys(objects).sort()) {
-        if (objects[id].type !== 'state' || ![id, ...ancestorsOf(id)].some(one => members.has(one))) {
+    for (const id of ids) {
+        if (objects[id].type !== 'state') {
+            continue;
+        }
+        const line = [id, ...ancestorsOf(id)];
+        const isKnown = line.some(one => known.has(one));
+        const lamp = line.find(one => lamps.has(one));
+        if (!isKnown && !lamp) {
             continue;
         }
         const container = containerOf(objects, id);
-        // In a folder, a state that is in a room itself is a device of its own.
-        const alone = !container || (objects[container].type === 'folder' && members.has(id));
-        const place = alone ? id : container;
-        const known = places.get(place);
-        if (known) {
-            known.states.push(id);
-        } else {
-            places.set(place, { id: place, states: [id] });
+        // In a folder, a state that is known itself is a device of its own.
+        const alone = !container || (objects[container].type === 'folder' && known.has(id));
+        const at = alone ? id : container;
+        const place = places.get(at) ?? { id: at, states: [], known: new Set(), lamp };
+        places.set(at, place);
+        place.states.push(id);
+        if (isKnown) {
+            place.known.add(id);
         }
     }
     return [...places.values()];
 }
 
-/** Whether a place is a group of lamps: switching it switches lamps that are there themselves. */
-const isGroup = (objects: SearchObjects, { id, states }: Place): boolean => {
-    const { role, type } = objects[id].common as { role?: string; type?: string };
-    return GROUP_ID.test(id) || role === 'group' || type === 'group' || states.some(state => GROUP_STATE.test(state));
-};
+/** Tells whether a place is a group of lamps: switching it switches lamps that are there themselves. */
+function groupsIn(objects: SearchObjects): (place: string) => boolean {
+    const parentOf = (id: string): string => id.slice(0, id.lastIndexOf('.'));
+    const grouped = new Set(
+        Object.keys(objects)
+            .filter(id => GROUP_STATE.test(id))
+            .map(parentOf),
+    );
+    const isGroup = (id: string): boolean =>
+        GROUP_ID.test(id) ||
+        grouped.has(id) ||
+        (objects[id]?.type as string) === 'group' ||
+        GROUP_ROLE.test((objects[id]?.common as { role?: string } | undefined)?.role ?? '');
+    return place => isGroup(place) || (objects[place].type === 'state' && isGroup(parentOf(place)));
+}
 
 /** The kind of a Homematic channel. */
 function channelTypeOf(objects: SearchObjects, id: string): string {
@@ -256,22 +296,37 @@ function nameOf(objects: SearchObjects, place: string): string {
 
 /** A find with the place it comes from. */
 interface Placed extends DeviceFind {
-    readonly place: string;
+    readonly place: Place;
+}
+
+/** Leaves out the further channels of what its adapter calls one lamp. */
+function withoutLampTwins(finds: readonly Placed[]): readonly Placed[] {
+    const isKnown = ({ place }: Placed): boolean => place.known.size > 0;
+    const kept = finds.filter(isKnown);
+    for (const find of finds.filter(one => !isKnown(one))) {
+        const twin = kept.findIndex(({ kind, place }) => kind === 'light' && place.lamp === find.place.lamp);
+        if (twin < 0) {
+            kept.push(find);
+        } else {
+            kept[twin] = { ...kept[twin], states: [...kept[twin].states, ...find.states] };
+        }
+    }
+    return kept;
 }
 
 /** Leaves out the further virtual channels of an actuator: three of them switch the one lamp. */
 function withoutVirtualTwins(objects: SearchObjects, finds: readonly Placed[]): readonly Placed[] {
     const numberOf = (place: string): number => Number(place.slice(place.lastIndexOf('.') + 1));
     const kept: { find: Placed; last: number }[] = [];
-    for (const find of [...finds].sort((a, b) => numberOf(a.place) - numberOf(b.place))) {
-        const number = numberOf(find.place);
+    for (const find of [...finds].sort((a, b) => numberOf(a.place.id) - numberOf(b.place.id))) {
+        const number = numberOf(find.place.id);
         const twin =
-            channelTypeOf(objects, find.place).includes('VIRTUAL') &&
+            channelTypeOf(objects, find.place.id).includes('VIRTUAL') &&
             kept.find(
                 ({ find: other, last }) =>
                     other.kind === find.kind &&
                     last === number - 1 &&
-                    deviceOf(objects, other.place) === deviceOf(objects, find.place),
+                    deviceOf(objects, other.place.id) === deviceOf(objects, find.place.id),
             );
         if (twin) {
             twin.last = number;
@@ -317,7 +372,7 @@ function withoutAliased(objects: SearchObjects, finds: readonly Placed[]): reado
 /**
  * Searches for the devices of the house.
  *
- * @param given - The objects: rooms, functions, and what is below their members, with what stands above it.
+ * @param given - The states, channels, devices, folders, rooms and functions of ioBroker.
  * @returns What was found, by Geräteart and name, and the rooms of ioBroker.
  */
 export function searchDevices(given: SearchObjects): SearchResult {
@@ -338,6 +393,8 @@ export function searchDevices(given: SearchObjects): SearchResult {
             .map(id => deviceOf(objects, id)),
     );
 
+    const isGroup = groupsIn(objects);
+
     /** The states that report a device of this kind, the best first; none where there is no such device. */
     const statesOf = (
         kind: DeviceKind,
@@ -349,7 +406,7 @@ export function searchDevices(given: SearchObjects): SearchResult {
         const isHeating = heated.has(deviceOf(objects, place.id));
         switch (kind) {
             case 'light':
-                return isGroup(objects, place) ? [] : picked;
+                return isGroup(place.id) ? [] : picked;
             case 'window': {
                 const atWindows = reaching(place.id, functions).some(({ names }) =>
                     names.some(name => WINDOW_FUNCTION.test(name)),
@@ -380,16 +437,18 @@ export function searchDevices(given: SearchObjects): SearchResult {
         const readable = place.states.filter(id => isReadable(commonOf(objects, id)));
         const picks = pick({ ...place, states: readable });
         return DEVICE_KINDS.flatMap((kind): Placed[] => {
-            const states = statesOf(kind, place, readable, picks[kind] ?? []);
+            // What is only called a lamp is one, and nothing else that stands beside it.
+            const counts = (id: string): boolean => kind === 'light' || place.known.has(id);
+            const states = statesOf(kind, place, readable.filter(counts), (picks[kind] ?? []).filter(counts));
             if (states.length === 0) {
                 return [];
             }
             const [oid] = states;
-            const room = roomOf(oid, rooms);
+            const room = states.map(id => roomOf(id, rooms)).find(Boolean);
             const mapping = kind === 'temperature' ? undefined : mappingOf(kind, commonOf(objects, oid));
             return [
                 {
-                    place: place.id,
+                    place,
                     kind,
                     oid,
                     states,
@@ -402,7 +461,7 @@ export function searchDevices(given: SearchObjects): SearchResult {
     });
 
     return {
-        finds: withoutAliased(objects, withoutVirtualTwins(objects, finds))
+        finds: withoutAliased(objects, withoutVirtualTwins(objects, withoutLampTwins(finds)))
             .map(({ place: _place, ...find }) => find)
             .sort(
                 (a, b) =>

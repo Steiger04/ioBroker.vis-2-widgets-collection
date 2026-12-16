@@ -239,7 +239,7 @@ export class HouseServer {
                 return Promise.resolve(enums);
             },
             getObjectViewSystem: (type: string, start: string, end: string) =>
-                answer(start, () => this.#objectsBetween(type, start, end)),
+                answer(`view:${type}`, () => this.#objectsBetween(type, start, end)),
             setState: (id: string, value: ioBroker.StateValue): Promise<void> => {
                 this.writes.push({ id, value });
                 if (!this.#connected) {
@@ -332,7 +332,7 @@ export class HouseServer {
         });
     }
 
-    /** The user may not read this data point. */
+    /** The user may not read this data point, or with `view:<type>` the objects of a type. */
     refuse(id: string): void {
         this.#refused.add(id);
     }
@@ -357,7 +357,7 @@ export class HouseServer {
         this.#rooms = rooms;
     }
 
-    /** Reading this data point never gets an answer. */
+    /** Reading this data point, or with `view:<type>` the objects of a type, never gets an answer. */
     silence(id: string): void {
         this.#silent.add(id);
     }

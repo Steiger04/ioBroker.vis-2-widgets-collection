@@ -237,7 +237,85 @@ it('finds a lock, and leaves its values open where nothing says what they mean',
 describe('where the search looks', () => {
     const contact = holder('wire.0.K1.1', 'channel', 'Skylight', { STATE: ['sensor.window', 'boolean'] });
 
-    it('is only what stands in a room or a function', () => {
+    const LAMP = { on: ['switch.light', 'boolean', WRITE], warmth: ['value.temperature', 'number'] } as const;
+
+    it('is what its adapter calls a lamp, without a room and as a lamp alone', () => {
+        const lamp = holder('glow.0.Dune', 'channel', 'Dune', { ...COLOUR_LAMP, ...LAMP }, {}, { role: 'light.color' });
+        const deep = {
+            ...holder('mesh.0.Reef', 'device', 'Reef', {}, {}, { role: 'light' }),
+            ...holder('mesh.0.Reef.main', 'channel', 'Main', LAMP),
+            ...holder('mesh.0.Reef.status', 'channel', 'Status', LAMP),
+        };
+
+        const finds = found(lamp, deep);
+
+        expect(finds.map(({ kind, oid }) => [kind, oid])).toEqual([
+            ['light', 'glow.0.Dune.on'],
+            ['light', 'mesh.0.Reef.main.on'],
+        ]);
+        expect(finds.every(find => !('room' in find))).toBe(true);
+        expect(finds[1].states).toContain('mesh.0.Reef.status.on');
+        // In a room it is what it always was.
+        expect(short(lamp, room('deck', 'Deck', 'glow.0.Dune'))).toEqual([
+            'light glow.0.Dune.on',
+            'temperature glow.0.Dune.warmth',
+        ]);
+    });
+
+    it('takes the room of a lamp from any of its states', () => {
+        const lamp = holder('glow.0.Dune', 'channel', 'Dune', { ...COLOUR_LAMP, ...LAMP }, {}, { role: 'light' });
+
+        expect(found(lamp, room('deck', 'Deck', 'glow.0.Dune.level'))).toMatchObject([
+            { oid: 'glow.0.Dune.on', room: 'enum.rooms.deck' },
+        ]);
+    });
+
+    it('takes no other role for a device: a window, a detector, a lock, a lighthouse', () => {
+        expect(
+            short(
+                holder('a.0.W', 'channel', 'W', { S: ['sensor.window', 'boolean'] }, {}, { role: 'sensor.window' }),
+                holder(
+                    'a.0.F',
+                    'channel',
+                    'F',
+                    { S: ['sensor.alarm.fire', 'boolean'] },
+                    {},
+                    { role: 'sensor.alarm.fire' },
+                ),
+                holder('a.0.L', 'channel', 'L', { S: ['switch.lock', 'boolean', WRITE] }, {}, { role: 'lock' }),
+                holder('a.0.T', 'channel', 'T', { S: ['value.temperature', 'number'] }, {}, { role: 'thermostat' }),
+                holder('a.0.H', 'channel', 'H', LAMP, {}, { role: 'lighthouse' }),
+            ),
+        ).toEqual([]);
+    });
+
+    it('is what has a smart name, of every kind, on the state or above it', () => {
+        const smartName = { de: 'Luke' };
+        expect(
+            short(
+                holder('a.0.W', 'channel', 'W', { S: ['sensor.window', 'boolean', { smartName }] }),
+                holder('a.0.L', 'channel', 'L', LAMP, {}, { smartName: 'Lamp' }),
+                holder('a.0.N', 'channel', 'N', { on: ['switch.light', 'boolean', { ...WRITE, smartName: false }] }),
+                holder('a.0.K', 'channel', 'K', { AES_KEY: ['state', 'number', { smartName }] }),
+            ),
+        ).toEqual(['light a.0.L.on', 'window a.0.W.S', 'temperature a.0.L.warmth']);
+    });
+
+    it('is never a group, whatever it is called or its adapter calls it', () => {
+        const switched = { on: ['switch.light', 'boolean', { ...WRITE, smartName: 'All' }] } as const;
+        const groupStates = { ...switched, anyOn: ['indicator.switch', 'boolean'] } as const;
+        expect(
+            short(
+                holder('glow.0.Deck', 'channel', 'Deck', groupStates),
+                ...['Room', 'Zone', 'LightGroup'].map(role =>
+                    holder(`glow.0.${role}`, 'channel', role, switched, {}, { role }),
+                ),
+                holder('mesh.0.group_7', 'device', 'Seven', switched, {}, { role: 'light' }),
+            ),
+        ).toEqual([]);
+    });
+
+    it('is only what stands in a room or a function, if it is neither called a lamp nor has a smart name', () => {
         expect(short(contact, room('attic', 'Attic'))).toEqual([]);
         expect(short(contact, room('attic', 'Attic', 'wire.0.K1.1.STATE'))).toEqual(['window wire.0.K1.1.STATE']);
     });

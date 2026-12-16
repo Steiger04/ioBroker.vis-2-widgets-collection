@@ -19,8 +19,9 @@ export const holder = (
     name: string,
     states: Record<string, readonly [role: string, type: ioBroker.CommonType, more?: Common]> = {},
     native: object = {},
+    common: object = {},
 ): Objects => ({
-    ...object(id, type, { name }, native),
+    ...object(id, type, { name, ...common }, native),
     ...Object.assign(
         {},
         ...Object.entries(states).map(([last, [role, valueType, more]]) =>
