@@ -1,0 +1,316 @@
+/**
+ * The device list of the house family (ADR-0147): its stored form and the one place that reads it.
+ *
+ * @module widgets/families/house/shared/deviceList
+ * @remarks
+ * One list for the whole installation, JSON text in the data point {@link HOUSE_STATE_ID} beside the
+ * theme. Every house widget and the window that sets the house up read it through {@link readDeviceList}.
+ *
+ * Read by the Rückfall-Regel (ADR-0115): an unusable entry is left out and counted, an unusable
+ * setting reads as unset, the rest counts. Four cases stay apart: no value at all (the house is not set
+ * up), a value that is no list, a list of a newer version (read as far as it is known, never written
+ * over) and a list with entries left out. Whether the data point could be read at all is the reader's
+ * to say (`widgets/families/house/shared/HouseWatch`).
+ *
+ * A device value becomes a neutral state by the stored Wertezuordnung alone (ADR-0119, ADR-0120):
+ * nothing is guessed at runtime. A dimmer reports a number, which no list of values covers; it stores
+ * the rule `{ dimmer: true }` instead: above 0 is on. A temperature needs none, it is its number.
+ *
+ * Stored in user installations from the first release on: keys and values stay. Pure.
+ */
+import { isRecord, OBJECT_BLOB, readUsableJson } from '@/core/util/usableJson';
+import { readValueMapping, type MappingShape, type ValueMapping } from '@/widgets/families/shared/valueMapping';
+
+/** The id of the data point with the device list; the adapter creates it (`io-package.json`). */
+export const HOUSE_STATE_ID = 'vis-2-widgets-collection.0.house';
+
+/** The version this code writes and knows. */
+export const DEVICE_LIST_VERSION = 1;
+
+/** The Bauformen the house can be drawn in, the default first. */
+export const BUILDINGS = ['house', 'bungalow', 'flat'] as const;
+
+/** A Bauform. */
+export type Building = (typeof BUILDINGS)[number];
+
+/** The emergency number while none is set. */
+export const STANDARD_EMERGENCY_NUMBER = '112';
+
+/** How many hours after the last snowfall snow may lie without a snow depth: range and default. */
+export const SNOW_HOURS = { min: 0, max: 72, standard: 12 } as const;
+
+/** The neutral states of each Geräteart that reads through a Wertezuordnung, in panel order. */
+export const DEVICE_STATES = {
+    light: ['on', 'off'],
+    window: ['closed', 'tilted', 'open'],
+    smoke: ['clear', 'smoke'],
+    lock: ['locked', 'unlocked'],
+} as const;
+
+/** The neutral weather states the weather data point maps onto. */
+export const WEATHER_STATES = ['clear', 'clouds', 'rain', 'snow', 'hail'] as const;
+
+/** A Geräteart whose state comes from a Wertezuordnung. */
+export type MappedKind = keyof typeof DEVICE_STATES;
+
+/** A neutral state of a Geräteart. */
+export type DeviceStateOf<K extends MappedKind> = (typeof DEVICE_STATES)[K][number];
+
+/** A neutral weather state. */
+export type WeatherState = (typeof WEATHER_STATES)[number];
+
+/** The stored rule of a dimmer: its number above 0 reads as on, 0 as off. */
+export interface DimmerRule {
+    readonly dimmer: true;
+}
+
+/** A room of the house. */
+export interface HouseRoom {
+    /** Its id in the list; devices and the room widget name it. */
+    readonly id: string;
+    readonly name: string;
+    /** The ioBroker room it was taken from. */
+    readonly source?: string;
+    /** Its Platz in the drawing, per Bauform. */
+    readonly places: Readonly<Partial<Record<Building, string>>>;
+}
+
+/** What every device has. */
+interface DeviceBase {
+    readonly id: string;
+    /** The id of its room; a room the list does not have leaves the device without one. */
+    readonly room: string;
+    readonly name: string;
+    /** The id of its data point; empty while it has none. */
+    readonly oid: string;
+}
+
+/** A lamp. */
+export interface LightDevice extends DeviceBase {
+    readonly kind: 'light';
+    readonly mapping?: ValueMapping<DeviceStateOf<'light'>> | DimmerRule;
+    /** „Bleibt an“: neither switched off with the others nor counted as open. */
+    readonly staysOn?: true;
+}
+
+/** A window. */
+export interface WindowDevice extends DeviceBase {
+    readonly kind: 'window';
+    readonly mapping?: ValueMapping<DeviceStateOf<'window'>>;
+}
+
+/** A smoke detector. */
+export interface SmokeDevice extends DeviceBase {
+    readonly kind: 'smoke';
+    readonly mapping?: ValueMapping<DeviceStateOf<'smoke'>>;
+}
+
+/** A door lock. */
+export interface LockDevice extends DeviceBase {
+    readonly kind: 'lock';
+    readonly mapping?: ValueMapping<DeviceStateOf<'lock'>>;
+}
+
+/** A room temperature. */
+export interface TemperatureDevice extends DeviceBase {
+    readonly kind: 'temperature';
+}
+
+/** A device of the house. */
+export type HouseDevice = LightDevice | WindowDevice | SmokeDevice | LockDevice | TemperatureDevice;
+
+/** A Geräteart. */
+export type DeviceKind = HouseDevice['kind'];
+
+/** The data points around the weather. */
+export interface HouseWeather {
+    /** The weather with its Wertezuordnung. */
+    readonly condition?: { readonly oid: string; readonly mapping?: ValueMapping<WeatherState> };
+    /** The data point of the snow depth; its unit is the data point's. */
+    readonly snowDepth?: string;
+    /** The data point of the temperature outside. */
+    readonly outdoorTemperature?: string;
+    /** See {@link SNOW_HOURS}. */
+    readonly snowHours: number;
+}
+
+/** The device list. */
+export interface DeviceList {
+    readonly version: number;
+    readonly building: Building;
+    readonly emergencyNumber: string;
+    /** Whether a widget may unlock the front door (always after asking). */
+    readonly unlockAllowed: boolean;
+    readonly rooms: readonly HouseRoom[];
+    readonly devices: readonly HouseDevice[];
+    readonly weather: HouseWeather;
+}
+
+/** What the stored value reads as. */
+export type DeviceListReading =
+    /** No value: nobody has set the house up. */
+    | { readonly kind: 'missing' }
+    /** A value that is no device list. */
+    | { readonly kind: 'unreadable' }
+    | {
+          readonly kind: 'list';
+          readonly list: DeviceList;
+          /** Whether a later version wrote it: shown as far as it is known, never written over. */
+          readonly newer: boolean;
+          /** How many entries were unusable and left out. */
+          readonly dropped: number;
+      };
+
+/** A stored text without the space around it; anything else reads as empty. */
+const textOf = (stored: unknown): string => (typeof stored === 'string' ? stored.trim() : '');
+
+/** The id of a data point; a pattern names many and reads as none. */
+const oidOf = (stored: unknown): string => {
+    const oid = textOf(stored);
+    return oid.includes('*') ? '' : oid;
+};
+
+/** The key with its value where there is one. */
+const given = <K extends string, V>(key: K, value: V | undefined | ''): Partial<Record<K, V>> =>
+    value === undefined || value === '' ? {} : ({ [key]: value } as Partial<Record<K, V>>);
+
+/** The shape of the Wertezuordnung of neutral states. */
+const shapeOf = <Key extends string>(keys: readonly Key[]): MappingShape<Key> => ({ keys, additions: [] });
+
+/** Reads a room; `undefined` without an id. */
+function readRoom(stored: unknown): HouseRoom | undefined {
+    if (!isRecord(stored) || !textOf(stored.id)) {
+        return undefined;
+    }
+    const places = isRecord(stored.places) ? stored.places : {};
+    return {
+        id: textOf(stored.id),
+        name: textOf(stored.name),
+        ...given('source', textOf(stored.source)),
+        places: Object.assign({}, ...BUILDINGS.map(building => given(building, textOf(places[building])))),
+    };
+}
+
+/** Reads a device; `undefined` without an id or of an unknown Geräteart. */
+function readDevice(stored: unknown): HouseDevice | undefined {
+    if (!isRecord(stored) || !textOf(stored.id)) {
+        return undefined;
+    }
+    const { kind, mapping } = stored;
+    const base = {
+        id: textOf(stored.id),
+        room: textOf(stored.room),
+        name: textOf(stored.name),
+        oid: oidOf(stored.oid),
+    };
+    switch (kind) {
+        case 'light':
+            return {
+                ...base,
+                kind,
+                ...given(
+                    'mapping',
+                    isRecord(mapping) && mapping.dimmer === true
+                        ? ({ dimmer: true } as const)
+                        : readValueMapping(mapping, shapeOf(DEVICE_STATES.light)),
+                ),
+                ...(stored.staysOn === true ? { staysOn: true as const } : {}),
+            };
+        case 'window':
+            return { ...base, kind, ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.window))) };
+        case 'smoke':
+            return { ...base, kind, ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.smoke))) };
+        case 'lock':
+            return { ...base, kind, ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.lock))) };
+        case 'temperature':
+            return { ...base, kind };
+        default:
+            return undefined;
+    }
+}
+
+/**
+ * Reads the entries of a stored list: the unusable ones and those that repeat an id are left out.
+ *
+ * @param stored - What is stored.
+ * @param read - Reads one entry.
+ * @returns The entries and how many were left out; a value that is no list counts as one.
+ */
+function readEntries<T extends { readonly id: string }>(
+    stored: unknown,
+    read: (entry: unknown) => T | undefined,
+): { readonly entries: readonly T[]; readonly dropped: number } {
+    if (stored === undefined || stored === null) {
+        return { entries: [], dropped: 0 };
+    }
+    if (!Array.isArray(stored)) {
+        return { entries: [], dropped: 1 };
+    }
+    const byId = new Map<string, T>();
+    for (const entry of stored.map(read)) {
+        if (entry && !byId.has(entry.id)) {
+            byId.set(entry.id, entry);
+        }
+    }
+    return { entries: [...byId.values()], dropped: stored.length - byId.size };
+}
+
+/** Reads the data points around the weather. */
+function readWeather(stored: unknown): HouseWeather {
+    const weather = isRecord(stored) ? stored : {};
+    const condition = isRecord(weather.condition) ? weather.condition : {};
+    const { snowHours } = weather;
+    const oid = oidOf(condition.oid);
+    return {
+        ...(oid
+            ? {
+                  condition: {
+                      oid,
+                      ...given('mapping', readValueMapping(condition.mapping, shapeOf(WEATHER_STATES))),
+                  },
+              }
+            : {}),
+        ...given('snowDepth', oidOf(weather.snowDepth)),
+        ...given('outdoorTemperature', oidOf(weather.outdoorTemperature)),
+        snowHours:
+            typeof snowHours === 'number' && snowHours >= SNOW_HOURS.min && snowHours <= SNOW_HOURS.max
+                ? snowHours
+                : SNOW_HOURS.standard,
+    };
+}
+
+/**
+ * Reads the stored device list.
+ *
+ * @param stored - The value of the data point.
+ * @returns The list as far as it is usable, or why there is none.
+ */
+export function readDeviceList(stored: unknown): DeviceListReading {
+    if (stored === undefined || stored === null || stored === '') {
+        return { kind: 'missing' };
+    }
+    const parsed = readUsableJson(OBJECT_BLOB, stored);
+    if (!parsed) {
+        return { kind: 'unreadable' };
+    }
+    const version = typeof parsed.version === 'number' ? parsed.version : DEVICE_LIST_VERSION;
+    const { emergencyNumber } = parsed;
+    const rooms = readEntries(parsed.rooms, readRoom);
+    const devices = readEntries(parsed.devices, readDevice);
+    return {
+        kind: 'list',
+        list: {
+            version,
+            building: BUILDINGS.find(building => building === parsed.building) ?? BUILDINGS[0],
+            emergencyNumber:
+                textOf(typeof emergencyNumber === 'number' ? String(emergencyNumber) : emergencyNumber) ||
+                STANDARD_EMERGENCY_NUMBER,
+            unlockAllowed: parsed.unlockAllowed === true,
+            rooms: rooms.entries,
+            devices: devices.entries,
+            weather: readWeather(parsed.weather),
+        },
+        newer: version > DEVICE_LIST_VERSION,
+        dropped: rooms.dropped + devices.dropped,
+    };
+}
