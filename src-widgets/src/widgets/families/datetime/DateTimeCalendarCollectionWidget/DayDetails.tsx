@@ -16,7 +16,7 @@ import { useContext, type ReactElement } from 'react';
 import { CollectionContext } from '@/core/state/CollectionContext';
 import type { Appointment } from '@/widgets/families/datetime/shared/appointments';
 import { wholeDateText } from '@/widgets/families/datetime/shared/calendarDay';
-import { countedText } from '@/widgets/families/datetime/shared/framedUnits';
+import { countedText } from '@/widgets/families/shared/countedText';
 import type { MainPhase } from '@/widgets/families/datetime/shared/moonPhases';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import { useNowReading } from '@/widgets/families/shared/now';

@@ -33,7 +33,7 @@ import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
 import { useTellPanel } from '@/widgets/families/datetime/shared/panelReport';
 import MonthSheet, { type SheetDayInfo } from '@/widgets/families/datetime/shared/MonthSheet';
 import { useNowReading, useWidgetZone } from '@/widgets/families/shared/now';
-import { countedText } from '@/widgets/families/datetime/shared/framedUnits';
+import { countedText } from '@/widgets/families/shared/countedText';
 import { useTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import { isStale } from '@/widgets/families/datetime/shared/upcoming';
 import { weekStartOf } from '@/widgets/families/datetime/shared/weekdays';

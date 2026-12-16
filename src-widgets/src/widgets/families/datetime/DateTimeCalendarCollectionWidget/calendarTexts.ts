@@ -11,7 +11,8 @@ import { weekdayOf } from '@/widgets/families/datetime/shared/monthModel';
 import { formatDate } from '@/widgets/families/datetime/shared/dateFormat';
 import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
 import { formatTimeOfDay, type TimeOfDayFormat } from '@/widgets/families/datetime/shared/timeOfDay';
-import { countedText, framedDateText, framedWeekdayName } from '@/widgets/families/datetime/shared/framedUnits';
+import { framedDateText, framedWeekdayName } from '@/widgets/families/datetime/shared/framedUnits';
+import { countedText } from '@/widgets/families/shared/countedText';
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
 import { translate } from '@/core/util/translate';
 
