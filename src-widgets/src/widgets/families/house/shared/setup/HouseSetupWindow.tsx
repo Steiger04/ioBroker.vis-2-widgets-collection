@@ -48,10 +48,12 @@ import type { StoreFailure } from '../deviceListWriter';
 import BuildingCard from './BuildingCard';
 import HousePreview from './HousePreview';
 import RoomsCard, { NO_ROOM, type RoomsPlace } from './RoomsCard';
+import { withPlacesByName } from './placement';
 import SearchPanel from './SearchPanel';
 import { useDeviceSearch } from './useDeviceSearch';
 import { useHouseSetup, type HouseSetup } from './useHouseSetup';
 import { useOfferedRooms } from './useOfferedRooms';
+import { usePlaceChoice } from './usePlaceChoice';
 
 /** The key of what is said of each failure (literal keys, complete by type). */
 const FAILURES: Readonly<Record<StoreFailure, string>> = {
@@ -92,22 +94,25 @@ export interface HouseSetupWindowProps {
  */
 export default function HouseSetupWindow({ connection, theme, onClose }: HouseSetupWindowProps): ReactElement {
     const session = useHouseSetup(connection);
-    const { basis, history, changed, newer, conflict, storing, failure, edit } = session;
-    const list = history.present;
+    const { basis, list, history, changed, newer, conflict, storing, failure, edit } = session;
     const offered = useOfferedRooms(connection);
     const [asking, setAsking] = useState(false);
     const [maximized, setMaximized] = useState(false);
     const [roomsOpen, setRoomsOpen] = useState(true);
     const [place, setPlace] = useState<RoomsPlace>({});
-    const search = useDeviceSearch(connection, list);
+    const search = useDeviceSearch(connection, history.present);
     const searching = search.progress !== undefined;
     const pending = (search.view?.chosen ?? 0) > 0;
     const [searched, setSearched] = useState(false);
     const titleId = useId();
     useEditorHistoryKeys(history, !asking && !storing);
 
-    const shown = search.view?.list ?? list;
+    const found = search.view?.list;
+    const shown = useMemo(() => (found ? withPlacesByName(found, hostLanguage()) : list), [found, list]);
     const house = useMemo(() => ({ kind: 'list' as const, list: shown, newer, dropped: 0 }), [shown, newer]);
+    // A list that failed, or one of a newer version, is not to be changed here; during a search the finds stand there.
+    const editable = !!basis && basis.kind !== 'failed' && !(newer && !changed) && !searching;
+    const choosing = usePlaceChoice({ list, offered, open: roomsOpen ? place.room : undefined, edit });
     const unbound = list.devices.filter(({ oid }) => !oid);
 
     const requestClose = (): void => {
@@ -147,7 +152,6 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
         setPlace(({ room, device }) => ({ room, device }));
     };
     const takeFinds = (): void => {
-        const found = search.view?.list;
         if (found) {
             edit(() => found);
         }
@@ -311,7 +315,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     onBack={search.close}
                                 />
                             )}
-                            {basis && basis.kind !== 'failed' && !(newer && !changed) && !searching && (
+                            {editable && (
                                 <>
                                     {storedNotes(session).map(note => (
                                         <Box
@@ -361,9 +365,8 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     connection={connection}
                                     theme={theme}
                                     house={house}
-                                    // While there are finds, a tap would lead to a card that is not there.
-                                    onRoom={searching ? undefined : showRoom}
-                                    note={search.view ? translate('house_setup_search_preview') : undefined}
+                                    {...(editable ? { onRoom: showRoom, ...choosing } : undefined)}
+                                    {...(search.view && { note: translate('house_setup_search_preview') })}
                                 />
                             )}
                         </Box>

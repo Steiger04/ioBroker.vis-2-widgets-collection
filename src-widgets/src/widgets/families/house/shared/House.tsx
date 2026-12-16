@@ -25,7 +25,7 @@ import {
 } from 'react';
 
 import type { DeviceListReading } from './deviceList';
-import { ChoosingRooms, OperatedHouseProvider } from './HouseOperation';
+import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
 import { houseSituation, type HouseSituation } from './houseSituation';
 import {
@@ -118,6 +118,8 @@ export interface HouseOfListProps {
     list: StoredDeviceList | undefined;
     /** Takes the id of a room the user taps in the picture; without it a tap does nothing. */
     onRoom?: (room: string) => void;
+    /** What stands at the free places of the picture; without it they say nothing. */
+    vacancy?: Vacancy;
     children: ReactNode;
 }
 
@@ -128,15 +130,21 @@ export interface HouseOfListProps {
  * @param props.connection - The host's connection.
  * @param props.list - The list as it was read.
  * @param props.onRoom - Takes the room the user taps.
+ * @param props.vacancy - What stands at the free places.
  * @param props.children - The widgets' contents.
  * @returns The children with their house.
  */
-export function HouseOfList({ connection, list, onRoom, children }: HouseOfListProps): ReactElement {
+export function HouseOfList({ connection, list, onRoom, vacancy, children }: HouseOfListProps): ReactElement {
     const house = useFollowedHouse(connection, list);
 
     return (
         <HouseContext.Provider value={house}>
-            <ChoosingRooms onRoom={onRoom}>{children}</ChoosingRooms>
+            <ChoosingRooms
+                onRoom={onRoom}
+                vacancy={vacancy}
+            >
+                {children}
+            </ChoosingRooms>
         </HouseContext.Provider>
     );
 }

@@ -211,7 +211,7 @@ describe('rooms and devices', () => {
 
         const stored = storedIn(server);
         expect(stored.rooms).toEqual([
-            { id: 'enum.rooms.attic', name: 'Attic', source: 'enum.rooms.attic', places: {} },
+            { id: 'enum.rooms.attic', name: 'Attic', source: 'enum.rooms.attic', places: { house: 'attic' } },
         ]);
         expect(stored.devices).toEqual([
             {

@@ -15,7 +15,7 @@ vi.mock('./deviceSearch', importOriginal => {
 import { speak } from '@/testing/hostLanguage';
 import { holder, inFunction, room, type Objects } from '@/testing/houseObjects';
 import { DEMO_HOUSE, mountHouseWidget, settled, type HouseServer, type MountedHouseWidget } from '@/testing/houseScene';
-import { button, dialog, open, press, pressable, storedIn, turn } from '@/testing/houseSetupScene';
+import { button, choose, dialog, open, press, pressable, storedIn, turn } from '@/testing/houseSetupScene';
 import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
 import type { DeviceList } from '../deviceList';
 import { SEARCH_TIMEOUT_MS } from './searchObjects';
@@ -73,15 +73,7 @@ async function tick(within: ParentNode): Promise<void> {
     await settled();
 }
 /** Chooses a room for a find that has none. */
-async function house(find: string, name: string): Promise<void> {
-    const select = rail().querySelector(`[aria-label="Room for ${find}"]`)!;
-    act(() => void select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
-    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-        ({ textContent }) => textContent === name,
-    )!;
-    act(() => option.click());
-    await settled();
-}
+const house = (find: string, name: string): Promise<void> => choose(`Room for ${find}`, name);
 
 describe('the search', () => {
     // First in the file: nothing has loaded it yet.
@@ -112,6 +104,7 @@ describe('the search', () => {
         expect(button('Take over 3 devices').disabled).toBe(false);
         expect(preview().textContent).toContain('What you select shows in the preview at once.');
         expect(preview().textContent).toContain('Monitored: 2 lights, 1 window');
+        expect(preview().querySelector('[data-house-place="cellar"]')?.getAttribute('aria-label')).toMatch(/^Cellar:/);
 
         await tick(row('glow.0.beam.on'));
         expect(group('Attic').textContent).toContain('1 of 2');
@@ -162,6 +155,8 @@ describe('the search', () => {
             ['Attic', 'enum.rooms.attic'],
             ['Cellar', 'enum.rooms.cellar'],
         ]);
+        // Both were seen at their Platz already.
+        expect(rooms.map(({ places }) => places)).toEqual([{ house: 'attic' }, { house: 'cellar' }]);
         expect(devices.map(({ name, room: at, oid }) => [name, at, oid])).toEqual([
             ['Beam', 'enum.rooms.attic', 'glow.0.beam.on'],
             ['Stray', 'enum.rooms.cellar', 'glow.0.stray.on'],

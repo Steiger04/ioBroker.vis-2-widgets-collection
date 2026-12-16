@@ -9,7 +9,7 @@
  *
  * Measures are units of the drawing: the ground lies at 0, upwards is negative. Pure.
  */
-import type { Building } from '../deviceList';
+import type { Building, DeviceList, HouseRoom } from '../deviceList';
 
 /** What is to be seen behind a lit window. */
 export type Interior = 'study' | 'bath' | 'bedroom' | 'children' | 'kitchen' | 'hall' | 'living' | 'laundry';
@@ -243,3 +243,26 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
         ],
     },
 };
+
+/**
+ * The rooms by their place. A place the Bauform does not have, such as „Nicht im Bild“, is none.
+ *
+ * @param list - The device list.
+ * @param list.rooms - Its rooms.
+ * @param list.building - Its Bauform.
+ * @returns The room of each taken place.
+ */
+export function roomsByPlace({
+    rooms,
+    building,
+}: Pick<DeviceList, 'rooms' | 'building'>): ReadonlyMap<string, HouseRoom> {
+    const taken = new Map<string, HouseRoom>();
+    const { places } = BUILDING_PLANS[building];
+    for (const room of rooms) {
+        const place = room.places[building];
+        if (place && !taken.has(place) && places.some(({ id }) => id === place)) {
+            taken.set(place, room);
+        }
+    }
+    return taken;
+}

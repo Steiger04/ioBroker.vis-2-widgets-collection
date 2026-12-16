@@ -33,6 +33,9 @@ export const BUILDINGS = ['house', 'bungalow', 'flat'] as const;
 /** A Bauform. */
 export type Building = (typeof BUILDINGS)[number];
 
+/** Stored as the Platz of a room the user has taken out of the picture; nothing stored: nobody has chosen. */
+export const NO_PLACE = 'none';
+
 /** The emergency number while none is set. */
 export const STANDARD_EMERGENCY_NUMBER = '112';
 
@@ -71,7 +74,7 @@ export interface HouseRoom {
     readonly name: string;
     /** The ioBroker room it was taken from. */
     readonly source?: string;
-    /** Its Platz in the drawing, per Bauform. */
+    /** Its Platz in the drawing, per Bauform, or {@link NO_PLACE}. */
     readonly places: Readonly<Partial<Record<Building, string>>>;
 }
 
