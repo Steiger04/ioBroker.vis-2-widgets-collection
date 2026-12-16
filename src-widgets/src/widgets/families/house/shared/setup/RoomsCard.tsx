@@ -11,7 +11,7 @@ import Search from '@mui/icons-material/Search';
 import { Box, Button, ButtonBase, Collapse, Typography } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
-import { useId, useRef, type ReactElement } from 'react';
+import { useEffect, useId, useRef, type ReactElement } from 'react';
 
 import { InfoBox } from '@/core/ui/controls';
 import SectionCard from '@/core/ui/SectionCard';
@@ -19,7 +19,18 @@ import { translate } from '@/core/util/translate';
 import type { DeviceKind, DeviceList, HouseRoom } from '../deviceList';
 import { devicesText, KIND_LOOKS } from './deviceKinds';
 import DeviceRow from './DeviceRow';
-import { DEVICE_KINDS, newId, roomEntriesOf, withDevice, withoutRoom, withRoom, type RoomEntry } from './houseDraft';
+import {
+    DEVICE_KINDS,
+    newId,
+    roomEntriesOf,
+    withDevice,
+    withoutRoom,
+    withRoom,
+    withRoomChanged,
+    type RoomEntry,
+} from './houseDraft';
+import PlaceField from './PlaceField';
+import { placeOf } from './placement';
 import SetupField from './SetupField';
 import type { EditHouse } from './useHouseSetup';
 import type { OfferedRooms } from './useOfferedRooms';
@@ -32,6 +43,8 @@ export interface RoomsPlace {
     readonly device?: string;
     /** Takes the focus to the open device. */
     readonly focus?: true;
+    /** Brings the open room into view. */
+    readonly show?: true;
 }
 
 /** Stands for the room of the devices without one. */
@@ -39,6 +52,8 @@ export const NO_ROOM = '';
 
 /** What the rooms and their devices share. */
 interface RoomsShared {
+    /** The working copy as it is shown. */
+    readonly list: DeviceList;
     readonly edit: EditHouse;
     readonly connection: Connection;
     /** The theme of the editor. */
@@ -51,6 +66,7 @@ interface RoomsShared {
 function RoomPanel({
     entry,
     rooms,
+    list: shown,
     edit,
     connection,
     theme,
@@ -62,6 +78,15 @@ function RoomPanel({
     const open = place.room === key;
     const details = useId();
     const head = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (!open || !place.show) {
+            return undefined;
+        }
+        // The room has just opened, another one closed: its place is known with the next frame.
+        const frame = requestAnimationFrame(() => head.current?.scrollIntoView({ block: 'start' }));
+        return () => cancelAnimationFrame(frame);
+    }, [open, place]);
+    const unplaced = listed && placeOf(shown, key) === undefined;
     const kinds = DEVICE_KINDS.filter(kind => devices.some(device => device.kind === kind));
 
     const add = (kind: DeviceKind): void => {
@@ -119,7 +144,11 @@ function RoomPanel({
                         color="textSecondary"
                         noWrap
                     >
-                        {devicesText(devices) || translate('house_setup_room_empty')}
+                        {[
+                            // First: of a long line the end is cut off, and the symbols name the devices too.
+                            ...(unplaced ? [translate('house_setup_room_unplaced')] : []),
+                            devicesText(devices) || translate('house_setup_room_empty'),
+                        ].join(' · ')}
                     </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 0.75, color: 'text.secondary' }}>
@@ -142,12 +171,21 @@ function RoomPanel({
             >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1, pt: 0.5, pb: 1.5 }}>
                     {room && (
-                        <SetupField
-                            label={translate('house_setup_room_name')}
-                            value={room.name}
-                            standard={translate('house_setup_new_room')}
-                            onChange={name => edit(list => withRoom(list, { ...room, name }), `room:${key}`)}
-                        />
+                        <>
+                            <SetupField
+                                label={translate('house_setup_room_name')}
+                                value={room.name}
+                                standard={translate('house_setup_new_room')}
+                                onChange={name =>
+                                    edit(list => withRoomChanged(list, room, one => ({ ...one, name })), `room:${key}`)
+                                }
+                            />
+                            <PlaceField
+                                list={shown}
+                                room={room}
+                                edit={edit}
+                            />
+                        </>
                     )}
                     {devices.length > 0 && (
                         <Box
@@ -222,7 +260,6 @@ function RoomPanel({
 
 /** Props of {@link RoomsCard}. */
 export interface RoomsCardProps extends RoomsShared {
-    readonly list: DeviceList;
     /** The rooms of ioBroker. */
     readonly offered: OfferedRooms;
     readonly expanded: boolean;
@@ -237,7 +274,7 @@ export interface RoomsCardProps extends RoomsShared {
  * The card „Räume und Geräte“.
  *
  * @param props - Component props, see {@link RoomsCardProps}.
- * @param props.list - The working copy.
+ * @param props.list - The working copy as it is shown.
  * @param props.offered - The rooms of ioBroker.
  * @param props.expanded - Whether the card is open.
  * @param props.onExpandedChange - Opens and closes it.
@@ -257,6 +294,7 @@ export default function RoomsCard({
     const entries = roomEntriesOf(list, Array.isArray(offered) ? offered : []);
     const rooms = entries.flatMap(({ room }) => room ?? []);
     const { edit, onPlace } = shared;
+    const unplaced = list.rooms.filter(({ id }) => placeOf(list, id) === undefined);
 
     const addRoom = (): void => {
         const id = newId();
@@ -309,10 +347,14 @@ export default function RoomsCard({
                             key={entry.room?.id ?? NO_ROOM}
                             entry={entry}
                             rooms={rooms}
+                            list={list}
                             {...shared}
                         />
                     ))}
                 </Box>
+                {unplaced.length > 0 && (
+                    <InfoBox text={translate('house_setup_unplaced', unplaced.map(({ name }) => name).join(', '))} />
+                )}
                 <Button
                     size="small"
                     startIcon={<Add />}

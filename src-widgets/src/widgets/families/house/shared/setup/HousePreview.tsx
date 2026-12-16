@@ -19,6 +19,7 @@ import { WIDGET_FRAME_KEYS } from '@/core/theme/widgetFrame';
 import { translate } from '@/core/util/translate';
 import type { AllCollectionContextProps } from '@/types';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
+import type { Vacancy } from '../HouseOperation';
 import { HouseOfList } from '../House';
 import type { StoredDeviceList } from '../houseWatch';
 import { monitoredText } from './deviceKinds';
@@ -63,6 +64,8 @@ export interface HousePreviewProps {
     readonly house: Extract<StoredDeviceList, { kind: 'list' }>;
     /** Takes the id of the room the user taps. */
     readonly onRoom?: (room: string) => void;
+    /** What stands at the free places of the picture, while a room is given one. */
+    readonly vacancy?: Vacancy;
     /** What is to know of the preview just now; by default that it shows real values and switches nothing. */
     readonly note?: string;
 }
@@ -75,10 +78,18 @@ export interface HousePreviewProps {
  * @param props.theme - The theme of the editor.
  * @param props.house - The working copy.
  * @param props.onRoom - Takes the room the user taps.
+ * @param props.vacancy - What stands at the free places.
  * @param props.note - What is to know of it just now.
  * @returns The preview.
  */
-export default function HousePreview({ connection, theme, house, onRoom, note }: HousePreviewProps): ReactElement {
+export default function HousePreview({
+    connection,
+    theme,
+    house,
+    onRoom,
+    vacancy,
+    note,
+}: HousePreviewProps): ReactElement {
     const [shown, setShown] = useState(HOUSE_PREVIEWS[0].id);
     const { Content, size } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
     const reading = useMemo(() => readingOnly(connection), [connection]);
@@ -157,6 +168,7 @@ export default function HousePreview({ connection, theme, house, onRoom, note }:
                         connection={reading}
                         list={house}
                         onRoom={onRoom}
+                        vacancy={vacancy}
                     >
                         <Box sx={{ ...size, maxWidth: '100%', maxHeight: '100%' }}>
                             <CollectionProvider

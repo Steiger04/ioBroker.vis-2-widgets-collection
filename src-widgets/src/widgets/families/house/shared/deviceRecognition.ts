@@ -133,6 +133,25 @@ const inOrder = (
 ): Record<string, unknown> => Object.fromEntries(keys.map(key => [key, mapping?.[key]]));
 
 /**
+ * Whether a mapping says something else than the data point itself.
+ *
+ * @param kind - The Geräteart.
+ * @param mapping - The mapping; none says nothing.
+ * @param common - The `common` of the data point.
+ * @returns Whether they differ; `false` where the object does not say what its values mean.
+ */
+export function isOtherwiseMapped(
+    kind: MappedKind,
+    mapping: DeviceMapping | undefined,
+    common: ioBroker.StateCommon,
+): boolean {
+    const recognised = recogniseMapping(kind, common);
+    const meaning = (of: DeviceMapping): string =>
+        JSON.stringify('dimmer' in of ? of : DEVICE_STATES[kind].map(state => (of[state] ?? []).map(String).sort()));
+    return !!mapping && !!recognised && meaning(mapping) !== meaning(recognised);
+}
+
+/**
  * The form in which the mapping of a data point is changed. A boolean one that is mapped is turned around with
  * „Wert umkehren“; until it is mapped, the user says for each state which value it is.
  *

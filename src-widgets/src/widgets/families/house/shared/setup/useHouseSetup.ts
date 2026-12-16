@@ -6,15 +6,20 @@
  * The window follows the stored list while it is open. What somebody else stores meanwhile is taken over while the
  * working copy is unchanged; else the two stand against each other until the user chooses (`conflict`). Nothing is
  * written before {@link HouseSetup.apply}, and then one value ({@link storeDeviceList}).
+ *
+ * The working copy holds what the user did. The rooms that find their Platz by their name are placed on top of it
+ * (`placement`), as soon as something is changed: an untouched list is shown as it is stored.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 
 import useEditorHistory, { type EditorHistory } from '@/core/util/useEditorHistory';
+import { hostLanguage } from '@/widgets/families/shared/objectName';
 import type { DeviceList } from '../deviceList';
 import { sameContent, storeDeviceList, type StoreFailure } from '../deviceListWriter';
 import { followDeviceList, type StoredDeviceList } from '../houseWatch';
 import { EMPTY_HOUSE } from './houseDraft';
+import { withPlacesByName } from './placement';
 
 /** Changes the working copy; the same key in quick succession makes one step to undo. */
 export type EditHouse = (change: (list: DeviceList) => DeviceList, coalesceKey?: string) => void;
@@ -23,6 +28,8 @@ export type EditHouse = (change: (list: DeviceList) => DeviceList, coalesceKey?:
 export interface HouseSetup {
     /** What is stored, as the working copy is based on it; `undefined` while it has not been read. */
     readonly basis: StoredDeviceList | undefined;
+    /** The working copy with the rooms placed by name: what is shown, and what {@link apply} stores. */
+    readonly list: DeviceList;
     /** The working copy with its steps. */
     readonly history: EditorHistory<DeviceList>;
     /** Whether the working copy differs from what is stored. */
@@ -77,11 +84,12 @@ export function useHouseSetup(connection: Connection): HouseSetup {
     );
 
     const changed = !sameContent(present, listOf(basis));
+    const list = useMemo(() => (changed ? withPlacesByName(present, hostLanguage()) : present), [changed, present]);
     if (latest !== basis) {
         if (!basis || basis.kind === 'failed' || !changed) {
             setBasis(latest);
             rebase(listOf(latest));
-        } else if (sameContent(latest, basis) || sameContent(present, listOf(latest))) {
+        } else if (sameContent(latest, basis) || sameContent(list, listOf(latest))) {
             // Read again, or the very list of the working copy: nothing to choose.
             setBasis(latest);
         }
@@ -95,6 +103,7 @@ export function useHouseSetup(connection: Connection): HouseSetup {
 
     return {
         basis,
+        list,
         history,
         changed,
         newer: isNewer(latest),
@@ -110,7 +119,7 @@ export function useHouseSetup(connection: Connection): HouseSetup {
             }
             setStoring(true);
             setFailure(undefined);
-            const outcome = await storeDeviceList(connection, present, latest);
+            const outcome = await storeDeviceList(connection, list, latest);
             setStoring(false);
             if (outcome.kind === 'failed') {
                 setFailure(outcome.reason);

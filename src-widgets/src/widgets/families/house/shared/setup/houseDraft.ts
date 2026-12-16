@@ -105,6 +105,23 @@ export const withoutRoom = (list: DeviceList, id: string): DeviceList => ({
 const housing = (list: DeviceList, room: HouseRoom): DeviceList =>
     list.rooms.some(({ id }) => id === room.id) ? list : withRoom(list, room);
 
+/**
+ * The list with one room changed, as the list has it or else as it is given.
+ *
+ * @param list - The device list.
+ * @param room - The room, the list's or one of ioBroker's.
+ * @param change - Makes the new room of the current one.
+ * @returns The new list.
+ */
+export function withRoomChanged(
+    list: DeviceList,
+    room: HouseRoom,
+    change: (current: HouseRoom) => HouseRoom,
+): DeviceList {
+    const housed = housing(list, room);
+    return { ...housed, rooms: housed.rooms.map(one => (one.id === room.id ? change(one) : one)) };
+}
+
 /** A name no device of the list has: numbered where it is taken. */
 function freeName(list: DeviceList, name: string): string {
     const taken = new Set(list.devices.map(device => device.name));

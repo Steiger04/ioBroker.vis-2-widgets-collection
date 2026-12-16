@@ -52,6 +52,22 @@ export async function turn(label: string): Promise<void> {
     act(() => document.getElementById(name.htmlFor)!.click());
     await settled();
 }
+/** Opens the list of the field with this caption, and what it has to choose from. */
+export function choices(label: string): HTMLElement[] {
+    const field = dialog()!.querySelector(`[role="combobox"][aria-label="${label}"]`)!;
+    act(() => void field.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+    return [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+}
+/** Chooses one of them by its name. */
+export async function choose(label: string, name: string): Promise<void> {
+    const option = choices(label).find(({ textContent }) => textContent === name);
+    if (!option) {
+        throw new Error(`No „${name}“ in „${label}“`);
+    }
+    act(() => option.click());
+    await settled();
+    await vi.waitFor(() => expect(document.querySelector('[role="listbox"]')).toBeNull());
+}
 /** Opens the window over a scene. */
 export async function open(scene?: Scene): Promise<MountedHouseWidget> {
     const mounted = await mountHouseField(houseSetupField(), scene);

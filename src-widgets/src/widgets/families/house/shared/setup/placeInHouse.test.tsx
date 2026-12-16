@@ -1,0 +1,257 @@
+/**
+ * „Platz im Haus“ in „Haus einrichten“ (ADR-0147): the field of a room, the free places of the preview, and what is
+ * stored of both — over the family's test scene, in the words of the palette's English.
+ */
+import { act } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { speak } from '@/testing/hostLanguage';
+import { DEMO_HOUSE, mountHouseWidget, settled } from '@/testing/houseScene';
+import { button, choices, choose, dialog, open, press, pressable, storedIn, type } from '@/testing/houseSetupScene';
+import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
+import type { Building, DeviceList } from '../deviceList';
+
+beforeEach(() => speak('en'));
+
+type Places = Readonly<Partial<Record<Building, string>>>;
+/** The demo house with its rooms at places. */
+const placed = (places: Readonly<Record<string, Places>>): DeviceList => ({
+    ...DEMO_HOUSE,
+    rooms: DEMO_HOUSE.rooms.map(room => ({ ...room, places: places[room.id] ?? {} })),
+});
+const PLACED = placed({ galley: { house: 'lowerLeft' }, library: { house: 'attic' } });
+
+const FIELD = 'Place in the house';
+const preview = (): HTMLElement => dialog()!.querySelector('[data-house-preview]')!;
+const at = (place: string): Element => preview().querySelector(`[data-house-place="${place}"]`)!;
+const says = (place: string): string | null => at(place).getAttribute('aria-label');
+const field = (): string | null | undefined =>
+    dialog()!.querySelector(`[role="combobox"][aria-label="${FIELD}"]`)?.textContent;
+/** Opens a room; the one open before is gone with its field once it is folded. */
+async function openRoom(name: string): Promise<void> {
+    await press(name);
+    await vi.waitFor(() =>
+        expect(dialog()!.querySelectorAll(`[role="combobox"][aria-label="${FIELD}"]`)).toHaveLength(1),
+    );
+}
+const head = (room: string): string | null | undefined =>
+    dialog()!.querySelector(`[data-house-room="${room}"]`)?.textContent;
+const isFree = ({ textContent }: Element): boolean => textContent === 'Free';
+const free = (): number => [...preview().querySelectorAll('[data-house-label]')].filter(isFree).length;
+async function tap(target: Element): Promise<void> {
+    act(() => void target.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await settled();
+}
+
+describe('the field of a room', () => {
+    it('offers the places of the Bauform, each free or with the room that is there', async () => {
+        await open({ list: PLACED });
+        await openRoom('Galley');
+
+        expect(field()).toBe('Lower left');
+        expect(choices(FIELD).map(({ textContent }) => textContent)).toEqual([
+            'Not in the picture',
+            'Top floor (now Library)',
+            'Upper left (free)',
+            'Upper middle (free)',
+            'Upper right (free)',
+            'Lower left',
+            'Beside the front door (free)',
+            'Lower right (free)',
+            'Cellar (free)',
+            'Garage (free)',
+        ]);
+    });
+
+    it('lets two rooms change places, as one step', async () => {
+        const { server } = await open({ list: PLACED });
+        await openRoom('Galley');
+
+        await choose(FIELD, 'Top floor (now Library)');
+        expect(says('attic')).toMatch(/^Galley:/);
+        expect(says('lowerLeft')).toMatch(/^Library:/);
+
+        await press('Undo');
+        expect(says('attic')).toMatch(/^Library:/);
+        expect(says('lowerLeft')).toMatch(/^Galley:/);
+        expect(button('Undo').disabled).toBe(true);
+
+        await press('Redo');
+        await press('Apply');
+        expect(storedIn(server)).toEqual(placed({ galley: { house: 'attic' }, library: { house: 'lowerLeft' } }));
+    });
+
+    it('keeps the places of every Bauform', async () => {
+        const list = placed({ galley: { house: 'lowerLeft', flat: 'farRight' }, library: { house: 'attic' } });
+        const { server } = await open({ list });
+        await press('Building');
+        await choose('Type of building', 'Flat');
+        await openRoom('Galley');
+        expect(field()).toBe('Far right');
+        await choose(FIELD, 'Left (free)');
+
+        await choose('Type of building', 'House');
+        expect(field()).toBe('Lower left');
+        expect(says('attic')).toMatch(/^Library:/);
+
+        await press('Apply');
+        expect(storedIn(server)).toEqual(
+            placed({ galley: { house: 'lowerLeft', flat: 'left' }, library: { house: 'attic' } }),
+        );
+    });
+});
+
+describe('a room whose name fits', () => {
+    const rename = (name: string): void => type('Name of the room', name);
+
+    it('has its place by itself, follows the name as it is typed, and is stored with it', async () => {
+        const { server } = await open();
+        await openRoom('Galley');
+        rename('Bath');
+        expect(field()).toBe('Upper left');
+        rename('Kitchen');
+        expect(field()).toBe('Lower left');
+        // Typing is one step, the place none of its own.
+        await press('Undo');
+        expect(field()).toBe('Not in the picture');
+        expect(button('Undo').disabled).toBe(true);
+        await press('Redo');
+
+        await press('Apply');
+        expect(storedIn(server).rooms[0]).toEqual({ id: 'galley', name: 'Kitchen', places: { house: 'lowerLeft' } });
+    });
+
+    it('never takes a place that is taken', async () => {
+        await open({ list: PLACED });
+        await openRoom('Porch');
+        rename('Kitchen');
+
+        expect(field()).toBe('Not in the picture');
+        expect(says('lowerLeft')).toMatch(/^Galley:/);
+    });
+
+    it('stays where the user put it, also out of the picture', async () => {
+        const { server } = await open({ list: PLACED });
+        await openRoom('Galley');
+        await choose(FIELD, 'Not in the picture');
+        rename('Kitchen');
+        expect(field()).toBe('Not in the picture');
+        expect(says('lowerLeft')).toBe('Lower left (free). Put Kitchen here');
+
+        await press('Apply');
+        expect(storedIn(server).rooms[0].places).toEqual({ house: 'none' });
+    });
+});
+
+describe('a room without a place', () => {
+    it('is named, and that it counts all the same', async () => {
+        await open({ list: PLACED });
+
+        expect(dialog()!.textContent).toContain('Not in the picture: Porch. They still count in lists and counters.');
+        expect(head('porch')).toContain('not in the picture');
+        expect(head('galley')).not.toContain('not in the picture');
+
+        await openRoom('Porch');
+        await choose(FIELD, 'Garage (free)');
+        expect(dialog()!.textContent).not.toContain('Not in the picture');
+        expect(head('porch')).not.toContain('not in the picture');
+    });
+
+    it('is put at a free place with a tap in the preview, while it is open', async () => {
+        const { server } = await open({ list: PLACED });
+        expect(free()).toBe(0);
+        expect(preview().textContent).toContain('Tap a room in the house to open it on the left.');
+        expect(at('cellar').getAttribute('role')).toBeNull();
+
+        await openRoom('Porch');
+        expect(free()).toBe(7);
+        expect(says('cellar')).toBe('Cellar (free). Put Porch here');
+        expect(preview().textContent).toContain('Tap “Free” in the house to put Porch there.');
+
+        await tap(at('cellar'));
+        expect(says('cellar')).toMatch(/^Porch:/);
+        expect(field()).toBe('Cellar');
+        expect(free()).toBe(0);
+        await press('Apply');
+        expect(storedIn(server).rooms[2].places).toEqual({ house: 'cellar' });
+    });
+
+    it('takes a tap on the word „Free“ too, and a room there opens', async () => {
+        await open({ list: PLACED });
+        await openRoom('Porch');
+
+        await tap(at('attic'));
+        expect(button('Library', dialog()!).getAttribute('aria-expanded')).toBe('true');
+        expect(free()).toBe(0);
+
+        await tap(at('lowerLeft'));
+        await openRoom('Porch');
+        await tap([...preview().querySelectorAll('[data-house-label]')].find(isFree)!);
+        expect(free()).toBe(0);
+        expect(dialog()!.textContent).not.toContain('Not in the picture:');
+    });
+
+    it('is told when no place is free', async () => {
+        const list: DeviceList = {
+            ...DEMO_HOUSE,
+            building: 'flat',
+            rooms: [
+                ...DEMO_HOUSE.rooms,
+                ...['farLeft', 'left', 'middle', 'right', 'farRight'].map(place => ({
+                    id: place,
+                    name: `Room ${place}`,
+                    places: { flat: place },
+                })),
+            ],
+        };
+        await open({ list });
+        await openRoom('Porch');
+        expect(preview().textContent).toContain('There is no free place left in the picture. Porch still counts.');
+
+        await openRoom('Room middle');
+        await choose(FIELD, 'Not in the picture');
+        expect(free()).toBe(1);
+        await openRoom('Porch');
+        await tap(at('middle'));
+        await openRoom('Room middle');
+        expect(free()).toBe(0);
+        expect(preview().textContent).toContain(
+            'There is no free place left in the picture. Room middle still counts.',
+        );
+    });
+
+    it('can be one ioBroker offers: it is in the list with its place', async () => {
+        const { server } = await open({
+            list: PLACED,
+            before: it => it.holdRooms({ 'enum.rooms.mill': { en: 'Mill' } }),
+        });
+        expect(head('enum.rooms.mill')).not.toContain('not in the picture');
+        await openRoom('Mill');
+        await tap(at('cellar'));
+
+        await press('Apply');
+        expect(storedIn(server).rooms[3]).toEqual({
+            id: 'enum.rooms.mill',
+            name: 'Mill',
+            source: 'enum.rooms.mill',
+            places: { house: 'cellar' },
+        });
+    });
+});
+
+it('a widget never says „Free“, and a place without a room is silent there', async () => {
+    const { container } = await mountHouseWidget(HouseOverviewCollectionWidget, { list: PLACED });
+
+    expect(container.querySelectorAll('[data-house-place]')).toHaveLength(9);
+    expect(container.querySelector('[data-house-place="cellar"]')?.hasAttribute('role')).toBe(false);
+    expect(container.textContent).not.toContain('Free');
+});
+
+it('a list of a newer version is not changed from the preview', async () => {
+    await open({ list: { ...PLACED, version: 2 } });
+    await tap(at('attic'));
+
+    expect(pressable('Library')).toBeUndefined();
+    expect(free()).toBe(0);
+    expect(preview().textContent).not.toContain('to open it on the left');
+});

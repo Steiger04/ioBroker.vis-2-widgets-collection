@@ -9,7 +9,8 @@
  * stays dark and says nothing. Where two rooms name the same place the first has it.
  *
  * What the house around it can operate is tapped here (`HouseOperation`): a room switches its light, the front door locks
- * or, where that is allowed, asks whether to unlock. In a preview a tap chooses the room instead.
+ * or, where that is allowed, asks whether to unlock. In a preview a tap chooses the room instead, and while a room is
+ * given its place the free ones say so and take it.
  *
  * A report redraws only the room it is about: every room, the garden and the walls are drawn for themselves.
  */
@@ -18,7 +19,7 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactEl
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
-import type { DeviceList, HouseRoom } from '../deviceList';
+import type { DeviceList } from '../deviceList';
 import type { Deed } from '../houseActions';
 import { useHouseOperation, type HouseAction } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
@@ -37,6 +38,7 @@ import { path } from './pathText';
 import {
     BUILDING_PLANS,
     doorAreaOf,
+    roomsByPlace,
     tapAreaOf,
     type BuildingPlan,
     type LabelSlot,
@@ -170,8 +172,8 @@ function Scene({ plan: { view }, children }: { plan: BuildingPlan; children: Rea
 
 /** What a part of the picture does when it is tapped, as simple values: a part is drawn anew only when they change. */
 interface Tappable {
-    /** What a tap does; `choose` in a preview, none where there is nothing to do. */
-    readonly does?: Deed | 'choose';
+    /** What a tap does; in a preview `choose` a room or `take` a free place, none where there is nothing to do. */
+    readonly does?: Deed | 'choose' | 'take';
     /** Whether it does nothing for the moment. */
     readonly held?: boolean;
 }
@@ -179,10 +181,19 @@ interface Tappable {
 const tappable = (action: HouseAction | undefined): Tappable =>
     action ? { does: action.does, held: !!action.held } : {};
 
+/** What a free place does while a room is given one. */
+const TAKING: Tappable = { does: 'take' };
+
 /** The tap of a part. */
-const tapOf = ({ does, held = false }: Tappable, onTap: () => void): Tap | undefined =>
+const tapOf = ({ does, held = false }: Tappable, onTap: () => void, hint?: string): Tap | undefined =>
     does && {
-        hint: held ? undefined : does === 'choose' ? translate('house_tipp_raum_bearbeiten') : deedText(does),
+        hint: held
+            ? undefined
+            : does === 'take'
+              ? hint
+              : does === 'choose'
+                ? translate('house_tipp_raum_bearbeiten')
+                : deedText(does),
         held,
         onTap,
     };
@@ -251,11 +262,13 @@ const SpilledLight = memo(function SpilledLight({ spill, lit }: { spill: Spill; 
 interface RoomInPlaceProps extends RoomLook, Tappable {
     readonly place: Place;
     readonly plan: BuildingPlan;
-    /** The room as it is read aloud; none for a place without one. */
+    /** The room as it is read aloud; none for a place without one, unless it takes one. */
     readonly says?: string;
-    /** The id of the room; given to `onTap`. */
-    readonly room?: string;
-    readonly onTap: (room: string) => void;
+    /** What a tap on a free place does, in words. */
+    readonly hint?: string;
+    /** What a tap is about, given to `onTap`: the id of the room, or of a free place. */
+    readonly target?: string;
+    readonly onTap: (target: string) => void;
 }
 
 /** A place with what its room shows. */
@@ -263,7 +276,8 @@ const RoomInPlace = memo(function RoomInPlace({
     place,
     plan,
     says,
-    room,
+    hint,
+    target,
     does,
     held,
     onTap,
@@ -275,7 +289,7 @@ const RoomInPlace = memo(function RoomInPlace({
     return at && area ? (
         <TapTarget
             says={says}
-            tap={room === undefined ? undefined : tapOf({ does, held }, () => onTap(room))}
+            tap={target === undefined ? undefined : tapOf({ does, held }, () => onTap(target), hint)}
             area={area}
             marks={{ 'data-house-place': place.id }}
         >
@@ -336,28 +350,6 @@ const DoorInPlace = memo(function DoorInPlace({
     );
 });
 
-/**
- * The rooms by their place.
- *
- * @param list - The device list.
- * @param list.rooms - Its rooms.
- * @param list.building - Its Bauform.
- * @returns The room of each taken place.
- */
-export function roomsByPlace({
-    rooms,
-    building,
-}: Pick<DeviceList, 'rooms' | 'building'>): ReadonlyMap<string, HouseRoom> {
-    const taken = new Map<string, HouseRoom>();
-    for (const room of rooms) {
-        const place = room.places[building];
-        if (place && !taken.has(place)) {
-            taken.set(place, room);
-        }
-    }
-    return taken;
-}
-
 /** Props of {@link HousePicture}. */
 export interface HousePictureProps {
     readonly list: Pick<DeviceList, 'rooms' | 'building'>;
@@ -398,11 +390,16 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
             room(id)?.run();
         }
     }, []);
+    const takePlace = useCallback((id: string) => latest.current.vacancy?.take(id), []);
     const tapDoor = useCallback(() => latest.current.door?.run(), []);
     const doorTap = tappable(operation.door);
 
+    const { vacancy } = operation;
     const rooms = plan.places.map(place => {
         const room = taken.get(place.id);
+        if (!room && vacancy) {
+            return { place, tap: TAKING, free: vacancy };
+        }
         const tap: Tappable =
             room && operation.chooseRoom ? { does: 'choose' } : tappable(room && operation.room(room.id));
         return { place, room, tap, state: room && states?.get(room.id) };
@@ -419,7 +416,21 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                     plan={plan}
                     current={current}
                 >
-                    {rooms.map(({ place, room, tap, state }) => {
+                    {rooms.map(({ place, room, tap, state, free }) => {
+                        if (free) {
+                            return (
+                                <Label
+                                    key={place.id}
+                                    name={free.label}
+                                    slot={place.label}
+                                    plan={plan}
+                                    tone="marked"
+                                    unsure={false}
+                                    target={place.id}
+                                    onTap={takePlace}
+                                />
+                            );
+                        }
                         const alarm = state?.smoke === 'smoke';
                         const marked = !!room && !!highlight?.rooms.has(room.id);
                         return room && (alarm || marked || quiet) ? (
@@ -475,7 +486,7 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                         {...doorTap}
                         onTap={tapDoor}
                     />
-                    {rooms.map(({ place, room, tap, state }) => (
+                    {rooms.map(({ place, room, tap, state, free }) => (
                         <RoomInPlace
                             key={place.id}
                             place={place}
@@ -483,10 +494,11 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                             light={state?.light}
                             window={state?.window}
                             smoke={state?.smoke}
-                            says={room && roomText(room.name, state)}
-                            room={room?.id}
+                            says={free ? free.says(place.id) : room && roomText(room.name, state)}
+                            hint={free?.hint}
+                            target={free ? place.id : room?.id}
                             {...tap}
-                            onTap={tapRoom}
+                            onTap={free ? takePlace : tapRoom}
                         />
                     ))}
                     <g pointerEvents="none">

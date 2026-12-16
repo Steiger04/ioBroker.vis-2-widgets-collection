@@ -64,6 +64,20 @@ export interface HouseOperation {
     readonly silent: readonly DeviceSituation[];
     /** In a preview: takes the room the user taps. */
     readonly chooseRoom?: (id: string) => void;
+    /** In a preview, while a room is given its place: what stands at the free ones. */
+    readonly vacancy?: Vacancy;
+}
+
+/** A free place of the drawn house that takes a room: in the preview of „Haus einrichten“ alone. */
+export interface Vacancy {
+    /** What stands at the place. */
+    readonly label: string;
+    /** What is read aloud of the place with this id. */
+    readonly says: (place: string) => string;
+    /** What a tap does, in words. */
+    readonly hint: string;
+    /** Takes the id of the tapped place. */
+    readonly take: (place: string) => void;
 }
 
 const nothing = (): undefined => undefined;
@@ -99,17 +113,20 @@ export const HouseDialogAnnouncements = (): ReactElement => (
  *
  * @param props - Component props.
  * @param props.onRoom - Takes the id of the tapped room.
+ * @param props.vacancy - What stands at the free places.
  * @param props.children - The content.
  * @returns The content.
  */
 export function ChoosingRooms({
     onRoom,
+    vacancy,
     children,
 }: {
     onRoom: ((room: string) => void) | undefined;
+    vacancy: Vacancy | undefined;
     children: ReactNode;
 }): ReactElement {
-    const operation = useMemo(() => (onRoom ? { ...NO_OPERATION, chooseRoom: onRoom } : NO_OPERATION), [onRoom]);
+    const operation = useMemo(() => ({ ...NO_OPERATION, chooseRoom: onRoom, vacancy }), [onRoom, vacancy]);
     return <OperationContext.Provider value={operation}>{children}</OperationContext.Provider>;
 }
 

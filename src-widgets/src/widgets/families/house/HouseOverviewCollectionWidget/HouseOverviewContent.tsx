@@ -21,7 +21,8 @@ import { useContext, useState, type ComponentType, type ReactElement } from 'rea
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
-import HousePicture, { roomsByPlace, type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
+import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
+import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
