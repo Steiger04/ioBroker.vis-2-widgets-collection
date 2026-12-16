@@ -3,6 +3,9 @@
  * date, sun, moon and appointments (ADR-0129).
  *
  * @module widgets/families/shared/now
+ * @remarks
+ * A widget whose user may choose the clock or the zone settles both in {@link ClockDifferenceContext} and
+ * {@link ZoneContext}, around all it shows; any other goes by the clock and the zone of the device.
  */
 import { createContext, useContext, useRef, useSyncExternalStore } from 'react';
 
@@ -34,7 +37,7 @@ export const DEVICE_ZONE = '';
  */
 export const ClockDifferenceContext = createContext<Reported<number>>(0);
 
-/** The zone of the widget, as `widgets/families/datetime/shared/WidgetTime` settles it, or of the Ort a line of the widget shows. */
+/** The zone of the widget, or of the Ort a line of the widget shows. */
 export const ZoneContext = createContext<Reported<string>>(DEVICE_ZONE);
 
 /** The device's zone and the second it was read in: it may change while the page is open. */

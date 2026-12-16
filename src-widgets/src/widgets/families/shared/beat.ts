@@ -1,6 +1,6 @@
 /**
- * The Takt of the date-and-time family: one for all of its widgets, on the change of the second
- * (ADR-0129), and the finer ones of the same kind a blinking colon goes by ({@link module:widgets/families/datetime/shared/blink}).
+ * The Takt: one for all widgets of the families that go by the time, on the change of the second (ADR-0129), and the
+ * finer ones of the same kind, such as a blinking colon goes by.
  *
  * @module widgets/families/shared/beat
  * @remarks

@@ -1,5 +1,5 @@
 /**
- * What a widget of the date-and-time family shows where a value is missing: one rule for all its parts.
+ * What a widget shows where a value is missing: one rule for all its parts.
  *
  * @module widgets/families/shared/missing
  * @remarks
