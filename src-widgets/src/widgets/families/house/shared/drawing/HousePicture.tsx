@@ -5,18 +5,24 @@
  * @remarks
  * Fills the positioned element around it: the house as large as its view fits, standing on the lower edge, the
  * garden and the sky to every edge. Names are shortened to their slot and never smaller than a text may be; read
- * aloud they are whole (`roomTexts`). Smoke and a highlight keep the names of their rooms only. A place without a room stays dark and says nothing. Where two rooms name the
- * same place the first has it.
+ * aloud they are whole (`roomTexts`). Smoke and a highlight keep the names of their rooms only. A place without a room
+ * stays dark and says nothing. Where two rooms name the same place the first has it.
+ *
+ * What the house around it can operate is tapped here (`HouseOperation`): a room switches its light, the front door locks
+ * or, where that is allowed, asks whether to unlock. In a preview a tap chooses the room instead.
  *
  * A report redraws only the room it is about: every room, the garden and the walls are drawn for themselves.
  */
 import { Box } from '@mui/material';
-import { memo, useContext, useMemo, type ReactElement } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import type { DeviceList, HouseRoom } from '../deviceList';
+import type { Deed } from '../houseActions';
+import { useHouseOperation, type HouseAction } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
+import { deedText } from '../operationTexts';
 import { doorSituation, roomSituations } from '../roomSituations';
 import { doorText, roomText } from '../roomTexts';
 import { BeforeWindows, Building } from './Building';
@@ -26,8 +32,17 @@ import { Garden } from './Garden';
 import Outdoors from './Outdoors';
 import { usePaint } from './paints';
 import { path } from './pathText';
-import { BUILDING_PLANS, type BuildingPlan, type LabelSlot, type Place, type Spill } from './places';
+import {
+    BUILDING_PLANS,
+    doorAreaOf,
+    tapAreaOf,
+    type BuildingPlan,
+    type LabelSlot,
+    type Place,
+    type Spill,
+} from './places';
 import RoomWindow, { type RoomLook } from './RoomWindow';
+import TapTarget, { type Tap } from './TapTarget';
 
 /** What stands out in the picture. */
 export interface Highlight {
@@ -85,13 +100,40 @@ const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
         lineHeight: 1.5,
         whiteSpace: 'nowrap',
         pointerEvents: 'none',
+        '&[data-house-tap]': { pointerEvents: 'auto', cursor: 'pointer' },
         '& > span': { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' },
+    },
+    '& .house-tap': { outline: 'none' },
+    // Dark on light: it stands out from every colour of the drawing.
+    '& .house-tap:focus-visible > .house-focus': {
+        stroke: LABEL_COLORS.marked.background,
+        strokeWidth: 4,
+        filter: `drop-shadow(0 0 2px ${LABEL_COLORS.marked.color}) drop-shadow(0 0 1px ${LABEL_COLORS.marked.color})`,
     },
     [`@container (max-width: ${width * LEAST_UNIT_WITH_NAMES}px) or (max-height: ${height * LEAST_UNIT_WITH_NAMES}px)`]:
         {
             '& [data-house-label="quiet"]': { display: 'none' },
         },
 });
+
+/** What a part of the picture does when it is tapped, as simple values: a part is drawn anew only when they change. */
+interface Tappable {
+    /** What a tap does; `choose` in a preview, none where there is nothing to do. */
+    readonly does?: Deed | 'choose';
+    /** Whether it does nothing for the moment. */
+    readonly held?: boolean;
+}
+
+const tappable = (action: HouseAction | undefined): Tappable =>
+    action ? { does: action.does, held: !!action.held } : {};
+
+/** The tap of a part. */
+const tapOf = ({ does, held = false }: Tappable, onTap: () => void): Tap | undefined =>
+    does && {
+        hint: held ? undefined : does === 'choose' ? translate('house_tipp_raum_bearbeiten') : deedText(does),
+        held,
+        onTap,
+    };
 
 /** Props of {@link Label}. */
 interface LabelProps {
@@ -101,15 +143,28 @@ interface LabelProps {
     readonly tone: keyof typeof LABEL_COLORS;
     /** Whether something of it is not readable. */
     readonly unsure: boolean;
+    /** What it names; given to `onTap`. */
+    readonly target: string;
+    /** Takes a tap on it; none where there is nothing to do. */
+    readonly onTap?: (target: string) => void;
 }
 
 /** A name in the picture. */
-const Label = memo(function Label({ name, slot, plan: { view }, tone, unsure }: LabelProps): ReactElement {
+const Label = memo(function Label({
+    name,
+    slot,
+    plan: { view },
+    tone,
+    unsure,
+    target,
+    onTap,
+}: LabelProps): ReactElement {
     return (
         <div
             aria-hidden
             className="house-label"
             data-house-label={tone}
+            {...(onTap ? { 'data-house-tap': '', onClick: () => onTap(target) } : {})}
             style={{
                 left: `${((slot.x - view.x) / view.width) * 100}%`,
                 top: `${((slot.y - view.y) / view.height) * 100}%`,
@@ -141,63 +196,91 @@ const SpilledLight = memo(function SpilledLight({ spill, lit }: { spill: Spill; 
 });
 
 /** Props of {@link RoomInPlace}. */
-interface RoomInPlaceProps extends RoomLook {
+interface RoomInPlaceProps extends RoomLook, Tappable {
     readonly place: Place;
     readonly plan: BuildingPlan;
     /** The room as it is read aloud; none for a place without one. */
     readonly says?: string;
+    /** The id of the room; given to `onTap`. */
+    readonly room?: string;
+    readonly onTap: (room: string) => void;
 }
 
 /** A place with what its room shows. */
-const RoomInPlace = memo(function RoomInPlace({ place, plan, says, ...look }: RoomInPlaceProps): ReactElement {
+const RoomInPlace = memo(function RoomInPlace({
+    place,
+    plan,
+    says,
+    room,
+    does,
+    held,
+    onTap,
+    ...look
+}: RoomInPlaceProps): ReactElement | null {
     const { opening } = place;
     const at = opening === 'gate' ? plan.garage : opening;
-    return (
-        <g
-            {...(says ? { role: 'img', 'aria-label': says } : { 'aria-hidden': true })}
-            data-house-place={place.id}
-            transform={at && `translate(${at.x} ${at.y})`}
+    const area = tapAreaOf(plan, place);
+    return at && area ? (
+        <TapTarget
+            says={says}
+            tap={room === undefined ? undefined : tapOf({ does, held }, () => onTap(room))}
+            area={area}
+            marks={{ 'data-house-place': place.id }}
         >
-            {opening !== 'gate' ? (
-                <RoomWindow
-                    shape={opening}
-                    {...look}
-                />
-            ) : plan.garage ? (
-                <GarageGate
-                    garage={plan.garage}
-                    {...look}
-                />
-            ) : null}
-        </g>
-    );
+            <g transform={`translate(${at.x} ${at.y})`}>
+                {opening === 'gate' ? (
+                    <GarageGate
+                        garage={at}
+                        {...look}
+                    />
+                ) : (
+                    <RoomWindow
+                        shape={opening}
+                        {...look}
+                    />
+                )}
+            </g>
+        </TapTarget>
+    ) : null;
 });
 
 /** Props of {@link DoorInPlace}. */
-interface DoorInPlaceProps {
+interface DoorInPlaceProps extends Tappable {
     readonly plan: BuildingPlan;
     readonly unlocked: boolean;
     /** The door as it is read aloud; none without a lock. */
     readonly says?: string;
+    readonly onTap: () => void;
 }
 
 /** The front door. */
-const DoorInPlace = memo(function DoorInPlace({ plan: { door }, unlocked, says }: DoorInPlaceProps): ReactElement {
+const DoorInPlace = memo(function DoorInPlace({
+    plan,
+    unlocked,
+    says,
+    does,
+    held,
+    onTap,
+}: DoorInPlaceProps): ReactElement {
+    const { x, y, height } = plan.door;
     return (
-        <g
-            {...(says ? { role: 'img', 'aria-label': says } : { 'aria-hidden': true })}
-            data-house-door=""
-            transform={`translate(${door.x} ${door.y})`}
+        <TapTarget
+            says={says}
+            tap={tapOf({ does, held }, onTap)}
+            area={doorAreaOf(plan)}
+            marks={{ 'data-house-door': '' }}
         >
-            {door.height === 'entrance' ? (
-                <Entrance unlocked={unlocked} />
-            ) : (
-                <FrontDoor
-                    height={door.height}
-                    unlocked={unlocked}
-                />
-            )}
-        </g>
+            <g transform={`translate(${x} ${y})`}>
+                {height === 'entrance' ? (
+                    <Entrance unlocked={unlocked} />
+                ) : (
+                    <FrontDoor
+                        height={height}
+                        unlocked={unlocked}
+                    />
+                )}
+            </g>
+        </TapTarget>
     );
 });
 
@@ -249,9 +332,28 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
     const states = useMemo(() => situation && roomSituations(situation), [situation]);
     const door = situation && doorSituation(situation);
 
+    const operation = useHouseOperation();
+    // The parts are drawn anew only when they change: what they call stays the same.
+    const latest = useRef(operation);
+    useEffect(() => {
+        latest.current = operation;
+    }, [operation]);
+    const tapRoom = useCallback((id: string) => {
+        const { chooseRoom, room } = latest.current;
+        if (chooseRoom) {
+            chooseRoom(id);
+        } else {
+            room(id)?.run();
+        }
+    }, []);
+    const tapDoor = useCallback(() => latest.current.door?.run(), []);
+    const doorTap = tappable(operation.door);
+
     const rooms = plan.places.map(place => {
         const room = taken.get(place.id);
-        return { place, room, state: room && states?.get(room.id) };
+        const tap: Tappable =
+            room && operation.chooseRoom ? { does: 'choose' } : tappable(room && operation.room(room.id));
+        return { place, room, tap, state: room && states?.get(room.id) };
     });
     const doorMarked = !!highlight?.door;
     // While something stands out, the other names give way.
@@ -291,8 +393,10 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                             plan={plan}
                             unlocked={door === 'unlocked'}
                             says={door && doorText(door)}
+                            {...doorTap}
+                            onTap={tapDoor}
                         />
-                        {rooms.map(({ place, room, state }) => (
+                        {rooms.map(({ place, room, tap, state }) => (
                             <RoomInPlace
                                 key={place.id}
                                 place={place}
@@ -301,11 +405,16 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                                 window={state?.window}
                                 smoke={state?.smoke}
                                 says={room && roomText(room.name, state)}
+                                room={room?.id}
+                                {...tap}
+                                onTap={tapRoom}
                             />
                         ))}
-                        <BeforeWindows form={building} />
+                        <g pointerEvents="none">
+                            <BeforeWindows form={building} />
+                        </g>
                     </svg>
-                    {rooms.map(({ place, room, state }) => {
+                    {rooms.map(({ place, room, tap, state }) => {
                         const alarm = state?.smoke === 'smoke';
                         const marked = !!room && !!highlight?.rooms.has(room.id);
                         return room && (alarm || marked || quiet) ? (
@@ -316,6 +425,8 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                                 plan={plan}
                                 tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
                                 unsure={!!state?.unreadable}
+                                target={room.id}
+                                onTap={tap.does && !tap.held ? tapRoom : undefined}
                             />
                         ) : null;
                     })}
@@ -326,6 +437,8 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                             plan={plan}
                             tone={doorMarked ? 'marked' : 'quiet'}
                             unsure={door === 'unreadable'}
+                            target=""
+                            onTap={doorTap.does && !doorTap.held ? tapDoor : undefined}
                         />
                     ) : null}
                 </Box>

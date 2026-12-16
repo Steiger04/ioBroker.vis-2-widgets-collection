@@ -72,6 +72,46 @@ export interface BuildingPlan {
     readonly doorLabel: LabelSlot;
 }
 
+/** How wide the front door is with its frame; the one of a block of flats has a height of its own. */
+const DOOR = { width: 72, frame: 7, entrance: { width: 76, height: 94 } } as const;
+
+/** How far around it an opening takes a tap. */
+const TAP_MARGIN = 6;
+
+const around = ({ x, y, width, height }: Rect): Rect => ({
+    x: x - TAP_MARGIN,
+    y: y - TAP_MARGIN,
+    width: width + 2 * TAP_MARGIN,
+    height: height + 2 * TAP_MARGIN,
+});
+
+/**
+ * Where a tap belongs to a place: its opening and a margin. Its name takes one too.
+ *
+ * @param plan - The plan of the Bauform.
+ * @param plan.garage - Its garage.
+ * @param place - The place.
+ * @param place.opening - Its opening.
+ * @returns The area in the drawing; `undefined` without an opening.
+ */
+export function tapAreaOf({ garage }: Pick<BuildingPlan, 'garage'>, { opening }: Place): Rect | undefined {
+    const at = opening === 'gate' ? garage : opening;
+    return at && around(at);
+}
+
+/**
+ * Where a tap belongs to the front door.
+ *
+ * @param plan - The plan of the Bauform.
+ * @param plan.door - Its door.
+ * @returns The area in the drawing.
+ */
+export function doorAreaOf({ door }: Pick<BuildingPlan, 'door'>): Rect {
+    const { x, y, height } = door;
+    const size = height === 'entrance' ? DOOR.entrance : { width: DOOR.width, height: height + DOOR.frame };
+    return { x: x - size.width / 2, y: y - size.height, ...size };
+}
+
 const win = (
     interior: Interior,
     [x, y, width, height]: readonly [number, number, number, number],

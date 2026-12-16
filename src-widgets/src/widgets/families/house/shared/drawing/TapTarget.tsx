@@ -1,0 +1,89 @@
+/**
+ * A part of the drawn house that says what it shows and, where there is something to do, can be tapped.
+ *
+ * @module widgets/families/house/shared/drawing/TapTarget
+ * @remarks
+ * Read aloud as one thing: its state and, as long as a tap does something, what. It takes the tap on its whole area,
+ * not only where something is drawn. With the keyboard it is a button like any
+ * other: Enter or Space, a held key counts once. While a tap does nothing for the moment it stays a button, so the
+ * focus is not lost; a part that has nothing to do any more keeps the focus it has, but is not reached by it.
+ */
+import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
+
+import type { Rect } from './places';
+
+/** What the calling part knows of a tap. */
+export interface Tap {
+    /** What it does, in words; nothing while it does nothing for the moment. */
+    readonly hint?: string;
+    /** Whether it does nothing for the moment. */
+    readonly held: boolean;
+    readonly onTap: () => void;
+}
+
+/** Props of {@link TapTarget}. */
+export interface TapTargetProps {
+    /** What it shows, as it is read aloud; without it the part is silent and can not be tapped. */
+    readonly says?: string;
+    /** What a tap does; none where there is nothing to do. */
+    readonly tap?: Tap;
+    /** The area that takes the tap; it is framed while the focus is on it. */
+    readonly area: Rect;
+    /** The marks of the part (`data-…`). */
+    readonly marks: Readonly<Record<`data-${string}`, string>>;
+    readonly children: ReactNode;
+}
+
+/**
+ * The part.
+ *
+ * @param props - Component props, see {@link TapTargetProps}.
+ * @param props.says - What it shows, as it is read aloud.
+ * @param props.tap - What a tap does.
+ * @param props.area - The area that takes the tap.
+ * @param props.marks - Its marks.
+ * @param props.children - Its drawing.
+ * @returns The part.
+ */
+export default function TapTarget({ says, tap, area, marks, children }: TapTargetProps): ReactElement {
+    if (!says) {
+        return (
+            <g
+                aria-hidden
+                {...marks}
+            >
+                {children}
+            </g>
+        );
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            // Space scrolls the page else.
+            event.preventDefault();
+            if (!event.repeat) {
+                tap?.onTap();
+            }
+        }
+    };
+    return (
+        <g
+            className="house-tap"
+            role={tap ? 'button' : 'img'}
+            aria-label={tap?.hint ? `${says}. ${tap.hint}` : says}
+            aria-disabled={tap?.held || undefined}
+            tabIndex={tap ? 0 : -1}
+            style={{ cursor: tap && !tap.held ? 'pointer' : undefined }}
+            {...(tap ? { onClick: tap.onTap, onKeyDown } : {})}
+            {...marks}
+        >
+            {children}
+            <rect
+                className="house-focus"
+                {...area}
+                rx={6}
+                // Nothing to see, but there for the pointer.
+                fill="transparent"
+            />
+        </g>
+    );
+}
