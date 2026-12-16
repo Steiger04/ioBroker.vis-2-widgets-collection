@@ -31,7 +31,7 @@ import {
 } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
-import { useId, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useId, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import ConfirmDiscardDialog from '@/core/ui/ConfirmDiscardDialog';
 import { InfoBox } from '@/core/ui/controls';
@@ -124,6 +124,10 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
             focus: true,
         });
     };
+    const showRoom = useCallback((room: string) => {
+        setRoomsOpen(true);
+        setPlace({ room });
+    }, []);
 
     const notice = (text: string, actions?: ReactNode): ReactElement => (
         <Alert
@@ -321,6 +325,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     connection={connection}
                                     theme={theme}
                                     house={house}
+                                    onRoom={showRoom}
                                 />
                             )}
                         </Box>
