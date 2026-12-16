@@ -1,19 +1,14 @@
 /**
- * The stored Wertezuordnung of a Thermostat-Bedeutung (ADR-0120, Nachtrag „Spec Stufe 1
- * schreiben“): reading it, its two directions (device → neutral, neutral → device), changing it and
- * the patch that stores it.
+ * A stored Wertezuordnung (ADR-0120): its shape, reading it, its two directions (device → neutral,
+ * neutral → device) and changing it. The neutral values are the caller's: each family names its own.
  *
  * @module widgets/families/heating/shared/valueMapping
  * @remarks
- * Stored under `<bedeutung>Zuordnung` (`meaningKeys(...).mapping`) as a plain object, not as JSON
- * text: per neutral value the list of device values in their own type (first = write value, empty
- * list = „nicht vorhanden“), plus `einheit` or `zeitformat` where the Bedeutung carries one. A
- * missing neutral key is „noch nicht zugeordnet“; a missing `<bedeutung>Zuordnung` is a Bedeutung
- * without any mapping. The key is no declared field, so the Rückfall-Regel leaves it alone (like
- * `<field>Object`) and the palette stores no default: a missing mapping stays missing, which the
- * Lese-Naht reads (ADR-0120 Nachtrag). The inner structure is checked here, at its parse site.
+ * A plain object, not JSON text: per neutral value the list of device values in their own type
+ * (first = write value, empty list = „nicht vorhanden“), plus `einheit` or `zeitformat` where the
+ * shape takes one. A missing neutral key is „noch nicht zugeordnet“, a missing mapping stays
+ * missing: nothing is derived while reading. The inner structure is checked here, at its parse site.
  */
-import type { MappingShape, NeutralKey } from './meaningCatalog';
 
 /** One device value: what the data point reports or is written. */
 export type DeviceValue = string | number | boolean;
@@ -30,13 +25,36 @@ export const NAMED_TIME_FORMATS = ['timestamp', 'iso'] as const;
 /** A named time format. */
 export type NamedTimeFormat = (typeof NAMED_TIME_FORMATS)[number];
 
+/** The additions a Wertezuordnung may carry: a duration's unit or a point in time's format. */
+export type MappingAddition = 'einheit' | 'zeitformat';
+
+/** The shape of a Wertezuordnung: what one data point may be mapped onto. */
+export interface MappingShape<Key extends string> {
+    /** The neutral values in panel order; each maps to a list of device values. */
+    readonly keys: readonly Key[];
+    /** The additions it may store — exactly one of them is stored where there are two. */
+    readonly additions: readonly MappingAddition[];
+    /**
+     * The neutral value a boolean device value `true` reads as, unless „Wert umkehren“ is on (the
+     * ioBroker convention: `true` is the active, the reported state); the other keys read `false`.
+     * Only a shape with it shows a boolean data point as the switch „Wert umkehren“.
+     */
+    readonly trueKey?: Key;
+    /**
+     * What a pick stores when recognition finds no mapping for the picked data point: a convention
+     * of what is mapped itself, no technology knowledge (a Fehlercode 0 is „keiner“). Recognition's
+     * mapping, where it finds one, wins; a set mapping stays as on every pick.
+     */
+    readonly preset?: Readonly<Partial<Record<Key, readonly DeviceValue[]>>>;
+}
+
 /**
  * A stored Wertezuordnung, in its stored form: per neutral value its device values (first = write
  * value, empty = „nicht vorhanden“), plus the unit of a duration or the format of a point in time
  * (`timestamp`, `iso` or a pattern). No neutral value is called `einheit` or `zeitformat`.
  */
-export type ValueMapping = {
-    readonly [key in NeutralKey]?: readonly DeviceValue[];
+export type ValueMapping<Key extends string> = {
+    readonly [key in Key]?: readonly DeviceValue[];
 } & {
     readonly einheit?: MappingUnit;
     readonly zeitformat?: string;
@@ -46,19 +64,26 @@ export type ValueMapping = {
 const isDeviceValue = (value: unknown): value is DeviceValue =>
     typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean';
 
-/** Whether a mapping holds nothing: no neutral key, no addition. */
-const isEmptyMapping = (mapping: ValueMapping): boolean => Object.keys(mapping).length === 0;
+/**
+ * Whether a mapping holds nothing: no neutral key, no addition. It then counts as none.
+ *
+ * @param mapping - The mapping.
+ * @returns Whether it is empty.
+ */
+export const isEmptyMapping = (mapping: object): boolean => Object.keys(mapping).length === 0;
 
 /**
- * Reads a stored Wertezuordnung as far as it fits the Bedeutung's shape.
+ * Reads a stored Wertezuordnung as far as it fits its shape.
  *
- * @param stored - The stored `<bedeutung>Zuordnung`.
- * @param shape - The Bedeutung's mapping shape from the catalogue.
+ * @param stored - What is stored.
+ * @param shape - The shape.
  * @returns The usable part (keys outside the shape and values that are no device value dropped);
- *   `undefined` for anything that is no object or holds nothing usable — the Bedeutung then has no
- *   mapping.
+ *   `undefined` for anything that is no object or holds nothing usable — there is then no mapping.
  */
-export function readValueMapping(stored: unknown, shape: MappingShape): ValueMapping | undefined {
+export function readValueMapping<Key extends string>(
+    stored: unknown,
+    shape: MappingShape<Key>,
+): ValueMapping<Key> | undefined {
     if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) {
         return undefined;
     }
@@ -76,24 +101,23 @@ export function readValueMapping(stored: unknown, shape: MappingShape): ValueMap
     } else if (shape.additions.includes('zeitformat') && typeof zeitformat === 'string' && zeitformat) {
         mapping.zeitformat = zeitformat;
     }
-    return isEmptyMapping(mapping) ? undefined : mapping;
+    return isEmptyMapping(mapping) ? undefined : (mapping as ValueMapping<Key>);
 }
 
 /**
  * Reading direction: the neutral value a device value maps to (n:1 — several device values may map
- * to one neutral value, window OPEN and TILTED → `offen`).
+ * to one neutral value, a window's OPEN and TILTED → `offen`).
  *
- * @param mapping - The Bedeutung's mapping; `undefined` for none.
- * @param keys - The neutral keys of the Bedeutung, in catalogue order: the first that lists the
- *   value wins.
+ * @param mapping - The mapping; `undefined` for none.
+ * @param keys - The neutral keys of its shape, in order: the first that lists the value wins.
  * @param value - The reported device value.
  * @returns The neutral value; `undefined` when no neutral value lists the device value.
  */
-export function neutralOfDeviceValue(
-    mapping: ValueMapping | undefined,
-    keys: readonly NeutralKey[],
+export function neutralOfDeviceValue<Key extends string>(
+    mapping: ValueMapping<Key> | undefined,
+    keys: readonly Key[],
     value: DeviceValue,
-): NeutralKey | undefined {
+): Key | undefined {
     if (!mapping) {
         return undefined;
     }
@@ -105,13 +129,15 @@ export function neutralOfDeviceValue(
  * Writing direction: the device value a neutral value writes — the first of its list (ADR-0120:
  * reading may map several device values, writing uses the first).
  *
- * @param mapping - The Bedeutung's mapping; `undefined` for none.
+ * @param mapping - The mapping; `undefined` for none.
  * @param key - The neutral value.
  * @returns The device value; `undefined` while the neutral value is not mapped yet or „nicht
  *   vorhanden“ (an empty list).
  */
-export const deviceValueOfNeutral = (mapping: ValueMapping | undefined, key: NeutralKey): DeviceValue | undefined =>
-    mapping?.[key]?.[0];
+export const deviceValueOfNeutral = <Key extends string>(
+    mapping: ValueMapping<Key> | undefined,
+    key: Key,
+): DeviceValue | undefined => mapping?.[key]?.[0];
 
 /**
  * The mapping with one neutral value set or taken out.
@@ -121,59 +147,56 @@ export const deviceValueOfNeutral = (mapping: ValueMapping | undefined, key: Neu
  * @param values - Its device values (empty = „nicht vorhanden“); `undefined` takes the key out.
  * @returns The new mapping.
  */
-export function withNeutralValues(
-    mapping: ValueMapping | undefined,
-    key: NeutralKey,
+export function withNeutralValues<Key extends string>(
+    mapping: ValueMapping<Key> | undefined,
+    key: Key,
     values: readonly DeviceValue[] | undefined,
-): ValueMapping {
-    const { [key]: _old, ...others } = mapping ?? {};
-    return values === undefined ? others : { ...others, [key]: values };
+): ValueMapping<Key> {
+    const { [key]: _old, ...others } = (mapping ?? {}) as Record<string, unknown>;
+    return (values === undefined ? others : { ...others, [key]: values }) as ValueMapping<Key>;
 }
 
 /** The addition of a mapping: a unit, a time format, or none. */
 export type MappingAdditionValue = { einheit: MappingUnit } | { zeitformat: string } | undefined;
 
 /**
- * The mapping with its addition replaced: a Bedeutung stores at most one of unit and time format.
+ * The mapping with its addition replaced: it stores at most one of unit and time format.
  *
  * @param mapping - The current mapping, `undefined` for none.
  * @param addition - The new addition; `undefined` takes it out.
  * @returns The new mapping.
  */
-export function withAddition(mapping: ValueMapping | undefined, addition: MappingAdditionValue): ValueMapping {
-    const { einheit: _unit, zeitformat: _format, ...values } = mapping ?? {};
-    return { ...values, ...addition };
+export function withAddition<Key extends string>(
+    mapping: ValueMapping<Key> | undefined,
+    addition: MappingAdditionValue,
+): ValueMapping<Key> {
+    const { einheit: _unit, zeitformat: _format, ...values } = (mapping ?? {}) as Record<string, unknown>;
+    return { ...values, ...addition } as ValueMapping<Key>;
 }
 
 /**
  * The mapping of a boolean data point: `trueKey` reads `true`, every other key `false` — or the
  * other way round with „Wert umkehren“.
  *
- * @param shape - The Bedeutung's mapping shape; it names the `trueKey`.
+ * @param shape - The mapping's shape; it names the `trueKey`.
  * @param inverted - „Wert umkehren“ is on.
  * @returns The mapping.
  */
-export const booleanMapping = (shape: MappingShape, inverted: boolean): ValueMapping =>
-    Object.fromEntries(shape.keys.map(key => [key, [(key === shape.trueKey) !== inverted]]));
+export function booleanMapping<Key extends string>(shape: MappingShape<Key>, inverted: boolean): ValueMapping<Key> {
+    const values: Record<string, unknown> = Object.fromEntries(
+        shape.keys.map(key => [key, [(key === shape.trueKey) !== inverted]]),
+    );
+    return values as ValueMapping<Key>;
+}
 
 /**
  * Whether a boolean data point's mapping is inverted: its `trueKey` writes `false`.
  *
  * @param mapping - The mapping, `undefined` for none.
- * @param shape - The Bedeutung's mapping shape.
+ * @param shape - The mapping's shape.
  * @returns `true` only for an inverted mapping; no mapping reads as not inverted.
  */
-export const isInvertedMapping = (mapping: ValueMapping | undefined, shape: MappingShape): boolean =>
-    shape.trueKey !== undefined && mapping?.[shape.trueKey]?.[0] === false;
-
-/**
- * The patch that stores a mapping — the whole mapping in one key, as vis-2's patch contract needs
- * it (a missing key keeps the old value, `null` deletes it).
- *
- * @param mappingKey - The stored key (`meaningKeys(...).mapping`).
- * @param mapping - The new mapping.
- * @returns The patch; `null` for a mapping that holds nothing, so the Bedeutung reads as unmapped.
- */
-export const valueMappingPatch = (mappingKey: string, mapping: ValueMapping): Record<string, unknown> => ({
-    [mappingKey]: isEmptyMapping(mapping) ? null : mapping,
-});
+export const isInvertedMapping = <Key extends string>(
+    mapping: ValueMapping<Key> | undefined,
+    shape: MappingShape<Key>,
+): boolean => shape.trueKey !== undefined && mapping?.[shape.trueKey]?.[0] === false;

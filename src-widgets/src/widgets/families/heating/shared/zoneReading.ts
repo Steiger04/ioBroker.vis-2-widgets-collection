@@ -47,7 +47,6 @@ import {
     MEANINGS,
     NEUTRAL_LABELS,
     VALVE_STATE,
-    type MappingShape,
     type MeaningField,
     type MeaningKeys,
     type NeutralKey,
@@ -60,6 +59,7 @@ import {
     neutralOfDeviceValue,
     readValueMapping,
     type DeviceValue,
+    type MappingShape,
     type ValueMapping,
 } from './valueMapping';
 import { entryCountOf } from './entryListShape';
@@ -112,7 +112,7 @@ export type MeaningReading = MeaningState & {
     /** Its stored object, as far as its keys hold their stored type; `{}` without one. */
     readonly object: StoredMeaningObject;
     /** Its usable Wertezuordnung; none for a Bedeutung without fixed values or without a mapping. */
-    readonly mapping: ValueMapping | undefined;
+    readonly mapping: ValueMapping<NeutralKey> | undefined;
     /** The neutral value the reported value maps to; none without a reported value or a mapping for it. */
     readonly neutral: NeutralKey | undefined;
     /** The display text: the neutral value's label, else the device value's label, else „–“. */
@@ -246,7 +246,7 @@ export function readField(
     data: WidgetData,
     values: StateValues,
     keys: MeaningKeys,
-    shape: MappingShape | undefined,
+    shape: MappingShape<NeutralKey> | undefined,
 ): MeaningReading {
     const id = boundIdOf(data, keys.field);
     const state: MeaningState = id === undefined ? { kind: 'unbound' } : readDataPoint(values, id);

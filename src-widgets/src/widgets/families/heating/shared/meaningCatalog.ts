@@ -20,6 +20,7 @@
  * live in {@link VALVE_STATE}.
  */
 import type { AllowedType } from '@/core/state/allowedOidTypes';
+import type { MappingAddition, MappingShape } from './valueMapping';
 
 /** The field names of the Thermostat-Bedeutungen (unnumbered). */
 export type MeaningField =
@@ -108,37 +109,17 @@ export const NEUTRAL_LABELS: Readonly<Record<NeutralKey, string>> = {
     stoerung: 'heating_neutral_stoerung',
 };
 
-/** The additions a Wertezuordnung may carry: a duration's unit or a point in time's format. */
-export type MappingAddition = 'einheit' | 'zeitformat';
-
-/** The shape of a Bedeutung's Wertezuordnung, stored under `<bedeutung>Zuordnung`. */
-export interface MappingShape {
-    /** The neutral values in panel order; each maps to a list of device values. */
-    readonly keys: readonly NeutralKey[];
-    /** The additions the Bedeutung may store — exactly one of them is stored where there are two. */
-    readonly additions: readonly MappingAddition[];
-    /**
-     * The neutral value a boolean device value `true` reads as, unless „Wert umkehren“ is on (the
-     * ioBroker convention: `true` is the active, the reported state); the other keys read `false`.
-     * Only Bedeutungen with it show a boolean data point as the switch „Wert umkehren“.
-     */
-    readonly trueKey?: NeutralKey;
-    /**
-     * What a pick stores when recognition finds no mapping for the picked data point: a convention
-     * of the Bedeutung itself, no technology knowledge (a Fehlercode 0 is „keiner“). Recognition's
-     * mapping, where it finds one, wins; a set mapping stays as on every pick.
-     */
-    readonly preset?: Readonly<Partial<Record<NeutralKey, readonly (string | number | boolean)[]>>>;
-}
-
 /** One Thermostat-Bedeutung of the catalogue. */
 export interface ThermostatMeaning {
     /** The unnumbered field name. */
     readonly field: MeaningField;
     /** The JS types a pick of the Bedeutung accepts. */
     readonly valueTypes: readonly AllowedType[];
-    /** The Wertezuordnung the Bedeutung carries; none for a plain measured or set value. */
-    readonly mapping?: MappingShape;
+    /**
+     * The shape of the Wertezuordnung the Bedeutung carries, stored under `<bedeutung>Zuordnung`
+     * ({@link meaningKeys}); none for a plain measured or set value.
+     */
+    readonly mapping?: MappingShape<NeutralKey>;
     /** Only written, never read (a write-only companion such as „Betriebsart setzen“). */
     readonly writeOnly: boolean;
     /** The translation key of its label. */
@@ -159,11 +140,15 @@ const NUMBER: readonly AllowedType[] = ['number'];
 const NUMBER_OR_TEXT: readonly AllowedType[] = ['number', 'string'];
 
 /** A Wertezuordnung of neutral values only. */
-const values = (...keys: NeutralKey[]): MappingShape => ({ keys, additions: [] });
+const values = (...keys: NeutralKey[]): MappingShape<NeutralKey> => ({ keys, additions: [] });
 /** A Wertezuordnung of neutral values a boolean data point may carry, `trueKey` read from `true`. */
-const switchable = (trueKey: NeutralKey, ...keys: NeutralKey[]): MappingShape => ({ keys, additions: [], trueKey });
+const switchable = (trueKey: NeutralKey, ...keys: NeutralKey[]): MappingShape<NeutralKey> => ({
+    keys,
+    additions: [],
+    trueKey,
+});
 /** A Wertezuordnung of additions only. */
-const additions = (...kinds: MappingAddition[]): MappingShape => ({ keys: [], additions: kinds });
+const additions = (...kinds: MappingAddition[]): MappingShape<NeutralKey> => ({ keys: [], additions: kinds });
 
 /** Builds a catalogue entry; write-only only where stated. */
 const meaning = (

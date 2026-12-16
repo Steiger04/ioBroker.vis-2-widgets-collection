@@ -21,83 +21,40 @@
  * the main pick runs {@link recogniseState} over every state of the device and
  * {@link recognisePair} beside each candidate.
  */
-import { convertToOidType } from '@/core/state/useValueState';
 import { parentIdOf } from '@/core/fields/commonObjectFields';
 import { HINT_TABLE, VALVE_STATE_HINTS } from './hintTable';
+import { mappingOfEncoding, valueListOf } from './mappingEncoding';
 import { MEANINGS, meaningKeys } from './meaningCatalog';
 import { ROLE_TABLE } from './roleTable';
-import { booleanMapping } from './valueMapping';
 
-import type { OidType } from '@/types';
 import type { PickDerivation, PickedObject } from '@/core/fields/commonObjectFields';
+import type { MappingEncoding } from './mappingEncoding';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
-import type { RoleEncoding, RoleEntry } from './roleTable';
-import type { DeviceValue, ValueMapping } from './valueMapping';
+import type { RoleEntry } from './roleTable';
+import type { ValueMapping } from './valueMapping';
 
 /** What recognition found for one data point. */
 export interface Recognition {
     /** The Bedeutung the data point binds to. */
     readonly meaning: MeaningField;
     /** Its Wertezuordnung; none when no way recognised one (or the Bedeutung has none). */
-    readonly mapping?: ValueMapping;
+    readonly mapping?: ValueMapping<NeutralKey>;
     /** The Bedeutung the device-wide prefill needs beside it (`RoleEntry.prefillBeside`). */
     readonly prefillBeside?: MeaningField;
 }
 
-/** The value list of a state as label per device value, in its listed order; none without one. */
-const valueListOf = (common: ioBroker.StateCommon): [DeviceValue, string][] | undefined => {
-    const { states } = common;
-    const type = common.type as OidType | undefined;
-    if (Array.isArray(states)) {
-        return states.length > 0 ? states.map(label => [String(label), String(label)]) : undefined;
-    }
-    if (states && typeof states === 'object' && Object.keys(states).length > 0) {
-        // A key is a device value in the data point's type, as the panel and the write chain take it.
-        return Object.entries(states).map(([key, label]) => [convertToOidType(key, type) ?? key, String(label)]);
-    }
-    return undefined;
-};
-
 /**
- * The mapping a role's encoding yields for a state.
+ * The mapping a role's encoding yields for a state as a Bedeutung.
  *
- * @returns The mapping; `undefined` when the state does not fit the encoding (not boolean, no value
- *   list, a label that maps onto no neutral value).
+ * @returns The mapping; `undefined` for a Bedeutung without one or a state that does not fit the encoding.
  */
-const mappingOfEncoding = (
-    encoding: RoleEncoding,
+const mappingAs = (
     meaning: MeaningField,
+    encoding: MappingEncoding<NeutralKey>,
     common: ioBroker.StateCommon,
-): ValueMapping | undefined => {
+): ValueMapping<NeutralKey> | undefined => {
     const shape = MEANINGS[meaning].mapping;
-    if (!shape) {
-        return undefined;
-    }
-    if (encoding.kind === 'boolean') {
-        return common.type === 'boolean' ? booleanMapping(shape, encoding.inverted) : undefined;
-    }
-    const valueList = valueListOf(common);
-    if (!valueList) {
-        return undefined;
-    }
-    const neutralOf = (label: string): NeutralKey | undefined =>
-        encoding.labels.find(([known]) => known.toUpperCase() === label.trim().toUpperCase())?.[1];
-    if (valueList.some(([, label]) => neutralOf(label) === undefined)) {
-        return undefined;
-    }
-    const mapping: Partial<Record<NeutralKey, DeviceValue[]>> = {};
-    for (const [known, neutral] of encoding.labels) {
-        if (!shape.keys.includes(neutral)) {
-            // A label of the encoding the Bedeutung has no neutral value for (VACATION of a pair).
-            continue;
-        }
-        for (const [value, label] of valueList) {
-            if (label.trim().toUpperCase() === known.toUpperCase()) {
-                (mapping[neutral] ??= []).push(value);
-            }
-        }
-    }
-    return Object.keys(mapping).length > 0 ? mapping : undefined;
+    return shape && mappingOfEncoding(encoding, shape, common);
 };
 
 /** The role path: the first role entry that recognises the state, with its mapping. */
@@ -111,7 +68,7 @@ const byRole = (object: ioBroker.Object): Recognition | undefined => {
         if (!entry.encoding) {
             return { meaning: entry.meaning, ...beside };
         }
-        const mapping = mappingOfEncoding(entry.encoding, entry.meaning, common);
+        const mapping = mappingAs(entry.meaning, entry.encoding, common);
         if (mapping) {
             return { meaning: entry.meaning, mapping, ...beside };
         }
@@ -125,7 +82,7 @@ const pairEntryOf = (meaning: MeaningField): RoleEntry | undefined => ROLE_TABLE
 /** The pair path of the role path: the mapping of a state as a paired Bedeutung, whatever its role. */
 const byPair = (meaning: MeaningField, object: ioBroker.Object): Recognition | undefined => {
     const encoding = pairEntryOf(meaning)?.encoding;
-    const mapping = encoding && mappingOfEncoding(encoding, meaning, object.common as ioBroker.StateCommon);
+    const mapping = encoding && mappingAs(meaning, encoding, object.common as ioBroker.StateCommon);
     return mapping ? { meaning, mapping } : undefined;
 };
 
@@ -255,7 +212,7 @@ export const mappingPickDerivation = (field: MeaningField, entry?: number): Pick
 export function recogniseValveState(
     object: ioBroker.Object,
     channel: ioBroker.Object | undefined,
-): ValueMapping | undefined {
+): ValueMapping<NeutralKey> | undefined {
     const key = hintKeyOf(object, channel);
     return key && VALVE_STATE_HINTS.find(one => one.channelType === key.channelType && one.name === key.name)?.mapping;
 }

@@ -24,7 +24,7 @@ export interface HintEntry {
     /** The Bedeutung it binds to. */
     readonly meaning: MeaningField;
     /** Its Wertezuordnung, with unit or time format; none for a Bedeutung without one. */
-    readonly mapping?: ValueMapping;
+    readonly mapping?: ValueMapping<NeutralKey>;
 }
 
 /** The HmIP wall/radiator thermostat's climate channel (HmIP-WTH-2 channel 1). */
@@ -37,7 +37,7 @@ const HMIP_FLOOR_CIRCUIT = 'CLIMATECONTROL_FLOOR_TRANSCEIVER';
 const MAINTENANCE = 'MAINTENANCE';
 
 /** A boolean reported condition: `true` reads as `on`, `false` as `off`. */
-const flag = (on: NeutralKey, off: NeutralKey): ValueMapping => ({ [on]: [true], [off]: [false] });
+const flag = (on: NeutralKey, off: NeutralKey): ValueMapping<NeutralKey> => ({ [on]: [true], [off]: [false] });
 
 /**
  * All entries. Stage 1: HmIP only — the data points of the HmIP-WTH-2 the role path leaves without
@@ -121,7 +121,7 @@ export interface ValveStateHint {
     /** The data point name: the last segment of its id. */
     readonly name: string;
     /** Its Wertezuordnung onto `justiert`, `adaption`, `stoerung`. */
-    readonly mapping: ValueMapping;
+    readonly mapping: ValueMapping<NeutralKey>;
 }
 
 /**
@@ -129,7 +129,7 @@ export interface ValveStateHint {
  * tight or the adjustment too big or too small; 0 („state not available“) stays unmapped, so it
  * makes no Meldung and shows its value-list label — an unknown state is no fault (stage-3 spec).
  */
-const HMIP_VALVE_STATE: ValueMapping = { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] };
+const HMIP_VALVE_STATE: ValueMapping<NeutralKey> = { justiert: [4], adaption: [1, 2, 3], stoerung: [5, 6, 7] };
 
 /**
  * The Ventilzustand of a valve (ADR-0119 Nachtrag 2026-11-29): a companion found in the valve's own
