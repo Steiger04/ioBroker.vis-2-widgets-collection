@@ -157,6 +157,30 @@ describe('no false reassurance', () => {
         expect(line(container)).toBe('1 window');
         expect(counters(container)[0]).toEqual(['Windows', '1 open']);
     });
+
+    it('does not take old answers for new ones while it reads again after a lost connection', async () => {
+        vi.useFakeTimers();
+        const { container, server } = await mount();
+        await server.disconnect();
+        server.silence('demo.0.lock');
+        await server.reconnect();
+        await pass(200);
+
+        expect(line(container)).toBe('No connection to ioBroker');
+
+        await pass(12_000);
+
+        expect(line(container)).toBe('1 device reports nothing readable');
+    });
+
+    it('reads the device list again too when the connection is back', async () => {
+        const { container, server } = await mount();
+        await server.disconnect();
+        server.hold(HOUSE_STATE_ID, JSON.stringify({ ...DEMO_HOUSE, devices: [] }));
+        await server.reconnect();
+
+        expect(chips(container)).toEqual(['Not set up yet']);
+    });
 });
 
 describe('why there is no house to show', () => {

@@ -10,7 +10,7 @@
  * setting reads as unset, the rest counts. Four cases stay apart: no value at all (the house is not set
  * up), a value that is no list, a list of a newer version (read as far as it is known, never written
  * over) and a list with entries left out. Whether the data point could be read at all is the reader's
- * to say (`widgets/families/house/shared/HouseWatch`).
+ * to say (`widgets/families/house/shared/houseWatch`).
  *
  * A device value becomes a neutral state by the stored Wertezuordnung alone (ADR-0119, ADR-0120):
  * nothing is guessed at runtime. A dimmer reports a number, which no list of values covers; it stores
