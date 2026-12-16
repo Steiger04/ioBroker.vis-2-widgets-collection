@@ -45,10 +45,10 @@ import {
 import {
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
-    STEPPER_KEY_MIN,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/partSizes';
+} from '@/widgets/families/heating/shared/kartenkopfSizes';
+import { STEPPER_KEY_MIN } from '@/widgets/families/heating/shared/partSizes';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
 import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';

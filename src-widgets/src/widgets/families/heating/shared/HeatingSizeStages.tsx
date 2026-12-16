@@ -29,14 +29,14 @@ import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '@/widgets/famili
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
-import { messageSignColor, type HeatingTone } from './tones';
+import { messageSignColor, type Tone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {
     /** The tone of the type's chip. */
-    tone: Extract<HeatingTone, 'neutral' | 'heizt' | 'kühl'>;
+    tone: Extract<Tone, 'neutral' | 'heizt' | 'kühl'>;
     /** A Meldung, which wins over the tone. */
-    message?: Extract<HeatingTone, 'störung' | 'hinweis'>;
+    message?: Extract<Tone, 'störung' | 'hinweis'>;
     /** The status in words, for the accessible name (the chip's or the Meldung's text). */
     label?: string;
 }

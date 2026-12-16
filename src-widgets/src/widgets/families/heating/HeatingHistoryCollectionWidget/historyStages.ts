@@ -34,11 +34,13 @@ import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
+    textWidth,
+    type KartenkopfSizes,
+} from '@/widgets/families/heating/shared/kartenkopfSizes';
+import {
     SEGMENT_DESIGN,
     segmentSizes,
     segmentWidth,
-    textWidth,
-    type KartenkopfSizes,
     type SegmentSizes,
 } from '@/widgets/families/heating/shared/partSizes';
 import { headScale, leastScale, SCALE_BOUNDS, scaled } from '@/widgets/families/shared/scaleRule';

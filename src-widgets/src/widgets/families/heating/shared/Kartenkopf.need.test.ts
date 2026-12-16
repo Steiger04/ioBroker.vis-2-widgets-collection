@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { kartenkopfNeed, type KartenkopfShown } from './Kartenkopf';
-import { kartenkopfSizes } from './partSizes';
+import { kartenkopfSizes } from './kartenkopfSizes';
 
 const MEASURES = { spacing: 8, textLine: 1.5 };
 const SHORT = 'Heizt';

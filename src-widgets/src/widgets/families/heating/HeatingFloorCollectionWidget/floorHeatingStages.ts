@@ -35,7 +35,7 @@ import {
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/partSizes';
+} from '@/widgets/families/heating/shared/kartenkopfSizes';
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
 import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';

@@ -37,15 +37,8 @@
  * (`tileHeadScale`).
  */
 
-import {
-    KARTENKOPF_DAMPED_TEXTS,
-    kartenkopfSizes,
-    SEGMENT_DESIGN,
-    segmentSizes,
-    segmentWidth,
-    type KartenkopfSizes,
-    type SegmentSizes,
-} from './partSizes';
+import { KARTENKOPF_DAMPED_TEXTS, kartenkopfSizes, type KartenkopfSizes } from './kartenkopfSizes';
+import { SEGMENT_DESIGN, segmentSizes, segmentWidth, type SegmentSizes } from './partSizes';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '@/widgets/families/shared/pillSizes';
 import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from './HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from './Kartenkopf';

@@ -6,7 +6,7 @@
  * @remarks
  * Interface: the name, an optional second line (sub-line or summary), zero or more chips as
  * {text, tone}, the form (`zeile` | `gestapelt`) and — in a type's full arrangement — its fixed
- * type symbol, and its sizes (`widgets/families/heating/shared/partSizes`: the type's plan scales them with the damped
+ * type symbol, and its sizes (`widgets/families/heating/shared/kartenkopfSizes`: the type's plan scales them with the damped
  * Maßstab, ADR-0122 Nachtrag „Maßstab und Anordnungswahl“). The type chooses what it hands over per
  * size stage; the status logic stays with it.
  *
@@ -30,8 +30,8 @@ import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { useToneColors } from './toneSurface';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
-import type { HeatingTone } from './tones';
-import { textWidth, type KartenkopfSizes } from './partSizes';
+import type { Tone } from './tones';
+import { textWidth, type KartenkopfSizes } from './kartenkopfSizes';
 
 /** The form of the Kartenkopf. */
 export type KartenkopfForm = 'zeile' | 'gestapelt';
@@ -41,7 +41,7 @@ export interface KartenkopfChip {
     /** Its text. */
     readonly text: string;
     /** Its tone; the colours come from the tone module. */
-    readonly tone: HeatingTone;
+    readonly tone: Tone;
 }
 
 /** Props of {@link Kartenkopf}. */

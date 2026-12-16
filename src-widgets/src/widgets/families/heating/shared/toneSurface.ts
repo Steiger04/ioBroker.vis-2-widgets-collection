@@ -11,7 +11,7 @@
 import { useTheme } from '@mui/material';
 
 import { useRaisedLevel } from '@/widgets/families/shared/neutralSurface';
-import { toneColors, type HeatingTone, type ToneColors } from './tones';
+import { toneColors, type Tone, type ToneColors } from './tones';
 
 /**
  * The colours of a tone where the calling part lies (`toneColors`): on the widget's card mixed against
@@ -20,9 +20,9 @@ import { toneColors, type HeatingTone, type ToneColors } from './tones';
  * @param tone - The tone; none for a part without one (a quiet Hinweiszeile).
  * @returns The tone's colours; `undefined` without a tone.
  */
-export function useToneColors(tone: HeatingTone): ToneColors;
-export function useToneColors(tone: HeatingTone | undefined): ToneColors | undefined;
-export function useToneColors(tone: HeatingTone | undefined): ToneColors | undefined {
+export function useToneColors(tone: Tone): ToneColors;
+export function useToneColors(tone: Tone | undefined): ToneColors | undefined;
+export function useToneColors(tone: Tone | undefined): ToneColors | undefined {
     const theme = useTheme();
     const level = useRaisedLevel();
     return tone ? toneColors(theme, tone, level) : undefined;

@@ -28,7 +28,7 @@ import type { Theme } from '@mui/material/styles';
 import type { UserTheme } from '@/core/theme/themeTypes';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { werttextOn } from '@/widgets/families/shared/werttext';
-import { HEATING_TONES, stackedTint, toneColors } from './tones';
+import { TONES, stackedTint, toneColors } from './tones';
 import { accentColors, accentOnRaised } from '@/widgets/families/shared/accentColors';
 
 /** WCAG AA for normal text. */
@@ -99,11 +99,11 @@ describe('slots: each tone reads only its own palette slot', () => {
     const host = modern('dark');
     const base = resolve(host);
     const colorsOf = (theme: Theme): Record<string, unknown> =>
-        Object.fromEntries(HEATING_TONES.map(tone => [tone, toneColors(theme, tone)]));
+        Object.fromEntries(TONES.map(tone => [tone, toneColors(theme, tone)]));
     const changedTones = (user: UserTheme): string[] => {
         const before = colorsOf(base);
         const after = colorsOf(resolve(host, user));
-        return HEATING_TONES.filter(tone => JSON.stringify(before[tone]) !== JSON.stringify(after[tone]));
+        return TONES.filter(tone => JSON.stringify(before[tone]) !== JSON.stringify(after[tone]));
     };
 
     it('a user error (the pink cast) acts on störung and hinweis only', () => {
@@ -303,7 +303,7 @@ describe('readability: at least 4.5:1 for every tone', () => {
     ];
     const cases = hosts.flatMap(([hostName, host]) =>
         users.flatMap(([userName, user]) =>
-            HEATING_TONES.map(tone => ({ name: `${hostName} + ${userName}: ${tone}`, host, user, tone })),
+            TONES.map(tone => ({ name: `${hostName} + ${userName}: ${tone}`, host, user, tone })),
         ),
     );
 
@@ -357,7 +357,7 @@ describe('readability: at least 4.5:1 for every tone', () => {
     it.each(extremes)('extreme theme colours stay readable: %s', (_name, user) => {
         for (const host of [modern('dark'), modern('light')]) {
             const theme = resolve(host, user);
-            for (const tone of HEATING_TONES) {
+            for (const tone of TONES) {
                 const { surface, text } = toneColors(theme, tone);
                 for (const drawn of drawnOnCards(theme, surface)) {
                     expect(contrastOrThrow(text, drawn)).toBeGreaterThanOrEqual(AA);
@@ -469,7 +469,7 @@ describe('glass on glass: the Inhaltsfläche of a glass card tints the card away
                         expect(contrastOrThrow(werttext, beneath)).toBeGreaterThanOrEqual(ON_GLASS);
                     }
                 }
-                for (const tone of HEATING_TONES) {
+                for (const tone of TONES) {
                     const onCard = toneColors(theme, tone);
                     expect(contrastOrThrow(onCard.text, drawnOn(card, onCard.surface))).toBeGreaterThanOrEqual(
                         ON_GLASS,
@@ -536,8 +536,8 @@ describe('a pure function', () => {
     it('returns the same colours for the same input and leaves the theme untouched', () => {
         const theme = resolve(modern('dark'), THEME_PRESETS.find(preset => preset.id === 'graphit')!.theme);
         const before = JSON.stringify(theme.palette);
-        const first = HEATING_TONES.map(tone => toneColors(theme, tone));
-        const second = HEATING_TONES.map(tone => toneColors(theme, tone));
+        const first = TONES.map(tone => toneColors(theme, tone));
+        const second = TONES.map(tone => toneColors(theme, tone));
         expect(second).toEqual(first);
         expect(JSON.stringify(theme.palette)).toBe(before);
     });
@@ -558,7 +558,7 @@ describe('a pure function', () => {
         const theme = createTheme({
             palette: { mode: 'dark', background: { paper: 'transparent' }, text: { secondary: 'var(--host-text)' } },
         });
-        for (const tone of HEATING_TONES) {
+        for (const tone of TONES) {
             const { surface, text } = toneColors(theme, tone);
             for (const drawn of drawnOnCards(theme, surface)) {
                 expect(contrastOrThrow(text, drawn)).toBeGreaterThanOrEqual(AA);

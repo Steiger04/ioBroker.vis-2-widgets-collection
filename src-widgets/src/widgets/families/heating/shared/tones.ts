@@ -65,11 +65,11 @@ import {
 } from '@/widgets/families/shared/neutralColors';
 import { tintedSurface } from '@/widgets/families/shared/tintedSurface';
 
-/** The five tones of the heating family. */
-export type HeatingTone = 'neutral' | 'heizt' | 'kühl' | 'störung' | 'hinweis';
+/** The five tones. */
+export type Tone = 'neutral' | 'heizt' | 'kühl' | 'störung' | 'hinweis';
 
 /** Every tone, in display order. */
-export const HEATING_TONES: readonly HeatingTone[] = ['neutral', 'heizt', 'kühl', 'störung', 'hinweis'];
+export const TONES: readonly Tone[] = ['neutral', 'heizt', 'kühl', 'störung', 'hinweis'];
 
 /** The colours of one tone. */
 export interface ToneColors {
@@ -86,7 +86,7 @@ export interface ToneColors {
 }
 
 /** The palette slot colour a tone derives from. */
-function slotOf(theme: Theme, tone: HeatingTone): unknown {
+function slotOf(theme: Theme, tone: Tone): unknown {
     switch (tone) {
         case 'störung':
         case 'hinweis':
@@ -133,7 +133,7 @@ export function stackedTint(lower: string, upper: string): string {
  * @returns Surface (opaque on the card or filled, translucent on a level), text with at least 4.5:1 on
  * it, and the sign.
  */
-export const toneColors = oncePerTheme((theme: Theme, tone: HeatingTone, on?: RaisedLevelName): ToneColors => {
+export const toneColors = oncePerTheme((theme: Theme, tone: Tone, on?: RaisedLevelName): ToneColors => {
     const { mode, fallback, base, cards, textCards } = groundOf(theme);
     const slot = colorOf(slotOf(theme, tone), fallback.text);
     const mark = tone === 'störung' || tone === 'hinweis' ? 'triangle' : null;
@@ -187,7 +187,7 @@ export const toneColors = oncePerTheme((theme: Theme, tone: HeatingTone, on?: Ra
  */
 export function messageSignColor(
     theme: Theme,
-    message: Extract<HeatingTone, 'störung' | 'hinweis'>,
+    message: Extract<Tone, 'störung' | 'hinweis'>,
     on?: RaisedLevelName,
 ): string {
     const colors = toneColors(theme, message, on);

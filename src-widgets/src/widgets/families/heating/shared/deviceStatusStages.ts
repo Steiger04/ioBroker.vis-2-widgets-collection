@@ -36,7 +36,7 @@ import {
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from './partSizes';
+} from './kartenkopfSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
 import type { TileArea } from './HeatingSizeStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';

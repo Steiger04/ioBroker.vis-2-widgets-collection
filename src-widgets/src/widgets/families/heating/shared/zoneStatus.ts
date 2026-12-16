@@ -54,7 +54,7 @@ import { durationClockText } from '@/widgets/families/shared/timeFormat';
 import { zoneOff } from './zoneOff';
 import type { TileStatus } from './HeatingSizeStages';
 import type { NeutralKey } from './meaningCatalog';
-import type { HeatingTone } from './tones';
+import type { Tone } from './tones';
 import type { ZoneReading } from './zoneReading';
 
 /**
@@ -85,7 +85,7 @@ export type ZoneMessage = MessageLevel;
 /** The chip of the Kartenkopf. */
 export interface ZoneChip {
     readonly text: string;
-    readonly tone: HeatingTone;
+    readonly tone: Tone;
     /**
      * The text a type's plan counts where the chip's own text changes while it shows (the Boost's
      * countdown): its longest form, so the arrangement holds while it counts down. Its text where
@@ -204,7 +204,7 @@ function holidayOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined)
 }
 
 /** The chip's tone as the tile's dot shows it: a Meldung's tone has its own sign. */
-const dotTone = (tone: HeatingTone | undefined): TileStatus['tone'] =>
+const dotTone = (tone: Tone | undefined): TileStatus['tone'] =>
     tone === 'heizt' || tone === 'kühl' ? tone : 'neutral';
 
 /**
