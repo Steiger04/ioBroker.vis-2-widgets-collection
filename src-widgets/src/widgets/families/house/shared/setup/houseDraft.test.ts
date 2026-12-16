@@ -11,6 +11,7 @@ import {
     roomEntriesOf,
     withDevice,
     withDeviceChanged,
+    withDeviceIn,
     withoutDevice,
     withRoom,
     type OfferedRoom,
@@ -94,6 +95,16 @@ describe('the devices', () => {
             'Reading lamp',
         );
         expect(withoutDevice(stored, 'a').devices.map(({ id }) => id)).toEqual(['b']);
+    });
+
+    it('move to a room, which then belongs to the house', () => {
+        const stored = house({ devices: [lamp('a', 'gone')] });
+        const [{ room }] = roomEntriesOf(stored, [GALLEY]);
+
+        const next = withDeviceIn(stored, 'a', room!);
+
+        expect(next.devices[0].room).toBe(GALLEY.id);
+        expect(next.rooms.map(({ name }) => name)).toEqual(['Galley']);
     });
 
     it('take the mapping of the data point chosen, and lose that of the one before', () => {

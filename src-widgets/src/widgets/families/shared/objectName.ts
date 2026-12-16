@@ -8,8 +8,12 @@
  * that object. Pure; no component.
  */
 
-/** The language of the host, for an object name with one text per language. */
-const hostLanguage = (): ioBroker.Languages => {
+/**
+ * The language of the host, for an object name with one text per language.
+ *
+ * @returns The language; English without a host.
+ */
+export const hostLanguage = (): ioBroker.Languages => {
     const host = typeof window === 'undefined' ? undefined : window.visRxWidget;
     return (host as { getLanguage?: () => ioBroker.Languages } | undefined)?.getLanguage?.() ?? 'en';
 };

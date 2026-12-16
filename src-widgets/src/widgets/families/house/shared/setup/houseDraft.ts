@@ -100,6 +100,10 @@ export const withoutRoom = (list: DeviceList, id: string): DeviceList => ({
     devices: list.devices.filter(device => device.room !== id),
 });
 
+/** The list with the room, as the list has it or else as it is given. */
+const housing = (list: DeviceList, room: HouseRoom): DeviceList =>
+    list.rooms.some(({ id }) => id === room.id) ? list : withRoom(list, room);
+
 /** A name no device of the list has: numbered where it is taken. */
 function freeName(list: DeviceList, name: string): string {
     const taken = new Set(list.devices.map(device => device.name));
@@ -127,8 +131,10 @@ export function withDevice(
     kind: DeviceKind,
     { id, name }: { readonly id: string; readonly name: string },
 ): DeviceList {
-    const housed = list.rooms.some(one => one.id === room.id) ? list : withRoom(list, room);
-    return { ...housed, devices: [...list.devices, { id, room: room.id, name: freeName(list, name), kind, oid: '' }] };
+    return {
+        ...housing(list, room),
+        devices: [...list.devices, { id, room: room.id, name: freeName(list, name), kind, oid: '' }],
+    };
 }
 
 /**
@@ -144,6 +150,17 @@ export const withDeviceChanged = (
     id: string,
     change: (device: HouseDevice) => HouseDevice,
 ): DeviceList => ({ ...list, devices: list.devices.map(device => (device.id === id ? change(device) : device)) });
+
+/**
+ * The list with a device moved to a room, the list's or one of ioBroker's.
+ *
+ * @param list - The device list.
+ * @param id - The id of the device.
+ * @param room - The room.
+ * @returns The new list.
+ */
+export const withDeviceIn = (list: DeviceList, id: string, room: HouseRoom): DeviceList =>
+    withDeviceChanged(housing(list, room), id, device => ({ ...device, room: room.id }));
 
 /**
  * The list without a device.

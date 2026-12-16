@@ -26,6 +26,8 @@ import type { HouseConnection } from '@/widgets/families/house/shared/houseWatch
 import { installInertResizeObserver } from './collectionScene';
 import { createTestRoot } from './testRoots';
 
+import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
+
 installInertResizeObserver();
 
 /** The moment every device of the {@link DEMO_VALUES} changed last. */
@@ -131,7 +133,7 @@ const storedOf = (list: DeviceList | ioBroker.StateValue): ioBroker.StateValue =
     typeof list === 'object' && list !== null ? JSON.stringify(list) : list;
 
 /** Lets what was read arrive and show: the answers of the server, then the widget's effects on them. */
-async function settled(): Promise<void> {
+export async function settled(): Promise<void> {
     for (let round = 0; round < 3; round++) {
         await act(async () => {
             for (let step = 0; step < 10; step++) {
@@ -158,6 +160,10 @@ export class HouseServer {
     readonly #silent = new Set<string>();
 
     #connected = true;
+
+    #writing: 'taken' | 'silent' | { readonly error: unknown } = 'taken';
+
+    #rooms: Readonly<Record<string, ioBroker.StringOrTranslated>> | 'refused' = {};
 
     /** Every write the widget sent. */
     readonly writes: { readonly id: string; readonly value: unknown }[] = [];
@@ -208,8 +214,28 @@ export class HouseServer {
                 void this.#connectionHandlers.add(handler),
             unregisterConnectionHandler: (handler: (connected: boolean) => void): void =>
                 void this.#connectionHandlers.delete(handler),
-            setState: (id: string, value: unknown): Promise<void> => {
+            getEnums: (kind: string) =>
+                this.#rooms === 'refused' || kind !== 'rooms'
+                    ? Promise.reject(new Error('permissionError'))
+                    : Promise.resolve(
+                          Object.fromEntries(
+                              Object.entries(this.#rooms).map(([id, name]) => [id, { _id: id, common: { name } }]),
+                          ),
+                      ),
+            setState: (id: string, value: ioBroker.StateValue): Promise<void> => {
                 this.writes.push({ id, value });
+                if (!this.#connected) {
+                    return Promise.reject(new Error('notConnectedError'));
+                }
+                if (this.#writing === 'silent') {
+                    return new Promise<void>(() => undefined);
+                }
+                if (this.#writing !== 'taken') {
+                    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the server's answer is a text
+                    return Promise.reject(this.#writing.error);
+                }
+                this.hold(id, value, { ts: Date.now(), lc: Date.now() });
+                this.#stateHandlers.get(id)?.forEach(handler => handler(id, this.#states.get(id) ?? null));
                 return Promise.resolve();
             },
         };
@@ -282,6 +308,26 @@ export class HouseServer {
         this.#refused.add(id);
     }
 
+    /** Every write from now on is refused with this error. */
+    refuseWrites(error: unknown): void {
+        this.#writing = { error };
+    }
+
+    /** No write from now on gets an answer. */
+    silenceWrites(): void {
+        this.#writing = 'silent';
+    }
+
+    /** Writes are taken again. */
+    takeWrites(): void {
+        this.#writing = 'taken';
+    }
+
+    /** The rooms ioBroker has, by the id of their enum; `refused`: the user may not read them. */
+    holdRooms(rooms: Readonly<Record<string, ioBroker.StringOrTranslated>> | 'refused'): void {
+        this.#rooms = rooms;
+    }
+
     /** Reading this data point never gets an answer. */
     silence(id: string): void {
         this.#silent.add(id);
@@ -325,6 +371,48 @@ export interface MountedHouseWidget {
 /** What the page of vis-2 provides around every widget: a theme with colour schemes as CSS variables. */
 const PAGE_THEME = createTheme({ cssVariables: { disableCssColorScheme: true } });
 
+/** The ioBroker of a scene. */
+function serverOf({ list = DEMO_HOUSE, values, before }: HouseScene): HouseServer {
+    const server = new HouseServer();
+    server.hold(HOUSE_STATE_ID, storedOf(list) ?? undefined);
+    for (const [id, value] of Object.entries({ ...DEMO_VALUES, ...values })) {
+        server.hold(id, value);
+        server.holdObject(id, { name: id, ...(id === 'demo.0.sensor' ? { unit: '°C' } : {}) });
+    }
+    before?.(server);
+    return server;
+}
+
+/**
+ * Renders a field of the attribute panel as vis-2 does: its function called, nothing of a widget around it.
+ *
+ * @param field - The field.
+ * @param scene - The ioBroker it is rendered over, the size of a widget it shows, and the theme of the editor.
+ * @returns The field.
+ */
+export async function mountHouseField(
+    field: RxWidgetInfoAttributesField,
+    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box'> & { readonly themeType?: 'light' | 'dark' } = {},
+): Promise<MountedHouseWidget> {
+    const server = serverOf(scene);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createTestRoot(container);
+    const { component } = field as unknown as {
+        component: (field: unknown, data: unknown, onDataChange: () => void, props: unknown) => ReactElement;
+    };
+    const context = { socket: server.connection, theme: Theme(scene.themeType ?? 'light') };
+    act(() =>
+        root.render(
+            <InjectedContentBoxContext.Provider value={scene.box ?? { width: 872, height: 512 }}>
+                {component(field, {}, () => undefined, { context })}
+            </InjectedContentBoxContext.Provider>,
+        ),
+    );
+    await settled();
+    return { container, server, unmount: () => act(() => root.unmount()) };
+}
+
 /**
  * Renders a widget of the family.
  *
@@ -333,14 +421,8 @@ const PAGE_THEME = createTheme({ cssVariables: { disableCssColorScheme: true } }
  * @returns The widget.
  */
 export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene = {}): Promise<MountedHouseWidget> {
-    const { data = {}, style = {}, box = { width: 872, height: 512 }, lang = 'en', list = DEMO_HOUSE } = scene;
-    const server = new HouseServer();
-    server.hold(HOUSE_STATE_ID, storedOf(list) ?? undefined);
-    for (const [id, value] of Object.entries({ ...DEMO_VALUES, ...scene.values })) {
-        server.hold(id, value);
-        server.holdObject(id, { name: id, ...(id === 'demo.0.sensor' ? { unit: '°C' } : {}) });
-    }
-    scene.before?.(server);
+    const { data = {}, style = {}, box = { width: 872, height: 512 }, lang = 'en' } = scene;
+    const server = serverOf(scene);
 
     const container = document.createElement('div');
     document.body.appendChild(container);
