@@ -137,7 +137,7 @@ describe('houseSituation', () => {
     it('gives each device its room, its state and since when', () => {
         const { devices } = situationOf(ALL, QUIET);
 
-        expect(devices[0]).toEqual({
+        expect(devices[0]).toMatchObject({
             device: WINDOW,
             room: { id: 'r1', name: 'Kombüse', places: {} },
             state: 'closed',
@@ -239,6 +239,38 @@ describe('houseSituation', () => {
         const stray: HouseDevice = { ...WINDOW, room: 'gone' };
         const situation = situationOf([stray], { 'demo.0.porthole': report(2) });
 
-        expect(situation.open).toEqual([{ device: stray, room: undefined, state: 'open', since: SINCE }]);
+        expect(situation.open).toMatchObject([{ device: stray, room: undefined, state: 'open', since: SINCE }]);
+    });
+});
+
+describe('a command nobody has carried out yet', () => {
+    const ordered = (val: ioBroker.StateValue, confirmed?: ioBroker.StateValue): DeviceReport => ({
+        state: { val, ack: false, ts: SINCE + 9000, lc: SINCE + 9000, from: 'system.adapter.web.0' },
+        exists: true,
+        ...(confirmed === undefined ? {} : { confirmed: report(confirmed).state! }),
+    });
+    const stateOf = (device: HouseDevice, asked: DeviceReport): { state: unknown; since: unknown } => {
+        const [{ state, since }] = situationOf([device], { [device.oid]: asked }).devices;
+        return { state, since };
+    };
+
+    it('leaves the lock as it has reported itself last', () => {
+        expect(stateOf(LOCK, ordered('LOCKED', 'UNLOCKED'))).toEqual({ state: 'unlocked', since: SINCE });
+        expect(stateOf(LOCK, ordered('UNLOCKED', 'LOCKED'))).toEqual({ state: 'locked', since: SINCE });
+    });
+
+    it('says nothing of a lock that has reported nothing itself', () => {
+        expect(stateOf(LOCK, ordered('LOCKED')).state).toBeUndefined();
+        expect(situationOf([LOCK], { [LOCK.oid]: ordered('LOCKED') }).calm).toBe(false);
+    });
+
+    it('leaves a lamp as it has reported itself last', () => {
+        expect(stateOf(LAMP, ordered(false, true))).toEqual({ state: 'on', since: SINCE });
+    });
+
+    it('counts for a lamp that never confirms anything', () => {
+        expect(stateOf(LAMP, ordered(false)).state).toBe('off');
+        const own: HouseDevice = { ...LAMP, oid: '0_userdata.0.lamp' };
+        expect(stateOf(own, ordered(false, true)).state).toBe('off');
     });
 });

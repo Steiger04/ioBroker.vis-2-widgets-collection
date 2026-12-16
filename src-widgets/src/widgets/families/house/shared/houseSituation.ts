@@ -11,6 +11,11 @@
  * the house is not calm either. A device without a data point, without a value, with a
  * value its Wertezuordnung does not know, or whose object is gone is `unreadable`.
  *
+ * What a device says is what it confirms (`ack`). A value without it is a command somebody has given: the lock
+ * stays as it has reported itself last, and one that has reported nothing yet is unreadable, however the command
+ * reads. A lamp does the same, but one that never confirms anything is believed at its word: the data points of
+ * scripts and those a user keeps himself work that way.
+ *
  * A lamp that „stays on“ counts as a lamp, not as an open one. Pure.
  */
 import type { VisRxWidgetStateValues } from '@iobroker/types-vis-2';
@@ -32,11 +37,18 @@ import {
 export interface DeviceReport {
     /** Its state; `null` without one. */
     readonly state: ioBroker.State | null;
+    /** While {@link state} is a command: what the device has confirmed last, as far as it was seen. */
+    readonly confirmed?: ioBroker.State;
     /** Whether its object is there and could be read. */
     readonly exists: boolean;
     /** The unit its object names. */
     readonly unit?: string;
+    /** What its object says of the data point. */
+    readonly common?: PointCommon;
 }
+
+/** What is read of the object of a data point. */
+export type PointCommon = Partial<Pick<ioBroker.StateCommon, 'type' | 'role' | 'write' | 'max' | 'states'>>;
 
 /** The answers by data point; one that has not answered yet is missing. */
 export type DeviceReports = Readonly<Record<string, DeviceReport | undefined>>;
@@ -57,6 +69,10 @@ export interface DeviceSituation {
     readonly since?: number;
     /** The unit of a temperature. */
     readonly unit?: string;
+    /** The report its state is read from. */
+    readonly report?: ioBroker.State;
+    /** What its object says of the data point; missing while it can not be read. */
+    readonly common?: PointCommon;
 }
 
 /** The Gerätearten a house can have open, in the order they are named. */
@@ -114,6 +130,29 @@ export function deviceStateOf(device: HouseDevice, value: DeviceValue): DeviceSt
     return neutralOfDeviceValue<DeviceStateOf<MappedKind>>(mapping, DEVICE_STATES[device.kind], value);
 }
 
+/** Where users keep states of their own: no adapter confirms a value there. */
+const OWN_STATES = '0_userdata.';
+
+/**
+ * What a device itself has reported: never a command it has not carried out.
+ *
+ * @param device - The device.
+ * @param report - What its data point answered.
+ * @param report.state - Its state.
+ * @param report.confirmed - What the device has confirmed last.
+ * @returns The state; `null` when the device has said nothing.
+ */
+function reportedBy(device: HouseDevice, { state, confirmed }: DeviceReport): ioBroker.State | null {
+    const { kind, oid } = device;
+    if (!state || state.ack) {
+        return state;
+    }
+    if (kind === 'lock') {
+        return confirmed ?? null;
+    }
+    return kind === 'light' && !oid.startsWith(OWN_STATES) ? (confirmed ?? state) : state;
+}
+
 /** Works out one device. */
 function situationOfDevice(
     device: HouseDevice,
@@ -126,8 +165,10 @@ function situationOfDevice(
     if (!report) {
         return { device, room, state: undefined, pending: true };
     }
-    const { state, exists, unit } = report;
+    const { exists, unit, common } = report;
     const { oid } = device;
+    const state = reportedBy(device, report);
+    const about = exists && common ? { common } : {};
     // The host's values map as the families read it, of this one data point.
     const values = {
         [`${oid}.val`]: state?.val,
@@ -137,11 +178,13 @@ function situationOfDevice(
     } as VisRxWidgetStateValues;
     const point = readDataPoint(values, oid);
     if (!exists || point.kind !== 'reported') {
-        return { device, room, state: undefined };
+        return { device, room, state: undefined, ...about };
     }
     return {
         device,
         room,
+        ...about,
+        ...(state ? { report: state } : {}),
         state: deviceStateOf(device, point.value),
         ...(point.lc === undefined ? {} : { since: point.lc }),
         ...(unit && device.kind === 'temperature' ? { unit } : {}),
