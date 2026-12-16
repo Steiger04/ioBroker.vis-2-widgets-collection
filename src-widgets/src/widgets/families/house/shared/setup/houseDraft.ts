@@ -1,0 +1,185 @@
+/**
+ * The steps of setting the house up: what each one makes of the device list (ADR-0147).
+ *
+ * @module widgets/families/house/shared/setup/houseDraft
+ * @remarks
+ * The window works on a copy of the list and stores it as a whole. A room ioBroker has is offered, but enters the
+ * list only with what the user gives it: a device, a name. It keeps the id it has in ioBroker, so a room that is
+ * removed and comes back is the same one for the widget of a room. Nothing here reaches ioBroker's rooms. Pure.
+ */
+import { recogniseMapping } from '../deviceRecognition';
+import {
+    BUILDINGS,
+    DEVICE_LIST_VERSION,
+    SNOW_HOURS,
+    STANDARD_EMERGENCY_NUMBER,
+    type DeviceKind,
+    type DeviceList,
+    type HouseDevice,
+    type HouseRoom,
+} from '../deviceList';
+
+/** The house nobody has set up yet. */
+export const EMPTY_HOUSE: DeviceList = {
+    version: DEVICE_LIST_VERSION,
+    building: BUILDINGS[0],
+    emergencyNumber: STANDARD_EMERGENCY_NUMBER,
+    unlockAllowed: false,
+    rooms: [],
+    devices: [],
+    weather: { snowHours: SNOW_HOURS.standard },
+};
+
+/** The Gerätearten in the order they are named and offered. */
+export const DEVICE_KINDS: readonly DeviceKind[] = ['light', 'window', 'smoke', 'lock', 'temperature'];
+
+/** A room of ioBroker. */
+export interface OfferedRoom {
+    /** The id of its enum. */
+    readonly id: string;
+    readonly name: string;
+}
+
+/** A room as the window lists it. */
+export interface RoomEntry {
+    /** The room; `undefined` for the devices whose room the list does not have. */
+    readonly room: HouseRoom | undefined;
+    readonly devices: readonly HouseDevice[];
+    /** Whether the list has the room; one of ioBroker's that it has not is only offered. */
+    readonly listed: boolean;
+}
+
+/**
+ * The rooms the window lists.
+ *
+ * @param list - The device list.
+ * @param offered - The rooms of ioBroker.
+ * @returns The rooms of the list, then the others of ioBroker, then the devices without a room, if there are any.
+ */
+export function roomEntriesOf(list: DeviceList, offered: readonly OfferedRoom[]): readonly RoomEntry[] {
+    const ids = new Set(list.rooms.map(({ id }) => id));
+    const taken = new Set(list.rooms.flatMap(({ id, source }) => [id, source]));
+    const homeless = list.devices.filter(({ room }) => !ids.has(room));
+    return [
+        ...list.rooms.map(room => ({
+            room,
+            devices: list.devices.filter(device => device.room === room.id),
+            listed: true,
+        })),
+        ...offered
+            .filter(({ id }) => !taken.has(id))
+            .map(({ id, name }) => ({ room: { id, name, source: id, places: {} }, devices: [], listed: false })),
+        ...(homeless.length ? [{ room: undefined, devices: homeless, listed: false }] : []),
+    ];
+}
+
+/**
+ * The list with a room as it is given: changed where the list has it, else added.
+ *
+ * @param list - The device list.
+ * @param room - The room.
+ * @returns The new list.
+ */
+export const withRoom = (list: DeviceList, room: HouseRoom): DeviceList => ({
+    ...list,
+    rooms: list.rooms.some(({ id }) => id === room.id)
+        ? list.rooms.map(one => (one.id === room.id ? room : one))
+        : [...list.rooms, room],
+});
+
+/**
+ * The list without a room and its devices.
+ *
+ * @param list - The device list.
+ * @param id - The id of the room.
+ * @returns The new list.
+ */
+export const withoutRoom = (list: DeviceList, id: string): DeviceList => ({
+    ...list,
+    rooms: list.rooms.filter(room => room.id !== id),
+    devices: list.devices.filter(device => device.room !== id),
+});
+
+/** A name no device of the list has: numbered where it is taken. */
+function freeName(list: DeviceList, name: string): string {
+    const taken = new Set(list.devices.map(device => device.name));
+    let free = name;
+    for (let n = 2; taken.has(free); n++) {
+        free = `${name} ${n}`;
+    }
+    return free;
+}
+
+/**
+ * The list with a new device, still without a data point.
+ *
+ * @param list - The device list.
+ * @param room - Its room, the list's or one of ioBroker's.
+ * @param kind - Its Geräteart.
+ * @param given - What it is given.
+ * @param given.id - Its id.
+ * @param given.name - Its name, numbered where the house has it already.
+ * @returns The new list.
+ */
+export function withDevice(
+    list: DeviceList,
+    room: HouseRoom,
+    kind: DeviceKind,
+    { id, name }: { readonly id: string; readonly name: string },
+): DeviceList {
+    const housed = list.rooms.some(one => one.id === room.id) ? list : withRoom(list, room);
+    return { ...housed, devices: [...list.devices, { id, room: room.id, name: freeName(list, name), kind, oid: '' }] };
+}
+
+/**
+ * The list with one device changed.
+ *
+ * @param list - The device list.
+ * @param id - The id of the device.
+ * @param change - Makes the new device of the current one.
+ * @returns The new list.
+ */
+export const withDeviceChanged = (
+    list: DeviceList,
+    id: string,
+    change: (device: HouseDevice) => HouseDevice,
+): DeviceList => ({ ...list, devices: list.devices.map(device => (device.id === id ? change(device) : device)) });
+
+/**
+ * The list without a device.
+ *
+ * @param list - The device list.
+ * @param id - The id of the device.
+ * @returns The new list.
+ */
+export const withoutDevice = (list: DeviceList, id: string): DeviceList => ({
+    ...list,
+    devices: list.devices.filter(device => device.id !== id),
+});
+
+/**
+ * A device bound to a data point: its Wertezuordnung is the one the data point prefills, or none — never the one
+ * of the data point before, which may say the opposite.
+ *
+ * @param device - The device.
+ * @param oid - The id of the data point.
+ * @param common - The `common` of its object; `undefined` where it could not be read.
+ * @returns The device.
+ */
+export function boundTo(device: HouseDevice, oid: string, common: ioBroker.StateCommon | undefined): HouseDevice {
+    if (device.kind === 'temperature') {
+        return { ...device, oid };
+    }
+    const { mapping: _before, ...rest } = device;
+    const mapping = recogniseMapping(device.kind, common);
+    // Recognised for the kind of this very device.
+    return { ...rest, oid, ...(mapping ? { mapping } : {}) } as HouseDevice;
+}
+
+/**
+ * An id for something new in the list. It is never used again, not even after the thing is removed: a widget may
+ * still name it.
+ *
+ * @returns The id.
+ */
+export const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
